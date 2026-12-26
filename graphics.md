@@ -29,7 +29,10 @@ These are aesthetic examples, not required dependencies, codebases, IP to reuse,
 | [Caravan SandWitch (official store)](https://store.steampowered.com/app/1582650/Caravan_Sandwitch/) | Stylized warm, rocky Mediterranean-like terrain and wide open space. | Earthy dry-biome palette, readable rock formations and large landmarks; no sci-fi theme required. |
 | [Ghost of Tsushima — developer GDC grass talk](https://gdcvault.com/play/1027214/) | Excellent illustration of large fields of wind-animated grass, with intentional rendering budgets. | Technical reference for field color, density, curved blades and LOD; not the visual realism target or an expectation of console-quality effects. |
 
-Start with **Europa + the supplied landscapes** as the closest overall art goal, using the other references selectively. Do not simply average all the styles.
+| [Amiko Legends (Aurory)](https://amikolegends.com/) | Rich stylized foliage, lush turquoise streams, golden and green vegetation patches, forest shade and layered rocky terrain. | Coherent biome-specific plant palettes, chunked vegetation clumps and warm ground against cool shadows. Environment only; simplify foliage and water for mobile. |
+| [Paper Sky (BRUTE FORCE)](https://store.steampowered.com/app/1617230/Paper_Sky/) | Expressive hand-painted-looking colors, warm stone, broad grass planes, graphic clouds and distinct region treatments. | Painterly materials and shadows, deliberately simplified shapes and broad color contrast. Strong reference for achieving visual character without photorealistic detail. |
+
+Start with **the supplied landscapes + Europa and Paper Sky** for painterly composition and graphic materials; use **Amiko Legends** for vegetation layering and biome palette ideas. These are complementary environment references, not an instruction to copy art, characters or mechanics. None is a verified Big Blood browser performance benchmark. Do not simply average all the styles.
 
 ## Implementation for a lightweight browser
 
