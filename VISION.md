@@ -14,6 +14,8 @@ The first build does not need a reason to do anything beyond enjoying movement a
 
 ## Visual identity
 
+The owner-selected painterly environment art direction is specified in [graphics.md](graphics.md). It refines the low-polygon target below: landscape composition and painterly shading are more important than conspicuously faceted geometry.
+
 - **Stylized low-poly 3D:** broad, readable geometry; deliberately simplified terrain, rocks, trees, vegetation, water, structures and characters. Use expressive proportions, unusual silhouettes and carefully chosen shapes instead of photorealism.
 - **Color and atmosphere:** cheerful, earthy natural palettes with bolder accents, soft sky gradients, readable horizon, subtle shadows and lighting, evocative differences in biome color and form. Aim for cozy outdoor adventure, not a generic flat prototype, realistic military game, horror aesthetic or asset-store collage.
 - **World composition:** open views alternate with intimate wooded paths, interesting crests and hidden alcoves. Distinct landmarks invite exploration without requiring quest markers. Design vistas and recognizable shapes even with few polygons.
