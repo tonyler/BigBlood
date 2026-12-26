@@ -10,7 +10,7 @@ Imagine opening a link on a laptop or phone and stepping into a quiet, expansive
 
 The game is **fully spatial 3D**, not a 2D platformer, isometric sprite game, menu-driven experience or static illustration. The world exists around the player in three dimensions, with perspective, depth, real-time movement, collision and a responsive camera. A modest realm can feel large through sightlines, paths, changing elevation, landmarks and seamless biome transitions.
 
-The first build does not need a reason to do anything beyond enjoying movement and discovery. It does not need combat, enemies, quests, puzzles, currencies, inventory, crafting, character progression, or blockchain. Later social and playful interactions are open design space, not requirements in the first version.
+The first build does not need a reason to do anything beyond enjoying movement and discovery. It does not need combat, enemies, quests, puzzles, currencies, inventory, crafting, character progression, or blockchain. Later social and playful interactions include the owner-approved cooperative vehicle concept in [gameplay.md](gameplay.md); other activities remain candidates, not requirements in the first version.
 
 ## Visual identity
 
@@ -19,12 +19,12 @@ The owner-selected painterly environment art direction is specified in [graphics
 - **Stylized low-poly 3D:** broad, readable geometry; deliberately simplified terrain, rocks, trees, vegetation, water, structures and characters. Use expressive proportions, unusual silhouettes and carefully chosen shapes instead of photorealism.
 - **Color and atmosphere:** cheerful, earthy natural palettes with bolder accents, soft sky gradients, readable horizon, subtle shadows and lighting, evocative differences in biome color and form. Aim for cozy outdoor adventure, not a generic flat prototype, realistic military game, horror aesthetic or asset-store collage.
 - **World composition:** open views alternate with intimate wooded paths, interesting crests and hidden alcoves. Distinct landmarks invite exploration without requiring quest markers. Design vistas and recognizable shapes even with few polygons.
-- **Characters:** original upright, anthropomorphic, bipedal Chihuahua avatars with expressive silhouettes and recognizable ears and tails. See [characters.md](characters.md) for the owner's selected character direction. Other players should be recognizable at a distance when multiplayer arrives. No borrowed character artwork, maps, music, brand, assets or distinctive level designs.
+- **Characters:** original upright, anthropomorphic, bipedal Chihuahua avatars, approximately half adult human height, with expressive silhouettes and recognizable ears and tails. See [characters.md](characters.md) for the owner's selected character direction. Other players should be recognizable at a distance when multiplayer arrives. No borrowed character artwork, maps, music, brand, assets or distinctive level designs.
 - **Rendering tradeoff:** vertex colors, simple materials, inexpensive ambient/sun lighting, procedural or baked details, modest water effects and small reusable meshes first. Quality comes from composition, palette and animation, not expensive realism, heavy textures, complex reflections or post-processing.
 
 ## Camera and movement
 
-Camera mode is pending the owner's decision. First-person was the earlier proposal; third-person is now recommended to showcase the bipedal avatars and social interactions. Freely look around, walk along terrain, turn and approach nearby objects in real time. Make the character movement natural and readable, with grounded collision and comfortable motion. Prototype precise keyboard/mouse controls on desktop (WASD, look, touch-friendly equivalents), and a mobile touch move/look layout that does not obscure the scene. The camera mode remains adjustable if the owner chooses a different approach after seeing the prototype. Aim for low motion discomfort, predictable controls, and sensible sensitivity. Jumping, climbing, gestures, physics toys and other mechanics are separate future decisions; do not make them required to complete the first milestone.
+The owner has selected **first-person perspective** for walking, object interaction and vehicles. Freely look around, walk along terrain, turn and approach nearby objects in real time. Prototype precise keyboard/mouse controls on desktop (WASD, look, contextual interaction) and a mobile touch move/look layout that does not obscure the scene. Aim for low motion discomfort, predictable controls and sensible sensitivity. The avatars' small stature becomes a physical gameplay mechanic: two players can share the controls of a human-scale car, or one skilled player can switch between upper steering/shifting and lower pedal positions. See [gameplay.md](gameplay.md) for the later cooperative driving design. Do not make vehicles, physics toys or other mechanics required for the first milestone.
 
 ## World and biomes
 
@@ -47,7 +47,7 @@ The world should feel alive even without activities: an animated sky or gentle m
 4. After the small walk slice is validated, explore multiple distinct neighboring biome areas without a loading screen; chunk boundaries are seamless and objects do not disappear nearby.
 5. Record a repeatable older-phone and desktop performance run, screenshots, browser logs and known limitations. No artificial claims of production support.
 
-**After the first playable:** evaluate small-room multiplayer presence, shared walking, proximity voice/text and optional social props. Decide what players actually do together with the owner after seeing the world. Nothing involving real money, wallets, or economic mechanics is part of this phase.
+**After the first playable:** evaluate small-room multiplayer presence, shared walking, proximity voice/text and optional social props. Then prototype physical interactions and the shared-control car described in [gameplay.md](gameplay.md). Further activities remain subject to owner approval. Nothing involving real money, wallets, or economic mechanics is part of this phase.
 
 ## Definition of success
 
