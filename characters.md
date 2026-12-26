@@ -2,7 +2,7 @@
 
 ## Owner decision (27 Dec 2026)
 
-Playable avatars are **original upright, bipedal anthropomorphic Chihuahua dogs**. They are not four-legged dogs or ordinary human characters. Design them as small expressive cartoon travelers, with recognizable Chihuahua ears, compact proportions, expressive faces and tails. Their bodies permit human-like hand gestures, dancing, holding objects and future outfit customization. Do not copy any existing game character or licensed/cartoon mascot.
+Playable avatars are **original upright, bipedal anthropomorphic Chihuahua dogs**. They are not four-legged dogs or ordinary human characters. Design them as small expressive cartoon travelers, with recognizable Chihuahua ears, compact proportions, expressive faces and tails. Their standing height is approximately half that of an adult human; this is a gameplay constraint in human-scale vehicles and props, not a cosmetic-only design choice. Their bodies permit human-like hand gestures, dancing, holding objects and future outfit customization. Do not copy any existing game character or licensed/cartoon mascot.
 
 ## Art guideline
 
@@ -12,8 +12,8 @@ Use simple original 3D meshes, a compact readable silhouette, soft painterly-com
 
 Only one test avatar and basic idle, walk and turn animations are needed after the browser renderer is proven. Later actions (emotes, props, dances, apparel, additional breeds) are possibilities, not first-playable requirements. Do not add a customization system or a catalog of outfits yet.
 
-## Camera — owner decision pending
+## Camera — owner decision
 
-Third-person follow camera is recommended for the bipedal design because it lets players see their own avatar, gestures and outfits, and makes spatial interactions more readable. First-person was the earlier proposed option; do not treat either camera as a final owner decision until confirmed. When chosen, prioritize smooth controls, obstruction handling and mobile performance rather than maintain two camera systems.
+First-person perspective is approved for walking, contextual item use and vehicle interaction. Other players see the original full-body avatars; first-person arms/hands or interaction feedback can be evaluated when required. Keep controls comfortable on desktop and touch. Do not maintain a second third-person camera system by default. See [gameplay.md](gameplay.md) for the shared vehicle control design.
 
 Lead: Models / character-art agent for original mesh and anatomy; Graphics/Engine integrates rendering/animation; Interface handles controls; Testing validates performance. Director coordinates assignments and approval. See [VISION.md](VISION.md), [graphics.md](graphics.md) for environment art direction and [AGENTS.md](AGENTS.md) for scope.
