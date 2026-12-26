@@ -4,7 +4,7 @@
 
 A first-person social sandbox in a lightweight original 3D open world. The playable upright Chihuahua avatars are roughly half the height of an adult human. Human-scale objects and vehicles make their small stature a source of playful, physical cooperation, not just a visual detail.
 
-Players are free to explore and hang out without compulsory missions or a campaign ending. The first playable remains the walking-only technical milestone; the following mechanics are planned for later, after stable mobile rendering and multiplayer presence.
+Players are free to explore and hang out without compulsory missions or a campaign ending. The active [DEMO.md](DEMO.md) walking-only milestone takes precedence; the following mechanics are planned for later, after stable mobile rendering and multiplayer presence.
 
 ## Signature interaction: shared vehicle controls
 
@@ -52,6 +52,16 @@ These are design candidates from the owner's discussion, not approved implementa
 - Original whimsical vehicles: vintage scooter, old-fashioned propeller plane, angular electric pickup and small boats. No licensed branding or copied commercial models.
 - Social buildings and spaces: karaoke, an outdoor stage for live group conversations, camping and arcade-style activities. Music and sounds must be original or appropriately licensed; no mandatory external music service or imported protected tracks.
 - Optional later mini-games: platforming/parkour, kart racing, first-person arena shooter and survival/battle-royale-style competitions in isolated areas/instances. These are separate future decisions and must not turn the initial social exploration prototype into a combat game.
+
+## Deferred creative sandbox and economy (discussion backlog)
+
+Not part of the current demo. The owner is interested in a future personal-plot system: each player can have land, build a home and host friends. Consider creative Build Mode with original modular prefabs, immediate placement/rotation/scale/color, optional snapping, undo/redo and invited collaborators. No resource gathering, crafting recipes or construction timers. Budget objects per plot and stream only nearby plots; save validated object IDs and transforms instead of duplicating meshes.
+
+Future player-run venues may host optional mini-games and charge in-game entry fees, with a possible separate license/rental mechanism for the host. This is a design discussion, not approved monetization, real-money, blockchain, wagers or token implementation. Keep core exploration and free activities accessible. Ownership, persistence, currency and licensing are separate later decisions.
+
+Potential authoring workflow: first create original modular assets and an engine-supported scene/plot format. Then explore an MCP interface for internal World Design agents to inspect, place and modify objects, preview screenshots, validate collisions and measure scene budgets; later evaluate a constrained player-facing MCP using the same Build Mode operations, scoped authorization, quotas, undo/preview and explicit publication. No unrestricted server code, arbitrary asset uploads, other users' plots or economy access. No MCP development in the walking-only demo.
+
+Additional proposed traversal: solo tree climbing using the same climb system as marked rock surfaces, with selected trunks and thick branches providing safe footholds, treetop views and optional treehouses.
 
 ## Sequencing and ownership
 
