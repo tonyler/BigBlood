@@ -1,6 +1,7 @@
 # Big Blood — agent instructions
 
 ## Product direction (owner decision)
+Playable avatar direction: upright anthropomorphic Chihuahua dogs. Models, Graphics and Interface agents must read [characters.md](characters.md); exact design and camera remain pending.
 Read [VISION.md](VISION.md) for the canonical product brief. Graphics and World/Art agents must also read [graphics.md](graphics.md) for the owner-selected painterly 3D environmental direction and mobile rendering constraints.
 - Browser-first, desktop and Android, potentially installable PWA later. Original playful, stylized low-poly exploration and cooperative social experiences.
 - First playable scope: free walking/exploration and hanging out in an open world with distinct original biomes. No combat, puzzles, progression, economy or complex interactions until owner defines them. Prove walking/camera/terrain first; no multiplayer dependency in the first slice.
