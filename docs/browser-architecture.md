@@ -1,6 +1,6 @@
 # Browser architecture and technical guardrails
 
-Status: proposed, to be verified in the renderer spike. No implementation or measured FPS yet.
+Status: proposed, to be verified in the renderer spike. No implementation or measured FPS yet. First playable: free movement in an original seamless open world with contrasting biomes, no imposed quests or puzzles. See [ecosystem shortlist](ecosystem.md) for Systole and vetted reference candidates; this is not approval to add an engine.
 
 ## Why WASM, not a JavaScript game engine
 Blood emits WebAssembly, including the freestanding browser target wasm32-unknown-unknown; use the GPU for rasterization, not a CPU software renderer as the production plan. WebAssembly does not by itself expose WebGL, WebGPU, DOM, Web Audio, WebSockets or WebRTC. The official UI adapter in 0.0.23 is evidence of a working WASM/browser bridge pattern, not a complete 3D engine. Its JavaScript host reads a Blood-produced frame snapshot. Don't confuse native ui GPU backend with browser 3D support.
@@ -25,8 +25,11 @@ Original simplified silhouettes, broad color areas, soft atmosphere, rolling ter
 - Screen-space LOD and stable transitions; select inexpensive distant geometry. Cap particles, lights and shadow passes, lower dynamic resolution on weak devices.
 - Separate simulation relevance from rendering; never remove a gameplay interaction just because it is off-screen. Bound CPU/GPU memory and frame allocations.
 
+### World generation direction
+Start with a small walkable patch, then extend through chunked terrain. Seeded continuous height/moisture/temperature fields determine shapes and biome boundaries independently of chunk load order; use smooth blending rather than hard grids. The first proposed biome set is meadow, woodland, rocky coast, not final art canon. Place original landmarks and rest spots as navigation aids, not quest gates. Use seam tests, reasonable walkable slopes, collision with solid props, recover safely if player falls out of the world. The goal is pleasant walking, not massive map area or procedural complexity. No combat or progression systems.
+
 ## Multiplayer and voice later
-First prove a single player. Then authoritative server-state, small rooms (2–4 as initial test target), fixed simulation tick, state snapshots/interpolation, simple reconnect, presence and deterministic puzzle interactions. Use transport browser permits, e.g. WebSocket with external reviewed TLS termination for eventual production (not unaudited Blood TLS). Voice optional once movement works: browser WebRTC secure context and consent; supports proximity attenuation, push-to-talk/mute, no hidden recording. Need test relay and NAT failure; transport feasibility and hosting not yet chosen.
+First prove a single player. Then authoritative server-state, small rooms (2–4 as initial test target), fixed simulation tick, state snapshots/interpolation, simple reconnect and shared presence; any puzzle interactions are deferred. Use transport browser permits, e.g. WebSocket with external reviewed TLS termination for eventual production (not unaudited Blood TLS). Voice optional once movement works: browser WebRTC secure context and consent; supports proximity attenuation, push-to-talk/mute, no hidden recording. Need test relay and NAT failure; transport feasibility and hosting not yet chosen.
 No wallets, on-chain rewards or economic mechanics at this milestone. Keep architecture separable without stubbing speculative financial features.
 
 ## Performance gates, not marketing promises
