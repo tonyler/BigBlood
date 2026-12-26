@@ -1,0 +1,52 @@
+# Big Blood — product vision
+
+**A lightweight, real-time 3D open-world game for the browser, built mainly in Blood/WebAssembly. Walk, explore, get pleasantly lost, and eventually hang out with friends in a colorful, playful world.**
+
+This is the product brief. It tells every agent what we are building, not just how to build it. Implementation and acceptance gates are in [docs/milestones.md](docs/milestones.md); engineering rules are in [AGENTS.md](AGENTS.md).
+
+## The experience
+
+Imagine opening a link on a laptop or phone and stepping into a quiet, expansive landscape. There are rolling green hills, winding paths, forests, cliffs, rock formations, open beaches and water. Explore at your own pace: walk toward a curious landmark, climb to a viewpoint, wander between contrasting environments, stop to admire the sunset, or just be silly with friends. The world encourages spontaneous exploration and company rather than constantly telling you what to do.
+
+The game is **fully spatial 3D**, not a 2D platformer, isometric sprite game, menu-driven experience or static illustration. The world exists around the player in three dimensions, with perspective, depth, real-time movement, collision and a responsive camera. A modest realm can feel large through sightlines, paths, changing elevation, landmarks and seamless biome transitions.
+
+The first build does not need a reason to do anything beyond enjoying movement and discovery. It does not need combat, enemies, quests, puzzles, currencies, inventory, crafting, character progression, or blockchain. Later social and playful interactions are open design space, not requirements in the first version.
+
+## Visual identity
+
+- **Stylized low-poly 3D:** broad, readable geometry; deliberately simplified terrain, rocks, trees, vegetation, water, structures and characters. Use expressive proportions, unusual silhouettes and carefully chosen shapes instead of photorealism.
+- **Color and atmosphere:** cheerful, earthy natural palettes with bolder accents, soft sky gradients, readable horizon, subtle shadows and lighting, evocative differences in biome color and form. Aim for cozy outdoor adventure, not a generic flat prototype, realistic military game, horror aesthetic or asset-store collage.
+- **World composition:** open views alternate with intimate wooded paths, interesting crests and hidden alcoves. Distinct landmarks invite exploration without requiring quest markers. Design vistas and recognizable shapes even with few polygons.
+- **Characters:** original whimsical, easily recognizable 3D avatars with clear motion and expressive silhouettes. Other players should be recognizable at a distance when multiplayer arrives. No borrowed character artwork, maps, music, brand, assets or distinctive level designs. This game earns its own identity.
+- **Rendering tradeoff:** vertex colors, simple materials, inexpensive ambient/sun lighting, procedural or baked details, modest water effects and small reusable meshes first. Quality comes from composition, palette and animation, not expensive realism, heavy textures, complex reflections or post-processing.
+
+## Camera and movement
+
+A first-person exploration camera is the proposed starting point: freely look around, walk along terrain, turn and approach nearby objects in real time. Make the character movement natural and readable, with grounded collision and comfortable motion. Prototype precise keyboard/mouse controls on desktop (WASD, look, touch-friendly equivalents), and a mobile touch move/look layout that does not obscure the scene. The camera mode remains adjustable if the owner chooses a different approach after seeing the prototype. Aim for low motion discomfort, predictable controls, and sensible sensitivity. Jumping, climbing, gestures, physics toys and other mechanics are separate future decisions; do not make them required to complete the first milestone.
+
+## World and biomes
+
+One connected open world, initially a small well-designed area, then several distinct regions that are not separate arbitrary levels. Start with two or three original biome prototypes after the initial walking test: e.g. grassy hills, woodland, and rocky coast. Gradually change terrain, foliage and lighting across transitions. Add regions only after the renderer, traversal and chunk boundaries work. The eventual scale is decided by experience and measured performance, not arbitrary square kilometers.
+
+The world should feel alive even without activities: an animated sky or gentle movement in foliage, distant landmarks, terrain variation and later subtle original ambient audio. Any optional visual detail must be cheap; do not add expensive dynamic effects merely to fill the screen. A player should be able to stop and look around without timers, pressure or forced tutorial tasks.
+
+## Browser-first, performance-first
+
+- Runs directly from a URL on desktop and Android browsers, without download or mandatory account for the first prototype. Design for touch as well as keyboard/mouse. PWA may be considered later. A native build is not the first target.
+- Blood/WebAssembly implements game, simulation, world and rendering orchestration; WebGL2 GPU baseline with a minimal platform bridge. No Three.js or JavaScript game engine; no CPU-only renderer as the intended production path. The browser has ordinary host APIs, shaders and markup where necessary.
+- Stream nearby terrain/props instead of drawing the entire open world. Use view/frustum/distance culling, chunk management, instancing/batching, screen-space LOD, reduced shadow/texture complexity, and adaptive resolution. Avoid pop-in within nearby view or visible unsafe terrain boundaries.
+- Broad mobile support is a design goal, not a claim that every device works. Establish a modest representative older Android test device, target 30 sustained FPS there and 60 on capable desktop; measure p95 frame time, cold compressed payload, startup, memory and context recovery with actual browser traces. Keep download size small and make visual quality scale down gracefully. Document device/browser support and bottlenecks rather than promise numbers before testing.
+
+## First playable acceptance (no feature creep)
+
+1. Open a browser URL or local HTTP build and enter an original 3D test landscape.
+2. Walk freely, look around and collide with terrain/solid boundaries. Ground and camera behavior are stable; mobile and desktop controls both work.
+3. See a cohesive visual identity: land, sky, simple light, a handful of trees/rocks/landmarks, visible depth and original geometry rather than a bare cube demo.
+4. After the small walk slice is validated, explore multiple distinct neighboring biome areas without a loading screen; chunk boundaries are seamless and objects do not disappear nearby.
+5. Record a repeatable older-phone and desktop performance run, screenshots, browser logs and known limitations. No artificial claims of production support.
+
+**After the first playable:** evaluate small-room multiplayer presence, shared walking, proximity voice/text and optional social props. Decide what players actually do together with the owner after seeing the world. Nothing involving real money, wallets, or economic mechanics is part of this phase.
+
+## Definition of success
+
+Opening the game feels effortless. Walking around is pleasant in itself. The world looks intentional, inviting and distinctly three-dimensional, with a coherent art identity, while staying light enough for reasonably modest hardware. It should make a player want to send a friend a URL and say, "Come walk around with me."
