@@ -1,6 +1,6 @@
 # Big Blood
 
-A browser-first, lightweight, original low-poly social exploration game, built around **Blood** and WebAssembly. Inspired by the playful sense of discovery and cooperative social design of games like Big Walk, not a clone of its art, maps, characters or puzzles.
+A browser-first, lightweight, original low-poly social exploration game, built around **Blood** and WebAssembly. A playful 3D world where people can roam, discover distinctive landscapes, and eventually hang out with friends. Read the [product vision](VISION.md) first.
 
 ## Project status
 
