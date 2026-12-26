@@ -4,7 +4,7 @@ A browser-first, lightweight, original low-poly social exploration game, built a
 
 ## Project status
 
-Documentation and agent onboarding; no playable build yet. We are deliberately testing Blood as the principal implementation language, without Three.js or a JS game engine. The first technical milestone is a small GPU-rendered world that runs smoothly on desktop and older Android browsers. No blockchain, wallet, token, or economy integration at this stage.
+Documentation and agent onboarding; no playable build yet. We are deliberately testing Blood as the principal implementation language, without Three.js or a JS game engine. The first playable milestone is simply walking and relaxing in an original open world with distinct biomes. Start with a small GPU-rendered slice that runs smoothly on desktop and older Android browsers; expand it seamlessly only after we have measured it. No quests, combat, crafting, puzzles or a fixed gameplay loop are required yet. No blockchain, wallet, token, or economy integration at this stage.
 
 ## Start here (human or AI)
 
@@ -13,7 +13,8 @@ Documentation and agent onboarding; no playable build yet. We are deliberately t
 3. [Blood language field guide](docs/blood-language.md) — practical syntax and mistakes to avoid.
 4. [Browser architecture](docs/browser-architecture.md) — WASM boundary, rendering, networking and performance.
 5. [Milestones](docs/milestones.md) — what to prove before broad development.
-6. [Official upstream skill snapshot](docs/upstream/blood/SKILL.md) — read before authoring `.blood`; load references selectively.
+6. [Blood ecosystem shortlist](docs/ecosystem.md) — Systole, modeling, physics, world tools and agent discovery.
+7. [Official upstream skill snapshot](docs/upstream/blood/SKILL.md) — read before authoring `.blood`; load references selectively.
 
 Project target: application/gameplay/rendering logic in Blood. Browser-native APIs (HTML, GPU, input, audio, WebRTC) may require a narrow generated or hand-written host adapter; do not move game logic into it or install another game engine to bypass the experiment. No claim that a browser build is already working.
 
