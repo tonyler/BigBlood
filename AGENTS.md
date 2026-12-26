@@ -2,6 +2,8 @@
 
 ## Product direction (owner decision)
 - Browser-first, desktop and Android, potentially installable PWA later. Original playful, stylized low-poly exploration and cooperative social experiences.
+- First playable scope: free walking/exploration and hanging out in an open world with distinct original biomes. No combat, puzzles, progression, economy or complex interactions until owner defines them. Prove walking/camera/terrain first; no multiplayer dependency in the first slice.
+- Read [ecosystem shortlist](docs/ecosystem.md) before inventing a renderer, math library, physics solution, or asset pipeline. Systole is the first reference, not a shipping browser engine; prefer version-matched official Blood libraries, then evaluate narrowly scoped dependencies. No auto-installs or global agent plugins.
 - Blood is the application and rendering language. Compile to WebAssembly, keep browser glue minimal. Do **not** substitute Three.js, Babylon, Unity, Godot, JS/TS gameplay, or another engine. A thin host adapter for APIs unavailable inside WASM is a boundary, not the game. Explain any unavoidable non-Blood code before adding it. Shader languages required by the GPU and HTML/CSS are platform data, not a second gameplay implementation.
 - No blockchain/Chihuahua, tokens, wallet, NFT, marketplace, payments or earn mechanics in the current scope.
 - Do not copy Big Walk assets, characters, maps, music, or distinctive puzzles. Use broad art principles and original designs.
