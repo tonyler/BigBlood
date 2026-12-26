@@ -1,0 +1,20 @@
+# Big Blood
+
+A browser-first, lightweight, original low-poly social exploration game, built around **Blood** and WebAssembly. Inspired by the playful sense of discovery and cooperative social design of games like Big Walk, not a clone of its art, maps, characters or puzzles.
+
+## Project status
+
+Documentation and agent onboarding; no playable build yet. We are deliberately testing Blood as the principal implementation language, without Three.js or a JS game engine. The first technical milestone is a small GPU-rendered world that runs smoothly on desktop and older Android browsers. No blockchain, wallet, token, or economy integration at this stage.
+
+## Start here (human or AI)
+
+1. [AGENTS.md](AGENTS.md) — binding project scope and agent workflow.
+2. [Blood toolchain](docs/toolchain.md) — pinned release and reproducible setup.
+3. [Blood language field guide](docs/blood-language.md) — practical syntax and mistakes to avoid.
+4. [Browser architecture](docs/browser-architecture.md) — WASM boundary, rendering, networking and performance.
+5. [Milestones](docs/milestones.md) — what to prove before broad development.
+6. [Official upstream skill snapshot](docs/upstream/blood/SKILL.md) — read before authoring `.blood`; load references selectively.
+
+Project target: application/gameplay/rendering logic in Blood. Browser-native APIs (HTML, GPU, input, audio, WebRTC) may require a narrow generated or hand-written host adapter; do not move game logic into it or install another game engine to bypass the experiment. No claim that a browser build is already working.
+
+Pinned upstream: [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), source `f3fc22cb0beab5bef698feaf274a7d472deb61af` (2026-12-25). Pre-alpha; updates require review and repeatable tests.
