@@ -1,10 +1,10 @@
 # Big Blood
 
-A browser-first, lightweight, original low-poly social exploration game, built around **Blood** and WebAssembly. A playful 3D world where people can roam, discover distinctive landscapes, and eventually hang out with friends. Read the [product vision](VISION.md) first.
+A browser-first, lightweight, original low-poly social exploration game, built around **Blood** and WebAssembly. A playful first-person 3D world where upright Chihuahua avatars can roam, discover distinctive landscapes, and eventually hang out with friends. Read the [product vision](VISION.md) first.
 
 ## Project status
 
-Documentation and agent onboarding; no playable build yet. We are deliberately testing Blood as the principal implementation language, without Three.js or a JS game engine. The first playable milestone is simply walking and relaxing in an original open world with distinct biomes. Start with a small GPU-rendered slice that runs smoothly on desktop and older Android browsers; expand it seamlessly only after we have measured it. No quests, combat, crafting, puzzles or a fixed gameplay loop are required yet. No blockchain, wallet, token, or economy integration at this stage.
+Documentation and agent onboarding; no playable build yet. We are deliberately testing Blood as the principal implementation language, without Three.js or a JS game engine. The first playable milestone is simply walking and relaxing in an original open world with distinct biomes. Start with a small GPU-rendered slice that runs smoothly on desktop and older Android browsers; expand it seamlessly only after we have measured it. No quests, combat, crafting, puzzles or vehicle interactions are required in the first playable. Later, the owner-approved [cooperative driving concept](gameplay.md) uses shared controls and small avatars to create playful teamwork. No blockchain, wallet, token, or economy integration at this stage.
 
 ## Start here (human or AI)
 
