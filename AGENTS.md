@@ -1,16 +1,17 @@
 # Big Blood — agent instructions
 
 ## Product direction (owner decision)
+Read [VISION.md](VISION.md) for the canonical product and visual brief before starting any feature.
 - Browser-first, desktop and Android, potentially installable PWA later. Original playful, stylized low-poly exploration and cooperative social experiences.
 - First playable scope: free walking/exploration and hanging out in an open world with distinct original biomes. No combat, puzzles, progression, economy or complex interactions until owner defines them. Prove walking/camera/terrain first; no multiplayer dependency in the first slice.
 - Read [ecosystem shortlist](docs/ecosystem.md) before inventing a renderer, math library, physics solution, or asset pipeline. Systole is the first reference, not a shipping browser engine; prefer version-matched official Blood libraries, then evaluate narrowly scoped dependencies. No auto-installs or global agent plugins.
 - Blood is the application and rendering language. Compile to WebAssembly, keep browser glue minimal. Do **not** substitute Three.js, Babylon, Unity, Godot, JS/TS gameplay, or another engine. A thin host adapter for APIs unavailable inside WASM is a boundary, not the game. Explain any unavoidable non-Blood code before adding it. Shader languages required by the GPU and HTML/CSS are platform data, not a second gameplay implementation.
 - No blockchain/Chihuahua, tokens, wallet, NFT, marketplace, payments or earn mechanics in the current scope.
-- Do not copy Big Walk assets, characters, maps, music, or distinctive puzzles. Use broad art principles and original designs.
+- Do not copy assets, characters, maps, music, or distinctive puzzles from other games. Use broad art principles and original designs.
 - This repo is new and has no playable build. Don't report a prototype, test, FPS or integration as completed without evidence.
 
 ## New session checklist
-1. Read this file and README; read the relevant spec in docs/ rather than every document.
+1. Read this file, README and VISION.md; read the relevant spec in docs/ rather than every document.
 2. Before editing Blood read [pinned upstream skill](docs/upstream/blood/SKILL.md) and [our field guide](docs/blood-language.md). Use the upstream reference sections on demand. **Don't invent Blood syntax or assume Rust semantics.**
 3. Check compiler: `blood --version`; confirm 0.0.23, inspect `blood --help` and `blood guide list`. If unavailable use docs/toolchain.md; do not silently use newer releases.
 4. Understand task, existing interfaces, relevant tests and git status. Use `blood map --sig <scope>`, `blood show --docs <symbol>`, `blood show --callers <symbol>` to obtain actual signatures before making a change.
