@@ -28,7 +28,7 @@ Camera mode is pending the owner's decision. First-person was the earlier propos
 
 ## World and biomes
 
-One connected open world, initially a small well-designed area, then several distinct regions that are not separate arbitrary levels. Start with two or three original biome prototypes after the initial walking test: e.g. grassy hills, woodland, and rocky coast. Gradually change terrain, foliage and lighting across transitions. Add regions only after the renderer, traversal and chunk boundaries work. The eventual scale is decided by experience and measured performance, not arbitrary square kilometers.
+One connected open world, initially a small well-designed area, then several distinct regions that are not separate arbitrary levels. Start with three owner-approved biome prototypes after the initial walking test: golden meadows/central valley, woodland, and Mediterranean-inspired coast. See [world.md](world.md) for all six approved regions; alpine highlands, red-rock canyons and enchanted woodland are later scope. Gradually change terrain, foliage and lighting across transitions. Add regions only after the renderer, traversal and chunk boundaries work. The eventual scale is decided by experience and measured performance, not arbitrary square kilometers.
 
 The world should feel alive even without activities: an animated sky or gentle movement in foliage, distant landmarks, terrain variation and later subtle original ambient audio. Any optional visual detail must be cheap; do not add expensive dynamic effects merely to fill the screen. A player should be able to stop and look around without timers, pressure or forced tutorial tasks.
 
