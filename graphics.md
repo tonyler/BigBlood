@@ -2,7 +2,7 @@
 
 ## Ownership and scope
 
-**Lead: Graphics / Engine agent.** World & Art collaborates on original terrain, palettes and assets; Testing owns reproducible performance checks; Director approves scope and integration. This is the owner-approved environment art direction, refining the broad low-poly brief in [VISION.md](VISION.md). It does not set character design, combat, HUD, quests, narrative or multiplayer mechanics. Do not copy any reference game's characters, models, world map, UI or proprietary assets.
+**Lead: Graphics / Engine agent.** World & Art collaborates on original terrain, palettes and assets; Testing owns reproducible performance checks; Director approves scope and integration. This is the owner-approved environment art direction, refining the broad low-poly brief in [VISION.md](VISION.md). It does not set character implementation (see [characters.md](characters.md) for the owner-selected upright Chihuahua direction), combat, HUD, quests, narrative or multiplayer mechanics. Do not copy any reference game's characters, models, world map, UI or proprietary assets.
 
 ## Target look: painterly stylized real-time 3D
 
@@ -56,6 +56,6 @@ Blood/WebAssembly owns the world and renderer orchestration. WebGL2 is the initi
 
 ## First Graphics deliverable
 
-Show an actual running first-person 3D browser scene of a rolling meadow with a path, grouped trees, distinctive distant mountains, stylized sky and a modest wind-animated grass foreground. Include desktop and mobile captures of the same view at appropriate quality tiers plus measurements. Scene should feel beautiful without characters or UI. Director decides whether to approve art before additional biomes or more expensive effects are attempted.
+Show an actual running 3D browser scene using the camera mode approved by the owner of a rolling meadow with a path, grouped trees, distinctive distant mountains, stylized sky and a modest wind-animated grass foreground. Include desktop and mobile captures of the same view at appropriate quality tiers plus measurements. Scene should feel beautiful without characters or UI. Director decides whether to approve art before additional biomes or more expensive effects are attempted.
 
 Do not upload the owner's reference screenshots or reuse third-party artwork in this public repository. All shipped meshes, shaders, colors and textures must be original or individually license-reviewed.
