@@ -21,6 +21,17 @@ First acceptance test after multiplayer: two independent clients can enter one v
 
 The same **small characters, oversized objects, divided responsibilities** principle can later be explored in boats and aircraft, without requiring identical control schemes.
 
+## Cooperative stacking: Chihuahua shoulder tower
+
+Owner likes this concept for later interaction prototypes. Small avatars can cooperatively reach high objects without relying on fixed puzzle scripts.
+
+- The lower player deliberately crouches (proposed Ctrl or mobile crouch toggle). A nearby player looks at their shoulders and presses contextual Interact (proposed E or touch equivalent) to climb aboard. Crouching makes the rider offer intentional; no forced mounting.
+- The lower player can stand and walk; the rider's first-person view follows their perch while allowing independent look, handheld item use and interaction with high switches, ledges or objects. The rider can dismount at any time (proposed Space or mobile Dismount). The carrier can also end the arrangement safely.
+- Prototype a maximum of three participants in a stack. Greater height should have a readable movement/balance penalty; validate whether the third level adds fun before committing to it. Do not require complex ragdoll simulation. Use simple character attachment points, collision/clearance checks and an authoritative parent-child relationship; prohibit attachment cycles, conflicting mounts and duplicate occupancy.
+- Acceptance: two independent clients can crouch, mount, stand, move, reach a high prop and dismount, including on mobile. Check overhead collision, disconnect cleanup, and stable first-person camera. Three-player stacking is a follow-on test.
+
+Other playful collaboration candidates (not yet committed): paired paddling in a canoe, carrying oversized furniture together, operating a crane with divided roles, and group-assisted glider launches. Evaluate them after the basic shared interactions work.
+
 ## Other gameplay concepts to explore (not first-playable scope)
 
 These are design candidates from the owner's discussion, not approved implementation tasks or a promise to ship all of them:
@@ -35,7 +46,7 @@ These are design candidates from the owner's discussion, not approved implementa
 
 1. First-person walking, terrain, biome streaming and mobile performance (existing first-playable gates).
 2. Small-room shared movement, proximity communication and resilient connectivity.
-3. Prototype shared physical object interactions and one cooperative car; test the fun of the interaction before expanding vehicle content.
+3. Prototype shared physical object interactions, shoulder stacking and one cooperative car; test the fun of each interaction before expanding content.
 4. Evaluate additional items, vehicles, social spaces and mini-games individually with the owner.
 
 Simulation/Gameplay is the proposed lead for object and vehicle interactions; Models supplies appropriately scaled original meshes, Interface handles first-person controls and mobile reachability, Network synchronizes shared state, and Testing validates two-client and solo scenarios. Director owns assignment and approval. No implementation authorized by this document alone, and no blockchain or economic scope added.
