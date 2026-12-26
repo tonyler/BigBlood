@@ -2,6 +2,8 @@
 
 **A lightweight, real-time 3D open-world game for the browser, built mainly in Blood/WebAssembly. Walk, explore, get pleasantly lost, and eventually hang out with friends in a colorful, playful world.**
 
+The current owner-approved implementation priority is [DEMO.md](DEMO.md): beautiful first-person 3D walking only. All other concepts below are future design, not active assignments.
+
 This is the product brief. It tells every agent what we are building, not just how to build it. Implementation and acceptance gates are in [docs/milestones.md](docs/milestones.md); engineering rules are in [AGENTS.md](AGENTS.md).
 
 ## The experience
