@@ -32,6 +32,17 @@ Owner likes this concept for later interaction prototypes. Small avatars can coo
 
 Other playful collaboration candidates (not yet committed): paired paddling in a canoe, carrying oversized furniture together, operating a crane with divided roles, and group-assisted glider launches. Evaluate them after the basic shared interactions work.
 
+## Mountain traversal and cooperative climbing
+
+Owner wants mountain climbing as a future exploration mechanic, especially in the alpine highlands. It supports free roaming and cooperative discovery rather than a mandatory survival campaign.
+
+- Provide climbable ledges and rock faces, indicated by readable geometry. Proposed first-person interaction: aim at a reachable grip, hold Grab, move up or sideways, release to detach; support equivalent touch controls.
+- Prototype a climbing-only stamina resource replenished on stable ground or resting ledges. Ordinary running should remain unrestricted by stamina (proposed).
+- Support reaching down to pull a nearby teammate up onto a ledge and securing a rope at approved world anchor points so friends can climb. Keep each interaction consensual and use clear reach/authority rules.
+- Design multiple paths to scenic peaks: approachable solo routes and optional harder routes that reward coordination. Use the same climb system for smaller obstacles elsewhere in the world. No survival hunger/damage loop required.
+- Proposed baseline traversal candidates: walk, run, jump, crouch, ledge climb; later evaluate downhill sliding, swimming and diving. Walking remains the first playable gate.
+- Prototype acceptance: climb a short rock face, rest and descend safely; test camera/controls on desktop and older Android, then two clients helping each other on a ledge or rope without desync. The Director decides timing and ownership. No copied maps, assets, distinctive puzzles or exact mechanics from other games.
+
 ## Other gameplay concepts to explore (not first-playable scope)
 
 These are design candidates from the owner's discussion, not approved implementation tasks or a promise to ship all of them:
@@ -46,7 +57,7 @@ These are design candidates from the owner's discussion, not approved implementa
 
 1. First-person walking, terrain, biome streaming and mobile performance (existing first-playable gates).
 2. Small-room shared movement, proximity communication and resilient connectivity.
-3. Prototype shared physical object interactions, shoulder stacking and one cooperative car; test the fun of each interaction before expanding content.
+3. Prototype shared physical object interactions, shoulder stacking, mountain traversal and one cooperative car in independently tested slices; test the fun of each before expanding content.
 4. Evaluate additional items, vehicles, social spaces and mini-games individually with the owner.
 
 Simulation/Gameplay is the proposed lead for object and vehicle interactions; Models supplies appropriately scaled original meshes, Interface handles first-person controls and mobile reachability, Network synchronizes shared state, and Testing validates two-client and solo scenarios. Director owns assignment and approval. No implementation authorized by this document alone, and no blockchain or economic scope added.
