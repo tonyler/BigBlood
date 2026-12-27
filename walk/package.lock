@@ -1,0 +1,22 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "math"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.23"
+      commit: "f3fc22cb0beab5bef698feaf274a7d472deb61af"
+      hash: "blake3:a247409ef2057f306b9f446a59cc955dbf649ede6fa98bf9fd74aff0de1b12da"
+      path: "pkg/math"
+    }
+    LockedDep {
+      name: "noise"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.23"
+      commit: "f3fc22cb0beab5bef698feaf274a7d472deb61af"
+      hash: "blake3:bc269786be611b088e13a2882c05130a348892bd42554bb796716804035871b4"
+      path: "pkg/noise"
+    }
+  ]
+}

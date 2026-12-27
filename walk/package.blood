@@ -1,0 +1,9 @@
+Package {
+ name: "walk"
+ toolchain: "0.0.23"
+ deps: [
+ Dep { name: "math", source: .Blood }
+ Dep { name: "noise", source: .Blood }
+ ]
+ ffi: Ffi { symbols: ["frame","scene"] }
+}

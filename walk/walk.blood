@@ -1,0 +1,19 @@
+priv fn vertex(mut v: [f32], i: u64, x: f32, y: f32, z: f32) {
+ v[i] = x
+ v[i+1] = y
+ v[i+2] = z
+}
+@export("scene") pub fn scene(mut v: [f32]) {
+ vertex(mut v,0,-1.0,-1.0,-3.0)
+ vertex(mut v,3,1.0,-1.0,-3.0)
+ vertex(mut v,6,0.0,1.0,-2.0)
+}
+@export("frame") pub fn frame(mut m: [f32], aspect: f32) {
+ let p = math.Mat4.perspective_rh_no(1.1,aspect,0.04,300.0)
+ let i: u64 = 0
+ for c in [p.x_axis,p.y_axis,p.z_axis,p.w_axis] {
+ vertex(mut m,i,c.x,c.y,c.z)
+ m[i+3] = c.w
+ i += 4
+ }
+}
