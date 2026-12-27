@@ -2,7 +2,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { clamp, ground, smooth } from '../world/terrain.js'
 import { AWAY, LOOSE, REST, STOWED, WORN, socket } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
-import { PART } from './shapes.js'
+import { PART, RIG, THUMB } from './shapes.js'
 import { flame } from './gear.js'
 
 // The walker's own paws: where they are and what they do, in the eye's space
@@ -28,19 +28,22 @@ export const partOf = kind => typeof kind.shape === 'function' ? first + own.ind
 
 // ---- Poses -------------------------------------------------------------------
 // The toes round a thing `thick` from its middle to its skin, all in paw sizes: how sharply
-// they curl, how far they run straight first, how much they lengthen; and where its middle is.
+// they curl, how far they run straight first, how much they lengthen; where its middle is, and
+// the thumb's way over it from the other side.
 export function wrap(thick) {
   const r = thick + 0.34, y = 0.146 - r, z = -Math.sqrt((0.78 + thick) ** 2 - y * y)
   // Thin things are gone round almost once, thick ones a little less.
   const straight = -z - 0.38, long = straight + r * (3.3 - 1.3 * thick)
-  return { clasp: vec(1 / r, straight, long / 0.69 - 1), middle: vec(0, y, z) }
+  return { clasp: vec(1 / r, straight, long / 0.69 - 1), middle: vec(0, y, z), thumb: vec(-1.1, y - thick - 0.36, z + 0.14).sub(RIG[6]) }
 }
 // p place, q turn, elbow, bend how far the toes close, fan how far they spread, clasp how
 // they wrap round what they hold.
-const pose = ({ at, toes, back, elbow, bend = 0, fan, thick }) => ({ p: vec(...at), q: aim(vec(...toes), vec(...back)), elbow: vec(...elbow), bend, fan, clasp: thick ? wrap(thick).clasp : vec(0, 0, 0) })
+const FOLDED = vec(-0.62, -0.95, -0.62).sub(RIG[6])
+const pose = ({ at, toes, back, elbow, bend = 0, fan, thick, thumb }) => ({ p: vec(...at), q: aim(vec(...toes), vec(...back)), elbow: vec(...elbow), bend, fan, clasp: thick ? wrap(thick).clasp : vec(0, 0, 0),
+  thumb: thumb ? vec(...thumb).sub(RIG[6]) : thick ? wrap(thick).thumb : THUMB.clone().lerp(FOLDED, clamp(bend, 0, 1)) })
 const between = (a, b, t) => ({
   p: a.p.clone().lerp(b.p, t), q: a.q.clone().slerp(b.q, t), elbow: a.elbow.clone().lerp(b.elbow, t),
-  bend: ramp(a.bend, b.bend, t), fan: ramp(a.fan, b.fan, t), clasp: a.clasp.clone().lerp(b.clasp, t)
+  bend: ramp(a.bend, b.bend, t), fan: ramp(a.fan, b.fan, t), clasp: a.clasp.clone().lerp(b.clasp, t), thumb: a.thumb.clone().lerp(b.thumb, t)
 })
 const HOLDS = KINDS.map(k => k.carries ? null : ({
   hold: pose(k.hold), use: k.use?.pose && pose(k.use.pose), seat: vec(...k.seat).add(k.hold.thick ? wrap(k.hold.thick).middle : vec(0, 0, 0)),
@@ -76,13 +79,22 @@ function clasp(G, along, elbow, off) {
   const y = vec(0.42, -0.55, -0.7), x = up.clone().negate()
   y.addScaledVector(up, -y.dot(up)).normalize()
   const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, x.clone().cross(y)))
-  return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend: 0.25 * off, fan: -0.06 + 0.1 * off, clasp: ROUND.clasp.clone().multiplyScalar(1 - off) }
+  return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend: 0.25 * off, fan: -0.06 + 0.1 * off, clasp: ROUND.clasp.clone().multiplyScalar(1 - off), thumb: ROUND.thumb.clone().lerp(THUMB, off) }
 }
 // Hand over hand: t is one paw's own turn, 0 to 1 holding on, 1 to 2 reaching out again.
 // Returns how far along its pull it is, and how far it is off the rope.
 function turnabout(t) {
   t = ((t % 2) + 2) % 2
   return t < 1 ? [t, 0] : [1 - smooth(t - 1), sin((t - 1) * 3.1416)]
+}
+// From where the thumb should reach to what the shader turns: about its root, then its tip
+// hooks a little further towards the toes.
+const ALONG = THUMB.clone().normalize()
+function thumbs(o, to) {
+  const way = to.clone().normalize(), q = new Quaternion().setFromUnitVectors(ALONG, way), half = Math.acos(min(1, q.w))
+  o.swing.set(q.x, q.y, q.z).normalize().multiplyScalar(half * 2)
+  o.reach = to.length() / THUMB.length()
+  o.hook.crossVectors(way, vec(0.1, 0.1, -1)).multiplyScalar(0.8 * clamp(half, 0, 1))
 }
 export const BOUND = 1.16                     // metres of sprint from one foot to the other
 export const STROKE = 0.3                     // metres of rope one paw brings in, or climbs
@@ -120,7 +132,7 @@ export class Paws {
     this.room = 1                             // drawn together to leave space for touch buttons
     this.lens = { half: 0.508, aspect: 1 }
     this.sun = vec(0, 1, 0)
-    this.hands = [0, 1].map(() => ({ frame: new Matrix4(), wrist: vec(0, 0, 0), shown: false, bend: 0, fan: 0, clasp: vec(0, 0, 0), at: vec(0, 0, 0), fist: vec(0, 0, 0) }))
+    this.hands = [0, 1].map(() => ({ frame: new Matrix4(), wrist: vec(0, 0, 0), shown: false, bend: 0, fan: 0, clasp: vec(0, 0, 0), swing: vec(0, 0, 0), hook: vec(0, 0, 0), reach: 1, at: vec(0, 0, 0), fist: vec(0, 0, 0) }))
     this.things = []
   }
 
@@ -213,6 +225,8 @@ export class Paws {
     }
     const g = smooth(this.grip)
     let one = between(free(1), holding(1), g), two = pair ? between(free(-1), holding(-1), g) : free(-1)
+    // The thumb goes up to the wheel of a lighter and rolls it.
+    if (kind.light && now) one.thumb.add(vec(-0.75, -0.05, -0.12).multiplyScalar(sin(3.1416 * this.raise)))
     // Wind up, then let fly with open toes.
     const c = smooth(this.pull), wind = o => {
       o.p.addScaledVector(vec(0.035, 0.05, 0.075), c * (0.4 + 0.6 * lively))
@@ -235,6 +249,7 @@ export class Paws {
         o.p.lerp(vec(pair ? o.p.x : far.x * side * 0.8 + 0.05, far.y * 0.7 - 0.02, far.z), 0.6 * r)
         o.bend *= 1 - 0.7 * r
         o.clasp.multiplyScalar(1 - r)
+        o.thumb.lerp(THUMB, r)
       }
       stretch(one, 1)
       if (pair) stretch(two, -1)
@@ -303,6 +318,7 @@ export class Paws {
       o.wrist.set(-d.y, d.x, 0).normalize().multiplyScalar(min(1.45, Math.acos(clamp(d.z, -1, 1))))
       o.shown = this.shown[i] > 1e-4 && !(kind.zoom && this.raise > 0.96)
       o.bend = s.bend; o.fan = s.fan; o.clasp.copy(s.clasp)
+      thumbs(o, s.thumb)
       o.fist = FIST.clone().multiplyScalar(SPAN * size).applyQuaternion(s.q).add(s.p)
       if (i) { o.frame.premultiply(new Matrix4().makeScale(-1, 1, 1)); o.fist.x *= -1 }
       o.at = vec(i ? -s.p.x : s.p.x, s.p.y, s.p.z)

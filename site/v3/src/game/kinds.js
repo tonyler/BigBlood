@@ -27,7 +27,7 @@ import { WICK, backpack, binoculars, coil, lighter, radio } from '../character/g
 export const ROCK = 0, CORN = 1, BINOCULARS = 2, RADIO = 3, LIGHTER = 4, ROPE = 5
 
 // Round something upright: the palm looks at the eye, the toes go round the far side and close in front.
-const fist = { toes: [-0.85, 0.1, -0.5], back: [0.5, 0.1, -0.85], elbow: [0.37, -0.5, -0.22], fan: -0.06 }
+const fist = { toes: [-0.80, 0.22, -0.56], back: [0.55, 0.1, -0.83], elbow: [0.40, -0.40, -0.06], fan: -0.06 }
 
 export const KINDS = [
   {
@@ -39,7 +39,7 @@ export const KINDS = [
   {
     name: 'Corn', empty: 'Corn cob', places: [[-1.4, 0.45], [-3.9, -0.4], [-6.5, 0.45], [-12.5, -0.4]],
     shape: 'corn', radius: 0.045, lies: Math.PI / 2, even: true, floats: true, stores: 0, lands: 'grass',
-    hold: { at: [0.23, -0.15, -0.51], ...fist, thick: 0.6 }, seat: [-0.95, 0, 0], turn: [0, 1.2, Math.PI / 2], size: 1.02,
+    hold: { at: [0.23, -0.15, -0.51], ...fist, thick: 0.6 }, seat: [-0.5, 0, 0], turn: [0, 1.2, Math.PI / 2], size: 1.02,
     use: { does: 'eat', word: 'Eat', bites: 3, sound: 'bite', done: 'All eaten', pose: { at: [0.1, -0.12, -0.36], ...fist, elbow: [0.32, -0.45, -0.16], thick: 0.6 } }
   },
   {
@@ -60,7 +60,7 @@ export const KINDS = [
   {
     name: 'Lighter', places: [[-3.3, 0.35]],
     shape: lighter, radius: 0.026, lies: -Math.PI / 2,
-    hold: { at: [0.215, -0.15, -0.5], ...fist, thick: 0.34 }, seat: [-1.35, 0, 0], turn: [0, 0.5, Math.PI / 2], size: 1.15,
+    hold: { at: [0.215, -0.15, -0.5], ...fist, thick: 0.34 }, seat: [-1.15, 0, 0], turn: [0, 0.6, Math.PI / 2], size: 1.25,
     use: { does: 'toggle', word: 'Light', stop: 'Put out', sound: 'strike', ends: 'click', pose: { at: [0.17, -0.115, -0.54], ...fist, thick: 0.34 } },
     light: { at: WICK, colour: [1, 0.66, 0.28], strength: 1.5, reach: 5.5 }
   },

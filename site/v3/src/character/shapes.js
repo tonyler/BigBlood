@@ -9,8 +9,11 @@ const vec = (x, y, z) => new Vector3(x, y, z)
 const lerp = (a, b, t) => a.clone().lerp(b, t)
 export const PART = { paw: 0, rock: 1, corn: 2, basket: 3, cairn: 4, shadow: 5 }
 
-// Three round toes: root, tip, radius at each.
+// Three round toes and a stubby thumb on the inside: root, tip, radius at each.
 const TOES = [-1, 0, 1].map(s => ({ a: vec(s * 0.48, 0.14, -0.3), b: vec(s * 0.68, 0.2 - 0.05 * abs(s), -1.06 + 0.16 * abs(s)), r: 0.42, s: 0.47 }))
+TOES.push({ a: vec(-0.55, -0.16, 0.12), b: vec(-0.98, -0.3, -0.4), r: 0.33, s: 0.35 })
+// The thumb at rest, root to tip.
+export const THUMB = TOES[3].b.clone().sub(TOES[3].a)
 // The joint and bending axis of each toe, in the order the shader wants them.
 export const TOE = TOES.map(t => t.b.clone().sub(t.a).normalize())
 export const RIG = TOES.flatMap(t => [lerp(t.a, t.b, 0.1), t.b.clone().sub(t.a).cross(vec(0, -1, 0)).normalize()])
@@ -35,7 +38,7 @@ function field(rock, p) {
   }
   const a = hypot(p.x / 1.08, p.y / 0.94, p.z / 1.02), b = hypot(p.x / 1.1664, p.y / 0.8836, p.z / 1.0404)
   let d = a * (a - 1) / max(0.0001, b)
-  for (let i = 0; i < 3; i++) d = blend(d, offToe(i, p), 0.22)
+  for (let i = 0; i < 4; i++) d = blend(d, offToe(i, p), 0.22)
   return blend(d, cone(p, ELBOW[0], ELBOW[1], 0.72, 0.95), 0.34)
 }
 function uphill(rock, p) {
@@ -54,11 +57,11 @@ class Mesh {
 // Skin a shape: one corner per crossed cell, pulled onto the surface, one patch per
 // crossed edge.
 function skin(rock, mesh) {
-  const nx = rock ? 27 : 24, ny = rock ? 27 : 20, nz = rock ? 27 : 60, f = new Float32Array(nx * ny * nz), name = new Uint16Array(nx * ny * nz)
+  const nx = rock ? 27 : 38, ny = rock ? 27 : 20, nz = rock ? 27 : 60, f = new Float32Array(nx * ny * nz), name = new Uint16Array(nx * ny * nz)
   // Finest along the toes, which stretch and curl; coarse for the plain forearm.
   const spot = rock
     ? (x, y, z) => vec(x * 0.1 - 1.3, y * 0.1 - 1.3, z * 0.1 - 1.3)
-    : (x, y, z) => vec(x * 0.14 - 1.6, y * 0.14 - 1.33, z < 22 ? z * 0.07 - 1.8 : z < 55 ? (z - 11) * 0.14 - 1.8 : 4.22 + (z - 54) * 0.36)
+    : (x, y, z) => vec(x * 0.088 - 1.6, y * 0.14 - 1.33, z < 22 ? z * 0.07 - 1.8 : z < 55 ? (z - 11) * 0.14 - 1.8 : 4.22 + (z - 54) * 0.36)
   for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) f[(x * ny + y) * nz + z] = field(rock, spot(x, y, z))
   for (let x = 0; x < nx - 1; x++) for (let y = 0; y < ny - 1; y++) for (let z = 0; z < nz - 1; z++) {
     const a = (x * ny + y) * nz + z
@@ -73,7 +76,7 @@ function skin(rock, mesh) {
     else {
       // Which toe carries this skin, and how much of its bend.
       let best = 0, near = 9
-      for (let i = 0; i < 3; i++) { const d = offToe(i, p); if (d < near) { near = d; best = i } }
+      for (let i = 0; i < 4; i++) { const d = offToe(i, p); if (d < near) { near = d; best = i } }
       const t = TOES[best], d = t.b.clone().sub(t.a), along = p.clone().sub(t.a).dot(d) / d.dot(d)
       const toe = smooth(1.25 - near * 4)
       mesh.corner(p, q, 0, best, toe * smooth((along + 0.18) / 0.8), toe)

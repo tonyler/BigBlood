@@ -11,9 +11,10 @@ const vert = /* glsl */`
 in vec4 info;
 uniform mat4 lens;
 uniform bool inHand;
-uniform vec3 rig[6];
+uniform vec3 rig[8];
 uniform vec2 bends[3];
-uniform vec3 toe[3],clasp;
+uniform vec3 toe[4],clasp,swing,hook;
+uniform float reach;
 uniform vec3 wrist;
 uniform bool furry;
 uniform float bites,hull;
@@ -32,6 +33,14 @@ void main(){
  rest=position;mark=info;
  if(furry){
   int j=int(info.y);
+  if(j==3){
+   // The thumb swings about its root, reaches further and hooks over at its tip.
+   vec3 joint=rig[6];
+   float s=dot(p-joint,toe[3]),a=length(swing),h=length(hook),w=info.z;
+   p+=toe[3]*max(s,0.)*(reach-1.)*w;
+   if(a>.001)bend(p,n,joint,swing/a,a*w);
+   if(h>.001)bend(p,n,joint+(a>.001?turn(toe[3],swing/a,a):toe[3])*reach*.3,hook/h,h*smoothstep(.2,.8,s)*w);
+  }else{
   vec2 b=bends[j];
   // Toes round a thing: they lengthen, run straight past the palm, then follow a circle.
   float s=dot(p-rig[j*2],toe[j]);
@@ -43,6 +52,7 @@ void main(){
   }
   bend(p,n,rig[j*2],rig[j*2+1],b.x*info.z);
   bend(p,n,rig[j*2],vec3(0,1,0),b.y*info.z);
+  }
   float a=length(wrist);
   if(a>.001)bend(p,n,vec3(0),wrist/a,a*smoothstep(-.25,2.1,position.z));
  }
@@ -74,7 +84,7 @@ in vec4 mark;
 flat in float dim;
 uniform vec3 light,from;
 uniform float bites,hull,lit,on;
-uniform vec3 clasp;
+uniform vec3 clasp,rig[8],toe[4];
 // The coat, its light parts and a sleeve: lit and shaded.
 uniform vec3 coat[2],sock[2],sleeve[2];
 uniform float cuff;
@@ -99,16 +109,20 @@ void main(){
  float l=dot(n,light);
  if(kind==0.){
   // Two flat tones and one clean shadow: the Huahua's coat with light toes.
-  float toes=smoothstep(-.01,.01,-rest.z-.40-.12*rest.x*rest.x),day=smoothstep(-.01,.02,l);
+  vec3 q=rest-rig[6];
+  float toes=rest.z+.40+.12*rest.x*rest.x,thumb=max(.22-dot(q,toe[3]),length(q-toe[3]*.62)-.62),day=smoothstep(-.01,.02,l);
+  float near=max(0.,.35-abs(toes-thumb));
+  toes=smoothstep(.01,-.01,min(toes,thumb)-near*near*.7);
   c=mix(mix(coat[1],coat[0],day),mix(sock[1],sock[0],day),toes);
   // Round pads underneath, painted on.
   float pad=length((rest.xz-vec2(0,.05))/vec2(.50,.40))-1.;
-  if(clasp.z<.5)for(float k=-1.;k<2.;k++)pad=min(pad,length((rest.xz-vec2(k*.60,-.98+.14*abs(k)))/vec2(.24,.27))-1.);
+  if(clasp.z>.1)pad=1.;
+  else for(float k=-1.;k<2.;k++)pad=min(pad,length((rest.xz-vec2(k*.60,-.98+.14*abs(k)))/vec2(.24,.27))-1.);
   c=mix(mix(vec3(.60,.34,.36),vec3(.93,.60,.55),smoothstep(-.4,-.38,l)),c,max(smoothstep(-.02,.03,pad),step(-.2,rest.y)));
   // Two short strokes part the three toes; on toes that close round a thing they run all the way.
   float along=atan(rest.y,-rest.z),taper=1.-pow(abs((along-.45)/.60),4.),closed=min(clasp.z,1.);
   float part=abs(abs(rest.x)-mix(.34,.24+.13*clamp(-rest.z-.3,0.,.76),closed));
-  float wide=mix(.040*max(taper,0.),min(.042,1.4*fwidth(rest.x))*smoothstep(.55,.75,-rest.z),closed);
+  float wide=mix(.040*max(taper,0.),min(.024,1.4*fwidth(rest.x))*smoothstep(.75,.95,-rest.z),closed);
   if(rest.z<0.&&wide>0.)c=mix(vec3(.17,.09,.12),c,smoothstep(0.,.012,part-wide));
   c=mix(c,mix(sleeve[1],sleeve[0],day)*(1.-.25*smoothstep(cuff+.17,cuff+.15,rest.z)),smoothstep(cuff-.01,cuff+.01,rest.z));
   if(rest.z>cuff-.04&&rest.z<cuff)c=vec3(.17,.09,.12);
@@ -232,7 +246,7 @@ export class Small {
   thing(scene = this.scene) {
     const uniforms = {
       ...this.shared, lens: this.worldLens, from: this.worldEye, light: this.worldSun, inHand: { value: false }, furry: { value: false },
-      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, clasp: { value: new Vector3() }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
+      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, clasp: { value: new Vector3() }, swing: { value: new Vector3() }, hook: { value: new Vector3() }, reach: { value: 1 }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
     }
     const make = (more, extra) => {
       const m = new Mesh(this.geometry[0], new ShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, defines: { TAPS: this.taps }, uniforms: { ...uniforms, ...extra }, ...more }))
@@ -325,6 +339,7 @@ export class Small {
       u.furry.value = true
       u.wrist.value.copy(o.wrist)
       u.clasp.value.copy(o.clasp)
+      u.swing.value.copy(o.swing); u.hook.value.copy(o.hook); u.reach.value = o.reach
       u.bends.value.forEach((b, j) => b.set(o.bend, o.fan * (j - 1)))
       this.show(t, PART.paw, o.frame, true, 1.7 * pen)
     })
