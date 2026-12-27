@@ -4,7 +4,7 @@ A browser-first, lightweight, original low-poly social exploration game, built a
 
 ## Current assignment
 
-[DEMO.md](DEMO.md): first-person walking only in a painterly 3D browser landscape. Systole is the preferred Blood engine candidate; browser feasibility must be demonstrated first. All further gameplay is deferred until owner review.
+[DEMO.md](DEMO.md): first-person walking only in a painterly 3D browser landscape. Build a small custom Blood/WASM + WebGL2 renderer; see [renderer brief](docs/renderer.md). Systole and Basalt are references, not runtime dependencies. All further gameplay is deferred until owner review.
 
 ## Project status
 
@@ -17,7 +17,7 @@ Documentation and agent onboarding; no playable build yet. We are deliberately t
 3. [Blood language field guide](docs/blood-language.md) — practical syntax and mistakes to avoid.
 4. [Browser architecture](docs/browser-architecture.md) — WASM boundary, rendering, networking and performance.
 5. [Milestones](docs/milestones.md) — what to prove before broad development.
-6. [Blood ecosystem shortlist](docs/ecosystem.md) — Systole, modeling, physics, world tools and agent discovery.
+6. [Blood ecosystem shortlist](docs/ecosystem.md) — Systole and Basalt references, modeling, physics, world tools and agent discovery.
 7. [Official upstream skill snapshot](docs/upstream/blood/SKILL.md) — read before authoring `.blood`; load references selectively.
 
 Project target: application/gameplay/rendering logic in Blood. Browser-native APIs (HTML, GPU, input, audio, WebRTC) may require a narrow generated or hand-written host adapter; do not move game logic into it or install another game engine to bypass the experiment. No claim that a browser build is already working.
