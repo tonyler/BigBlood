@@ -18,11 +18,31 @@ void main(){
   if(kind==6.){
    radii.xz=vec2(.17*shape.x);
   }
+  if(kind==8.)radii.y=base.w;
   normal=normalize(pos/radii);
   vec3 local=pos*radii*(1.+.115*sin(dot(pos,vec3(7,8,2))+tint*31.));
   if(kind==6.)local.xz+=pos.y*vec2(base.w,shape.y);
   if(kind==2.||kind==6.)local.xz*=1.-.18*pos.y;
   if(kind==2.||kind==6.)local.x+=(local.y+(kind==6.?shape.x:0.))*.105*sin(33.*tint);
+  if(kind==7.) local=pos*radii;
+  if(kind==11.)local=clamp(pos*1.65,-1.,1.)*radii;
+  if(kind==10.){
+   local=clamp(pos*1.65,-1.,1.)*radii;
+   local.y+=local.z*tint/radii.z;
+  }
+  if(kind==8.){
+   float axial=clamp(pos.z*1.36,-1.,1.);
+   local.xy=pos.xy*radii.xy/max(length(pos.xy),.48);
+   local.z=axial*radii.z;
+   tip=length(local.xy)/base.w;
+   local.y+=tint*axial;
+   normal=vec3(pos.xy,abs(pos.z)>.74?sign(pos.z):0.);
+   mat2 turn=mat2(cos(shape.x),-sin(shape.x),sin(shape.x),cos(shape.x));
+   local.xz=turn*local.xz;
+   normal.xz=turn*normal.xz;
+   tint=shape.x;
+  }
+  if(kind==3.&&tint<0.)local.xz*=.84-.5*pos.y;
   world=base.xyz+local;
  }
  if(mode==3){
@@ -38,6 +58,23 @@ void main(){
   world.y+=tip*shape.x*(1.-.035*j);
   world.x+=tip*tip*(.117+.057*sin(clock*1.6+base.x*.7+base.z));
   tint=fract(tint+j*.372);
+  if(shape.z==9.){
+   kind=9.;
+   float h=shape.x;
+   float f=j/10.;
+   float u=tip;
+   vec2 width=vec2(dir.y,-dir.x)*side;
+   world=base.xyz;
+   if(j<2.){
+    world.xz+=width*.023;
+    world.y+=u*h;
+   }else{
+    world.xz+=dir*u*(.68-.34*f)+width*(.079-.059*u);
+    world.y+=h*(.58*f+.035)+.39*u+.22*sin(u*3.14);
+   }
+   world.x+=.058*sin(clock*1.8+base.z)*(world.y-base.y);
+   tip=(world.y-base.y)/h;
+  }
   if(shape.w>1. && j<4.)tint+=1.;
  }
  gl_Position=vp*vec4(world,1.);
