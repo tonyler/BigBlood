@@ -25,3 +25,12 @@
 Open participation, not unrestricted global writes. No uploads of meshes, executable code, external URLs, arbitrary shaders or economy access. Rate limits, reports, removal/rollback and moderation for abuse. The built-in visual options enforce style without a second AI. Automatic checks cannot guarantee perfect aesthetic/content moderation.
 
 Start with a single building and matching collision, then furniture and decorations; grow the allowed geometry/material library, and later plots and community venues. No blockchain prerequisite. This is a future feature specification, not already implemented.
+
+## Reuse these existing tools
+
+- [Three.js Editor](https://threejs.org/editor/): manual creation/editing without AI; export JSON for trusted internal work. Use [TransformControls](https://threejs.org/docs/pages/TransformControls.html) and [Raycaster](https://threejs.org/docs/pages/Raycaster.html) for a minimal in-game visual creator sharing the same JSON format.
+- [Geometry examples](https://threejs.org/examples/webgl_geometries.html), [RoundedBoxGeometry](https://threejs.org/docs/pages/RoundedBoxGeometry.html), [Shape](https://threejs.org/docs/pages/Shape.html) + [ExtrudeGeometry](https://threejs.org/docs/pages/ExtrudeGeometry.html), [LatheGeometry](https://threejs.org/docs/pages/LatheGeometry.html): built-in 3D shapes, rounded corners, outlined walls/arches and revolved profiles. Use them for our allowed JSON fields instead of writing geometry algorithms.
+- [ObjectLoader](https://threejs.org/docs/pages/ObjectLoader.html) reads native Three.js JSON; use for trusted internal assets or validated converted output, not unrestricted public scene JSON. [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) for repeated windows/bricks.
+- [Official MCP Three.js example](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/threejs-server): useful integration reference, **not** our public API because it executes JavaScript. Keep the public creator strictly data-only.
+
+Our team and players can use the manual Studio and reusable preset descriptions without an AI model at all. The MCP and UI call the same validated builder.
