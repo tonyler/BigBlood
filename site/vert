@@ -15,19 +15,30 @@ void main(){
  if(mode==2){
   kind=shape.z;
   vec3 radii=vec3(base.w,shape.xy);
+  if(kind==6.){
+   radii.xz=vec2(.17*shape.x);
+  }
   normal=normalize(pos/radii);
-  world=base.xyz+pos*radii*(1.+.105*sin(dot(pos,vec3(7,8,2))+tint*31.));
+  vec3 local=pos*radii*(1.+.115*sin(dot(pos,vec3(7,8,2))+tint*31.));
+  if(kind==6.)local.xz+=pos.y*vec2(base.w,shape.y);
+  if(kind==2.||kind==6.)local.xz*=1.-.18*pos.y;
+  if(kind==2.||kind==6.)local.x+=(local.y+(kind==6.?shape.x:0.))*.105*sin(33.*tint);
+  world=base.xyz+local;
  }
  if(mode==3){
   kind=5.;
-  float j=float(gl_VertexID/3),a=j*2.4+tint*25.;
+  // Three triangles per blade, with a knee and a swept tip.
+  int corner=int[9](0,1,2,2,1,3,2,3,4)[gl_VertexID%9];
+  float j=float(gl_VertexID/9),a=j*2.4+tint*25.;
   vec2 dir=vec2(sin(a),cos(a));
-  tip=gl_VertexID%3==2?1.:0.;
-  float side=gl_VertexID%3==0?-1.:1.;
+  tip=corner==4?1.:(corner>1?.53:0.);
+  float side=corner%2==0?-1.:1.;
   world=base.xyz;
-  world.xz+=dir*(.06*j+tip*.09)+vec2(dir.y,-dir.x)*side*.038*(1.-tip);
-  world.y+=tip*shape.x*(1.-.09*j);
-  world.x+=tip*(.06+.05*sin(clock*1.6+base.x*.7+base.z));
+  world.xz+=dir*(.035*j+.065*tip)+vec2(dir.y,-dir.x)*side*.037*(1.-tip*tip);
+  world.y+=tip*shape.x*(1.-.035*j);
+  world.x+=tip*tip*(.117+.057*sin(clock*1.6+base.x*.7+base.z));
+  tint=fract(tint+j*.372);
+  if(shape.w>1. && j<4.)tint+=1.;
  }
  gl_Position=vp*vec4(world,1.);
 }

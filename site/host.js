@@ -2,8 +2,10 @@ const canvas=document.querySelector('canvas'), gl=canvas.getContext('webgl2',{al
 if(!gl) throw Error('WebGL2 unavailable')
 const {instance:{exports:e}}=await WebAssembly.instantiateStreaming(fetch('./walk.wasm'))
 e.__wasm_call_ctors()
+async function link(prefix){
 const program=gl.createProgram()
-for(const [kind,file] of [[gl.VERTEX_SHADER,'vert'],[gl.FRAGMENT_SHADER,'frag']]){
+for(const [kind,suffix] of [[gl.VERTEX_SHADER,'vert'],[gl.FRAGMENT_SHADER,'frag']]){
+ const file=prefix+suffix
  const s=gl.createShader(kind)
  gl.shaderSource(s,await (await fetch('./'+file)).text())
  gl.compileShader(s)
@@ -12,6 +14,30 @@ for(const [kind,file] of [[gl.VERTEX_SHADER,'vert'],[gl.FRAGMENT_SHADER,'frag']]
 }
 gl.linkProgram(program)
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+return program
+}
+const program=await link(''),ink=await link('ink.')
+const target=gl.createFramebuffer()
+function attachment(unit,type,format,data){
+ gl.activeTexture(gl.TEXTURE0+unit)
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+ for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+ const tex=gl.getParameter(gl.TEXTURE_BINDING_2D)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,type,gl.TEXTURE_2D,tex,0)
+ return (w,h)=>{
+  gl.activeTexture(gl.TEXTURE0+unit)
+  gl.texImage2D(gl.TEXTURE_2D,0,format,w,h,0,unit===1?gl.RGBA:gl.DEPTH_COMPONENT,data,null)
+ }
+}
+gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+const pigment=attachment(1,gl.COLOR_ATTACHMENT0,gl.RGBA8,gl.UNSIGNED_BYTE)
+const depth=attachment(2,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.UNSIGNED_INT)
+gl.activeTexture(gl.TEXTURE0)
+gl.useProgram(ink)
+gl.uniform1i(gl.getUniformLocation(ink,'pigment'),1)
+gl.uniform1i(gl.getUniformLocation(ink,'depthMap'),2)
 gl.useProgram(program)
 gl.enable(gl.DEPTH_TEST)
 const alloc=n=>e.blood_alloc(n*4,16), view=(p,n)=>new Float32Array(e.memory.buffer,p,n)
@@ -37,7 +63,7 @@ function mesh(fn){
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
  return {vao,count}
 }
-const terrain=mesh(e.scene),sphere=mesh(e.orb),grass={vao:gl.createVertexArray(),count:15}
+const terrain=mesh(e.scene),sphere=mesh(e.orb),grass={vao:gl.createVertexArray(),count:90}
 gl.bindVertexArray(terrain.vao)
 gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e.memory.buffer,indices,terrain.count),gl.STATIC_DRAW)
@@ -81,7 +107,14 @@ window.stats={times}
 function draw(t){
  const scale=Math.min(devicePixelRatio,Math.sqrt(1000000/(innerWidth*innerHeight)))
  const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
- if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+ gl.useProgram(program)
+ gl.enable(gl.DEPTH_TEST)
+ if(!last||canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)
+  pigment(w,h)
+  depth(w,h)
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete scene buffer')
+ }
  const dt=last?t-last:0
  last=t
  e.frame(m,24,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
@@ -106,9 +139,14 @@ function draw(t){
  batch(sphere,1)
  batch(sphere,2,0,split)
  batch(grass,3,split,n-split)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.disable(gl.DEPTH_TEST)
+ gl.useProgram(ink)
+ gl.bindVertexArray(null)
+ gl.drawArrays(gl.TRIANGLES,0,3)
  if(times.length>=600)times.shift()
  times.push(dt)
- Object.assign(stats,{pose:Array.from(state.slice(16,22)),bytes:e.memory.buffer.byteLength,start:stats.start||performance.now()})
+ Object.assign(stats,{triangles:terrain.count/3+sphere.count/3*(1+split)+grass.count/3*(n-split)+1,pose:Array.from(state.slice(16,22)),bytes:e.memory.buffer.byteLength,start:stats.start||performance.now()})
  requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)

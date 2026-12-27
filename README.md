@@ -4,7 +4,7 @@ A browser-first, lightweight, original low-poly social exploration game, built a
 
 ## Current assignment
 
-[DEMO.md](DEMO.md): first-person walking only in a painterly 3D browser landscape. Build a small custom Blood/WASM + WebGL2 renderer; see [renderer brief](docs/renderer.md). Systole and Basalt are references, not runtime dependencies. All further gameplay is deferred until owner review. Deployment target is GitHub Pages; static build and relative asset paths required. The expected standard repository Pages URL is https://tonyler.github.io/BigBlood/ once enabled (not a confirmed live demo).
+[DEMO.md](DEMO.md): first-person walking only in a painterly 3D browser landscape. Build a small custom Blood/WASM + WebGL2 renderer; see [renderer brief](docs/renderer.md). Systole and Basalt are references, not runtime dependencies. All further gameplay is deferred until owner review. Deployment target is GitHub Pages; static build and relative asset paths required. The expected standard repository Pages URL is https://tonyler.github.io/BigBlood/ for the published demo.
 
 ## Project status
 
