@@ -1,0 +1,15 @@
+"""Give the module and all of its requests one reproducible release URL."""
+from pathlib import Path
+import hashlib
+import re
+
+root = Path(__file__).parent / 'site'
+index = root / 'index.html'
+html, count = re.subn(r'host[.]js[?]v=[0-9a-f]+', 'host.js?v=0', index.read_text())
+assert count == 1
+digest = hashlib.sha256(html.encode())
+for name in ['host.js', 'walk.wasm', 'vert', 'frag', 'ink.vert', 'ink.frag']:
+    digest.update((root / name).read_bytes())
+release = digest.hexdigest()[:12]
+index.write_text(html.replace('host.js?v=0', 'host.js?v=' + release))
+print('Sunvale release', release)

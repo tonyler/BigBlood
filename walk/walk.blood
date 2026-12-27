@@ -295,9 +295,15 @@ priv fn place(mut v: [f32],mut i: u64,x: f32,y: f32,z: f32,w: f32,h: f32,d: f32,
  }
  }
  }
- for a in 0..141000 {
- let x = roll(mut seed)*116.0-58.0
- let z = roll(mut seed)*116.0-58.0
+ // One header per 7.25 m cell lets the frame skip whole patches.
+ for cell in 0..256 {
+ let header = i
+ let cx = (cell%16).to_f32()*7.25-54.375
+ let cz = (cell/16).to_f32()*7.25-54.375
+ place(mut v,mut i,cx,0.0,cz,0.0,0.0,0.0,-1.0,0.0)
+ for a in 0..550 {
+ let x = cx+roll(mut seed)*7.25-3.625
+ let z = cz+roll(mut seed)*7.25-3.625
  let t = roll(mut seed)
  let bank = shore(x,z)
  if bank<0.94 || (crops(x,z) && t>0.14) { continue }
@@ -311,37 +317,67 @@ priv fn place(mut v: [f32],mut i: u64,x: f32,y: f32,z: f32,w: f32,h: f32,d: f32,
  t += 1.0
  h += 0.085
  }
- place(mut v,mut i,x,ground(x,z)-0.045,z,0.08,h,0.08,5.0,t)
+ // Stagger the end of each tuft's fade independently of height.
+ let r = roll(mut seed)
+ let reach = 13.0+18.0*r*r
+ place(mut v,mut i,x,ground(x,z)-0.045,z,reach,h,0.08,5.0,t)
+ }
+ v[header+3] = i.to_f32()
  }
  (i/8).to_i32()
 }
 
-// Compact visible records by mesh. Grass thins out beyond the foreground.
+// The four clip planes use the same camera as the draw, including pitch.
+// Overscan covers each mesh and its wind displacement before it reaches screen.
+priv fn in_view(m: [f32],x: f32,y: f32,z: f32,pad: f32) -> bool {
+ let w = m[3]*x+m[7]*y+m[11]*z+m[15]
+ let u = m[0]*x+m[4]*y+m[8]*z+m[12]
+ let v = m[1]*x+m[5]*y+m[9]*z+m[13]
+ u.abs()<w+pad && v.abs()<w+pad
+}
+
 @export("visible") pub fn visible(v: [f32],mut out: [f32],m: [f32],aspect: f32) -> i32 {
  let i: u64 = 0
  let j: u64 = 0
  let split: u64 = 0
- let s = m[18].sin()
- let c = m[18].cos()
- let width = std.num.max(1.0,aspect*0.75)+m[19].abs()*3.0
+ let scale = 2.4/std.num.min(1.0,aspect)
  while i < v.len() {
  let x = v[i]-m[16]
  let z = v[i+2]-m[17]
  let d = x*x+z*z
- let corn = v[i+6] == 9.0
- let grass = v[i+6] == 5.0 || corn
- let pad: f32 = if grass { 2.0 } else if v[i+6] == 7.0 { 12.0 } else { 6.0 }
- let limit: f32 = if v[i+6]>=12.0 { 1296.0 } else if v[i+6]==4.0 { 3025.0 } else { 11500.0 }
- let front = x*s-z*c
- if (x*c+z*s).abs() < (front+pad)*width && (if corn { d<6400.0 } else if grass { d < 380.0 && (d < 110.0 || i%24 == 0) } else { d < limit && (v[i+6] != 6.0 || d < 900.0) }) {
+ let kind = v[i+6]
+ if kind == -1.0 {
+ if d>1369.0 { i = v[i+3].to_u64() } else { i += 8 }
+ continue
+ }
+ let grass = kind == 5.0
+ let end = if grass { v[i+3] } else if kind==6.0 || kind>=12.0 { 44.0 } else { 200.0 }
+ let radius = if grass { 1.2 } else if kind==7.0 { 9.0 } else { 4.0 }
+ if d<end*end && in_view(m,v[i],v[i+1],v[i+2],radius*scale) {
  for k in 0..8 { out[j+k] = v[i+k] }
  j += 8
- if !grass { split = j }
+ if !grass && kind!=9.0 { split = j }
  }
  i += 8
  }
  out[j] = (split/8).to_f32()
  (j/8).to_i32()
+}
+
+test "grass stays across old cutoff and distant trees stay visible" {
+ let m = Vec.filled<f32>(24,0.0)
+ m[11] = -1.0
+ m[0] = 1.0
+ let v = Vec.filled<f32>(32,0.0)
+ let out = Vec.filled<f32>(33,0.0)
+ let i: u64 = 0
+ place(mut v,mut i,0.0,1.0,-125.0,1.0,1.0,1.0,3.0,0.0)
+ place(mut v,mut i,0.0,0.0,-11.0,24.0,0.3,0.0,5.0,0.0)
+ place(mut v,mut i,0.0,0.0,-21.0,24.0,0.3,0.0,5.0,0.0)
+ place(mut v,mut i,0.0,0.0,-25.0,24.0,0.3,0.0,5.0,0.0)
+ assert visible(v,mut out,m,1.0)==3
+ assert out[24]==1.0
+ assert !in_view(m,0.0,0.0,10.0,2.0)
 }
 
 priv fn shadow(mut shade: [u8],x: f32,z: f32,r: f32) {

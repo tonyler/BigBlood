@@ -41,6 +41,11 @@ void main(){
    float path=abs(p.x-4.8*sin(p.y*.145)-1.5*sin(p.y*.31))+.38*paint(p*2.)+.15*paint(p*9.);
    c=mix(vec3(.887,.715,.49),meadow,smoothstep(1.17,1.53,path));
    c*=.77+.38*light+.14*(paint(p*4.)-.5)+.095*(paint(p*19.)-.5);
+   // Broken strokes stay anchored to the slope when blades become subpixel.
+   vec2 brush=vec2(p.x-.48*p.y,p.y);
+   float fleck=paint(brush*vec2(6.,2.));
+   float stroke=smoothstep(.57,.84,fleck)-.22;
+   c+=meadow*stroke*.19*smoothstep(1.38,1.66,path)*(1.-smoothstep(25.,57.,distance(eye.xz,p)));
    vec2 plot=abs(p-(p.x>0.?vec2(8,-20):vec2(-24,14)))-vec2(5.55,5.08);
    float margin=max(plot.x,plot.y)+.38*(paint(p*2.)-.5);
    if(margin<.54){
@@ -72,7 +77,7 @@ void main(){
    c=mix(vec3(.181,.266,.085),vec3(.837,.755,.213),tip*.86+.23*tint);
    if(tip>.88)c=vec3(.989,.766,.331);
   }else if(kind==5.){
-   c=meadow*(.61+tip*.61+fract(tint)*.16)+vec3(.054,.047,.016)*tip;
+   c=meadow*(.66+tip*.51+fract(tint)*.14)+vec3(.054,.047,.016)*tip;
    if(tint>1.&&tip>.65){
     c=mix(vec3(.67,.196,.358),vec3(1.,.693,.64),smoothstep(.65,.97,tip));
     if(tint>1.64)c=vec3(1.,.864,.54);
@@ -104,5 +109,5 @@ void main(){
   float d=distance(world,eye);
   c=mix(c,vec3(.696,.688,.744),1.-exp(-d*.0045));
  }
- color=vec4(c,1);
+ color=vec4(c,kind==5.?.22:1.);
 }

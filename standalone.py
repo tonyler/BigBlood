@@ -2,14 +2,16 @@
 from pathlib import Path
 import base64
 import json
+import re
 
 root = Path(__file__).parent / 'site'
 page = (root / 'index.html').read_text()
 host = (root / 'host.js').read_text()
 wasm = base64.b64encode((root / 'walk.wasm').read_bytes()).decode()
-host = host.replace("WebAssembly.instantiateStreaming(fetch('./walk.wasm'))",
+host = host.replace("WebAssembly.instantiateStreaming(fetch('./walk.wasm'+version))",
                     f"WebAssembly.instantiate(Uint8Array.from(atob('{wasm}'), c=>c.charCodeAt(0)),{{}})")
 shaders = {name: (root / name).read_text() for name in ['vert', 'frag', 'ink.vert', 'ink.frag']}
-host = host.replace("await (await fetch('./'+file)).text()", json.dumps(shaders)+'[file]')
+host = host.replace("await (await fetch('./'+file+version)).text()", json.dumps(shaders)+'[file]')
 assert 'fetch(' not in host
+page = re.sub(r'host[.]js[?]v=[0-9a-f]+', 'host.js', page)
 print(page.replace(' src="./host.js">', '>\n'+host+'\n'))

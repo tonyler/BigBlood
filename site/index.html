@@ -8,11 +8,12 @@ html{overflow:hidden;scrollbar-gutter:auto}
 body{margin:0;overflow:hidden;background:#91cfdc;color:white;font:500 14px system-ui}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 aside{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);background:#193329ba;padding:12px 21px;border-radius:28px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+small{display:block;text-align:center;letter-spacing:.13em;color:#ffe1a3;margin-bottom:5px}
 span{display:none}
 @media(pointer:coarse),(max-width:500px){b{display:none}span{display:inline}}
 </style>
 <canvas aria-label="Sunvale walking demo"></canvas>
-<aside><b>WASD to walk　·　Click or drag to look　·　Esc to release</b><span>Drag left to walk　·　Drag right to look</span></aside>
+<aside><small>VALLEY 02 · LONG VIEW</small><b>WASD to walk　·　Click or drag to look　·　Esc to release</b><span>Drag left to walk　·　Drag right to look</span></aside>
 <script>
 const hint=document.querySelector('aside')
 function hide(){hint.style.opacity=0}
@@ -22,5 +23,5 @@ function fail(){hint.textContent='Could not load Sunvale. Check WebGL2 and reloa
 onunhandledrejection=fail
 onerror=fail
 </script>
-<script type="module" src="./host.js"></script>
+<script type="module" src="./host.js?v=6e33c4680999"></script>
 </html>

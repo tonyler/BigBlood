@@ -43,6 +43,12 @@ void main(){
    tint=shape.x;
   }
   if(kind==3.&&tint<0.)local.xz*=.84-.5*pos.y;
+  if(kind==6.||kind>=12.){
+   float fade=1.-smoothstep(24.,44.,distance(eye.xz,base.xz));
+   if(kind==6.)local-=pos.y*vec3(base.w,shape.x,shape.y);
+   local*=fade;
+   if(kind==6.)local+=pos.y*vec3(base.w,shape.x,shape.y);
+  }
   world=base.xyz+local;
  }
  if(mode==3){
@@ -54,10 +60,18 @@ void main(){
   tip=corner==4?1.:(corner>1?.53:0.);
   float side=corner%2==0?-1.:1.;
   world=base.xyz;
-  world.xz+=dir*(.035*j+.065*tip)+vec2(dir.y,-dir.x)*side*.037*(1.-tip*tip);
-  world.y+=tip*shape.x*(1.-.035*j);
-  world.x+=tip*tip*(.117+.057*sin(clock*1.6+base.x*.7+base.z));
   tint=fract(tint+j*.372);
+  if(shape.z==5.){
+   // Fade the blades into the painted field before Blood drops this tuft.
+   float range=distance(eye.xz,base.xz);
+   float cover=1.-smoothstep(base.w*.42,base.w,range);
+   float height=shape.x*(1.-.033*j)*cover;
+   float gust=sin(clock*1.6+base.x*.7+base.z);
+   vec2 bend=vec2(.34+.18*gust,.08)+dir*.28;
+   world.xz+=dir*(.033*j)+tip*tip*height*bend;
+   world.xz+=vec2(dir.y,-dir.x)*side*(.026+.009*tint)*(1.-tip*tip)*cover;
+   world.y+=tip*height;
+  }
   if(shape.z==9.){
    kind=9.;
    float h=shape.x;

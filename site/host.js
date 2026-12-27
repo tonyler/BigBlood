@@ -1,13 +1,14 @@
 const canvas=document.querySelector('canvas'), gl=canvas.getContext('webgl2',{alpha:false})
 if(!gl) throw Error('WebGL2 unavailable')
-const {instance:{exports:e}}=await WebAssembly.instantiateStreaming(fetch('./walk.wasm'))
+const version=new URL(import.meta.url).search
+const {instance:{exports:e}}=await WebAssembly.instantiateStreaming(fetch('./walk.wasm'+version))
 e.__wasm_call_ctors()
 async function link(prefix){
 const program=gl.createProgram()
 for(const [kind,suffix] of [[gl.VERTEX_SHADER,'vert'],[gl.FRAGMENT_SHADER,'frag']]){
  const file=prefix+suffix
  const s=gl.createShader(kind)
- gl.shaderSource(s,await (await fetch('./'+file)).text())
+ gl.shaderSource(s,await (await fetch('./'+file+version)).text())
  gl.compileShader(s)
  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
  gl.attachShader(program,s)
