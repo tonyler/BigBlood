@@ -27,14 +27,23 @@ export const FLAME = first + own.length
 const partOf = kind => typeof kind.shape === 'function' ? first + own.indexOf(kind) : PART[kind.shape]
 
 // ---- Poses -------------------------------------------------------------------
-// p place, q turn, elbow, bend how far the toes close, fan how far they spread.
-const pose = ({ at, toes, back, elbow, bend, fan }) => ({ p: vec(...at), q: aim(vec(...toes), vec(...back)), elbow: vec(...elbow), bend, fan })
+// The toes round a thing `thick` from its middle to its skin, all in paw sizes: how sharply
+// they curl, how far they run straight first, how much they lengthen; and where its middle is.
+export function wrap(thick) {
+  const r = thick + 0.34, y = 0.146 - r, z = -Math.sqrt((0.78 + thick) ** 2 - y * y)
+  // Thin things are gone round almost once, thick ones a little less.
+  const straight = -z - 0.38, long = straight + r * (3.3 - 1.3 * thick)
+  return { clasp: vec(1 / r, straight, long / 0.69 - 1), middle: vec(0, y, z) }
+}
+// p place, q turn, elbow, bend how far the toes close, fan how far they spread, clasp how
+// they wrap round what they hold.
+const pose = ({ at, toes, back, elbow, bend = 0, fan, thick }) => ({ p: vec(...at), q: aim(vec(...toes), vec(...back)), elbow: vec(...elbow), bend, fan, clasp: thick ? wrap(thick).clasp : vec(0, 0, 0) })
 const between = (a, b, t) => ({
   p: a.p.clone().lerp(b.p, t), q: a.q.clone().slerp(b.q, t), elbow: a.elbow.clone().lerp(b.elbow, t),
-  bend: ramp(a.bend, b.bend, t), fan: ramp(a.fan, b.fan, t)
+  bend: ramp(a.bend, b.bend, t), fan: ramp(a.fan, b.fan, t), clasp: a.clasp.clone().lerp(b.clasp, t)
 })
 const HOLDS = KINDS.map(k => ({
-  hold: pose(k.hold), use: k.use?.pose && pose(k.use.pose), seat: vec(...k.seat),
+  hold: pose(k.hold), use: k.use?.pose && pose(k.use.pose), seat: vec(...k.seat).add(k.hold.thick ? wrap(k.hold.thick).middle : vec(0, 0, 0)),
   turn: new Quaternion().setFromEuler(new Euler(...k.turn, 'ZYX'))
 }))
 // On the way in or out, with nothing to do.
@@ -54,13 +63,14 @@ function creep(s) {
   return pose({ at: [0.15 - 0.012 * s, -0.175 + 0.055 * s, -0.49 - 0.055 * s], toes: [-0.2, 0.34 - 0.5 * s, -0.92], back: [0.12, 0.9, 0.42 + 0.1 * s], elbow: [0.3, -0.5, -0.18], bend: 0.3 + 0.55 * s, fan: 0.07 - 0.05 * s })
 }
 // Both paws on a rope: G is the point of the rope in the fist, `along` its direction.
-const FIST = vec(0, -0.98, -0.52)
-function clasp(G, along, elbow, bend) {
+const ROUND = wrap(0.2), FIST = ROUND.middle
+function clasp(G, along, elbow, off) {
   const up = along.clone().normalize()
-  // The rope runs through the fist from side to side, its back turned to the eye.
-  const y = vec(0.42, 0.62, 0.66).addScaledVector(up, -vec(0.42, 0.62, 0.66).dot(up)).normalize()
-  const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(up, y, up.clone().cross(y)))
-  return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend, fan: -0.05 }
+  // The rope lies across the palm, which looks at the eye; the toes close over it.
+  const y = vec(0.42, -0.55, -0.7), x = up.clone().negate()
+  y.addScaledVector(up, -y.dot(up)).normalize()
+  const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, x.clone().cross(y)))
+  return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend: 0.25 * off, fan: -0.06 + 0.1 * off, clasp: ROUND.clasp.clone().multiplyScalar(1 - off) }
 }
 // Hand over hand: t is one paw's own turn, 0 to 1 holding on, 1 to 2 reaching out again.
 // Returns how far along its pull it is, and how far it is off the rope.
@@ -103,7 +113,7 @@ export class Paws {
     this.room = 1                             // drawn together to leave space for touch buttons
     this.lens = { half: 0.508, aspect: 1 }
     this.sun = vec(0, 1, 0)
-    this.hands = [0, 1].map(() => ({ frame: new Matrix4(), wrist: vec(0, 0, 0), shown: false, bend: 0, fan: 0, at: vec(0, 0, 0), fist: vec(0, 0, 0) }))
+    this.hands = [0, 1].map(() => ({ frame: new Matrix4(), wrist: vec(0, 0, 0), shown: false, bend: 0, fan: 0, clasp: vec(0, 0, 0), at: vec(0, 0, 0), fist: vec(0, 0, 0) }))
     this.things = []
   }
 
@@ -215,6 +225,7 @@ export class Paws {
       const stretch = (o, side) => {
         o.p.lerp(vec(pair ? o.p.x : far.x * side * 0.8 + 0.05, far.y * 0.7 - 0.02, far.z), 0.6 * r)
         o.bend *= 1 - 0.7 * r
+        o.clasp.multiplyScalar(1 - r)
       }
       stretch(one, 1)
       if (pair) stretch(two, -1)
@@ -233,7 +244,7 @@ export class Paws {
       const haul = (t, side) => {
         const [d, off] = turnabout(t), at = vec(0.055 * side + 0.02 + 0.05 * d * side, -0.115 - 0.085 * d + 0.05 * off, -0.62 + 0.25 * d)
         at.x *= side
-        return clasp(at, vec(-0.06, 0.18, -1), vec(0.34, -0.46, -0.14 + 0.1 * d), 1.25 - 0.8 * off)
+        return clasp(at, vec(-0.06, 0.18, -1), vec(0.34, -0.46, -0.14 + 0.1 * d), off)
       }
       let near = haul(t, 1), far = haul(t + 1, -1)
       if (walker.climb && !walker.climb.mount) {
@@ -243,7 +254,7 @@ export class Paws {
           const down = max(0, top - eye.y - high) / (top - floor)
           const at = vec(rope.x + rope.lean.x * down - eye.x, high, rope.z + rope.lean.z * down - eye.z).applyQuaternion(unview).add(vec(0.035 * off * side, 0, 0.05 * off))
           if (side < 0) at.x *= -1
-          return clasp(at, side < 0 ? vec(-upright.x, upright.y, upright.z) : upright, vec(0.36, -0.42, -0.1), 1.25 - 0.8 * off)
+          return clasp(at, side < 0 ? vec(-upright.x, upright.y, upright.z) : upright, vec(0.36, -0.42, -0.1), off)
         }
         this.climbing = [grab(u, 1), grab(u + 1, -1)]
       }
@@ -282,7 +293,7 @@ export class Paws {
       const d = s.elbow.clone().sub(s.p).applyQuaternion(s.q.clone().conjugate()).normalize()
       o.wrist.set(-d.y, d.x, 0).normalize().multiplyScalar(min(1.45, Math.acos(clamp(d.z, -1, 1))))
       o.shown = this.shown[i] > 1e-4 && !(kind.zoom && this.raise > 0.96)
-      o.bend = s.bend; o.fan = s.fan
+      o.bend = s.bend; o.fan = s.fan; o.clasp.copy(s.clasp)
       o.fist = FIST.clone().multiplyScalar(SPAN * size).applyQuaternion(s.q).add(s.p)
       if (i) { o.frame.premultiply(new Matrix4().makeScale(-1, 1, 1)); o.fist.x *= -1 }
       o.at = vec(i ? -s.p.x : s.p.x, s.p.y, s.p.z)

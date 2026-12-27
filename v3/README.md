@@ -69,11 +69,13 @@ and sounds read it. A whistle, for example:
 {
   name: 'Whistle', places: [[-5.2, 0.6]],      // metres along the trail, metres to its side
   shape: whistle, radius: 0.02, lies: 0,       // `whistle` draws it, see below
-  hold: { at: [0.2, -0.175, -0.48], ...fist }, // one paw; add `paws: 2` for two
-  seat: [1.5, -0.9, -0.62], turn: [0, 0, 0], size: 1,
+  hold: { at: [0.2, -0.175, -0.48], ...fist, thick: 0.3 }, // palm towards you, toes round it
+  seat: [-1.35, 0, 0], turn: [0, 0, 0], size: 1,
   use: { does: 'hold', word: 'Blow', sound: 'beep' }
 }
 ```
+
+`thick` is how far the toes close: half the thing's thickness divided by 0.064. Add `paws: 2` to hold it with both.
 
 1. Draw it in `src/character/gear.js` with `box`, `ball`, `turned` (a profile spun round, like on a lathe) and
    `tube`: `export const whistle = mesh => ball(mesh, 0.02, [0.9, 0.7, 0.3])`.

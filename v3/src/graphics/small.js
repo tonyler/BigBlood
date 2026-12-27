@@ -1,5 +1,5 @@
 import { BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, SrcAlphaFactor, Vector2, Vector3, ZeroFactor } from 'three'
-import { PART, RIG, shapes } from '../character/shapes.js'
+import { PART, RIG, TOE, shapes } from '../character/shapes.js'
 import { ROPE_PAINT, cord, weave } from '../character/gear.js'
 import { FLAME, MORE } from '../character/paws.js'
 import { brush, shadow } from './paint.js'
@@ -12,6 +12,7 @@ uniform mat4 lens;
 uniform bool inHand;
 uniform vec3 rig[6];
 uniform vec2 bends[3];
+uniform vec3 toe[3],clasp;
 uniform vec3 wrist;
 uniform bool furry;
 uniform float bites,hull;
@@ -31,6 +32,14 @@ void main(){
  if(furry){
   int j=int(info.y);
   vec2 b=bends[j];
+  // Toes round a thing: they lengthen, run straight past the palm, then follow a circle.
+  float s=dot(p-rig[j*2],toe[j]);
+  if(clasp.z>.001&&s>0.){
+   vec3 joint=rig[j*2],axis=rig[j*2+1],off=(p-joint-toe[j]*s)*(1.-.17*min(clasp.z,1.));
+   float far=min(s,.69)*(1.+clasp.z)+max(s-.69,0.),k=max(clasp.x,.001),t=max(far-clasp.y,0.)*k;
+   vec3 q=joint+toe[j]*(min(far,clasp.y)+sin(t)/k)+cross(axis,toe[j])*(1.-cos(t))/k+turn(off,axis,t);
+   p=mix(p,q,info.w);n=normalize(mix(n,turn(n,axis,t),info.w));
+  }
   bend(p,n,rig[j*2],rig[j*2+1],b.x*info.z);
   bend(p,n,rig[j*2],vec3(0,1,0),b.y*info.z);
   float a=length(wrist);
@@ -64,6 +73,7 @@ in vec4 mark;
 flat in float dim;
 uniform vec3 light,from;
 uniform float bites,hull,lit,on;
+uniform vec3 clasp;
 out vec4 color;
 ${brush}
 void main(){
@@ -90,11 +100,13 @@ void main(){
         mix(vec3(.80,.66,.62),vec3(1.,.94,.79),smoothstep(-.01,.02,l)),sock);
   // Round pads underneath, painted on.
   float pad=length((rest.xz-vec2(0,.05))/vec2(.50,.40))-1.;
-  for(float k=-1.;k<2.;k++)pad=min(pad,length((rest.xz-vec2(k*.60,-.98+.14*abs(k)))/vec2(.24,.27))-1.);
+  if(clasp.z<.5)for(float k=-1.;k<2.;k++)pad=min(pad,length((rest.xz-vec2(k*.60,-.98+.14*abs(k)))/vec2(.24,.27))-1.);
   c=mix(mix(vec3(.60,.34,.36),vec3(.93,.60,.55),smoothstep(-.4,-.38,l)),c,max(smoothstep(-.02,.03,pad),step(-.2,rest.y)));
-  // Two short strokes part the three toes.
-  float along=atan(rest.y,-rest.z),taper=1.-pow(abs((along-.45)/.60),4.);
-  if(rest.z<0.&&taper>0.)c=mix(vec3(.17,.09,.12),c,smoothstep(0.,.012,abs(abs(rest.x)-.34)-.040*taper));
+  // Two short strokes part the three toes; on toes that close round a thing they run all the way.
+  float along=atan(rest.y,-rest.z),taper=1.-pow(abs((along-.45)/.60),4.),closed=min(clasp.z,1.);
+  float part=abs(abs(rest.x)-mix(.34,.24+.13*clamp(-rest.z-.3,0.,.76),closed));
+  float wide=mix(.040*max(taper,0.),min(.042,1.4*fwidth(rest.x))*smoothstep(.55,.75,-rest.z),closed);
+  if(rest.z<0.&&wide>0.)c=mix(vec3(.17,.09,.12),c,smoothstep(0.,.012,part-wide));
  }else if(kind==3.){
   // The held stone: broad flat faces and two dabs of a second colour.
   float dab=volume(rest*26.+2.),edge=volume(rest*70.)-.5,v=l+.08*edge+.16*(dab-.5);
@@ -200,7 +212,7 @@ export class Small {
       return g
     })
     const { sunMap, sunMatrix, sunTexel, shade, viewport } = valley.uniforms
-    this.shared = { sunMap, sunMatrix, sunTexel, shade, viewport, spot: { value: new Vector3() }, rig: { value: RIG } }
+    this.shared = { sunMap, sunMatrix, sunTexel, shade, viewport, spot: { value: new Vector3() }, rig: { value: RIG }, toe: { value: TOE } }
     this.worldLens = { value: new Matrix4() }; this.handLens = { value: new Matrix4() }
     this.worldEye = { value: new Vector3() }; this.handEye = { value: new Vector3() }
     this.worldSun = { value: sunward }; this.handSun = { value: new Vector3() }
@@ -214,7 +226,7 @@ export class Small {
   thing() {
     const uniforms = {
       ...this.shared, lens: this.worldLens, from: this.worldEye, light: this.worldSun, inHand: { value: false }, furry: { value: false },
-      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
+      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, clasp: { value: new Vector3() }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
     }
     const make = (more, extra) => {
       const m = new Mesh(this.geometry[0], new ShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, defines: { TAPS: this.taps }, uniforms: { ...uniforms, ...extra }, ...more }))
@@ -298,6 +310,7 @@ export class Small {
       if (!o.shown) { t.body.visible = t.ink.visible = false; return }
       u.furry.value = true
       u.wrist.value.copy(o.wrist)
+      u.clasp.value.copy(o.clasp)
       u.bends.value.forEach((b, j) => b.set(o.bend, o.fan * (j - 1)))
       this.show(t, PART.paw, o.frame, true, 1.7 * pen)
     })

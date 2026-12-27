@@ -12,6 +12,7 @@ export const PART = { paw: 0, rock: 1, corn: 2, basket: 3, cairn: 4, shadow: 5 }
 // Three round toes: root, tip, radius at each.
 const TOES = [-1, 0, 1].map(s => ({ a: vec(s * 0.48, 0.14, -0.3), b: vec(s * 0.68, 0.2 - 0.05 * abs(s), -1.06 + 0.16 * abs(s)), r: 0.42, s: 0.47 }))
 // The joint and bending axis of each toe, in the order the shader wants them.
+export const TOE = TOES.map(t => t.b.clone().sub(t.a).normalize())
 export const RIG = TOES.flatMap(t => [lerp(t.a, t.b, 0.1), t.b.clone().sub(t.a).cross(vec(0, -1, 0)).normalize()])
 
 const blend = (a, b, k) => { const h = max(0, k - abs(a - b)) / k; return min(a, b) - h * h * k * 0.25 }
@@ -53,11 +54,11 @@ class Mesh {
 // Skin a shape: one corner per crossed cell, pulled onto the surface, one patch per
 // crossed edge.
 function skin(rock, mesh) {
-  const nx = rock ? 27 : 24, ny = rock ? 27 : 20, nz = rock ? 27 : 49, f = new Float32Array(nx * ny * nz), name = new Uint16Array(nx * ny * nz)
-  // Fine for the paw, coarse for the plain forearm.
+  const nx = rock ? 27 : 24, ny = rock ? 27 : 20, nz = rock ? 27 : 60, f = new Float32Array(nx * ny * nz), name = new Uint16Array(nx * ny * nz)
+  // Finest along the toes, which stretch and curl; coarse for the plain forearm.
   const spot = rock
     ? (x, y, z) => vec(x * 0.1 - 1.3, y * 0.1 - 1.3, z * 0.1 - 1.3)
-    : (x, y, z) => vec(x * 0.14 - 1.6, y * 0.14 - 1.33, z < 44 ? z * 0.14 - 1.8 : 4.22 + (z - 43) * 0.36)
+    : (x, y, z) => vec(x * 0.14 - 1.6, y * 0.14 - 1.33, z < 22 ? z * 0.07 - 1.8 : z < 55 ? (z - 11) * 0.14 - 1.8 : 4.22 + (z - 54) * 0.36)
   for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) f[(x * ny + y) * nz + z] = field(rock, spot(x, y, z))
   for (let x = 0; x < nx - 1; x++) for (let y = 0; y < ny - 1; y++) for (let z = 0; z < nz - 1; z++) {
     const a = (x * ny + y) * nz + z
@@ -74,7 +75,8 @@ function skin(rock, mesh) {
       let best = 0, near = 9
       for (let i = 0; i < 3; i++) { const d = offToe(i, p); if (d < near) { near = d; best = i } }
       const t = TOES[best], d = t.b.clone().sub(t.a), along = p.clone().sub(t.a).dot(d) / d.dot(d)
-      mesh.corner(p, q, 0, best, smooth(1.25 - near * 4) * smooth((along + 0.18) / 0.8), 0)
+      const toe = smooth(1.25 - near * 4)
+      mesh.corner(p, q, 0, best, toe * smooth((along + 0.18) / 0.8), toe)
     }
   }
   const steps = [ny * nz, nz, 1]

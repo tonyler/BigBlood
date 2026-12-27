@@ -8,7 +8,7 @@ import { Walker } from '../src/game/walker.js'
 import { flex } from '../src/game/springs.js'
 import { AWAY, CORN, CUE, HELD, Hand, Item, LOOSE, REST, blocked, fly, slot, socketWalls, stock, stored } from '../src/game/items.js'
 import { KINDS, nameOf } from '../src/game/kinds.js'
-import { MORE, Paws, SPAN } from '../src/character/paws.js'
+import { FLAME, MORE, Paws, SPAN, wrap } from '../src/character/paws.js'
 import { shapes } from '../src/character/shapes.js'
 
 const near = (a, b, tolerance, what = '') => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} is not ${b}`)
@@ -287,7 +287,7 @@ test('a held thing stays seated in the paw at any pace, and calm means calm', ()
   }
   for (const kind of [0, 1]) for (const speed of [0, 5]) {
     const { paws } = stroll(kind, speed, false, 90), thing = paws.things.find(t => t.held)
-    near(new Vector3().setFromMatrixPosition(thing.frame).distanceTo(paws.hands[0].at), Math.hypot(...KINDS[kind].seat) * SPAN, 0.002)
+    near(new Vector3().setFromMatrixPosition(thing.frame).distanceTo(paws.hands[0].at), new Vector3(...KINDS[kind].seat).add(KINDS[kind].hold.thick ? wrap(KINDS[kind].hold.thick).middle : new Vector3()).length() * SPAN, 0.002)
   }
   const lively = stroll(0, 5, false, 100).swing, calm = stroll(0, 5, true, 100).swing
   assert.ok(lively > 0.08 && calm < lively * 0.4)
@@ -331,6 +331,21 @@ test('held things and their paws stay on screen, left of the touch buttons', () 
     }
     const thing = paws.things.find(t => t.held), [x, y] = onScreen(new Vector3().setFromMatrixPosition(thing.frame), paws)
     assert.ok(Math.abs(x) < 0.8 && y > -1.15 && y < 0.1, `${kind.name} at ${x}, ${y}`)
+  }
+})
+test('things lie against the palm, never on the back of the paw', () => {
+  const palm = h => new Vector3(0, -1, 0).transformDirection(h.frame)
+  for (const kind of KINDS) {
+    const { w, hand, paws } = inHand(kind.name)
+    for (const press of [{}, { use: 1, using: true }]) {
+      frames(w, hand, paws, 30, press)
+      const thing = paws.things.find(t => t.held && t.shape !== FLAME)
+      if (!thing) continue                    // binoculars at the eyes are not drawn
+      const at = new Vector3().setFromMatrixPosition(thing.frame), h = paws.hands[0]
+      assert.ok(at.clone().sub(h.at).dot(palm(h)) > 0.2 * SPAN, kind.name)
+      // What stands upright in a fist shows the palm to the eye.
+      if (kind.hold.thick) assert.ok(palm(h).z > 0.4 && h.clasp.z > 1, kind.name)
+    }
   }
 })
 test('empty paws rest out of sight, and take turns in a run', () => {
@@ -391,6 +406,7 @@ test('a thrown rope catches on a tree, is climbed paw over paw and let go', () =
   frames(w, hand, paws, 1, { interact: 1 }); assert.equal(w.climb, null, 'too far away to climb')
   w.z = -1.4
   frames(w, hand, paws, 30, { interact: 1 }); assert.ok(w.climb)
+  for (const h of paws.hands) assert.ok(new Vector3(0, -1, 0).transformDirection(h.frame).z > 0.4, 'the palm holds the rope')
   const from = w.foot, higher = new Set()
   for (let i = 0; i < 120; i++) { frames(w, hand, paws, 1, {}, 1); higher.add(paws.hands[0].at.y > paws.hands[1].at.y) }
   assert.ok(w.foot > from + 0.8 && w.foot < line.hook.y); assert.equal(higher.size, 2)
