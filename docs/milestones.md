@@ -1,23 +1,15 @@
-# Development milestones — Sunvale baseline and forward roadmap
+# Roadmap
 
-Status reviewed 27 December 2026. First playable is live at [main Sunvale](https://tonyler.github.io/BigBlood/), the sole active development and art baseline. [V2 Ink & Wash](https://tonyler.github.io/BigBlood/v2/) was concept art only; no migration or feature parity. [DEMO.md](../DEMO.md) describes the actual main features; [graphics.md](../graphics.md) is the cartoon 3D art direction. No low-poly mandate. [gameplay.md](../gameplay.md) retains items, puzzles, vehicles, social activities, mini-games and other plans. Roadmap is ordered work, not an instruction to implement all future systems immediately.
+| Stage | Status / deliverable |
+|---|---|
+| 0 | Delivered: legacy Blood/WebGL2 Sunvale deployed and tested on desktop. |
+| 1 | Next: JavaScript + Three.js redesign of main, richer cartoon graphics, equivalent movement/items/paws/audio, actual browser and mobile tests. |
+| 2 | Connected world streaming: meadow, woodland, coast; other approved regions later. |
+| 3 | Small multiplayer rooms, synchronized movement, opt-in proximity voice/text, reconnect. |
+| 4 | Shared items, optional puzzles, stacking, mountain/tree climbing and cooperative traversal. |
+| 5 | Two-person car with skilled solo switching, other vehicles, social buildings and venues. |
+| 6 | Optional mini-games: parkour, kart racing, arena FPS, survival-style competitions. |
+| 7 | Community JSON/MCP creator, personal plots and simple creative construction. Prototype JSON generation early if useful to graphics. Automatic validated placement, no further AI or manual review. |
+| 8 | Deferred possible in-game venue licensing/rental economy and on-chain integration; separate decisions required. |
 
-| Gate | State / deliverable | Acceptance evidence |
-|---|---|---|
-| 0 Documentation | Initial pinned language references and agent onboarding exist; updated product baseline and roadmap. | Docs match current release and owner directions; no secrets. |
-| 1 Compiler/ABI | **Delivered** Blood 0.0.23 + math/noise, custom WebGL2 host, WASM and reproducible build script, static Pages artifact. | Actual exports, build/check/lint/test results, runtime draw, deployed entry point. Re-run gates after changes. |
-| 2 First playable | **Released** Sunvale valley, first-person movement, sprint/jump, grounded and scenery collisions, reactive plants, wading, rock/corn use and storage; main paws/crouch/audio. V2 is concept art only. | [Pages success](https://github.com/tonyler/BigBlood/actions/runs/52114928241), screenshots and historical desktop runs; physical Android and sustained target FPS not verified. |
-| 3 Three.js redesign + hardening | **Next** replace all visual rendering with a single Three.js scene, richer cartoon art, unchanged Blood gameplay; regression tests, item/UI polish when assigned, visual consistency, real mobile/desktop profiling, context recovery and asset budgets. | Same reproducible route, input/action tests, p95 ≤33.3ms mobile / ≤16.7ms desktop targets, compressed cold payload, memory and startup. | 
-| 4 World scale | Stream contiguous golden meadows, woodland and Mediterranean coast; later highlands, canyon and enchanted woodland. Original landmarks, collision, LOD, seamless edges. | Fixed traversals across chunk boundaries, no nearby pop-in/holes, same art quality, memory/thermal/FPS data. |
-| 5 Small co-op | 2–4 initial clients, authoritative shared movement/presence, reconnect and opt-in proximity voice/text. Existing receiver-side sound mix helper can be integrated, not treated as voice transport. | Independent browsers, position/latency tests, permissions, mute, disconnect/reconnect, no duplicate presence. |
-| 6 Shared objects and exploration | Expand rock/corn interaction into shared item rules, useful tools, optional environmental puzzles, ledge/rope/tree/mountain climbing and shoulder stacking. | Solo and two-player tests, clear item ownership, deterministic collisions, reachable mobile controls, consensual interactions; separate acceptance per feature. |
-| 7 Vehicles and social spaces | Shared-control manual car with skilled solo switching; later other whimsical vehicles, karaoke/stage/camp/arcade and rest spots. | Two-client and solo vehicle route, safe release/ownership, responsive controls, performance, accessible communication. |
-| 8 Mini-games | Optional separately scoped parkour, kart racing, arena FPS and survival-style competitions as future activities. | Distinct rules, opt-in and clean exit to social world, isolated state, independent testing, owner review. |
-| 9 Creative expansion | Personal plots, fast modular Build Mode without crafting; [open community MCP](community-mcp.md) for deterministic JSON creation, automatic validation and immediate authorized placement; possible in-game venue licensing/rental economy. | Validation, quotas, ownership/persistence, permissions, preview/undo, moderation, streaming and security. Community contributor independently creates and places an accepted asset. No real-money/blockchain implementation approved. |
-| Ongoing release readiness | Real device matrix, page deployment, compatibility/security/accessibility, future PWA review if helpful. | Actual playtests, documented limitations and owner acceptance before broadening public release. |
-
-Step 3 may rebuild all graphics from scratch; existing main remains reference and playable until the replacement is verified. Preserve Blood gameplay rules and tests. Director assigns only the next useful slice and may adjust ordering with the owner. Do not implement all future features in one task. Three.js is the selected unified graphics renderer; Blender optional offline. Current custom renderer is the legacy comparison baseline. Blood owns non-graphic logic. No speculative backend or blockchain work.
-
-## Agent comparison experiment
-
-For unfamiliar Blood work, compare identical task briefs, pinned compiler/docs, exact files and tests on two candidate coding models. Judge accepted implementation and browser evidence, actual compiler/test success, total token use including retries, wall time and repairs. Do not assume language or model choice guarantees fewer tokens. 
+The Director assigns one useful slice at a time. Preserve the released main until redesign passes [acceptance](../DEMO.md); V2 is historical concept art. Every stage must have real desktop/mobile tests and maintain performance. No unapproved WASM language switch, backend, blockchain or financial features. See [gameplay](../gameplay.md), [world](../world.md), [graphics](../graphics.md) and [MCP](community-mcp.md) for details.

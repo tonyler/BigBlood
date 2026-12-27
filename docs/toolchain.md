@@ -1,4 +1,7 @@
-# Reproducible Blood toolchain and agent tools
+# Legacy Blood toolchain (historical)
+
+The deployed Sunvale demo uses Blood 0.0.23; these instructions are only for reproducing that release or comparing a specific benchmark. The redesign uses JavaScript + Three.js and does not require this toolchain.
+
 
 ## Current baseline
 - Release: 0.0.23, 2026-12-25; tag v0.0.23; source commit f3fc22cb0beab5bef698feaf274a7d472deb61af.
@@ -42,8 +45,8 @@ The actual app package lives in `walk/package.blood`, with `walk/package.lock`; 
 | Reproducibility | `blood pkg lock`, `blood pkg fetch`, `blood --frozen check` only after a locked/fetched workspace; verify behavior with help. |
 | Upgrade assistance | release UPGRADE.md, api-diff.txt, `blood rewrite` (only documented migration passes and reviewed diff). |
 
-## Agent sessions
-All agents use the same release and lockfiles. Scope context by task, not a massive pasted language manual. The repo vendors the official MIT-licensed skill snapshot and selected supporting reference files; prefer installed release docs for actual signatures. The upstream skill's inline note still names v0.0.22 syntax in this snapshot: use compiler as tie-breaker, not dev branch docs. Warm Blood's on-disk cache; 0.0.23 moved default cache out of checkout into user cache. Distinct worktrees should not race on a manually shared BLOOD_DB; never commit caches, temporary native binaries or logs by default. The project intentionally commits the deployable `site/walk.wasm`, version stamps and runtime assets with corresponding source changes; do not delete those tracked release outputs. Opt-in daemon for repeated checks only after measuring.
+## Legacy demo sessions
+Agents reproducing the legacy demo use the same release and lockfiles. Scope context by task, not a massive pasted language manual. The repo vendors the official MIT-licensed skill snapshot and selected supporting reference files; prefer installed release docs for actual signatures. The upstream skill's inline note still names v0.0.22 syntax in this snapshot: use compiler as tie-breaker, not dev branch docs. Warm Blood's on-disk cache; 0.0.23 moved default cache out of checkout into user cache. Distinct worktrees should not race on a manually shared BLOOD_DB; never commit caches, temporary native binaries or logs by default. The project intentionally commits the deployable `site/walk.wasm`, version stamps and runtime assets with corresponding source changes; do not delete those tracked release outputs. Opt-in daemon for repeated checks only after measuring.
 
 ## Controlled upgrades
-Director opens one compiler-update branch. Read release notes, record old/new versions and intended benefit, update pin and dependencies/lock together, refresh vendored documentation from exact tag and preserve license, run native and WASM gates plus known reproducible examples and benchmark against baseline. Revert if correctness or mobile performance regresses. No agent independently floats to dev or latest.
+For an approved legacy benchmark only, Director opens one compiler-update branch. Read release notes, record old/new versions and intended benefit, update pin and dependencies/lock together, refresh vendored documentation from exact tag and preserve license, run native and WASM gates plus known reproducible examples and benchmark against baseline. Revert if correctness or mobile performance regresses. No agent independently floats to dev or latest.

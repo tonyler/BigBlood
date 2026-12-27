@@ -1,5 +1,3 @@
-# Claude project instructions
+# Claude instructions
 
-Read [AGENTS.md](AGENTS.md), [DEMO.md](DEMO.md) and the task-relevant product spec before editing. Main Sunvale (`site/`, `/BigBlood/`) is the sole active game baseline; V2 Ink & Wash is concept art only. Do not develop or merge V2 into main. Preserve main's released behavior and the wider [roadmap](docs/milestones.md). [graphics.md](graphics.md) is the authoritative stylized cartoon 3D visual direction, not low-poly. [gameplay.md](gameplay.md) retains the future items, puzzles, vehicles, mini-games and other plans.
-
-Before authoring Blood, read the local [version-matched upstream skill](docs/upstream/blood/SKILL.md), then look up only necessary references with `blood guide`, `blood map --sig`, and `blood show --docs`. Blood v0.0.23 remains pinned. Owner decision: redesign every visual element in a single Three.js renderer; Blender optional for assets. Keep Blood for game logic only, including movement, collisions, items and authoritative layout. Existing main demo is the reference until replacement is validated; V2 is concept only. Never move gameplay to JavaScript because a Blood API is unfamiliar. Follow the Director's task boundaries and verification gates.
+Read [AGENTS.md](AGENTS.md), then the task-relevant spec linked there. Follow the newest owner decision: JavaScript + Three.js redesign, main Sunvale as reference, V2 concept art only. Do not implement unassigned roadmap features. Verify changes in the browser and report limitations honestly.

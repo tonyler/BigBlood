@@ -1,6 +1,9 @@
-# Blood language field guide for coding agents
+# Legacy Blood language reference
 
-This is our compact orientation, not a replacement for the compiler or the [official skill](upstream/blood/SKILL.md). Sunvale now provides working project examples: `walk/walk.blood` for terrain, movement and collisions, `walk/item.blood` for item rules, and `walk/paw.blood` for shapes/poses. Read the relevant existing function and tests before inventing a new interface. Blood is a systems language in its own right; familiarity with Rust, Go or C does not authorize assuming their syntax.
+Historical reference only for the existing demo or specifically approved benchmarks. The new game is JavaScript + Three.js; agents do not need to learn Blood for it.
+
+
+For legacy Blood work only, this is a compact orientation, not a replacement for the compiler or the [official skill](upstream/blood/SKILL.md). Sunvale now provides working project examples: `walk/walk.blood` for terrain, movement and collisions, `walk/item.blood` for item rules, and `walk/paw.blood` for shapes/poses. Read the relevant existing function and tests before inventing a new interface. Blood is a systems language in its own right; familiarity with Rust, Go or C does not authorize assuming their syntax.
 
 ## Core patterns
 - Source files use .blood; package.blood declares the package; workspace.blood coordinates multiple packages. Use namespaces and explicit visibility (`pub` / `priv`). Favor small functions with explicit types at boundaries.

@@ -1,30 +1,21 @@
-# Big Blood — agent instructions
+# BigBlood — agent instructions
 
-## Product direction (owner decision, 27 Dec 2026)
-**Current baseline: [DEMO.md](DEMO.md) documents the released Sunvale demo and next verification priorities.** Do not treat this repository as empty or restart a walking-only spike. The Director assigns the next slice, not every item in the roadmap.
-- Read [VISION.md](VISION.md) for the product brief. Graphics/World/Art read [graphics.md](graphics.md): original stylized, cartoon indie-style real-time 3D, evolving the main Sunvale demo's warm natural landscape and expressive forms. Low-poly is retired as an art direction; efficiency remains mandatory. **Owner clarification: the main demo (`site/`, `/BigBlood/`) is the sole active development and art baseline. `/v2/` Ink & Wash was concept art only. Do not develop V2, merge its style into main, target feature parity or use it as acceptance evidence for the game.**
-- Avatar: original upright anthropomorphic Chihuahua dogs, half adult human height, first-person camera. Main already shows round cartoon paws while holding, sprinting or crouching; full-body multiplayer avatar remains to be made. See [characters.md](characters.md).
-- Browser-first desktop/Android, static GitHub Pages game demo live at https://tonyler.github.io/BigBlood/. Preserve project-subpath-safe asset URLs. V2 remains accessible as a historical concept experiment, not an active product route; do not delete it or spend gameplay effort on it unless explicitly assigned. PWA is optional later.
-- Current code includes walking, sprint/jump, grounded and solid scenery collision, reactive vegetation, wading, rock/corn pickup, drop, throw, eating and storage. Main includes crouch, paws and sound. Verify actual main behavior in the source and [Sunvale notes](docs/sunvale/README.md). No claim that future multiplayer, puzzles, vehicles or mini-games already ship.
-- **Preserve the product roadmap:** [gameplay.md](gameplay.md) includes expanded items, puzzles, cooperative traversal, shared-control vehicles, social buildings and mini-games, creative construction and later optional economy ideas; [world.md](world.md) records the six regional plans. [docs/community-mcp.md](docs/community-mcp.md) records the approved long-term open community asset creation/submission interface; do not implement it until assigned. [docs/milestones.md](docs/milestones.md) orders implementation and gates; do not remove plans because the demo does not implement them.
-- **Technology — newest owner decision, 27 Dec 2026:** redesign all game graphics in Three.js, using one renderer for the entire world (terrain, vegetation, water, sky, characters/paws, items, buildings, vehicles, effects and lighting). More detailed cartoon indie art, not a low-poly mandate. Blood owns ONLY game logic: authoritative world layout and collision geometry, mechanics, movement/walk/run/sprint/jump/crouch, item rules, shared state and future proximity-chat gameplay decisions. Browser-native WebRTC/audio handling belongs to host. Compile Blood to WASM at pinned 0.0.23; Three.js/JS owns visual presentation, Blender optional offline. Main Sunvale is the reference and remains playable until redesign is validated; current raw WebGL2 renderer is legacy, not the long-term direction. No permanent dual-renderer split, no V2 migration, no JS/TS gameplay migration. See [renderer redesign](docs/renderer.md) and [graphics](graphics.md). No unreviewed dependencies or global installs.
-- No blockchain/Chihuahua tokens, wallets, NFTs, real-money payments or earn mechanics in active scope. Preserve the deferred in-game venue/plot economy and possible later on-chain direction without implementing either.
-- Original or license-reviewed assets only; do not copy maps, music, characters, or distinctive puzzles. Keep asset credits current. Do not upload private owner references.
-- Report test results, deployed version and FPS only with evidence. Deployment is verified; real older Android and sustained performance gates remain open.
+## Binding decisions (27 Dec 2026)
 
-## New session checklist
-1. Read this file, README and VISION.md; read the relevant spec in docs/ rather than every document.
-2. Before editing Blood read [pinned upstream skill](docs/upstream/blood/SKILL.md) and [our field guide](docs/blood-language.md). Use the upstream reference sections on demand. **Don't invent Blood syntax or assume Rust semantics.**
-3. Check compiler: `blood --version`; confirm 0.0.23, inspect `blood --help` and `blood guide list`. If unavailable use docs/toolchain.md; do not silently use newer releases.
-4. Understand task, existing interfaces, relevant tests and git status. Use `blood map --sig <scope>`, `blood show --docs <symbol>`, `blood show --callers <symbol>` to obtain actual signatures before making a change.
-5. Make the smallest coherent edit; include a failing/relevant deterministic test. Use targeted `blood test` while iterating. Fix first diagnostic, not cascades. Never replace compiler checks with assertions in a prompt.
-6. Final gate: `blood check`, `blood lint`, `blood test`, target build, actual browser smoke (when browser work). Report commands, versions, exit codes, device/browser and known gaps. If a test selector matches zero tests, that's failure, not success.
-7. No unattended dependency/toolchain upgrades, no force push, no merging another agent's branch. No secrets in repo or logs. Request Director decision for scope changes.
+- **Redesign in JavaScript + Three.js.** JavaScript implements gameplay and server logic; Three.js renders the entire world. No Blood/WASM or Rust requirement for the redesign. Consider native/WASM optimizations only if profiling proves a real need and the owner approves. The old Blood demo is a behavior/art reference, not the new architecture.
+- **Main Sunvale** is the sole game and art reference. V2 Ink & Wash was concept art only. Leave it historical; no development, parity or migration.
+- Keep the existing playable Pages release intact until the new demo is verified. Work on an assigned branch; no destructive rewrite of main or unreviewed deployment. Browser-first desktop and mobile, no required native app.
+- One active task per agent; Director coordinates scope, integration and review. Use existing behavior/tests as acceptance evidence. Do not start every roadmap feature at once.
+- Use original or license-reviewed assets. Never store secrets or private references in the public repo. No blockchain, wallet, real-money economy or external communication without separate authorization.
 
-## Multi-agent working agreement
-- Project Director controls task ownership, integration and stage gates; owner determines product. Only assigned agent edits its area, one feature per branch, clear PR acceptance checks. No autonomous spawning of specialist agents merely because proposed here.
-- Proposed responsibility boundaries: compiler/toolchain and CI; renderer/graphics; simulation and game mechanics; world/art/assets; browser interface/input and accessibility; network/voice; testing/performance. Not an instruction to create all roles now. Director assigns narrow slices against the current roadmap, not a new first-render spike.
-- Changes across boundaries need a small explicit interface agreement first; do not duplicate systems. Do not copy CCR implementations in violation of Blood-first rule.
+## Read only the relevant spec
 
-## Token efficiency
-Prefer compiler-grounded targeted context over entire-repo dumps. Use map/show, narrow tests, short task briefs with exact files and acceptance criteria; preserve version and evidence in handoffs. Do not spend repeated turns guessing syntax. Use an upstream minimal reproducible example when diagnosing a possible compiler defect. Keep disposable caches per agent/worktree and retain warm caches between tests. Don't guarantee token savings; measure usage per accepted task.
+- [VISION.md](VISION.md): product goal.
+- [DEMO.md](DEMO.md): live baseline and next deliverable.
+- [graphics.md](graphics.md): art and performance.
+- [characters.md](characters.md), [world.md](world.md), [gameplay.md](gameplay.md): feature design.
+- [docs/renderer.md](docs/renderer.md): architecture and redesign.
+- [docs/community-mcp.md](docs/community-mcp.md): JSON object creator.
+- [docs/milestones.md](docs/milestones.md): order.
+
+For every change: inspect current code and tests, make a focused edit, run relevant automated checks and an actual browser smoke test, document measured device/browser and known gaps. Pin reviewed dependencies and avoid unnecessary tools or context. Legacy Blood run/build references are in [Sunvale notes](docs/sunvale/README.md) and [toolchain](docs/toolchain.md); new agents do not need to study Blood to implement the redesign.
