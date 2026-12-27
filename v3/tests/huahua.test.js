@@ -70,3 +70,28 @@ test('the camera behind the dog stays out of walls and the ground', () => {
   for (let i = 0; i < 20; i++) watch.update(walker, 0.1)
   assert.ok(watch.shown)
 })
+
+test('the eyes ride on a body: they shake in a run, dip on landing and rest otherwise', () => {
+  const film = (ticks, { pace = 0, run = 0, calm = false, outside = false, zoom = 1, fall = 0 } = {}) => {
+    const watch = new Watch(new Float32Array()), out = []
+    const walker = { x: 0, z: 0, foot: ground(0, 0), eye: ground(0, 0) + 0.82, yaw: 0, pitch: 0, low: 0, rise: 0, grounded: true, immersion: 0, climb: null, go: [0, -pace / 60] }
+    const paws = { stride: 0, run, sly: 0, zoom }
+    watch.outside = outside
+    for (let i = 0; i < ticks; i++) {
+      paws.stride += pace / 60 / (run ? 1.16 : 0.8)
+      walker.grounded = !fall || i > 60; walker.rise = walker.grounded ? 0 : -fall
+      watch.update(walker, 1 / 60, zoom > 1); const [eye, x] = [watch.eye, watch.x]
+      watch.jolt(walker, paws, 1 / 60, calm)
+      if (i > 40) out.push([watch.eye - eye, watch.x - x, watch.roll])
+    }
+    assert.ok(out.flat().every(Number.isFinite))
+    return [0, 1, 2].map(k => Math.max(...out.map(o => o[k])) - Math.min(...out.map(o => o[k])))
+  }
+  const still = film(300), walk = film(300, { pace: 2.5 }), sprint = film(300, { pace: 4.5, run: 1 }), landing = film(120, { fall: 4.6 })
+  assert.ok(still[0] < 0.006 && walk[0] > 0.02 && sprint[0] > 1.6 * walk[0] && sprint[0] < 0.07)
+  assert.ok(sprint[1] > 0.02 && sprint[2] > 0.015 && sprint[2] < 0.05)
+  assert.ok(landing[0] > 0.04 && landing[0] < 0.13, `dips ${landing[0]}`)
+  assert.equal(Math.max(...film(300, { pace: 4.5, run: 1, calm: true })), 0)
+  assert.equal(Math.max(...film(300, { pace: 4.5, run: 1, outside: true })), 0)
+  assert.ok(film(300, { pace: 2.5, zoom: 6 })[2] < 0.001)
+})

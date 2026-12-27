@@ -96,7 +96,7 @@ function thumbs(o, to) {
   o.reach = to.length() / THUMB.length()
   o.hook.crossVectors(way, vec(0.1, 0.1, -1)).multiplyScalar(0.8 * clamp(half, 0, 1))
 }
-export const BOUND = 1.16                     // metres of sprint from one foot to the other
+const STRIDE = 0.8, CREEP = 0.56, BOUND = 1.16 // metres from one foot to the other: walking, crouched, in a sprint
 export const STROKE = 0.3                     // metres of rope one paw brings in, or climbs
 
 const frame = (q, p, size) => new Matrix4().compose(p, q, vec(size, size, size))
@@ -144,19 +144,20 @@ export class Paws {
     if (!this.begun) { this.begun = true; this.last = [walker.x, walker.z]; this.look = [walker.yaw, walker.pitch] }
     const lively = calm ? 0.22 : 1, ease = k => min(1, h * k)
 
-    // Steps are counted in ground covered, so a wall stops the paws too.
+    // Steps are counted in ground covered, so a wall stops the paws too. A foot comes down at
+    // every half: 0.5, 1.5, 2.5. The paws, the view and the sounds all go by this count.
     const covered = Math.hypot(walker.x - this.last[0], walker.z - this.last[1])
     this.last = [walker.x, walker.z]
     this.pace += (covered / h - this.pace) * ease(14)
     const aloft = !walker.grounded
-    if (!aloft) this.stride += covered
     const sly = walker.crouching, keen = walker.sprint > 0 && !sly && this.pace > 2.9
     this.run = toward(this.run, keen && (!aloft || this.run > 0.5) ? 1 : 0, h / 0.28)
     const run = smooth(this.run)
     this.sly = toward(this.sly, sly ? 1 : 0, h / 0.28)
     const low = smooth(this.sly)
+    if (!aloft && covered < 1) this.stride += covered / ramp(ramp(STRIDE, CREEP, low), BOUND, run)
     this.breath += h
-    const walk = smooth(this.pace / 2.2) * (1 - run) * (1 - low), stride = this.stride * 3.6
+    const walk = smooth(this.pace / 2.2) * (1 - run) * (1 - low), stride = this.stride * Math.PI
     const bob = vec(0.0085 * sin(stride), -0.0075 * cos(stride * 2), 0.006 * sin(stride)).multiplyScalar(walk * lively)
       .addScaledVector(vec(0.0015 * sin(this.breath * 0.9), 0.0036 * sin(this.breath * 1.7), 0), lively * (1 - run))
     // Looking about drags the paws a little; a jump leaves them behind, a landing drops them.
@@ -206,9 +207,9 @@ export class Paws {
     this.lens = { half: lens, aspect }
     this.sun.set(0.86, 0.64, -0.42).applyQuaternion(unview).normalize().multiplyScalar(0.55).addScaledVector(vec(-0.45, 0.72, 0.52), 0.62).normalize()
 
-    const beat = this.stride * Math.PI / BOUND, swing = sin(beat) * lively, rising = cos(beat) * lively
+    const swing = sin(stride) * lively, rising = cos(stride) * lively
     // Careful steps: one paw reaches while the other waits, and both rest when stopped.
-    const sneak = sin(this.stride * 5.6) * smooth(this.pace / 0.7) * lively
+    const sneak = sin(stride) * smooth(this.pace / 0.7) * lively
     const free = side => between(between(idle(), pump(swing * side, rising * side), run), creep(max(0, sneak * side)), low)
     // A held thing rides along with the pumping arm instead of leaving it.
     const holding = side => {
@@ -339,7 +340,7 @@ export class Paws {
       ? own.seat.clone().add(vec((one.p.x - two.p.x) / 2, (one.p.y + two.p.y) / 2 - own.hold.p.y, (one.p.z + two.p.z) / 2 - own.hold.p.z))
       : one.p.clone().add(own.seat.clone().multiplyScalar(SPAN * size).applyQuaternion(one.q))
     // What hangs stays upright, swinging a little behind the paw.
-    const seatTurn = kind.hangs ? spin(Z, this.sway[0] * 9 + 0.1 * sin(this.stride * 3.6) * min(1, this.pace / 2)).multiply(spin(Y, 0.9)).multiply(own.turn)
+    const seatTurn = kind.hangs ? spin(Z, this.sway[0] * 9 + 0.1 * sin(this.stride * Math.PI) * min(1, this.pace / 2)).multiply(spin(Y, 0.9)).multiply(own.turn)
       : kind.paws === 2 ? spin(X, one.q.clone().multiply(own.hold.q.clone().conjugate()).x).multiply(own.turn) : one.q.clone().multiply(own.turn)
     this.lamp.strength = 0
     this.cord = null

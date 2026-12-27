@@ -3,7 +3,7 @@ import { ground } from './world/terrain.js'
 import { Walker } from './game/walker.js'
 import { CUE, Hand, STOWED, WORN, socketWalls, stock } from './game/items.js'
 import { KINDS, nameOf } from './game/kinds.js'
-import { BOUND, Paws } from './character/paws.js'
+import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
 import { hear, hush, playAt } from './audio/sound.js'
 import { Watch } from './game/watch.js'
@@ -225,7 +225,10 @@ const state = new Float32Array(68)
 function listen(dt) {
   state[16] = walker.x; state[17] = walker.z; state[18] = walker.yaw; state[52] = walker.sprint
   state[54] = walker.foot; state[55] = walker.rise; state[56] = walker.grounded ? 1 : 0
-  state[57] = walker.immersion; state[59] = walker.crouching ? 1 : 0; state[60] = paws.stride / BOUND
+  state[57] = walker.immersion; state[59] = walker.crouching ? 1 : 0
+  // Whoever is seen walking is heard: the paws' own steps, or those of the dog from outside.
+  const { body } = view.me
+  state[60] = watch.shown ? 2 * (body.steps + body.phase) + 0.5 : paws.stride
   hear(state, () => records, dt)
 }
 
@@ -252,6 +255,7 @@ function frame(t) {
   paws.update(walker, hand, aspect, dt, { calm: calm.matches, edge: shown ? box.left / innerWidth * 2 - 1 : 1 })
   listen(dt)
   watch.update(walker, dt, paws.zoom > 1.01)
+  watch.jolt(walker, paws, dt, calm.matches)
   const doing = acting.read(walker, hand, dt)
   view.draw(walker, paws, t / 1000, dt, watch, { ...doing, calm: calm.matches, ...watch.dressing && { nod: 0, ...closet.doing, gaze } })
   words(t)

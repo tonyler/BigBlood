@@ -25,8 +25,12 @@ export function limb(x, y, z, a, b, r, s) {
 export const HEAD = [0, 0.845, 0], FACE = 0.25
 export const EYE = { at: [0.150, 0.803, 0.167], r: 0.089, deep: 0.03, turn: 0.46 }
 export const EAR = { root: [0.160, 0.955, -0.015], tip: [0.300, 1.175, -0.02], r: 0.122, s: 0.028, full: 0.016, flat: 0.42 }
-const SHOULDER = [0.088, 0.54, 0], ELBOW = [0.192, 0.445, 0.004], WRIST = [0.258, 0.345, 0.028], PALM = [0.278, 0.306, 0.036]
-const HIP = [0.074, 0.27, 0], ANKLE = [0.088, 0.075, 0], TAIL = [[0, 0.30, -0.10], [0, 0.345, -0.205], [0, 0.45, -0.245], [0, 0.53, -0.205]]
+export const SHOULDER = [0.088, 0.54, 0], ELBOW = [0.192, 0.445, 0.004], WRIST = [0.258, 0.345, 0.028], PALM = [0.278, 0.306, 0.036]
+export const HIP = [0.074, 0.27, 0], ANKLE = [0.088, 0.075, 0], TAIL = [[0, 0.30, -0.10], [0, 0.345, -0.205], [0, 0.45, -0.245], [0, 0.53, -0.205]]
+// The left paw's own directions: along its toes, towards the first toe, and out of the palm.
+const unit = v => v.map(c => c / hypot(...v)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const ALONG = unit([0.025, -0.054, 0.009]), OUT = unit(cross(ALONG, [0, 0, 1]))
+export const PAW = { toes: ALONG, thumb: cross(OUT, ALONG), palm: OUT }
 const FINGERS = [-1, 0, 1].map(s => [[0.284, 0.294, 0.038 + s * 0.026], [0.303 - 0.004 * abs(s), 0.252 + 0.010 * abs(s), 0.045 + s * 0.040]])
 const TOES = [-1, 0, 1].map(s => [[0.090 + s * 0.026, 0.040, 0.055], [0.092 + s * 0.038, 0.034, 0.112 - 0.012 * abs(s)]])
 
@@ -65,7 +69,15 @@ export function foot(x, y, z) {
   for (const [a, b] of TOES) d = blend(d, limb(x, y, z, a, b, 0.032, 0.0325), 0.012)
   return d
 }
-export const tail = (x, y, z) => min(limb(x, y, z, TAIL[0], TAIL[1], 0.034, 0.032), limb(x, y, z, TAIL[1], TAIL[2], 0.032, 0.030), limb(x, y, z, TAIL[2], TAIL[3], 0.030, 0.026))
+// The tail curves softly through its joints; far away a rough distance will do.
+const CURVE = [TAIL[0], [0, 0.319, -0.157], TAIL[1], [0, 0.395, -0.234], TAIL[2], [0, 0.492, -0.230], TAIL[3]]
+export function tail(x, y, z) {
+  const off = hypot(max(0, abs(x) - 0.034), max(0, abs(y - 0.41) - 0.15), max(0, abs(z + 0.17) - 0.11))
+  if (off > 0.07) return off
+  let d = 9
+  for (let i = 0; i < 6; i++) d = min(d, limb(x, y, z, CURVE[i], CURVE[i + 1], 0.034 - i * 0.0013, 0.0327 - i * 0.0013))
+  return d
+}
 // The whole skin.
 export function skin(x, y, z) {
   x = abs(x)
@@ -77,6 +89,8 @@ export function skin(x, y, z) {
 
 // ---- Bones ----------------------------------------------------------------------------
 // Name, parent and the joint it turns about. `L` is the side of +x; `R` mirrors it.
+// The last ones are small: the chin, on each side the wrist, two joints of the toes
+// and the ankle, then the end of the tail, and a backpack on its straps.
 export const BONES = [
   ['hips', -1, [0, 0.30, 0]], ['chest', 0, [0, 0.42, 0]], ['head', 1, [0, 0.62, 0.01]],
   ...[1, -1].flatMap((s, k) => {
@@ -87,25 +101,41 @@ export const BONES = [
       ['thigh', 0, at(HIP)], ['shin', n + 4, at([0.081, 0.165, 0])]
     ].map(([name, up, joint]) => [name + (k ? 'R' : 'L'), up, joint])
   }),
-  ['tail', 0, TAIL[0]], ['tailTip', 15, TAIL[1]]
+  ['tail', 0, TAIL[0]], ['tailTip', 15, TAIL[1]], ['jaw', 2, [0, 0.668, 0.055]],
+  ...[1, -1].flatMap((s, k) => {
+    const n = 18 + k * 4, far = d => PALM.map((c, i) => (c + ALONG[i] * d) * (i ? 1 : s)), at = p => [p[0] * s, p[1], p[2]]
+    return [['hand', 6 + k * 6, at(WRIST)], ['toes', n, far(0.018)], ['tips', n + 1, far(0.046)], ['foot', 8 + k * 6, at(ANKLE)]].map(([name, up, joint]) => [name + (k ? 'R' : 'L'), up, joint])
+  }),
+  ['tailEnd', 16, TAIL[2]], ['pack', 1, [0, 0.66, -0.12]]
 ]
 export const BONE = Object.fromEntries(BONES.map(([name], i) => [name, i]))
 
+// How much of a point of the face goes with the chin. Beards ask as well.
+export const chin = (x, y, z) => ease((0.656 - y) / 0.03) * ease((z - 0.04) / 0.07) * ease((0.135 - abs(x)) / 0.04)
+
 // Which bones carry a point: up to four, and how much each.
 export function carriers(px, y, z) {
-  const x = abs(px), side = px < 0 ? 6 : 0
+  const x = abs(px), side = px < 0 ? 6 : 0, small = px < 0 ? 22 : 18
   const parts = [torso(x, y, z), head(x, y, z), ear(x, y, z), min(arm(x, y, z), hand(x, y, z)), min(leg(x, y, z), foot(x, y, z)), tail(x, y, z)]
   // An ear grows out of the head, so inside the head it holds still.
   const near = min(...parts), share = parts.map(d => max(0, 1 - (d - near) / 0.045) ** 2), all = new Map()
   const give = (bone, w) => { if (w > 0.004) all.set(bone, (all.get(bone) ?? 0) + w) }
   const split = (w, a, b, t) => { give(a, w * (1 - t)); give(b, w * t) }
   split(share[0], BONE.hips, BONE.chest, ease((y - 0.34) / 0.16))
-  give(BONE.head, share[1])
+  split(share[1], BONE.head, BONE.jaw, chin(px, y, z))
   const up = ((x - EAR.root[0]) * EX + (y - EAR.root[1]) * EY) / EL
   { const w = share[2], t = ease((up - 0.08) / 0.3), f = ease((up - 0.42) / 0.24); give(BONE.head, w * (1 - t)); split(w * t, 3 + side, 4 + side, f) }
-  split(share[3], 5 + side, 6 + side, ease((0.5 - y + (x - 0.192) * 0.8) / 0.09))
-  split(share[4], 7 + side, 8 + side, ease((0.205 - y) / 0.08))
-  split(share[5], BONE.tail, BONE.tailTip, ease((-0.17 - z + max(0, y - 0.36)) / 0.07))
+  {
+    // Down the arm: elbow, wrist and the two joints of the toes.
+    const d = (x - PALM[0]) * ALONG[0] + (y - PALM[1]) * ALONG[1] + (z - PALM[2]) * ALONG[2], w = share[3]
+    const e = ease((0.5 - y + (x - 0.192) * 0.8) / 0.09), h = ease((d + 0.062) / 0.036), t = ease((d - 0.004) / 0.03), f = ease((d - 0.032) / 0.028)
+    give(5 + side, w * (1 - e)); give(6 + side, w * e * (1 - h)); give(small, w * e * h * (1 - t)); split(w * e * h * t, small + 1, small + 2, f)
+  }
+  { const w = share[4], k = ease((0.205 - y) / 0.08), f = ease((0.118 - y) / 0.05); give(7 + side, w * (1 - k)); split(w * k, 8 + side, small + 3, f) }
+  {
+    const w = share[5], t = ease((-0.17 - z + max(0, y - 0.36)) / 0.07)
+    give(BONE.tail, w * (1 - t)); split(w * t, BONE.tailTip, BONE.tailEnd, ease((y - 0.42) / 0.06))
+  }
   const four = [...all].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = four.reduce((n, e) => n + e[1], 0)
   return four.map(([b, w]) => [b, w / sum])
 }
@@ -118,7 +148,7 @@ export function swell(px, y, z, w, bones, out) {
   let ox = 0, oy = 0, oz = 0
   for (const [bone, share] of bones) {
     let nx = x, ny = y, nz = z
-    const kind = bone < 3 ? bone : bone > 14 ? 15 : (bone - 3) % 6 + 3
+    const kind = bone < 3 ? bone : bone === BONE.pack ? 1 : bone < 15 ? (bone - 3) % 6 + 3 : bone < 17 || bone === BONE.tailEnd ? 15 : bone === 17 ? 2 : (bone - 18) % 4 === 3 ? 8 : 6
     if (kind < 2) {
       const k = 1 + fat * (0.86 * hill(y, 0.365, 0.12) + 0.34 * hill(y, 0.52, 0.09))
       nx = x * k; nz = z * k + 0.022 * fat * hill(y, 0.36, 0.1)

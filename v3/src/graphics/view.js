@@ -142,22 +142,26 @@ export class View {
     p.sight.value.set(wide, lens.half * lens.aspect, lens.half)
     renderer.info.reset()
     camera.position.set(watch.x, watch.eye, watch.z)
-    camera.rotation.set(watch.pitch, -watch.yaw, 0)
+    camera.rotation.set(watch.pitch, -watch.yaw, watch.roll)
     camera.updateMatrixWorld()
-    if (watch.shown && lamp.strength) {
-      // Seen from outside, the light is in front of the Huahua.
-      const at = new Vector3(walker.x + Math.sin(walker.yaw) * 0.35, walker.foot + 0.55, walker.z - Math.cos(walker.yaw) * 0.35).applyMatrix4(camera.matrixWorldInverse)
-      p.lamp.value.set(at.x, at.y, at.z, lamp.strength)
-    }
-    this.small.update(camera, watch, paws, this.width, this.height, watch.shown)
+    // The Huahua first: seen from outside, it holds the things, the rope and the light.
     const { me } = this
+    if (watch.shown && paws.gone.item && !paws.gone.clock) me.leave(paws)
     me.stand(walker.x, walker.foot, walker.z, walker.yaw + watch.swivel, walker.foot - walker.lift)
     me.update(dt, doing, Math.max(1.1, Math.min(this.width, this.height) / 560), camera.position)
+    if (watch.shown) {
+      const at = me.flame.clone().applyMatrix4(camera.matrixWorldInverse)
+      // Weaker than in one's own eyes: the dog stands right beside it, in the middle of the picture.
+      p.lamp.value.set(at.x, at.y, at.z, me.things.includes(me.fire) ? lamp.strength * 0.3 : 0)
+    }
+    this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false
+    this.small.echo(me.things, this.valley.uniforms.waterY.value)
     this.valley.update(renderer, camera, watch, clock, dt, paws.zoom, walker, watch.front > 0.5)
     this.hide(false)
+    this.small.echo([])
     me.show(watch.shown)
     renderer.setRenderTarget(this.target)
     renderer.render(this.valley.scene, camera)

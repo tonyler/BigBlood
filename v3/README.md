@@ -26,6 +26,8 @@ Edit `v3/`, run the build, and commit both.
 | Paint recipes for water, sky, mountains, paws, items, ink lines | reused, extended |
 | Valley shape, planting seed, sizes, speeds, throw strength, sockets | same numbers, rewritten from Blood in JavaScript |
 | Walking, jumping, wading, collisions, plant springs, rock and corn | same rules, rewritten from Blood in JavaScript |
+| Legs that push off, brake and keep their way in a leap | new in v3; tests that compare with the original switch it off (`walker.momentum`) |
+| Head shake, sway, lean and landing dip in one's own eyes | new in v3, off on devices that ask for less motion |
 | Paw poses and movements | new in v3 |
 | The Huahua, its wardrobe and the view from behind | new in v3, drawn by code after the logo of HUAHUA, as the owner asked |
 | Binoculars, radio, lighter, rope | new in v3, drawn by code |
@@ -38,8 +40,8 @@ Edit `v3/`, run the build, and commit both.
 ## Where things are
 
 - `src/world/`: noise, land, planting
-- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `watch.js` where the camera stands
-- `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `watch.js` where the camera stands and how the running body shakes it
+- `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/main.js`: input, on-screen texts, sound, the frame loop
@@ -111,6 +113,8 @@ Something no other item does needs code as well: rules in `items.js`, and moveme
 
 - Nobody else sees your Huahua yet, because there is no second player. You throw, climb and pull the rope alone, and the radio gives only static.
   `line.climbable()` in `rope.js` returns the rope's place as plain numbers, ready to send to another player later.
+- There is no voice chat. The Huahua can already move its mouth (`acting.talk`), listen (`acting.listen`) and turn an ear
+  to a voice (`acting.hear = [left, down]`), and waits for a voice to be connected.
 - Night and caves are not built. The lighter shows best in the shade.
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.

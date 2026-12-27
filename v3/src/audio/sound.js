@@ -332,11 +332,9 @@ export function hear(state, records, dt) {
   if (!walking) w.gone = .3
   else if (grounded || wet) {
     w.gone += moved
-    const stride = wet ? .85 : low ? .55 : .77
-    // In a sprint a foot comes down each time an arm is all the way forward.
-    const swing = Math.floor(state[60] + .5), bound = sprint && !wet && state[60] > 0
-    if (bound ? swing !== w.swing : w.gone >= stride) {
-      w.gone = bound ? 0 : w.gone % stride
+    // A foot comes down as the paws swing and the view dips; wading has a pace of its own.
+    if (wet ? w.gone >= .85 : Math.floor(state[60] + .5) !== w.swing) {
+      w.gone = wet ? w.gone % .85 : 0
       play(surface(x, z, foot, depth), {gain: (sprint ? 1 : low ? .35 : .75) * (.85 + Math.random() * .3), pan: Math.random() * .16 - .08})
     }
   }

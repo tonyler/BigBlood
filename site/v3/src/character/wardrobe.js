@@ -9,7 +9,7 @@ import { CHOICES, POT } from './looks.js'
 // middle at 0.845, top of the skull 1.08, looking along +z.
 const { sin, cos, abs, max, min, sqrt, hypot, PI, atan2 } = Math
 const vec = (x, y, z) => new Vector3(x, y, z)
-export const SKIN = 0, EYEBALL = 1, STRIPED = 2, KNIT = 3, ZIGZAG = 4, STRANDS = 5, TONGUE = 6, VISOR = 7
+export const SKIN = 0, EYEBALL = 1, STRIPED = 2, KNIT = 3, ZIGZAG = 4, STRANDS = 5, VISOR = 6
 
 // A pot of paint as the kit wants a colour.
 const pot = name => [POT[name], 0, 0]
@@ -67,7 +67,6 @@ export const PIECES = {
   },
   nose: { all(m) { sew(m, both((x, y, z) => blend(limb(x, y, z, [0, 0.733, 0.262], [0.028, 0.735, 0.254], 0.019, 0.017), limb(x, y, z, [0, 0.733, 0.262], [0, 0.714, 0.262], 0.017, 0.013), 0.012)), [-0.06, 0.68, 0.22, 0.06, 0.77, 0.30], 'nose', { paint: GLOSSY, cell: 0.007 }) } },
   mouth: {
-    tongue(m) { sew(m, (x, y, z) => blend(egg(x, y, z, 0.008, 0.612, 0.205, 0.040, 0.030, 0.026), egg(x, y, z, 0.010, 0.590, 0.216, 0.036, 0.026, 0.016), 0.01), [-0.05, 0.54, 0.16, 0.07, 0.66, 0.26], 'tongue', { paint: TONGUE, cell: 0.007 }) },
     grin(m) { for (const s of [-1, 1]) turned(m, [[0, -0.030], [0.005, -0.024], [0.0145, 0.008]], pot('light'), put(s * 0.036, 0.642, 0.250, 0.25), { sides: 10, round: true }) }
   },
   brows: Object.fromEntries(Object.entries({ soft: [0.905, 0.925, 0.012, 0.009], cross: [0.888, 0.945, 0.015, 0.011], worried: [0.940, 0.900, 0.012, 0.009], bushy: [0.905, 0.922, 0.024, 0.016] }).map(([name, [inner, outer, r, s]]) =>

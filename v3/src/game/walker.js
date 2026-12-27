@@ -1,6 +1,8 @@
 import { BOUND, clamp, ground, pool, shore } from '../world/terrain.js'
 
 const TICK = 1 / 60, BODY = 0.27, STEP_UP = 0.045
+// How much of the way to the wanted speed is made in a tick: setting off, stopping, in the air.
+const PUSH = 0.15, BRAKE = 0.2, FLY = 0.03
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
 
 // Where along a wall segment a point sits: -1 at one end, 1 at the other.
@@ -13,6 +15,8 @@ export class Walker {
     this.yaw = -0.38; this.pitch = -0.135
     this.foot = ground(this.x, this.z)
     this.rise = 0             // vertical speed
+    this.go = [0, 0]          // metres moved per tick, along x and z
+    this.momentum = true      // without it every step is at full speed at once, as in the first Sunvale
     this.grounded = true
     this.lift = 0             // height above whatever is underfoot
     this.immersion = 0
@@ -42,18 +46,24 @@ export class Walker {
     this.eye = this.foot + 0.82 - 0.27 * this.low
   }
 
+  // Legs need a moment to push off and to brake, and in the air there is nothing to push on.
   step(side, forward) {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw)
     // Crouching creeps at 40% of walking pace and never sprints.
     const pace = this.crouching ? 0.4 : 1 + 0.78 * this.sprint
     const d = 0.042 * pace * (1 - 0.64 * this.immersion) / Math.max(1, hypot(side, forward))
-    this.x = clamp(this.x + d * (side * c + forward * s), -BOUND, BOUND)
-    this.z = clamp(this.z + d * (side * s - forward * c), -BOUND, BOUND)
+    const { go } = this, x = d * (side * c + forward * s), z = d * (side * s - forward * c), afoot = this.grounded || this.immersion > 0.5
+    const grip = !this.momentum ? 1 : afoot ? hypot(x, z) < hypot(go[0], go[1]) ? BRAKE : PUSH : FLY
+    go[0] += (x - go[0]) * grip; go[1] += (z - go[1]) * grip
+    if (!side && !forward && hypot(go[0], go[1]) < 0.002) go[0] = go[1] = 0
+    this.x = clamp(this.x + go[0], -BOUND, BOUND)
+    this.z = clamp(this.z + go[1], -BOUND, BOUND)
   }
 
   // Up or down a rope, hand over hand. Jump lets go; a boulder's top is stepped onto.
   haul(forward) {
     const c = this.climb
+    this.go[0] = this.go[1] = 0
     this.rise = 0; this.grounded = false; this.crouching = false; this.immersion = 0
     if (c.mount > 0) {
       c.mount += TICK / 0.4
@@ -83,6 +93,9 @@ export class Walker {
       this.brink(oldX, oldZ)
       support = this.footing(this.x, this.z)
     }
+    // What a wall or a brink took away is gone: no speed is saved up against it.
+    const { go } = this, went = hypot(this.x - oldX, this.z - oldZ), meant = hypot(go[0], go[1])
+    if (went < meant) { go[0] = this.x - oldX; go[1] = this.z - oldZ }
     const floor = Math.max(support, ground(this.x, this.z))
     const depth = shore(this.x, this.z) < 1.25 ? Math.max(0, pool(this.x) - this.foot) : 0
     this.immersion = Math.min(1, depth * 2)

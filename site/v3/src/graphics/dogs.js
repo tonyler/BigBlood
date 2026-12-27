@@ -1,8 +1,11 @@
-import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, ZeroFactor } from 'three'
-import { BONES, EAR, EYE } from '../character/huahua.js'
+import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, ZeroFactor } from 'three'
+import { BONE, BONES, EAR, EYE, chin } from '../character/huahua.js'
 import { Body } from '../character/moves.js'
-import { CHOICES, POTS, colours, tidy } from '../character/looks.js'
-import { dress } from '../character/wardrobe.js'
+import { CHOICES, POT, POTS, colours, tidy } from '../character/looks.js'
+import { STRANDS, dress } from '../character/wardrobe.js'
+import { FLAME, partOf } from '../character/paws.js'
+import { AWAY } from '../game/items.js'
+import { KINDS } from '../game/kinds.js'
 import { brush, shadow } from './paint.js'
 import { sunward } from './valley.js'
 
@@ -50,7 +53,7 @@ in vec4 mark;
 flat in float gloom;
 uniform vec3 light,eye;
 uniform vec3 lit[${POTS.length}],dim[${POTS.length}];
-uniform float hull,blink,talk,waterY;
+uniform float hull,blink,open,wide,waterY;
 uniform bool mirrored;
 uniform vec2 gaze;
 uniform int eyes,mouth,cheeks;
@@ -59,7 +62,7 @@ out vec4 color;
 ${brush}
 float in_(float d){float w=max(fwidth(d),.00001);return 1.-smoothstep(-w*.7,w*.7,d);}
 // Half the width of the white blaze at a height of the face, traced from the logo.
-float wide(float y){
+float blazing(float y){
  float w=.066*sqrt(max(0.,1.-pow(max(0.,(y-.30)/.072),2.)))-.02*step(.372,y);
  w=mix(.09,w,smoothstep(0.,.33,y));w=mix(.187,w,smoothstep(-.34,0.,y));
  w=mix(.375,w,smoothstep(-.53,-.34,y));w=mix(.43,w,smoothstep(-.69,-.53,y));
@@ -95,7 +98,7 @@ void main(){
    vec3 q=p*vec3(8.,7.,8.)+4.;
    c=mix(c,rim,in_(.66-volume(q)-.02*step(.62,p.y)));
   }
-  if(blaze&&face)c=mix(c,pale,in_(h.x-wide(h.y)));
+  if(blaze&&face)c=mix(c,pale,in_(h.x-blazing(h.y)));
   if(cheeks==1&&face)c=mix(c,mix(c,vec3(1.,.42,.42),.7),in_(length((vec2(X,p.y)-vec2(.160,.690))/vec2(.034,.021))-1.));
   if(cheeks==2&&face)for(int i=0;i<3;i++)c=mix(c,lit[2]*.72,in_(length(vec2(X,p.y)-vec2(.128+.024*float(i),.690+.015*float(i%2)))-.0058));
   if(belly&&p.y<.60&&p.z>0.&&X<.16)c=mix(c,pale,in_(length(vec2(p.x,p.y-.415)/vec2(.098,p.y>.415?.150:.120))-1.));
@@ -107,21 +110,19 @@ void main(){
   }
   // The muzzle: a stroke down from the nose and the mouth.
   if(face&&p.z>.12){
-   float d=1.;
+   float d;
    vec2 q=vec2(X,p.y);
-   if(mouth==0)d=1.;
-   else if(mouth==3)d=q.y>.640?abs(length(q-vec2(0,.628))-.044):length(q-vec2(.0423,.640));
+   if(mouth==3)d=q.y>.640?abs(length(q-vec2(0,.628))-.044):length(q-vec2(.0423,.640));
    else d=q.y<.680?abs(length(q-vec2(.034,.680))-.034):min(length(q-vec2(0,.680)),length(q-vec2(.068,.680)));
-   if(mouth!=0)d=min(d,max(X,abs(p.y-.697)-.017));
+   d=min(d,max(X,abs(p.y-.697)-.017));
    d-=.0042;
    c=mix(c,ink,in_(d));
-   float open=.030*talk;
-   if(talk>.02){
-    vec2 m=vec2(p.x/.036,(p.y-.640+open*.35)/open);
-    float hole=length(m)-1.;
-    c=mix(c,vec3(.36,.10,.14),in_(hole));
-    if(hole<0.)c=mix(c,lit[4],in_(length(vec2(p.x/.026,(p.y-.640+open*1.2)/(open*.75)))-1.));
-    c=mix(c,ink,in_(abs(hole)*.03-.003));
+   if(open>.02){
+    // The skin between lip and chin stretches as the jaw drops: that is the mouth.
+    float m=X/(1.+.22*wide),lip=mouth==3?.628+sqrt(max(0.,.0019-m*m)):.680-sqrt(max(0.,.00116-(m-.034)*(m-.034)));
+    float low=mix(lip,.621+12.*m*m,smoothstep(0.,.3,open)),hole=max(max(p.y-lip,low-p.y),m-.062);
+    c=mix(c,vec3(.30,.09,.13),in_(hole));
+    c=mix(c,ink,in_(abs(hole)-.0032));
    }
   }
   c*=1.-.28*mark.w;
@@ -130,7 +131,7 @@ void main(){
   float r=length(q);
   c=rim;
   vec2 g=q-gaze*.16;
-  vec3 dark=lit[5];
+  vec3 dark=lit[4];
   float iris=in_(length(g)-.79);
   vec3 ball=mix(dark,dark*.62,in_(length(g)-.46));
   ball=mix(ball,min(dark*1.35+.03,vec3(1)),in_(length((g-vec2(0,-.40))/vec2(.50,.27))-1.)*.55*smoothstep(.25,.5,max(dark.r,max(dark.g,dark.b))));
@@ -169,14 +170,11 @@ void main(){
    if(abs(y-(z*1.5-.75))<.42){a=lit[1];b=dim[1];}
   }else if(kind==${5}){
    v+=.34*(paint(vec2(atan(p.x,p.z)*13.,p.y*9.+2.))-.5);
-  }else if(kind==${6}){
-   c=mix(a*.80,a,smoothstep(.0,.0025,abs(p.x-.007)));
-   a=c;b=c*.72;
   }
   c=mix(b,a,smoothstep(-.01,.03,v));
   c=mix(c,min(a*1.12+.05,vec3(1)),smoothstep(.66,.70,v));
   if(kind==12)c=mix(c,vec3(1.,.98,.92),.8*smoothstep(.950,.962,dot(n,normalize(light-ray))));
-  if(kind==${7}){
+  if(kind==${6}){
    // Dark glass with two slanted streaks of sky.
    float g=p.x+p.y*.55;
    c=mix(vec3(.13,.11,.17),vec3(.30,.28,.42),smoothstep(.74,.90,p.y));
@@ -190,15 +188,39 @@ void main(){
 const discVert = 'uniform mat4 stand;out vec2 at;void main(){at=position.xz;gl_Position=projectionMatrix*viewMatrix*stand*vec4(position,1.);}'
 const discFrag = 'uniform float weight;in vec2 at;out vec4 color;void main(){color=vec4(.16,.12,.21,weight*(1.-smoothstep(.15,1.,length(at))));}'
 
+// Beards go with the chin; the rest of the face stays with the head. A backpack
+// swings a little, all but the front of its straps.
+const BAG = ['pack', 'flap', 'leather', 'straw'].map(name => POT[name])
+function jawed(d) {
+  for (let i = 0; i < d.info.length; i += 4) {
+    const kind = Math.round(d.info[i]), at = i / 4 * 3
+    if (d.bones[i] === BONE.chest && d.share[i] > 0.999 && BAG.includes(Math.round(d.info[i + 1]))) {
+      const w = Math.min(1, Math.max(0, (-0.07 - d.rest[at + 2]) / 0.05))
+      d.bones[i + 1] = BONE.pack; d.share[i] = 1 - w; d.share[i + 1] = w
+      continue
+    }
+    if (kind !== STRANDS || d.bones[i] !== BONE.head || d.share[i] < 0.999) continue
+    const w = chin(d.rest[at], d.rest[at + 1], d.rest[at + 2])
+    d.bones[i + 1] = BONE.jaw; d.share[i] = 1 - w; d.share[i + 1] = w
+  }
+  return d
+}
+const X = new Vector3(1, 0, 0), lean = new Quaternion(), spin = new Quaternion(), size = new Vector3()
+
 // One Huahua standing in the valley.
 export class Dog {
   constructor(scene, valley) {
     const { sunMap, sunMatrix, sunTexel, shade, viewport, mirrored, waterY, eye } = valley.uniforms
     this.body = new Body()
     this.frame = new Matrix4()
+    this.place = null; this.moved = [0, 0]
+    const thing = shape => ({ shape, lit: 0, bites: 0, held: false, on: true, frame: new Matrix4() })
+    this.things = []                 // what it holds, for Small to draw
+    this.held = thing(0); this.fire = thing(FLAME)
+    this.flame = new Vector3()       // where its light is
     this.uniforms = {
       sunMap, sunMatrix, sunTexel, shade, viewport, mirrored, waterY, eye, light: { value: sunward }, stand: { value: this.frame }, bones: { value: this.body.matrices },
-      lit: { value: [] }, dim: { value: [] }, blink: { value: 0 }, talk: { value: 0 }, gaze: { value: new Vector2() }, eyes: { value: 0 }, mouth: { value: 0 }, cheeks: { value: 0 },
+      lit: { value: [] }, dim: { value: [] }, blink: { value: 0 }, open: { value: 0 }, wide: { value: 0 }, gaze: { value: new Vector2() }, eyes: { value: 0 }, mouth: { value: 0 }, cheeks: { value: 0 },
       blaze: { value: false }, belly: { value: false }, socks: { value: false }, patched: { value: false }, spots: { value: false }
     }
     this.line = { value: 1 }
@@ -231,7 +253,7 @@ export class Dog {
     const shape = Object.entries(CHOICES).filter(([, c]) => !c.colours).map(([k]) => look[k]).join() + pack
     if (shape === this.shape) return
     this.shape = shape
-    const d = dress({ ...look, pack }), g = new BufferGeometry()
+    const d = jawed(dress({ ...look, pack })), g = new BufferGeometry()
     for (const [name, from, size] of [['position', d.position, 3], ['rest', d.rest, 3], ['normal', d.normal, 3], ['info', d.info, 4], ['carry', d.bones, 4], ['share', d.share, 4]]) g.setAttribute(name, new BufferAttribute(from, size))
     g.setIndex(new BufferAttribute(d.index, 1))
     this.skin.geometry.dispose()
@@ -240,18 +262,64 @@ export class Dog {
   }
   // Stand at a place looking along the walker's yaw, on ground `floor`.
   stand(x, y, z, yaw, floor = y) {
+    const { place } = this
+    // How far it has gone is what its feet must keep up with.
+    this.moved = place && Math.hypot(x - place.x, z - place.z) < 1 ? [x - place.x, z - place.z] : [0, 0]
+    this.place = { x, y, z, floor }
     this.frame.makeRotationY(Math.PI - yaw).setPosition(x, y, z)
-    const high = Math.max(0, y - floor), r = 0.30 * (1 + 0.25 * Math.max(0, this.look.weight)) * (1 + 0.5 * high)
-    this.under.stand.value.makeScale(r, 1, r).setPosition(x, floor + 0.012, z)
-    this.under.weight.value = 0.5 / (1 + 2.5 * high)
   }
   update(dt, doing, pen, eye) {
-    this.body.update(dt, doing)
-    const u = this.uniforms, e = this.frame.elements, away = Math.hypot(e[12] - eye.x, e[13] + 0.5 - eye.y, e[14] - eye.z)
-    u.blink.value = this.body.blink
-    u.gaze.value.set(...this.body.gaze)
-    u.talk.value = this.body.talk ?? 0
+    const { body, uniforms: u, place, moved: [a, b] } = this, e = this.frame.elements
+    body.update(dt, doing, doing.spot ? null : [a * e[0] + b * e[2], a * e[8] + b * e[10]])
+    this.moved = [0, 0]
+    e[13] = place.y + body.hop
+    const high = Math.max(0, e[13] - place.floor), r = 0.30 * (1 + 0.25 * Math.max(0, this.look.weight)) * (1 + 0.5 * high)
+    this.under.stand.value.makeScale(r, 1, r).setPosition(place.x, place.floor + 0.012, place.z)
+    this.under.weight.value = 0.5 / (1 + 2.5 * high)
+    const away = Math.hypot(e[12] - eye.x, e[13] + 0.5 - eye.y, e[14] - eye.z)
+    u.blink.value = body.blink; u.open.value = body.open; u.wide.value = body.wide
+    u.gaze.value.set(...body.gaze)
     this.line.value = Math.min(1.5, 3.4 / Math.max(away, 0.1)) * pen
     this.ink.visible = this.shown && away < 40
+    this.carry()
+  }
+  // What it holds, listed the way Small draws things in the valley, and a flame with its light.
+  carry() {
+    const { item, clock, sway } = this.body, kind = KINDS[item.kind], { held, fire } = this
+    this.things.length = 0
+    if (!kind) return
+    held.shape = partOf(kind); held.bites = item.bites; held.on = item.on
+    held.frame.multiplyMatrices(this.frame, item.frame)
+    this.things.push(held)
+    if (!kind.light || !item.on) return
+    // It points up whatever the paw does, flickers, and leans away from where it is carried.
+    const flick = 0.5 * Math.sin(clock * 23) + 0.3 * Math.sin(clock * 37 + 1) + 0.2 * Math.sin(clock * 61 + 2), e = held.frame.elements
+    this.flame.set(...kind.light.at).applyMatrix4(held.frame)
+    lean.setFromRotationMatrix(this.frame).multiply(spin.setFromAxisAngle(X, Math.max(-0.6, Math.min(0.6, sway[0][0] - 0.13 * this.body.speed))))
+    fire.frame.compose(this.flame, lean, size.set(1 - 0.06 * flick, 1 + 0.12 * flick, 1 - 0.06 * flick).multiplyScalar(Math.hypot(e[0], e[1], e[2])))
+    this.flame.y += 0.03
+    this.things.push(fire)
+  }
+  // The thing has just left the paw. Paws lets it glide away from the walker's own paw; from
+  // outside that must be the Huahua's.
+  leave({ gone, things }) {
+    if (!this.things.length) return
+    const { frame } = this.held, from = gone.item.state === AWAY ? gone.item.from : gone.item.at, was = from.clone().add(gone.offset)
+    const now = things.find(({ held, frame: { elements: e } }) => !held && Math.hypot(e[12] - was.x, e[13] - was.y, e[14] - was.z) < 0.02)
+    frame.decompose(gone.offset, gone.turn, size)
+    gone.offset.sub(from)
+    gone.size = size.x
+    now?.frame.copy(frame)
+  }
+  // A rope through both its paws, as points in the valley: the thrown `line`, or one of its
+  // own to climb in the wardrobe.
+  cord(line) {
+    const { doing } = this.body, world = p => p.applyMatrix4(this.frame)
+    if (!line || !doing.out) return doing.loop === 'climb' ? [0, 1, 2, 3].map(k => world(new Vector3(doing.rope[0], doing.top - doing.span * (1 - k / 3), doing.rope[1]))) : null
+    if (line.climb) return null
+    const fists = [0, 1].map(k => this.body.grasp(k, new Vector3())).sort((a, b) => b.z - a.z), [front, rear] = fists
+    const tail = [[-0.10, -0.30, -0.10], [-0.07, -0.15, -0.09], [-0.02, -0.04, -0.05]].map(([x, y, z]) => new Vector3(rear.x + x, rear.y + y, rear.z + z))
+    const middle = rear.clone().lerp(front, 0.5), ahead = world(front)
+    return [...tail.map(world), world(rear), world(middle), ...line.path(ahead)]
   }
 }

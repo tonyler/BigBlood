@@ -25,6 +25,8 @@ function session(route, { aspect = 1.7, seconds = 60 } = {}) {
   const all = new Float32Array([...barriers(records), ...socketWalls()])
   assert.equal(size, all.length)
   const items = stock().slice(0, 8), walker = new Walker(all), grip = new Hand(items, all)
+  // Momentum came later; everything else still goes by the first Sunvale's rules.
+  walker.momentum = false
   // An uneven frame time keeps timers off exact thresholds, where 32 and 64 bit differ.
   const dt = 0.0163
   let apart = 0
@@ -136,9 +138,24 @@ const post = (x, y, z, w, h, d, kind, tint) => [x, y, z, w, h, d, kind, tint]
 const stand = (x, z, records = []) => {
   const w = new Walker(barriers(new Float32Array(records)))
   w.x = x; w.z = z; w.yaw = 0; w.pitch = 0; w.foot = ground(x, z)
+  w.momentum = false
   return w
 }
 const run = (w, ticks, side, forward) => { for (let i = 0; i < ticks; i++) w.tick(side, forward) }
+test('legs push off and brake, and a leap keeps its way', () => {
+  const w = stand(0, 6), speed = () => Math.hypot(...w.go) * 60, top = 0.042 * 1.78 * 60
+  w.momentum = true; w.sprint = 1
+  run(w, 3, 0, 1); assert.ok(speed() > 0.3 * top && speed() < 0.6 * top)
+  run(w, 27, 0, 1); assert.ok(speed() > 0.98 * top)
+  const from = w.z
+  run(w, 40, 0, 0); assert.equal(speed(), 0)
+  assert.ok(from - w.z > 0.2 && from - w.z < 0.45, `slid ${from - w.z}`)
+  run(w, 30, 0, 1); w.jump = true; run(w, 1, 0, 1)
+  run(w, 15, 0, -1); assert.ok(!w.grounded && w.go[1] < 0, 'no turning back in the air')
+  // Pushing against a trunk saves up no speed.
+  const shut = stand(0, 0, post(0, 2, -2, 0.33, 2.35, 0.33, KIND.trunk, 0.5))
+  shut.momentum = true; run(shut, 120, 0, 1); assert.ok(Math.hypot(...shut.go) < 0.001)
+})
 test('wet footsteps age after stopping', () => {
   const w = stand(-12, -15)
   for (let i = 0; i < 9; i++) w.contact()

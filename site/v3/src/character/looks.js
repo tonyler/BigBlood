@@ -40,7 +40,7 @@ export const CHOICES = {
   },
   ears: { tab: 'Face', label: 'Ears', options: { up: ['Up', [0, 0]], half: ['One folded', [0, 1]], floppy: ['Floppy', [1, 1]] } },
   brows: { tab: 'Face', label: 'Eyebrows', options: { none: ['None'], soft: ['Soft'], cross: ['Cross'], worried: ['Worried'], bushy: ['Bushy'] } },
-  mouth: { tab: 'Face', label: 'Mouth', options: { tongue: ['Tongue', 0], smile: ['Smile', 1], grin: ['Fangs', 2], grumpy: ['Grumpy', 3] } },
+  mouth: { tab: 'Face', label: 'Mouth', options: { smile: ['Smile', 1], grin: ['Fangs', 2], grumpy: ['Grumpy', 3] } },
   beard: { tab: 'Face', label: 'Whiskers', options: { none: ['None'], moustache: ['Moustache'], goatee: ['Goatee'], beard: ['Beard'] } },
   nose: { tab: 'Face', label: 'Nose', colours: { ink: ['Black', '373636'], brown: ['Brown', '7d4a38'], pink: ['Pink', 'ec7f86'] } },
   cheeks: { tab: 'Face', label: 'Cheeks', options: { none: ['Plain', 0], blush: ['Blush', 1], freckles: ['Freckles', 2] } },
@@ -63,7 +63,7 @@ export const TABS = [...new Set(Object.values(CHOICES).map(c => c.tab))]
 
 // The Huahua of the logo, in yellow. Everybody starts as this one.
 export const LOGO = {
-  coat: 'yellow', marks: 'logo', hair: 'none', hairColour: 'bark', eyes: 'logo', eyeColour: 'ink', ears: 'up', brows: 'none', mouth: 'tongue', beard: 'none', nose: 'ink', cheeks: 'none',
+  coat: 'yellow', marks: 'logo', hair: 'none', hairColour: 'bark', eyes: 'logo', eyeColour: 'ink', ears: 'up', brows: 'none', mouth: 'smile', beard: 'none', nose: 'ink', cheeks: 'none',
   hat: 'none', hatColour: 'coral', glasses: 'none', neck: 'none', neckColour: 'coral', top: 'none', topColour: 'sky', bottom: 'none', bottomColour: 'navy', shoes: 'none', shoesColour: 'coral', weight: 0
 }
 
@@ -86,13 +86,13 @@ export function surprise(random = Math.random) {
 }
 
 // The paint pots of a look. Each has a lit and a shaded colour.
-export const POTS = ['coat', 'light', 'rim', 'nose', 'tongue', 'eye', 'hair', 'top', 'bottom', 'hat', 'neck', 'shoes', 'dark', 'brass', 'straw', 'pack', 'flap', 'leather']
+export const POTS = ['coat', 'light', 'rim', 'nose', 'eye', 'hair', 'top', 'bottom', 'hat', 'neck', 'shoes', 'dark', 'brass', 'straw', 'pack', 'flap', 'leather']
 export const POT = Object.fromEntries(POTS.map((name, i) => [name, i]))
 const under = c => [c[0] * 0.66, c[1] * 0.56, c[2] * 0.68]
 export function colours(look) {
   const [, coat, shade, rim] = CHOICES.coat.colours[look.coat], of = key => rgb(CHOICES[key].colours[look[key]][1])
   const lit = {
-    coat: rgb(coat), light: [1, 1, 0.97], rim: rgb(rim), nose: of('nose'), tongue: rgb('ff7a5c'), eye: of('eyeColour'), hair: of('hairColour'), top: of('topColour'),
+    coat: rgb(coat), light: [1, 1, 0.97], rim: rgb(rim), nose: of('nose'), eye: of('eyeColour'), hair: of('hairColour'), top: of('topColour'),
     bottom: of('bottomColour'), hat: of('hatColour'), neck: of('neckColour'), shoes: of('shoesColour'), dark: rgb('3a3740'), brass: rgb('f2b84a'), straw: rgb('f0cf83'), pack: rgb('e0704a'), flap: rgb('9e4a3d'), leather: rgb('80503a')
   }
   const dim = { coat: rgb(shade), light: rgb('d9cbd6') }

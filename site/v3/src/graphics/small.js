@@ -237,7 +237,7 @@ export class Small {
     this.worldSun = { value: sunward }; this.handSun = { value: new Vector3() }
     this.taps = valley.quality.taps
     this.wear(colours(LOGO), true)
-    this.pool = []
+    this.pool = []; this.echoes = []
     this.place = new Matrix4()
     this.hands = [0, 1].map(() => this.thing())
     this.rope = this.thing()
@@ -308,8 +308,8 @@ export class Small {
     t.ink.visible = ink > 0
     t.line.value = ink
   }
-  // Seen from outside, the walker's own paws and what they hold are the Huahua's to show.
-  update(camera, walker, paws, w, h, outside = false) {
+  // Seen from outside, `dog` shows what the walker holds and the walker's own paws stay away.
+  update(camera, walker, paws, w, h, dog = null) {
     const eye = this.worldEye.value.copy(camera.position)
     this.shared.spot.value.copy(eye)
     this.worldLens.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -321,9 +321,9 @@ export class Small {
     for (const t of this.pool) t.body.visible = t.ink.visible = false
     const free = { flat: 0, solid: 0 }
     this.rope.body.visible = this.rope.ink.visible = false
-    if (paws.cord) this.string(paws.cord, pen, eye)
-    for (const e of paws.things) {
-      if (outside && e.held) continue
+    const rope = dog?.cord(paws.held?.line) ?? paws.cord
+    if (rope) this.string(rope, pen, eye)
+    for (const e of dog ? [...paws.things.filter(e => !e.held), ...dog.things] : paws.things) {
       const flat = e.shape === PART.shadow, wanted = free[flat ? 'flat' : 'solid']++
       let t = this.pool.filter(o => !!o.flat === flat)[wanted]
       if (!t) { t = this.thing(); if (flat) this.disc(t); this.pool.push(t) }
@@ -335,13 +335,22 @@ export class Small {
     }
     paws.hands.forEach((o, k) => {
       const t = this.hands[k], u = t.uniforms
-      if (!o.shown || outside) { t.body.visible = t.ink.visible = false; return }
+      if (!o.shown || dog) { t.body.visible = t.ink.visible = false; return }
       u.furry.value = true
       u.wrist.value.copy(o.wrist)
       u.clasp.value.copy(o.clasp)
       u.swing.value.copy(o.swing); u.hook.value.copy(o.hook); u.reach.value = o.reach
       u.bends.value.forEach((b, j) => b.set(o.bend, o.fan * (j - 1)))
       this.show(t, PART.paw, o.frame, true, 1.7 * pen)
+    })
+  }
+  // What the Huahua holds, upside down for the pond's mirror; nothing once that is painted.
+  echo(things, waterY = 0) {
+    for (const t of this.echoes) t.body.visible = false
+    things.forEach((e, k) => {
+      const t = this.echoes[k] ??= this.thing(), m = this.place.makeScale(1, -1, 1).setPosition(0, 2 * waterY, 0).multiply(e.frame)
+      t.uniforms.bites.value = e.bites; t.uniforms.on.value = e.on ? 1 : 0
+      this.show(t, e.shape, m, false, 0)
     })
   }
 }
