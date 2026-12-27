@@ -172,6 +172,31 @@ export const PIECES = {
     trousers(m) { sew(m, legs(0.015, 0.082), ROOMY, 'bottom', { hollow: skin }) },
     skirt(m) { sew(m, (x, y, z) => { const a = atan2(x, z), r = 0.148 + (0.36 - y) * 0.62; return cut((hypot(x, z - 0.01) - r - 0.006 * sin(a * 14) * (0.4 - y) * 6) * 0.8, max(0.185 - y, y - 0.352)) }, [-0.32, 0.16, -0.32, 0.32, 0.38, 0.32], 'bottom', { cell: 0.0115 }) }
   },
+  // Not a choice of looks: it is on while the player carries it. The same as `backpack` in gear.js.
+  pack: {
+    pack(m, over = 0.024) {
+      const box = (cy, cz, w, h, d, r) => (x, y, z) => hypot(max(0, abs(x) - w / 2 + r), max(0, abs(y - cy) - h / 2 + r), max(0, abs(z - cz) - d / 2 + r)) - r
+      const room = [-0.17, 0.38, -0.31, 0.17, 0.76, -0.08]
+      sew(m, box(0.545, -0.180, 0.25, 0.26, 0.13, 0.045), room, 'pack')
+      sew(m, box(0.647, -0.184, 0.262, 0.115, 0.146, 0.045), room, 'flap')
+      sew(m, box(0.490, -0.248, 0.17, 0.105, 0.06, 0.026), room, 'flap', { cell: 0.0105 })
+      sew(m, box(0.529, -0.249, 0.176, 0.036, 0.066, 0.016), room, 'pack', { cell: 0.009 })
+      // Straps over the shoulders and back under the arms; `over` lays them on thick clothes.
+      sew(m, both((x, y, z) => {
+        const front = max(abs(x - 0.064 - max(0, 0.6 - y) * 0.2) - 0.016, 0.44 - y, min(0.012 - z, 0.605 - y))
+        const side = max(abs(y - 0.456) - 0.015, 0.078 - x, z - 0.10)
+        return cut(torso(x, y, z) - over, max(min(front, side), -0.13 - z), 0.006)
+      }), [-0.22, 0.40, -0.2, 0.22, 0.76, 0.22], 'leather', { cell: 0.0095 })
+      const roll = put(0, 0.730, -0.184, 0, 0, PI / 2)
+      turned(m, [[0, -0.145], [0.030, -0.145], [0.043, -0.138], [0.043, 0.138], [0.030, 0.145], [0, 0.145]], pot('straw'), roll)
+      for (const s of [-1, 1]) {
+        turned(m, [[0.046, -0.011], [0.046, 0.011]], pot('leather'), put(s * 0.075, 0.730, -0.184, 0, 0, PI / 2))
+        tube(m, [vec(s * 0.062, 0.675, -0.259), vec(s * 0.062, 0.62, -0.262), vec(s * 0.062, 0.545, -0.288)], 0.009, pot('leather'))
+        ball(m, 0.014, pot('brass'), put(s * 0.062, 0.550, -0.290), { paint: GLOSSY })
+      }
+    },
+    over(m) { PIECES.pack.pack(m, 0.041) }
+  },
   shoes: {
     boots(m) {
       sew(m, both((x, y, z) => cut(blend(leg(x, y, z) - 0.017, foot(x, y, z) - 0.013, 0.03), max(y - 0.135, 0.018 - y))), [-0.20, -0.01, -0.12, 0.20, 0.17, 0.19], 'shoes', { cell: 0.0115 })
@@ -182,7 +207,7 @@ export const PIECES = {
 // Hats that sit over the hair hide what would come through them.
 const COVERS = { cap: 0.955, beanie: 0.955, straw: 0.985 }
 // What rides on one bone alone; everything else follows the skin under it.
-const RIDES = { eyes: 'head', nose: 'head', mouth: 'head', brows: 'head', beard: 'head', hair: 'head', hat: 'head', glasses: 'head' }
+const RIDES = { eyes: 'head', nose: 'head', mouth: 'head', brows: 'head', beard: 'head', hair: 'head', hat: 'head', glasses: 'head', pack: 'chest' }
 
 // Each piece is made once and kept: corners of 10 numbers, their triangles and their bones.
 const made = new Map()
@@ -206,23 +231,32 @@ function piece(part, name, hat) {
 export function dress(look) {
   const wear = [['body', 'skin'], ['eyes', 'all'], ['nose', 'all']]
   for (const part of ['mouth', 'brows', 'beard', 'hair', 'hat', 'glasses', 'neck', 'top', 'bottom', 'shoes']) if (PIECES[part][look[part]]) wear.push([part, look[part]])
+  if (look.pack) wear.push(['pack', ['hoodie', 'vest'].includes(look.top) ? 'over' : 'pack'])
   const all = wear.map(([part, name]) => piece(part, name, look.hat))
   const n = all.reduce((s, p) => s + p.n, 0), m = all.reduce((s, p) => s + p.e.length, 0)
   const out = { position: new Float32Array(n * 3), rest: new Float32Array(n * 3), normal: new Float32Array(n * 3), info: new Float32Array(n * 4), bones: new Uint8Array(n * 4), share: new Float32Array(n * 4), index: new Uint32Array(m), pieces: wear.map(([p, k]) => p + ':' + k) }
-  const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), e = 0.002
+  const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), tmp = vec(0, 0, 0), e = 0.002, bag = look.pack && all.at(-1)
   let o = 0, t = 0
+  // A bag keeps its shape on a round back: only its straps swell, it moves out as one.
+  const back = swell(0, 0.5, -0.14, look.weight, [[BONE.chest, 1]], vec(0, 0, 0)).z + 0.14
+  const move = (x, y, z, carry, to, stiff) => {
+    swell(x, y, z, look.weight, carry, to)
+    const part = stiff ? min(1, max(0, (-0.09 - z) / 0.03)) : 0
+    return part ? to.lerp(tmp.set(x, y, z + back), part) : to
+  }
   for (const p of all) {
+    const stiff = p === bag
     for (let i = 0; i < p.n; i++, o++) {
       const v = p.v, k = i * 10, x = v[k], y = v[k + 1], z = v[k + 2], nx = v[k + 3], ny = v[k + 4], nz = v[k + 5]
       const carry = []
       for (let c = 0; c < 4; c++) if (p.share[i * 4 + c]) carry.push([p.bones[i * 4 + c], p.share[i * 4 + c]])
-      swell(x, y, z, look.weight, carry, at).toArray(out.position, o * 3)
+      move(x, y, z, carry, at, stiff).toArray(out.position, o * 3)
       out.rest.set([x, y, z], o * 3)
       // Two short steps along the skin show how it tilts once it swells.
       const l = abs(ny) < 0.8 ? hypot(nx, nz) : hypot(ny, nz), ux = abs(ny) < 0.8 ? -nz / l : 0, uy = abs(ny) < 0.8 ? 0 : nz / l, uz = abs(ny) < 0.8 ? nx / l : -ny / l
       const wx = ny * uz - nz * uy, wy = nz * ux - nx * uz, wz = nx * uy - ny * ux
-      swell(x + ux * e, y + uy * e, z + uz * e, look.weight, carry, a).sub(at)
-      swell(x + wx * e, y + wy * e, z + wz * e, look.weight, carry, b).sub(at)
+      move(x + ux * e, y + uy * e, z + uz * e, carry, a, stiff).sub(at)
+      move(x + wx * e, y + wy * e, z + wz * e, carry, b, stiff).sub(at)
       a.cross(b).normalize()
       if (a.x * nx + a.y * ny + a.z * nz < 0) a.negate()
       a.toArray(out.normal, o * 3)
@@ -234,5 +268,7 @@ export function dress(look) {
   }
   return out
 }
+// Carve the backpack ahead of time, so putting it on does not make the game stutter.
+export const warm = () => { piece('pack', 'pack'); piece('pack', 'over') }
 // The words a look may use for each part that has a shape of its own.
 export const shapeless = Object.entries(CHOICES).flatMap(([key, c]) => PIECES[key] && c.options ? Object.keys(c.options).filter(k => k !== 'none' && !PIECES[key][k]).map(k => key + ':' + k) : [])

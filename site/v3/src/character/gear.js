@@ -146,6 +146,23 @@ export function flame(mesh) {
   turned(mesh, [[0, 0], [0.007, 0.004], [0.0115, 0.014], [0.0105, 0.026], [0.006, 0.042], [0.0025, 0.054], [0, 0.062]], [1, 1, 1], NONE, { paint: FLAME_PAINT, round: true, sides: 14 })
 }
 
+// Standing up, its straps towards +z. The Huahua wears the same one, see `pack` in wardrobe.js.
+export function backpack(mesh) {
+  const cloth = [0.88, 0.44, 0.29], dark = [0.62, 0.29, 0.24], leather = [0.50, 0.31, 0.22]
+  box(mesh, 0.25, 0.26, 0.13, 0.045, cloth, put(0, -0.02, 0))
+  box(mesh, 0.262, 0.115, 0.146, 0.045, dark, put(0, 0.082, -0.004))
+  box(mesh, 0.17, 0.105, 0.06, 0.026, dark, put(0, -0.075, -0.068))
+  box(mesh, 0.176, 0.036, 0.066, 0.016, cloth, put(0, -0.036, -0.069))
+  for (const s of [-1, 1]) {
+    box(mesh, 0.024, 0.13, 0.012, 0.005, leather, put(s * 0.062, 0.045, -0.078))
+    box(mesh, 0.030, 0.022, 0.010, 0.004, BRASS, put(s * 0.062, -0.012, -0.082), GLOSSY)
+    tube(mesh, [[0.060, 0.115, 0.05], [0.066, 0.10, 0.095], [0.074, 0.02, 0.112], [0.082, -0.07, 0.098], [0.088, -0.12, 0.05]].map(([x, y, z]) => vec(s * x, y, z)), 0.013, leather)
+  }
+  // A blanket rolled up on top.
+  turned(mesh, [[0, -0.145], [0.030, -0.145], [0.043, -0.138], [0.043, 0.138], [0.030, 0.145], [0, 0.145]], SAND, put(0, 0.165, -0.004, 0, 0, PI / 2))
+  for (const s of [-1, 1]) turned(mesh, [[0.046, -0.011], [0.046, 0.011]], leather, put(s * 0.075, 0.165, -0.004, 0, 0, PI / 2))
+}
+
 // Loops of rope tied round the middle, hanging from where the paw grips it.
 export function coil(mesh) {
   const turns = 5, points = []

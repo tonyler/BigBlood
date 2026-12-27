@@ -220,7 +220,7 @@ export class Dog {
   }
   show(on) { this.shown = this.skin.visible = this.ink.visible = this.disc.visible = on }
   // Put on a look. Only a new shape needs a new mesh.
-  wear(wish) {
+  wear(wish, pack = false) {
     const look = this.look = tidy(wish), u = this.uniforms, flags = CHOICES.marks.options[look.marks][1]
     const { lit, dim } = colours(look), vecs = l => l.map(c => new Vector3(...c))
     u.lit.value = vecs(lit); u.dim.value = vecs(dim)
@@ -228,10 +228,10 @@ export class Dog {
     u.patched.value = !!flags.patch
     for (const k of ['eyes', 'mouth', 'cheeks']) u[k].value = CHOICES[k].options[look[k]][1]
     this.body.fit(look.weight, CHOICES.ears.options[look.ears][1])
-    const shape = Object.entries(CHOICES).filter(([, c]) => !c.colours).map(([k]) => look[k]).join()
+    const shape = Object.entries(CHOICES).filter(([, c]) => !c.colours).map(([k]) => look[k]).join() + pack
     if (shape === this.shape) return
     this.shape = shape
-    const d = dress(look), g = new BufferGeometry()
+    const d = dress({ ...look, pack }), g = new BufferGeometry()
     for (const [name, from, size] of [['position', d.position, 3], ['rest', d.rest, 3], ['normal', d.normal, 3], ['info', d.info, 4], ['carry', d.bones, 4], ['share', d.share, 4]]) g.setAttribute(name, new BufferAttribute(from, size))
     g.setIndex(new BufferAttribute(d.index, 1))
     this.skin.geometry.dispose()

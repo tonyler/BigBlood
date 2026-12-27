@@ -7,8 +7,10 @@ import { Line } from './rope.js'
 
 // Small things to hold, throw, use and put away. The walker never feels them.
 // What each kind can do is written in kinds.js; this file only knows the rules.
-export const REST = 0, HELD = 1, LOOSE = 2, AWAY = 3
-export const CUE = { take: 1, drop: 2, throw: 3, store: 4, refuse: 5, bite: 6, dull: 7, thud: 8, start: 9, stop: 10, cast: 11, caught: 12, loose: 13, climb: 14 }
+// Lying, in the paw, flying, in the basket or on the pile, inside the backpack, and the backpack on the back.
+export const REST = 0, HELD = 1, LOOSE = 2, AWAY = 3, STOWED = 4, WORN = 5
+export const CUE = { take: 1, drop: 2, throw: 3, store: 4, refuse: 5, bite: 6, dull: 7, thud: 8, start: 9, stop: 10, cast: 11, caught: 12, loose: 13, climb: 14, equip: 15, full: 16, swap: 17, busy: 18 }
+const { min, max } = Math
 const vec = (x, y, z) => new Vector3(x, y, z)
 
 export class Item {
@@ -24,6 +26,7 @@ export class Item {
     this.line = KINDS[kind].line ? new Line({ kind, state: REST, at: vec(0, 0, 0), speed: vec(0, 0, 0), radius: 0.03, turn: 0, spin: 0, clock: 0 }) : null
     this.spin = 0; this.clock = 0; this.bites = 0
     this.socket = 0; this.slot = 0
+    this.slots = KINDS[kind].carries ? Array(KINDS[kind].carries).fill(null) : null
   }
 }
 
@@ -130,10 +133,12 @@ export function fly(o, walls) {
     touching = true
   }
   if (touching) {
-    v.x *= 1 - 6 * h; v.z *= 1 - 6 * h
+    // A backpack stands where it lands, even on a slope.
+    const drag = o.slots ? 40 : 6
+    v.x *= 1 - drag * h; v.z *= 1 - drag * h
     o.spin *= 1 - 7 * h
     o.clock += h
-    if (v.length() < 0.1 || o.clock > 2) { o.state = REST; v.set(0, 0, 0) }
+    if (v.length() < 0.1 || o.clock > (o.slots ? 0.5 : 2)) { o.state = REST; v.set(0, 0, 0) }
   }
   o.turn += o.spin * h
   return thud
@@ -157,18 +162,80 @@ export class Hand {
     this.clock = 0            // since it was taken
     this.clear = vec(0, 0, 0) // last place it had room
     this.cue = 0; this.cues = 0
+    this.pack = null          // the backpack on the back: `held` is then what its chosen slot holds
+    this.chosen = 0
   }
+  get slots() { return this.pack?.slots ?? null }
+  // Where one more thing would go: the paw first, else the first empty slot. -1 when there is no room.
+  get room() { return !this.held ? this.chosen : this.pack ? this.slots.indexOf(null) : -1 }
   signal(cue) { this.cue = cue; this.cues++ }
   release(speed) {
     const o = this.held
+    this.empty()
     this.rest(o)
     o.at.copy(this.clear)
     o.speed.copy(speed)
     o.state = LOOSE
     o.spin = speed.length() * 1.4
     o.clock = 0
-    this.held = null
     this.charge = 0; this.charging = false
+  }
+  empty() {
+    if (this.pack) this.slots[this.chosen] = null
+    this.held = null
+  }
+  // Take a thing into the paw. `start` says where it comes from, in eye space.
+  grasp(o) {
+    this.held = o
+    this.charge = 0; this.charging = false
+    this.clock = 0
+    o.state = HELD
+    if (this.pack) this.slots[this.chosen] = o
+  }
+  // From the pack, over the shoulder.
+  bring(eye) {
+    const o = this.held = this.slots[this.chosen]
+    if (!o) return
+    this.start.set(0.3, -0.42, 0.22)
+    this.clear.copy(eye)
+    this.grasp(o)
+  }
+  // The backpack goes on, and what the paw holds gets a slot in it.
+  equip(o, eye) {
+    const { held } = this
+    this.pack = o
+    o.state = WORN
+    if (held) {
+      if (this.slots[this.chosen]) this.chosen = this.slots.indexOf(null)
+      this.slots[this.chosen] = held
+    } else this.bring(eye)
+    this.signal(CUE.equip)
+  }
+  // Put it down a step ahead with everything in it, except what the paw holds.
+  unpack(walker, look) {
+    const o = this.pack
+    if (this.held) this.slots[this.chosen] = null
+    this.pack = null
+    for (const far of [0.7, 0.45, 0.2, 0]) {
+      o.at.set(walker.x + look.x * far, 0, walker.z + look.z * far)
+      o.at.y = max(ground(o.at.x, o.at.z), walker.foot) + o.radius + 0.12
+      if (!blocked(o.at, o.radius, this.walls)) break
+    }
+    o.speed.set(0, 0, 0)
+    o.state = LOOSE
+    o.spin = o.clock = o.turn = 0
+    this.signal(CUE.drop)
+  }
+  // Another slot, as with the number keys or the wheel.
+  choose(n, eye) {
+    const { held } = this
+    if (n === this.chosen) return
+    if (held?.line?.out) { this.signal(CUE.busy); return }
+    if (held) { this.rest(held); held.state = STOWED }
+    this.charge = 0; this.charging = false
+    this.chosen = n
+    this.bring(eye)
+    this.signal(CUE.swap)
   }
   // Stop using a thing, for instance because it leaves the paw.
   rest(o) {
@@ -212,17 +279,38 @@ export class Hand {
     if (back) { line.coil(); held.on = false; this.signal(CUE.store) }
   }
 
+  take(o, eye, look, up, right) {
+    if (o.slots) { this.equip(o, eye); return }
+    const slot = this.room, d = o.at.clone().sub(eye)
+    if (slot < 0) { this.signal(CUE.full); return }
+    if (this.held) { this.slots[slot] = o; o.state = STOWED }
+    else {
+      this.start.set(d.dot(right), d.dot(up), d.dot(look))
+      this.clear.copy(o.at)
+      this.grasp(o)
+    }
+    this.signal(CUE.take)
+  }
+
   // press: { interact, drop, down, up, use, lost } - what the player did since last frame,
-  // and `using`, true for as long as the use key is down.
+  // and `using`, true for as long as the use key is down. With a backpack also `slot`, the one
+  // to choose, `turn`, how many further, and `unpack`.
   update(walker, aspect, dt, press = {}) {
     const time = Math.min(dt, 0.1), { items, walls } = this
     const s = Math.sin(walker.yaw), c = Math.cos(walker.yaw), sp = Math.sin(walker.pitch), cp = Math.cos(walker.pitch)
     const look = vec(s * cp, sp, -c * cp), up = vec(-s * sp, cp, c * sp), right = vec(c, 0, s)
     const eye = vec(walker.x, walker.eye, walker.z)
     const busy = this.charging
+    if (this.pack && !press.lost) {
+      const n = this.slots.length
+      if (press.unpack) this.held?.line?.out ? this.signal(CUE.busy) : this.unpack(walker, look)
+      else if (press.slot >= 0 || press.turn) this.choose(press.slot >= 0 ? min(press.slot, n - 1) : (((this.chosen + press.turn) % n) + n) % n, eye)
+    }
     if (this.held) {
       const o = this.held
-      if (press.drop || press.lost) { this.drop(); walker.climb = null }
+      // Without a pocket a thing falls when the player looks away from the page.
+      if (press.lost && this.pack) { this.rest(o); this.charge = 0; this.charging = false; walker.climb = null }
+      else if (press.drop || press.lost) { this.drop(); walker.climb = null }
       else if (o.line?.out) this.tend(o, walker, press)
       else {
         if (press.down) this.charging = true
@@ -249,21 +337,15 @@ export class Hand {
             o.from.copy(o.at)
             o.state = AWAY
             o.clock = 0
-            this.held = null
+            this.empty()
             this.signal(CUE.store)
-          } else if (this.fits === 2) this.signal(CUE.refuse)
+          } else if (this.near) this.take(this.near, eye, look, up, right)
+          else if (this.fits === 2) this.signal(CUE.refuse)
           else this.drop()
         } else this.apply(o, press, walker)
       }
     } else if (press.interact && !busy && this.near) {
-      const o = this.near, d = o.at.clone().sub(eye)
-      this.start.set(d.dot(right), d.dot(up), d.dot(look))
-      this.clear.copy(o.at)
-      this.held = o
-      this.charge = 0
-      this.clock = 0
-      o.state = HELD
-      this.signal(CUE.take)
+      this.take(this.near, eye, look, up, right)
     }
 
     const line = this.held?.line
@@ -312,7 +394,11 @@ export class Hand {
         this.socket = k
         this.fits = n < 3 && KINDS[this.held.kind].stores === k ? 1 : 2
       }
-    } else for (const o of items) {
+    }
+    // A full paw can still take the backpack, and a backpack takes more.
+    best = -1
+    if (!line?.out && !this.fits) for (const o of items) {
+      if (o.slots ? this.pack : this.held && !this.pack) continue
       const away = o.state === AWAY
       const top = !away || (o.clock > 0.3 && o.slot === stored(items, o.socket) - 1)
       if (!(o.state === REST || away) || !top) continue

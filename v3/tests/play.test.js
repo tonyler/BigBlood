@@ -6,7 +6,7 @@ import { ground, shore, trail } from '../src/world/terrain.js'
 import { KIND, SHADE, barriers, plant } from '../src/world/plants.js'
 import { Walker } from '../src/game/walker.js'
 import { flex } from '../src/game/springs.js'
-import { AWAY, CORN, CUE, HELD, Hand, Item, LOOSE, REST, blocked, fly, slot, socketWalls, stock, stored } from '../src/game/items.js'
+import { AWAY, CORN, CUE, HELD, Hand, Item, LOOSE, REST, STOWED, WORN, blocked, fly, slot, socketWalls, stock, stored } from '../src/game/items.js'
 import { KINDS, nameOf } from '../src/game/kinds.js'
 import { FLAME, MORE, Paws, SPAN, wrap } from '../src/character/paws.js'
 import { shapes } from '../src/character/shapes.js'
@@ -302,6 +302,7 @@ const frames = (w, hand, paws, n, press = {}, forward = 0, options = {}) => {
   }
 }
 const inHand = (name, walls) => { const h = holding(KINDS.findIndex(k => k.name === name), walls); return { ...h, paws: new Paws([h.o]), kind: KINDS[h.o.kind] } }
+const LOOSE_KINDS = KINDS.filter(k => !k.carries)
 // Where a point in the eye's space lies on the screen, from -1 to 1.
 const onScreen = (p, { lens }) => [p.x / (-p.z * lens.half * lens.aspect), p.y / (-p.z * lens.half)]
 test('every item has all it needs, and waits on dry land', () => {
@@ -310,16 +311,17 @@ test('every item has all it needs, and waits on dry land', () => {
     const what = k.name
     assert.ok(k.name && k.radius > 0 && k.places.length, what)
     assert.equal(all.filter(o => o.kind === n).length, k.places.length, what)
+    assert.equal(nameOf(new Item(n)), k.name)
+    if (k.carries) return                     // worn on the back, no paw holds it
     for (const p of [k.hold, k.use?.pose].filter(Boolean)) for (const v of [p.at, p.toes, p.back, p.elbow]) assert.ok(v.length === 3 && v.every(Number.isFinite), what)
     assert.ok(k.seat.length === 3 && k.turn.length === 3 && k.size > 0, what)
     if (k.use) assert.ok(['eat', 'toggle', 'hold'].includes(k.use.does) && k.use.word, what)
-    assert.equal(nameOf(new Item(n)), k.name)
   })
   assert.equal(shapes(MORE).parts.length, 6 + MORE.length)
   for (const a of all) for (const b of all) if (a !== b) assert.ok(a.at.distanceTo(b.at) > 0.25)
 })
 test('held things and their paws stay on screen, left of the touch buttons', () => {
-  for (const kind of KINDS) for (const edge of [1, 0.45]) {
+  for (const kind of LOOSE_KINDS) for (const edge of [1, 0.45]) {
     const { w, hand, paws } = inHand(kind.name)
     frames(w, hand, paws, 60, {}, 0, { edge })
     const wanted = kind.paws === 2 ? [0, 1] : [0]
@@ -335,7 +337,7 @@ test('held things and their paws stay on screen, left of the touch buttons', () 
 })
 test('things lie against the palm, never on the back of the paw', () => {
   const palm = h => new Vector3(0, -1, 0).transformDirection(h.frame)
-  for (const kind of KINDS) {
+  for (const kind of LOOSE_KINDS) {
     const { w, hand, paws } = inHand(kind.name)
     for (const press of [{}, { use: 1, using: true }]) {
       frames(w, hand, paws, 30, press)
@@ -431,4 +433,73 @@ test('a rope that missed is pulled back in, paw over paw', () => {
   let n = 0
   for (; o.line.out && n < 700; n++) { frames(w, hand, paws, 1, { using: true }); higher.add(paws.hands[0].fist.z < paws.hands[1].fist.z) }
   assert.ok(!o.line.out && hand.held === o, `still out after ${n} frames`); assert.equal(higher.size, 2)
+})
+
+// The backpack.
+const PACK = KINDS.findIndex(k => k.carries), numbered = name => KINDS.findIndex(k => k.name === name)
+function camp(...kinds) {
+  const w = stand(0, 0), items = kinds.map(kind => new Item(typeof kind === 'string' ? numbered(kind) : kind))
+  for (const [i, o] of items.entries()) { o.at.set(20 + i, 0, 20); o.at.y = ground(20 + i, 20) + o.radius }
+  const hand = new Hand(items, new Float32Array(0)), paws = new Paws(items)
+  // Puts a thing in front of the eye and presses E.
+  const grab = o => { o.at.copy(ahead(w, 0.8)); o.state = REST; frames(w, hand, paws, 1); frames(w, hand, paws, 20, { interact: 1 }) }
+  return { w, items, hand, paws, grab, go: (n, press) => frames(w, hand, paws, n, press) }
+}
+const inside = hand => hand.slots.map(o => o ? KINDS[o.kind].name : '')
+test('without the backpack one thing at a time, and the keys for it do nothing', () => {
+  const { items: [rock, corn], hand, grab, go } = camp(0, CORN)
+  grab(rock); assert.equal(hand.held, rock)
+  corn.at.copy(rock.at); corn.state = REST; go(1)
+  assert.equal(hand.near, null)
+  go(5, { slot: 2 }); go(5, { turn: 1 }); go(5, { unpack: 1 })
+  assert.equal(hand.held, rock); assert.equal(hand.pack, null); assert.equal(hand.slots, null)
+})
+test('the backpack takes five things, also the one already in the paw, and no sixth', () => {
+  const { items, hand, paws, grab } = camp('Lighter', PACK, 0, CORN, 'Radio', 'Rope', 0)
+  grab(items[0]); grab(items[1])
+  assert.equal(items[1].state, WORN); assert.equal(hand.held, items[0]); assert.equal(hand.cue, CUE.equip)
+  for (const o of items.slice(2, 6)) grab(o)
+  assert.deepEqual(inside(hand), ['Lighter', 'Rock', 'Corn', 'Radio', 'Rope'])
+  assert.equal(hand.held, items[0])
+  assert.ok(items.slice(2, 6).every(o => o.state === STOWED))
+  assert.ok(paws.things.filter(t => t.held).length === 1)
+  grab(items[6])
+  assert.equal(hand.cue, CUE.full); assert.equal(items[6].state, REST); assert.equal(inside(hand).length, 5)
+})
+test('a number or the wheel puts one thing away and brings out another', () => {
+  const { items: [pack, lighter, corn], hand, paws, grab, go } = camp(PACK, 'Lighter', CORN)
+  grab(pack); assert.equal(hand.held, null)
+  grab(lighter); grab(corn)
+  go(3, { use: 1 }); assert.ok(lighter.on)
+  go(30, { slot: 1 })
+  assert.ok(!lighter.on && lighter.state === STOWED && hand.held === corn && corn.state === HELD && paws.lamp.strength === 0)
+  go(30, { turn: 1 }); assert.equal(hand.chosen, 2); assert.equal(hand.held, null)
+  go(5, { turn: 1 }); go(5, { turn: 1 }); go(5, { turn: 1 }); assert.equal(hand.chosen, 0); assert.equal(hand.held, lighter)
+  go(5, { turn: -1 }); assert.equal(hand.chosen, 4)
+  go(5, { slot: 8 }); assert.equal(hand.chosen, 4)
+})
+test('letting go empties only the chosen square; leaving the page keeps everything', () => {
+  const { items: [pack, rock, corn], hand, grab, go } = camp(PACK, 0, CORN)
+  grab(pack); grab(rock); grab(corn)
+  go(5, { lost: 1 }); assert.equal(hand.held, rock)
+  go(5, { drop: 1 }); assert.deepEqual(inside(hand), ['', 'Corn', '', '', ''])
+  go(5, { slot: 1 }); go(1, { down: 1 }); go(20); go(5, { up: 1 })
+  assert.deepEqual(inside(hand), ['', '', '', '', '']); assert.ok(corn.state === LOOSE || corn.state === REST)
+})
+test('taken off, the backpack keeps what is inside; the paw keeps what it holds', () => {
+  const { items: [pack, rock, corn, radio], hand, paws, grab, go } = camp(PACK, 0, CORN, 'Radio')
+  grab(pack); for (const o of [rock, corn, radio]) grab(o)
+  go(80, { unpack: 1 })
+  assert.equal(hand.pack, null); assert.equal(hand.held, rock); assert.equal(pack.state, REST)
+  assert.ok(pack.at.y - ground(pack.at.x, pack.at.z) < 0.2)
+  assert.equal(corn.state, STOWED); assert.ok(!paws.things.some(t => t.held && t.shape === 2))
+  grab(pack); assert.deepEqual(inside(hand), ['Rock', 'Corn', 'Radio', '', ''])
+})
+test('no swapping while the rope is out', () => {
+  const { items: [pack, rope, rock], hand, grab, go } = camp(PACK, 'Rope', 0)
+  grab(pack); grab(rope); grab(rock)
+  go(1, { down: 1 }); go(20); go(5, { up: 1 })
+  assert.ok(rope.line.out)
+  go(2, { slot: 1 }); assert.equal(hand.held, rope); assert.equal(hand.cue, CUE.busy)
+  go(2, { unpack: 1 }); assert.equal(hand.pack, pack)
 })

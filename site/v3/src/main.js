@@ -1,14 +1,16 @@
 import { barriers, plant, SHADE } from './world/plants.js'
 import { ground } from './world/terrain.js'
 import { Walker } from './game/walker.js'
-import { CUE, Hand, socketWalls, stock } from './game/items.js'
+import { CUE, Hand, STOWED, WORN, socketWalls, stock } from './game/items.js'
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
 import { hear, hush, playAt } from './audio/sound.js'
 import { Watch } from './game/watch.js'
 import { Doing } from './character/moves.js'
+import { warm } from './character/wardrobe.js'
 import { Closet } from './closet.js'
+import { Bag } from './bag.js'
 
 const $ = id => document.querySelector(id), canvas = $('canvas')
 const ask = new URLSearchParams(location.search)
@@ -24,8 +26,9 @@ const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality')
 
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing()
-const closet = new Closet($('#closet'), $('#moves'), { wear: look => view.dress(look), close: () => dressing(false), behind: on => { watch.outside = on } })
+const closet = new Closet($('#closet'), $('#moves'), { wear: look => view.dress(look, !!hand.pack), close: () => dressing(false), behind: on => { watch.outside = on } })
 view.dress(closet.look)
+warm()
 watch.outside = closet.behind
 function dressing(on) {
   if (on === watch.dressing) return
@@ -34,6 +37,15 @@ function dressing(on) {
   closet.open(on)
   document.body.classList.toggle('dressing', on)
   if (!on && fine) canvas.requestPointerLock?.()?.catch(() => {})
+}
+
+// ---- The backpack's bar ------------------------------------------------------------
+// One square for each thing it carries; the chosen one is in the paw.
+const bag = new Bag($('#bag'), { choose: n => { press.slot = n }, off: () => { press.unpack = true }, picture: item => view.icons.of(item), name: nameOf })
+let worn = null
+function pack() {
+  if (hand.pack !== worn) { worn = hand.pack; view.dress(closet.look, !!worn); document.body.classList.toggle('packed', !!worn) }
+  bag.show(hand.slots, hand.chosen)
 }
 
 // ---- What the player asks for ----------------------------------------------
@@ -53,8 +65,9 @@ onkeydown = a => {
   if (watch.dressing) return
   if (a.code === 'Space' && a.target === document.body) a.preventDefault()
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
-    const wish = { KeyE: 'interact', KeyQ: 'drop', KeyF: 'use' }[a.code]
+    const wish = { KeyE: 'interact', KeyQ: 'drop', KeyF: 'use', KeyB: 'unpack' }[a.code], slot = /^(?:Digit|Numpad)([1-9])$/.exec(a.code)
     if (wish) press[wish] = true
+    if (slot) press.slot = slot[1] - 1
     if (a.code === 'Space') walker.jump = true
   }
   keys.add(a.code)
@@ -85,6 +98,14 @@ toss.onpointercancel = () => { press.drop = true }
 // The first click only takes the pointer; after that left throws and right uses.
 onmousedown = a => { if (document.pointerLockElement) { if (a.button === 0) press.down = true; if (a.button === 2) { press.use = true; keys.add('right') } } }
 onmouseup = a => { if (a.button === 2) keys.delete('right'); if (a.button === 0 && document.pointerLockElement) press.up = true }
+// The wheel steps through the backpack. A trackpad sends many small steps: count them together.
+let rolled = 0
+onwheel = a => {
+  if (watch.dressing || !hand.pack) return
+  if (rolled * a.deltaY < 0) rolled = 0
+  rolled += a.deltaMode ? a.deltaY * 40 : a.deltaY
+  if (Math.abs(rolled) >= 60) { press.turn = Math.sign(rolled); rolled = 0 }
+}
 canvas.oncontextmenu = a => a.preventDefault()
 canvas.onpointerdown = a => {
   if (a.isTrusted && !document.pointerLockElement) canvas.setPointerCapture(a.pointerId)
@@ -134,17 +155,20 @@ let cues = 0, note = '', until = 0, flung = null, gripped = null, again = 0
 const say = (el, text) => { if (el.textContent !== text) el.textContent = text }
 // Item sounds come from where the item is; what each one sounds like is in kinds.js.
 function noise(cue) {
-  if (!flung) return
-  const { use, lands = 'thud' } = KINDS[flung.kind]
+  const thing = cue === CUE.equip || cue === CUE.swap ? hand.pack : flung
+  if (!thing) return
+  const { use, lands = 'thud' } = KINDS[thing.kind], { x, z } = thing.state === STOWED || thing.state === WORN ? walker : thing.at
   const sound = {
     [CUE.take]: 'pickup', [CUE.throw]: 'throw', [CUE.cast]: 'throw', [CUE.store]: 'stow', [CUE.thud]: lands,
-    [CUE.bite]: use?.sound, [CUE.start]: use?.sound, [CUE.stop]: use?.ends, [CUE.caught]: 'wood', [CUE.loose]: 'grass', [CUE.climb]: 'creak'
+    [CUE.bite]: use?.sound, [CUE.start]: use?.sound, [CUE.stop]: use?.ends, [CUE.caught]: 'wood', [CUE.loose]: 'grass', [CUE.climb]: 'creak',
+    [CUE.equip]: 'stow', [CUE.swap]: 'pickup'
   }[cue]
-  if (sound) playAt(sound, flung.at.x, flung.at.z)
+  if (sound) playAt(sound, x, z)
 }
 // What the first touch button does now: its word and the wish behind it.
 function action() {
-  const { held, charging, fits } = hand, line = held?.line?.out && held.line
+  const { held, near, charging, fits } = hand, line = held?.line?.out && held.line
+  if (near && !charging) return [near.slots ? 'Put on' : 'Pick up', 'interact']
   if (!held) return ['Pick up', 'interact']
   if (line) return walker.climb ? ['Let go', 'interact'] : line.climbable(walker) ? ['Climb', 'interact'] : ['Drop', 'drop']
   return fits && !charging ? ['Put in', 'interact'] : ['Drop', 'drop']
@@ -152,12 +176,13 @@ function action() {
 function guide() {
   const { held, near, charging, fits } = hand
   if (charging) return 'Release to throw · Q cancel'
-  if (!held) return near ? 'E pick up' : ''
+  const reach = near ? near.slots ? 'E put on the backpack' : 'E pick up' + (held ? ' ' + nameOf(near).toLowerCase() : '') : ''
+  if (!held) return reach
   const { use, bites } = { bites: 0, ...KINDS[held.kind] }, line = held.line
   if (walker.climb) return 'W up · S down · E or Space let go'
   if (line?.out) return (line.hook ? (line.climbable(walker) ? 'E climb · ' : 'Walk up to it to climb · ') : '') + 'Hold F to pull it back · Q drop'
   const able = use && !line && held.bites < (use.bites ?? 1)
-  return (fits === 1 ? 'E put ' + (hand.socket ? 'on stone pile' : 'in basket') + ' · ' : '') + 'Hold click to throw' + (line ? ' one end · ' : ' · ')
+  return (reach && reach + ' · ') + (fits === 1 ? 'E put ' + (hand.socket ? 'on stone pile' : 'in basket') + ' · ' : '') + 'Hold click to throw' + (line ? ' one end · ' : ' · ')
     + (able ? (use.does === 'hold' ? 'Hold F to ' : 'F ') + (held.on && use.stop || use.word).toLowerCase() + ' · ' : '') + 'Q drop'
 }
 function words(t) {
@@ -170,7 +195,10 @@ function words(t) {
     cues = hand.cues
     noise(cue)
     again = t + 850
-    if (cue === CUE.refuse) tell("Doesn't fit", 1000)
+    if (cue === CUE.equip) tell(fine ? 'Backpack on · keys 1 to 5 or the wheel choose' : 'Backpack on · tap a square to choose', 2600)
+    else if (cue === CUE.full) tell('The backpack is full', 1400)
+    else if (cue === CUE.busy) tell('Let go of the rope first', 1400)
+    else if (cue === CUE.refuse) tell("Doesn't fit", 1000)
     else if (cue === CUE.dull) tell(line ? (line.hook ? 'Too far to climb' : line.out ? 'It caught on nothing' : 'Throw it at a tree or a tall boulder') : use?.done ?? "Can't use that", line ? 1800 : 1000)
     else if (cue === CUE.caught) tell(line?.hook?.tree ? 'Caught on the tree' : 'Caught on the boulder', 1600)
     else if (cue === CUE.loose) tell('It came loose', 1200)
@@ -185,6 +213,7 @@ function words(t) {
   gauge.style.transform = 'scaleX(' + charge + ')'
   gauge.parentNode.hidden = !charging
   gauge.className = charge >= 1 ? 'full' : ''
+  pack()
   act.hidden = !held && !near
   toss.hidden = !held || !!line?.out
   useButton.hidden = !use || !!walker.climb || !!line && !line.out

@@ -1,6 +1,6 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { clamp, ground, smooth } from '../world/terrain.js'
-import { AWAY, LOOSE, REST, socket } from '../game/items.js'
+import { AWAY, LOOSE, REST, STOWED, WORN, socket } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
 import { PART } from './shapes.js'
 import { flame } from './gear.js'
@@ -24,7 +24,7 @@ function aim(toes, back) {
 const own = KINDS.filter(k => typeof k.shape === 'function'), first = Math.max(...Object.values(PART)) + 1
 export const MORE = [...own.map(k => k.shape), flame]
 export const FLAME = first + own.length
-const partOf = kind => typeof kind.shape === 'function' ? first + own.indexOf(kind) : PART[kind.shape]
+export const partOf = kind => typeof kind.shape === 'function' ? first + own.indexOf(kind) : PART[kind.shape]
 
 // ---- Poses -------------------------------------------------------------------
 // The toes round a thing `thick` from its middle to its skin, all in paw sizes: how sharply
@@ -42,7 +42,7 @@ const between = (a, b, t) => ({
   p: a.p.clone().lerp(b.p, t), q: a.q.clone().slerp(b.q, t), elbow: a.elbow.clone().lerp(b.elbow, t),
   bend: ramp(a.bend, b.bend, t), fan: ramp(a.fan, b.fan, t), clasp: a.clasp.clone().lerp(b.clasp, t)
 })
-const HOLDS = KINDS.map(k => ({
+const HOLDS = KINDS.map(k => k.carries ? null : ({
   hold: pose(k.hold), use: k.use?.pose && pose(k.use.pose), seat: vec(...k.seat).add(k.hold.thick ? wrap(k.hold.thick).middle : vec(0, 0, 0)),
   turn: new Quaternion().setFromEuler(new Euler(...k.turn, 'ZYX'))
 }))
@@ -170,6 +170,7 @@ export class Paws {
     if (was && !now) {
       const thrown = was.state !== AWAY && was.speed.length() > 1.5
       if (thrown) this.thrown = 0
+      else if (was.state === STOWED) { this.reach = 0; this.goal.set(0.3, -0.42, -0.22) }
       else { this.reach = 0; this.goal.set(0.1, -0.16, -0.85) }
       this.headings[items.indexOf(was)] = thrown ? Math.atan2(was.speed.x, was.speed.z) : walker.yaw + 1.2
     }
@@ -350,6 +351,7 @@ export class Paws {
         if (kind.light && o.on) this.burn(kind.light, at, q, big, out)
         return
       }
+      if (o.state === STOWED || o.state === WORN) return
       const place = o.at.clone(), q = lying(o, this.headings[i])
       if (o.state !== AWAY) place.y -= 0.009
       let big = 1
@@ -359,7 +361,7 @@ export class Paws {
         q.slerp(gone.turn, w)
         big += (gone.size - 1) * w
       }
-      if (o.state === REST || o.state === LOOSE) dark(o.at.x, o.at.y, o.at.z, 0.3)
+      if (o.state === REST || o.state === LOOSE) dark(o.at.x, o.at.y, o.at.z, o.slots ? 0.62 : 0.3)
       const d = place.distanceTo(eye)
       if (d > 70) return
       const lit = hand.near === o ? 1 : o.state === REST && !now ? 0.45 * (1 - smooth((d - 3) / 3)) : 0

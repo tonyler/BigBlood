@@ -229,7 +229,7 @@ export class Small {
     this.rope = this.thing()
     this.rope.shape = this.ribbon()
   }
-  thing() {
+  thing(scene = this.scene) {
     const uniforms = {
       ...this.shared, lens: this.worldLens, from: this.worldEye, light: this.worldSun, inHand: { value: false }, furry: { value: false },
       bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, clasp: { value: new Vector3() }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
@@ -237,7 +237,7 @@ export class Small {
     const make = (more, extra) => {
       const m = new Mesh(this.geometry[0], new ShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, defines: { TAPS: this.taps }, uniforms: { ...uniforms, ...extra }, ...more }))
       m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.visible = false; m.renderOrder = -1
-      this.scene.add(m)
+      scene.add(m)
       return m
     }
     const line = { value: 1 }

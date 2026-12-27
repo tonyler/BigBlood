@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three'
 import { Valley } from './valley.js'
 import { Small } from './small.js'
+import { Icons } from './icons.js'
 import { Dog } from './dogs.js'
 import { CHOICES, colours } from '../character/looks.js'
 
@@ -76,6 +77,7 @@ export class View {
     this.valley = new Valley(records, shade, quality)
     this.small = new Small(this.valley.scene, this.valley)
     this.me = new Dog(this.valley.scene, this.valley)
+    this.icons = new Icons(this.renderer, this.small)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
     this.paper = {
@@ -97,9 +99,9 @@ export class View {
     this.slow = 0
   }
 
-  // Put a look on the walker's Huahua, and its coat on the paws the walker sees.
-  dress(look) {
-    this.me.wear(look)
+  // Put a look, and perhaps the backpack, on the walker's Huahua, and its coat on the paws the walker sees.
+  dress(look, pack = false) {
+    this.me.wear(look, pack)
     this.small.wear(colours(this.me.look), CHOICES.marks.options[this.me.look.marks][1].socks, this.me.look.top === 'hoodie')
   }
 

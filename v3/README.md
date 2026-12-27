@@ -40,8 +40,8 @@ Edit `v3/`, run the build, and commit both.
 - `src/world/`: noise, land, planting
 - `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `watch.js` where the camera stands
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves
-- `src/closet.js`: the screen for dressing the Huahua
-- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
+- `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
+- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
 
@@ -60,7 +60,13 @@ In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(
 | Lighter | one paw | F lights it; it lights what you point at |
 | Rope | one paw, two when thrown | throw one end at a tree or a tall boulder; E climbs, W and S go up and down; hold F to pull it back |
 
+| Backpack | worn on the back | E puts it on; B, or its button in the bar, takes it off with everything inside |
+
 E picks up, holding the mouse button throws, Q drops. All of them wait along the trail near the start.
+
+Without the backpack you carry one thing. With it you carry five, shown in a bar at the bottom of the screen: keys 1 to 5,
+the mouse wheel or a tap choose which one is in the paw. The bar paints its pictures from the items' own shapes, so a new
+item needs none. Leaving the page drops what the bare paw holds; with the backpack on, nothing falls.
 
 ## Your Huahua
 

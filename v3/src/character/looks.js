@@ -86,14 +86,14 @@ export function surprise(random = Math.random) {
 }
 
 // The paint pots of a look. Each has a lit and a shaded colour.
-export const POTS = ['coat', 'light', 'rim', 'nose', 'tongue', 'eye', 'hair', 'top', 'bottom', 'hat', 'neck', 'shoes', 'dark', 'brass', 'straw', 'pack']
+export const POTS = ['coat', 'light', 'rim', 'nose', 'tongue', 'eye', 'hair', 'top', 'bottom', 'hat', 'neck', 'shoes', 'dark', 'brass', 'straw', 'pack', 'flap', 'leather']
 export const POT = Object.fromEntries(POTS.map((name, i) => [name, i]))
 const under = c => [c[0] * 0.66, c[1] * 0.56, c[2] * 0.68]
 export function colours(look) {
   const [, coat, shade, rim] = CHOICES.coat.colours[look.coat], of = key => rgb(CHOICES[key].colours[look[key]][1])
   const lit = {
     coat: rgb(coat), light: [1, 1, 0.97], rim: rgb(rim), nose: of('nose'), tongue: rgb('ff7a5c'), eye: of('eyeColour'), hair: of('hairColour'), top: of('topColour'),
-    bottom: of('bottomColour'), hat: of('hatColour'), neck: of('neckColour'), shoes: of('shoesColour'), dark: rgb('3a3740'), brass: rgb('f2b84a'), straw: rgb('f0cf83'), pack: rgb('e0704a')
+    bottom: of('bottomColour'), hat: of('hatColour'), neck: of('neckColour'), shoes: of('shoesColour'), dark: rgb('3a3740'), brass: rgb('f2b84a'), straw: rgb('f0cf83'), pack: rgb('e0704a'), flap: rgb('9e4a3d'), leather: rgb('80503a')
   }
   const dim = { coat: rgb(shade), light: rgb('d9cbd6') }
   return { lit: POTS.map(p => lit[p]), dim: POTS.map(p => dim[p] ?? under(lit[p])) }
