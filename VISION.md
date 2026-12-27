@@ -1,56 +1,53 @@
 # Big Blood — product vision
 
-**A lightweight, real-time 3D open-world game for the browser, built mainly in Blood/WebAssembly. Walk, explore, get pleasantly lost, and eventually hang out with friends in a colorful, playful world.**
+**A lightweight, real-time 3D open-world social sandbox for the browser, built around Blood/WebAssembly. Wander, climb, discover, play with objects and share silly adventures with friends in a beautiful illustrated world.**
 
-The current owner-approved implementation priority is [DEMO.md](DEMO.md): beautiful first-person 3D walking only. All other concepts below are future design, not active assignments.
-
-This is the product brief. It tells every agent what we are building, not just how to build it. Implementation and acceptance gates are in [docs/milestones.md](docs/milestones.md); engineering rules are in [AGENTS.md](AGENTS.md).
+The first playable, Sunvale, is live. [DEMO.md](DEMO.md) defines the implemented baseline and next verification priorities; [gameplay.md](gameplay.md) describes the retained future mechanics. This product vision is not an order to implement all of them at once. The owner and Director approve scope, sequence and assignments.
 
 ## The experience
 
-Imagine opening a link on a laptop or phone and stepping into a quiet, expansive landscape. There are rolling green hills, winding paths, forests, cliffs, rock formations, open beaches and water. Explore at your own pace: walk toward a curious landmark, climb to a viewpoint, wander between contrasting environments, stop to admire the sunset, or just be silly with friends. The world encourages spontaneous exploration and company rather than constantly telling you what to do.
+Open a link on a laptop or phone and enter a welcoming, expansive landscape. Rolling hills, trails, forests, cliffs, rock formations, open beaches and water encourage spontaneous exploration. Walk toward a curious landmark, climb to a viewpoint, discover a puzzle with a friend, throw a rock into a pond, drive a ridiculous oversized vehicle together, or just hang out at a social space. The world does not constantly tell you what to do. Free exploration and company are the main experience; optional activities are opportunities rather than compulsory quests.
 
-The game is **fully spatial 3D**, not a 2D platformer, isometric sprite game, menu-driven experience or static illustration. The world exists around the player in three dimensions, with perspective, depth, real-time movement, collision and a responsive camera. A modest realm can feel large through sightlines, paths, changing elevation, landmarks and seamless biome transitions.
-
-The first build does not need a reason to do anything beyond enjoying movement and discovery. It does not need combat, enemies, quests, puzzles, currencies, inventory, crafting, character progression, or blockchain. Later social and playful interactions include the owner-approved cooperative vehicle concept in [gameplay.md](gameplay.md); other activities remain candidates, not requirements in the first version.
+The game is **fully spatial 3D**: perspective, depth, real-time movement, collision and responsive first-person camera. Hand-painted surfaces, illustrated cards and distant panoramas can enhance the art without making the world a static illustration. A modest realm can feel large through sightlines, paths, changing elevation, landmarks and seamless biome transitions.
 
 ## Visual identity
 
-The owner-selected painterly environment art direction is specified in [graphics.md](graphics.md). It refines the low-polygon target below: landscape composition and painterly shading are more important than conspicuously faceted geometry.
+The owner retired low-poly as the visual direction on 27 December 2026. [graphics.md](graphics.md) is authoritative: a cohesive hand-drawn, painterly 3D world, with expressive cartoon silhouettes, soft color transitions, ink/paint texture, natural rolling terrain, deliberate vegetation and warm/cool lighting. Sunvale and its Ink & Wash visual experiment provide the current reference; reconcile their best qualities into one consistent identity rather than building two games. No requirement for visibly faceted geometry or flat geometric assets. Keep the warm, playful atmosphere, not photorealistic military art, horror or random asset-store mixtures. Optimize mesh complexity, LOD, atlases, lighting and resolution while preserving the look.
 
-- **Stylized low-poly 3D:** broad, readable geometry; deliberately simplified terrain, rocks, trees, vegetation, water, structures and characters. Use expressive proportions, unusual silhouettes and carefully chosen shapes instead of photorealism.
-- **Color and atmosphere:** cheerful, earthy natural palettes with bolder accents, soft sky gradients, readable horizon, subtle shadows and lighting, evocative differences in biome color and form. Aim for cozy outdoor adventure, not a generic flat prototype, realistic military game, horror aesthetic or asset-store collage.
-- **World composition:** open views alternate with intimate wooded paths, interesting crests and hidden alcoves. Distinct landmarks invite exploration without requiring quest markers. Design vistas and recognizable shapes even with few polygons.
-- **Characters:** original upright, anthropomorphic, bipedal Chihuahua avatars, approximately half adult human height, with expressive silhouettes and recognizable ears and tails. See [characters.md](characters.md) for the owner's selected character direction. Other players should be recognizable at a distance when multiplayer arrives. No borrowed character artwork, maps, music, brand, assets or distinctive level designs.
-- **Rendering tradeoff:** vertex colors, simple materials, inexpensive ambient/sun lighting, procedural or baked details, modest water effects and small reusable meshes first. Quality comes from composition, palette and animation, not expensive realism, heavy textures, complex reflections or post-processing.
+- Open views alternate with intimate wooded paths, interesting crests and hidden alcoves. Distinct landmarks invite exploration without requiring quest markers.
+- Characters: original upright bipedal anthropomorphic Chihuahua dogs, half adult human height, recognizable expressive ears and tails, round cartoon paws. See [characters.md](characters.md). The main demo has contextual first-person paws, not a finished visible full-body avatar.
+- Preserve the original and appropriately licensed asset rule. No borrowed character artwork, maps, music, brand, or distinctive level designs.
 
-## Camera and movement
+## Camera, interactions and social play
 
-The owner has selected **first-person perspective** for walking, object interaction and vehicles. Freely look around, walk along terrain, turn and approach nearby objects in real time. Prototype precise keyboard/mouse controls on desktop (WASD, look, contextual interaction) and a mobile touch move/look layout that does not obscure the scene. Aim for low motion discomfort, predictable controls and sensible sensitivity. The avatars' small stature becomes a physical gameplay mechanic: two players can share the controls of a human-scale car, or one skilled player can switch between upper steering/shifting and lower pedal positions. See [gameplay.md](gameplay.md) for the later cooperative driving design. Do not make vehicles, physics toys or other mechanics required for the first milestone.
+First-person perspective for walking, object interaction and vehicles. Desktop keyboard/mouse plus mobile touch. Sunvale already has walk, sprint, jump, grounded collision, wading, reactive plants, rock and corn interaction; the main variant also has crouch, paws and ambient sound. Maintain comfortable movement, accessible controls and reduced-motion behavior.
+
+The longer-term plans are retained:
+- Physical items to pick up, carry, drop, throw, use and place; useful tools including walkie-talkie, flashlight, rope and binoculars.
+- Optional original cooperative puzzles, climbing, ledge assistance, rope and shoulder stacking; challenge through physical cooperation rather than a compulsory campaign.
+- Human-sized vehicles and small Chihuahua bodies make cooperation funny: two players share a manual car's controls; skilled solo driving uses position switching. Add other whimsical vehicles later.
+- Chill with friends, proximity voice/text, karaoke, stage/Spaces, camp and arcade venues. Optional parkour, kart racing, arena FPS and survival-style mini-games are distinct activities, not a conversion of the open world into a combat game.
+- Deferred creative building mode with personal plots and player-run venues; a possible in-game licensing/rental economy and long-term on-chain integration are future discussions, not active implementation. An open community MCP should let anyone create compatible original assets with their own agent and bring approved contributions into the game, using validation and authorized placement. See [community MCP](docs/community-mcp.md). No blockchain, token or real-money system authorized now.
+
+Detailed mechanics, candidate interfaces and scope distinctions are in [gameplay.md](gameplay.md).
 
 ## World and biomes
 
-One connected open world, initially a small well-designed area, then several distinct regions that are not separate arbitrary levels. Start with three owner-approved biome prototypes after the initial walking test: golden meadows/central valley, woodland, and Mediterranean-inspired coast. See [world.md](world.md) for all six approved regions; alpine highlands, red-rock canyons and enchanted woodland are later scope. Gradually change terrain, foliage and lighting across transitions. Add regions only after the renderer, traversal and chunk boundaries work. The eventual scale is decided by experience and measured performance, not arbitrary square kilometers.
+One connected open world. The initial Sunvale valley already provides hills, trees, paths, corn plots, lily ponds and distant scenery. Extend it to woodland and Mediterranean-inspired coast first, then alpine highlands, red-rock canyons and enchanted woodland. The six approved regional concepts are in [world.md](world.md). Distant illustrated mountains in the demo are scenery, not traversable alpine terrain yet. Gradually change terrain, foliage and lighting across transitions. Add regions after renderer, traversal and chunk boundaries are stable; scale is decided by experience and measured performance.
 
-The world should feel alive even without activities: an animated sky or gentle movement in foliage, distant landmarks, terrain variation and later subtle original ambient audio. Any optional visual detail must be cheap; do not add expensive dynamic effects merely to fill the screen. A player should be able to stop and look around without timers, pressure or forced tutorial tasks.
+The world should feel alive even without activities: shifting foliage, water, sky, wildlife sounds, gentle original music, and the freedom to rest without timers or pressure.
 
 ## Browser-first, performance-first
 
-- Runs directly from a URL on desktop and Android browsers, without download or mandatory account for the first prototype. Design for touch as well as keyboard/mouse. PWA may be considered later. A native build is not the first target.
-- Owner decision, 27 Dec 2026: Three.js and Blender are allowed for graphics. Blood keeps walking, collisions, items, world layout and other non-graphic logic. The custom WebGL2 renderer stays until it is replaced. WebGL2 GPU baseline with a minimal platform bridge. No game logic in JavaScript; no CPU-only renderer as the intended production path. The browser has ordinary host APIs, shaders and markup where necessary.
-- Stream nearby terrain/props instead of drawing the entire open world. Use view/frustum/distance culling, chunk management, instancing/batching, screen-space LOD, reduced shadow/texture complexity, and adaptive resolution. Avoid pop-in within nearby view or visible unsafe terrain boundaries.
-- Broad mobile support is a design goal, not a claim that every device works. Establish a modest representative older Android test device, target 30 sustained FPS there and 60 on capable desktop; measure p95 frame time, cold compressed payload, startup, memory and context recovery with actual browser traces. Keep download size small and make visual quality scale down gracefully. Document device/browser support and bottlenecks rather than promise numbers before testing.
+- Runs directly from a URL on desktop and Android browsers. Static solo demo is live on GitHub Pages; no account or external backend required for it. Future multiplayer uses separate reviewed services. PWA may be considered later.
+- Blood owns game logic, world layout, movement, collision, items and shared rules. Current runtime: Blood/WASM + custom WebGL2 host with GLSL. Three.js and Blender are approved for graphics, not required. No substitute JS game logic.
+- Stream nearby terrain/props instead of drawing the full world. Use view/distance culling, chunk management, instancing/batching, LOD, optimized texture formats, quality tiers and adaptive resolution. Preserve original art identity across quality tiers.
+- Target 30 sustained FPS on representative older Android and 60 on capable desktop. These are goals, not verified support: measure actual frames, compressed cold payload, startup, memory and context recovery. Historical short V2 desktop captures fell below 60 FPS; real older Android and sustained runs remain unverified.
 
-## First playable acceptance (no feature creep)
+## Development priorities
 
-1. Open a browser URL or local HTTP build and enter an original 3D test landscape.
-2. Walk freely, look around and collide with terrain/solid boundaries. Ground and camera behavior are stable; mobile and desktop controls both work.
-3. See a cohesive visual identity: land, sky, simple light, a handful of trees/rocks/landmarks, visible depth and original geometry rather than a bare cube demo.
-4. After the small walk slice is validated, explore multiple distinct neighboring biome areas without a loading screen; chunk boundaries are seamless and objects do not disappear nearby.
-5. Record a repeatable older-phone and desktop performance run, screenshots, browser logs and known limitations. No artificial claims of production support.
-
-**After the first playable:** evaluate small-room multiplayer presence, shared walking, proximity voice/text and optional social props. Then prototype physical interactions and the shared-control car described in [gameplay.md](gameplay.md). Further activities remain subject to owner approval. Nothing involving real money, wallets, or economic mechanics is part of this phase.
+First playable exists. Next: review the art baseline, harden and measure the actual demo, establish scalable world/streaming, then shared presence and cooperative activities in independently verified steps. See [milestones](docs/milestones.md). Do not build every planned system at once.
 
 ## Definition of success
 
-Opening the game feels effortless. Walking around is pleasant in itself. The world looks intentional, inviting and distinctly three-dimensional, with a coherent art identity, while staying light enough for reasonably modest hardware. It should make a player want to send a friend a URL and say, "Come walk around with me."
+Opening the game feels effortless. Exploring is fun on its own. The world looks intentional, inviting and distinctly three-dimensional, with a coherent illustrated art identity. Its physical interactions and goofy cooperation make players want to send a friend a URL and say, "Come walk around with me."

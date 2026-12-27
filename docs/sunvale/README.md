@@ -1,46 +1,50 @@
-# Sunvale
+# Sunvale — released implementation and evidence
 
-From the repository root, serve the committed build with `python3 -m http.server 8000` and visit http://localhost:8000/site/. Alternatively run `python3 standalone.py > Sunvale.html` and open that file in a WebGL2 browser. No external runtime assets.
+Current baseline audited at [4d72127](https://github.com/tonyler/BigBlood/commit/4d7212716b21f40b960388c39c36e5d3efbfea3e), 27 December 2026. [Pages run 17](https://github.com/tonyler/BigBlood/actions/runs/52114928241) succeeded. The two routes share one Blood world; they are not separate products. See [DEMO.md](../../DEMO.md) for active scope and [graphics.md](../../graphics.md) for the owner's updated illustrated/painterly direction.
 
-Walk with WASD, hold Shift to sprint, tap Space to jump, click for mouse look and press Escape to release. Drag if pointer lock is unavailable. On touchscreens, drag from the left 45% to move and the right to look. Lift to stop. Hold Sprint or tap Jump on touchscreens. The meadow is bounded to 108 × 108 metres. Tree trunks, boulders, fence rails, posts and logs are solid. Approach the gate or jump over low obstacles.
+## Play / build
 
-## Rebuild
+- [Main Sunvale](https://tonyler.github.io/BigBlood/) — Valley 05 / Undergrowth, current full demo presentation.
+- [Sunvale II: Ink & Wash](https://tonyler.github.io/BigBlood/v2/) — alternate illustrated visuals.
+- From the repository root, serve the committed build with `python3 -m http.server 8000`, then visit http://localhost:8000/site/ or http://localhost:8000/site/v2/. Alternatively `python3 standalone.py > Sunvale.html` packages the **main only**, including its audio assets, for a WebGL2-capable browser. No external runtime asset service or backend needed for either route.
 
-Use the [verified Blood 0.0.23 archive](../toolchain.md), its adjacent std-store, Clang and wasm-ld on PATH. We used Linux x86_64 with Clang and LLD 23.1.8. Run `sh build.sh`. Commit the updated site directory alongside source. The build fetches pinned math and noise packages, initializes the workspace, checks, lints, tests and builds the frozen WASM target.
+Use the [verified Blood 0.0.23 archive](../toolchain.md), its adjacent std-store, Clang and wasm-ld on PATH. The original build used Linux x86_64 with Clang and LLD 23.1.8. Run `sh build.sh`; fetch locked packages, initialize/check/lint/test, build frozen WASM, stamp main and V2. Commit updated deployable outputs alongside source changes; don't hand-edit the WASM. `art.py` and `items.py` (Pillow) generate illustrated assets offline when the art changes; `paper.py` stamps V2 and `stamp.py` stamps main. In GitHub Pages settings use GitHub Actions; pushes changing `site/**` or the workflow trigger Publish Sunvale. Test nested paths and both routes after deployment.
 
-In repository Settings → Pages select GitHub Actions. Run Publish Sunvale on main after enabling Pages. Subsequent pushes changing site files trigger deployment. The owner checks https://tonyler.github.io/BigBlood/ after release; agents test locally only.
+## Implemented systems
 
-## Implementation and evidence
+Blood builds terrain, ridges, branches, ground shadows, grass and flower patches; camera follows rendered terrain triangles at a fixed 60 Hz simulation step. Blood filters instances by distance/view, thins far grass and removes distant forks. Main uses WebGL2 meshes, GLSL surface lighting, grass wind, silhouette ink and a nearby mirrored pond pass. The original renderer remains in use; no Three.js runtime here. V2 uses illustrated camera-facing plant/rock/lily/item cards, painted ground/timber/water and panoramic sky/horizon with WebGL2 projection. Some cards and strokes repeat or stretch up close; distant V2 mountains are not walkable geometry.
 
-Blood builds the ridges, branches, ground shadows, grass and flower patches. The camera follows the rendered terrain triangles at a fixed 60 Hz simulation step. Blood filters instances by distance and view, thinning grass beyond 10 m and dropping forks beyond 30 m. Four WebGL2 draws fill color and depth buffers. Selected surfaces receive silhouette ink in a fifth draw. Nearby ponds add three reflection draws. GLSL also adds foliage cutouts, warm and cool snow planes, cloud ribbons and wind. Bloodshot GLB export remains an option for authored props. The current build needs no model loader.
+The meadow is bounded to 108 × 108 metres. Follow the path toward two corn plots or down toward a shallow lily pond; the other pool lies southeast and second plot southwest. Terrain and solid tree trunks, boulders, fence rails/posts and logs block motion. Rounded collision footprints permit sliding and landing on surfaces; decorative roots, branches and loose chips are excluded. Uneven stone tops can differ from their collision surface. Stalks, ears, grass and bushes have damped springs near the player. Shallow-water buoyancy, drag, expanding contact rings and mirrored scene are implemented, not swimming or farming systems.
 
-[Starting hill](start.png) · [Pond](pond.png) · [Cornfield](corn.png)
+[Starting hill](start.png) · [Pond](pond.png) · [Cornfield](corn.png) · [Main trail](trail.png) · [Illustrated hill](ink-hill.png) · [Illustrated pond](ink-pond.png)
 
-Head downhill to the left for the shallow lily pond or follow the path uphill to the fenced corn rows. The other pool lies southeast and the other plot southwest. Water follows a fixed level over a sculpted basin. Walk through shallows, crops and bushes freely. No swimming or farming systems.
+### Object interaction (both variants)
 
-## Valley 05 · Undergrowth and Ink & Wash
+Four small rocks and four ears of corn lie along the first bend of the path near a basket/cairn. Rules live in `walk/item.blood`. Reach is 1.5 m from the eye. Basket takes three ears of corn and cairn three rocks; no further puzzle or quest triggers yet. Charged throws leave at 3–9 m/s. Corn floats, rocks sink, losing focus drops the held item. Items can pass below solids that are open beneath them. Main uses 3D meshes/gripped paw pose, V2 uses illustrated item cards.
 
-The original lives at /BigBlood/ and the illustrated first-person variant at [/BigBlood/v2/](https://tonyler.github.io/BigBlood/v2/). Serve the whole site directory together. Locally visit http://localhost:8000/site/v2/. Standalone.py packages the original only. Build with Python 3 available. The V2 shaders and host in site/v2 are maintained by hand; paper.py only stamps their release. Plants, rocks and lilies are upright drawings that always turn toward the walker (leaning back when seen from above), so their edges are never visible. Ground, path, water and timber textures are drawn by art.py (Pillow), which also cleans the cutout sheet; rerun it only when the art changes.
-
-[Illustrated hill](ink-hill.png) · [Pond from the shallows](ink-pond.png)
-
-Both use the same Blood world, camera, fixed-step motion and 959 static collision shapes. Rounded segments approximate the solid footprints, with heights for landing and sloped logs. Side contact permits sliding. Collisions exclude branches, decorative roots and loose chips. Uneven stone tops can differ from their collision surface. Stalks, ears, grass and bushes have damped springs keyed by plant index within four metres of the player. The water still uses shallow buoyancy, drag, contact rings and a mirrored scene.
-
-V2 uses original AI-generated ink and watercolor illustrations. The atlas supplies plant and rock details, the valley painting supplies small ground swatches and the sky panorama wraps the horizon. Surface projection, reflections, movement and lighting still use WebGL2 shaders. The distant mountain panorama has no walkable geometry. Some strokes repeat or stretch up close.
-
-OpenBot desktop browser on Linux with Radeon RX 9060 XT, 1920 × 995 viewport. In V2 from spawn, face yaw -1.054 and pitch -0.07 radians and sprint for three seconds. The oak stopped the walker at (-6.205, -4.804). The 120 frame intervals averaged 40 FPS after reducing the render cap to 1.78 million pixels and simplifying surface work. Turning toward the pond and sprinting another 1.19 seconds yielded 48 intervals at 40 FPS. No WebGL errors. The 60 FPS goal, physical Android and sustained performance remain unverified.
-
-## Items in v2
-
-Four small rocks and four ears of corn lie along the first bend of the path, beside a basket and a cairn. The rules live in walk/item.blood; the host only passes input and draws the cards. The original version has no items.
+[Illustrated basket](ink-basket.png)
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
-| Pick up, put in, take back | E | Pick up, Put in |
-| Throw, harder the longer you hold | Hold left click, release | Hold Throw, release |
-| Eat corn, three bites | F or right click | Eat |
-| Drop, or cancel a throw | Q | Drop |
+| Move/look | WASD, click mouse look / Esc release or drag | Drag left 45% to move / right to look |
+| Sprint / jump | Hold Shift / Space | Sprint / Jump |
+| Crouch (main only) | Hold C | Hold Crouch |
+| Pick up, put in, take back | E | Pick up / Put in |
+| Throw | Hold left click, release | Hold Throw, release |
+| Eat corn (three bites) | F or right click | Eat |
+| Drop / cancel throw | Q | Drop |
+| Game sound (main only) | M | Sound button |
 
-Reach is 1.5 metres from the eye. The basket takes three ears of corn and the cairn three rocks; neither triggers anything else yet. Throws leave at 3 to 9 m/s. Corn floats and rocks sink. Losing focus drops the held item. items.py (Pillow) draws site/v2/items.png; rerun it only when the art changes.
+### Main presentation
 
-[Corn in the basket](ink-basket.png)
+Round puffy cartoon paws, three cream toes and smooth arm without claws. Empty-handed ordinary walking hides them. Right paw while holding an item, both while sprinting/crouching; crouch lowers the camera and stops at larger ledges, with collision sliding. Reduced-motion mode dampens animation; mobile layout keeps paws clear of controls. Shapes, poses and tests live in `walk/paw.blood`; drawing uses `site/paw.vert` and `site/paw.frag`.
+
+`site/sound.js` plays surface footsteps, jump/landing, item cues, birds/leaves/pond ambience and original quiet piano phrases with silent gaps. The mute setting is persistent; audio starts after a user gesture. See [sound credits](../../site/audio/CREDITS.md). Receiver-side proximity voice mixing/ducking helpers are present, but no actual microphones, multiplayer connections or live voice chat exist. V2 does not currently load main audio, crouch or paw rendering.
+
+## Historical measurements and current gaps
+
+OpenBot reported a short V2 desktop run on Linux with Radeon RX 9060 XT and 1920 × 995 viewport: sprint from spawn toward the oak for three seconds (yaw -1.054, pitch -0.07), collision stopped walker at (-6.205, -4.804); 120 intervals averaged 40 FPS after reducing render cap to 1.78 million pixels and simplifying surface work. Turn toward pond and sprint another 1.19 seconds: 48 intervals averaged 40 FPS, no WebGL errors reported. These measurements refer to the earlier V2 iteration, not every subsequent build. No physical older Android, sustained performance, real public cold network or GPU memory measurement established here. Earlier 60 FPS goal is not verified for today's release.
+
+Current audited tracked WASM is 140,298 bytes. Active V2 PNG textures alone total 8,851,435 bytes on disk; main static files excluding V2 and credits total 692,255 bytes. These are repository file sizes, not actual transfer or memory measurements; browser caching, compression and decode costs differ. Measure real load size and optimize images/overdraw/geometry/optional reflections without reverting the art direction.
+
+Source contains deterministic tests for movement, terrain, collisions, foliage, crouch, items and paw behavior. Agents must rerun the real compiler/test/build and browser gates when changing code; do not claim new runtime test results from docs inspection or successful deployment alone. 

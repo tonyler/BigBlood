@@ -1,27 +1,30 @@
 # Big Blood
 
-A browser-first, lightweight, original low-poly social exploration game, built around **Blood** and WebAssembly. A playful first-person 3D world where upright Chihuahua avatars can roam, discover distinctive landscapes, and eventually hang out with friends. Read the [product vision](VISION.md) first.
+A lightweight, browser-first 3D social exploration and cooperative sandbox built around **Blood and WebAssembly**. Original upright Chihuahua travelers explore a welcoming, richly illustrated world, play with physical objects and eventually share adventures with friends.
 
-## Current assignment
+## Play the first demo
 
-[DEMO.md](DEMO.md): first-person walking only in a painterly 3D browser landscape. The current renderer is a small custom Blood/WASM + WebGL2 one; see [renderer brief](docs/renderer.md). Systole and Basalt are references, not runtime dependencies. All further gameplay is deferred until owner review. Deployment target is GitHub Pages; static build and relative asset paths required. The expected standard repository Pages URL is https://tonyler.github.io/BigBlood/ for the published demo.
+- [Sunvale — current main demo](https://tonyler.github.io/BigBlood/)
+- [Sunvale II — Ink & Wash visual variant](https://tonyler.github.io/BigBlood/v2/)
 
-## Project status
+Sunvale is live on GitHub Pages. Both variants use the same Blood world and item simulation with WebGL2; the main demo adds the round cartoon paws, crouching and game audio. V2 explores illustrated, hand-painted terrain and camera-facing cutouts. Both are prototypes, not separate games. See [Sunvale run instructions and evidence](docs/sunvale/README.md) for the actual controls, differences and limitations.
 
-[Sunvale](docs/sunvale/README.md) is the playable walking slice. Run `python3 -m http.server 8000` from this checkout and open http://localhost:8000/site/ or generate a single file with `python3 standalone.py > Sunvale.html`.
+![Sunvale illustrated landscape](docs/sunvale/ink-hill.png)
 
-![Sunvale meadow](docs/sunvale/start.png)
+## Direction from here
+
+The owner retired low-poly as an art direction on 27 December 2026. Preserve the welcoming, painterly/hand-drawn aesthetic, real spatial 3D and expressive cartoon characters. Optimize geometry, textures and effects without targeting a visibly low-polygon look. [graphics.md](graphics.md) is the authoritative art brief; [DEMO.md](DEMO.md) describes the shipped baseline and next verification priorities. The full planned game still includes items, cooperative puzzles and traversal, vehicles, social spaces and mini-games; [gameplay.md](gameplay.md) records those plans and sequencing. The [open community MCP proposal](docs/community-mcp.md) describes how anyone could eventually create original assets and bring approved contributions into the game.
+
+Run locally from the repository root with `python3 -m http.server 8000`, then open http://localhost:8000/site/ or http://localhost:8000/site/v2/. Build with `sh build.sh` using the pinned toolchain. The static release is the `site/` directory, served under the Pages project subpath.
 
 ## Start here (human or AI)
 
-1. [AGENTS.md](AGENTS.md) — binding project scope and agent workflow.
-2. [Blood toolchain](docs/toolchain.md) — pinned release and reproducible setup.
-3. [Blood language field guide](docs/blood-language.md) — practical syntax and mistakes to avoid.
-4. [Browser architecture](docs/browser-architecture.md) — WASM boundary, rendering, networking and performance.
-5. [Milestones](docs/milestones.md) — what to prove before broad development.
-6. [Blood ecosystem shortlist](docs/ecosystem.md) — Systole and Basalt references, modeling, physics, world tools and agent discovery.
-7. [Official upstream skill snapshot](docs/upstream/blood/SKILL.md) — read before authoring `.blood`; load references selectively.
+1. [AGENTS.md](AGENTS.md) — binding scope, boundaries, and verification.
+2. [VISION.md](VISION.md), [graphics.md](graphics.md), [world.md](world.md), [characters.md](characters.md), [gameplay.md](gameplay.md) — product, art and roadmap.
+3. [DEMO.md](DEMO.md), [milestones](docs/milestones.md) — delivered baseline, next gates.
+4. [Blood toolchain](docs/toolchain.md), [language field guide](docs/blood-language.md), [official upstream skill](docs/upstream/blood/SKILL.md) — read before authoring Blood.
+5. [Browser architecture](docs/browser-architecture.md), [renderer brief](docs/renderer.md), [ecosystem shortlist](docs/ecosystem.md) — architecture and tooling.
 
-Project target: owner decision, 27 Dec 2026: Three.js and Blender are allowed for graphics. Blood keeps walking, collisions, items, world layout and other non-graphic logic. The custom WebGL2 renderer stays until it is replaced. Browser-native APIs (HTML, GPU, input, audio, WebRTC) may require a narrow generated or hand-written host adapter; do not move game logic into it or install a full game engine to bypass the experiment. No claim that a browser build is already working.
+Blood owns non-graphic game logic (movement, collision, items, world layout and later shared rules). Three.js and Blender are allowed for graphics, not required; current runtime is the existing custom WebGL2 renderer with a browser host, GLSL and authored textures. Systole and Basalt remain technical references, not dependencies. Browser-native APIs may require a host adapter; do not move game logic into it.
 
-Pinned upstream: [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), source `f3fc22cb0beab5bef698feaf274a7d472deb61af` (2026-12-25). Pre-alpha; updates require review and repeatable tests.
+Pinned upstream: [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), source `f3fc22cb0beab5bef698feaf274a7d472deb61af`. Pre-alpha; updates require review and repeatable tests.

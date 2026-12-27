@@ -1,42 +1,52 @@
-# First playable demo — current owner priority
+# Sunvale — released demo and next iteration
 
-**This is the only active product deliverable.** Build a beautiful, lightweight original 3D demo world that opens in a browser and can be explored on foot from a first-person camera. Do not start the future gameplay backlog until the owner reviews this demo.
+**Status: first playable is live.** The owner reviewed the initial direction and on 27 December 2026 requested that project docs reflect the built game and preserve the wider roadmap. The active baseline is existing Sunvale, not a new walking-only prototype. Work on the next feature only when the Director assigns it; do not restart the engine or make every future feature a demo requirement.
 
-## Required technology
+## Play and inspect
 
-- Blood v0.0.23 pinned as specified in [AGENTS.md](AGENTS.md); game logic in Blood, WebAssembly browser target, thin unavoidable platform bindings only.
-- **Owner decision, 27 Dec 2026: Three.js and Blender are allowed for graphics. Blood keeps walking, collisions, items, world layout and other non-graphic logic. The custom WebGL2 renderer stays until it is replaced.** Do not port or install Systole as a runtime dependency. Systole and Basalt are technical references only; their shipping native backends do not match this browser goal. Use version-pinned official Blood math/noise libraries and evaluate Bloodshot for offline original assets. Read [renderer implementation brief](docs/renderer.md) for precise steps and source links.
-- First prove the smallest actual browser GPU render, then first-person terrain walking, then polish the meadow. If Blood/WASM or a graphics API constraint blocks the gate, report a minimal reproduction and evidence before changing technology. No CPU renderer, native-only demo, or game logic in JavaScript.
+- Main: https://tonyler.github.io/BigBlood/ (Valley 05 / Undergrowth).
+- [V2 — Ink & Wash](https://tonyler.github.io/BigBlood/v2/) is a visual experiment using the same Blood simulation. Its illustrated treatment is useful art evidence, not a competing product or a requirement to use its specific billboarding technique everywhere.
+- [Implementation, local build and historical measurement notes](docs/sunvale/README.md). Code-level baseline audited at [4d72127](https://github.com/tonyler/BigBlood/commit/4d7212716b21f40b960388c39c36e5d3efbfea3e); [Pages run 17](https://github.com/tonyler/BigBlood/actions/runs/52114928241) succeeded. Deployment does not establish all device support.
 
-## What to build
+## What exists
 
-- One coherent, original 3D landscape, beginning in golden grassy rolling hills with a winding path, clustered trees, distant layered mountains and a soft painterly sky. Follow [graphics.md](graphics.md) as the sole visual target. Make it feel beautiful even without gameplay. Add nearby woodland/coast only after the initial render is stable, as in [world.md](world.md); the full six-biome map is not an immediate requirement.
-- First-person camera at approximately half human eye height, walk/look on PC with WASD and mouse, and touch move/look on mobile. Grounded terrain collision, stable frame rate, no falling through terrain. Owner update for Valley 03 includes sprinting, jumping, responsive grass and shallow-water physics. No third-person camera or full avatar art required for this first demo.
-- Small original meshes, simple sunlight/shading, cheap grass wind where measured, instancing, frustum/distance culling and low-cost distant geometry. Prioritize a cohesive palette and beautiful vistas, not expensive shaders.
-- Browser smoke test from a clean checkout, desktop and representative older Android device when available. Target sustained 30 FPS on modest mobile and 60 on capable desktop; measure p95 frame time, cold download, memory, startup, draw calls, resolution, device and browser. Report missing test devices honestly.
+| System | Current implementation |
+|---|---|
+| World | Bounded 108 × 108 m Sunvale valley: rolling hills, path, trees and windfalls, corn plots, two shallow lily ponds and distant mountain scenery. The future full biome world does not exist yet. |
+| Movement | First-person walk, mouse/touch look, sprint, jump, grounded terrain, solid trunks/rocks/rails/logs, collision sliding, shallow-water buoyancy and drag; vegetation springs react to nearby player. |
+| Main-only presentation | Round cartoon cream paws appear when holding, sprinting or crouching, hidden while walking empty-handed; reduced-motion support. Crouch lowers the eye and prevents stepping off large ledges. Paws, crouch UI and audio are not in the current V2 host. |
+| Items (both variants) | Rock and corn pickup/hold/drop/charged throw, corn eating (three bites), basket and cairn storage; physical trajectories, collision, sinking/floating and interaction feedback. These are existing primitives, not a finished inventory or puzzle system. |
+| Sound (main) | Surface-specific steps/jump/landing, birds/leaves/water, quiet original sampled piano phrases, item cues, M/mute. Receiver-side proximity voice mixing helpers exist but there is no multiplayer or working microphone/voice transport yet. |
+| Graphics | Blood-generated world, custom WebGL2 host and GLSL; main stylized meshes and water reflection, V2 illustrated textures and camera-facing plant/rock/item cards on spatial 3D terrain. Low-poly is no longer the target aesthetic; use [graphics.md](graphics.md). |
 
-## Deployment target — GitHub Pages
+## Controls
 
-The owner intends to publish the walking demo on GitHub Pages from [tonyler/BigBlood](https://github.com/tonyler/BigBlood). The compiled static artifact must contain an entry index.html, WASM, browser adapter, shaders and required assets, with relative or dynamically resolved URLs that work under a project subpath rather than assuming root hosting. No backend, login, CDN-only dependency or development server required in production. Provide reproducible build and local HTTP smoke-test commands and a GitHub Pages deployment workflow or documented publishing steps. The owner tests the deployed site; agents test locally only and say what they have not checked live. The current standard project URL is https://tonyler.github.io/BigBlood/ once Pages is enabled; the owner also mentioned /bloodwalk, which is a desired naming/path to confirm separately. Do not rename the repository or alter a separate site without owner approval. [GitHub Pages publishing docs](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
-
-## Strict exclusions for now
-
-Owner update, 27 December 2026: v2 may hold, throw, use and insert items, starting with a small rock and an ear of corn. No other items yet.
-
-The original demo has the same two items, held in a visible dog paw. Paws show only when needed: the right one while holding something, both while sprinting, and both reaching ahead while crouching. Empty-handed walking shows none.
-
-| Action | Keyboard and mouse | Touch |
-| --- | --- | --- |
-| Pick up, put in the basket or on the stone pile | E | Pick up / Put in |
+| Action | Desktop | Touch |
+|---|---|---|
+| Walk/look | WASD, click for mouse look; Escape releases; drag fallback | Drag left 45% to move, right to look |
+| Sprint / jump | Hold Shift / Space | Sprint / Jump |
+| Crouch (main) | Hold C | Hold Crouch |
+| Pick up / put in / take back | E | Contextual Pick up / Put in |
 | Throw | Hold and release left click | Hold and release Throw |
-| Eat corn (three bites) | F or right click | Eat |
-| Drop | Q | Drop |
-| Crouch (slower, lower, stops at ledges) | Hold C | Hold Crouch |
+| Eat corn | F or right-click | Eat |
+| Drop / cancel throw | Q | Drop |
+| Game sound (main) | M | Sound button |
 
-Paw shapes, poses and motion live in `walk/paw.blood`, item rules in `walk/item.blood`, and the look in `site/paw.vert` and `site/paw.frag`. The system setting for reduced motion makes the paws move much less.
+## Technical constraints
 
-No multiplayer, voice, climbing, stacking, vehicles, buildings editor, MCP server, mini-games, economy, blockchain, quests, combat, crafting or progression. Preserve future ideas in [gameplay.md](gameplay.md), not code, stubs, dependencies or active agent assignments. No login required for the demo.
+- Blood v0.0.23 + pinned math/noise; compile to WASM. Blood owns movement, collision, items, world layout and non-graphic game rules. Maintain a reviewed ABI and existing tests.
+- Three.js and Blender **allowed for graphics** per owner decision on 27 December; not currently used by Sunvale. The existing WebGL2 renderer remains until a Director-approved, measured replacement. No JS/TS gameplay migration or general-purpose native engine substitution. Systole and Basalt remain references only.
+- Static entry point and relative assets under `/BigBlood/` on GitHub Pages; no backend needed for this solo demo. Preserve working root and V2 routes when making changes. No repo rename without owner approval. Future multiplayer may require a separate backend, not a fake static implementation.
 
-## Handoff
+## Next priorities (not an automatic assignment)
 
-Director assigns a single Engine lead for the minimal custom browser renderer proof and integration; Graphics/World Art supplies the meadow visual slice after the rendering interface works; Interface handles first-person desktop/mobile input; Testing independently verifies real browser screenshots and measured performance. Roles are responsibilities, not an instruction to create several agents before the technical gate. Use the existing milestones in order and obtain owner review before progressing beyond the walking demo.
+1. Establish the exact approved visual baseline in screenshots: illustrated/painterly world, consistent assets, materials and cartoon character presentation; preserve the warm friendly landscape rather than forcing faceted geometry or converting to photorealism.
+2. Harden existing walking and item interaction, touch/desktop controls and accessibility; fix regressions before adding systems. Profile both variants, choose or unify the rendering path only after owner/Director review.
+3. Validate real older Android and capable desktop at realistic scene quality, measure p95 frame time, cold compressed payload, startup, CPU/GPU memory and sustained thermal performance. Targets: 30 FPS phone / 60 FPS desktop; previous short V2 desktop run averaged 40 FPS, not a pass. No physical Android evidence yet.
+4. After stability, extend to contiguous woodland/coast and room-based shared presence, proximity communication, then cooperative activities. See [roadmap](docs/milestones.md) and [gameplay](gameplay.md).
+
+## Scope
+
+All items, optional puzzles, mini-games, cooperative climbing/stacking, vehicles, social venues and longer-term creative building are still planned. They are **not implemented in Sunvale simply because they are in the roadmap**. No forced campaign, combat in the shared world, crafting, blockchain, real-money payment or economy implementation now. Future optional arena games, in-game economy and the [open community MCP asset/scene contribution interface](docs/community-mcp.md) stay in their respective later phases. The owner/Director decides when each is assigned.
+
+Director coordinates the existing Engine, World/Graphics, Gameplay, Interface, Network/Audio and Testing responsibilities; no duplicate implementation or unauthorized task expansion.

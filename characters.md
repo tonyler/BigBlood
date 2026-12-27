@@ -6,14 +6,16 @@ Playable avatars are **original upright, bipedal anthropomorphic Chihuahua dogs*
 
 ## Art guideline
 
-Use simple original 3D meshes, a compact readable silhouette, soft painterly-compatible shading and broad coherent color areas. Avoid hyper-realistic fur, expensive hair shaders or ornate detail. Make their scale and proportions feel natural in our painterly landscape. Exact designs, palette, facial expression treatment and outfits remain to be chosen from original concepts.
+Use original expressive cartoon 3D designs and painterly-compatible materials, with compact readable silhouettes, soft broad color areas, rounded forms and expressive proportions. Do not prescribe a low-poly visual treatment. Optimize mesh and rig complexity for browser use without forcing visible faceting. Avoid hyper-realistic fur, expensive hair shaders or ornate detail. Make their scale and proportions feel natural in our painterly landscape. Exact designs, palette, facial expression treatment and outfits remain to be chosen from original concepts.
 
-## First prototype
+## Current demo and next avatar work
 
-Only one test avatar and basic idle, walk and turn animations are needed after the browser renderer is proven. Later actions (emotes, props, dances, apparel, additional breeds) are possibilities, not first-playable requirements. Do not add a customization system or a catalog of outfits yet.
+Sunvale main already has first-person paws, with round puffy cream toes, smooth arms and no claws. They are hidden during empty-handed ordinary walking, show one paw when holding an item and both when sprinting or crouching, respect reduced motion and stay clear of mobile buttons. The pose and shapes live in `walk/paw.blood`, drawn with `site/paw.vert` and `site/paw.frag`. V2 uses item cards, without these paws. Preserve the approved paw treatment when changing visuals.
+
+A full-body multiplayer avatar and idle/walk/run/turn and action animations remain planned, not shipped. Begin with one original design; later actions (emotes, props, dances, apparel and additional breeds) may be added after shared presence works. Do not add a customization system or outfit catalog without an assigned task.
 
 ## Camera — owner decision
 
-First-person perspective is approved for walking, contextual item use and vehicle interaction. Other players see the original full-body avatars; first-person arms/hands or interaction feedback can be evaluated when required. Keep controls comfortable on desktop and touch. Do not maintain a second third-person camera system by default. See [gameplay.md](gameplay.md) for the shared vehicle control design.
+First-person perspective is approved for walking, contextual item use and vehicle interaction. Other players see the original full-body avatars; main already uses contextual first-person paws and interaction feedback. Keep controls comfortable on desktop and touch. Do not maintain a second third-person camera system by default. See [gameplay.md](gameplay.md) for the shared vehicle control design.
 
 Lead: Models / character-art agent for original mesh and anatomy; Graphics/Engine integrates rendering/animation; Interface handles controls; Testing validates performance. Director coordinates assignments and approval. See [VISION.md](VISION.md), [graphics.md](graphics.md) for environment art direction and [AGENTS.md](AGENTS.md) for scope.

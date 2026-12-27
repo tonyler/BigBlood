@@ -1,6 +1,6 @@
 # Blood language field guide for coding agents
 
-This is our compact orientation, not a replacement for the compiler or the [official skill](upstream/blood/SKILL.md). The language is a systems language in its own right; familiarity with Rust, Go or C does not authorize assuming their syntax.
+This is our compact orientation, not a replacement for the compiler or the [official skill](upstream/blood/SKILL.md). Sunvale now provides working project examples: `walk/walk.blood` for terrain, movement and collisions, `walk/item.blood` for item rules, and `walk/paw.blood` for shapes/poses. Read the relevant existing function and tests before inventing a new interface. Blood is a systems language in its own right; familiarity with Rust, Go or C does not authorize assuming their syntax.
 
 ## Core patterns
 - Source files use .blood; package.blood declares the package; workspace.blood coordinates multiple packages. Use namespaces and explicit visibility (`pub` / `priv`). Favor small functions with explicit types at boundaries.
@@ -12,7 +12,7 @@ This is our compact orientation, not a replacement for the compiler or the [offi
 - FFI is explicitly declared in the manifest and source; browser boundaries require verified ABI, not guessed pointer layout.
 
 ### Small illustrative example
-Original, based on the pinned guide forms; compile as part of the actual package before trusting it. This is a conceptual test, not yet executable project source.
+Original, based on the pinned guide forms; compile as part of the actual package before trusting it. This is a conceptual standalone example, not part of the production package. Prefer the actual tests in `walk/` for project changes.
 ```blood
 namespace bigblood;
 
