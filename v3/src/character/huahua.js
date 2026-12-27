@@ -1,6 +1,8 @@
 // The Huahua: the dog of the logo with a whole body, standing upright. Metres, feet at
 // y = 0, looking along +z. Its skin is worked out from formulas, like the paws in shapes.js.
-const { sin, cos, abs, max, min, sqrt, hypot, exp } = Math
+const { sin, cos, abs, max, min, sqrt, exp } = Math
+// Math.hypot guards against huge numbers, which costs a lot and never happens here.
+const hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c)
 const clamp = (v, a, b) => min(b, max(a, v))
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) }
 
@@ -46,13 +48,19 @@ export function arm(x, y, z) {
   let d = blend(limb(x, y, z, SHOULDER, ELBOW, 0.046, 0.040), limb(x, y, z, ELBOW, WRIST, 0.040, 0.037), 0.02)
   return d
 }
+// Far from a paw a rough distance does: it only decides what is worth a closer look.
+const FAR = 0.1
 export function hand(x, y, z) {
+  const off = hypot(x - 0.29, y - 0.285, z - 0.042) - 0.105
+  if (off > FAR) return off
   let d = egg(x, y, z, ...PALM, 0.046, 0.046, 0.054)
   for (const [a, b] of FINGERS) d = blend(d, limb(x, y, z, a, b, 0.026, 0.0275), 0.012)
   return d
 }
 export const leg = (x, y, z) => limb(x, y, z, HIP, ANKLE, 0.076, 0.050)
 export function foot(x, y, z) {
+  const off = hypot(x - 0.091, y - 0.042, z - 0.055) - 0.13
+  if (off > FAR) return off
   let d = egg(x, y, z, 0.089, 0.045, 0.030, 0.056, 0.046, 0.072)
   for (const [a, b] of TOES) d = blend(d, limb(x, y, z, a, b, 0.032, 0.0325), 0.012)
   return d
@@ -135,6 +143,7 @@ export function swell(px, y, z, w, bones, out) {
 // ---- From formula to mesh ---------------------------------------------------------------
 // One corner in every small cube the surface passes through, pulled onto the surface; one
 // patch across every edge it crosses. `cell` is the size of a cube.
+const EDGES = [[1, 2], [2, 1], [4, 0]]
 export function carve(field, [x0, y0, z0, x1, y1, z1], cell, corner, mesh) {
   const nx = Math.ceil((x1 - x0) / cell) + 2, ny = Math.ceil((y1 - y0) / cell) + 2, nz = Math.ceil((z1 - z0) / cell) + 2
   const f = new Float32Array(nx * ny * nz), name = new Int32Array(nx * ny * nz).fill(-1), B = 4, far = B * cell * 1.9
@@ -155,36 +164,39 @@ export function carve(field, [x0, y0, z0, x1, y1, z1], cell, corner, mesh) {
     for (let n = 0; n < blocks.length; n += 3) for (let i = blocks[n]; i < min(nx - 1, blocks[n] + B); i++) for (let j = blocks[n + 1]; j < min(ny - 1, blocks[n + 1] + B); j++)
       for (let k = blocks[n + 2]; k < min(nz - 1, blocks[n + 2] + B); k++) visit(i, j, k, (i * ny + j) * nz + k)
   }
-  const sx = ny * nz, sy = nz
+  const sx = ny * nz, sy = nz, along = [sx, sy, 1]
   each((i, j, k, a) => {
     let inside = 0, px = 0, py = 0, pz = 0, n = 0
     for (let c = 0; c < 8; c++) if (f[a + (c & 1) + (c >> 1 & 1) * sy + (c >> 2) * sx] < 0) inside++
     if (inside === 0 || inside === 8) return
     // Start from the middle of the crossed edges.
-    for (let c = 0; c < 8; c++) for (const [bit, step, axis] of [[1, 1, 2], [2, sy, 1], [4, sx, 0]]) {
+    for (let c = 0; c < 8; c++) for (const [bit, axis] of EDGES) {
       if (c & bit) continue
-      const o = a + (c & 1) + (c >> 1 & 1) * sy + (c >> 2) * sx, u = f[o], v = f[o + step]
+      const o = a + (c & 1) + (c >> 1 & 1) * sy + (c >> 2) * sx, u = f[o], v = f[o + along[axis]]
       if (u < 0 === v < 0) continue
       const t = u / (u - v)
       px += (c >> 2) + (axis === 0 ? t : 0); py += (c >> 1 & 1) + (axis === 1 ? t : 0); pz += (c & 1) + (axis === 2 ? t : 0); n++
     }
     let x = X(i) + px / n * cell, y = Y(j) + py / n * cell, z = Z(k) + pz / n * cell
     const hx = x, hy = y, hz = z
-    for (let r = 0; r < 3; r++) {
-      const l = uphill(x, y, z) || 1, d = clamp(field(x, y, z) * 2 * e / l, -cell, cell)
+    let l = 1, still = false
+    for (let r = 0; r < 3 && !still; r++) {
+      l = uphill(x, y, z) || 1
+      const d = clamp(field(x, y, z) * 2 * e / l, -cell, cell)
+      // Close enough: the slope just measured is the surface's.
+      if (abs(d) < cell * 0.03) { still = true; break }
       x -= g[0] / l * d; y -= g[1] / l * d; z -= g[2] / l * d
     }
-    if (hypot(x - hx, y - hy, z - hz) > cell * 1.2) { x = hx; y = hy; z = hz }
-    const l = uphill(x, y, z) || 1
+    if (hypot(x - hx, y - hy, z - hz) > cell * 1.2) { x = hx; y = hy; z = hz; still = false }
+    if (!still) l = uphill(x, y, z) || 1
     name[a] = mesh.corners
     corner(x, y, z, g[0] / l, g[1] / l, g[2] / l)
   })
-  const steps = [sx, sy, 1]
   each((i, j, k, a) => {
     if (!i || !j || !k) return
     for (let d = 0; d < 3; d++) {
-      if (f[a] < 0 === f[a + steps[d]] < 0) continue
-      const s = steps[(d + 1) % 3], t = steps[(d + 2) % 3], ring = [name[a - s - t], name[a - t], name[a], name[a - s]]
+      if (f[a] < 0 === f[a + along[d]] < 0) continue
+      const s = along[(d + 1) % 3], t = along[(d + 2) % 3], ring = [name[a - s - t], name[a - t], name[a], name[a - s]]
       if (min(...ring) < 0) continue
       for (const c of f[a] < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) mesh.e.push(ring[c])
     }

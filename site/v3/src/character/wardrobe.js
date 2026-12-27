@@ -199,8 +199,9 @@ export const PIECES = {
   },
   shoes: {
     boots(m) {
-      sew(m, both((x, y, z) => cut(blend(leg(x, y, z) - 0.017, foot(x, y, z) - 0.013, 0.03), max(y - 0.135, 0.018 - y))), [-0.20, -0.01, -0.12, 0.20, 0.17, 0.19], 'shoes', { cell: 0.0115 })
-      sew(m, both((x, y, z) => cut(foot(x, 0.042, z) - 0.020, max(y - 0.026, 0.001 - y), 0.006)), [-0.20, -0.02, -0.12, 0.20, 0.05, 0.20], 'light', { cell: 0.0105 })
+      sew(m, both((x, y, z) => cut(blend(leg(x, y, z) - 0.017, foot(x, y, z) - 0.013, 0.03), max(y - 0.135, 0.018 - y, 0.012 - x))), [-0.20, -0.01, -0.12, 0.20, 0.17, 0.19], 'shoes', { cell: 0.0115 })
+      // Two soles, not one plank: each stays on its own side.
+      sew(m, both((x, y, z) => cut(foot(x, 0.042, z) - 0.020, max(y - 0.026, 0.001 - y, 0.012 - x), 0.006)), [-0.20, -0.02, -0.12, 0.20, 0.05, 0.20], 'light', { cell: 0.0105 })
     }
   }
 }
