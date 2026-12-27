@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Sunvale, a hand-painted valley to walk through. JavaScript and Three.js.">
+<link rel="icon" href="data:,">
+<title>BigBlood · Sunvale v3</title>
+<style>
+html{overflow:hidden;scrollbar-gutter:auto}
+body{margin:0;overflow:hidden;background:#91cfdc;color:white;font:500 14px system-ui}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+aside{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);background:#193329ba;padding:12px 21px;border-radius:28px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+small{display:block;text-align:center;letter-spacing:.13em;color:#ffe1a3;margin-bottom:5px}
+span,nav{display:none}
+button{color:white;background:#182f2bc9;border:1px solid #fff9;border-radius:32px;padding:15px;touch-action:none;user-select:none;font-weight:bold}
+button:active{background:#615427}
+[hidden]{display:none!important}
+#hud{position:fixed;bottom:5%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 4px #10201c,0 0 2px #10201c;pointer-events:none;white-space:nowrap}
+#title{font-size:19px;font-weight:700}
+#bar{width:180px;height:9px;margin:7px auto;border:2px solid #2e1e1a;border-radius:6px;background:#fff7;overflow:hidden}
+#gauge{height:100%;background:#ffd36b;transform-origin:left}
+#gauge.full{background:#ff7a3c}
+@media(pointer:coarse),(max-width:500px){nav{display:flex;position:fixed;right:4%;bottom:6%;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:250px}#help{display:none}aside{bottom:auto;top:6%}}
+@media(pointer:coarse),(max-width:500px){b{display:none}span{display:inline}}
+</style>
+<body>
+<canvas aria-label="Sunvale walking demo"></canvas>
+<div id="hud" role="status" hidden><div id="title"></div><div id="bar" hidden><div id="gauge"></div></div><div id="help"></div></div>
+<nav><button id="act" hidden>Pick up</button><button id="throw" hidden>Throw</button><button id="use" hidden>Use</button><button id="crouch">Crouch</button><button id="sprint">Sprint</button><button id="jump">Jump</button></nav>
+<aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift to sprint · Space to jump · C to crouch · E to pick up · Click to look</b><span>Drag left to walk　·　Drag right to look</span></aside>
+<script>
+const hint=document.querySelector('aside')
+function hide(){hint.style.opacity=0}
+onpointerdown=hide
+addEventListener('keydown',hide)
+function fail(){hint.textContent='Could not load Sunvale. Check WebGL2 and reload.';hint.style.opacity=1}
+onunhandledrejection=fail
+onerror=fail
+</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

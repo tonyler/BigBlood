@@ -1,0 +1,15 @@
+{
+  "name": "sunvale-v3",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Sunvale in JavaScript and Three.js",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "build": "node build.mjs",
+    "dev": "python3 -m http.server 8000 --directory ../site"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}
