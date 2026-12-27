@@ -60,8 +60,8 @@ onkeydown=a=>keys.add(a.code)
 onkeyup=a=>keys.delete(a.code)
 onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0}
 canvas.onpointerdown=a=>{
- if(a.pointerType==='mouse') canvas.requestPointerLock?.()?.catch(()=>{})
- canvas.setPointerCapture(a.pointerId)
+ if(a.isTrusted&&!document.pointerLockElement)canvas.setPointerCapture(a.pointerId)
+ if(a.pointerType==="mouse"&&!document.pointerLockElement)canvas.requestPointerLock?.()?.catch(()=>{})
  pointers.set(a.pointerId,{x:a.clientX,y:a.clientY,move:a.pointerType!=='mouse'&&a.clientX<innerWidth*.45})
 }
 canvas.onpointermove=a=>{

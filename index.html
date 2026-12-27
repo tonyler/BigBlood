@@ -8,10 +8,10 @@ body{margin:0;overflow:hidden;background:#91cfdc;color:white;font:500 14px syste
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 aside{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);background:#193329ba;padding:12px 21px;border-radius:28px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
 span{display:none}
-@media(pointer:coarse){b{display:none}span{display:inline}}
+@media(pointer:coarse),(max-width:500px){b{display:none}span{display:inline}}
 </style>
 <canvas aria-label="Sunvale walking demo"></canvas>
-<aside><b>WASD to walk　·　Click to look　·　Esc to release</b><span>Drag left to walk　·　Drag right to look</span></aside>
+<aside><b>WASD to walk　·　Click or drag to look　·　Esc to release</b><span>Drag left to walk　·　Drag right to look</span></aside>
 <script>
 const hint=document.querySelector('aside')
 function hide(){hint.style.opacity=0}
