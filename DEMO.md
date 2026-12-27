@@ -15,6 +15,10 @@
 - Small original meshes, simple sunlight/shading, cheap grass wind where measured, instancing, frustum/distance culling and low-cost distant geometry. Prioritize a cohesive palette and beautiful vistas, not expensive shaders.
 - Browser smoke test from a clean checkout, desktop and representative older Android device when available. Target sustained 30 FPS on modest mobile and 60 on capable desktop; measure p95 frame time, cold download, memory, startup, draw calls, resolution, device and browser. Report missing test devices honestly.
 
+## Deployment target — GitHub Pages
+
+The owner intends to publish the walking demo on GitHub Pages from [tonyler/BigBlood](https://github.com/tonyler/BigBlood). The compiled static artifact must contain an entry index.html, WASM, browser adapter, shaders and required assets, with relative or dynamically resolved URLs that work under a project subpath rather than assuming root hosting. No backend, login, CDN-only dependency or development server required in production. Provide reproducible build and local HTTP smoke-test commands and a GitHub Pages deployment workflow or documented publishing steps. Validate the deployed project URL before reporting it live. The current standard project URL is https://tonyler.github.io/BigBlood/ once Pages is enabled; the owner also mentioned /bloodwalk, which is a desired naming/path to confirm separately. Do not rename the repository or alter a separate site without owner approval. [GitHub Pages publishing docs](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
 ## Strict exclusions for now
 
 No multiplayer, voice, items, jump/sprint/climb, stacking, vehicles, buildings editor, MCP server, mini-games, economy, blockchain, quests, combat, crafting or progression. Preserve future ideas in [gameplay.md](gameplay.md), not code, stubs, dependencies or active agent assignments. No login required for the demo.
