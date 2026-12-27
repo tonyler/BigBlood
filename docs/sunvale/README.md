@@ -20,7 +20,7 @@ Head downhill to the left for the shallow lily pond or follow the path uphill to
 
 ## Valley 05 · Undergrowth and Ink & Wash
 
-The original lives at /BigBlood/ and the illustrated first-person variant at [/BigBlood/v2/](https://tonyler.github.io/BigBlood/v2/). Serve the whole site directory together. Locally visit http://localhost:8000/site/v2/. Standalone.py packages the original only. Build with Python 3 available. The final build steps stamp the original and generate the V2 entry point, host and shaders from shared files plus the snippets in site/v2 using paper.py.
+The original lives at /BigBlood/ and the illustrated first-person variant at [/BigBlood/v2/](https://tonyler.github.io/BigBlood/v2/). Serve the whole site directory together. Locally visit http://localhost:8000/site/v2/. Standalone.py packages the original only. Build with Python 3 available. The V2 shaders and host in site/v2 are maintained by hand; paper.py only stamps their release. Plants, rocks and lilies are upright drawings that always turn toward the walker (leaning back when seen from above), so their edges are never visible. Ground, path, water and timber textures are drawn by art.py (Pillow), which also cleans the cutout sheet; rerun it only when the art changes.
 
 [Illustrated hill](ink-hill.png) · [Pond from the shallows](ink-pond.png)
 

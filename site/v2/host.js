@@ -40,19 +40,26 @@ gl.useProgram(ink)
 gl.uniform1i(gl.getUniformLocation(ink,'pigment'),1)
 gl.uniform1i(gl.getUniformLocation(ink,'depthMap'),2)
 gl.useProgram(program)
-const drawings=await Promise.all(['ink','valley','sky'].map(async name=>{
+// Drawings: the cutout sheet and sky, then four seamless painted surfaces.
+const names=['cutouts','sky','meadow','dirt','wood','water']
+const drawings=await Promise.all(names.map(async name=>{
  const img=new Image()
  img.src='./v2/'+name+'.png'+version
  await img.decode()
  return img
 }))
+const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
 for(const [i,img] of drawings.entries()){
  gl.activeTexture(gl.TEXTURE5+i)
  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,i===0)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
  gl.generateMipmap(gl.TEXTURE_2D)
- gl.uniform1i(gl.getUniformLocation(program,['atlas','ridge','sky'][i]),5+i)
+ if(i<2)for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+ if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8)
+ gl.uniform1i(gl.getUniformLocation(program,names[i]),5+i)
 }
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
 gl.activeTexture(gl.TEXTURE0)
 gl.enable(gl.DEPTH_TEST)
 const alloc=n=>e.blood_alloc(n*4,16), view=(p,n)=>new Float32Array(e.memory.buffer,p,n)
@@ -93,10 +100,7 @@ const sphere=mesh(e.orb)
 gl.bindVertexArray(terrain.vao)
 gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e.memory.buffer,indices,terrain.count),gl.STATIC_DRAW)
-const grass={vao:gl.createVertexArray(),count:e.ribbons(indices,345600)}
-gl.bindVertexArray(grass.vao)
-gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
-gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e.memory.buffer,indices,grass.count),gl.STATIC_DRAW)
+const cards={vao:gl.createVertexArray()}
 const mode=gl.getUniformLocation(program,'mode')
 function batch(mesh,id,start=0,n=1){
  gl.bindVertexArray(mesh.vao)
@@ -106,8 +110,8 @@ function batch(mesh,id,start=0,n=1){
   gl.vertexAttribPointer(i,i===3?2:4,gl.FLOAT,false,40,start*40+(i-1)*16)
   gl.vertexAttribDivisor(i,1)
  }
- if(mesh===grass)gl.drawElementsInstanced(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0,n)
- else gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.count,n)
+ // Cards need no mesh: the quad is built from the vertex number.
+ gl.drawArraysInstanced(gl.TRIANGLES,0,mesh===cards?6:mesh.count,n)
 }
 const uniform=name=>gl.getUniformLocation(program,name)
 const vp=uniform('vp'),eye=uniform('eye'),clock=uniform('clock')
@@ -197,14 +201,13 @@ function draw(t){
   gl.viewport(0,0,768,512)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1i(mirrored,1)
-  scene(split)
+  scene(split,n)
   gl.bindFramebuffer(gl.FRAMEBUFFER,target)
   gl.viewport(0,0,w,h)
  }
  gl.bindTexture(gl.TEXTURE_2D,mirror)
  gl.uniform1i(mirrored,0)
- scene(split)
- batch(grass,3,split,n-split)
+ scene(split,n)
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  gl.disable(gl.DEPTH_TEST)
  gl.useProgram(ink)
@@ -212,12 +215,12 @@ function draw(t){
  gl.drawArrays(gl.TRIANGLES,0,3)
  if(times.length>=600)times.shift()
  times.push(dt)
- Object.assign(stats,{motion:[state[25],state[52],state[57],state[58]],triangles:(state[25]>0?2:1)*(terrain.count/3+sphere.count/3*(1+split))+grass.count/3*(n-split)+1,pose:Array.from(state.slice(16,22)),bytes:e.memory.buffer.byteLength,start:stats.start||performance.now()})
+ Object.assign(stats,{motion:[state[25],state[52],state[57],state[58]],triangles:terrain.count/3+sphere.count/3*(1+split)+2*n,pose:Array.from(state.slice(16,22)),bytes:e.memory.buffer.byteLength,start:stats.start||performance.now()})
  requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
 
-function scene(split){
+function scene(split,n){
  gl.bindVertexArray(terrain.vao)
  gl.uniform1i(mode,0)
  gl.drawElements(gl.TRIANGLES,terrain.count,gl.UNSIGNED_SHORT,0)
@@ -225,6 +228,9 @@ function scene(split){
  gl.bindVertexArray(sphere.vao)
  gl.disableVertexAttribArray(1)
  gl.disableVertexAttribArray(2)
+ gl.disableVertexAttribArray(3)
  batch(sphere,1)
  batch(sphere,2,0,split)
+ batch(cards,3,0,split)
+ batch(cards,4,split,n-split)
 }
