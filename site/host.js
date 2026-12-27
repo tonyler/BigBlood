@@ -100,13 +100,13 @@ function batch(mesh,id,start=0,n=1){
  else gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.count,n)
 }
 // Paws, things and their shadows share one mesh buffer. Blood poses them.
-const pose=alloc(52),posed=alloc(604),shape=alloc(72)
+const pose=alloc(52),posed=alloc(604),shape=alloc(30)
 view(pose,52).fill(0)
 const things={vao:gl.createVertexArray()}
 {
  const room=alloc(300000)
- const corners=e.shapes(room,300000,indices,345600,shape,72)
- const part=view(shape,72)
+ const corners=e.shapes(room,300000,indices,345600,shape,30)
+ const part=view(shape,30)
  gl.bindVertexArray(things.vao)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
  gl.bufferData(gl.ARRAY_BUFFER,view(room,corners*10),gl.STATIC_DRAW)
@@ -120,7 +120,7 @@ const things={vao:gl.createVertexArray()}
 const of={}
 for(const name of ['lens','frame','rig','bends','wrist','furry','bites','hull','viewport','spot','sun','eye','lit'])of[name]=gl.getUniformLocation(pawed,name)
 gl.useProgram(pawed)
-gl.uniform3fv(of.rig,view(shape,72).subarray(12))
+gl.uniform3fv(of.rig,view(shape,30).subarray(12))
 gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 const vp=uniform('vp'),eye=uniform('eye'),clock=uniform('clock')
@@ -271,7 +271,7 @@ function scene(split){
 }
 
 function small(count,state,w,h){
- const o=view(posed,604),part=view(shape,72)
+ const o=view(posed,604),part=view(shape,30)
  const draw=(k,line)=>{
   gl.uniform1f(of.hull,line)
   if(line)gl.cullFace(gl.FRONT)
@@ -319,7 +319,7 @@ function small(count,state,w,h){
   gl.frontFace(a===56?gl.CW:gl.CCW)
   gl.uniformMatrix4x3fv(of.frame,false,o.subarray(a,a+12))
   gl.uniform3fv(of.wrist,o.subarray(a+12,a+15))
-  gl.uniform4fv(of.bends,o.subarray(a+16,a+36))
+  gl.uniform2fv(of.bends,o.subarray(a+16,a+22))
   draw(0,0)
   draw(0,-1.7*pen)
  }
