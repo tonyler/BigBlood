@@ -42,18 +42,21 @@ gl.uniform1i(gl.getUniformLocation(ink,'depthMap'),2)
 gl.useProgram(program)
 gl.enable(gl.DEPTH_TEST)
 const alloc=n=>e.blood_alloc(n*4,16), view=(p,n)=>new Float32Array(e.memory.buffer,p,n)
-const m=alloc(60),v=alloc(174243),indices=alloc(172800),source=alloc(1440000),visible=alloc(1440001)
+const m=alloc(60),v=alloc(174243),indices=alloc(172800),source=alloc(1440000),visible=alloc(1800001)
 view(m,60).fill(0)
 const shade=alloc(262144)
 const map=new Uint8Array(e.memory.buffer,shade,1048576)
 map.fill(0)
 const total=e.plant(source,1440000,shade,1048576)
+const springs=alloc(total*4)
+view(springs,total*4).fill(0)
+const walls=alloc(4096*7), wallSize=e.barriers(source,total*8,walls,4096*7)
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
 gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array(e.memory.buffer,shade,1048576))
 gl.generateMipmap(gl.TEXTURE_2D)
 const records=gl.createBuffer()
 gl.bindBuffer(gl.ARRAY_BUFFER,records)
-gl.bufferData(gl.ARRAY_BUFFER,1440000*4,gl.DYNAMIC_DRAW)
+gl.bufferData(gl.ARRAY_BUFFER,1800000*4,gl.DYNAMIC_DRAW)
 function mesh(fn){
  const vao=gl.createVertexArray()
  gl.bindVertexArray(vao)
@@ -84,9 +87,9 @@ const mode=gl.getUniformLocation(program,'mode')
 function batch(mesh,id,start=0,n=1){
  gl.bindVertexArray(mesh.vao)
  gl.uniform1i(mode,id)
- if(id>=2)for(let i=1;i<=2;i++){
+ if(id>=2)for(let i=1;i<=3;i++){
   gl.enableVertexAttribArray(i)
-  gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,start*32+(i-1)*16)
+  gl.vertexAttribPointer(i,i===3?2:4,gl.FLOAT,false,40,start*40+(i-1)*16)
   gl.vertexAttribDivisor(i,1)
  }
  if(mesh===grass)gl.drawElementsInstanced(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0,n)
@@ -156,7 +159,7 @@ function draw(t){
  const dt=last?t-last:0
  last=t
  view(m,60)[52]=Number(keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("run"))
- e.frame(m,60,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
+ e.frame(m,60,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
  dx=dy=0
  const state=view(m,60)
  gl.uniformMatrix4fv(vp,false,state.subarray(0,16))
@@ -164,10 +167,10 @@ function draw(t){
  gl.uniform1f(clock,t*.001)
  gl.clearColor(.55,.78,.9,1)
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- const n=e.visible(source,total*8,visible,1440001,m,60,w/h)
- const split=view(visible+n*32,1)[0]
+ const n=e.visible(source,total*8,visible,1800001,m,60,w/h,springs,total*4,dt/1000)
+ const split=view(visible+n*40,1)[0]
  gl.bindBuffer(gl.ARRAY_BUFFER,records)
- gl.bufferSubData(gl.ARRAY_BUFFER,0,view(visible,n*8))
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,view(visible,n*10))
  gl.uniform4fv(tracks,state.subarray(28,52))
  gl.uniform1f(lift,state[58])
  gl.uniform1f(weight,state[25])

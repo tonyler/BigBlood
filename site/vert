@@ -2,6 +2,7 @@
 layout(location=0) in vec3 pos;
 layout(location=1) in vec4 base;
 layout(location=2) in vec4 shape;
+layout(location=3) in vec2 bend;
 uniform mat4 vp;
 uniform int mode;
 uniform vec3 eye;
@@ -45,7 +46,7 @@ void main(){
    local.xz*=1.+.68*flare;
    local.x+=.12*shape.x*sin(tint*17.)*(pos.y*pos.y-.3);
   }
-  if(kind==3.){
+  if(kind==3.||kind==17.){
    local.xz*=1.+.15*sin(8.*pos.y+pos.x*3.+tint*26.);
    local.y+=.13*base.w*sin(pos.z*5.+pos.x*3.+tint*43.);
    local.x+=.033*sin(clock*1.25+base.x+pos.y)*max(0.,pos.y+.45);
@@ -56,7 +57,12 @@ void main(){
    slab.x+=.23*pos.y;
    float a=tint*13.;
    slab.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*slab.xz;
-   local=mix(pos,slab,.78)*radii*(.95+.12*sin(dot(pos,vec3(3,8,7))+a));
+   // Cut bevels across the block and shear along bedding planes.
+   vec3 cut=normalize(vec3(cos(a),.83,sin(a)));
+   slab-=cut*max(0.,dot(slab,cut)-.75);
+   slab.y-=.13*abs(slab.x+.28*slab.z);
+   slab.x+=.105*smoothstep(-.18,-.04,slab.y)+.07*sin(a+slab.z*6.);
+   local=mix(pos,slab,.81)*radii*(.97+.1*sin(dot(pos,vec3(3,8,7))+a));
    normal=normalize(local);
    tip=pos.y;
   }
@@ -75,7 +81,7 @@ void main(){
   }
   if(kind==14.){
    local=pos*radii;
-   local.x+=pos.y*.069-.015;
+   local.x+=pos.y*.069+.043;
    local.x+=.057*(sin(clock*1.72-dot(base.xz,vec2(.89,.41))))*.79;
    tip=pos.y;
    vein=atan(pos.x,pos.z);
@@ -98,7 +104,7 @@ void main(){
    tint=shape.x;
   }
   if(kind==3.&&tint<0.)local.xz*=.84-.5*pos.y;
-  if(kind==6.||kind>=12.){
+  if(kind==6.||(kind>=12.&&kind!=17.)){
    float fade=1.-smoothstep(24.,44.,distance(eye.xz,base.xz));
    if(kind==6.)local-=pos.y*vec3(base.w,shape.x,shape.y);
    local*=fade;
@@ -106,6 +112,12 @@ void main(){
    if(kind==6.)local+=pos.y*vec3(base.w,shape.x,shape.y);
   }
   world=base.xyz+local;
+  if(kind==14.){
+   float f=(world.y-base.y+.85)/tint;
+   world.xz+=bend*f*f*tint*.64;
+   world.y-=length(bend)*f*f*tint*.23;
+  }
+  if(kind==17.)kind=3.;
  }
  if(mode==3){
   kind=shape.z;
@@ -162,6 +174,7 @@ void main(){
   }else{
    // Clusters on the outer shell flutter independently of the crown.
    float level=fract(j*.329+shape.w)*1.78-.89;
+   if(kind==18.)level=.1+.89*fract(j*.382+shape.w);
    vec3 axis=vec3(dir.x*sqrt(1.-level*level),level,dir.y*sqrt(1.-level*level));
    float fade=1.-smoothstep(22.,44.,range);
    vec3 anchor=axis*vec3(base.w,shape.xy);
@@ -169,26 +182,25 @@ void main(){
    anchor.y+=.13*base.w*sin(axis.z*5.+axis.x*3.+tint*43.);
    anchor*=1.+.115*sin(dot(axis,vec3(7,8,2))+tint*31.);
    if(tint<0.)anchor.xz*=.84-.5*level;
-   world+=anchor*.91;
+   world+=anchor*(kind==18.?.82:.91);
    float span=fade*min(.49,base.w*.54)*(.73+.52*seed);
-   world.xz+=span*(dir*tip+across*side*.29*sin(tip*3.14159));
+   if(kind==18.)span*=1.24;
+   world.xz+=span*(dir*tip+across*side*(kind==18.?.23:.29)*sin(tip*3.14159));
+   if(kind==18.)world.y+=span*(.71*tip+.12*abs(side));
    world.y+=span*(tip*(level*.4-.48)+.2*sin(3.14*tip)+.12*gust*tip);
    normal=normalize(axis+vec3(0,.35,0));
   }
-  if(kind!=16.&&range<6.){
-   vec2 force=vec2(0);
-   for(int i=0;i<6;i++){
-    vec2 away=root-tracks[i].xy;
-    float age=tracks[i].z;
-    float push=(1.-smoothstep(.06,.68,length(away)))*(1.-smoothstep(.12,.95,age));
-    force+=away*push*2.7;
-   }
-   vec2 delta=root-eye.xz;
-   force+=delta*6.*(1.-smoothstep(.18,.7,length(delta)))*(1.-smoothstep(.08,.58,lift));
-   float strength=length(force);
-   world.xz+=force/(1.+strength)*tip*tip*height*(kind==9.?.36:1.04);
-   world.y-=min(1.,strength*.45)*tip*height*(kind==9.?.12:.49);
+  if(kind==5.||kind==9.){
+   float f=tip*tip*height;
+   world.xz+=bend*f*(kind==9.?.64:.93);
+   world.y-=length(bend)*f*(kind==9.?.23:.58);
   }
+  if(kind==18.)kind=16.;
+ }
+ if(mode>=2&&(shape.z==17.||shape.z==18.)){
+  float f=smoothstep(-1.,1.35,(world.y-base.y)/shape.x);
+  world.xz+=bend*shape.x*f*.94;
+  world.y-=length(bend)*shape.x*f*.34;
  }
  vec3 projected=world;
  if(mirrored)projected.y=2.*waterY-world.y;

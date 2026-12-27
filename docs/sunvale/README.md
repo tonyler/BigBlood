@@ -2,7 +2,7 @@
 
 From the repository root, serve the committed build with `python3 -m http.server 8000` and visit http://localhost:8000/site/. Alternatively run `python3 standalone.py > Sunvale.html` and open that file in a WebGL2 browser. No external runtime assets.
 
-Walk with WASD, hold Shift to sprint, tap Space to jump, click for mouse look and press Escape to release. Drag if pointer lock is unavailable. On touchscreens, drag from the left 45% to move and the right to look. Lift to stop. Hold Sprint or tap Jump on touchscreens. The meadow is bounded to 108 × 108 metres. Trees and rocks are scenery you can walk through.
+Walk with WASD, hold Shift to sprint, tap Space to jump, click for mouse look and press Escape to release. Drag if pointer lock is unavailable. On touchscreens, drag from the left 45% to move and the right to look. Lift to stop. Hold Sprint or tap Jump on touchscreens. The meadow is bounded to 108 × 108 metres. Tree trunks, boulders, fence rails, posts and logs are solid. Approach the gate or jump over low obstacles.
 
 ## Rebuild
 
@@ -16,14 +16,16 @@ Blood builds the ridges, branches, ground shadows, grass and flower patches. The
 
 [Starting hill](start.png) · [Pond](pond.png) · [Cornfield](corn.png)
 
-Head downhill to the left for the shallow lily pond or follow the path uphill to the fenced corn rows. The other pool lies southeast and the other plot southwest. Water follows a fixed level over a sculpted basin. Walk through shallows, crops and props freely. No swimming or farming systems.
+Head downhill to the left for the shallow lily pond or follow the path uphill to the fenced corn rows. The other pool lies southeast and the other plot southwest. Water follows a fixed level over a sculpted basin. Walk through shallows, crops and bushes freely. No swimming or farming systems.
 
-## Valley 04 · Wildgrass
+## Valley 05 · Undergrowth and Ink & Wash
 
-Use Python 3 for the final build step. After shader-only changes run `python3 stamp.py` before committing. Open the published URL with `?v=` followed by the printed release to request fresh HTML. The module carries the same version through all six asset requests.
+The original lives at /BigBlood/ and the illustrated first-person variant at [/BigBlood/v2/](https://tonyler.github.io/BigBlood/v2/). Serve the whole site directory together. Locally visit http://localhost:8000/site/v2/. Standalone.py packages the original only. Build with Python 3 available. The final build steps stamp the original and generate the V2 entry point, host and shaders from shared files plus the snippets in site/v2 using paper.py.
 
-Blood simulates gravity, buoyancy and drag at 60 Hz. Six recent foot contacts drive grass recovery and expanding water rings. The closest visible pool within 27 m uses a 768 × 512 mirrored view of terrain, sky and solids. The mirrored view omits grass and corn stalks and fades into a sky tint at distance. The water surface is a shader effect over a fixed basin. Props still have no collision. Grass fades by tuft and stays anchored. Fine leaf edges may shimmer in motion.
+[Illustrated hill](ink-hill.png) · [Pond from the shallows](ink-pond.png)
 
-[Path edge close-up](grass.png) · Each tuft has 20 curved blades with seven triangles per blade. Roots sample the rendered terrain mesh and growth tapers toward the trail. The model updates include curved corn leaves, kernels and tassels, wood grain, fuller crowns, stone seams and layered lilies.
+Both use the same Blood world, camera, fixed-step motion and 959 static collision shapes. Rounded segments approximate the solid footprints, with heights for landing and sloped logs. Side contact permits sliding. Collisions exclude branches, decorative roots and loose chips. Uneven stone tops can differ from their collision surface. Stalks, ears, grass and bushes have damped springs keyed by plant index within four metres of the player. The water still uses shallow buoyancy, drag, contact rings and a mirrored scene.
 
-Local Chrome 156 in OpenBot on Linux, Radeon RX 9060 XT, 1080 × 570 viewport and 1890 × 998 render target. First submission at 83.9 ms with 2,168,141 triangles including reflections. From spawn face yaw -0.592 and pitch -0.191 radians. Walk forward for 5.76 seconds toward the pond. The 347 frame intervals averaged 60.2 FPS with a 95th percentile of 25.1 ms. Turn to yaw 1.104 and pitch 0.269 and walk 2.51 seconds to the corn. The 200 intervals averaged 80 FPS. No WebGL errors on either leg. Standalone HTML also rendered. Physical Android, sustained performance and GPU memory remain unmeasured.
+V2 uses original AI-generated ink and watercolor illustrations. The atlas supplies plant and rock details, the valley painting supplies small ground swatches and the sky panorama wraps the horizon. Surface projection, reflections, movement and lighting still use WebGL2 shaders. The distant mountain panorama has no walkable geometry. Some strokes repeat or stretch up close.
+
+OpenBot desktop browser on Linux with Radeon RX 9060 XT, 1920 × 995 viewport. In V2 from spawn, face yaw -1.054 and pitch -0.07 radians and sprint for three seconds. The oak stopped the walker at (-6.205, -4.804). The 120 frame intervals averaged 40 FPS after reducing the render cap to 1.78 million pixels and simplifying surface work. Turning toward the pond and sprinting another 1.19 seconds yielded 48 intervals at 40 FPS. No WebGL errors. The 60 FPS goal, physical Android and sustained performance remain unverified.

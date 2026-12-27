@@ -1,0 +1,230 @@
+const canvas=document.querySelector('canvas'), gl=canvas.getContext('webgl2',{alpha:false})
+if(!gl) throw Error('WebGL2 unavailable')
+const version=new URL(import.meta.url).search
+const {instance:{exports:e}}=await WebAssembly.instantiateStreaming(fetch('./walk.wasm'+version))
+e.__wasm_call_ctors()
+async function link(prefix){
+const program=gl.createProgram()
+for(const [kind,suffix] of [[gl.VERTEX_SHADER,'vert'],[gl.FRAGMENT_SHADER,'frag']]){
+ const file=prefix+suffix
+ const s=gl.createShader(kind)
+ gl.shaderSource(s,await (await fetch('./'+file+version)).text())
+ gl.compileShader(s)
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+ gl.attachShader(program,s)
+}
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+return program
+}
+const program=await link('v2/'),ink=await link('ink.')
+const target=gl.createFramebuffer()
+function attachment(unit,type,format,data){
+ gl.activeTexture(gl.TEXTURE0+unit)
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+ for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+ const tex=gl.getParameter(gl.TEXTURE_BINDING_2D)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,type,gl.TEXTURE_2D,tex,0)
+ return (w,h)=>{
+  gl.activeTexture(gl.TEXTURE0+unit)
+  gl.texImage2D(gl.TEXTURE_2D,0,format,w,h,0,unit===1?gl.RGBA:gl.DEPTH_COMPONENT,data,null)
+ }
+}
+gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+const pigment=attachment(1,gl.COLOR_ATTACHMENT0,gl.RGBA8,gl.UNSIGNED_BYTE)
+const depth=attachment(2,gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT24,gl.UNSIGNED_INT)
+gl.activeTexture(gl.TEXTURE0)
+gl.useProgram(ink)
+gl.uniform1i(gl.getUniformLocation(ink,'pigment'),1)
+gl.uniform1i(gl.getUniformLocation(ink,'depthMap'),2)
+gl.useProgram(program)
+const drawings=await Promise.all(['ink','valley','sky'].map(async name=>{
+ const img=new Image()
+ img.src='./v2/'+name+'.png'+version
+ await img.decode()
+ return img
+}))
+for(const [i,img] of drawings.entries()){
+ gl.activeTexture(gl.TEXTURE5+i)
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
+ gl.generateMipmap(gl.TEXTURE_2D)
+ gl.uniform1i(gl.getUniformLocation(program,['atlas','ridge','sky'][i]),5+i)
+}
+gl.activeTexture(gl.TEXTURE0)
+gl.enable(gl.DEPTH_TEST)
+const alloc=n=>e.blood_alloc(n*4,16), view=(p,n)=>new Float32Array(e.memory.buffer,p,n)
+const m=alloc(60),v=alloc(174243),indices=alloc(172800),source=alloc(1440000),visible=alloc(1800001)
+view(m,60).fill(0)
+const shade=alloc(262144)
+const map=new Uint8Array(e.memory.buffer,shade,1048576)
+map.fill(0)
+const total=e.plant(source,1440000,shade,1048576)
+const springs=alloc(total*4)
+view(springs,total*4).fill(0)
+const walls=alloc(4096*7), wallSize=e.barriers(source,total*8,walls,4096*7)
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array(e.memory.buffer,shade,1048576))
+gl.generateMipmap(gl.TEXTURE_2D)
+const records=gl.createBuffer()
+gl.bindBuffer(gl.ARRAY_BUFFER,records)
+gl.bufferData(gl.ARRAY_BUFFER,1800000*4,gl.DYNAMIC_DRAW)
+function mesh(fn){
+ const vao=gl.createVertexArray()
+ gl.bindVertexArray(vao)
+ const count=fn(v,174243,indices,345600)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ARRAY_BUFFER,view(v,fn===e.scene?174243:count*3),gl.STATIC_DRAW)
+ gl.enableVertexAttribArray(0)
+ gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
+ return {vao,count}
+}
+const terrain=mesh(e.scene)
+// Share the indexed terrain's exact vertex positions with the grass shader.
+gl.activeTexture(gl.TEXTURE4)
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB32F,241,241,0,gl.RGB,gl.FLOAT,view(v,174243))
+gl.uniform1i(gl.getUniformLocation(program,'land'),4)
+const sphere=mesh(e.orb)
+gl.bindVertexArray(terrain.vao)
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e.memory.buffer,indices,terrain.count),gl.STATIC_DRAW)
+const grass={vao:gl.createVertexArray(),count:e.ribbons(indices,345600)}
+gl.bindVertexArray(grass.vao)
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e.memory.buffer,indices,grass.count),gl.STATIC_DRAW)
+const mode=gl.getUniformLocation(program,'mode')
+function batch(mesh,id,start=0,n=1){
+ gl.bindVertexArray(mesh.vao)
+ gl.uniform1i(mode,id)
+ if(id>=2)for(let i=1;i<=3;i++){
+  gl.enableVertexAttribArray(i)
+  gl.vertexAttribPointer(i,i===3?2:4,gl.FLOAT,false,40,start*40+(i-1)*16)
+  gl.vertexAttribDivisor(i,1)
+ }
+ if(mesh===grass)gl.drawElementsInstanced(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0,n)
+ else gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.count,n)
+}
+const uniform=name=>gl.getUniformLocation(program,name)
+const vp=uniform('vp'),eye=uniform('eye'),clock=uniform('clock')
+// Small planar reflection target. Blood supplies the active plane and pass weight.
+const pond=gl.createFramebuffer(),mirror=gl.createTexture()
+gl.bindFramebuffer(gl.FRAMEBUFFER,pond)
+gl.activeTexture(gl.TEXTURE3)
+gl.bindTexture(gl.TEXTURE_2D,mirror)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,768,512,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirror,0)
+const zbuffer=gl.createRenderbuffer()
+gl.bindRenderbuffer(gl.RENDERBUFFER,zbuffer)
+gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,768,512)
+gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,zbuffer)
+if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete reflection buffer')
+gl.uniform1i(uniform('reflection'),3)
+const tracks=uniform('tracks[0]'),water=uniform('waterY'),weight=uniform('reflectivity')
+const mirrored=uniform('mirrored'),viewport=uniform('viewport'),lift=uniform('lift')
+const keys=new Set(), pointers=new Map()
+let dx=0,dy=0,x=0,y=0,last=0
+onkeydown=a=>{
+ if(a.code==='Space'&&!a.repeat)view(m,60)[53]=1
+ keys.add(a.code)
+}
+const sprint=document.querySelector('#sprint')
+sprint.onpointerdown=a=>{sprint.setPointerCapture(a.pointerId);keys.add('run')}
+sprint.onpointerup=sprint.onlostpointercapture=sprint.onpointercancel=()=>keys.delete('run')
+document.querySelector('#jump').onpointerdown=()=>{view(m,60)[53]=1}
+onkeyup=a=>keys.delete(a.code)
+onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0}
+canvas.onpointerdown=a=>{
+ if(a.isTrusted&&!document.pointerLockElement)canvas.setPointerCapture(a.pointerId)
+ if(a.pointerType==="mouse"&&!document.pointerLockElement)canvas.requestPointerLock?.()?.catch(()=>{})
+ pointers.set(a.pointerId,{x:a.clientX,y:a.clientY,move:a.pointerType!=='mouse'&&a.clientX<innerWidth*.45})
+}
+canvas.onpointermove=a=>{
+ const p=pointers.get(a.pointerId)
+ if(document.pointerLockElement){dx+=a.movementX*.0025;dy+=a.movementY*.0025}
+ else if(p?.move){x=(a.clientX-p.x)/52;y=(p.y-a.clientY)/52}
+ else if(p){dx+=(a.clientX-p.x)*.004;dy+=(a.clientY-p.y)*.004;p.x=a.clientX;p.y=a.clientY}
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=a=>{
+ if(pointers.get(a.pointerId)?.move)x=y=0
+ pointers.delete(a.pointerId)
+}
+canvas.onwebglcontextlost=a=>a.preventDefault()
+canvas.onwebglcontextrestored=()=>location.reload()
+const times=[]
+window.stats={times}
+function draw(t){
+ const desktop=matchMedia('(pointer:fine)').matches
+ const scale=Math.min(Math.max(devicePixelRatio,desktop?1.45:1),Math.sqrt((desktop?1780000:920000)/(innerWidth*innerHeight)))
+ const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+ gl.useProgram(program)
+ gl.enable(gl.DEPTH_TEST)
+ if(!last||canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)
+  pigment(w,h)
+  depth(w,h)
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete scene buffer')
+ }
+ const dt=last?t-last:0
+ last=t
+ view(m,60)[52]=Number(keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("run"))
+ e.frame(m,60,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
+ dx=dy=0
+ const state=view(m,60)
+ gl.uniformMatrix4fv(vp,false,state.subarray(0,16))
+ gl.uniform3f(eye,state[16],state[21],state[17])
+ gl.uniform1f(clock,t*.001)
+ gl.clearColor(.55,.78,.9,1)
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ const n=e.visible(source,total*8,visible,1800001,m,60,w/h,springs,total*4,dt/1000)
+ const split=view(visible+n*40,1)[0]
+ gl.bindBuffer(gl.ARRAY_BUFFER,records)
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,view(visible,n*10))
+ gl.uniform4fv(tracks,state.subarray(28,52))
+ gl.uniform1f(lift,state[58])
+ gl.uniform1f(weight,state[25])
+ gl.uniform1f(water,state[26])
+ gl.uniform2f(viewport,w,h)
+ gl.activeTexture(gl.TEXTURE3)
+ if(state[25]>0){
+  gl.bindTexture(gl.TEXTURE_2D,null)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,pond)
+  gl.viewport(0,0,768,512)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.uniform1i(mirrored,1)
+  scene(split)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+  gl.viewport(0,0,w,h)
+ }
+ gl.bindTexture(gl.TEXTURE_2D,mirror)
+ gl.uniform1i(mirrored,0)
+ scene(split)
+ batch(grass,3,split,n-split)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.disable(gl.DEPTH_TEST)
+ gl.useProgram(ink)
+ gl.bindVertexArray(null)
+ gl.drawArrays(gl.TRIANGLES,0,3)
+ if(times.length>=600)times.shift()
+ times.push(dt)
+ Object.assign(stats,{motion:[state[25],state[52],state[57],state[58]],triangles:(state[25]>0?2:1)*(terrain.count/3+sphere.count/3*(1+split))+grass.count/3*(n-split)+1,pose:Array.from(state.slice(16,22)),bytes:e.memory.buffer.byteLength,start:stats.start||performance.now()})
+ requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+
+function scene(split){
+ gl.bindVertexArray(terrain.vao)
+ gl.uniform1i(mode,0)
+ gl.drawElements(gl.TRIANGLES,terrain.count,gl.UNSIGNED_SHORT,0)
+ // The sky uses the same sphere without per-instance attributes.
+ gl.bindVertexArray(sphere.vao)
+ gl.disableVertexAttribArray(1)
+ gl.disableVertexAttribArray(2)
+ batch(sphere,1)
+ batch(sphere,2,0,split)
+}

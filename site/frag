@@ -112,7 +112,7 @@ void main(){
    vec3 leaf=mix(vec3(.26,.401,.117),vec3(.69,.704,.247),clamp(tint,0.,1.));
    if(tint<0.)leaf=vec3(.21,.396,.238);
    if(tint>1.3)leaf=vec3(.968,.597,.119);
-   c=mix(vec3(.102,.15,.097),leaf,smoothstep(-.48,.65,dot(n,sun)))*(.77+.27*tip+.1*vein);
+   c=mix(vec3(.102,.15,.097),leaf,smoothstep(-.48,.65,dot(n,sun)))*(.77+.27*tip+.1*vein)+vec3(.092,.087,.033)*(1.-smoothstep(.01,.12,abs(vein)));
   }else if(kind==9.){
    c=mix(vec3(.117,.213,.057),vec3(.774,.725,.208),smoothstep(.06,1.,tip)*.81+.14*tint);
    c*=.81+.24*tint+.08*sin(vein*37.+tint*21.)+.055*paint(p*29.);
@@ -174,14 +174,22 @@ void main(){
     float chip=volume(q*9.)+.36*volume(q*23.);
     float layer=volume(q*vec3(2.,12.,2.)+chip*.33);
     float split=dot(face,sun)+.21*chip;
+    float grit=volume(q*57.);
+    float quartz=abs(fract(q.y*4.6+.55*volume(q*3.1)+.14*chip+tint)-.5);
+    float fault=abs(fract(q.x*1.26+q.z*.68+q.y*.38+chip*.09+layer*.05+tint)-.5);
+    float detail=1.-smoothstep(4.,15.,distance(world,eye));
     c=mix(vec3(.291,.265,.334),vec3(.806,.678,.536),.71*smoothstep(.21,.33,split)+.29*lit);
     c*=.8+.18*chip+.16*layer;
     c*=.73+.27*smoothstep(.08,.18,layer);
     float seam=fract(q.y*3.3+chip*.085+tint);
     c*=.78+.22*smoothstep(.0,.051,seam);
     c+=vec3(.106,.092,.063)*smoothstep(.932,1.,seam)*lit;
+    c+=detail*(.128*(grit-.5)+.09*(chip-.6)+.14*(layer-.5));
+    c+=vec3(.18,.15,.116)*detail*(1.-smoothstep(.007,.036,quartz))*smoothstep(.38,.72,chip);
+    c*=1.-detail*.31*(1.-smoothstep(.003,.019,fault))*smoothstep(.24,.43,layer);
+    c+=vec3(.097,.086,.07)*smoothstep(.82,.93,grit)*detail;
     float moss=n.y+.59*paint(p*3.)+.24*chip+.21*tint;
-    c=mix(c,vec3(.354,.423,.146)*(.65+.55*chip),smoothstep(1.18,1.33,moss)*.86);
+    c=mix(c,mix(vec3(.184,.241,.077),vec3(.626,.657,.21),smoothstep(.54,1.,chip+.24*(grit-.5))),smoothstep(1.18,1.33,moss)*.86);
     c*=.68+.32*smoothstep(-.51,.3,tip);
    }
   }
