@@ -8,10 +8,10 @@
 
 ## First redesign handoff
 
-- Start from latest `main` and work on a dedicated branch (e.g. `redesign/threejs`). Build the new JavaScript/Three.js project under `redesign/` so the existing `site/` and Pages workflow remain untouched until owner acceptance. Do not run or modify legacy Blood `build.sh` as the new build pipeline.
+- Start from latest `main` and work on a dedicated branch (e.g. `redesign/threejs`). Build the new JavaScript/Three.js source under `v3/` (or its own dedicated source subdirectory) and produce a self-contained static output in `site/v3/`. The public target is **https://tonyler.github.io/BigBlood/v3/**. Preserve the existing `site/` root and `site/v2/` files; the existing Pages workflow publishes `site/`, so the new V3 can coexist without changing the root demo. Only publish V3 after verification/review. Do not run or modify legacy Blood `build.sh` as the new build pipeline.
 - Pin Three.js and any reviewed dependencies in a package manifest and lockfile. Provide documented local dev, test and production build commands; output a self-contained static artifact with relative asset paths. No backend, cloud AI generator or proprietary asset dependency for this slice.
 - Use the actual local PC browser/GPU for development, screenshots and profiling where available. Do not misrepresent headless/no-WebGL failures or synthetic phone emulation as real device performance. Capture a representative valley/path/pond view and test the original [control and item behaviors](docs/sunvale/README.md).
-- Stop at one polished playable Sunvale-equivalent scene, not all roadmap biomes or MCP. Report build/test results, screenshots, differences from legacy main, measured frame times and payload and unresolved limits. Director/owner review before migrating the live Pages artifact.
+- Stop at one polished playable Sunvale-equivalent scene, not all roadmap biomes or MCP. Report build/test results, screenshots, differences from legacy main, measured frame times and payload and unresolved limits. Director/owner review before publishing the V3 Pages artifact; do not replace the root demo.
 
 ## Acceptance:
 1. One Three.js renderer draws the complete main scene, with no permanent second renderer.
