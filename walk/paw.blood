@@ -13,11 +13,11 @@ priv fn mixed(a: math.Vec3,b: math.Vec3,t: f32) -> math.Vec3 { a.scale(1.0-t).ad
  s: f32
 }
 priv fn toe(i: u64) -> Toe {
- if i==0 { return Toe { a: vec(-0.60,0.0,-0.36),b: vec(-0.80,-0.10,-1.10),r: 0.31,s: 0.335 } }
- if i==1 { return Toe { a: vec(-0.22,0.07,-0.48),b: vec(-0.28,0.0,-1.42),r: 0.325,s: 0.355 } }
- if i==2 { return Toe { a: vec(0.22,0.07,-0.48),b: vec(0.28,0.0,-1.40),r: 0.325,s: 0.355 } }
- if i==3 { return Toe { a: vec(0.60,0.0,-0.34),b: vec(0.80,-0.10,-1.04),r: 0.31,s: 0.335 } }
- Toe { a: vec(-0.60,-0.14,0.24),b: vec(-1.10,-0.28,-0.42),r: 0.27,s: 0.275 }
+ if i==0 { return Toe { a: vec(-0.60,-0.02,-0.30),b: vec(-0.86,0.05,-0.88),r: 0.30,s: 0.42 } }
+ if i==1 { return Toe { a: vec(-0.23,0.04,-0.44),b: vec(-0.33,0.17,-1.16),r: 0.31,s: 0.45 } }
+ if i==2 { return Toe { a: vec(0.23,0.04,-0.44),b: vec(0.33,0.17,-1.14),r: 0.31,s: 0.45 } }
+ if i==3 { return Toe { a: vec(0.60,-0.02,-0.28),b: vec(0.86,0.05,-0.84),r: 0.30,s: 0.42 } }
+ Toe { a: vec(-0.70,-0.18,0.16),b: vec(-1.02,-0.30,-0.30),r: 0.26,s: 0.29 }
 }
 priv fn root(i: u64) -> math.Vec3 { toe(i).a }
 priv fn tip(i: u64) -> math.Vec3 { toe(i).b }
@@ -29,8 +29,7 @@ priv fn along_toe(i: u64,p: math.Vec3) -> f32 {
 priv fn off_toe(i: u64,p: math.Vec3) -> f32 {
  let t=toe(i)
  let h=std.num.clamp(along_toe(i,p),0.0,1.0)
- // A plump end and a slight waist behind it.
- let r=t.r+(t.s-t.r)*h-0.035*(3.1416*h).sin()
+ let r=t.r+(t.s-t.r)*h
  p.sub(mixed(root(i),tip(i),h)).length()-r
 }
 priv fn blend(a: f32,b: f32,k: f32) -> f32 {
@@ -48,6 +47,23 @@ priv fn cone(p: math.Vec3,a: math.Vec3,b: math.Vec3,r: f32,s: f32) -> f32 {
  let h=std.num.clamp(p.sub(a).dot(d)/d.dot(d),0.0,1.0)
  p.sub(mixed(a,b,h)).length()-r-(s-r)*h
 }
+// Big locks of fur: four loose cuffs round the forearm that droop towards the elbow.
+priv fn lock(p: math.Vec3,d: f32) -> f32 {
+ let near=d
+ for c in 0..4 {
+ let t=c.to_f32()
+ let z=0.75+t*0.78
+ if p.z<z-0.55 || p.z>z+1.15 { continue }
+ for j in 0..7 {
+ let l=(j+c*7).to_f32()
+ let a=j.to_f32()*0.8976+t*0.45+0.2*(l*2.7).sin()
+ let out=vec(a.cos(),a.sin(),0.0)
+ let long=0.62+0.18*(l*1.9+0.6).sin()
+ near=blend(near,cone(p,out.scale(0.40+0.05*t).add(vec(0.0,0.0,z)),out.scale(0.96+0.06*t).add(vec(0.0,0.0,z+long)),0.36,0.05),0.06)
+ }
+ }
+ near
+}
 // Distance to a shape: 0 furred paw and forearm, 1 pads, 2 rock.
 priv fn field(k: u64,p: math.Vec3) -> f32 {
  if k==2 {
@@ -57,27 +73,27 @@ priv fn field(k: u64,p: math.Vec3) -> f32 {
  let y=1.0-(j.to_f32()+0.5)/5.5
  let l=(1.0-y*y).sqrt()
  let far=0.86+0.13*(j.to_f32()*4.7+1.0).sin()
- d= -blend(-d,far-p.x*a.cos()*l-p.y*y-p.z*a.sin()*l,0.13)
+ d= -blend(-d,far-p.x*a.cos()*l-p.y*y-p.z*a.sin()*l,0.05)
  }
  return -blend(-d,1.02-p.length(),0.1)
  }
  if k==1 {
- let d=egg(p,vec(0.0,-0.40,-0.30),vec(0.42,0.27,0.31))
- d=blend(d,egg(p,vec(-0.36,-0.38,0.08),vec(0.30,0.26,0.30)),0.16)
- d=blend(d,egg(p,vec(0.36,-0.38,0.08),vec(0.30,0.26,0.30)),0.16)
+ let d=egg(p,vec(0.0,-0.43,-0.18),vec(0.44,0.27,0.31))
+ d=blend(d,egg(p,vec(-0.36,-0.40,0.16),vec(0.31,0.27,0.30)),0.16)
+ d=blend(d,egg(p,vec(0.36,-0.40,0.16),vec(0.31,0.27,0.30)),0.16)
  for i in 0..5 {
  let t=tip(i)
- let c=if i==4 { t.add(vec(0.07,-0.18,0.02)) } else { t.add(vec(0.0,-0.185,0.02)) }
- d=std.num.min(d,egg(p,c,vec(0.205,0.17,0.27)))
+ let c=if i==4 { t.add(vec(0.07,-0.18,0.02)) } else { t.add(vec(0.0,-0.23,0.0)) }
+ d=std.num.min(d,egg(p,c,vec(0.23,0.19,0.25)))
  }
  return d
  }
  let d=9.0f32
  for i in 0..4 { d=blend(d,off_toe(i,p),0.03) }
- let palm=egg(p,vec(0.0,0.0,0.08),vec(0.96,0.54,0.92))
+ let palm=egg(p,vec(0.0,0.0,0.10),vec(0.98,0.60,0.86))
  d=blend(d,palm,0.2)
  d=blend(d,off_toe(4,p),0.2)
- blend(d,cone(p,vec(0.0,0.0,0.75),vec(0.0,-0.05,5.6),0.44,0.66),0.35)
+ lock(p,blend(d,cone(p,vec(0.0,0.0,0.85),vec(0.0,-0.05,5.6),0.60,0.86),0.3))
 }
 priv fn uphill(k: u64,p: math.Vec3) -> math.Vec3 {
  let e=0.004f32
@@ -112,18 +128,18 @@ priv fn lattice(k: u64,j: u64) -> f32 {
  let t=j.to_f32()
  if k==2 { return t*0.1-1.3 }
  // Fine for the paw, coarse for the plain forearm.
- if t<41.0 { t*0.08-2.2 } else { 1.0+(t-40.0)*0.26 }
+ if t<44.0 { t*0.14-1.8 } else { 4.22+(t-43.0)*0.36 }
 }
 priv fn spot(k: u64,x: u64,y: u64,z: u64) -> math.Vec3 {
  if k==2 { return vec(lattice(k,x),lattice(k,y),lattice(k,z)) }
- vec(x.to_f32()*0.08-1.75,y.to_f32()*0.08-1.05,lattice(k,z))
+ vec(x.to_f32()*0.14-1.6,y.to_f32()*0.14-1.33,lattice(k,z))
 }
 // Skin a shape: one corner per crossed cell, pulled onto the surface, one patch
 // per crossed edge.
 priv fn skin(k: u64,mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
- let nx: u64=if k==2 { 27 } else { 39 }
- let ny: u64=if k==2 { 27 } else { 26 }
- let nz: u64=if k==2 { 27 } else { 60 }
+ let nx: u64=if k==2 { 27 } else { 24 }
+ let ny: u64=if k==2 { 27 } else { 20 }
+ let nz: u64=if k==2 { 27 } else { 49 }
  let f=Vec.filled<f32>(nx*ny*nz,0.0)
  let name=Vec.filled<u16>(nx*ny*nz,0)
  for x in 0..nx { for y in 0..ny { for z in 0..nz { f[(x*ny+y)*nz+z]=field(k,spot(k,x,y,z)) } } }
@@ -157,25 +173,25 @@ priv fn skin(k: u64,mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  }
  } } }
 }
-// A small curved horn at the end of each toe.
+// A small blunt claw at the end of each toe.
 priv fn claws(mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  for j in 0..5 {
  let d=tip(j).sub(root(j)).normalize_or_zero()
  let side=d.cross(vec(0.0,1.0,0.0)).normalize_or_zero()
  let up=side.cross(d)
- let from=tip(j).add(d.scale(toe(j).s-0.10)).add(up.scale(0.16))
+ let from=tip(j).add(d.scale(toe(j).s-0.09)).add(up.scale(0.17))
  let first=n/10
- for r in 0..7 {
- let t=r.to_f32()/6.0
- let c=from.add(d.scale(0.36*t)).add(up.scale(0.02*t-0.17*t*t))
- let w=0.115*(1.0-t*t*0.96).sqrt()
- for s in 0..10 {
- let a=s.to_f32()*0.62832
+ for r in 0..5 {
+ let t=r.to_f32()/4.0
+ let c=from.add(d.scale(0.36*t)).add(up.scale(-0.07*t*t))
+ let w=0.145*(1.0-t*t*0.98).sqrt()
+ for s in 0..8 {
+ let a=s.to_f32()*0.7853982
  let q=side.scale(a.cos()*0.85).add(up.scale(a.sin()*1.15))
  corner(mut v,mut n,c.add(q.scale(w)),q.add(d.scale(t*t*1.6)).normalize_or_zero(),2.0,j.to_f32(),1.0,1.0)
- if r<6 { for o in [0u64,1,10,10,1,11] {
- let next=if o%10==1 { (s+1)%10+o/10*10 } else { s+o }
- e[i]=(first+r*10+next).to_u16()
+ if r<4 { for o in [0u64,1,8,8,1,9] {
+ let next=if o%8==1 { (s+1)%8+o/8*8 } else { s+o }
+ e[i]=(first+r*8+next).to_u16()
  i+=1
  } }
  }
@@ -183,15 +199,15 @@ priv fn claws(mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  }
 }
 priv fn square(x: f32) -> f32 { x*x }
-// An ear of corn: twelve rows of plump kernels round a cob, tip up, 21 cm long.
+// An ear of corn: ten rows of big plump kernels round a cob, tip up, 21 cm long.
 priv fn ear(u: f32,t: f32) -> math.Vec3 {
  let body=(if t>0.35 { std.num.max(0.0,1.0-square((t-0.35)/0.66)).sqrt() } else { 1.0-0.22*square((0.35-t)/0.35) })*0.040
- let row=(u*12.0).floor()
- let across=(u*12.0-row)*2.0-1.0
- let down=t*17.0+0.5*(row%2.0)
+ let row=(u*10.0).floor()
+ let across=(u*10.0-row)*2.0-1.0
+ let down=t*11.0+0.5*(row%2.0)
  let deep=(down-down.floor())*2.0-1.0
  let fat=std.num.max(0.0,1.0-square(across)*across.abs())*std.num.max(0.0,1.0-deep*deep*deep*deep)
- let r=body*(0.86+0.17*fat.sqrt())
+ let r=body*(0.86+0.19*fat.sqrt())
  vec(r*(u*6.2831853).cos(),t*0.21-0.105,r*(u*6.2831853).sin())
 }
 priv fn corn(mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
@@ -359,7 +375,7 @@ priv fn grip(kind: f32) -> Pose {
  Pose { p: vec(0.240,-0.145,-0.49),q: aim(vec(-0.62,0.62,-0.48),vec(0.05,0.66,0.75)),elbow: vec(0.42,-0.45,-0.28),near: 0.22,far: 0.62,thumb: 0.35,hook: 0.6,fan: 0.11 }
 }
 // Where the thing sits against the palm, how it is turned there, and its size to the eye.
-priv fn seat(kind: f32) -> math.Vec3 { if kind==1.0 { vec(0.62,-0.98,-1.22) } else { vec(0.10,-1.28,-1.52) } }
+priv fn seat(kind: f32) -> math.Vec3 { if kind==1.0 { vec(0.62,-1.10,-1.26) } else { vec(0.10,-1.28,-1.52) } }
 priv fn seated(kind: f32) -> math.Quat {
  if kind==1.0 { math.Quat.from_rotation_z(-1.5708).mul(math.Quat.from_rotation_y(1.2)) } else { math.Quat.from_rotation_x(1.35).mul(math.Quat.from_rotation_y(0.6)) }
 }

@@ -34,7 +34,7 @@ void main(){
   float a=length(wrist);
   if(a>.001)bend(p,n,vec3(0,0,.85),wrist/a,a*smoothstep(.3,1.7,pos.z));
  }
- if(info.x==4.&&info.z>1.-.27*bites+.012*sin(info.y*75.4)&&bites>0.)p.xz*=.7;
+ if(info.x==4.&&info.z>1.-.27*bites+.012*sin(info.y*62.8)&&bites>0.)p.xz*=.7;
  placed=frame*vec4(p,1);
  facing=normalize(mat3(frame)*n);
  dim=textureLod(shade,(furry||hull<0.?spot:frame[3].xz)/160.+.5,1.).r;
@@ -43,7 +43,7 @@ void main(){
   // The ink line: the same shape a little fatter, seen from behind.
   vec4 q=lens*vec4(placed+facing*.001,1);
   vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*viewport;
-  gl_Position.xy+=d/max(length(d),.0001)*abs(hull)*(1.+.3*sin(pos.x*5.+pos.z*4.+info.y*3.))*2./viewport*gl_Position.w;
+  gl_Position.xy+=d/max(length(d),.0001)*abs(hull)*(info.x==2.?.65:1.)*(1.+.42*sin(pos.x*5.+pos.z*4.+info.y*3.))*2./viewport*gl_Position.w;
   gl_Position.z+=.0006*gl_Position.w;
  }
 }

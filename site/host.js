@@ -288,7 +288,7 @@ function small(count,state,w,h){
    return
   }
   draw(o[a],0)
-  if(far<30)draw(o[a],near?-pen:Math.min(1,2.2/Math.max(far,.1))*pen*(o[a+1]>0?1.9:1))
+  if(far<30)draw(o[a],near?-1.7*pen:Math.min(1,2.2/Math.max(far,.1))*pen*(o[a+1]>0?1.9:1))
  }
  gl.useProgram(pawed)
  gl.bindVertexArray(things.vao)
@@ -315,7 +315,7 @@ function small(count,state,w,h){
   gl.uniform3fv(of.wrist,o.subarray(a+12,a+15))
   gl.uniform4fv(of.bends,o.subarray(a+16,a+36))
   draw(0,0)
-  draw(0,-pen)
+  draw(0,-1.7*pen)
  }
  gl.frontFace(gl.CCW)
  gl.depthRange(0,1)
