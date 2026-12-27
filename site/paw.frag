@@ -35,17 +35,25 @@ void main(){
  vec3 n=normalize(facing),ray=normalize(placed-eye),c;
  float l=dot(n,sun);
  if(kind==0.){
-  // Two flat tones and one clean shadow: a golden coat with cream toes.
-  float sock=smoothstep(-.01,.01,-rest.z-.40-.12*rest.x*rest.x);
-  c=mix(mix(vec3(.74,.45,.30),vec3(.97,.70,.40),smoothstep(-.01,.02,l)),
-        mix(vec3(.80,.66,.62),vec3(1.,.94,.79),smoothstep(-.01,.02,l)),sock);
-  // Round pads underneath, painted on.
-  float pad=length((rest.xz-vec2(0,.05))/vec2(.50,.40))-1.;
-  for(float k=-1.;k<2.;k++)pad=min(pad,length((rest.xz-vec2(k*.60,-.98+.14*abs(k)))/vec2(.24,.27))-1.);
-  c=mix(mix(vec3(.60,.34,.36),vec3(.93,.60,.55),smoothstep(-.4,-.38,l)),c,max(smoothstep(-.02,.03,pad),step(-.2,rest.y)));
-  // Two short strokes part the three toes.
-  float along=atan(rest.y,-rest.z),taper=1.-pow(abs((along-.45)/.60),4.);
-  if(rest.z<0.&&taper>0.)c=mix(vec3(.17,.09,.12),c,smoothstep(0.,.012,abs(abs(rest.x)-.34)-.040*taper));
+  // Flat gouache: one coat, a pale sock, and light that falls in three clear steps.
+  float wash=volume(rest*vec3(1.7,1.7,1.1)+3.)-.5,edge=volume(rest*vec3(5.,5.,3.))-.5;
+  float sock=smoothstep(-.02,.02,-rest.z-.42+.10*sin(rest.x*9.+1.)+.25*edge);
+  vec3 dark=mix(vec3(.47,.29,.33),vec3(.68,.52,.53),sock);
+  vec3 coat=mix(vec3(.80,.53,.31),vec3(.93,.80,.62),sock);
+  vec3 light=mix(vec3(.95,.70,.41),vec3(1.,.93,.77),sock);
+  float v=l+.34*wash+.16*edge;
+  c=mix(dark,coat,smoothstep(-.03,.03,v));
+  c=mix(c,light,smoothstep(.55,.60,v));
+  // A few broad dabs of the neighbouring tone, like the leaves and the bark have.
+  float dab=volume(rest*vec3(2.1,2.1,1.2)+11.)+.10*edge;
+  c=mix(c,mix(coat,light,.45),smoothstep(.55,.57,dab)*smoothstep(.55,.60,v)*(1.-sock));
+  // Ink settles in the folds between the toes.
+  float fold=min(abs(rest.x),abs(abs(rest.x)-.49-.17*(-rest.z-.6)));
+  if(mark.y<3.5)c=mix(c,vec3(.17,.09,.12),(1.-smoothstep(.012,.024,fold-.015*edge))*smoothstep(.70,.74,-rest.z)*smoothstep(-.3,-.1,rest.y));
+ }else if(kind==1.){
+  c=mix(vec3(.42,.25,.31),vec3(.76,.49,.48),smoothstep(-.02,.04,l));
+ }else if(kind==2.){
+  c=mix(vec3(.36,.24,.27),vec3(.62,.46,.41),smoothstep(-.02,.04,l));
  }else if(kind==3.){
   // The held stone: broad flat faces and two dabs of a second colour.
   float dab=volume(rest*26.+2.),edge=volume(rest*70.)-.5,v=l+.08*edge+.16*(dab-.5);

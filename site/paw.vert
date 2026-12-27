@@ -1,12 +1,12 @@
 #version 300 es
-// Paws and small things. A paw is one skin whose toes and arm bend here.
+// Paws and small things. A paw is one skin whose toes, thumb and wrist bend here.
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec4 info;
 uniform mat4 lens;
 uniform mat4x3 frame;
-uniform vec3 rig[6];
-uniform vec2 bends[3];
+uniform vec3 rig[20];
+uniform vec4 bends[5];
 uniform vec3 wrist;
 uniform bool furry;
 uniform float bites,hull;
@@ -25,11 +25,14 @@ void main(){
  rest=pos;mark=info;
  if(furry){
   int j=int(info.y);
-  vec2 b=bends[j];
-  bend(p,n,rig[j*2],rig[j*2+1],b.x*info.z);
-  bend(p,n,rig[j*2],vec3(0,1,0),b.y*info.z);
+  vec4 b=bends[j];
+  if(info.z>0.){
+   bend(p,n,rig[j*4+1],rig[j*4+3],b.y*info.w);
+   bend(p,n,rig[j*4],rig[j*4+2],b.x*info.z);
+   bend(p,n,rig[j*4],vec3(0,1,0),b.z*info.z);
+  }
   float a=length(wrist);
-  if(a>.001)bend(p,n,vec3(0),wrist/a,a*smoothstep(.05,.8,pos.z));
+  if(a>.001)bend(p,n,vec3(0,0,.85),wrist/a,a*smoothstep(.3,1.7,pos.z));
  }
  if(info.x==4.&&info.z>1.-.27*bites+.012*sin(info.y*62.8)&&bites>0.)p.xz*=.7;
  placed=frame*vec4(p,1);
@@ -40,7 +43,7 @@ void main(){
   // The ink line: the same shape a little fatter, seen from behind.
   vec4 q=lens*vec4(placed+facing*.001,1);
   vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*viewport;
-  gl_Position.xy+=d/max(length(d),.0001)*abs(hull)*(1.+(furry?.18:.42)*sin(pos.x*5.+pos.z*4.+info.y*3.))*2./viewport*gl_Position.w;
+  gl_Position.xy+=d/max(length(d),.0001)*abs(hull)*(info.x==2.?.65:1.)*(1.+.42*sin(pos.x*5.+pos.z*4.+info.y*3.))*2./viewport*gl_Position.w;
   gl_Position.z+=.0006*gl_Position.w;
  }
 }
