@@ -1,6 +1,6 @@
 # Browser architecture and technical guardrails
 
-Status: proposed, to be verified in the renderer spike. No implementation or measured FPS yet. First playable: first-person free movement in an original seamless open world with contrasting biomes, no imposed quests or puzzles. See [ecosystem shortlist](ecosystem.md) for Systole and vetted reference candidates; this is not approval to add an engine.
+Status: proposed, to be verified in the renderer spike. No implementation or measured FPS yet. First playable: first-person free movement in an original seamless open world with contrasting biomes, no imposed quests or puzzles. See [renderer brief](renderer.md) for the approved custom renderer approach and [ecosystem shortlist](ecosystem.md) for reference candidates. Systole and Basalt are reference only, not dependencies.
 
 ## Why WASM, not a JavaScript game engine
 Blood emits WebAssembly, including the freestanding browser target wasm32-unknown-unknown; use the GPU for rasterization, not a CPU software renderer as the production plan. WebAssembly does not by itself expose WebGL, WebGPU, DOM, Web Audio, WebSockets or WebRTC. The official UI adapter in 0.0.23 is evidence of a working WASM/browser bridge pattern, not a complete 3D engine. Its JavaScript host reads a Blood-produced frame snapshot. Don't confuse native ui GPU backend with browser 3D support.
