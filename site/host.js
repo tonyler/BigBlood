@@ -17,7 +17,7 @@ gl.linkProgram(program)
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
 return program
 }
-const program=await link(''),ink=await link('ink.')
+const program=await link(''),ink=await link('ink.'),pawed=await link('paw.')
 const target=gl.createFramebuffer()
 function attachment(unit,type,format,data){
  gl.activeTexture(gl.TEXTURE0+unit)
@@ -50,7 +50,10 @@ map.fill(0)
 const total=e.plant(source,1440000,shade,1048576)
 const springs=alloc(total*4)
 view(springs,total*4).fill(0)
-const walls=alloc(4096*7), wallSize=e.barriers(source,total*8,walls,4096*7)
+const walls=alloc(4096*7),props=alloc(128),hand=alloc(16),drawn=alloc(256)
+view(hand,16).fill(0)
+// Rocks, corn, the basket and the stone pile; the last two join the collision list.
+const wallSize=e.stock(props,128,walls,4096*7,e.barriers(source,total*8,walls,4096*7))
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
 gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array(e.memory.buffer,shade,1048576))
 gl.generateMipmap(gl.TEXTURE_2D)
@@ -95,6 +98,29 @@ function batch(mesh,id,start=0,n=1){
  if(mesh===grass)gl.drawElementsInstanced(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0,n)
  else gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.count,n)
 }
+// Paws, things and their shadows share one mesh buffer. Blood poses them.
+const pose=alloc(49),posed=alloc(604),shape=alloc(72)
+view(pose,49).fill(0)
+const things={vao:gl.createVertexArray()}
+{
+ const room=alloc(300000)
+ const corners=e.shapes(room,300000,indices,345600,shape,72)
+ const part=view(shape,72)
+ gl.bindVertexArray(things.vao)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ARRAY_BUFFER,view(room,corners*10),gl.STATIC_DRAW)
+ for(const [i,size,offset] of [[0,3,0],[1,3,12],[2,4,24]]){
+  gl.enableVertexAttribArray(i)
+  gl.vertexAttribPointer(i,size,gl.FLOAT,false,40,offset)
+ }
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e.memory.buffer,indices,part[10]+part[11]),gl.STATIC_DRAW)
+}
+const of={}
+for(const name of ['lens','frame','rig','bends','wrist','furry','bites','hull','viewport','spot','sun','eye','lit'])of[name]=gl.getUniformLocation(pawed,name)
+gl.useProgram(pawed)
+gl.uniform3fv(of.rig,view(shape,72).subarray(12))
+gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 const vp=uniform('vp'),eye=uniform('eye'),clock=uniform('clock')
 // Small planar reflection target. Blood supplies the active plane and pass weight.
@@ -115,7 +141,13 @@ const tracks=uniform('tracks[0]'),water=uniform('waterY'),weight=uniform('reflec
 const mirrored=uniform('mirrored'),viewport=uniform('viewport'),lift=uniform('lift')
 const keys=new Set(), pointers=new Map()
 let dx=0,dy=0,x=0,y=0,last=0
+// Bits read once by Blood: interact, drop, throw down, throw up, use, focus lost.
+let press=0,cues=0,note=0
+const $=id=>document.querySelector(id),say=(el,text)=>{if(el.textContent!==text)el.textContent=text}
+const hud=$('#hud'),title=$('#title'),help=$('#help'),gauge=$('#gauge'),act=$('#act'),toss=$('#throw'),use=$('#use'),nav=$('nav')
+const calm=matchMedia('(prefers-reduced-motion:reduce)')
 onkeydown=a=>{
+ if(!a.repeat&&!a.ctrlKey&&!a.metaKey)press|={KeyE:1,KeyQ:2,KeyF:16}[a.code]||0
  if(a.code==='Space'&&!a.repeat)view(m,60)[53]=1
  keys.add(a.code)
 }
@@ -124,7 +156,18 @@ sprint.onpointerdown=a=>{sprint.setPointerCapture(a.pointerId);keys.add('run')}
 sprint.onpointerup=sprint.onlostpointercapture=sprint.onpointercancel=()=>keys.delete('run')
 document.querySelector('#jump').onpointerdown=()=>{view(m,60)[53]=1}
 onkeyup=a=>keys.delete(a.code)
-onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0}
+onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0;press|=32}
+document.onvisibilitychange=()=>{if(document.hidden)press|=32}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement)press|=32}
+// The first click only takes the pointer; after that left throws and right uses.
+onmousedown=a=>{if(document.pointerLockElement)press|=[4,0,16][a.button]||0}
+onmouseup=a=>{if(a.button===0&&document.pointerLockElement)press|=8}
+canvas.oncontextmenu=a=>a.preventDefault()
+act.onpointerdown=()=>{const s=view(hand,16);press|=s[0]&&(s[15]||!s[3])?2:1}
+use.onpointerdown=()=>{press|=16}
+toss.onpointerdown=a=>{if(a.isTrusted)toss.setPointerCapture(a.pointerId);press|=4}
+toss.onpointerup=()=>{press|=8}
+toss.onpointercancel=()=>{press|=2}
 canvas.onpointerdown=a=>{
  if(a.isTrusted&&!document.pointerLockElement)canvas.setPointerCapture(a.pointerId)
  if(a.pointerType==="mouse"&&!document.pointerLockElement)canvas.requestPointerLock?.()?.catch(()=>{})
@@ -143,7 +186,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=a=>{
 canvas.onwebglcontextlost=a=>a.preventDefault()
 canvas.onwebglcontextrestored=()=>location.reload()
 const times=[]
-window.stats={times}
+window.stats={times,items:()=>({hand:Array.from(view(hand,16)),props:Array.from(view(props,128)),pose:Array.from(view(pose,49))})}
 function draw(t){
  const desktop=matchMedia('(pointer:fine)').matches
  const scale=Math.min(Math.max(devicePixelRatio,desktop?1.75:1),Math.sqrt((desktop?3600000:1100000)/(innerWidth*innerHeight)))
@@ -161,6 +204,10 @@ function draw(t){
  view(m,60)[52]=Number(keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("run"))
  e.frame(m,60,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
  dx=dy=0
+ const cards=e.carry(props,128,hand,16,m,60,walls,wallSize,drawn,256,w/h,dt/1000,press)
+ press=0
+ const box=nav.getBoundingClientRect()
+ const count=e.paws(pose,49,posed,604,m,60,props,128,hand,16,drawn,cards*8,w/h,dt/1000,calm.matches,box.width?box.left/innerWidth*2-1:1,box.width?1-box.top/innerHeight*2:-1)
  const state=view(m,60)
  gl.uniformMatrix4fv(vp,false,state.subarray(0,16))
  gl.uniform3f(eye,state[16],state[21],state[17])
@@ -191,6 +238,8 @@ function draw(t){
  gl.uniform1i(mirrored,0)
  scene(split)
  batch(grass,3,split,n-split)
+ small(count,state,w,h)
+ words(t)
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  gl.disable(gl.DEPTH_TEST)
  gl.useProgram(ink)
@@ -213,4 +262,83 @@ function scene(split){
  gl.disableVertexAttribArray(2)
  batch(sphere,1)
  batch(sphere,2,0,split)
+}
+
+function small(count,state,w,h){
+ const o=view(posed,604),part=view(shape,72)
+ const draw=(k,line)=>{
+  gl.uniform1f(of.hull,line)
+  if(line)gl.cullFace(gl.FRONT)
+  gl.drawElements(gl.TRIANGLES,part[k*2+1],gl.UNSIGNED_SHORT,part[k*2]*2)
+  gl.cullFace(gl.BACK)
+ }
+ // Ink widths follow the drawing size, so a phone gets the same line as a desktop.
+ const pen=Math.max(1.1,Math.min(w,h)/560)
+ const thing=(a,near)=>{
+  const far=near?0:Math.hypot(o[a+13]-state[16],o[a+14]-state[21],o[a+15]-state[17])
+  gl.uniformMatrix4x3fv(of.frame,false,o.subarray(a+4,a+16))
+  gl.uniform1f(of.lit,o[a+1])
+  gl.uniform1f(of.bites,o[a+2])
+  if(o[a]===5){
+   gl.enable(gl.BLEND)
+   gl.depthMask(false)
+   draw(5,0)
+   gl.depthMask(true)
+   gl.disable(gl.BLEND)
+   return
+  }
+  draw(o[a],0)
+  if(far<30)draw(o[a],near?-pen:Math.min(1,2.2/Math.max(far,.1))*pen*(o[a+1]>0?1.9:1))
+ }
+ gl.useProgram(pawed)
+ gl.bindVertexArray(things.vao)
+ gl.enable(gl.CULL_FACE)
+ gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
+ gl.uniform2f(of.viewport,w,h)
+ gl.uniform2f(of.spot,state[16],state[17])
+ gl.uniform1i(of.furry,0)
+ gl.uniformMatrix4fv(of.lens,false,state.subarray(0,16))
+ gl.uniform3f(of.eye,state[16],state[21],state[17])
+ gl.uniform3f(of.sun,.7447,.5542,-.3637)
+ for(let a=92;a<92+count*16;a+=16)if(!o[a+3])thing(a,false)
+ // What the walker holds lives in front of the eye and never touches the scenery.
+ gl.depthRange(0,.02)
+ gl.uniformMatrix4fv(of.lens,false,o.subarray(0,16))
+ gl.uniform3f(of.eye,0,0,0)
+ gl.uniform3fv(of.sun,o.subarray(16,19))
+ for(let a=92;a<92+count*16;a+=16)if(o[a+3])thing(a,true)
+ gl.uniform1f(of.lit,0)
+ gl.uniform1i(of.furry,1)
+ for(const a of [20,56])if(o[a+15]){
+  gl.frontFace(a===56?gl.CW:gl.CCW)
+  gl.uniformMatrix4x3fv(of.frame,false,o.subarray(a,a+12))
+  gl.uniform3fv(of.wrist,o.subarray(a+12,a+15))
+  gl.uniform4fv(of.bends,o.subarray(a+16,a+36))
+  draw(0,0)
+  draw(0,-pen)
+ }
+ gl.frontFace(gl.CCW)
+ gl.depthRange(0,1)
+ gl.disable(gl.CULL_FACE)
+}
+
+function words(t){
+ const h=view(hand,16),held=h[0]>0
+ const p=view(props,128),name=i=>p[i*16-10]?(p[i*16-4]>2?'Corn cob':'Corn'):'Rock'
+ if(h[11]!==cues){
+  cues=h[11]
+  if(h[10]===5||h[10]===7)note=t+1000
+ }
+ const refused=t<note
+ say(title,refused?(h[10]===5?"Doesn't fit":h[10]===7&&held&&name(h[0])==='Corn cob'?'All eaten':"Can't use that"):held?name(h[0]):h[2]?name(h[2]):'')
+ const place=h[4]?'on stone pile':'in basket'
+ say(help,h[15]?'Release to throw · Q cancel':held?(h[3]===1?'E put '+place+' · ':'')+'Hold click to throw · '+(name(h[0])==='Corn'?'F eat · ':'')+'Q drop':h[2]?'E pick up':'')
+ hud.hidden=!title.textContent
+ gauge.style.transform='scaleX('+h[1]+')'
+ gauge.parentNode.hidden=!h[15]
+ gauge.className=h[1]>=1?'full':''
+ act.hidden=!held&&!h[2]
+ toss.hidden=use.hidden=!held
+ say(act,!held?'Pick up':h[3]&&!h[15]?'Put in':'Drop')
+ say(use,held&&p[h[0]*16-10]?'Eat':'Use')
 }

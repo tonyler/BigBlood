@@ -66,6 +66,8 @@ priv fn stored(props: [f32],k: u64) -> f32 {
  j.to_i32()
 }
 
+// A negative radius marks a solid that is open below, such as a crown or a rail.
+priv fn belly(top: f32,radius: f32) -> f32 { if radius<0.0 { top+1.8*radius } else { -1000.0 } }
 // Is a ball of this radius inside a solid or the hill?
 priv fn blocked(p: math.Vec3,r: f32,walls: [f32]) -> bool {
  if p.y-r<ground(p.x,p.z)-0.005 { return true }
@@ -81,8 +83,9 @@ priv fn blocked(p: math.Vec3,r: f32,walls: [f32]) -> bool {
  let along=std.num.clamp((x*u+z*v)/std.num.max(0.00001,u*u+v*v),-1.0,1.0)
  let dx=x-u*along
  let dz=z-v*along
- let reach=walls[a+4]+r
- if dx*dx+dz*dz<reach*reach && p.y-r<walls[a+5]+along*walls[a+6]-0.005 { return true }
+ let reach=walls[a+4].abs()+r
+ let top=walls[a+5]+along*walls[a+6]
+ if dx*dx+dz*dz<reach*reach && p.y-r<top-0.005 && p.y+r>belly(top,walls[a+4]) { return true }
  }
  false
 }
@@ -137,10 +140,19 @@ priv fn fly(mut v: [f32],a: u64,walls: [f32]) -> f32 {
  let along=std.num.clamp((x*u+z*w)/std.num.max(0.00001,u*u+w*w),-1.0,1.0)
  let dx=x-u*along
  let dz=z-w*along
- let reach=walls[b+4]+r
+ let reach=walls[b+4].abs()+r
  let d=math.Vec2.new(dx,dz).length()
  let top=walls[b+5]+along*walls[b+6]
- if d>=reach || v[a+1]-r>=top { continue }
+ let under=belly(top,walls[b+4])
+ if d>=reach || v[a+1]-r>=top || v[a+1]+r<=under { continue }
+ if was+2.0*r<=under+0.01 {
+ v[a+1]=under-r
+ if v[a+4]>0.0 {
+ thud=std.num.max(thud,v[a+4])
+ v[a+4]*= -0.2
+ }
+ continue
+ }
  if was>=top-0.01 || d<0.00001 {
  v[a+1]=top+r
  if v[a+4]<0.0 {
@@ -568,4 +580,31 @@ test "corn is eaten one bite a press and the basket takes only three ears" {
  carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,2)
  for _ in 0..30 { carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,0) }
  }
+}
+test "a solid that is open below lets things pass under it, not through it" {
+ let walls=Vec.filled<f32>(7,0.0)
+ let g=ground(0.0,-3.0)
+ walls[1]= -3.0
+ walls[4]= -0.5
+ walls[5]=g+2.0
+ let spot=math.Vec3 { x: 0.0,y: g+0.5,z: -3.0 }
+ assert !blocked(spot,0.07,walls)
+ assert blocked(math.Vec3 { x: 0.0,y: g+1.5,z: -3.0 },0.07,walls)
+ assert !blocked(math.Vec3 { x: 0.0,y: g+2.2,z: -3.0 },0.07,walls)
+ walls[4]=0.5
+ assert blocked(spot,0.07,walls)
+ walls[4]= -0.5
+ // Thrown up from below it knocks against the underside and falls again.
+ let v=Vec.filled<f32>(16,0.0)
+ put(mut v,0,spot)
+ v[4]=6.0
+ v[7]=2.0
+ v[8]=0.07
+ let peak=0.0f32
+ for _ in 0..240 {
+ if v[7]==2.0 { fly(mut v,0,walls) }
+ peak=std.num.max(peak,v[1]+v[8]-g)
+ }
+ assert peak>1.0 && peak<1.12
+ assert v[1]-g<0.2
 }

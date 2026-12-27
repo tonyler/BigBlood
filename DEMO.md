@@ -23,6 +23,17 @@ The owner intends to publish the walking demo on GitHub Pages from [tonyler/BigB
 
 Owner update, 27 December 2026: v2 may hold, throw, use and insert items, starting with a small rock and an ear of corn. No other items yet.
 
+The original demo has the same two items, held in a visible dog paw. One paw shows while walking; both pump while sprinting.
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Pick up, put in the basket or on the stone pile | E | Pick up / Put in |
+| Throw | Hold and release left click | Hold and release Throw |
+| Eat corn (three bites) | F or right click | Eat |
+| Drop | Q | Drop |
+
+Paw shapes, poses and motion live in `walk/paw.blood`, item rules in `walk/item.blood`, and the look in `site/paw.vert` and `site/paw.frag`. The system setting for reduced motion makes the paws move much less.
+
 No multiplayer, voice, climbing, stacking, vehicles, buildings editor, MCP server, mini-games, economy, blockchain, quests, combat, crafting or progression. Preserve future ideas in [gameplay.md](gameplay.md), not code, stubs, dependencies or active agent assignments. No login required for the demo.
 
 ## Handoff

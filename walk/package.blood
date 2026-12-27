@@ -5,5 +5,5 @@ Package {
  Dep { name: "math", source: .Blood }
  Dep { name: "noise", source: .Blood }
  ]
- ffi: Ffi { symbols: ["frame","barriers","scene","plant","visible","orb","ribbons","stock","carry"] }
+ ffi: Ffi { symbols: ["frame","barriers","scene","plant","visible","orb","ribbons","stock","carry","shapes","paws"] }
 }
