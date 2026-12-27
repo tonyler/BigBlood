@@ -332,9 +332,11 @@ export function hear(state, records, dt) {
   if (!walking) w.gone = .3
   else if (grounded || wet) {
     w.gone += moved
-    const stride = wet ? .85 : sprint ? .72 : .55
-    if (w.gone >= stride) {
-      w.gone %= stride
+    const stride = wet ? .85 : .55
+    // In a sprint a foot comes down each time an arm is all the way forward.
+    const swing = Math.floor(state[60] + .5), bound = sprint && !wet && state[60] > 0
+    if (bound ? swing !== w.swing : w.gone >= stride) {
+      w.gone = bound ? 0 : w.gone % stride
       play(surface(x, z, foot, depth), {gain: (sprint ? 1 : low ? .35 : .75) * (.85 + Math.random() * .3), pan: Math.random() * .16 - .08})
     }
   }
@@ -342,6 +344,7 @@ export function hear(state, records, dt) {
     w.corn += moved
     if (w.corn >= .5) { w.corn %= .5; play('corn', {gain: sprint ? 1 : .7, pan: Math.random() * .8 - .4}) }
   } else w.corn = .3
+  w.swing = Math.floor(state[60] + .5)
   w.x = x; w.z = z; w.vy = vy; w.depth = depth
 
   if (!live()) return

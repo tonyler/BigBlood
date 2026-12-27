@@ -48,13 +48,19 @@ const HOLDS = KINDS.map(k => k.carries ? null : ({
 }))
 // On the way in or out, with nothing to do.
 const idle = () => pose({ at: [0.215, -0.2, -0.5], toes: [-0.3, 0.4, -0.86], back: [0.1, 0.86, 0.5], elbow: [0.36, -0.52, -0.2], bend: 0.35, fan: 0.02 })
-// Running: s goes from -1, elbow back and paw low by the hip, to 1, paw up in front. The
-// paw travels round an arc, so it comes forward high and goes back low.
-const back = pose({ at: [0.29, -0.29, -0.39], toes: [-0.1, 0.18, -0.98], back: [0.42, 0.88, 0.2], elbow: [0.42, -0.5, 0], bend: 0.85, fan: -0.03 })
-const front = pose({ at: [0.135, -0.105, -0.55], toes: [-0.42, 0.72, -0.55], back: [0.3, 0.5, 0.81], elbow: [0.31, -0.45, -0.24], bend: 0.85, fan: -0.03 })
+// Sprinting like a runner: a loose fist, palm to the middle, on an arm bent at the elbow
+// that swings from the shoulder. s goes from -1, elbow driven back and the fist by the hip,
+// out of sight, to 1, the fist up in front of the chest and a little across it.
+const DRIVE = [
+  pose({ at: [0.29, -0.43, -0.20], toes: [-0.02, 0.05, -1], back: [1, 0.1, 0], elbow: [0.34, -0.47, 0.16], bend: 0.95, fan: -0.04 }),
+  pose({ at: [0.265, -0.195, -0.44], toes: [-0.2, 0.5, -0.85], back: [0.95, 0.3, 0], elbow: [0.37, -0.45, -0.06], bend: 1, fan: -0.04 }),
+  pose({ at: [0.10, -0.05, -0.50], toes: [-0.46, 0.8, -0.38], back: [0.84, 0.5, 0.1], elbow: [0.27, -0.36, -0.36], bend: 1, fan: -0.04 })
+]
 function pump(s, rising) {
-  const f = s * 0.5 + 0.5, out = between(back, front, smooth(f) * 0.5 + f * 0.5), arc = 4 * f * (1 - f)
-  out.p.addScaledVector(vec(0.012, 0.03, -0.012), arc * rising)
+  // The middle one only pulls the way there into a bow.
+  const f = s * 0.5 + 0.5, [back, by, front] = DRIVE, out = between(between(back, by, f), between(by, front, f), f)
+  // Close to the body on the way up, further out on the way down.
+  out.p.addScaledVector(vec(-0.02, 0.012, -0.02), rising * 4 * f * (1 - f))
   return out
 }
 // Sneaking: both paws out in front, held like a cat about to step. s is how far a paw is
@@ -78,6 +84,7 @@ function turnabout(t) {
   t = ((t % 2) + 2) % 2
   return t < 1 ? [t, 0] : [1 - smooth(t - 1), sin((t - 1) * 3.1416)]
 }
+export const BOUND = 1.16                     // metres of sprint from one foot to the other
 export const STROKE = 0.3                     // metres of rope one paw brings in, or climbs
 
 const frame = (q, p, size) => new Matrix4().compose(p, q, vec(size, size, size))
@@ -187,15 +194,16 @@ export class Paws {
     this.lens = { half: lens, aspect }
     this.sun.set(0.86, 0.64, -0.42).applyQuaternion(unview).normalize().multiplyScalar(0.55).addScaledVector(vec(-0.45, 0.72, 0.52), 0.62).normalize()
 
-    const beat = this.stride * 2.35, swing = sin(beat) * lively, rising = cos(beat) * lively
+    const beat = this.stride * Math.PI / BOUND, swing = sin(beat) * lively, rising = cos(beat) * lively
     // Careful steps: one paw reaches while the other waits, and both rest when stopped.
     const sneak = sin(this.stride * 5.6) * smooth(this.pace / 0.7) * lively
     const free = side => between(between(idle(), pump(swing * side, rising * side), run), creep(max(0, sneak * side)), low)
     // A held thing rides along with the pumping arm instead of leaving it.
     const holding = side => {
       const o = between(own.hold, own.hold, 0), s = pair ? swing * 0.35 : swing * side
-      o.p.addScaledVector(vec(-0.03 * s - 0.01, 0.05 * s - 0.005, -0.05 * s), run)
-      o.q.premultiply(spin(X, 0.2 * s * run))
+      o.p.addScaledVector(vec(-0.045 * s - 0.01, 0.075 * s - 0.01, -0.07 * s), run)
+      o.elbow.addScaledVector(vec(0, -0.02 * s, -0.09 * s), run)
+      o.q.premultiply(spin(X, 0.34 * s * run))
       o.p.addScaledVector(vec(-0.02, 0.012, -0.02), low).addScaledVector(vec(0, 0.018, -0.02), low * max(0, sneak * side))
       if (!own.use || kind.use.does === 'eat') return o
       const up = between(o, own.use, smooth(this.raise))
