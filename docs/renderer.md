@@ -1,8 +1,17 @@
-# Renderer implementation brief — current owner decision (27 Dec 2026)
+# Renderer redesign — owner decision, 27 Dec 2026
 
-**Owner decision, 27 Dec 2026: Three.js and Blender are allowed for graphics. Blood keeps walking, collisions, items, world layout and other non-graphic logic. The custom WebGL2 renderer stays until it is replaced.** This brief describes that current renderer.
+**Three.js is selected for all graphics, with Blood remaining the current game-logic language.** Rebuild the entire main Sunvale visual world with more detailed, cohesive cartoon 3D: terrain, vegetation, water, sky, character/paws, props, items, buildings, vehicles, lighting, shadows and effects. Use one Three.js scene/renderer, not a permanent mixture of independent renderers. Preserve the existing main demo until the replacement is verified; V2 is concept art only. [graphics.md](../graphics.md) is the art brief.
 
-The existing Sunvale renderer is real and deployed: Blood produces world geometry, scene data, simulation/culling and item/pose state in WASM, with WebGL2 draw calls and GLSL through the browser host. The owner retired low-poly as a visual direction; see [graphics.md](../graphics.md) for the stylized cartoon 3D target. WebGL2 remains the browser baseline, especially for modest Android hardware. No native CPU renderer or second gameplay implementation.
+Three.js controls visual meshes, materials, lights, GPU resources, visual animations, render culling and draw submission. Blood controls authoritative movement, sprint, jump, crouch, collisions, gameplay item usage, layout and shared simulation. JavaScript bridges inputs/state and browser-native audio/RTC APIs. Never move authoritative rules into the renderer without an owner decision. WebGL2 remains the minimum GPU target; see [Three.js documentation](https://threejs.org/docs/). Blender optional offline.
+
+## Redesign gates
+
+1. Build a separate development version of main with a single Three.js WebGLRenderer and the existing Blood simulation contract. Make terrain and gameplay collision surfaces agree.
+2. Redesign all main assets and effects to the new visual target. Use solid mesh shapes, authored materials, lighting and animations within measured budgets. Use instancing, batching, distance culling, quality tiers and capped reflection/shadow work; no mandatory WebGPU.
+3. Preserve movement, collision, wading, crouch, item, paw interaction and input behavior. Audio/voice playback via browser APIs; proximity decisions from shared player state.
+4. Compare the same camera routes, resolution and comparable visuals to legacy main; quantify CPU simulation time, GPU frame time, p95, memory, cold download and sustained Android/desktop performance. More detail is welcome if budgets allow. Three.js adds library overhead but does not inherently make the game too heavy or improve quality automatically. Never claim language alone determines FPS.
+5. The owner is evaluating whether Blood, Rust/WASM or JavaScript is the best long-term simulation choice. Before committing to any change, run equivalent simulation workloads (same collision cases, movement/item rules, object counts and input sequence), including actual JS↔WASM transfer overhead, identical rendering, on desktop and older Android. No direct Blood-versus-JS game benchmark established; the [official WASM suite](https://github.com/anomalyco/blood/blob/dev/bench/wasm/README.md) compares Blood with Rust on text/hash kernels, not game logic, and omits current speed numbers. Retain the current Blood logic until owner chooses after evidence; no replacement authorized.
+6. Plan for deterministic JSON-based [community MCP](community-mcp.md) object creation: Three.js generates geometry from allowed declarative shapes/materials, Blood validates/consumes collision and placement state, server stores and distributes validated descriptions. No server GPU or further AI after submission.
 
 ## Read these sources first
 
@@ -20,13 +29,13 @@ The existing Sunvale renderer is real and deployed: Blood produces world geometr
 
 Existing browser game [Formula Blood](https://formula-blood.vercel.app/) is evidence of community experimentation, not a verified reusable engine or performance benchmark. Do not import its assets or code without checking origin and license.
 
-## Existing implementation and next work
+## Existing legacy implementation (historical before redesign)
 
 1. **Delivered ABI and GPU draw:** `walk/package.blood` pins Blood and math/noise; `build.sh` checks, lints, tests, builds WASM and stamps main/V2 assets. `site/host.js` and `site/v2/host.js` load the same `site/walk.wasm`. Do not replace the proven baseline with another spike.
 2. **Delivered spatial world and simulation:** `walk/walk.blood` generates terrain/vegetation, camera, fixed-step motion, scenery collisions, culling and reactive plants. `walk/item.blood` handles stock, item rules, collision, use and cues. `walk/paw.blood` provides main paw mesh/pose state. GLSL and host render passes present this data. Verify actual source and ABI when editing.
 3. **Main presentation (active):** main uses meshes, shader-driven terrain/vegetation, shadows, outline/reflection passes, paw rendering and Web Audio. V2 uses illustrated textures and cards, but was concept art only. It is not a production renderer, migration/merge target or active feature workload. The build's `stamp.py` / `paper.py` set release versions. Offline `art.py` / `items.py` generate graphics assets when needed. No current Three.js runtime or complete asset loader. See [Sunvale notes](sunvale/README.md).
-4. **Next:** profile existing passes and assets, preserve movement/item gameplay and the main route, align art materials and close/distant representation with the new [graphics brief](../graphics.md), then scope chunk streaming. Optimize alpha overdraw, triangle/instance density, texture transfer/memory, reflections and resolution by measured effect. Three.js can be evaluated specifically for graphics if assigned, not as a forced rewrite.
-5. **Verification:** actual desktop and Android browser, identical scene/inputs when comparing main changes, p95 frame time, draw calls, compressed cold payload, load time and known issues. V2 concept measurements are not evidence of main performance. Maintain 30 FPS older supported phone / 60 FPS capable desktop targets; no untested promises.
+4. **Successor:** follow the Three.js redesign gates above; roll out only after verifying main gameplay and performance.
+5. **Verification:** actual desktop and Android browser, identical scene/inputs when comparing the Three.js redesign against main, p95 frame time, draw calls, compressed cold payload, load time and known issues. V2 concept measurements are not evidence of main performance. Maintain 30 FPS older supported phone / 60 FPS capable desktop targets; no untested promises.
 
 ## Static hosting acceptance
 

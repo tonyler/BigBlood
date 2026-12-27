@@ -1,6 +1,6 @@
 # Sunvale — released demo and next iteration
 
-**Status: first playable is live.** The owner reviewed the initial direction and on 27 December 2026 requested that project docs reflect the built game and preserve the wider roadmap. The active baseline is existing Sunvale, not a new walking-only prototype. Work on the next feature only when the Director assigns it; do not restart the engine or make every future feature a demo requirement.
+**Status: first playable is live.** The owner reviewed the initial direction and on 27 December 2026 requested that project docs reflect the built game and preserve the wider roadmap. The active reference is existing main Sunvale, not a new walking-only prototype. The owner selected a full Three.js graphics redesign; preserve gameplay behavior, with richer cartoon visuals, and leave the live demo intact until the successor is validated. Work on the next feature only when the Director assigns it; do not restart the engine or make every future feature a demo requirement.
 
 ## Play and inspect
 
@@ -35,13 +35,13 @@
 ## Technical constraints
 
 - Blood v0.0.23 + pinned math/noise; compile to WASM. Blood owns movement, collision, items, world layout and non-graphic game rules. Maintain a reviewed ABI and existing tests.
-- Three.js and Blender **allowed for graphics** per owner decision on 27 December; not currently used by Sunvale. The existing WebGL2 renderer remains until a Director-approved, measured replacement. No JS/TS gameplay migration or general-purpose native engine substitution. Systole and Basalt remain references only.
+- **Owner decision: all redesigned graphics use a single Three.js renderer; Blood remains only for game mechanics and authoritative state.** The current main demo still uses legacy custom WebGL2. Blender optional offline; no permanent mixed renderer, no V2 migration, no JS/TS gameplay migration. See [redesign architecture](docs/renderer.md). Systole and Basalt remain references only.
 - Static entry point and relative assets under `/BigBlood/` on GitHub Pages; no backend needed for this solo demo. Preserve the working main route. V2 is historical concept art; preserve its files, but no feature work, parity, or profiling is required there. No repo rename without owner approval. Future multiplayer may require a separate backend, not a fake static implementation.
 
 ## Next priorities (not an automatic assignment)
 
-1. Polish the main Sunvale art baseline: cohesive stylized cartoon 3D environment, consistent assets, materials and expressive character presentation. Preserve the warm friendly landscape rather than forcing faceted geometry, switching to V2's ink-and-wash style or converting to photorealism.
-2. Harden existing walking and item interaction, touch/desktop controls and accessibility; fix regressions before adding systems. Profile the main demo only. A renderer replacement requires owner/Director review; V2 is not a candidate migration target.
+1. Redesign the main Sunvale visual world in Three.js, using main as the stylistic reference: cohesive stylized cartoon 3D environment, consistent assets, materials and expressive character presentation. Preserve the warm friendly landscape rather than forcing faceted geometry, switching to V2's ink-and-wash style or converting to photorealism.
+2. Harden existing walking and item interaction, touch/desktop controls and accessibility; fix regressions before adding systems. Profile the main demo only. The Three.js replacement is the chosen direction, not a hypothetical option; review quality/performance and preserve main until accepted. V2 is not a migration target.
 3. Validate real older Android and capable desktop at realistic scene quality, measure p95 frame time, cold compressed payload, startup, CPU/GPU memory and sustained thermal performance. Targets: 30 FPS phone / 60 FPS desktop; historical V2 concept measurements are not evidence for main's current performance. No physical Android evidence yet.
 4. After stability, extend to contiguous woodland/coast and room-based shared presence, proximity communication, then cooperative activities. See [roadmap](docs/milestones.md) and [gameplay](gameplay.md).
 

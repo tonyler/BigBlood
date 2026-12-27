@@ -1,47 +1,51 @@
-# Open community MCP — asset and world creation roadmap
+# Open community MCP — deterministic JSON creator
 
-Owner decision, 27 December 2026: BigBlood should eventually expose an **open, documented MCP interface so anyone in the community can use their own coding/creative agent to create new assets and bring them into the game**, while keeping the world's visual identity and performance intact.
+Owner decision, 27 December 2026: anyone can use their own AI agent to create objects in BigBlood, with no 3D modeling skill, no second AI and no manual approval step.
 
-This is a retained product goal, **not an implementation assignment for the current Sunvale demo**. The first release is already live; establish asset conventions and scene streaming before expanding contributor access. Do not publish private conversations or references.
+## The experience
 
-## What contributors should be able to do
+A player tells their agent: "Create a palace with blue windows and place it here." The agent sends a simple **JSON description**, not a 3D model file, script, GLB, image or natural-language instruction for a second AI. The server validates allowed values and placement, stores the description and shares it with nearby players. The game constructs the object using the same Three.js rendering system, with its own shapes, approved styles and materials. If validation passes, the object appears immediately in the permitted location. If it fails, return a clear field-level explanation so the user's agent can correct it.
 
-- Discover the project's art direction, asset formats, example original assets, naming rules, current catalog, scale and attachment conventions, and performance budgets through public documentation and MCP read tools.
-- Create original props, vegetation, models, textures, decorations, furniture, vehicles/vehicle skins (visuals only at first), buildings and decorative pieces. Community creations can be playful, strange or meme-inspired while remaining consistent with the main Sunvale cartoon 3D world, subject to rights and moderation.
-- Submit a valid asset with preview, authorship/license, model/texture data, appropriate LOD/collision metadata and intended use. Receive specific validation feedback and revise through the same interface.
-- Place assets into a private preview scene or an authorized personal plot; inspect from the actual first-person camera and relevant mobile quality tier. Publish accepted assets into a community catalog and, with the appropriate placement permissions, into the game. Public/shared world placement needs review and an authorized release mechanism; a contributor must not have to become a core engine developer.
-- Eventually use the same scene-authoring protocol for building rooms, villages, attractions and optional mini-game venues with approved asset/prefab types. Behavior and economic permissions are separate from asset authoring.
+## Minimal first version
 
-The desired end state is open participation, not unrestricted writes to the production server. Any person should be able to create and submit, and accepted contributions should be usable without bypassing the game's rules.
+Publish short documentation and examples for a small versioned JSON format. It describes:
+- Shapes: box, cylinder, cone, sphere, extruded outline/arc; later curved surfaces, arches, roof profiles and other reusable shapes. Each has defined numeric parameters with units (metres), e.g. radius, height, arc start/end and controlled segment count.
+- Approved material IDs such as stone, wood, brick, glass; color from permitted palettes or bounded values; no arbitrary shaders or external textures.
+- A list of parts with local position, rotation and dimensions; an object/world placement transform and designated collision representation.
 
-## Suggested interface boundary (design proposal)
+An agent combines these parts into a palace, furniture, decorative items or other permitted objects. The game turns each recognized shape into geometry with ordinary deterministic code, using Three.js geometry APIs and the main game's material library. The same validated description and builder/material version reproduce the same object geometry, independently of AI; lighting/camera may differ by device. Unsupported requests fail explicitly, not magically generate new geometry. Start small and add more shape types as needed.
 
-A discoverable MCP server with public read/discovery resources and versioned, authenticated write tools. Keep schemas and sample clients open and document how to run local previews. The precise transport and hosting remain unchosen.
+Example illustrative format (not an implemented API):
+```json
+{
+  "version": 1,
+  "name": "blue-window tower",
+  "parts": [
+    {"shape": "cylinder", "radius": 3, "height": 8, "position": [0,4,0], "material": "brick", "color": "warm_sand"},
+    {"shape": "box", "size": [0.8,1.5,0.12], "position": [0,4,3], "material": "glass", "color": "blue"}
+  ],
+  "placement": {"position": [24,0,17], "yaw": 0}
+}
+```
 
-| Tool concept | Scope |
-|---|---|
-| `get_art_guide`, `list_asset_types`, `get_budget`, `search_catalog` | Read-only design, conventions and supported capabilities; no private data. |
-| `validate_asset`, `preview_asset`, `submit_asset` | Validate sandboxed file format, bounds, texture/triangle limits, licensing metadata and preview; stage submission with no automatic global publication. |
-| `inspect_scene`, `place_asset`, `transform_asset`, `remove_asset`, `undo` | Work only in a local scratch/preview scene or an authorized plot; validate IDs, transforms, occupancy and geometry budgets. |
-| `request_publish`, `get_submission_status` | Explicit submission/review pipeline, versions, moderation, provenance, accepted publication and rollback; approved assets become reusable catalog entries. |
+Actual schema, palette, materials and coordinate convention must be documented and tested before public use.
 
-Illustrative names, not an already existing API. Reuse the same object and placement rules as the in-game Build Mode, rather than inventing a second world model. Blood owns authoritative world/layout and game rules. Asset/preview tools may use approved graphics tooling (Blender, Three.js, native asset authoring scripts); no active JS gameplay injection.
+## Server and game responsibilities
 
-## Protect the game world and users
+- An ordinary CPU-only Hetzner server (8 GB RAM as initial planning assumption) receives MCP requests, authenticates the player, validates JSON/sizes, permissions, quotas, collisions/placement and complexity, stores versioned descriptions, and serves relevant objects to the clients. No GPU rendering, no server-side Blender and no subsequent AI required. Actual concurrent-player capacity needs load tests.
+- Three.js on each player's browser constructs geometry and draws nearby objects using the same main renderer and lighting. Build once when needed, cache/reuse, cull, unload distant assets and limit geometry/texture complexity. The server validates using the same versioned shape limits and bounds; authoritative gameplay collision/placement remains in game-logic code (currently Blood).
+- Keep the interface simple: read schema/examples and allowed styles; validate/preview (optional); create/place; edit/delete own objects. Use a single create-and-place request for the common case. Optional Studio preview shows what the game actually renders, not a separate renderer.
+- Automatically accept and place valid creations without a human or AI review queue. Enforce style by the built-in materials, shapes, palette and rules; deterministic validation can reject unsuitable input, but do not claim perfect visual or content moderation. Rate limits, permissions, safe defaults, reports, removal/rollback and moderation for abuse are necessary for a public community. No requirement for a vision model; no second AI after the user's submission.
 
-- Require original or appropriately licensed contributions and attribution; validate claims and moderate misleading, hateful, unsafe or unsuitable content. The public source repository is not by itself a license for every asset or for copying another game's IP.
-- Approved file formats only, no executable code, embedded scripts, unreviewed dependencies, uncontrolled external URLs or arbitrary server paths. Parse uploads in sandboxed validation; reject malformed/oversized data and expensive shaders/materials. Constrain poly/texture/animation budgets by target quality and use measured browser tests. Prevent unbounded scene density and collision/interaction abuse.
-- Distinguish appearance from mechanics: an asset cannot grant itself game privileges, item effects, network authority, currency, PvP rules or access to another person's plot. Maintain versioned data, consent, rate limits, permissions, quotas, rollback and moderation. Do not expose production credentials, private locations or server administration.
-- Maintain main Sunvale's single cartoon 3D art identity from [graphics.md](../graphics.md); V2 concept art is not a target for community submissions. Enforce that identity across community contributions; supply concrete reference assets, validation and preview guidance rather than simply asking models to guess what "fits". Keep mobile budgets visible and measure actual rendering.
-- Keep contribution access separate from any future on-chain economy, plot ownership or venue licensing system. Potential later Chihuahua-chain integration is a long-term discussion, not part of this MCP or the current demo.
+## Safety, budgets and openness
 
-## Staging and responsibilities
+Anyone should be able to access public documentation and contribute after normal sign-in/placement permission. Creation does not permit arbitrary edits to another player's plot or the global map. No arbitrary executable code, external URLs, uploaded meshes, textures, shaders, command execution, economic privileges or server administration. Strict schema, finite numeric values, bounded object sizes/part counts, allowed material IDs, collision checks, rate limits, per-plot budgets and immutable versions. Do not silently drop unsupported parts. Maintain original cartoon art identity and mobile performance with the same renderer. No blockchain, wallet or payment requirement for this creator system.
 
-1. **Foundation:** stabilize existing renderer, world streaming, asset formats, original art catalog and budget/validation. Establish reusable scene IDs and transform/collision conventions.
-2. **Internal authoring prototype:** World/Graphics agents use a local MCP to inspect, preview and place a small set of approved original assets; Testing checks resulting scenes at target quality tiers.
-3. **Open contributor interface:** publish schema/examples and allow community submissions and local/private previews, secure sandbox pipeline, staged review, catalog acceptance and rollback. Demonstrate a contributor independently creates a new compatible asset with their own agent and brings it into an authorized playable scene.
-4. **Broader creator tools:** permissioned personal plots and collaborative venue/landscape editing, then separate reviewed opportunities for larger community content; no unrestricted production global editing.
+## Staging
 
-Director owns sequencing/review. Graphics and World/Art own asset standards and previews; Tools/Backend owns MCP, authenticated submission and storage; Gameplay owns placement/interaction rules in Blood; Testing/Security validates format, boundaries, moderation, performance and reproducibility. No role is automatically spawned or assigned by this proposal.
+1. Finish main's Three.js graphics redesign and establish a reusable visual/physics contract; V2 is concept only.
+2. Demonstrate one locally authored JSON building (round tower and blue windows) that renders reproducibly and has matching collision. Test on desktop and Android.
+3. Add a minimal MCP endpoint on a small CPU server with automatic validation, persistence and placement; demonstrate a user's own agent creating and placing a new object without additional AI or approval.
+4. Extend to furniture, decorations, buildings, authorized plots and eventually more community structures/venues. Future in-game economy or on-chain integration is separate.
 
-See [product vision](../VISION.md), [gameplay roadmap](../gameplay.md), [world](../world.md), [milestones](milestones.md) and [browser architecture](browser-architecture.md).
+Documented plan, not already implemented. Director assigns the work after the graphics/simulation decisions. See [renderer redesign](renderer.md), [graphics](../graphics.md), [gameplay](../gameplay.md), and [milestones](milestones.md).
