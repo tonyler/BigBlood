@@ -4,7 +4,7 @@ A browser-first, lightweight, original low-poly social exploration game, built a
 
 ## Current assignment
 
-[DEMO.md](DEMO.md): first-person walking only in a painterly 3D browser landscape. Build a small custom Blood/WASM + WebGL2 renderer; see [renderer brief](docs/renderer.md). Systole and Basalt are references, not runtime dependencies. All further gameplay is deferred until owner review. Deployment target is GitHub Pages; static build and relative asset paths required. The expected standard repository Pages URL is https://tonyler.github.io/BigBlood/ for the published demo.
+[DEMO.md](DEMO.md): first-person walking only in a painterly 3D browser landscape. The current renderer is a small custom Blood/WASM + WebGL2 one; see [renderer brief](docs/renderer.md). Systole and Basalt are references, not runtime dependencies. All further gameplay is deferred until owner review. Deployment target is GitHub Pages; static build and relative asset paths required. The expected standard repository Pages URL is https://tonyler.github.io/BigBlood/ for the published demo.
 
 ## Project status
 
@@ -22,6 +22,6 @@ A browser-first, lightweight, original low-poly social exploration game, built a
 6. [Blood ecosystem shortlist](docs/ecosystem.md) — Systole and Basalt references, modeling, physics, world tools and agent discovery.
 7. [Official upstream skill snapshot](docs/upstream/blood/SKILL.md) — read before authoring `.blood`; load references selectively.
 
-Project target: application/gameplay/rendering logic in Blood. Browser-native APIs (HTML, GPU, input, audio, WebRTC) may require a narrow generated or hand-written host adapter; do not move game logic into it or install another game engine to bypass the experiment. No claim that a browser build is already working.
+Project target: owner decision, 27 Dec 2026: Three.js and Blender are allowed for graphics. Blood keeps walking, collisions, items, world layout and other non-graphic logic. The custom WebGL2 renderer stays until it is replaced. Browser-native APIs (HTML, GPU, input, audio, WebRTC) may require a narrow generated or hand-written host adapter; do not move game logic into it or install a full game engine to bypass the experiment. No claim that a browser build is already working.
 
 Pinned upstream: [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), source `f3fc22cb0beab5bef698feaf274a7d472deb61af` (2026-12-25). Pre-alpha; updates require review and repeatable tests.

@@ -35,7 +35,7 @@ These are aesthetic examples, not required dependencies, codebases, IP to reuse,
 
 ## Implementation for a lightweight browser
 
-Blood/WebAssembly owns the world and renderer orchestration. WebGL2 is the initial GPU target; browser host adapter stays thin; no Three.js as a production dependency. Prefer simple forward shading, one directional sun, broad ambient fill, vertex colors and small gradients. Add painterly color ramps and separated shadow colors instead of expensive PBR, volumetric clouds, screen-space reflections or real-time global illumination.
+Blood/WebAssembly owns the world; Three.js and Blender are allowed for graphics (owner decision, 27 Dec 2026), and the custom renderer stays until it is replaced. WebGL2 is the initial GPU target; browser host adapter stays thin. Prefer simple forward shading, one directional sun, broad ambient fill, vertex colors and small gradients. Add painterly color ramps and separated shadow colors instead of expensive PBR, volumetric clouds, screen-space reflections or real-time global illumination.
 
 ### Terrain and mountains
 - Generate stable seeded terrain chunks with a continuous height/macro-color field. Moderate mesh detail near the player, coarser distances; horizon silhouettes can be simplified 3D or distant backdrop meshes. Keep cliffs, snow lines, shadows and rocky surfaces as broad shapes via elevation, slope and low-frequency noise, never random per-triangle color everywhere.

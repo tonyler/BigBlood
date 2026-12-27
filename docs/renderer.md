@@ -1,5 +1,7 @@
 # Renderer implementation brief — current owner decision (27 Dec 2026)
 
+**Owner decision, 27 Dec 2026: Three.js and Blender are allowed for graphics. Blood keeps walking, collisions, items, world layout and other non-graphic logic. The custom WebGL2 renderer stays until it is replaced.** This brief describes that current renderer.
+
 A minimal original GPU renderer for BigBlood, implemented in Blood and compiled to WASM. WebGL2 is the browser target, especially for modest Android hardware. This replaces the earlier Systole port idea. No general-purpose external game engine, native CPU renderer or second gameplay implementation.
 
 ## Read these sources first

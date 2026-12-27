@@ -4,9 +4,9 @@
 
 ## Required technology
 
-- Blood v0.0.23 pinned as specified in [AGENTS.md](AGENTS.md); game and rendering logic in Blood, WebAssembly browser target, thin unavoidable platform bindings only.
-- **Owner decision: build a small custom Blood/WASM renderer targeting WebGL2.** Do not port or install Systole as a runtime dependency. Systole and Basalt are technical references only; their shipping native backends do not match this browser goal. Use version-pinned official Blood math/noise libraries and evaluate Bloodshot for offline original assets. Read [renderer implementation brief](docs/renderer.md) for precise steps and source links.
-- First prove the smallest actual browser GPU render, then first-person terrain walking, then polish the meadow. If Blood/WASM or a graphics API constraint blocks the gate, report a minimal reproduction and evidence before changing technology. No CPU renderer, native-only demo, or JS game engine substitution.
+- Blood v0.0.23 pinned as specified in [AGENTS.md](AGENTS.md); game logic in Blood, WebAssembly browser target, thin unavoidable platform bindings only.
+- **Owner decision, 27 Dec 2026: Three.js and Blender are allowed for graphics. Blood keeps walking, collisions, items, world layout and other non-graphic logic. The custom WebGL2 renderer stays until it is replaced.** Do not port or install Systole as a runtime dependency. Systole and Basalt are technical references only; their shipping native backends do not match this browser goal. Use version-pinned official Blood math/noise libraries and evaluate Bloodshot for offline original assets. Read [renderer implementation brief](docs/renderer.md) for precise steps and source links.
+- First prove the smallest actual browser GPU render, then first-person terrain walking, then polish the meadow. If Blood/WASM or a graphics API constraint blocks the gate, report a minimal reproduction and evidence before changing technology. No CPU renderer, native-only demo, or game logic in JavaScript.
 
 ## What to build
 
