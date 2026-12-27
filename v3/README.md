@@ -1,7 +1,8 @@
-# BigBlood v3: Sunvale in Three.js
+# BigBlood: Sunvale in Three.js
 
 The Sunvale valley walk, moved from Blood and hand-written WebGL to plain JavaScript and Three.js.
-Live at https://tonyler.github.io/BigBlood/v3/. The original game stays where it was, untouched.
+This is the main BigBlood, live at https://tonyler.github.io/BigBlood/. The `/v3/` address plays the same files.
+The original Blood game is kept at https://tonyler.github.io/BigBlood/v1/.
 
 ## Run it
 
@@ -9,11 +10,11 @@ Live at https://tonyler.github.io/BigBlood/v3/. The original game stays where it
 cd v3
 npm install      # Three.js, the only dependency
 npm test         # compares the port with the original walk.wasm
-npm run build    # copies the game and Three.js into ../site/v3
-npm run dev      # serves the repository; open /site/v3/
+npm run build    # copies the game and Three.js into ../site/v3, and the page to ../site/index.html
+npm run dev      # serves ../site; open http://localhost:8000/
 ```
 
-There is no bundler. `build.mjs` copies files, and GitHub Pages serves `site/v3/` as it is.
+There is no bundler. `build.mjs` copies files, and GitHub Pages serves `site/` as it is.
 Edit `v3/`, run the build, and commit both.
 
 ## What came over, what is new

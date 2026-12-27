@@ -5,7 +5,7 @@ import json
 import re
 
 root = Path(__file__).parent / 'site'
-page = (root / 'index.html').read_text()
+page = (root / 'v1' / 'index.html').read_text().replace('<base href="../">\n', '')
 host = (root / 'host.js').read_text()
 wasm = base64.b64encode((root / 'walk.wasm').read_bytes()).decode()
 host = host.replace("WebAssembly.instantiateStreaming(fetch('./walk.wasm'+version))",

@@ -4,7 +4,7 @@ import hashlib
 import re
 
 root = Path(__file__).parent / 'site'
-index = root / 'index.html'
+index = root / 'v1' / 'index.html'
 html, count = re.subn(r'host[.]js[?]v=[0-9a-f]+', 'host.js?v=0', index.read_text())
 assert count == 1
 digest = hashlib.sha256(html.encode())

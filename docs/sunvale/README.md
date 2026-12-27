@@ -1,12 +1,14 @@
-# Sunvale — released implementation and evidence
+# Sunvale v1 — original Blood implementation and evidence
 
-Current baseline audited at [4d72127](https://github.com/tonyler/BigBlood/commit/4d7212716b21f40b960388c39c36e5d3efbfea3e), 27 December 2026. [Pages run 17](https://github.com/tonyler/BigBlood/actions/runs/52114928241) succeeded. **Main Sunvale (`/BigBlood/`, `site/`) is the sole active playable game and visual baseline. V2 was concept art only, not a second playable product to develop, merge or maintain for parity.** See [DEMO.md](../../DEMO.md) for active scope and [graphics.md](../../graphics.md) for main's updated cartoon 3D direction.
+> **Historical.** V3 in JavaScript + Three.js is now the main BigBlood at https://tonyler.github.io/BigBlood/ ([source](../../v3/README.md)). The Blood version described here is played at https://tonyler.github.io/BigBlood/v1/. Below, "main" means this original version.
+
+Current baseline audited at [4d72127](https://github.com/tonyler/BigBlood/commit/4d7212716b21f40b960388c39c36e5d3efbfea3e), 27 December 2026. [Pages run 17](https://github.com/tonyler/BigBlood/actions/runs/52114928241) succeeded. **At that commit, main Sunvale (`site/`) was the sole active playable game and visual baseline. V2 was concept art only, not a second playable product to develop, merge or maintain for parity.** See [DEMO.md](../../DEMO.md) for active scope and [graphics.md](../../graphics.md) for main's updated cartoon 3D direction.
 
 ## Play / build
 
-- [Main Sunvale](https://tonyler.github.io/BigBlood/) — Valley 05 / Undergrowth, current full demo presentation.
+- [Original Sunvale](https://tonyler.github.io/BigBlood/v1/) — Valley 05 / Undergrowth, current full demo presentation.
 - [Sunvale II: Ink & Wash](https://tonyler.github.io/BigBlood/v2/) — archived visual concept only.
-- From the repository root, serve the committed build with `python3 -m http.server 8000`, then visit http://localhost:8000/site/ (main). Historical V2 concept remains at http://localhost:8000/site/v2/. Alternatively `python3 standalone.py > Sunvale.html` packages the **main only**, including its audio assets, for a WebGL2-capable browser. No external runtime asset service or backend needed for either route.
+- From the repository root, serve the committed build with `python3 -m http.server 8000`, then visit http://localhost:8000/site/v1/ (main). Historical V2 concept remains at http://localhost:8000/site/v2/. Alternatively `python3 standalone.py > Sunvale.html` packages the **main only**, including its audio assets, for a WebGL2-capable browser. No external runtime asset service or backend needed for either route.
 
 Use the [verified Blood 0.0.23 archive](../toolchain.md), its adjacent std-store, Clang and wasm-ld on PATH. The original build used Linux x86_64 with Clang and LLD 23.1.8. Run `sh build.sh`; fetch locked packages, initialize/check/lint/test, build frozen WASM, stamp main and V2. Commit updated deployable outputs alongside source changes; don't hand-edit the WASM. `art.py` and `items.py` (Pillow) generate illustrated assets offline when the art changes; `paper.py` stamps V2 and `stamp.py` stamps main. In GitHub Pages settings use GitHub Actions; pushes changing `site/**` or the workflow trigger Publish Sunvale. Test nested paths and main after deployment. Preserve the existing concept assets/route without requiring V2 feature parity.
 

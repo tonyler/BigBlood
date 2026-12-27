@@ -1,5 +1,7 @@
 # V3 rewrite roster — OpenBot / Claude Code
 
+> **Historical.** The rewrite is released and V3 is now the main game at https://tonyler.github.io/BigBlood/. Where this page says to leave the root unchanged, [AGENTS.md](AGENTS.md) applies instead.
+
 Repo: https://github.com/tonyler/BigBlood. Read [AGENTS.md](AGENTS.md) and [DEMO.md](DEMO.md). Build JavaScript + Three.js V3, not Blood, not V2. Keep the existing root and V2 unchanged. No MCP, multiplayer, new mechanics or additional biomes in the first rewrite.
 
 ## Team setup
