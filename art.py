@@ -25,6 +25,22 @@ def canvas(base, r, washes):
     im.paste(over, (0, 0), over)
     return im
 
+class Pen:
+    """Draws in tile units on a double-size sheet, for smooth downsampled linework."""
+    def __init__(self, im):
+        self.big = im.resize((S*2, S*2), Image.BICUBIC)
+        self.d = ImageDraw.Draw(self.big)
+    def line(self, pts, fill=None, width=1, joint=None):
+        self.d.line([(x*2, y*2) for x, y in pts], fill=fill, width=width*2, joint=joint)
+    def ellipse(self, box, fill=None, outline=None):
+        self.d.ellipse([v*2 for v in box], fill=fill, outline=outline, width=2)
+    def polygon(self, pts, fill=None, outline=None):
+        self.d.polygon([(x*2, y*2) for x, y in pts], fill=fill, outline=outline, width=2)
+    def arc(self, box, start, end, fill=None, width=1):
+        self.d.arc([v*2 for v in box], start, end, fill=fill, width=width*2)
+    def save(self, path):
+        self.big.resize((S, S), Image.LANCZOS).save(path, optimize=True)
+
 def wrap(d, pts, fill, width):
     for ox in (-S, 0, S):
         for oy in (-S, 0, S):
@@ -42,7 +58,7 @@ def curve(x, y, ang, length, bend, n=6):
 def meadow():
     r = random.Random(1)
     im = canvas((150, 160, 62), r, [(176, 178, 66), (116, 142, 56), (200, 176, 74), (132, 156, 70)])
-    d = ImageDraw.Draw(im)
+    d = Pen(im)
     for _ in range(1500):
         x, y = r.randrange(S), r.randrange(S)
         light = jitter(r.choice([(196, 194, 84), (172, 182, 70), (214, 188, 90)]), 12, r)
@@ -56,12 +72,12 @@ def meadow():
         for ox in (-S, 0, S):
             for oy in (-S, 0, S):
                 d.ellipse((x+ox-4, y+oy-3, x+ox+4, y+oy+3), fill=c, outline=(62, 52, 30))
-    im.save(art / 'meadow.png', optimize=True)
+    d.save(art / 'meadow.png')
 
 def dirt():
     r = random.Random(2)
     im = canvas((203, 162, 106), r, [(220, 184, 126), (180, 134, 88), (232, 200, 142)])
-    d = ImageDraw.Draw(im)
+    d = Pen(im)
     for _ in range(900):
         x, y = r.randrange(S), r.randrange(S)
         wrap(d, curve(x, y, r.uniform(-.3, .3), r.uniform(8, 40), r.uniform(-.5, .5)), jitter((140, 100, 68), 16, r), r.choice([1, 2, 3]))
@@ -74,29 +90,29 @@ def dirt():
                 d.polygon(p, fill=jitter((192, 170, 140), 5, r), outline=(92, 66, 50))
                 d.line(p[0:5], fill=(84, 58, 44), width=3)
                 d.arc((x+ox-a*.55, y+oy-a*.4, x+ox+a*.55, y+oy+a*.4), 195, 300, fill=(240, 226, 196), width=2)
-    im.save(art / 'dirt.png', optimize=True)
+    d.save(art / 'dirt.png')
 
 def wood():
     r = random.Random(3)
     im = canvas((138, 88, 52), r, [(168, 112, 66), (104, 66, 46), (184, 132, 80)])
-    d = ImageDraw.Draw(im)
+    d = Pen(im)
     for _ in range(420):
         x, y = r.randrange(S), r.randrange(S)
         pts = curve(x, y, 1.571 + r.uniform(-.12, .12), r.uniform(70, 260), r.uniform(-.35, .35), 12)
         wrap(d, pts, (52, 32, 30), r.randint(4, 11))
         wrap(d, [(a+9, b) for a, b in pts], (208, 156, 100), 3)
-    im.save(art / 'wood.png', optimize=True)
+    d.save(art / 'wood.png')
 
 def water():
     r = random.Random(4)
     im = canvas((55, 142, 148), r, [(38, 112, 134), (86, 174, 164), (48, 126, 150)])
-    d = ImageDraw.Draw(im)
+    d = Pen(im)
     for _ in range(210):
         x, y, a = r.randrange(S), r.randrange(S), r.uniform(30, 90)
         pts = [(x + a*(t/8-.5), y - math.sin(t/8*math.pi)*a*.13) for t in range(9)]
         wrap(d, [(u, v+7) for u, v in pts], (26, 82, 104), 4)
         wrap(d, pts, jitter((184, 232, 218), 10, r), r.choice([3, 4, 6]))
-    im.save(art / 'water.png', optimize=True)
+    d.save(art / 'water.png')
 
 def cutouts():
     im = Image.open(art / 'ink.png').convert('RGBA')

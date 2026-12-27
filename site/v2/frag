@@ -41,6 +41,8 @@ void main(){
   // The drawing supplies its own linework and colour.
   vec4 d=texture(cutouts,art,-.35);
   if(d.a<(kind==5.?.3:.45))discard;
+  // Ragged foot so a tuft never ends in a ruled line.
+  if(kind==5.&&tint<=1.&&up<.16*fract(sin(floor(art.x*520.)*12.99)*437.5))discard;
   c=d.rgb/d.a;
   if(kind==5.&&tint<=1.){
    // Meadow tufts: green at the foot, drifting to gold in dry patches.
