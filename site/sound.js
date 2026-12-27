@@ -1,0 +1,364 @@
+// Sunvale sound. Plays small real recordings and reads only Blood's walker state and planted records,
+// never the renderer.
+const KEY = 'bigblood-muted'
+
+// ---- Recordings -----------------------------------------------------------
+// Public-domain (CC0) field recordings; sources in audio/CREDITS.md.
+const files = {shots: './audio/shots.mp3', piano: './audio/piano.mp3', leaves: './audio/leaves.mp3', water: './audio/water.mp3'}
+// Every one-shot lives in shots.mp3: [start, length] in seconds.
+const shots = {"grass":[[0.2,0.2],[0.55,0.2],[0.9,0.2],[1.25,0.2],[1.6,0.2],[1.95,0.2]],"dirt":[[2.3,0.1653],[2.6153,0.0961],[2.8615,0.073],[3.0845,0.1192],[3.3537,0.1577],[3.6613,0.1461]],"rock":[[3.9575,0.08],[4.1874,0.065],[4.4024,0.085],[4.6374,0.05],[4.8373,0.04]],"wood":[[5.0273,0.0889],[5.2663,0.0678],[5.484,0.1059],[5.7399,0.0805],[5.9703,0.0889]],"wade":[[6.2093,0.265],[6.6242,0.255],[7.0292,0.235],[7.4142,0.265],[7.8292,0.2]],"splash":[[8.1791,1.1],[9.4291,1.2]],"jump":[[10.7791,0.1739],[11.103,0.1538],[11.4068,0.1904]],"land":[[11.7472,0.3],[12.1973,0.3],[12.6472,0.3]],"corn":[[13.0973,0.18],[13.4272,0.26],[13.8372,0.5],[14.4872,0.255],[14.8922,0.5]],"pickup":[[15.5422,0.2458],[15.9379,0.1041]],"stow":[[16.1921,0.35],[16.6921,0.35]],"throw":[[17.1921,0.4073],[17.7494,0.343]],"thud":[[18.2424,0.22],[18.6124,0.1499],[18.9123,0.1571]],"bite":[[19.2194,0.15],[19.5194,0.145],[19.8144,0.2],[20.1643,0.185]],"bird":[[20.4993,0.43],[21.0793,1.39],[22.6193,0.35],[23.1192,0.365]]}
+// Loops carry a little of their other end, so MP3 padding cannot make a seam.
+const loopPoints = {"leaves":[0.5,10],"water":[0.5,10]}
+const address = path => path.startsWith('data:') ? path : new URL(path, import.meta.url).href + new URL(import.meta.url).search
+const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) =>
+  [name, fetch(address(path)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]))
+
+// ---- Playback --------------------------------------------------------------
+// Loudness of each voice before distance is applied.
+export const level = {grass: .3, dirt: .3, rock: .22, wood: .3, wade: .3, splash: .5, jump: .2, land: .45,
+  corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25}
+const loops = ['leaves', 'water']
+let ctx, master, game, tune, meter, playing = 0, muted = false
+const buffers = {}
+const mix = {}, previous = {}, events = [], talkers = new Map()
+// Where the walker is and faces, updated every frame.
+const ear = {x: 0, z: 0, yaw: 0}
+try { muted = localStorage.getItem(KEY) === '1' } catch {}
+const live = () => ctx && !muted && !document.hidden && ctx.state === 'running'
+
+async function load(name) {
+  const bytes = await downloads[name]
+  if (!bytes) return
+  try { buffers[name] = await ctx.decodeAudioData(bytes) } catch { return }
+  if (!loops.includes(name)) return
+  const source = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner()
+  const [from, length] = loopPoints[name]
+  source.buffer = buffers[name]; source.loop = true
+  source.loopStart = from; source.loopEnd = from + length
+  gain.gain.value = 0
+  source.connect(gain).connect(pan).connect(game)
+  source.start(0, from)
+  mix[name] = {gain, pan}
+}
+function start() {
+  // Muting or tabbing away silences the game, never the people talking.
+  if ((muted || document.hidden) && !talkers.size) return
+  if (!ctx) {
+    const Audio = window.AudioContext || window.webkitAudioContext
+    if (!Audio) return
+    ctx = new Audio()
+    master = ctx.createGain()
+    const limit = ctx.createDynamicsCompressor()
+    limit.threshold.value = -8; limit.knee.value = 6; limit.ratio.value = 12
+    limit.attack.value = .003; limit.release.value = .2
+    meter = ctx.createAnalyser(); meter.fftSize = 2048
+    master.connect(limit).connect(meter).connect(ctx.destination)
+    // Everything the game makes goes through `game`, so voices can stay clear.
+    game = ctx.createGain(); game.connect(master)
+    tune = ctx.createGain(); tune.connect(game)
+    game.gain.value = muted || document.hidden ? 0 : 1
+    for (const name in downloads) load(name)
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {})
+}
+
+export function play(name, {gain = 1, pan = 0, rate = .94 + Math.random() * .12} = {}) {
+  if (!live() || !buffers.shots || !shots[name] || playing >= 14) return false
+  const list = shots[name]
+  let i = Math.random() * list.length | 0
+  if (list.length > 1 && i === previous[name]) i = (i + 1) % list.length
+  previous[name] = i
+  const source = ctx.createBufferSource(), volume = ctx.createGain(), side = ctx.createStereoPanner()
+  source.buffer = buffers.shots; source.playbackRate.value = rate
+  volume.gain.value = level[name] * gain
+  side.pan.value = Math.max(-1, Math.min(1, pan))
+  source.connect(volume).connect(side).connect(game)
+  playing++
+  source.onended = () => { playing--; side.disconnect() }
+  const [from, length] = list[i]
+  source.start(0, from, length + .05)
+  if (events.length >= 300) events.shift()
+  events.push({name, gain: +gain.toFixed(2), pan: +pan.toFixed(2), at: +ctx.currentTime.toFixed(3)})
+  return true
+}
+
+export function ambience(name, amount, pan = 0) {
+  if (!live() || !mix[name]) return
+  mix[name].gain.gain.setTargetAtTime(level[name] * amount, ctx.currentTime, .25)
+  mix[name].pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime, .15)
+}
+
+// ---- Music ----------------------------------------------------------------
+// Original slow piano phrases with long quiet gaps, played from a few sampled
+// notes. Each sample is [MIDI note, start, length] in piano.mp3.
+const keys = [[45,0.2,3.2],[53,3.55,3.2],[57,6.9,3.2],[65,10.25,3.2],[69,13.6,3.2],[77,16.95,3.2],[81,20.3,3.2]]
+// [beat, MIDI note, loudness]; a beat is .85 s.
+const phrases = [
+  [[0,48,.7],[0,55,.5],[1,76,.8],[2,79,.6],[3.5,74,.7],[5,45,.7],[5,52,.5],[6,72,.8],[8,71,.5],[9,67,.6]],
+  [[0,53,.7],[0,60,.4],[.5,69,.6],[1.5,72,.7],[2.5,76,.8],[5,48,.6],[5,55,.4],[6,74,.6],[7,72,.7]],
+  [[0,45,.7],[1,57,.4],[2,64,.5],[3,71,.7],[4.5,72,.8],[7,41,.7],[8,53,.4],[9,69,.7],[11,67,.5]],
+  [[0,79,.6],[1,76,.5],[2,72,.7],[2,48,.6],[4.5,74,.6],[5.5,69,.7],[5.5,53,.5],[8,67,.6],[8,43,.6]],
+  [[0,52,.6],[0,59,.4],[2,67,.6],[2.5,71,.5],[3,74,.7],[6,53,.6],[6,57,.4],[7,72,.8],[10,76,.5]],
+]
+let echo, nextMusic = 0, lastPhrase = -1
+// Schedule one phrase and return how many seconds it lasts.
+export function phrase() {
+  if (!live() || !buffers.piano) return 0
+  if (!echo) {
+    echo = ctx.createGain()
+    const delay = ctx.createDelay(1), soft = ctx.createBiquadFilter(), feedback = ctx.createGain()
+    delay.delayTime.value = .43; soft.type = 'lowpass'; soft.frequency.value = 1800; feedback.gain.value = .38
+    echo.connect(tune)
+    echo.connect(delay).connect(soft).connect(feedback).connect(delay)
+    feedback.connect(tune)
+  }
+  let i = Math.random() * phrases.length | 0
+  if (i === lastPhrase) i = (i + 1) % phrases.length
+  lastPhrase = i
+  const start = ctx.currentTime + .1
+  for (const [beat, midi, loudness] of phrases[i]) {
+    const [root, from, length] = keys.reduce((a, b) => Math.abs(b[0] - midi) < Math.abs(a[0] - midi) ? b : a)
+    const source = ctx.createBufferSource(), volume = ctx.createGain()
+    source.buffer = buffers.piano; source.playbackRate.value = 2 ** ((midi - root) / 12)
+    volume.gain.value = level.music * loudness
+    source.connect(volume).connect(echo)
+    source.onended = () => volume.disconnect()
+    source.start(start + beat * .85, from, length)
+  }
+  if (events.length >= 300) events.shift()
+  events.push({name: 'music', gain: 1, pan: 0, at: +start.toFixed(3)})
+  return Math.max(...phrases[i].map(n => n[0])) * .85 + 3
+}
+
+// ---- Controls -------------------------------------------------------------
+const button = document.createElement('button')
+button.id = 'mute'
+button.style.cssText = 'position:fixed;top:12px;right:12px;padding:8px 13px;font-size:12px;z-index:2'
+function label() {
+  button.textContent = muted ? '🔇 Sound off' : '🔊 Sound on'
+  button.title = 'Game sound (M). Voices stay on.'
+  button.setAttribute('aria-pressed', String(muted))
+}
+// Game volume now; sleep the audio engine when there is nothing to hear.
+function settle() {
+  if (game) game.gain.value = muted || document.hidden ? 0 : 1
+  if ((muted || document.hidden) && !talkers.size) ctx?.suspend().catch(() => {})
+  else start()
+}
+export function mute(value = !muted) {
+  muted = value
+  try { localStorage.setItem(KEY, muted ? '1' : '0') } catch {}
+  label()
+  settle()
+}
+label()
+button.onmousedown = a => a.preventDefault() // Space must keep meaning jump.
+button.onclick = () => { mute(); button.blur() }
+document.body.append(button)
+addEventListener('keydown', a => {
+  if (a.code === 'KeyM' && !a.repeat && !a.ctrlKey && !a.metaKey && !a.altKey) mute()
+  else if (a.code !== 'Escape') start()
+})
+// Touch screens only count the release as permission to start audio.
+for (const type of ['pointerdown', 'pointerup', 'touchend']) addEventListener(type, a => {
+  if (a.target !== button) start()
+})
+document.addEventListener('visibilitychange', () => { if (ctx) settle() })
+
+// Where something is, as seen by the walker: distance and left/right.
+function at(px, pz) {
+  const dx = px - ear.x, dz = pz - ear.z, distance = Math.hypot(dx, dz)
+  return {distance, pan: (dx * Math.cos(ear.yaw) + dz * Math.sin(ear.yaw)) / Math.max(3, distance) * .85}
+}
+
+// ---- Proximity voice chat --------------------------------------------------
+// The game's network code hands over each player's audio stream and position;
+// nothing here opens a microphone or a connection.
+const NEAR = 2, FAR = 18 // metres: full volume up to NEAR, silent from FAR
+export const voiceGain = distance => Math.max(0, Math.min(1, 1 - (distance - NEAR) / (FAR - NEAR))) ** 2
+let ticker, heardAt = -1
+function follow() {
+  if (!ctx) return
+  const now = ctx.currentTime
+  let talking = false
+  for (const t of talkers.values()) {
+    const where = t.position && at(...t.position)
+    const near = where ? voiceGain(where.distance) : 0
+    t.gain.gain.setTargetAtTime(near * t.volume, now, .08)
+    t.pan.pan.setTargetAtTime(where ? Math.max(-1, Math.min(1, where.pan)) : 0, now, .08)
+    t.meter.getFloatTimeDomainData(t.data)
+    const rms = Math.sqrt(t.data.reduce((sum, v) => sum + v * v, 0) / t.data.length)
+    t.speaking = rms > .02
+    if (t.speaking && near * t.volume > .05) talking = true
+  }
+  // While someone nearby talks, the game steps back, the music further.
+  if (talking) heardAt = now
+  const duck = heardAt >= 0 && now - heardAt < .6
+  game.gain.setTargetAtTime(muted || document.hidden ? 0 : duck ? .5 : 1, now, duck ? .08 : .4)
+  tune.gain.setTargetAtTime(duck ? .4 : 1, now, duck ? .08 : .8)
+}
+
+// Add one remote player. Call .at(x, z) as they move and .stop() when they leave.
+export function voice(id, stream) {
+  talkers.get(id)?.stop()
+  const entry = {volume: 1, position: null, speaking: false}
+  talkers.set(id, entry)
+  start()
+  if (!ctx) { talkers.delete(id); return null }
+  // Chrome only feeds a remote stream to Web Audio while an element plays it.
+  const keep = new window.Audio()
+  keep.muted = true; keep.srcObject = stream
+  keep.play()?.catch(() => {})
+  const source = ctx.createMediaStreamSource(stream)
+  entry.meter = ctx.createAnalyser(); entry.meter.fftSize = 1024
+  entry.data = new Float32Array(1024)
+  entry.gain = ctx.createGain(); entry.gain.gain.value = 0
+  entry.pan = ctx.createStereoPanner()
+  source.connect(entry.meter)
+  source.connect(entry.gain).connect(entry.pan).connect(master)
+  ticker ??= setInterval(follow, 80) // keeps working in a background tab
+  entry.at = (x, z) => { entry.position = [x, z] }
+  entry.stop = () => {
+    if (talkers.get(id) !== entry) return
+    talkers.delete(id)
+    source.disconnect(); entry.pan.disconnect(); keep.srcObject = null
+    if (!talkers.size) {
+      clearInterval(ticker); ticker = undefined; heardAt = -1
+      tune.gain.value = 1
+      settle()
+    }
+  }
+  return entry
+}
+
+// Another player's paw step, jump, landing or item sound, from where they are.
+export function playAt(name, x, z, gain = 1) {
+  const {distance, pan} = at(x, z), near = voiceGain(distance)
+  return near > 0 && play(name, {gain: gain * near, pan})
+}
+
+// ---- The walker ------------------------------------------------------------
+// Same formulas as `trail`, `shore` and `crops` in walk/walk.blood.
+const trail = z => 4.8 * Math.sin(z * .145) + 1.5 * Math.sin(z * .31)
+const ponds = [[-12, -15], [28, 24]]
+const fields = [[8, -20], [-24, 14]]
+const inCorn = (x, z) => fields.some(([cx, cz]) => Math.abs(x - cx) < 6 && Math.abs(z - cz) < 5.5)
+let trees, supports
+// Trunks for leaves and birds; rocks, logs and rails for what paws stand on.
+// Mirrors the shapes made by `barriers` in walk/walk.blood.
+function survey(v) {
+  trees = []; supports = []
+  for (let a = 0; a < v.length; a += 8) {
+    const [x, y, z, w, h, d, k, t] = v.subarray(a, a + 8)
+    if (k === -1) break
+    if (k === 2) trees.push([x, z])
+    else if (k === 4 && h >= .2) supports.push({x, z, u: 0, v: 0, r: w * 1.02, top: y + h * .78, rise: 0, kind: 'rock'})
+    else if (k === 8) supports.push({x, z, u: d * Math.sin(h), v: d * Math.cos(h), r: w, top: y + w, rise: t, kind: 'wood'})
+    else if (k === 10) supports.push({x, z, u: 0, v: d, r: w, top: y + h, rise: t, kind: 'wood'})
+  }
+}
+function surface(x, z, foot, depth) {
+  if (depth > .03) return 'wade'
+  for (const s of supports) {
+    const px = x - s.x, pz = z - s.z
+    if (Math.abs(px) > 3 || Math.abs(pz) > 3) continue
+    const along = Math.max(-1, Math.min(1, (px * s.u + pz * s.v) / Math.max(1e-5, s.u * s.u + s.v * s.v)))
+    if (Math.hypot(px - s.u * along, pz - s.v * along) < s.r + .27 && Math.abs(foot - s.top - along * s.rise) < .08) return s.kind
+  }
+  return Math.abs(x - trail(z)) < 1.2 ? 'dirt' : 'grass'
+}
+
+let walker, around = 0, bird = 3
+// Call once per frame. `state` is Blood's array m, `records` returns the planted
+// scenery (read once), `dt` is seconds since the last frame.
+export function hear(state, records, dt) {
+  if (!trees) survey(records())
+  dt = Math.min(dt, .1)
+  const x = state[16], z = state[17], yaw = state[18], low = state[59] > 0, sprint = state[52] > 0 && !low
+  const foot = state[54], vy = state[55], grounded = state[56] > 0, depth = state[57]
+  ear.x = x; ear.z = z; ear.yaw = yaw
+  if (!walker) walker = {x, z, vy, depth, air: 0, fall: 0, gone: .3, still: 1, corn: .3}
+  const w = walker
+  let moved = Math.hypot(x - w.x, z - w.z)
+  if (moved > 1) moved = 0
+  // High refresh screens have frames with no physics tick, so wait before
+  // deciding that the walker stopped.
+  if (moved > dt * .4) w.still = 0
+  else w.still += dt
+  const walking = w.still < .1
+  const wet = depth > .03
+
+  if (vy > 2.5 && w.vy <= 2) play(wet ? 'wade' : 'jump')
+  if (wet && w.depth <= .03 && w.vy < -1.5) {
+    play('splash', {gain: Math.min(1, .35 - w.vy / 9)})
+    w.air = w.fall = 0
+  }
+  if (grounded) {
+    if (w.air > .12 && w.fall < -1.5 && !wet) {
+      const force = Math.min(1, (-w.fall - 1.5) / 6)
+      play('land', {gain: .3 + .7 * force})
+      play(surface(x, z, foot, depth), {gain: 1 + force})
+      w.gone = 0
+    }
+    w.air = w.fall = 0
+  } else if (!wet) {
+    w.air += dt
+    w.fall = Math.min(w.fall, vy)
+  }
+  if (!walking) w.gone = .3
+  else if (grounded || wet) {
+    w.gone += moved
+    const stride = wet ? .85 : sprint ? .72 : .55
+    if (w.gone >= stride) {
+      w.gone %= stride
+      play(surface(x, z, foot, depth), {gain: (sprint ? 1 : low ? .35 : .75) * (.85 + Math.random() * .3), pan: Math.random() * .16 - .08})
+    }
+  }
+  if (walking && inCorn(x, z)) {
+    w.corn += moved
+    if (w.corn >= .5) { w.corn %= .5; play('corn', {gain: sprint ? 1 : .7, pan: Math.random() * .8 - .4}) }
+  } else w.corn = .3
+  w.x = x; w.z = z; w.vy = vy; w.depth = depth
+
+  if (!live()) return
+  // A phrase shortly after starting, then silence for a while.
+  if (ctx.currentTime >= nextMusic) {
+    const length = phrase()
+    nextMusic = ctx.currentTime + (length ? length + 8 + Math.random() * 14 : 1)
+  }
+  around -= dt
+  if (around <= 0) {
+    around = .12
+    let near = 0, side = 0
+    for (const [px, pz] of trees) {
+      if (Math.abs(px - x) > 9 || Math.abs(pz - z) > 9) continue
+      const {distance, pan} = at(px, pz), weight = Math.max(0, 1 - distance / 9) ** 2
+      near += weight; side += weight * pan
+    }
+    ambience('leaves', Math.min(1, near * 1.4), near ? side / near : 0)
+    const pond = ponds.map(p => at(...p)).sort((a, b) => a.distance - b.distance)[0]
+    ambience('water', Math.max(0, 1 - Math.max(0, pond.distance - 5) / 15) ** 2, pond.pan)
+  }
+  bird -= dt
+  if (bird <= 0) {
+    bird = 3.5 + Math.random() * 8
+    const close = trees.filter(([px, pz]) => Math.hypot(px - x, pz - z) < 32)
+    const tree = close[Math.random() * close.length | 0]
+    if (tree) {
+      const {distance, pan} = at(...tree)
+      play('bird', {gain: 1 - distance / 44, pan, rate: .92 + Math.random() * .16})
+    }
+  }
+}
+
+// For listening and testing from the console.
+window.bigbloodSound = {play, playAt, ambience, mute, voice, talkers, events,
+  get state() { return {context: ctx?.state || 'none', muted, playing, talkers: talkers.size,
+    game: game?.gain.value, music: tune?.gain.value} },
+  // Loudest sample leaving the game right now, 0 to 1.
+  peak() {
+    if (!meter) return 0
+    const data = new Float32Array(meter.fftSize)
+    meter.getFloatTimeDomainData(data)
+    return data.reduce((max, s) => Math.max(max, Math.abs(s)), 0)
+  }}

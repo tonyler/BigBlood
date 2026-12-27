@@ -3,6 +3,7 @@ if(!gl) throw Error('WebGL2 unavailable')
 const version=new URL(import.meta.url).search
 const {instance:{exports:e}}=await WebAssembly.instantiateStreaming(fetch('./walk.wasm'+version))
 e.__wasm_call_ctors()
+const {hear,playAt}=await import('./sound.js'+version)
 async function link(prefix){
 const program=gl.createProgram()
 for(const [kind,suffix] of [[gl.VERTEX_SHADER,'vert'],[gl.FRAGMENT_SHADER,'frag']]){
@@ -142,7 +143,7 @@ const mirrored=uniform('mirrored'),viewport=uniform('viewport'),lift=uniform('li
 const keys=new Set(), pointers=new Map()
 let dx=0,dy=0,x=0,y=0,last=0
 // Bits read once by Blood: interact, drop, throw down, throw up, use, focus lost.
-let press=0,cues=0,note=0
+let press=0,cues=0,note=0,flung=0,gripped=false
 const $=id=>document.querySelector(id),say=(el,text)=>{if(el.textContent!==text)el.textContent=text}
 const hud=$('#hud'),title=$('#title'),help=$('#help'),gauge=$('#gauge'),act=$('#act'),toss=$('#throw'),use=$('#use'),nav=$('nav')
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
@@ -213,6 +214,7 @@ function draw(t){
  const box=nav.getBoundingClientRect()
  const count=e.paws(pose,52,posed,604,m,68,props,128,hand,16,drawn,cards*8,w/h,dt/1000,calm.matches,box.width?box.left/innerWidth*2-1:1,box.width?1-box.top/innerHeight*2:-1)
  const state=view(m,68)
+ hear(state,()=>view(source,total*8),dt/1000)
  gl.uniformMatrix4fv(vp,false,state.subarray(0,16))
  gl.uniform3f(eye,state[16],state[21],state[17])
  gl.uniform1f(clock,t*.001)
@@ -326,13 +328,25 @@ function small(count,state,w,h){
  gl.disable(gl.CULL_FACE)
 }
 
+// Blood's item cues, heard from where the item is. An ear of corn lands softly.
+function noise(cue,p){
+ const a=(flung-1)*16
+ const name={1:'pickup',3:'throw',4:'stow',6:'bite',8:p[a+6]?'grass':'thud'}[cue]
+ if(name&&flung)playAt(name,p[a],p[a+2])
+}
+
 function words(t){
  const h=view(hand,16),held=h[0]>0
  const p=view(props,128),name=i=>p[i*16-10]?(p[i*16-4]>2?'Corn cob':'Corn'):'Rock'
+ if(held)flung=h[0]
  if(h[11]!==cues){
+  // A throw at the feet lands within one frame and hides its own cue.
+  if(gripped&&!held&&h[10]===8)noise(3,p)
   cues=h[11]
+  noise(h[10],p)
   if(h[10]===5||h[10]===7)note=t+1000
  }
+ gripped=held
  const refused=t<note
  say(title,refused?(h[10]===5?"Doesn't fit":h[10]===7&&held&&name(h[0])==='Corn cob'?'All eaten':"Can't use that"):held?name(h[0]):h[2]?name(h[2]):'')
  const place=h[4]?'on stone pile':'in basket'
