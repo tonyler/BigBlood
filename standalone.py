@@ -13,9 +13,14 @@ host = host.replace("WebAssembly.instantiateStreaming(fetch('./walk.wasm'+versio
 shaders = {name: (root / name).read_text() for name in ['vert', 'frag', 'ink.vert', 'ink.frag']}
 host = host.replace("await (await fetch('./'+file+version)).text()", json.dumps(shaders)+'[file]')
 sound = (root / 'sound.js').read_text().replace('export ', '')
+for clip in ['shots', 'wind', 'leaves', 'water']:
+    path = f'./audio/{clip}.mp3'
+    assert path in sound
+    data = base64.b64encode((root / path).read_bytes()).decode()
+    sound = sound.replace(path, 'data:audio/mpeg;base64,' + data)
 loader = "const {hear}=await import('./sound.js'+version)"
 assert loader in host
 host = host.replace(loader, 'const {hear}=(()=>{\n'+sound+'\nreturn {hear}})()')
-assert 'fetch(' not in host
+assert "fetch('./" not in host
 page = re.sub(r'host[.]js[?]v=[0-9a-f]+', 'host.js', page)
 print(page.replace(' src="./host.js">', '>\n'+host+'\n'))
