@@ -12,6 +12,7 @@
 
 - [VISION.md](VISION.md): product goal.
 - [DEMO.md](DEMO.md): **start here for the redesign assignment, branch/folder, local GPU checks and acceptance.**
+- [roster.md](roster.md): role ownership, parallel work and integration sequence.
 - [graphics.md](graphics.md): art and performance.
 - [characters.md](characters.md), [world.md](world.md), [gameplay.md](gameplay.md): feature design.
 - [docs/renderer.md](docs/renderer.md): architecture and redesign.
