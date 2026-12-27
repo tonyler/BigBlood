@@ -10,6 +10,26 @@ vec4 project(vec3 world){
  return projectionMatrix*viewMatrix*vec4(world,1.);
 }
 `
+// Mesh memory runs along z first. Interpolate the actual diagonal.
+const footing = /* glsl */`
+uniform highp sampler2D land;
+float groundAt(vec2 xz){
+ vec2 q=xz.yx+120.;
+ ivec2 cell=ivec2(floor(q));
+ vec2 f=fract(q);
+ float z=texelFetch(land,cell+ivec2(1,0),0).r;
+ float x=texelFetch(land,cell+ivec2(0,1),0).r;
+ if(f.x+f.y<1.)return texelFetch(land,cell,0).r*(1.-f.x-f.y)+dot(f,vec2(z,x));
+ return texelFetch(land,cell+1,0).r*(f.x+f.y-1.)+dot(1.-f,vec2(x,z));
+}
+`
+const finish = /* glsl */`
+#ifdef CAST
+ gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+#else
+ gl_Position=project(world);
+#endif
+`
 export const groundVert = /* glsl */`
 ${place}
 out vec3 world,vNormal;
@@ -25,7 +45,167 @@ void main(){
  gl_Position=project(world);
 }`
 
-// Every trunk, crown, stone, rail and ear grows from one unit ball.
+// Crowns and bushes: cards of drawn leaves seated around a dark leafy core.
+export const leafVert = /* glsl */`
+in vec4 base,shape,seat;
+in vec2 bend;
+uniform float clock;
+${place}
+${shadow}
+const vec3 sunward=vec3(.74695,.55587,-.36479);
+out vec3 world,vNormal;
+out vec2 at;
+out float dark;
+flat out float tint,cell,deep;
+void main(){
+ tint=shape.w;
+ bool bush=shape.z==17.,fir=!bush&&tint<0.,core=seat.w==0.;
+ vec3 radii=vec3(base.w,shape.xy),axis=core?position:seat.xyz;
+ float spin=tint*37.+base.x*3.1+base.z*1.7;
+ axis.xz=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*axis.xz;
+ vec3 anchor=axis;
+ anchor.xz*=1.+.15*sin(8.*axis.y+axis.x*3.+tint*26.);
+ anchor.y+=.13*sin(axis.z*5.+axis.x*3.+tint*43.);
+ anchor*=1.+.115*sin(dot(axis,vec3(7,8,2))+tint*31.);
+ if(fir)anchor.xz*=.84-.5*axis.y;
+ // Poplars are smooth spindles.
+ bool poplar=tint>1.3;
+ if(poplar)anchor=axis*vec3(1.02-.25*axis.y,1.,1.02-.25*axis.y);
+ vec3 local=anchor*radii*(core?(fir?.62:.78):fir?.80:.84);
+ deep=core?1.:0.;
+ cell=core?7.:bush?3.:fir?2.:tint>1.3?1.:0.;
+#ifdef CAST
+ vec3 look=sunward;
+#else
+ vec3 viewer=eye;
+ if(mirrored)viewer.y=2.*waterY-viewer.y;
+ vec3 look=normalize(viewer-base.xyz-local);
+#endif
+ vec3 across=normalize(cross(vec3(0,1,0),look)+vec3(1e-4,0,0)),up=cross(look,across);
+ vNormal=axis;
+ if(core){
+  at=.5+.46*vec2(dot(axis,across),-dot(axis,up));
+ }else{
+  float roll=fract(position.z*7.3+tint*13.),half_=seat.w*(poplar?radii.x*1.05:(radii.x+radii.y+radii.z)/3.)*(.86+.3*roll);
+  // Seats well behind the core are never seen.
+  if(dot(normalize(axis),look)<-.45)half_=0.;
+  if(fir){
+   vec3 out_=normalize(vec3(axis.x,0,axis.z)+vec3(1e-4,0,0));
+   up=normalize(out_+vec3(0,-.42-.3*axis.y,0));
+   across=normalize(cross(up,look)+vec3(0,1e-3,0));
+   half_=seat.w*radii.x*(1.08-.42*axis.y)*(.86+.3*roll);
+   local-=up*half_*.45;
+   across*=.8;
+  }else if(bush&&position.z<.17){
+   // Fern fronds arch out between the leaves.
+   cell=6.;
+   up=normalize(axis*.9+vec3(0,.75,0));
+   across=normalize(cross(up,look));
+   half_*=1.02;
+   local+=up*half_*.3;
+  }else{
+   vec3 face=normalize(look+axis*.5);
+   across=normalize(cross(vec3(0,1,0),face)+vec3(1e-4,0,0));up=cross(face,across);
+   float turn=(position.z-.5)*2.;
+   vec3 a=across*cos(turn)+up*sin(turn);
+   up=up*cos(turn)-across*sin(turn);across=a;
+  }
+  float gust=sin(clock*1.72-dot(base.xz,vec2(.89,.41))+position.z*9.);
+  up+=across*.055*gust;
+  vec3 off=(across*position.x+up*position.y);
+  local+=off*half_;
+  vNormal=normalize(axis+off*.42);
+  at=vec2(.5+.5*position.x,.5-.5*position.y);
+ }
+ local.x+=.033*sin(clock*1.25+base.x+axis.y)*max(0.,axis.y+.45);
+ world=base.xyz+local;
+ if(bush){
+  float f=smoothstep(-1.,1.35,local.y/shape.x);
+  world.xz+=bend*shape.x*f*.94;
+  world.y-=length(bend)*shape.x*f*.34;
+ }
+ at=(vec2(mod(cell,4.),floor(cell*.25))+clamp(at,.004,.996))/vec2(4,2);
+ dark=0.;
+#ifndef CAST
+ dark=hidden(world+sunward*(.25+.3*base.w)+axis*.08);
+#endif
+${finish}
+}`
+
+// Trunks, limbs, roots, logs and fence wood: round timber along an axis.
+export const barkVert = /* glsl */`
+in vec4 base,shape;
+${place}
+out vec3 world,vNormal;
+out vec2 at;
+out float cap,rise;
+flat out float kind,tint;
+void main(){
+ kind=shape.z;tint=shape.w;
+ float along=position.y,t=along*.5+.5,turn=position.x*6.28318,wide=base.w,taper=1.;
+ vec3 span=vec3(0,shape.x,0);
+ bool wood=kind==10.||kind==11.;
+ if(kind==8.){span=vec3(sin(shape.x)*shape.y,tint,cos(shape.x)*shape.y);tint=shape.x;}
+ if(kind==10.){span=vec3(0,tint,shape.y);tint=base.y*7.;}
+ if(kind==6.){span=vec3(base.w,shape.xy);wide=.15*shape.x;taper=mix(1.25,.42,t);}
+ if(kind==15.){span=vec3(base.w,-shape.x,shape.y);wide=.42*length(shape.xy)*.5+.06;taper=mix(1.25,.3,t);}
+ if(kind==2.)taper=(1.-.2*along)*(1.-.3*smoothstep(.45,1.,along));
+ if(kind==6.||kind==15.){
+  float fade=1.-smoothstep(24.,44.,distance(eye.xz,base.xz));
+  along=mix(-1.,along,fade);wide*=smoothstep(0.,.3,fade);
+ }
+ float size=length(span);
+ vec3 a=span/size,side=normalize(cross(a,abs(a.y)>.9?vec3(0,0,1):vec3(0,1,0))),top=cross(a,side);
+ vec3 round=side*cos(turn)+top*sin(turn);
+ float r=wide*taper;
+ if(!wood)r*=1.+.07*sin(turn*4.+along*3.+tint*40.)+.035*sin(turn*7.-along*8.+tint*11.);
+ else r*=1.+.10*cos(turn*4.)+.05*sin(along*7.+tint*9.+base.z);
+ if(kind==2.){
+  // The foot swells towards each root.
+  float flare=1.-smoothstep(-.80,-.22,along);
+  r*=1.+flare*(.52+.26*cos(4.*(atan(round.x,round.z)-tint*9.)));
+ }
+ cap=position.z;
+ if(cap<1.)r=0.;
+ vec3 local=span*along+round*r;
+ if(cap<2.)local+=a*sign(along)*(1.-cap)*wide*.06;
+ if(kind==15.)local.y-=shape.x*.55*sin(t*3.14159);
+ if(kind==6.)local+=(side*sin(tint*33.+base.x)+top*cos(tint*21.))*.16*size*sin(t*3.14159);
+ if(kind==2.){
+  local.x+=local.y*.105*sin(33.*tint);
+  local.x+=.12*shape.x*sin(tint*17.)*(along*along-.3);
+ }
+ vNormal=cap<2.?a*sign(position.y):round;
+ float laps=max(1.,floor(wide*6.+.5));
+ at=vec2(position.x*laps+tint*3.,along*size*laps/(6.28318*max(wide,.04))*(wood?.12:.62)+tint*7.);
+ rise=kind==2.?(along+1.)*shape.x:9.;
+ world=base.xyz+local;
+${finish}
+}`
+
+// Cut boulders. Flat faces take the light in planes; worn edges are paler.
+export const rockVert = /* glsl */`
+in float worn;
+in vec4 base,shape;
+${place}
+out vec3 world,vNormal;
+out float edge,tip;
+flat out float tint;
+void main(){
+ tint=shape.w;edge=worn;tip=position.y;
+ float a=tint*13.+base.x*2.7;
+ mat2 turn=mat2(cos(a),-sin(a),sin(a),cos(a));
+ vec3 radii=vec3(base.w,shape.x*1.12,shape.y),local=position,n=normal;
+ // Lean, so that no two stand alike.
+ float lean=.22*sin(a*3.);
+ local.y+=lean*local.x;n.x-=lean*n.y;
+ local.xz=turn*local.xz;n.xz=turn*n.xz;
+ vNormal=normalize(n/radii);
+ world=base.xyz+local*radii;
+${finish}
+}`
+
+// Pads, blossoms and ears grow from one unit ball.
 export const solidVert = /* glsl */`
 in vec4 base,shape;
 in vec2 bend;
@@ -35,129 +215,117 @@ out vec3 world,vNormal;
 flat out float kind,tint;
 out float tip,vein;
 void main(){
- vec3 pos=position,normal;
+ vec3 pos=position,radii=vec3(base.w,shape.xy),local=pos*radii;
  kind=shape.z;tint=shape.w;tip=0.;vein=0.;
- vec3 radii=vec3(base.w,shape.xy);
- if(kind==6.)radii.xz=vec2(.17*shape.x);
- if(kind==8.)radii.y=base.w;
- if(kind==15.)radii=vec3(.18,.22,.18);
- normal=normalize(pos/radii);
- vec3 local=pos*radii*(1.+.115*sin(dot(pos,vec3(7,8,2))+tint*31.));
- if(kind==6.)local.xz+=pos.y*vec2(base.w,shape.y);
- if(kind==2.||kind==6.)local.xz*=1.-.18*pos.y;
- if(kind==2.||kind==6.)local.x+=(local.y+(kind==6.?shape.x:0.))*.105*sin(33.*tint);
- if(kind==2.){
-  float flare=1.-smoothstep(-.78,-.18,pos.y);
-  local.xz*=1.+.68*flare;
-  local.x+=.12*shape.x*sin(tint*17.)*(pos.y*pos.y-.3);
- }
- if(kind==3.||kind==17.){
-  local.xz*=1.+.15*sin(8.*pos.y+pos.x*3.+tint*26.);
-  local.y+=.13*base.w*sin(pos.z*5.+pos.x*3.+tint*43.);
-  local.x+=.033*sin(clock*1.25+base.x+pos.y)*max(0.,pos.y+.45);
- }
- if(kind==4.){
-  vec3 slab=pos/max(.68,max(abs(pos.y),max(abs(pos.x),abs(pos.z))));
-  slab.y=min(slab.y,.67+.22*pos.x+.13*pos.z);
-  slab.x+=.23*pos.y;
-  float a=tint*13.;
-  slab.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*slab.xz;
-  // Cut bevels across the block and shear along bedding planes.
-  vec3 cut=normalize(vec3(cos(a),.83,sin(a)));
-  slab-=cut*max(0.,dot(slab,cut)-.75);
-  slab.y-=.13*abs(slab.x+.28*slab.z);
-  slab.x+=.105*smoothstep(-.18,-.04,slab.y)+.07*sin(a+slab.z*6.);
-  local=mix(pos,slab,.81)*radii*(.97+.1*sin(dot(pos,vec3(3,8,7))+a));
-  normal=normalize(local);
-  tip=pos.y;
- }
+ vNormal=normalize(pos/radii);
  if(kind==12.){
-  local=pos*radii;
   tip=length(pos.xz);
   vein=atan(pos.x,pos.z)+tint*9.;
-  local.y+=.017*sin(vein*5.)*tip+.012*sin(clock+base.x);
+  local.y+=.017*sin(vein*5.)*tip+.022*smoothstep(.86,1.,tip)+.012*sin(clock+base.x);
  }
  if(kind==13.&&tint>=0.){
-  local=pos*radii;
   local.xz=mat2(cos(tint),-sin(tint),sin(tint),cos(tint))*local.xz;
   local.y+=pos.z*.043+.014*pos.x*pos.x;
   tip=pos.z*.5+.5;
+  vein=pos.x;
  }
  if(kind==14.){
-  local=pos*radii;
   local.x+=pos.y*.069+.043;
   local.x+=.057*(sin(clock*1.72-dot(base.xz,vec2(.89,.41))))*.79;
   tip=pos.y;
   vein=atan(pos.x,pos.z);
  }
- if(kind==11.)local=clamp(pos*1.65,-1.,1.)*radii;
- if(kind==10.){
-  local=clamp(pos*1.65,-1.,1.)*radii;
-  local.y+=local.z*tint/radii.z;
- }
- if(kind==8.){
-  float axial=clamp(pos.z*1.36,-1.,1.);
-  local.xy=pos.xy*radii.xy/max(length(pos.xy),.48);
-  local.z=axial*radii.z;
-  tip=length(local.xy)/base.w;
-  local.y+=tint*axial;
-  normal=vec3(pos.xy,abs(pos.z)>.74?sign(pos.z):0.);
-  mat2 turn=mat2(cos(shape.x),-sin(shape.x),sin(shape.x),cos(shape.x));
-  local.xz=turn*local.xz;
-  normal.xz=turn*normal.xz;
-  tint=shape.x;
- }
- if(kind==3.&&tint<0.)local.xz*=.84-.5*pos.y;
- if(kind==6.||(kind>=12.&&kind!=17.)){
-  float fade=1.-smoothstep(24.,44.,distance(eye.xz,base.xz));
-  if(kind==6.)local-=pos.y*vec3(base.w,shape.x,shape.y);
-  local*=fade;
-  if(kind==15.)local+=pos.y*vec3(base.w,-shape.x,shape.y);
-  if(kind==6.)local+=pos.y*vec3(base.w,shape.x,shape.y);
- }
+ local*=1.-smoothstep(24.,44.,distance(eye.xz,base.xz));
  world=base.xyz+local;
  if(kind==14.){
   float f=(world.y-base.y+.85)/tint;
   world.xz+=bend*f*f*tint*.64;
   world.y-=length(bend)*f*f*tint*.23;
  }
- if(kind==17.){
-  float f=smoothstep(-1.,1.35,(world.y-base.y)/shape.x);
-  world.xz+=bend*shape.x*f*.94;
-  world.y-=length(bend)*shape.x*f*.34;
-  kind=3.;
- }
- vNormal=normal;
-#ifdef CAST
- // Crowns cast a little less than their size; their leaves draw the edge.
- if(kind==3.)world=base.xyz+(world-base.xyz)*.93;
- gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-#else
- gl_Position=project(world);
-#endif
+${finish}
 }`
 
-// Twenty curved ribbons: a tuft, a corn plant or a spray of leaves.
+// Crossed cards of drawn grass, thick enough to hide the ground.
+export const tuftVert = /* glsl */`
+in vec4 base,shape;
+in vec2 bend;
+uniform float clock;
+${place}
+${shadow}
+${footing}
+out vec3 world;
+out vec2 at;
+out float dark,tip;
+flat out float tint;
+void main(){
+ tint=shape.w;tip=position.y;
+ float seed=fract(tint*23.7+base.x*3.1),range=length(eye.xz-base.xz),turn=position.z*1.0472+tint*31.+base.z;
+ float cover=1.-smoothstep(base.w*.5,base.w*1.12,range);
+ vec2 dir=vec2(sin(turn),cos(turn)),foot=base.xz+dir*position.x*(.25+.16*seed)*(.6+.4*cover);
+ float path=abs(foot.x-4.8*sin(foot.y*.145)-1.5*sin(foot.y*.31));
+ float height=shape.x*(.92+.42*seed+(seed>.9?.3:0.))*cover*mix(.32,1.,smoothstep(1.02,1.9,path));
+ float gust=sin(clock*1.72-dot(base.xz,vec2(.89,.41)))+.46*sin(clock*2.47+base.z*1.7);
+ world=vec3(foot.x,groundAt(foot)-.02,foot.y);
+ dark=dusk(world,hidden(world+vec3(0,.12,0)));
+ world.y+=height*tip;
+ world.xz+=tip*height*(vec2(.16+.15*gust,.05+.06*gust)+bend*.93);
+ world.y-=length(bend)*tip*height*.5;
+ // One tuft in ten has gone to seed; half are drawn the other way round.
+ float cell=seed>.9?5.:4.,x=fract(seed*31.)>.5?position.x:-position.x;
+ at=(vec2(cell-4.,1.)+vec2(clamp(.5+.5*x,.01,.99),.995-.985*tip))/vec2(4,2);
+ gl_Position=project(world);
+}`
+
+// Three blossoms on stems.
+export const flowerVert = /* glsl */`
+in vec4 base,shape;
+in vec2 part,bend;
+uniform float clock;
+${place}
+${shadow}
+${footing}
+out vec3 world,vNormal;
+out float dark,tip;
+flat out vec2 piece;
+flat out float tint;
+void main(){
+ float f=part.x,a=f*2.3+shape.w*40.+base.x,seed=fract(f*.618+shape.w*19.);
+ piece=part;tint=fract(shape.w*7.+f*.07);
+ float fade=1.-smoothstep(20.,31.,distance(eye.xz,base.xz));
+ vec2 dir=vec2(sin(a),cos(a)),root=base.xz+dir*(.05+.15*seed);
+ float height=(shape.x*(.95+.35*seed)+.07)*fade;
+ float gust=sin(clock*1.72-dot(base.xz,vec2(.89,.41)))+.46*sin(clock*2.47+base.z*1.7+a);
+ float u=part.y==0.?position.y:1.;
+ vec2 arc=(dir*.2+vec2(.12+.11*gust,.05*gust)+bend*.9)*height;
+ world=vec3(root.x,groundAt(root)-.02,root.y);
+ dark=dusk(world,hidden(world+vec3(0,height,0)));
+ world+=vec3(arc.x*u*u,height*u*(1.-.12*u),arc.y*u*u);
+ vec3 up=normalize(vec3(arc.x*1.6,height,arc.y*1.6)+vec3(0,.001,0));
+ vNormal=up;tip=u;
+ if(part.y==0.){
+  vec3 side=normalize(cross(vec3(0,1,0),eye-world));
+  world+=side*position.x*.0045;
+ }else{
+  float size=(.034+.02*seed)*fade;
+  vec3 x=normalize(cross(up,vec3(0,0,1))),z=cross(x,up);
+  world+=(x*position.x+up*(position.y-.05)+z*position.z)*size;
+  tip=length(position.xz);
+  vNormal=normalize(up+(x*position.x+z*position.z)*.3);
+ }
+ gl_Position=project(world);
+}`
+
+// Twenty curved ribbons: the nearest blades of a tuft, or a corn plant.
 export const ribbonVert = /* glsl */`
 in vec4 base,shape;
 in vec2 bend;
 uniform float clock;
-uniform highp sampler2D land;
 ${place}
 ${shadow}
+${footing}
 out vec3 world,vNormal;
 flat out float kind,tint;
 out float tip,vein,dark;
-float groundAt(vec2 xz){
- // Mesh memory runs along z first. Interpolate the actual diagonal.
- vec2 q=xz.yx+120.;
- ivec2 cell=ivec2(floor(q));
- vec2 f=fract(q);
- float z=texelFetch(land,cell+ivec2(1,0),0).r;
- float x=texelFetch(land,cell+ivec2(0,1),0).r;
- if(f.x+f.y<1.)return texelFetch(land,cell,0).r*(1.-f.x-f.y)+dot(f,vec2(z,x));
- return texelFetch(land,cell+1,0).r*(f.x+f.y-1.)+dot(1.-f,vec2(x,z));
-}
 void main(){
  kind=shape.z;tint=shape.w;
  int row=int(position.x+.5);
@@ -179,7 +347,7 @@ void main(){
   root+=dir*(.025+.233*sqrt(j*.052));
   float edge=abs(root.x-4.8*sin(root.y*.145)-1.5*sin(root.y*.31));
   float verge=smoothstep(1.02,1.66,edge+.09*sin(root.y*15.+root.x*6.));
-  float cover=(1.-smoothstep(base.w*.42,base.w,range))*verge;
+  float cover=(1.-smoothstep(5.,NEAR,range))*verge;
   height*=cover*(.69+.51*seed);
   float turn=a+.85*sin(a*7.)+.3*gust*tip;
   vec2 width=vec2(cos(turn),-sin(turn));
@@ -189,7 +357,6 @@ void main(){
   world.xz=root+width*side*radius+height*arc*tip*tip;
   world.y=groundAt(foot)-.012+height*tip*(1.-.2*dot(arc,arc)*tip*tip);
   tint=seed;
-  if(shape.w>1.&&j<3.)tint+=1.;
   normal=normalize(vec3(width.x*side-arc.x,1.,width.y*side-arc.y));
  }else if(kind==9.){
   // A narrow stalk, arching leaves at successive nodes and a seed head.
@@ -211,42 +378,16 @@ void main(){
   world.x+=.057*gust*(world.y-base.y);
   tint=j>=15.?2.:seed;
   tip=(world.y-base.y)/h;
- }else{
-  // Clusters on the outer shell flutter independently of the crown.
-  float level=fract(j*.329+shape.w)*1.78-.89;
-  if(kind==18.)level=.1+.89*fract(j*.382+shape.w);
-  vec3 axis=vec3(dir.x*sqrt(1.-level*level),level,dir.y*sqrt(1.-level*level));
-  float fade=1.-smoothstep(22.,44.,range);
-  vec3 anchor=axis*vec3(base.w,shape.xy);
-  anchor.xz*=1.+.15*sin(8.*level+axis.x*3.+tint*26.);
-  anchor.y+=.13*base.w*sin(axis.z*5.+axis.x*3.+tint*43.);
-  anchor*=1.+.115*sin(dot(axis,vec3(7,8,2))+tint*31.);
-  if(tint<0.)anchor.xz*=.84-.5*level;
-  world+=anchor*(kind==18.?.82:.91);
-  float span=fade*min(.49,base.w*.54)*(.73+.52*seed);
-  if(kind==18.)span*=1.24;
-  world.xz+=span*(dir*tip+across*side*(kind==18.?.23:.29)*sin(tip*3.14159));
-  if(kind==18.)world.y+=span*(.71*tip+.12*abs(side));
-  world.y+=span*(tip*(level*.4-.48)+.2*sin(3.14*tip)+.12*gust*tip);
-  normal=normalize(axis+vec3(0,.35,0));
  }
- if(kind==5.||kind==9.){
-  float f=tip*tip*height;
-  world.xz+=bend*f*(kind==9.?.64:.93);
-  world.y-=length(bend)*f*(kind==9.?.23:.58);
- }
- if(kind==18.){
-  float f=smoothstep(-1.,1.35,(world.y-base.y)/shape.x);
-  world.xz+=bend*shape.x*f*.94;
-  world.y-=length(bend)*shape.x*f*.34;
-  kind=16.;
- }
+ float f=tip*tip*height;
+ world.xz+=bend*f*(kind==9.?.64:.93);
+ world.y-=length(bend)*f*(kind==9.?.23:.58);
  vNormal=normal;
  dark=0.;
 #ifdef CAST
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 #else
- dark=hidden(world+normal*(kind==16.?.22:.05));
+ dark=hidden(world+normal*.05);
  if(kind==5.)dark=dusk(vec3(root.x,world.y,root.y),dark);
  gl_Position=project(world);
 #endif
@@ -254,6 +395,162 @@ void main(){
 
 // ---- How they are painted --------------------------------------------------
 export const castFrag = /* glsl */`void main(){}`
+export const castLeafFrag = /* glsl */`
+in vec2 at;
+uniform sampler2D leafMap;
+void main(){if(texture(leafMap,at).a<.45)discard;}`
+
+// Drawn edges: the outline becomes multisample coverage, so it stays crisp and calm.
+const outline = /* glsl */`
+uniform sampler2D leafMap;
+uniform bool mirrored;
+uniform float waterY;
+float cutOut(float a){
+ a=clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.);
+ if(a<(mirrored?.5:.06))discard;
+ return a;
+}
+`
+export const leafFrag = /* glsl */`
+in vec3 world,vNormal;
+in vec2 at;
+in float dark;
+flat in float tint,cell,deep;
+uniform vec3 eye;
+out vec4 color;
+${outline}
+${brush}
+void main(){
+ if(mirrored&&world.y<waterY)discard;
+ vec4 leaf=texture(leafMap,at);
+ float a=cutOut(leaf.a);
+ vec3 ray=normalize(world-eye),n=normalize(vNormal);
+ float l=dot(n,sun),tone=leaf.r,hue=leaf.g;
+ vec3 bright=mix(vec3(.36,.52,.15),vec3(.74,.74,.24),clamp(tint+.42*(hue-.5),0.,1.));
+ vec3 deepest=vec3(.075,.135,.115);
+ if(cell==2.||(deep>0.&&tint<0.)){bright=mix(vec3(.22,.44,.27),vec3(.40,.60,.32),hue);deepest=vec3(.055,.125,.135);}
+ if(tint>1.3){bright=mix(vec3(.97,.56,.12),vec3(1.,.80,.24),hue);deepest=vec3(.47,.215,.085);}
+ if(cell==6.)bright=mix(vec3(.42,.60,.17),vec3(.66,.76,.26),hue);
+ // Three clean tones: each leaf is painted, the crown decides how much light it gets.
+ float value=.60*l+.16*n.y+1.05*(tone-.44)-.52*dark-.55*deep;
+ float band=.32*smoothstep(-.36,-.26,value)+.36*smoothstep(.06,.15,value)+.32*smoothstep(.46,.55,value);
+ vec3 c=mix(deepest*1.25,bright,band)*(.62+.78*tone);
+ c+=bright*vec3(1.,.95,.5)*pow(max(0.,dot(ray,sun)),3.)*(1.-dark)*(1.-deep)*.42*tone;
+ color=vec4(air(c,distance(world,eye)),a);
+}`
+export const tuftFrag = /* glsl */`
+in vec3 world;
+in vec2 at;
+in float dark,tip;
+flat in float tint;
+uniform vec3 eye;
+out vec4 color;
+${outline}
+${brush}
+void main(){
+ vec4 blade=texture(leafMap,at);
+ float a=cutOut(blade.a);
+ float field=meadowField(world.xz),tone=blade.r;
+ vec3 meadow=meadowColor(field),bright=mix(vec3(.72,.80,.31),vec3(1.,.839,.373),smoothstep(.39,.76,field));
+ vec3 c=mix(meadow*vec3(.42,.56,.42),meadow*vec3(1.06,1.08,.86),smoothstep(.10,.52,tone));
+ c=mix(c,bright,smoothstep(.55,.92,tone)*(.35+.45*blade.g));
+ if(blade.g>.88)c=mix(c,vec3(.93,.76,.42),.55)*(.70+.35*tone);
+ c*=mix(vec3(1),vec3(.45,.484,.653),dark);
+ c+=bright*pow(max(0.,dot(normalize(world-eye),sun)),3.)*(1.-dark)*tip*.3;
+ color=vec4(air(c,distance(world,eye)),a);
+}`
+export const flowerFrag = /* glsl */`
+in vec3 world,vNormal;
+in float dark,tip;
+flat in vec2 piece;
+flat in float tint;
+uniform vec3 eye;
+out vec4 color;
+${brush}
+void main(){
+ vec3 c=mix(vec3(.20,.32,.10),vec3(.50,.62,.20),tip);
+ if(piece.y>1.5)c=mix(vec3(.80,.42,.08),vec3(1.,.80,.20),smoothstep(.27,.05,tip));
+ else if(piece.y>.5){
+  vec3 inner=vec3(.98,.80,.52),outer=vec3(1.,.965,.89);
+  if(tint>.35){inner=vec3(.72,.20,.38);outer=vec3(1.,.66,.68);}
+  if(tint>.68){inner=vec3(.36,.24,.62);outer=vec3(.68,.60,.95);}
+  if(tint>.88){inner=vec3(.60,.09,.07);outer=vec3(.96,.33,.20);}
+  c=mix(inner,outer,smoothstep(.22,.62,tip));
+ }
+ c*=.80+.24*max(0.,dot(normalize(vNormal),sun));
+ c*=mix(vec3(1),vec3(.52,.55,.70),dark);
+ color=vec4(air(c,distance(world,eye)),0.);
+}`
+export const barkFrag = /* glsl */`
+in vec3 world,vNormal;
+in vec2 at;
+in float cap,rise;
+flat in float kind,tint;
+uniform vec3 eye;
+uniform bool mirrored;
+uniform float waterY;
+uniform sampler2D surface;
+out vec4 color;
+${brush}
+${shadow}
+void main(){
+ if(mirrored&&world.y<waterY)discard;
+ vec3 ray=normalize(world-eye),n=normalize(vNormal);
+ float grain=texture(surface,at).b,dark=smoothstep(.12,.88,hiddenSoft(world+n*.09,gl_FragCoord.xy));
+ float l=mix(dot(n,sun),min(dot(n,sun),-.05),dark)+.30*(grain-.45);
+ float lit=.5*smoothstep(-.10,.02,l)+.5*smoothstep(.34,.46,l);
+ bool wood=kind==10.||kind==11.;
+ vec3 c=wood?mix(vec3(.27,.175,.15),vec3(.70,.50,.31),lit)*(.52+.95*grain):mix(vec3(.21,.135,.15),vec3(.60,.385,.25),lit)*(.30+1.42*grain);
+ // Low sun catches the rim.
+ c+=vec3(.22,.13,.05)*lit*pow(1.-abs(dot(n,ray)),3.);
+ if(cap>1.99){
+  float fuzz=texture(surface,world.xz*.8+world.y*vec2(.5,.8)).r;
+  float moss=kind==8.?n.y*1.1:wood?-1.:.62-rise*1.1+.35*dot(n,vec3(-.8,0,.6));
+  if(kind==15.)moss=.25+.5*n.y;
+  moss=smoothstep(.50,.62,moss+.75*(fuzz-.40));
+  c=mix(c,mix(vec3(.13,.20,.07),vec3(.52,.62,.17),.25+.75*lit)*(.45+1.1*fuzz),moss);
+ }else{
+  // The sawn end: rings, a few splits and the bark's edge.
+  float turn=atan(dot(n.xz,vec2(world.z,-world.x)),world.y),ring=.5+.5*sin(cap*34.+1.3*paint(world.xy*9.+world.z*7.));
+  c=mix(vec3(.55,.35,.20),vec3(.95,.74,.46),smoothstep(.25,.75,ring))*(.55+.45*lit+.18*(1.-dark));
+  c=mix(c,vec3(.20,.125,.12),smoothstep(.86,.90,cap));
+ }
+ c*=mix(vec3(1),vec3(.70,.72,.84),dark*.8);
+ color=vec4(air(c,distance(world,eye)),.82);
+}`
+export const rockFrag = /* glsl */`
+in vec3 world,vNormal;
+in float edge,tip;
+flat in float tint;
+uniform vec3 eye;
+uniform bool mirrored;
+uniform float waterY;
+uniform sampler2D surface;
+out vec4 color;
+${brush}
+${shadow}
+void main(){
+ if(mirrored&&world.y<waterY)discard;
+ vec3 n=normalize(vNormal),dx=dFdx(world),dy=dFdy(world),flat_=abs(cross(dx,dy));
+ // Look at the painted stone from the side this face turns to.
+ vec2 p=world.xz,u=dx.xz,w=dy.xz;
+ if(flat_.x>flat_.y&&flat_.x>flat_.z){p=world.zy;u=dx.zy;w=dy.zy;}
+ else if(flat_.z>flat_.y){p=world.xy;u=dx.xy;w=dy.xy;}
+ float grain=textureGrad(surface,p*.62+tint*5.,u*.62,w*.62).a;
+ float dark=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy));
+ float l=mix(dot(n,sun),min(dot(n,sun),-.05),dark);
+ float value=l+.16*(grain-.5);
+ float lit=.45*smoothstep(-.16,-.06,value)+.35*smoothstep(.22,.30,value)+.20*smoothstep(.66,.74,value);
+ vec3 c=mix(vec3(.30,.275,.355),mix(vec3(.80,.70,.575),vec3(.74,.70,.66),tint),lit)*(.52+.98*grain);
+ c+=vec3(.17,.145,.11)*smoothstep(.35,.95,edge)*(.25+.75*lit);
+ float fuzz=texture(surface,world.xz*.75).r,patch_=paint(world.xz*1.7+tint*9.)*.7+paint(world.xz*5.)*.3;
+ // Cushions of moss gather in patches on top, with ragged edges.
+ float moss=smoothstep(.0,.07,n.y*.55+patch_-.98+.55*(fuzz-.42)+.12*tint);
+ c=mix(c,mix(vec3(.17,.25,.09),vec3(.58,.67,.20),lit)*(.45+1.15*fuzz),moss);
+ c*=.62+.38*smoothstep(-.35,.30,tip);
+ c*=mix(vec3(1),vec3(.80,.82,.92),dark*.7);
+ color=vec4(air(c,distance(world,eye)),.61);
+}`
 
 export const skyFrag = /* glsl */`
 in vec3 world;
@@ -284,6 +581,7 @@ in vec3 world,vNormal;
 uniform vec3 eye;
 uniform bool mirrored;
 uniform float waterY;
+uniform sampler2D surface;
 out vec4 color;
 ${brush}
 ${shadow}
@@ -298,30 +596,28 @@ void main(){
  float light=dot(n,sun);
  float field=meadowField(p);
  vec3 meadow=meadowColor(field);
- float path=abs(p.x-4.8*sin(p.y*.145)-1.5*sin(p.y*.31))+.38*paint(p*2.)+.15*paint(p*9.);
- vec3 c=mix(vec3(.887,.715,.49),meadow,smoothstep(1.17,1.53,path));
- c*=.77+.38*light+.14*(paint(p*4.)-.5)+.095*(paint(p*19.)-.5);
- float d=distance(world,eye);
- if(path<1.86){
-  float grit=paint(p*vec2(38.,55.));
-  float stone=paint(p*vec2(12.,17.))+.18*grit;
-  float close=1.-smoothstep(9.,24.,d);
-  c+=close*(.079*(grit-.5)-.13*smoothstep(.86,.95,stone)+.155*smoothstep(.96,1.04,stone));
-  // Two worn wheel lines and drifted dust.
-  float rut=abs(abs(p.x-4.8*sin(p.y*.145)-1.5*sin(p.y*.31))-.52);
-  c*=1.-.10*(1.-smoothstep(.06,.27,rut+.10*paint(p*5.)))*(1.-smoothstep(1.1,1.5,path));
- }
- // Broken strokes stay anchored to the slope when blades become subpixel.
- vec2 lean=vec2(p.x-.48*p.y,p.y);
- float fleck=paint(lean*vec2(6.,2.));
- float stroke=smoothstep(.57,.84,fleck)-.22;
- c+=meadow*stroke*.19*smoothstep(1.38,1.66,path)*(1.-smoothstep(25.,57.,distance(eye.xz,p)));
+ // Painted grass and trodden earth, each at two sizes so the pattern never shows.
+ vec4 fine=texture(surface,p*.42),broad=texture(surface,mat2(.8,-.6,.6,.8)*p*.137);
+ float d=distance(world,eye),grass=mix(fine.r,broad.r,.35),soil=mix(fine.g,broad.g,.22);
+ float lane=abs(p.x-4.8*sin(p.y*.145)-1.5*sin(p.y*.31)),path=lane+.38*paint(p*2.)+.15*paint(p*9.);
+ // Grass blades overlap the edge of the earth instead of melting into it.
+ float turf=smoothstep(1.27,1.36,path+.85*(grass-.42));
+ vec3 lawn=mix(meadow*vec3(.50,.62,.46),meadow*vec3(1.10,1.09,.90),smoothstep(.16,.50,grass));
+ lawn=mix(lawn,mix(vec3(.72,.80,.31),vec3(1.,.839,.373),smoothstep(.39,.76,field)),.55*smoothstep(.55,.82,grass));
+ vec3 earth=vec3(.90,.725,.50)*(.44+1.02*soil);
+ // Two worn wheel lines.
+ earth*=1.-.13*(1.-smoothstep(.10,.20,abs(lane-.52)+.10*paint(p*5.)));
+ earth*=mix(.72,1.,smoothstep(0.,.22,1.42-path));
+ vec3 c=mix(earth,lawn,turf)*(.80+.34*light);
  vec2 plot=abs(p-(p.x>0.?vec2(8,-20):vec2(-24,14)))-vec2(5.55,5.08);
- float margin=max(plot.x,plot.y)+.38*(paint(p*2.)-.5);
- if(margin<.54)c=mix(c,vec3(.417,.278,.165)*(.87+.16*cos((p.x-(p.x>0.?8.:-24.))*7.06)+.26*paint(p*6.)),1.-smoothstep(-.24,.54,margin));
+ float margin=max(plot.x,plot.y)+.30*(paint(p*2.)-.5)-.5*(grass-.42);
+ if(margin<.3){
+  float row=cos((p.x-(p.x>0.?8.:-24.))*7.06);
+  c=mix(c,mix(vec3(.235,.145,.105),vec3(.56,.375,.225),smoothstep(-.35,.45,row+1.4*(soil-.5)))*(.42+1.08*soil),1.-smoothstep(-.02,.06,margin));
+ }
  if(rim>61.){
   vec2 rock=p+world.y*vec2(.38,.17);
-  float grain=paint(rock*.44)+.35*paint(rock*1.9)-.65;
+  float grain=.55*(paint(rock*.44)-.5)+1.3*(texture(surface,rock*.052).a-.5)+.7*(texture(surface,rock*.19).a-.5);
   float l=light+.48*grain;
   float plane=.68*smoothstep(.03,.16,l)+.32*smoothstep(.56,.66,l);
   vec3 stone=mix(vec3(.278,.252,.36),vec3(.729,.611,.49),plane)+grain*.19;
@@ -391,16 +687,11 @@ void main(){
  vec2 p=world.xz;
  // Thin leaves glow when the sun is behind them.
  float through=pow(max(0.,dot(ray,sun)),3.)*(1.-dark);
- if(kind==16.){
-  vec3 leaf=mix(vec3(.26,.401,.117),vec3(.69,.704,.247),clamp(tint,0.,1.));
-  if(tint<0.)leaf=vec3(.21,.396,.238);
-  if(tint>1.3)leaf=vec3(.968,.597,.119);
-  c=mix(vec3(.102,.15,.097),leaf,smoothstep(-.48,.65,dot(n,sun))*(1.-.62*dark))*(.77+.27*tip+.1*vein)+vec3(.092,.087,.033)*(1.-smoothstep(.01,.12,abs(vein)));
-  c+=leaf*through*.45;
- }else if(kind==9.){
+ if(kind==9.){
   c=mix(vec3(.117,.213,.057),vec3(.774,.725,.208),smoothstep(.06,1.,tip)*.81+.14*tint);
-  c*=.81+.24*tint+.08*sin(vein*37.+tint*21.)+.055*paint(p*29.);
-  c+=.073*vein+.105*exp(-abs(vein)*19.);
+  // A pale midrib, fine ribs beside it and one half turned from the light.
+  c*=.84+.22*tint+.10*smoothstep(-.02,.02,vein)+.05*smoothstep(-.2,.2,sin(vein*22.));
+  c+=vec3(.16,.17,.08)*(1.-smoothstep(.06,.12,abs(vein)));
   if(tint>1.5)c=vec3(.974,.757,.358);
   c*=mix(vec3(1),vec3(.56,.60,.72),dark*.85);
   c*=1.+.3*through;
@@ -410,12 +701,8 @@ void main(){
   vec3 stem=mix(meadow*vec3(.47,.59,.42),meadow*vec3(1.11,1.08,.91),smoothstep(.02,.74,tip));
   vec3 bright=mix(vec3(.76,.826,.346),vec3(1.,.839,.373),smoothstep(.39,.76,field));
   c=mix(stem,bright,smoothstep(.43,1.,tip)*(.36+.31*dry));
-  c*=.81+.17*dry+.17*max(0.,dot(n,sun))+.055*vein;
-  c+=.032*exp(-abs(vein)*14.);
-  if(tint>1.&&tip>.65){
-   c=mix(vec3(.67,.196,.358),vec3(1.,.693,.64),smoothstep(.65,.97,tip));
-   if(tint>1.64)c=vec3(1.,.864,.54);
-  }
+  c*=.81+.17*dry+.17*max(0.,dot(n,sun))+.13*(smoothstep(-.03,.03,vein)-.5);
+  c+=.06*(1.-smoothstep(.08,.16,abs(vein)));
   c*=mix(vec3(1),vec3(.45,.484,.653),dark);
   c+=bright*through*tip*.30;
  }
@@ -434,85 +721,34 @@ ${brush}
 ${shadow}
 void main(){
  if(mirrored&&world.y<waterY)discard;
- vec3 ray=normalize(world-eye),n=normalize(vNormal);
- vec3 face=normalize(cross(dFdx(world),dFdy(world)));
- vec2 p=world.xz;
- float dark=hiddenSoft(world+n*(kind==3.?.30:kind==2.||kind==6.?.10:.07),gl_FragCoord.xy);
- float open=1.-dark;
- vec3 c;
- if(kind==8.){
-  c=mix(vec3(.181,.107,.103),vec3(.50,.29,.145),.46+.33*n.y+.2*sin(world.x*63.+paint(p*4.)));
-  if(abs(dot(face.xz,vec2(sin(tint),cos(tint))))>.8&&tip<.91)c=vec3(.86,.619,.354)*(.88+.11*sin(tip*38.));
+ vec3 n=normalize(vNormal),c;
+ float dark=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy));
+ float l=mix(dot(n,sun),min(dot(n,sun),-.05),dark),lit=.5*smoothstep(-.10,.02,l)+.5*smoothstep(.34,.46,l);
+ if(kind==12.){
+  // A notch, a pale rim and forking veins.
+  float cut=abs(fract(vein/6.28318+.5)-.5)*6.28318;
+  if(cut<.20&&tip>.10)discard;
+  float spoke=abs(fract(vein*2.0690)-.5),fork=abs(fract(vein*4.1380+.25)-.5);
+  c=mix(vec3(.13,.36,.20),vec3(.44,.66,.24),smoothstep(.05,.95,tip)*(.55+.5*tint));
+  c*=.90+.16*smoothstep(-.03,.03,spoke-.25);
+  float line=max(1.-smoothstep(.02,.05,spoke*tip),smoothstep(.5,.56,tip)*(1.-smoothstep(.02,.05,fork*tip)));
+  c=mix(c,vec3(.68,.80,.38),.55*line*smoothstep(.05,.15,tip));
+  c=mix(c,vec3(.56,.36,.24),smoothstep(.93,.97,tip)*.7);
+  c*=.72+.35*(1.-dark);
+ }else if(kind==13.){
+  c=tint<0.?mix(vec3(.93,.52,.10),vec3(1.,.82,.26),lit):mix(vec3(.80,.22,.44),vec3(1.,.94,.90),smoothstep(.12,.80,tip));
+  if(tint>=0.)c*=1.-.14*(1.-smoothstep(.05,.13,abs(vein)))-.10*smoothstep(-.02,.02,vein);
+  c*=.80+.22*lit;
  }else{
-  float l=dot(n,sun)*.76+.24*dot(face,sun);
-  // What another thing hides from the sun falls into the painting's own dark tone.
-  if(kind!=3.)l=mix(l,min(l,-.05),dark);
-  float lit=smoothstep(-.12,.28,l);
-  c=mix(vec3(.174,.117,.164),vec3(.424,.273,.197),lit)*(.83+.26*paint(vec2(p.x+p.y,world.y*.31)*18.));
-  if(kind==10.||kind==11.){
-   vec2 board=kind==10.?vec2(world.y-tint*p.y/.94,p.y):vec2(p.x+p.y,world.y);
-   float grain=paint(board*vec2(86.,3.)+paint(board*7.));
-   float split=smoothstep(.12,.22,grain);
-   c=mix(vec3(.248,.141,.099),vec3(.596,.394,.217),.31+.51*lit+.17*n.y)*(.62+.48*grain+.17*split);
-  }
-  if(kind==12.){
-   if(cos(vein)>.976&&tip>.14)discard;
-   c=mix(vec3(.117,.325,.207),vec3(.482,.65,.235),tip*tint);
-   c+=.079*smoothstep(.94,1.,cos(vein*15.+tip*1.7));
-  }
-  if(kind==13.)c=tint<0.?vec3(1.,.718,.186):mix(vec3(.747,.167,.379),vec3(1.,.954,.863),.75*tip+.25*lit);
-  if(kind==14.){
-   float kernels=.5+.25*cos(vein*13.)+.25*cos(tip*51.);
-   c=mix(vec3(.285,.411,.077),vec3(1.,.708,.142)*(.78+.27*kernels),smoothstep(-.55,-.33,tip+.26*cos(vein*3.)))*(.76+.24*lit);
-  }
-  if(kind==2.||kind==6.||kind==15.){
-   vec3 bark=world*vec3(19,1.43,19);
-   float grain=volume(bark+volume(world*2.7)*1.4);
-   c=mix(vec3(.172,.112,.129),vec3(.464,.282,.183),lit)*(.78+.36*grain);
-   c*=.77+.23*smoothstep(.14,.28,grain);
-   // Low sun catches the rim of a trunk.
-   c+=vec3(.20,.12,.05)*lit*pow(1.-abs(dot(n,ray)),3.);
-  }
-  if(kind==3.){
-   vec3 q=world*vec3(1.,1.24,1.);
-   float cluster=volume(q*3.4);
-   float leaf=volume(q*10.)+.54*volume(q*24.)-.77;
-   float edge=abs(dot(n,ray));
-   if(edge+.66*leaf+.51*cluster<.49)discard;
-   float value=l+leaf*.82+.62*(cluster-.5)+.22*n.y-.62*dark;
-   float band=.29*smoothstep(-.32,-.21,value)+.44*smoothstep(.19,.27,value)+.27*smoothstep(.68,.77,value);
-   vec3 bright=mix(vec3(.31,.411,.149),vec3(.711,.704,.259),clamp(tint,0.,1.));
-   if(tint<0.)bright=vec3(.274,.452,.292);
-   if(tint>1.3)bright=vec3(.99,.682,.175);
-   c=mix(vec3(.085,.123,.123),bright,band)+.074*leaf;
-   c+=vec3(.154,.137,.052)*smoothstep(.25,.48,leaf)*smoothstep(-.38,.47,l)*open;
-  }
-  if(kind==4.){
-   vec3 q=vec3(p.x,world.y+.19*p.x-.12*p.y,p.y);
-   float chip=volume(q*9.)+.36*volume(q*23.);
-   float layer=volume(q*vec3(2.,12.,2.)+chip*.33);
-   float split=mix(dot(face,sun),-.1,dark)+.21*chip;
-   float grit=volume(q*57.);
-   float quartz=abs(fract(q.y*4.6+.55*volume(q*3.1)+.14*chip+tint)-.5);
-   float fault=abs(fract(q.x*1.26+q.z*.68+q.y*.38+chip*.09+layer*.05+tint)-.5);
-   float detail=1.-smoothstep(4.,15.,distance(world,eye));
-   c=mix(vec3(.291,.265,.334),vec3(.806,.678,.536),.71*smoothstep(.21,.33,split)+.29*lit);
-   c*=.8+.18*chip+.16*layer;
-   c*=.73+.27*smoothstep(.08,.18,layer);
-   float seam=fract(q.y*3.3+chip*.085+tint);
-   c*=.78+.22*smoothstep(.0,.051,seam);
-   c+=vec3(.106,.092,.063)*smoothstep(.932,1.,seam)*lit;
-   c+=detail*(.128*(grit-.5)+.09*(chip-.6)+.14*(layer-.5));
-   c+=vec3(.18,.15,.116)*detail*(1.-smoothstep(.007,.036,quartz))*smoothstep(.38,.72,chip);
-   c*=1.-detail*.31*(1.-smoothstep(.003,.019,fault))*smoothstep(.24,.43,layer);
-   c+=vec3(.097,.086,.07)*smoothstep(.82,.93,grit)*detail;
-   float moss=n.y+.59*paint(p*3.)+.24*chip+.21*tint;
-   c=mix(c,mix(vec3(.184,.241,.077),vec3(.626,.657,.21),smoothstep(.54,1.,chip+.24*(grit-.5)))*mix(1.,.62,dark),smoothstep(1.18,1.33,moss)*.86);
-   c*=.68+.32*smoothstep(-.51,.3,tip);
-  }
+  // Rows of kernels in a folded husk.
+  vec2 seat=vec2(vein*2.2282,tip*8.5+.5*step(.5,fract(vein*1.1141)));
+  vec2 q=(fract(seat)-.5)*vec2(1.,1.1);
+  float kernel=1.-smoothstep(.36,.47,length(q)),shine=1.-smoothstep(.10,.16,length(q-vec2(-.14,.16)));
+  c=mix(vec3(.66,.36,.07),vec3(1.,.76,.17),kernel)+vec3(.0,.14,.36)*shine;
+  float husk=tip+.30*abs(sin(vein*2.));
+  float rib=smoothstep(.15,.35,abs(fract(vein*3.5)-.5));
+  c=mix(mix(vec3(.30,.44,.10),vec3(.62,.72,.24),rib),c,smoothstep(-.26,-.22,husk))*(.70+.34*lit);
  }
- if(kind!=3.&&kind!=4.)c*=mix(vec3(1),vec3(.66,.69,.82),dark*.8);
- // Only structural silhouettes carry ink. Terrain, foliage and water stay soft.
- float ink=kind==4.?.61:(kind==2.||kind==6.||kind==8.||kind==10.||kind==11.?.82:0.);
- color=vec4(air(c,distance(world,eye)),ink);
+ c*=mix(vec3(1),vec3(.66,.69,.82),dark*.8);
+ color=vec4(air(c,distance(world,eye)),0.);
 }`

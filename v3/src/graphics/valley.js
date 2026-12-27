@@ -2,13 +2,15 @@ import {
   BufferGeometry, BufferAttribute, DataTexture, DepthTexture, DoubleSide, FloatType, GLSL3, Group, InstancedBufferGeometry,
   InstancedInterleavedBuffer, InterleavedBufferAttribute, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
   NearestFilter, OrthographicCamera, RedFormat, Scene, ShaderMaterial, SphereGeometry, CircleGeometry, BackSide, UnsignedByteType,
-  UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
+  UnsignedIntType, CustomBlending, OneFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
 } from 'three'
 import { HALF, POOLS, SIZE, clamp, ground, heights } from '../world/terrain.js'
 import { KIND, SHADE } from '../world/plants.js'
 import { bends, flex } from '../game/springs.js'
 import { SUN } from './paint.js'
 import * as glsl from './valley.glsl.js'
+import { flower, puff, rock, tube, tuft } from './models.js'
+import { leaves, surfaces } from './textures.js'
 
 const FLOATS = 10                      // base 4, shape 4, bend 2
 const CELL = KIND.cell
@@ -21,7 +23,7 @@ class Flock {
     this.data = new Float32Array(room * FLOATS)
     const g = new InstancedBufferGeometry()
     g.index = shape.index
-    g.setAttribute('position', shape.attributes.position)
+    for (const [name, data] of Object.entries(shape.attributes)) if (!['uv', 'base', 'shape', 'bend'].includes(name)) g.setAttribute(name, data)
     this.buffer = new InstancedInterleavedBuffer(this.data, FLOATS, 1)
     this.buffer.setUsage(DynamicDrawUsage)
     g.setAttribute('base', new InterleavedBufferAttribute(this.buffer, 4, 0))
@@ -113,11 +115,12 @@ export class Valley {
       eye: { value: new Vector3() }, clock: { value: 0 }, mirrored: { value: false }, waterY: { value: 0 }, reflectivity: { value: 0 },
       tracks: { value: Array.from({ length: 6 }, () => new Vector4()) }, viewport: { value: new Vector2(1, 1) },
       land: { value: land }, shade: { value: soft }, reflection: { value: this.mirror.texture },
+      leafMap: { value: leaves(512, quality.sharp) }, surface: { value: surfaces(1024, quality.sharp) },
       sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size }
     }
     const paint = (vertexShader, fragmentShader, more = {}) => new ShaderMaterial({
       glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: this.uniforms, side: DoubleSide, ...more,
-      defines: { TAPS: quality.taps, ...more.defines }
+      defines: { TAPS: quality.taps, NEAR: quality.blades.toFixed(1), ...more.defines }
     })
     const mesh = (g, m, order) => {
       const o = new Mesh(g, m)
@@ -138,29 +141,56 @@ export class Valley {
     }
     this.scene.add(this.water)
 
-    let solids = 0, ribbon = 0
-    for (let i = 0; i < records.length; i += 8) {
-      const k = records[i + 6]
-      if (k === KIND.corn || k === KIND.spray || k === KIND.shrubSpray) ribbon++
-      else if (k !== KIND.grass && k !== CELL) solids++
+    const count = {}
+    for (let i = 0; i < records.length; i += 8) count[records[i + 6]] = (count[records[i + 6]] ?? 0) + 1
+    const total = (...kinds) => kinds.reduce((n, k) => n + (count[KIND[k]] ?? 0), 0)
+    // Leaf edges become multisample coverage; the blend only keeps them out of the ink.
+    const edged = { alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: ZeroFactor }
+    const leaf = paint(glsl.leafVert, glsl.leafFrag, edged), bark = paint(glsl.barkVert, glsl.barkFrag), stone = paint(glsl.rockVert, glsl.rockFrag)
+    const strip = ribbons(), balls = [new SphereGeometry(1, 28, 18), new SphereGeometry(1, 12, 8)]
+    // Most detail within reach, plainer shapes far away.
+    const crowns = total('crown', 'shrub'), timber = total('trunk', 'limb', 'root', 'log', 'rail', 'post'), rocks = total('rock')
+    const puffs = [puff(46, 0.38, [12, 8]), puff(18, 0.56, [10, 6]), puff(9, 0.74, [8, 5])], tubes = [tube(18, 12, true), tube(8, 5, true)]
+    const flock = (shape, material, room, order) => {
+      const f = new Flock(shape, material, room)
+      f.mesh.renderOrder = order
+      this.scene.add(f.mesh)
+      return f
     }
-    const solid = paint(glsl.solidVert, glsl.solidFrag), blades = paint(glsl.ribbonVert, glsl.ribbonFrag), strip = ribbons()
-    // Rounder up close, plainer far away. Rocks keep the coarser ball: its big faces are their look.
-    const balls = [new SphereGeometry(1, 30, 20), new SphereGeometry(1, 16, 11), new SphereGeometry(1, 10, 7)]
-    this.near = new Flock(balls[0], solid, 900)
-    this.mid = new Flock(balls[1], solid, solids)
-    this.far = new Flock(balls[2], solid, solids)
-    this.leaves = new Flock(strip, blades, ribbon)
-    this.grass = new Flock(strip, blades, quality.tufts)
-    this.near.mesh.renderOrder = 0; this.mid.mesh.renderOrder = 1; this.far.mesh.renderOrder = 4
-    this.leaves.mesh.renderOrder = 1; this.grass.mesh.renderOrder = 1
-    this.flocks = [this.near, this.mid, this.far, this.leaves, this.grass]
-    for (const f of this.flocks) this.scene.add(f.mesh)
+    this.crowns = [flock(puffs[0], leaf, 1400, 1), flock(puffs[1], leaf, crowns, 1), flock(puffs[2], leaf, crowns, 4)]
+    this.timber = [flock(tubes[0], bark, 700, 0), flock(tubes[1], bark, timber, 1)]
+    this.rocks = [1, 2, 3].map(seed => flock(rock(seed), stone, rocks, 1))
+    this.pebbles = flock(rock(7, 7), stone, rocks, 4)
+    this.trinkets = balls.map(b => flock(b, paint(glsl.solidVert, glsl.solidFrag), total('pad', 'petal', 'ear'), 1))
+    const blade = paint(glsl.ribbonVert, glsl.ribbonFrag)
+    this.corn = flock(strip, blade, total('corn'), 1)
+    this.blades = flock(strip, blade, 4000, 1)
+    this.tufts = flock(tuft(), paint(glsl.tuftVert, glsl.tuftFrag, edged), 40000, 3)
+    this.flowers = flock(flower(), paint(glsl.flowerVert, glsl.flowerFrag), 4000, 1)
+    this.flocks = [...this.crowns, ...this.timber, ...this.rocks, this.pebbles, ...this.trinkets, this.corn, this.blades, this.tufts, this.flowers]
+    this.lowly = [this.water, this.corn.mesh, this.blades.mesh, this.tufts.mesh, this.flowers.mesh, ...this.trinkets.map(f => f.mesh)]
 
-    const cast = { defines: { CAST: 1 }, colorWrite: false }
-    this.castSolid = new Flock(balls[2], paint(glsl.solidVert, glsl.castFrag, cast), solids)
-    this.castLeaves = new Flock(strip, paint(glsl.ribbonVert, glsl.castFrag, cast), ribbon)
-    this.casting.add(this.castSolid.mesh, this.castLeaves.mesh)
+    const caster = (shape, vert, frag, room) => {
+      const f = new Flock(shape, paint(vert, frag, { defines: { CAST: 1 }, colorWrite: false }), room)
+      this.casting.add(f.mesh)
+      return f
+    }
+    this.casters = {
+      leaf: caster(puff(16, 0.58, [7, 5]), glsl.leafVert, glsl.castLeafFrag, crowns), bark: caster(tubes[1], glsl.barkVert, glsl.castFrag, timber),
+      solid: caster(balls[1], glsl.solidVert, glsl.castFrag, total('ear')),
+      corn: caster(strip, glsl.ribbonVert, glsl.castFrag, total('corn'))
+    }
+    // Stones must throw the shadow of their own shape, or they would shade themselves.
+    this.boulders = this.rocks.map(f => caster(f.mesh.geometry, glsl.rockVert, glsl.castFrag, rocks))
+  }
+
+  // Which flock draws a record, `d` being its squared distance.
+  home(kind, d, tint, at) {
+    if (kind === KIND.crown || kind === KIND.shrub) return this.crowns[d < 260 ? 0 : d < 2000 ? 1 : 2]
+    if (kind === KIND.rock) return d < 1500 ? this.rocks[(at >> 3) % 3] : this.pebbles
+    if (kind === KIND.corn) return this.corn
+    if (kind === KIND.pad || kind === KIND.petal || kind === KIND.ear) return this.trinkets[d < 50 ? 0 : 1]
+    return this.timber[d < 200 ? 0 : 1]
   }
 
   // Picks what can be seen, bends what is touched and lays the shadows.
@@ -197,27 +227,30 @@ export class Valley {
       i += 8
       const supple = bends(kind)
       if (supple && d < 16) flex(springs, at / 2, kind, x, z, dt, walker.lift)
-      if (kind === KIND.water) continue
-      const grass = kind === KIND.grass, ribbon = grass || kind === KIND.corn || kind === KIND.spray || kind === KIND.shrubSpray
-      const end = grass ? v[at + 3] * reach : kind === KIND.limb || (kind >= KIND.pad && kind !== KIND.shrub) ? 44 : 200
+      if (kind === KIND.water || kind === KIND.spray || kind === KIND.shrubSpray) continue
+      const grass = kind === KIND.grass, low = grass || kind === KIND.corn
+      const end = grass ? v[at + 3] * reach * 1.12 : kind === KIND.limb || (kind >= KIND.pad && kind !== KIND.shrub) ? 44 : 200
       if (d >= end * end) continue
       const pad = (grass ? 1.2 : 4) * scale
-      if (!inView(x, v[at + 1] - ey, z, pad) && !(mirrored && !ribbon && inView(x, wet - v[at + 1], z, pad))) continue
+      if (!inView(x, v[at + 1] - ey, z, pad) && !(mirrored && !low && inView(x, wet - v[at + 1], z, pad))) continue
       const lean = supple ? clamp(4 - d * 0.25, 0, 1) : 0
-      const flock = grass ? this.grass : ribbon ? this.leaves : d < 196 && kind < KIND.pad && kind !== KIND.rock ? this.near : d < 3000 ? this.mid : this.far
-      flock.add(v, at, lean * springs[at / 2], lean * springs[at / 2 + 1])
+      const bx = lean * springs[at / 2], bz = lean * springs[at / 2 + 1], tint = v[at + 7]
+      if (!grass) { this.home(kind, d, tint, at).add(v, at, bx, bz); continue }
+      this.tufts.add(v, at, bx, bz)
+      if (d < this.quality.blades ** 2) this.blades.add(v, at, bx, bz)
+      // Blossom along the trail, and a daisy tuft here and there in the meadow.
+      if (d < 961 && (tint > 1 || tint * 53 % 1 > 0.955)) this.flowers.add(v, at, bx, bz)
     }
     for (const f of this.flocks) f.send()
     this.castShadows(renderer, ex, ez)
     if (mirrored) {
       u.mirrored.value = true
-      this.water.visible = this.leaves.mesh.visible = this.grass.mesh.visible = false
+      const shown = this.lowly.filter(o => o.visible)
+      for (const o of shown) o.visible = false
       renderer.setRenderTarget(this.mirror)
       renderer.render(this.scene, camera)
       u.mirrored.value = false
-      this.water.visible = true
-      this.leaves.mesh.visible = this.leaves.n > 0
-      this.grass.mesh.visible = this.grass.n > 0
+      for (const o of shown) o.visible = true
     }
   }
 
@@ -237,18 +270,20 @@ export class Valley {
       .multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse)
     // Only what reaches this patch of light, and small things only close by.
     const e = cam.matrixWorldInverse.elements, box = this.quality.reach + 2.5
-    this.castSolid.clear(); this.castLeaves.clear()
+    const casters = [...Object.values(this.casters), ...this.boulders]
+    for (const f of casters) f.clear()
     for (let i = 0; i < v.length && v[i + 6] !== CELL; i += 8) {
       const k = v[i + 6], dx = v[i] - x, dz = v[i + 2] - z, d = dx * dx + dz * dz
-      if (d > 6400 || k === KIND.water || k === KIND.pad || k === KIND.petal) continue
+      if (d > 6400 || k === KIND.water || k === KIND.pad || k === KIND.petal || k === KIND.spray || k === KIND.shrubSpray) continue
       const a = e[0] * v[i] + e[4] * v[i + 1] + e[8] * v[i + 2] + e[12], b = e[1] * v[i] + e[5] * v[i + 1] + e[9] * v[i + 2] + e[13]
       if (a > box || -a > box || b > box || -b > box) continue
-      const spray = k === KIND.spray || k === KIND.shrubSpray, small = k === KIND.ear || k === KIND.root || k === KIND.limb || v[i + 3] < 0.3 && k === KIND.rock
-      if (d > (small ? 400 : spray ? 900 : 6400)) continue
-      if (spray || k === KIND.corn) this.castLeaves.add(v, i, 0, 0)
-      else this.castSolid.add(v, i, 0, 0)
+      const small = k === KIND.ear || k === KIND.root || k === KIND.limb || v[i + 3] < 0.3 && k === KIND.rock
+      if (d > (small ? 400 : 6400)) continue
+      const c = this.casters
+      const caster = k === KIND.crown || k === KIND.shrub ? c.leaf : k === KIND.rock ? this.boulders[(i >> 3) % 3] : k === KIND.corn ? c.corn : k === KIND.ear ? c.solid : c.bark
+      caster.add(v, i, 0, 0)
     }
-    this.castSolid.send(); this.castLeaves.send()
+    for (const f of casters) f.send()
     renderer.setRenderTarget(this.sun)
     renderer.render(this.casting, cam)
   }

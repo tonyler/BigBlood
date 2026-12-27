@@ -22,9 +22,12 @@ Edit `v3/`, run the build, and commit both.
 | --- | --- |
 | Recorded sounds, sound code, credits | reused as they were |
 | Page, on-screen texts, touch buttons, controls | reused, small edits |
-| Paint recipes for ground, trees, water, sky, paws, items, ink lines | reused, extended |
+| Paint recipes for water, sky, mountains, paws, items, ink lines | reused, extended |
 | Valley shape, planting seed, sizes, speeds, throw strength, sockets | same numbers, rewritten from Blood in JavaScript |
 | Walking, jumping, wading, collisions, plant springs, items, paw poses | same rules, rewritten from Blood in JavaScript |
+| Leaves, needles, ferns, grass, bark, stone, earth and moss | new in v3, drawn by code when the page starts, no downloaded art |
+| Crowns, bushes, trunks, boulders, tufts, flowers | new shapes in the original places and sizes |
+| Phones and tablets: sideways only, upright shows how to turn | new in v3 |
 | Drawing: scenes, instancing, pond mirror, outlines, paper pass | rebuilt on Three.js |
 | Real sun shadows, smooth ground light, sun in the sky, smoother edges, automatic resolution | new in v3 |
 
@@ -33,7 +36,7 @@ Edit `v3/`, run the build, and commit both.
 - `src/world/`: noise, land, planting
 - `src/game/`: walker, items, plant springs
 - `src/character/`: paw and item shapes, paw poses
-- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `view.js` the camera and paper pass, `*.glsl.js` the paint
+- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
 
@@ -44,4 +47,5 @@ In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(
 ## Limits
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.
+- A page can turn the screen by itself only where the browser allows it (Android). iPhones show the request to turn.
 - Checked in Chrome with software drawing. Speed on real graphics cards and phones is not measured yet.

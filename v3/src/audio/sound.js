@@ -24,7 +24,9 @@ const mix = {}, previous = {}, events = [], talkers = new Map()
 // Where the walker is and faces, updated every frame.
 const ear = {x: 0, z: 0, yaw: 0}
 try { muted = localStorage.getItem(KEY) === '1' } catch {}
-const live = () => ctx && !muted && !document.hidden && ctx.state === 'running'
+let hushed = false
+const away = () => document.hidden || hushed
+const live = () => ctx && !muted && !away() && ctx.state === 'running'
 
 async function load(name) {
   const bytes = await downloads[name]
@@ -42,7 +44,7 @@ async function load(name) {
 }
 function start() {
   // Muting or tabbing away silences the game, never the people talking.
-  if ((muted || document.hidden) && !talkers.size) return
+  if ((muted || away()) && !talkers.size) return
   if (!ctx) {
     const Audio = window.AudioContext || window.webkitAudioContext
     if (!Audio) return
@@ -56,7 +58,7 @@ function start() {
     // Everything the game makes goes through `game`, so voices can stay clear.
     game = ctx.createGain(); game.connect(master)
     tune = ctx.createGain(); tune.connect(game)
-    game.gain.value = muted || document.hidden ? 0 : 1
+    game.gain.value = muted || away() ? 0 : 1
     for (const name in downloads) load(name)
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {})
@@ -141,9 +143,15 @@ function label() {
 }
 // Game volume now; sleep the audio engine when there is nothing to hear.
 function settle() {
-  if (game) game.gain.value = muted || document.hidden ? 0 : 1
-  if ((muted || document.hidden) && !talkers.size) ctx?.suspend().catch(() => {})
+  if (game) game.gain.value = muted || away() ? 0 : 1
+  if ((muted || away()) && !talkers.size) ctx?.suspend().catch(() => {})
   else start()
+}
+// The game waits, for instance while a phone is held upright.
+export function hush(value) {
+  if (hushed === value) return
+  hushed = value
+  settle()
 }
 export function mute(value = !muted) {
   muted = value
@@ -194,7 +202,7 @@ function follow() {
   // While someone nearby talks, the game steps back, the music further.
   if (talking) heardAt = now
   const duck = heardAt >= 0 && now - heardAt < .6
-  game.gain.setTargetAtTime(muted || document.hidden ? 0 : duck ? .5 : 1, now, duck ? .08 : .4)
+  game.gain.setTargetAtTime(muted || away() ? 0 : duck ? .5 : 1, now, duck ? .08 : .4)
   tune.gain.setTargetAtTime(duck ? .4 : 1, now, duck ? .08 : .8)
 }
 

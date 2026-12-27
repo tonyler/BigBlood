@@ -4,7 +4,7 @@ import { Walker } from './game/walker.js'
 import { CORN, CUE, Hand, socketWalls, stock } from './game/items.js'
 import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
-import { hear, playAt } from './audio/sound.js'
+import { hear, hush, playAt } from './audio/sound.js'
 
 const $ = id => document.querySelector(id), canvas = $('canvas')
 const ask = new URLSearchParams(location.search)
@@ -36,7 +36,8 @@ onkeydown = a => {
   keys.add(a.code)
 }
 onkeyup = a => keys.delete(a.code)
-onblur = () => { keys.clear(); pointers.clear(); x = y = dx = dy = 0; lost() }
+const letGo = () => { keys.clear(); pointers.clear(); walker.jump = false; x = y = dx = dy = 0; lost() }
+onblur = letGo
 document.onvisibilitychange = () => { if (document.hidden) lost() }
 document.onpointerlockchange = () => { if (!document.pointerLockElement) lost() }
 
@@ -74,6 +75,25 @@ canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = a =>
 }
 canvas.addEventListener('webglcontextlost', a => a.preventDefault())
 canvas.addEventListener('webglcontextrestored', () => location.reload())
+
+// ---- Sideways only on phones and tablets --------------------------------------
+// Held upright, the page shows how to turn and the valley waits, unseen and silent.
+const upright = matchMedia('(pointer:coarse) and (orientation:portrait)')
+const turned = () => { letGo(); hush(upright.matches) }
+upright.onchange = turned
+turned()
+// Where a page may, it fills the screen and keeps it sideways. iPhones do not allow that.
+const canTurn = !!(document.fullscreenEnabled && screen.orientation?.lock)
+$('#turn').classList.toggle('able', canTurn)
+let asked = false
+const sideways = () => {
+  asked = true
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {})
+}
+if (canTurn) {
+  $('#turn').onclick = sideways
+  canvas.addEventListener('pointerup', a => { if (a.pointerType === 'touch' && !asked) sideways() })
+}
 
 // ---- What the player hears and reads ---------------------------------------
 let cues = 0, note = 0, flung = null, gripped = null
@@ -123,6 +143,7 @@ function listen(dt) {
 const times = [], down = (...any) => any.some(k => keys.has(k)) ? 1 : 0
 let last = 0
 function frame(t) {
+  if (upright.matches) { last = 0; requestAnimationFrame(frame); return }
   const dt = last ? (t - last) / 1000 : 0
   last = t
   const aspect = innerWidth / innerHeight

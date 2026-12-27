@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Sunvale, a hand-painted valley to walk through. JavaScript and Three.js.">
 <link rel="icon" href="data:,">
 <title>BigBlood · Sunvale v3</title>
@@ -20,20 +20,34 @@ button:active{background:#615427}
 #bar{width:180px;height:9px;margin:7px auto;border:2px solid #2e1e1a;border-radius:6px;background:#fff7;overflow:hidden}
 #gauge{height:100%;background:#ffd36b;transform-origin:left}
 #gauge.full{background:#ff7a3c}
-@media(pointer:coarse),(max-width:500px){nav{display:flex;position:fixed;right:4%;bottom:6%;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:250px}#help{display:none}aside{bottom:auto;top:6%}}
+@media(pointer:coarse),(max-width:500px){nav{display:flex;position:fixed;right:max(4%,env(safe-area-inset-right));bottom:max(6%,env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:flex-end;gap:8px;width:250px}#help{display:none}aside{bottom:auto;top:6%}#hud{left:calc(48% - 125px)}}
 @media(pointer:coarse),(max-width:500px){b{display:none}span{display:inline}}
+#turn{display:none}
+@media(pointer:coarse) and (orientation:portrait){
+#turn{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(#91cfdc,#dfe3b4 55%,#7f9a45 55%,#3f5f35);color:#193329;font-size:17px;touch-action:none;user-select:none}
+#turn strong{font-size:26px;color:#fff;background:#193329d9;padding:12px 22px;border-radius:28px}
+#turn p{margin:0;color:#fff;background:#193329a8;padding:9px 18px;border-radius:20px}
+#turn svg{width:150px;height:150px}
+#turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
+#turn em{display:none;font-style:normal}#turn.able em{display:inline}
+body>nav,#hud,aside,body>button{display:none!important}
+}
+@keyframes turn{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
+@media(prefers-reduced-motion:reduce){#turn svg g{animation:none;transform:rotate(-90deg)}}
 </style>
 <body>
 <canvas aria-label="Sunvale walking demo"></canvas>
 <div id="hud" role="status" hidden><div id="title"></div><div id="bar" hidden><div id="gauge"></div></div><div id="help"></div></div>
 <nav><button id="act" hidden>Pick up</button><button id="throw" hidden>Throw</button><button id="use" hidden>Use</button><button id="crouch">Crouch</button><button id="sprint">Sprint</button><button id="jump">Jump</button></nav>
 <aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift to sprint · Space to jump · C to crouch · E to pick up · Click to look</b><span>Drag left to walk　·　Drag right to look</span></aside>
+<div id="turn" role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><g><rect x="38" y="16" width="44" height="88" rx="9" fill="#193329"/><rect x="43" y="24" width="34" height="68" rx="3" fill="#cfe8c0"/><path d="M43 74q9-13 17-5t17-9v32H43z" fill="#7f9a45"/><circle cx="66" cy="40" r="6" fill="#ffd36b"/><circle cx="60" cy="98" r="2.6" fill="#cfe8c0"/></g></svg><strong>Turn your phone sideways</strong><p>Sunvale plays in landscape.<em> Or tap here to turn it.</em></p></div>
 <script>
 const hint=document.querySelector('aside')
-function hide(){hint.style.opacity=0}
+const upright=matchMedia('(pointer:coarse) and (orientation:portrait)')
+function hide(){if(!upright.matches)hint.style.opacity=0}
 onpointerdown=hide
 addEventListener('keydown',hide)
-function fail(){hint.textContent='Could not load Sunvale. Check WebGL2 and reload.';hint.style.opacity=1}
+function fail(){document.querySelector('#turn').remove();hint.textContent='Could not load Sunvale. Check WebGL2 and reload.';hint.style.cssText='opacity:1;display:block!important;white-space:normal'}
 onunhandledrejection=fail
 onerror=fail
 </script>
