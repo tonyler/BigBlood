@@ -2,7 +2,7 @@
 precision highp float;
 in vec3 world,normal;
 flat in float kind,tint;
-in float tip;
+in float tip,vein;
 uniform vec3 eye;
 uniform sampler2D shade;
 uniform float clock;
@@ -53,6 +53,11 @@ void main(){
    float path=abs(p.x-4.8*sin(p.y*.145)-1.5*sin(p.y*.31))+.38*paint(p*2.)+.15*paint(p*9.);
    c=mix(vec3(.887,.715,.49),meadow,smoothstep(1.17,1.53,path));
    c*=.77+.38*light+.14*(paint(p*4.)-.5)+.095*(paint(p*19.)-.5);
+   if(path<1.86){
+    float grit=paint(p*vec2(38.,55.));
+    float stone=paint(p*vec2(12.,17.))+.18*grit;
+    c+=.079*(grit-.5)-.13*smoothstep(.86,.95,stone)+.155*smoothstep(.96,1.04,stone);
+   }
    // Broken strokes stay anchored to the slope when blades become subpixel.
    vec2 brush=vec2(p.x-.48*p.y,p.y);
    float fleck=paint(brush*vec2(6.,2.));
@@ -97,15 +102,29 @@ void main(){
    c=mix(bed,mix(vec3(.57,.766,.84),reflected,strength),.18+.59*fresnel);
    float sparkle=smoothstep(.34,.48,wave.x+.31*wave.y)*smoothstep(.26,.65,paint(p*vec2(3.,21.)+clock*.68));
    c+=vec3(.99,.88,.62)*(.38*sparkle+.21*rings);
-   c+=.22*smoothstep(.9,1.,rim+wave.x*.23);
+   float foam=smoothstep(.861,.99,rim+.17*wave.x);
+   c+=vec3(.67,.81,.65)*foam*(.16+.42*paint(p*15.+wave));
+   c+=vec3(.26,.39,.19)*shallow*smoothstep(.64,.83,paint(p*7.+wave))*(1.-fresnel);
   }else if(kind==8.){
    c=mix(vec3(.181,.107,.103),vec3(.50,.29,.145),.46+.33*n.y+.2*sin(world.x*63.+paint(p*4.)));
    if(abs(dot(face.xz,vec2(sin(tint),cos(tint))))>.8&&tip<.91)c=vec3(.86,.619,.354)*(.88+.11*sin(tip*38.));
+  }else if(kind==16.){
+   vec3 leaf=mix(vec3(.26,.401,.117),vec3(.69,.704,.247),clamp(tint,0.,1.));
+   if(tint<0.)leaf=vec3(.21,.396,.238);
+   if(tint>1.3)leaf=vec3(.968,.597,.119);
+   c=mix(vec3(.102,.15,.097),leaf,smoothstep(-.48,.65,dot(n,sun)))*(.77+.27*tip+.1*vein);
   }else if(kind==9.){
-   c=mix(vec3(.181,.266,.085),vec3(.837,.755,.213),tip*.86+.23*tint);
-   if(tip>.88)c=vec3(.989,.766,.331);
+   c=mix(vec3(.117,.213,.057),vec3(.774,.725,.208),smoothstep(.06,1.,tip)*.81+.14*tint);
+   c*=.81+.24*tint+.08*sin(vein*37.+tint*21.)+.055*paint(p*29.);
+   c+=.073*vein+.105*exp(-abs(vein)*19.);
+   if(tint>1.5)c=vec3(.974,.757,.358);
   }else if(kind==5.){
-   c=meadow*(.66+tip*.51+fract(tint)*.14)+vec3(.054,.047,.016)*tip;
+   float dry=fract(tint);
+   vec3 stem=mix(meadow*vec3(.47,.59,.42),meadow*vec3(1.11,1.08,.91),smoothstep(.02,.74,tip));
+   vec3 bright=mix(vec3(.76,.826,.346),vec3(1.,.839,.373),smoothstep(.39,.76,field));
+   c=mix(stem,bright,smoothstep(.43,1.,tip)*(.36+.31*dry));
+   c*=.81+.17*dry+.17*max(0.,dot(n,sun))+.055*vein;
+   c+=.032*exp(-abs(vein)*14.);
    if(tint>1.&&tip>.65){
     c=mix(vec3(.67,.196,.358),vec3(1.,.693,.64),smoothstep(.65,.97,tip));
     if(tint>1.64)c=vec3(1.,.864,.54);
@@ -114,9 +133,22 @@ void main(){
    float l=dot(n,sun)*.76+.24*dot(face,sun);
    float lit=smoothstep(-.12,.28,l);
    c=mix(vec3(.174,.117,.164),vec3(.424,.273,.197),lit)*(.83+.26*paint(vec2(p.x+p.y,world.y*.31)*18.));
-   if(kind==12.)c=vec3(.29,.50,.176)*tint;
-   if(kind==13.)c=mix(vec3(.873,.361,.529),vec3(1.,.876,.777),lit);
-   if(kind==14.)c=vec3(.99,.647,.103)*(.74+.26*lit);
+   if(kind==10.||kind==11.){
+    vec2 board=kind==10.?vec2(world.y-tint*p.y/.94,p.y):vec2(p.x+p.y,world.y);
+    float grain=paint(board*vec2(86.,3.)+paint(board*7.));
+    float split=smoothstep(.12,.22,grain);
+    c=mix(vec3(.248,.141,.099),vec3(.596,.394,.217),.31+.51*lit+.17*n.y)*(.62+.48*grain+.17*split);
+   }
+   if(kind==12.){
+    if(cos(vein)>.976&&tip>.14)discard;
+    c=mix(vec3(.117,.325,.207),vec3(.482,.65,.235),tip*tint);
+    c+=.079*smoothstep(.94,1.,cos(vein*15.+tip*1.7));
+   }
+   if(kind==13.)c=tint<0.?vec3(1.,.718,.186):mix(vec3(.747,.167,.379),vec3(1.,.954,.863),.75*tip+.25*lit);
+   if(kind==14.){
+    float kernels=.5+.25*cos(vein*13.)+.25*cos(tip*51.);
+    c=mix(vec3(.285,.411,.077),vec3(1.,.708,.142)*(.78+.27*kernels),smoothstep(-.55,-.33,tip+.26*cos(vein*3.)))*(.76+.24*lit);
+   }
    if(kind==2.||kind==6.||kind==15.){
     vec3 bark=world*vec3(19,1.43,19);
     float grain=volume(bark+volume(world*2.7)*1.4);
@@ -145,6 +177,9 @@ void main(){
     c=mix(vec3(.291,.265,.334),vec3(.806,.678,.536),.71*smoothstep(.21,.33,split)+.29*lit);
     c*=.8+.18*chip+.16*layer;
     c*=.73+.27*smoothstep(.08,.18,layer);
+    float seam=fract(q.y*3.3+chip*.085+tint);
+    c*=.78+.22*smoothstep(.0,.051,seam);
+    c+=vec3(.106,.092,.063)*smoothstep(.932,1.,seam)*lit;
     float moss=n.y+.59*paint(p*3.)+.24*chip+.21*tint;
     c=mix(c,vec3(.354,.423,.146)*(.65+.55*chip),smoothstep(1.18,1.33,moss)*.86);
     c*=.68+.32*smoothstep(-.51,.3,tip);

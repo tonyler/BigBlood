@@ -18,10 +18,12 @@ Blood builds the ridges, branches, ground shadows, grass and flower patches. The
 
 Head downhill to the left for the shallow lily pond or follow the path uphill to the fenced corn rows. The other pool lies southeast and the other plot southwest. Water follows a fixed level over a sculpted basin. Walk through shallows, crops and props freely. No swimming or farming systems.
 
-## Valley 03 · Ripple
+## Valley 04 · Wildgrass
 
 Use Python 3 for the final build step. After shader-only changes run `python3 stamp.py` before committing. Open the published URL with `?v=` followed by the printed release to request fresh HTML. The module carries the same version through all six asset requests.
 
-Blood simulates gravity, buoyancy and drag at 60 Hz. Six recent foot contacts drive grass recovery and expanding water rings. The closest visible pool within 27 m uses a 384 × 256 mirrored view of terrain, sky and solids. The mirrored view omits grass and corn stalks and fades into a sky tint at distance. The water surface is a shader effect over a fixed basin. Props still have no collision. Grass fades by tuft and stays anchored. Fine leaf edges may shimmer in motion.
+Blood simulates gravity, buoyancy and drag at 60 Hz. Six recent foot contacts drive grass recovery and expanding water rings. The closest visible pool within 27 m uses a 768 × 512 mirrored view of terrain, sky and solids. The mirrored view omits grass and corn stalks and fades into a sky tint at distance. The water surface is a shader effect over a fixed basin. Props still have no collision. Grass fades by tuft and stays anchored. Fine leaf edges may shimmer in motion.
 
-Clean rebuild, Blood 0.0.23, check, lint, seven uncached tests and frozen WASM build passed. Local Chrome 156 in OpenBot on Linux, Radeon RX 9060 XT, 1080 × 570. Opening frame submitted at 80 ms with 802,015 triangles including reflections. Turn left 0.38 rad, lower view 0.116 rad, jump and sprint to z = -14. The 393 frame intervals averaged 79.9 FPS with p95 16.7 ms. Immersion reached 0.80 on a normalized scale. WebGL error 0. Standalone HTML also rendered. Physical Android, sustained performance and GPU memory remain unmeasured.
+[Path edge close-up](grass.png) · Each tuft has 20 curved blades with seven triangles per blade. Roots sample the rendered terrain mesh and growth tapers toward the trail. The model updates include curved corn leaves, kernels and tassels, wood grain, fuller crowns, stone seams and layered lilies.
+
+Local Chrome 156 in OpenBot on Linux, Radeon RX 9060 XT, 1080 × 570 viewport and 1890 × 998 render target. First submission at 83.9 ms with 2,168,141 triangles including reflections. From spawn face yaw -0.592 and pitch -0.191 radians. Walk forward for 5.76 seconds toward the pond. The 347 frame intervals averaged 60.2 FPS with a 95th percentile of 25.1 ms. Turn to yaw 1.104 and pitch 0.269 and walk 2.51 seconds to the corn. The 200 intervals averaged 80 FPS. No WebGL errors on either leg. Standalone HTML also rendered. Physical Android, sustained performance and GPU memory remain unmeasured.

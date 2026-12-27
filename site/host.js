@@ -42,18 +42,18 @@ gl.uniform1i(gl.getUniformLocation(ink,'depthMap'),2)
 gl.useProgram(program)
 gl.enable(gl.DEPTH_TEST)
 const alloc=n=>e.blood_alloc(n*4,16), view=(p,n)=>new Float32Array(e.memory.buffer,p,n)
-const m=alloc(60),v=alloc(174243),indices=alloc(172800),source=alloc(1248000),visible=alloc(1248001)
+const m=alloc(60),v=alloc(174243),indices=alloc(172800),source=alloc(1440000),visible=alloc(1440001)
 view(m,60).fill(0)
 const shade=alloc(262144)
 const map=new Uint8Array(e.memory.buffer,shade,1048576)
 map.fill(0)
-const total=e.plant(source,1248000,shade,1048576)
+const total=e.plant(source,1440000,shade,1048576)
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
 gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array(e.memory.buffer,shade,1048576))
 gl.generateMipmap(gl.TEXTURE_2D)
 const records=gl.createBuffer()
 gl.bindBuffer(gl.ARRAY_BUFFER,records)
-gl.bufferData(gl.ARRAY_BUFFER,1248000*4,gl.DYNAMIC_DRAW)
+gl.bufferData(gl.ARRAY_BUFFER,1440000*4,gl.DYNAMIC_DRAW)
 function mesh(fn){
  const vao=gl.createVertexArray()
  gl.bindVertexArray(vao)
@@ -64,10 +64,22 @@ function mesh(fn){
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
  return {vao,count}
 }
-const terrain=mesh(e.scene),sphere=mesh(e.orb),grass={vao:gl.createVertexArray(),count:90}
+const terrain=mesh(e.scene)
+// Share the indexed terrain's exact vertex positions with the grass shader.
+gl.activeTexture(gl.TEXTURE4)
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB32F,241,241,0,gl.RGB,gl.FLOAT,view(v,174243))
+gl.uniform1i(gl.getUniformLocation(program,'land'),4)
+const sphere=mesh(e.orb)
 gl.bindVertexArray(terrain.vao)
 gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e.memory.buffer,indices,terrain.count),gl.STATIC_DRAW)
+const grass={vao:gl.createVertexArray(),count:e.ribbons(indices,345600)}
+gl.bindVertexArray(grass.vao)
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(e.memory.buffer,indices,grass.count),gl.STATIC_DRAW)
 const mode=gl.getUniformLocation(program,'mode')
 function batch(mesh,id,start=0,n=1){
  gl.bindVertexArray(mesh.vao)
@@ -77,7 +89,8 @@ function batch(mesh,id,start=0,n=1){
   gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,start*32+(i-1)*16)
   gl.vertexAttribDivisor(i,1)
  }
- gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.count,n)
+ if(mesh===grass)gl.drawElementsInstanced(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0,n)
+ else gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.count,n)
 }
 const uniform=name=>gl.getUniformLocation(program,name)
 const vp=uniform('vp'),eye=uniform('eye'),clock=uniform('clock')
@@ -86,12 +99,12 @@ const pond=gl.createFramebuffer(),mirror=gl.createTexture()
 gl.bindFramebuffer(gl.FRAMEBUFFER,pond)
 gl.activeTexture(gl.TEXTURE3)
 gl.bindTexture(gl.TEXTURE_2D,mirror)
-gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,384,256,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,768,512,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
 gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirror,0)
 const zbuffer=gl.createRenderbuffer()
 gl.bindRenderbuffer(gl.RENDERBUFFER,zbuffer)
-gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,384,256)
+gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,768,512)
 gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,zbuffer)
 if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete reflection buffer')
 gl.uniform1i(uniform('reflection'),3)
@@ -129,7 +142,8 @@ canvas.onwebglcontextrestored=()=>location.reload()
 const times=[]
 window.stats={times}
 function draw(t){
- const scale=Math.min(devicePixelRatio,Math.sqrt(1000000/(innerWidth*innerHeight)))
+ const desktop=matchMedia('(pointer:fine)').matches
+ const scale=Math.min(Math.max(devicePixelRatio,desktop?1.75:1),Math.sqrt((desktop?3600000:1100000)/(innerWidth*innerHeight)))
  const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
  gl.bindFramebuffer(gl.FRAMEBUFFER,target)
  gl.useProgram(program)
@@ -150,7 +164,7 @@ function draw(t){
  gl.uniform1f(clock,t*.001)
  gl.clearColor(.55,.78,.9,1)
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- const n=e.visible(source,total*8,visible,1248001,m,60,w/h)
+ const n=e.visible(source,total*8,visible,1440001,m,60,w/h)
  const split=view(visible+n*32,1)[0]
  gl.bindBuffer(gl.ARRAY_BUFFER,records)
  gl.bufferSubData(gl.ARRAY_BUFFER,0,view(visible,n*8))
@@ -163,7 +177,7 @@ function draw(t){
  if(state[25]>0){
   gl.bindTexture(gl.TEXTURE_2D,null)
   gl.bindFramebuffer(gl.FRAMEBUFFER,pond)
-  gl.viewport(0,0,384,256)
+  gl.viewport(0,0,768,512)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1i(mirrored,1)
   scene(split)
