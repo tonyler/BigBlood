@@ -4,7 +4,7 @@ Features are planned unless marked implemented in [DEMO.md](DEMO.md). The Direct
 
 ## Items and interaction
 
-Build on rock/corn pickup, hold, drop, throw, eat and placement in compatible containers. Future useful items: walkie-talkie, flashlight, rope, binoculars; playful megaphone, camera, umbrella, balloons, frisbee, portable radio. Keep contextual first-person controls and touch alternatives. Validate ownership, reach, collisions and shared state.
+Build on rock/corn pickup, hold, drop, throw, eat and placement in compatible containers. V3 also has binoculars, a radio, a lighter and a rope, single-player for now; [how to add an item](v3/README.md#add-an-item). When multiplayer arrives, one player holds the rope while another climbs, and the radio carries voices. Future items: flashlight; playful megaphone, camera, umbrella, balloons, frisbee, portable radio. Keep contextual first-person controls and touch alternatives. Validate ownership, reach, collisions and shared state.
 
 ## Cooperative vehicles
 

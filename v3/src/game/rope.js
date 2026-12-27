@@ -1,0 +1,132 @@
+import { Vector3 } from 'three'
+import { clamp, ground } from '../world/terrain.js'
+import { along } from './walker.js'
+
+// The far end of a thrown rope: where it flies, what it catches on, and the cord between.
+// It hangs on trees and tall boulders. The player keeps the near end in both paws.
+export const LONGEST = 7.5
+const COUNT = 24, STAND = 0.44
+const vec = (x, y, z) => new Vector3(x, y, z)
+
+export class Line {
+  constructor(end) {
+    this.end = end               // a small loose body, flown with everything else
+    this.out = false
+    this.length = 0              // how much rope is out
+    this.hook = null             // what it caught
+    this.hauled = 0              // metres pulled in, which moves the paws
+    this.pulling = false
+    this.strain = 0
+    this.wave = 0                // how much the flight still shakes it
+    this.climb = null            // where it hangs tight under a climber
+  }
+  cast(from, speed, loose) {
+    this.out = true
+    this.hook = null
+    this.length = 0.8
+    this.strain = this.hauled = 0
+    this.end.at.copy(from); this.end.speed.copy(speed); this.end.state = loose; this.end.clock = 0
+    this.wave = 1
+    this.climb = null
+  }
+  coil() { this.out = this.pulling = false; this.hook = null }
+
+  // Whatever is as tall as a tree holds it below its branches; a boulder holds it on top.
+  // Only the first touch counts, so a rope can also miss.
+  catch(walls, foot) {
+    const p = this.end.at
+    for (let a = 0; a < walls.length; a += 7) {
+      const x = p.x - walls[a], z = p.z - walls[a + 1]
+      if (Math.abs(x) > 3 || Math.abs(z) > 3 || walls[a + 4] < 0) continue
+      const t = along(x, z, walls[a + 2], walls[a + 3]), cx = walls[a] + walls[a + 2] * t, cz = walls[a + 1] + walls[a + 3] * t
+      const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), wide = walls[a + 4], top = walls[a + 5] + t * walls[a + 6]
+      const base = ground(cx, cz), tall = top - base, tree = tall > 1.9
+      if (d > wide + 0.24 || tall < 0.75 || p.y > top + 0.25 || p.y < base + Math.min(0.45, tall * 0.4)) continue
+      const y = tree ? base + tall * 0.66 : top
+      if (y < foot + 0.6) continue
+      this.hook = { x: cx, z: cz, y, tree, wide: tree ? wide * 0.71 : wide, foot: wide, dx: dx / (d || 1), dz: dz / (d || 1), t: 0, from: p.clone() }
+      return true
+    }
+    return false
+  }
+  // Where the cord leaves what holds it.
+  anchor() { const h = this.hook, r = h.wide + 0.03; return vec(h.x + h.dx * r, h.y, h.z + h.dz * r) }
+  loosen(from) {
+    const { end } = this
+    this.hook = null
+    this.strain = 0
+    end.speed.copy(from).sub(end.at).setY(0).normalize().multiplyScalar(1.4)
+    end.clock = 0
+    return true
+  }
+
+  // The nearest place to start climbing, or null. A friend's rope can hand over the same
+  // few numbers, so the walker need not know who holds the other end.
+  climbable(walker) {
+    const h = this.hook
+    if (!h || h.t < 1) return null
+    const dx = walker.x - h.x, dz = walker.z - h.z, d = Math.hypot(dx, dz)
+    if (d > h.wide + 1.35 || walker.foot > h.y - 0.6) return null
+    const nx = dx / (d || 1), nz = dz / (d || 1), r = h.wide + 0.05, lean = h.foot - h.wide
+    const x = h.x + nx * (r + lean * 0.5 + STAND), z = h.z + nz * (r + lean * 0.5 + STAND)
+    h.dx = nx; h.dz = nz
+    return {
+      // At the top the rope is at x and z; at the ground it stands off by `lean`, clear of the roots.
+      rope: { x: h.x + nx * r, z: h.z + nz * r, lean: { x: nx * lean, z: nz * lean } }, x, z, floor: ground(x, z), top: h.y,
+      ceiling: h.tree ? h.y - 0.9 : h.y, over: h.tree ? null : { x: h.x + nx * h.wide * 0.35, z: h.z + nz * h.wide * 0.35 }, mount: 0
+    }
+  }
+
+  // One 60 Hz step: `from` is where the paws hold it. Returns true once it is all back.
+  tick(from, climb) {
+    const { end } = this, step = 1 / 60
+    if (this.hook) {
+      const h = this.hook
+      h.t = Math.min(1, h.t + step / 0.22)
+      end.at.copy(h.from).lerp(this.anchor(), h.t)
+      if (this.pulling) this.strain += step; else this.strain = 0
+      if (!climb && end.at.distanceTo(from) > LONGEST) this.strain = 1
+    }
+    const d = end.at.distanceTo(from)
+    if (this.pulling) this.hauled += step * (this.hook ? 0.35 : 1)
+    if (this.hook) this.length = this.pulling ? d : d * 1.004 + 0.015
+    else if (this.pulling) this.length = Math.max(0, Math.min(this.length, d * 1.015 + 0.03) - step)
+    else if (end.state === 0) this.length += (Math.min(LONGEST, d * 1.02 + 0.05) - this.length) * 0.08 // take in the slack once it lies still
+    else this.length = clamp(d * 1.05 + 0.1, this.length, LONGEST)
+    if (!this.hook && d > this.length) {
+      // The end follows the pull and stays on the ground.
+      end.at.lerp(from, 1 - this.length / d)
+      const out = end.at.clone().sub(from).normalize(), speed = end.speed.dot(out)
+      if (speed > 0) end.speed.addScaledVector(out, -speed)
+      end.at.y = Math.max(end.at.y, ground(end.at.x, end.at.z) + end.radius)
+    }
+    this.climb = climb && !climb.mount ? climb : null
+    if (end.state === 0 || this.hook) this.wave *= 0.88
+    return !this.hook && this.pulling && (this.length < 0.75 || end.at.distanceTo(from) < 0.7)
+  }
+  // The cord as drawn: from the paws to its end, sagging by its slack and lying where it
+  // meets the ground, with a turn round whatever holds it. Tight under a climber.
+  path(from) {
+    const list = [], h = this.hook, { end, climb } = this, d = end.at.distanceTo(from)
+    const sag = Math.sqrt(0.375 * d * Math.max(0, this.length - d)), aside = vec(from.z - end.at.z, 0, end.at.x - from.x).normalize()
+    for (let i = 0; i <= COUNT; i++) {
+      const t = i / COUNT
+      if (climb) {
+        const { rope, floor } = climb, down = 1 - t
+        list.push(vec(rope.x + rope.lean.x * down, h.y + (floor + 0.02 - h.y) * down, rope.z + rope.lean.z * down))
+        continue
+      }
+      const p = from.clone().lerp(end.at, t), loop = 4 * t * (1 - t)
+      p.y -= sag * loop
+      p.addScaledVector(aside, 0.09 * this.wave * loop * Math.sin(t * 11 - end.clock * 16))
+      p.y = Math.max(p.y, Math.min(from.y, ground(p.x, p.z) + 0.014))
+      list.push(p)
+    }
+    if (!h || h.t < 1) return list
+    if (h.tree) {
+      const start = Math.atan2(h.dz, h.dx), r = h.wide + 0.02
+      for (let i = 1; i <= 20; i++) { const a = start + i / 20 * 6.9; list.push(vec(h.x + r * Math.cos(a), h.y + 0.012 * i / 5, h.z + r * Math.sin(a))) }
+    } else for (const k of [0.7, 0.4, 0.15]) list.push(vec(h.x + h.dx * h.wide * k, h.y + 0.05 - 0.02 * k, h.z + h.dz * h.wide * k))
+    return list
+  }
+}

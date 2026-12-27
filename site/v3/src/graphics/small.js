@@ -1,5 +1,7 @@
-import { BackSide, BufferAttribute, BufferGeometry, CustomBlending, FrontSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, ZeroFactor } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, SrcAlphaFactor, Vector2, Vector3, ZeroFactor } from 'three'
 import { PART, RIG, shapes } from '../character/shapes.js'
+import { ROPE_PAINT, cord, weave } from '../character/gear.js'
+import { FLAME, MORE } from '../character/paws.js'
 import { brush, shadow } from './paint.js'
 import { sunward } from './valley.js'
 
@@ -32,14 +34,19 @@ void main(){
   bend(p,n,rig[j*2],rig[j*2+1],b.x*info.z);
   bend(p,n,rig[j*2],vec3(0,1,0),b.y*info.z);
   float a=length(wrist);
-  if(a>.001)bend(p,n,vec3(0),wrist/a,a*smoothstep(.05,.8,position.z));
+  if(a>.001)bend(p,n,vec3(0),wrist/a,a*smoothstep(-.25,2.1,position.z));
  }
  if(info.x==4.&&info.z>1.-.27*bites+.012*sin(info.y*62.8)&&bites>0.)p.xz*=.7;
  placed=(modelMatrix*vec4(p,1)).xyz;
  facing=normalize(mat3(modelMatrix)*n);
  // One look at the sun for the whole thing keeps the flat tones flat.
  vec3 from=inHand?spot:modelMatrix[3].xyz+vec3(0,.12,0);
- dim=dusk(from,(hidden(from)+hidden(from+vec3(.1,.05,0))+hidden(from+vec3(-.05,.1,.1)))/3.);
+ if(inHand){
+  // The paws ask around them, so walking into shade darkens them step by step.
+  float s=0.;
+  for(int i=0;i<8;i++){float t=float(i)*2.4;s+=hidden(from+vec3(cos(t),0,sin(t))*(.16+.075*float(i)));}
+  dim=dusk(from,s*.125);
+ }else dim=dusk(from,(hidden(from)+hidden(from+vec3(.1,.05,0))+hidden(from+vec3(-.05,.1,.1)))/3.);
  gl_Position=lens*vec4(placed,1);
  if(hull!=0.){
   // The ink line: the same shape a little fatter, seen from behind.
@@ -56,7 +63,7 @@ in vec3 rest,placed,facing;
 in vec4 mark;
 flat in float dim;
 uniform vec3 light,from;
-uniform float bites,hull,lit;
+uniform float bites,hull,lit,on;
 out vec4 color;
 ${brush}
 void main(){
@@ -126,6 +133,27 @@ void main(){
   vec3 leaf=mix(vec3(.52,.64,.25),vec3(.82,.80,.42),smoothstep(.70,.76,mark.z+.35*rib));
   c=mix(leaf*vec3(.56,.62,.72),leaf,smoothstep(-.02,.04,l+.3*rib));
   c*=.72+.28*smoothstep(.03,.05,abs(mark.y-.5));
+ }else if(kind==11.||kind==12.){
+  // Plain paint for gear: its own colour in three flat tones; glossy things catch the sun.
+  vec3 base=mark.yzw;
+  c=mix(base*vec3(.52,.47,.62),base,smoothstep(-.01,.03,l));
+  c=mix(c,min(base*1.14+.05,vec3(1)),smoothstep(.62,.66,l));
+  if(kind==12.)c=mix(c,vec3(1.,.97,.90),.75*smoothstep(.955,.965,dot(n,normalize(light-ray))));
+ }else if(kind==13.){
+  c=mark.yzw*mix(.42,1.,on)+on*.25;
+ }else if(kind==14.){
+  // Three strands laid round each other.
+  float s=fract(mark.z*21.+mark.y*2.),groove=smoothstep(.30,.48,abs(s-.5));
+  c=mix(vec3(.56,.40,.28),vec3(.93,.78,.52),smoothstep(-.05,.05,l-.25*groove));
+  c=mix(c,vec3(1.,.91,.70),smoothstep(.60,.66,l-.4*groove));
+  c=mix(c,vec3(.42,.27,.20),.75*groove);
+ }else if(kind==15.){
+  float up=rest.y/.062,rim=1.-abs(dot(n,ray));
+  c=mix(vec3(1.,.97,.74),vec3(1.,.70,.20),smoothstep(.25,.62,rim+.35*up));
+  c=mix(c,vec3(1.,.42,.12),smoothstep(.75,1.05,rim+.45*up));
+  c=mix(vec3(.45,.62,1.),c,smoothstep(.0,.16,up));
+  color=vec4(c,0);
+  return;
  }else{
   // Woven willow: flat strands pass over and under the uprights.
   float twist=0.,edge;
@@ -151,11 +179,13 @@ void main(){
  color=vec4(air(c,distance(placed,from)),0);
 }`
 
+const RINGS = 150, SIDES = 7
+
 // Shape, ink line and soft shadow of every small thing, as posed by Paws.
 export class Small {
   constructor(scene, valley) {
     this.scene = scene
-    const { corners, index, parts } = shapes(), count = corners.length / 10
+    const { corners, index, parts } = shapes(MORE), count = corners.length / 10
     const pick = (from, size) => {
       const out = new Float32Array(count * size)
       for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) out[i * size + k] = corners[i * 10 + from + k]
@@ -176,12 +206,15 @@ export class Small {
     this.worldSun = { value: sunward }; this.handSun = { value: new Vector3() }
     this.taps = valley.quality.taps
     this.pool = []
+    this.place = new Matrix4()
     this.hands = [0, 1].map(() => this.thing())
+    this.rope = this.thing()
+    this.rope.shape = this.ribbon()
   }
   thing() {
     const uniforms = {
       ...this.shared, lens: this.worldLens, from: this.worldEye, light: this.worldSun, inHand: { value: false }, furry: { value: false },
-      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, bites: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
+      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
     }
     const make = (more, extra) => {
       const m = new Mesh(this.geometry[0], new ShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, defines: { TAPS: this.taps }, uniforms: { ...uniforms, ...extra }, ...more }))
@@ -191,6 +224,26 @@ export class Small {
     }
     const line = { value: 1 }
     return { body: make({ side: FrontSide }), ink: make({ side: BackSide }, { hull: line }), uniforms, line }
+  }
+  // A rope is woven anew each frame along the points it hangs on.
+  ribbon() {
+    const g = new BufferGeometry(), n = RINGS * (SIDES + 1), index = []
+    for (const [name, size] of [['position', 3], ['normal', 3], ['info', 4]]) g.setAttribute(name, new BufferAttribute(new Float32Array(n * size), size).setUsage(DynamicDrawUsage))
+    weave(RINGS, SIDES, 0, index)
+    g.setIndex(index)
+    return g
+  }
+  string(points, pen, eye) {
+    const t = this.rope, g = t.shape, { position, normal, info } = g.attributes, origin = points[Math.min(3, points.length - 1)]
+    // Even steps along a smooth line through the points.
+    const curve = new CatmullRomCurve3(points.map(p => p.clone().sub(origin)), false, 'centripetal')
+    const list = Array.from({ length: RINGS }, (_, i) => curve.getPoint(i / (RINGS - 1)))
+    let i = 0
+    cord(list, (k, last) => k === last ? 0.002 : k > last - 3 ? 0.027 : 0.0135, SIDES, (p, q, around, along) => {
+      position.setXYZ(i, p.x, p.y, p.z); normal.setXYZ(i, q.x, q.y, q.z); info.setXYZW(i++, ROPE_PAINT, around, along, 0)
+    })
+    position.needsUpdate = normal.needsUpdate = info.needsUpdate = true
+    this.show(t, g, this.place.makeTranslation(origin), false, Math.min(1, 2.2 / Math.max(0.1, origin.distanceTo(eye))) * pen)
   }
   disc(t) {
     // Ground shadows darken the colour and leave the ink weight alone.
@@ -203,7 +256,7 @@ export class Small {
   show(t, part, frame, near, ink) {
     const u = t.uniforms
     for (const m of [t.body, t.ink]) {
-      m.geometry = this.geometry[part]
+      m.geometry = part.isBufferGeometry ? part : this.geometry[part]
       m.matrixWorld.copy(frame)
       m.visible = true
       const w = m.material.uniforms
@@ -228,14 +281,17 @@ export class Small {
     const pen = Math.max(1.1, Math.min(w, h) / 560)
     for (const t of this.pool) t.body.visible = t.ink.visible = false
     const free = { flat: 0, solid: 0 }
+    this.rope.body.visible = this.rope.ink.visible = false
+    if (paws.cord) this.string(paws.cord, pen, eye)
     for (const e of paws.things) {
       const flat = e.shape === PART.shadow, wanted = free[flat ? 'flat' : 'solid']++
       let t = this.pool.filter(o => !!o.flat === flat)[wanted]
       if (!t) { t = this.thing(); if (flat) this.disc(t); this.pool.push(t) }
       t.uniforms.lit.value = e.lit
       t.uniforms.bites.value = e.bites
+      t.uniforms.on.value = e.on ? 1 : 0
       const m = e.frame.elements, away = e.held ? 0 : Math.hypot(m[12] - eye.x, m[13] - eye.y, m[14] - eye.z)
-      this.show(t, e.shape, e.frame, e.held, flat || away >= 30 ? 0 : e.held ? 1.7 * pen : Math.min(1, 2.2 / Math.max(away, 0.1)) * pen * (e.lit > 0 ? 1.9 : 1))
+      this.show(t, e.shape, e.frame, e.held, flat || away >= 30 || e.shape === FLAME ? 0 : e.held ? 1.7 * pen : Math.min(1, 2.2 / Math.max(away, 0.1)) * pen * (e.lit > 0 ? 1.9 : 1))
     }
     paws.hands.forEach((o, k) => {
       const t = this.hands[k], u = t.uniforms

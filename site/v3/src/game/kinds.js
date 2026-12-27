@@ -1,0 +1,70 @@
+import { WICK, binoculars, coil, lighter, radio } from '../character/gear.js'
+
+// Every thing a paw can pick up, one entry each. To add an item, add an entry here: the
+// rules, paws, words, buttons and sounds all read it. See "Add an item" in v3/README.md.
+//
+// name     what the screen calls it
+// places   where it waits: [along the trail, to its side], in metres
+// shape    a function that draws it with the kit in character/gear.js, or a carved shape
+// radius   how high it lies above the ground; it rolls and flies as a ball this big
+// lies     its turn round x when at rest; `even` when both sides will do
+// floats   stays on top of the ponds
+// stores   the socket that takes it: 0 the basket, 1 the stone pile
+// paws     1, or 2 to hold it with both
+// hold     where the right paw goes, in the eye's space (right, up, back): `at`, where its
+//          toes and its back point, the elbow, how far the toes close (bend) and spread (fan).
+//          With two paws the left one mirrors it.
+// seat     the thing itself: one paw, against the palm in paw sizes; two paws, in the eye's space
+// turn     how it is turned there, round x, y and z
+// use      what F does. does: 'eat', 'toggle' or 'hold'; word: the button; sounds; `pose`: the paw meanwhile
+// zoom     how much closer the world looks while in use
+// light    a light while in use: colour, strength and reach in metres
+// line     it is a rope: throwing sends out one end
+export const ROCK = 0, CORN = 1, BINOCULARS = 2, RADIO = 3, LIGHTER = 4, ROPE = 5
+
+const fist = { toes: [-0.86, 0.16, -0.48], back: [0.36, 0.2, 0.9], elbow: [0.37, -0.5, -0.22], bend: 1.0, fan: -0.04 }
+
+export const KINDS = [
+  {
+    name: 'Rock', places: [[-2, 0.45], [-2.7, -0.4], [-5.6, 0.45], [-9, -0.4]],
+    shape: 'rock', radius: 0.07, lies: 0, stores: 1, lands: 'thud',
+    hold: { at: [0.2, -0.2, -0.5], toes: [-0.3, 0.3, -0.9], back: [0.12, -0.92, -0.32], elbow: [0.36, -0.5, -0.2], bend: 0.55, fan: 0.12 },
+    seat: [0, -1.62, -0.42], turn: [1.35, 0.6, 0], size: 1.05
+  },
+  {
+    name: 'Corn', empty: 'Corn cob', places: [[-1.4, 0.45], [-3.9, -0.4], [-6.5, 0.45], [-12.5, -0.4]],
+    shape: 'corn', radius: 0.045, lies: Math.PI / 2, even: true, floats: true, stores: 0, lands: 'grass',
+    hold: { at: [0.225, -0.165, -0.5], ...fist }, seat: [0.95, -0.92, -0.62], turn: [0, 1.2, -Math.PI / 2], size: 1.02,
+    use: { does: 'eat', word: 'Eat', bites: 3, sound: 'bite', done: 'All eaten', pose: { at: [0.1, -0.12, -0.36], toes: [-0.75, 0.45, -0.3], back: [0.3, -0.1, 0.95], elbow: [0.32, -0.45, -0.16], bend: 1.0, fan: -0.04 } }
+  },
+  {
+    name: 'Binoculars', places: [[-0.6, 0.1]],
+    shape: binoculars, radius: 0.04, lies: 0, paws: 2,
+    hold: { at: [0.133, -0.185, -0.45], toes: [-0.34, 0.42, -0.84], back: [0.86, 0.5, 0.12], elbow: [0.32, -0.5, -0.2], bend: 0.75, fan: 0.03 },
+    seat: [0, -0.165, -0.475], turn: [0.16, 0, 0], size: 1.05,
+    use: { does: 'toggle', word: 'Look', stop: 'Lower', sound: 'pickup', pose: { at: [0.118, 0.005, -0.27], toes: [-0.3, 0.32, -0.9], back: [0.86, 0.5, 0.12], elbow: [0.36, -0.38, -0.14], bend: 0.75, fan: 0.03 } },
+    zoom: 3.4
+  },
+  {
+    name: 'Radio', places: [[-2.4, 0.95]],
+    shape: radio, radius: 0.032, lies: -Math.PI / 2, lands: 'thud',
+    hold: { at: [0.205, -0.135, -0.5], toes: [-0.8, 0.52, 0.02], back: [0.3, 0.06, -0.95], elbow: [0.37, -0.5, -0.24], bend: 0.9, fan: 0.02 },
+    seat: [-0.35, -1.28, -0.35], turn: [0, Math.PI, Math.PI / 2], size: 0.98,
+    use: { does: 'hold', word: 'Talk', sound: 'hiss', ends: 'beep', note: 'Only static. Nobody else is on the air yet', pose: { at: [0.125, -0.12, -0.36], toes: [-0.75, 0.62, 0.05], back: [0.36, 0.0, -0.93], elbow: [0.33, -0.46, -0.18], bend: 0.9, fan: 0.02 } }
+  },
+  {
+    name: 'Lighter', places: [[-3.3, 0.35]],
+    shape: lighter, radius: 0.026, lies: -Math.PI / 2,
+    hold: { at: [0.2, -0.175, -0.48], ...fist }, seat: [1.5, -0.9, -0.62], turn: [0, 0.5, -Math.PI / 2], size: 1.15,
+    use: { does: 'toggle', word: 'Light', stop: 'Put out', sound: 'strike', ends: 'click', pose: { at: [0.17, -0.115, -0.54], ...fist } },
+    light: { at: WICK, colour: [1, 0.66, 0.28], strength: 1.5, reach: 5.5 }
+  },
+  {
+    name: 'Rope', places: [[-4.7, -0.15]],
+    shape: coil, radius: 0.05, lies: -Math.PI / 2,
+    hold: { at: [0.205, -0.045, -0.57], toes: [-0.72, -0.1, -0.68], back: [0.32, 0.72, 0.6], elbow: [0.38, -0.46, -0.24], bend: 1.05, fan: 0 },
+    seat: [0, -0.95, -0.6], turn: [0, 0, 0], hangs: true, size: 1.05, line: true,
+    use: { does: 'hold', word: 'Pull', sound: 'creak' }
+  }
+]
+export const nameOf = o => { const k = KINDS[o.kind]; return k.empty && o.bites >= k.use.bites ? k.empty : k.name }

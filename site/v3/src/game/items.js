@@ -1,11 +1,14 @@
 import { Vector3 } from 'three'
 import { BOUND, clamp, ground, pool, shore, smooth, trail } from '../world/terrain.js'
 import { along } from './walker.js'
+import { KINDS, ROCK } from './kinds.js'
+export { CORN, ROCK } from './kinds.js'
+import { Line } from './rope.js'
 
 // Small things to hold, throw, use and put away. The walker never feels them.
-export const ROCK = 0, CORN = 1
+// What each kind can do is written in kinds.js; this file only knows the rules.
 export const REST = 0, HELD = 1, LOOSE = 2, AWAY = 3
-export const CUE = { take: 1, drop: 2, throw: 3, store: 4, refuse: 5, bite: 6, dull: 7, thud: 8 }
+export const CUE = { take: 1, drop: 2, throw: 3, store: 4, refuse: 5, bite: 6, dull: 7, thud: 8, start: 9, stop: 10, cast: 11, caught: 12, loose: 13, climb: 14 }
 const vec = (x, y, z) => new Vector3(x, y, z)
 
 export class Item {
@@ -15,8 +18,10 @@ export class Item {
     this.at = vec(0, 0, 0)
     this.speed = vec(0, 0, 0)
     this.from = vec(0, 0, 0)       // where a slide into a socket began
-    this.radius = kind === CORN ? 0.045 : 0.07
-    this.turn = kind === CORN ? 1.5708 : 0
+    this.radius = KINDS[kind].radius
+    this.turn = KINDS[kind].lies
+    this.on = false                // in use: raised, lit, talking or pulling
+    this.line = KINDS[kind].line ? new Line({ kind, state: REST, at: vec(0, 0, 0), speed: vec(0, 0, 0), radius: 0.03, turn: 0, spin: 0, clock: 0 }) : null
     this.spin = 0; this.clock = 0; this.bites = 0
     this.socket = 0; this.slot = 0
   }
@@ -35,12 +40,13 @@ export function slot(k, n) {
 }
 export const stored = (items, k) => items.reduce((n, i) => n + (i.state === AWAY && i.socket === k ? 1 : 0), 0)
 
+// Everything waits along the trail.
 export function stock() {
-  return [-2, -2.7, -5.6, -9, -1.4, -3.9, -6.5, -12.5].map((z, i) => {
-    const item = new Item(i >= 4 ? CORN : ROCK), x = trail(z) + (i % 2 ? -0.4 : 0.45)
+  return KINDS.flatMap(({ places }, kind) => places.map(([z, side]) => {
+    const item = new Item(kind), x = trail(z) + side
     item.at.set(x, ground(x, z) + item.radius, z)
     return item
-  })
+  }))
 }
 export function socketWalls() {
   return [0, 1].flatMap(k => { const s = socket(k); return [s.x, s.z, 0, 0, k ? 0.2 : 0.19, s.y + (k ? 0.13 : 0.3), 0] })
@@ -72,15 +78,15 @@ function facing(eye, look, p, cone) {
 // One 240 Hz slice: under 4 cm of travel at full throw, thinner than any rail.
 // Returns how hard it hit something.
 export function fly(o, walls) {
-  const h = 1 / 240, r = o.radius, was = o.at.y - r, p = o.at, v = o.speed, corn = o.kind === CORN
+  const h = 1 / 240, r = o.radius, was = o.at.y - r, p = o.at, v = o.speed, { floats } = KINDS[o.kind]
   let thud = 0, touching = false, gravity = 12
   const level = p.x < 8 ? pool(-1) : pool(1)
   if (shore(p.x, p.z) < 1.25 && was < level) {
     const sunk = clamp((level - was) / (2 * r), 0, 1)
-    // Corn floats, stone sinks slowly.
-    gravity *= corn ? 1 - 1.6 * sunk : 1 - 0.55 * sunk
+    // Corn floats, the rest sinks slowly.
+    gravity *= floats ? 1 - 1.6 * sunk : 1 - 0.55 * sunk
     v.multiplyScalar(1 - 4 * h * sunk)
-    if (corn) touching = true
+    if (floats) touching = true
   }
   v.y -= gravity * h
   p.addScaledVector(v, h)
@@ -134,7 +140,7 @@ export function fly(o, walls) {
 }
 // Come to rest the right way up: stones flat, ears on their side.
 function settle(o) {
-  const full = o.kind === CORN ? Math.PI : Math.PI * 2, start = o.kind === CORN ? Math.PI * 0.5 : 0
+  const { even, lies: start } = KINDS[o.kind], full = even ? Math.PI : Math.PI * 2
   o.turn += (Math.round((o.turn - start) / full) * full + start - o.turn) * 0.2
 }
 
@@ -155,6 +161,7 @@ export class Hand {
   signal(cue) { this.cue = cue; this.cues++ }
   release(speed) {
     const o = this.held
+    this.rest(o)
     o.at.copy(this.clear)
     o.speed.copy(speed)
     o.state = LOOSE
@@ -163,9 +170,50 @@ export class Hand {
     this.held = null
     this.charge = 0; this.charging = false
   }
+  // Stop using a thing, for instance because it leaves the paw.
+  rest(o) {
+    if (o.on) { o.on = false; if (KINDS[o.kind].use.ends) this.signal(CUE.stop) }
+    o.line?.coil()
+  }
   drop() { this.release(vec(0, 0, 0)); this.signal(CUE.drop) }
 
-  // press: { interact, drop, down, up, use, lost } - what the player did since last frame.
+  // F: eat it, switch it on or off, or keep it going while the key is down.
+  apply(o, press, walker) {
+    const { use } = KINDS[o.kind]
+    if (use?.does === 'eat') {
+      if (press.use && o.bites < use.bites) { o.bites++; this.signal(CUE.bite) } else if (press.use) this.signal(CUE.dull)
+      return
+    }
+    // Nobody runs with binoculars at their eyes.
+    const wish = !use || o.line ? false : use.does === 'hold' ? !!press.using : press.use ? !o.on : o.on && !(KINDS[o.kind].zoom && walker.sprint)
+    if (wish !== o.on) { o.on = wish; this.signal(wish ? CUE.start : CUE.stop) } else if (press.use && (!use || o.line)) this.signal(CUE.dull)
+  }
+  // The rope is out: pull it in, or climb where it caught.
+  tend(o, walker, press) {
+    const { line } = o
+    if (press.interact) {
+      if (walker.climb) walker.climb = null
+      else if ((walker.climb = line.climbable(walker))) this.signal(CUE.climb)
+      else this.signal(CUE.dull)
+    }
+    const pull = !!press.using && !walker.climb
+    if (pull && !line.pulling) this.signal(CUE.start)
+    o.on = line.pulling = pull
+  }
+  reel(line, walker) {
+    const { end } = line, { held } = this
+    for (let k = 0; k < 4 && end.state === LOOSE && !line.hook; k++) {
+      // It can only catch in flight, not while it is dragged back.
+      if (!line.pulling && !line.hauled && line.catch(this.walls, walker.foot)) { this.signal(CUE.caught); break }
+      if (fly(end, this.walls) > 1.5) this.signal(CUE.thud)
+    }
+    const back = line.tick(held.at, walker.climb)
+    if (line.hook && line.strain > 0.55) { line.loosen(held.at); end.state = LOOSE; line.hauled = Math.max(line.hauled, 0.01); this.signal(CUE.loose) }
+    if (back) { line.coil(); held.on = false; this.signal(CUE.store) }
+  }
+
+  // press: { interact, drop, down, up, use, lost } - what the player did since last frame,
+  // and `using`, true for as long as the use key is down.
   update(walker, aspect, dt, press = {}) {
     const time = Math.min(dt, 0.1), { items, walls } = this
     const s = Math.sin(walker.yaw), c = Math.cos(walker.yaw), sp = Math.sin(walker.pitch), cp = Math.cos(walker.pitch)
@@ -174,16 +222,28 @@ export class Hand {
     const busy = this.charging
     if (this.held) {
       const o = this.held
-      if (press.drop || press.lost) this.drop()
+      if (press.drop || press.lost) { this.drop(); walker.climb = null }
+      else if (o.line?.out) this.tend(o, walker, press)
       else {
         if (press.down) this.charging = true
         if (this.charging && press.up) {
           // Straight ahead, tipped ten degrees up.
-          this.release(look.clone().multiplyScalar(0.98481).addScaledVector(up, 0.17365).multiplyScalar(3 + 6 * this.charge))
-          this.signal(CUE.throw)
+          const speed = look.clone().multiplyScalar(0.98481).addScaledVector(up, 0.17365).multiplyScalar(3 + 6 * this.charge)
+          if (o.line) {
+            // One end flies, the other stays in the paws. It comes from the side, so it is
+            // aimed at what the eye looks at a few steps away.
+            const pace = speed.length(), aim = eye.clone().addScaledVector(look, 3).sub(o.at).normalize()
+            o.line.cast(o.at, aim.multiplyScalar(0.98481).addScaledVector(up, 0.17365).multiplyScalar(pace), LOOSE)
+            this.charge = 0; this.charging = false
+            this.signal(CUE.cast)
+          } else {
+            this.release(speed)
+            this.signal(CUE.throw)
+          }
         } else if (this.charging) this.charge = Math.min(1, this.charge + time)
         else if (press.interact) {
           if (this.fits === 1) {
+            this.rest(o)
             o.slot = stored(items, this.socket)
             o.socket = this.socket
             o.from.copy(o.at)
@@ -193,9 +253,7 @@ export class Hand {
             this.signal(CUE.store)
           } else if (this.fits === 2) this.signal(CUE.refuse)
           else this.drop()
-        } else if (press.use) {
-          if (o.kind === CORN && o.bites < 3) { o.bites++; this.signal(CUE.bite) } else this.signal(CUE.dull)
-        }
+        } else this.apply(o, press, walker)
       }
     } else if (press.interact && !busy && this.near) {
       const o = this.near, d = o.at.clone().sub(eye)
@@ -208,6 +266,7 @@ export class Hand {
       this.signal(CUE.take)
     }
 
+    const line = this.held?.line
     this.spare += time
     while (this.spare >= 1 / 60) {
       this.spare -= 1 / 60
@@ -219,19 +278,21 @@ export class Hand {
         } else if (o.state === REST) settle(o)
         else if (o.state === AWAY) o.clock += 1 / 60
       }
+      if (line?.out) this.reel(line, walker)
     }
 
     // The hand: in eye space, pulled back along its ray when something is in the way.
     if (this.held) {
       this.clock += time
       const t = smooth(this.clock / 0.2)
-      const goal = vec(aspect < 1 ? 0.29 * aspect : 0.3, -0.25 + 0.05 * this.charge, 0.6 - 0.12 * this.charge)
+      // A rope that is out is held in front, between both paws.
+      const goal = line?.out ? vec(0.045, -0.15, 0.64) : vec(aspect < 1 ? 0.29 * aspect : 0.3, -0.25 + 0.05 * this.charge, 0.6 - 0.12 * this.charge)
       const rel = this.start.clone().lerp(goal, t)
       let found = false
       for (let k = 0; k < 7 && !found; k++) {
         const q = 1 - k * 0.1
         const p = eye.clone().addScaledVector(right, rel.x * q).addScaledVector(up, rel.y * q).addScaledVector(look, rel.z * q)
-        if (t < 1 || !blocked(p, this.held.radius, walls)) {
+        if (t < 1 || line?.out || !blocked(p, this.held.radius, walls)) {
           this.held.at.copy(p)
           if (t >= 1) this.clear.copy(p)
           found = true
@@ -244,12 +305,12 @@ export class Hand {
     this.near = null
     this.fits = 0
     let best = -1
-    if (this.held) for (let k = 0; k < 2; k++) {
+    if (this.held) for (let k = 0; k < 2 && !line?.out; k++) {
       const n = stored(items, k), p = slot(k, Math.min(2, n)).add(vec(0, 0.03, 0)), f = facing(eye, look, p, 0.866)
       if (f > best && seen(eye, p, walls)) {
         best = f
         this.socket = k
-        this.fits = n < 3 && (this.held.kind === CORN) === (k === 0) ? 1 : 2
+        this.fits = n < 3 && KINDS[this.held.kind].stores === k ? 1 : 2
       }
     } else for (const o of items) {
       const away = o.state === AWAY
@@ -263,7 +324,7 @@ export class Hand {
     for (const o of items) if (o.state === AWAY) {
       const t = smooth(o.clock / 0.3)
       o.at.copy(o.from).lerp(slot(o.socket, o.slot), t)
-      o.turn = o.kind === CORN ? (o.slot - 1) * 0.3 * t : o.slot * 2.1 * t
+      o.turn = o.socket === 0 ? (o.slot - 1) * 0.3 * t : o.slot * 2.1 * t
     }
   }
 }

@@ -2,7 +2,7 @@
 
 [Play](https://tonyler.github.io/BigBlood/) · [Source, build and known limits](v3/README.md) · [Original v1 evidence](docs/sunvale/README.md)
 
-**Live:** V3, in JavaScript + Three.js, is the canonical BigBlood. It has the 108 × 108 m valley, hills, trail, groves, crops, ponds, reactive foliage, rock/corn interactions, walk/sprint/jump/crouch, collision, wading, round cartoon paws, desktop/touch controls and sound. Phones play in landscape only.
+**Live:** V3, in JavaScript + Three.js, is the canonical BigBlood. It has the 108 × 108 m valley, hills, trail, groves, crops, ponds, reactive foliage, rock/corn interactions, walk/sprint/jump/crouch, collision, wading, round cartoon paws, binoculars, radio, lighter and a rope to throw, climb and pull back, desktop/touch controls and sound. Phones play in landscape only.
 
 **History:** the original Blood/WASM + WebGL2 demo stays playable at [`/v1/`](https://tonyler.github.io/BigBlood/v1/). V2 Ink & Wash was only concept art.
 
@@ -24,4 +24,4 @@
 
 [Graphics](graphics.md) · [Renderer](docs/renderer.md) · [Roadmap](docs/milestones.md)
 
-Multiplayer/proximity chat, more items, puzzles, vehicles, mini-games, creative plots and JSON/MCP remain in the roadmap, not part of this demo.
+Multiplayer/proximity chat (and with it a second player on the rope or radio), night and caves, further items, puzzles, vehicles, mini-games, creative plots and JSON/MCP remain in the roadmap, not part of this demo.

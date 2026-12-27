@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, WebGLRenderer, WebGLRenderTarget } from 'three'
+import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three'
 import { Valley } from './valley.js'
 import { Small } from './small.js'
 
@@ -6,9 +6,21 @@ import { Small } from './small.js'
 const inkFrag = /* glsl */`
 uniform sampler2D pigment;
 uniform highp sampler2D depthMap;
+uniform vec4 lamp;
+uniform vec3 lampColour,sight;
+uniform vec2 near;
+uniform float glass,reach;
 in vec2 at;
 out vec4 color;
 float depth(vec2 p){return 1.-texture(depthMap,p).r;}
+// Where the painted point is, seen from the eye. What the paws hold is squeezed to the
+// front of the depth range and has a lens of its own.
+vec3 spot(float d){
+ bool held=d<.02;
+ vec2 range=held?vec2(.02,4.):near;
+ float z=range.x*range.y/(range.y-(held?d*50.:d)*(range.y-range.x));
+ return vec3((at*2.-1.)*(held?sight.yz:vec2(sight.x*sight.y/sight.z,sight.x))*z,-z);
+}
 void main(){
  vec2 pixel=1./vec2(textureSize(pigment,0));
  vec4 sampleColor=texture(pigment,at);
@@ -21,7 +33,26 @@ void main(){
  float y=depth(at+vec2(0,stroke.y))+depth(at-vec2(0,stroke.y))-2.*z;
  float edge=smoothstep(.095,.38,max(abs(x),abs(y))/(z+.00018));
  float weight=.265+.32*smoothstep(.00024,.0016,z);
+ if(lamp.w>0.&&1.-z<1.){
+  // Light carried in the paw: strongest where the eye looks, gone after a few steps.
+  vec3 p=spot(1.-z),d=p-lamp.xyz;
+  float far=length(d),aim=smoothstep(.55,.97,-normalize(p).z);
+  float glow=lamp.w*(.35+.65*aim)*pow(clamp(1.-far/reach,0.,1.),2.)/(.55+far*.9);
+  // Daylight drowns a small flame; shade and, one day, the night let it shine.
+  float dim=mix(1.,.1,smoothstep(.12,.62,dot(c,vec3(.3,.55,.15))));
+  c+=(c*lampColour*1.5+lampColour*.05)*glow*dim;
+  c=min(c,mix(c,vec3(1.,.95,.82),.5));
+ }
  c=mix(c,vec3(.09,.061,.123),sampleColor.a*weight*edge*(.75+.25*paper));
+ if(glass>0.){
+  // Two round eyepieces that widen as they reach the eyes.
+  vec2 v=(at*2.-1.)*vec2(sight.y/sight.z,1.);
+  float side=.42*min(1.,sight.y/sight.z*.62),r=length(vec2(abs(v.x)-side,v.y))-.88;
+  float rim=smoothstep(-.02,.0,r+.02*(paper-.5));
+  c*=1.-.35*smoothstep(-.30,0.,r)*glass;
+  c=mix(c,mix(vec3(.16,.12,.17),vec3(.055,.04,.065),smoothstep(0.,.05,r)),rim*smoothstep(0.,.45,glass));
+  c*=smoothstep(0.,.5,abs(glass-.32)+.16);
+ }
  color=vec4(c+.027*(paper-.5),1);
 }`
 
@@ -44,13 +75,17 @@ export class View {
     this.small = new Small(this.valley.scene, this.valley)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
+    this.paper = {
+      pigment: { value: this.target.texture }, depthMap: { value: this.target.depthTexture }, lamp: { value: new Vector4() }, lampColour: { value: new Vector3() },
+      reach: { value: 1 }, sight: { value: new Vector3() }, near: { value: new Vector2(0.035, 360) }, glass: { value: 0 }
+    }
     const full = new BufferGeometry()
     full.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
     this.ink = new Scene()
     const page = new Mesh(full, new ShaderMaterial({
       glslVersion: GLSL3, depthTest: false, depthWrite: false, fragmentShader: inkFrag,
       vertexShader: 'out vec2 at;void main(){at=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
-      uniforms: { pigment: { value: this.target.texture }, depthMap: { value: this.target.depthTexture } }
+      uniforms: this.paper
     }))
     page.frustumCulled = false
     this.ink.add(page)
@@ -68,10 +103,7 @@ export class View {
     this.renderer.setSize(pw, ph, false)
     this.target.setSize(pw, ph)
     this.valley.uniforms.viewport.value.set(pw, ph)
-    // Tall screens see wider.
     this.camera.aspect = w / h
-    this.camera.fov = (w < h ? 1.48 : 0.94) * 180 / Math.PI
-    this.camera.updateProjectionMatrix()
   }
 
   // Trade sharpness for smoothness when frames keep arriving late.
@@ -85,13 +117,22 @@ export class View {
     const { renderer, camera } = this
     this.pace(dt)
     this.resize(innerWidth, innerHeight)
+    // Binoculars bring the view closer; the paws keep their own lens.
+    // Tall screens see wider.
+    const wide = Math.tan(innerWidth < innerHeight ? 0.74 : 0.47) / paws.zoom
+    camera.fov = Math.atan(wide) * 360 / Math.PI
+    camera.updateProjectionMatrix()
+    const { lamp, lens, glass } = paws, p = this.paper
+    p.lamp.value.set(lamp.at.x, lamp.at.y, lamp.at.z, lamp.strength)
+    p.lampColour.value.copy(lamp.colour); p.reach.value = lamp.reach; p.glass.value = glass
+    p.sight.value.set(wide, lens.half * lens.aspect, lens.half)
     renderer.info.reset()
     camera.position.set(walker.x, walker.eye, walker.z)
     camera.rotation.set(walker.pitch, -walker.yaw, 0)
     camera.updateMatrixWorld()
     this.small.update(camera, walker, paws, this.width, this.height)
     this.hide(true)
-    this.valley.update(renderer, camera, walker, clock, dt)
+    this.valley.update(renderer, camera, walker, clock, dt, paws.zoom)
     this.hide(false)
     renderer.setRenderTarget(this.target)
     renderer.render(this.valley.scene, camera)
@@ -100,7 +141,7 @@ export class View {
   }
   // Paws and items stay out of the pond's mirror, as before.
   hide(away) {
-    const all = [...this.small.pool, ...this.small.hands].flatMap(t => [t.body, t.ink])
+    const all = [...this.small.pool, ...this.small.hands, this.small.rope].flatMap(t => [t.body, t.ink])
     if (away) { this.hidden = all.filter(m => m.visible); for (const m of this.hidden) m.visible = false }
     else for (const m of this.hidden) m.visible = true
   }

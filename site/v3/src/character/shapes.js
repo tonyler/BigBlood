@@ -35,7 +35,7 @@ function field(rock, p) {
   const a = hypot(p.x / 1.08, p.y / 0.94, p.z / 1.02), b = hypot(p.x / 1.1664, p.y / 0.8836, p.z / 1.0404)
   let d = a * (a - 1) / max(0.0001, b)
   for (let i = 0; i < 3; i++) d = blend(d, offToe(i, p), 0.22)
-  return blend(d, cone(p, ELBOW[0], ELBOW[1], 0.54, 0.6), 0.12)
+  return blend(d, cone(p, ELBOW[0], ELBOW[1], 0.72, 0.95), 0.34)
 }
 function uphill(rock, p) {
   const e = 0.004, f = (x, y, z) => field(rock, vec(p.x + x, p.y + y, p.z + z))
@@ -156,7 +156,8 @@ function revolve(basket, mesh) {
 }
 
 // Every mesh in one buffer: ten numbers a corner, and [first index, count] for each PART.
-export function shapes() {
+// `more` are drawing functions for further parts, such as those in gear.js.
+export function shapes(more = []) {
   const mesh = new Mesh()
   mesh.part(m => skin(false, m))
   mesh.part(m => skin(true, m))
@@ -168,5 +169,6 @@ export function shapes() {
     for (let c = 0; c < 4; c++) m.corner(vec((c % 2) * 2 - 1, 0, 1 - (c >> 1) * 2), vec(0, 1, 0), 10, 0, 0, 0)
     for (const o of [0, 1, 2, 2, 1, 3]) m.e.push(first + o)
   })
+  for (const draw of more) mesh.part(draw)
   return { corners: new Float32Array(mesh.v), index: new Uint16Array(mesh.e), parts: mesh.parts }
 }

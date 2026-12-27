@@ -20,6 +20,7 @@ export class Walker {
     this.low = 0              // eased crouch, for the eye
     this.eye = this.foot + 0.82
     this.spare = 0
+    this.climb = null         // the rope being climbed, see rope.js
     // What the player is asking for.
     this.sprint = 0; this.jump = false; this.crouch = false
     // Six recent contacts, newest first: x, z, age, wet.
@@ -50,8 +51,29 @@ export class Walker {
     this.z = clamp(this.z + d * (side * s - forward * c), -BOUND, BOUND)
   }
 
+  // Up or down a rope, hand over hand. Jump lets go; a boulder's top is stepped onto.
+  haul(forward) {
+    const c = this.climb
+    this.rise = 0; this.grounded = false; this.crouching = false; this.immersion = 0
+    if (c.mount > 0) {
+      c.mount += TICK / 0.4
+      this.x += (c.over.x - this.x) * 0.16; this.z += (c.over.z - this.z) * 0.16
+      this.foot += (c.ceiling + 0.02 - this.foot) * 0.2
+      if (c.mount >= 1) { this.foot = c.ceiling; this.climb = null }
+      return
+    }
+    this.x += (c.x - this.x) * 0.2; this.z += (c.z - this.z) * 0.2
+    this.foot += clamp(forward, -1, 1) * 1.05 * TICK
+    if (this.foot <= c.floor) { this.foot = c.floor; if (forward < 0) this.climb = null }
+    if (this.foot >= c.ceiling) { this.foot = c.ceiling; if (c.over && forward > 0) c.mount = 0.01 }
+    if (this.jump) this.climb = null
+    this.jump = false
+    this.lift = this.foot - c.floor
+  }
+
   // Foot height, vertical speed and immersion for one tick.
   tick(side, forward) {
+    if (this.climb) { this.haul(forward); return }
     const oldX = this.x, oldZ = this.z
     this.crouching = this.crouch
     this.step(side, forward)

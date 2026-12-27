@@ -194,7 +194,7 @@ export class Valley {
   }
 
   // Picks what can be seen, bends what is touched and lays the shadows.
-  update(renderer, camera, walker, clock, dt) {
+  update(renderer, camera, walker, clock, dt, zoom = 1) {
     const u = this.uniforms, { v, springs } = this
     const ex = walker.x, ey = walker.eye, ez = walker.z
     u.eye.value.set(ex, ey, ez)
@@ -235,7 +235,7 @@ export class Valley {
       if (!inView(x, v[at + 1] - ey, z, pad) && !(mirrored && !low && inView(x, wet - v[at + 1], z, pad))) continue
       const lean = supple ? clamp(4 - d * 0.25, 0, 1) : 0
       const bx = lean * springs[at / 2], bz = lean * springs[at / 2 + 1], tint = v[at + 7]
-      if (!grass) { this.home(kind, d, tint, at).add(v, at, bx, bz); continue }
+      if (!grass) { this.home(kind, d / (zoom * zoom), tint, at).add(v, at, bx, bz); continue }
       this.tufts.add(v, at, bx, bz)
       if (d < this.quality.blades ** 2) this.blades.add(v, at, bx, bz)
       // Blossom along the trail, and a daisy tuft here and there in the meadow.

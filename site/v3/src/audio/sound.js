@@ -16,7 +16,23 @@ const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) =>
 // ---- Playback --------------------------------------------------------------
 // Loudness of each voice before distance is applied.
 export const level = {grass: .3, dirt: .3, rock: .22, wood: .3, wade: .3, splash: .5, jump: .2, land: .45,
-  corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25}
+  corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25,
+  hiss: .1, beep: .1, strike: .3, click: .3, creak: .22}
+// Short sounds made from numbers: seconds, then the wave at a moment t with fresh noise n.
+const {sin, exp, PI} = Math
+const made = {
+  hiss: [.95, (t, n) => n * (.55 + .25 * sin(t * 41) * sin(t * 17)) * Math.min(1, t * 40, (.95 - t) * 12)],
+  beep: [.16, t => sin(2 * PI * (t < .07 ? 1240 : 930) * t) * Math.min(1, t * 200, (.16 - t) * 40)],
+  strike: [.42, (t, n) => t < .1 ? n * (.35 + .65 * (sin(t * 900) > 0)) * Math.min(1, t * 90) : n * .3 * exp(-(t - .1) * 11)],
+  click: [.06, (t, n) => (n * .5 + sin(2 * PI * 2300 * t)) * exp(-t * 110)],
+  // Fibres slip one after another, each a tiny knock.
+  creak: [.5, (t, n) => { const p = (t * (46 + 34 * t)) % 1; return (sin(p * 34) * exp(-p * 7) + n * .06) * sin(PI * t / .5) }]
+}
+function make(name) {
+  const [seconds, wave] = made[name], rate = ctx.sampleRate, buffer = ctx.createBuffer(1, seconds * rate | 0, rate), out = buffer.getChannelData(0)
+  for (let i = 0, soft = 0; i < out.length; i++) out[i] = soft += (wave(i / rate, Math.random() * 2 - 1) - soft) * .55
+  return buffers[name] = buffer
+}
 const loops = ['leaves', 'water']
 let ctx, master, game, tune, meter, playing = 0, muted = false
 const buffers = {}
@@ -65,13 +81,13 @@ function start() {
 }
 
 export function play(name, {gain = 1, pan = 0, rate = .94 + Math.random() * .12} = {}) {
-  if (!live() || !buffers.shots || !shots[name] || playing >= 14) return false
-  const list = shots[name]
+  if (!live() || playing >= 14 || !(made[name] || buffers.shots && shots[name])) return false
+  const list = shots[name] ?? [[0, made[name][0]]]
   let i = Math.random() * list.length | 0
   if (list.length > 1 && i === previous[name]) i = (i + 1) % list.length
   previous[name] = i
   const source = ctx.createBufferSource(), volume = ctx.createGain(), side = ctx.createStereoPanner()
-  source.buffer = buffers.shots; source.playbackRate.value = rate
+  source.buffer = made[name] ? buffers[name] ?? make(name) : buffers.shots; source.playbackRate.value = rate
   volume.gain.value = level[name] * gain
   side.pan.value = Math.max(-1, Math.min(1, pan))
   source.connect(volume).connect(side).connect(game)

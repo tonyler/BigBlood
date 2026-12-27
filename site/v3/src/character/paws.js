@@ -1,7 +1,9 @@
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { clamp, ground, smooth } from '../world/terrain.js'
-import { AWAY, CORN, LOOSE, REST, socket } from '../game/items.js'
+import { AWAY, LOOSE, REST, socket } from '../game/items.js'
+import { KINDS } from '../game/kinds.js'
 import { PART } from './shapes.js'
+import { flame } from './gear.js'
 
 // The walker's own paws: where they are and what they do, in the eye's space
 // (right, up, back).
@@ -18,33 +20,60 @@ function aim(toes, back) {
   const z = toes.clone().normalize().negate(), x = back.clone().cross(z).normalize(), y = z.clone().cross(x)
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z))
 }
+// Parts drawn beyond the carved ones: one for each kind with its own shape, and the flame.
+const own = KINDS.filter(k => typeof k.shape === 'function'), first = Math.max(...Object.values(PART)) + 1
+export const MORE = [...own.map(k => k.shape), flame]
+export const FLAME = first + own.length
+const partOf = kind => typeof kind.shape === 'function' ? first + own.indexOf(kind) : PART[kind.shape]
+
+// ---- Poses -------------------------------------------------------------------
 // p place, q turn, elbow, bend how far the toes close, fan how far they spread.
+const pose = ({ at, toes, back, elbow, bend, fan }) => ({ p: vec(...at), q: aim(vec(...toes), vec(...back)), elbow: vec(...elbow), bend, fan })
 const between = (a, b, t) => ({
   p: a.p.clone().lerp(b.p, t), q: a.q.clone().slerp(b.q, t), elbow: a.elbow.clone().lerp(b.elbow, t),
   bend: ramp(a.bend, b.bend, t), fan: ramp(a.fan, b.fan, t)
 })
+const HOLDS = KINDS.map(k => ({
+  hold: pose(k.hold), use: k.use?.pose && pose(k.use.pose), seat: vec(...k.seat),
+  turn: new Quaternion().setFromEuler(new Euler(...k.turn, 'ZYX'))
+}))
 // On the way in or out, with nothing to do.
-const idle = () => ({ p: vec(0.225, -0.17, -0.5), q: aim(vec(-0.36, 0.45, -0.82), vec(-0.05, 0.8, 0.6)), elbow: vec(0.34, -0.46, -0.3), bend: 0.1, fan: 0.04 })
-// s runs from -1, elbow back, to 1, paw high in front.
-function pump(s) {
-  const f = s * 0.5 + 0.5
-  return { p: vec(0.245 - 0.115 * f, -0.195 + 0.09 * f, -0.44 - 0.09 * f), q: aim(vec(-0.22 - 0.12 * f, 0.62 + 0.22 * f, -0.74 + 0.14 * f), vec(0.05, 0.7, 0.7)), elbow: vec(0.36 - 0.03 * f, -0.42 - 0.05 * f, -0.22 - 0.05 * f), bend: 0.15, fan: 0 }
+const idle = () => pose({ at: [0.215, -0.2, -0.5], toes: [-0.3, 0.4, -0.86], back: [0.1, 0.86, 0.5], elbow: [0.36, -0.52, -0.2], bend: 0.35, fan: 0.02 })
+// Running: s goes from -1, elbow back and paw low by the hip, to 1, paw up in front. The
+// paw travels round an arc, so it comes forward high and goes back low.
+const back = pose({ at: [0.29, -0.29, -0.39], toes: [-0.1, 0.18, -0.98], back: [0.42, 0.88, 0.2], elbow: [0.42, -0.5, 0], bend: 0.85, fan: -0.03 })
+const front = pose({ at: [0.135, -0.105, -0.55], toes: [-0.42, 0.72, -0.55], back: [0.3, 0.5, 0.81], elbow: [0.31, -0.45, -0.24], bend: 0.85, fan: -0.03 })
+function pump(s, rising) {
+  const f = s * 0.5 + 0.5, out = between(back, front, smooth(f) * 0.5 + f * 0.5), arc = 4 * f * (1 - f)
+  out.p.addScaledVector(vec(0.012, 0.03, -0.012), arc * rising)
+  return out
 }
-// Sneaking: both paws out in front with their toes hanging. s is how far a paw is into
-// its own small step: up, forward and softly down again.
-const creep = s => ({ p: vec(0.15, -0.16 + 0.04 * s, -0.5 - 0.035 * s), q: aim(vec(-0.26, 0.6 - 0.06 * s, -0.78), vec(-0.05, 0.8, 0.6)), elbow: vec(0.27, -0.44, -0.26), bend: 0.32 + 0.16 * s, fan: 0.05 })
-const grip = corn => corn
-  ? { p: vec(0.235, -0.14, -0.5), q: aim(vec(-0.84, 0.36, -0.4), vec(0.02, 0.68, 0.73)), elbow: vec(0.38, -0.44, -0.3), bend: 0.6, fan: 0 }
-  : { p: vec(0.24, -0.145, -0.49), q: aim(vec(-0.62, 0.62, -0.48), vec(0.05, 0.66, 0.75)), elbow: vec(0.38, -0.45, -0.28), bend: 0.5, fan: 0.06 }
-// Where the thing sits against the palm, how it is turned there, and its size to the eye.
-export const seat = corn => corn ? vec(0.62, -1.1, -1.26) : vec(0.1, -1.28, -1.52)
-const seated = corn => corn ? spin(Z, -1.5708).multiply(spin(Y, 1.2)) : spin(X, 1.35).multiply(spin(Y, 0.6))
-const small = corn => corn ? 1.05 : 1.1
+// Sneaking: both paws out in front, held like a cat about to step. s is how far a paw is
+// into its own step: up, forward and softly down again.
+function creep(s) {
+  return pose({ at: [0.15 - 0.012 * s, -0.175 + 0.055 * s, -0.49 - 0.055 * s], toes: [-0.2, 0.34 - 0.5 * s, -0.92], back: [0.12, 0.9, 0.42 + 0.1 * s], elbow: [0.3, -0.5, -0.18], bend: 0.3 + 0.55 * s, fan: 0.07 - 0.05 * s })
+}
+// Both paws on a rope: G is the point of the rope in the fist, `along` its direction.
+const FIST = vec(0, -0.98, -0.52)
+function clasp(G, along, elbow, bend) {
+  const up = along.clone().normalize()
+  // The rope runs through the fist from side to side, its back turned to the eye.
+  const y = vec(0.42, 0.62, 0.66).addScaledVector(up, -vec(0.42, 0.62, 0.66).dot(up)).normalize()
+  const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(up, y, up.clone().cross(y)))
+  return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend, fan: -0.05 }
+}
+// Hand over hand: t is one paw's own turn, 0 to 1 holding on, 1 to 2 reaching out again.
+// Returns how far along its pull it is, and how far it is off the rope.
+function turnabout(t) {
+  t = ((t % 2) + 2) % 2
+  return t < 1 ? [t, 0] : [1 - smooth(t - 1), sin((t - 1) * 3.1416)]
+}
+export const STROKE = 0.3                     // metres of rope one paw brings in, or climbs
 
 const frame = (q, p, size) => new Matrix4().compose(p, q, vec(size, size, size))
 // How a thing lies in the world: rocks flat, ears on their side, end over end in flight.
 const lying = (o, yaw) => o.state === AWAY
-  ? spin(Y, o.slot * 2.1 + 0.5).multiply(spin(X, o.kind * 0.2))
+  ? spin(Y, o.slot * 2.1 + 0.5).multiply(spin(X, o.socket ? 0 : 0.2))
   : spin(Y, yaw).multiply(spin(X, o.turn))
 
 export class Paws {
@@ -56,25 +85,31 @@ export class Paws {
     this.run = 0; this.sly = 0
     this.sway = [0, 0]
     this.spring = 0; this.springing = 0       // a landing drops the paws
-    this.grip = 0; this.corn = false
+    this.grip = 0; this.kind = 0
     this.held = null
     this.thrown = 9; this.eating = 9; this.reach = 9   // seconds since each began
     this.pull = 0; this.bites = 0
+    this.raise = 0                            // how far a thing in use is up
+    this.rope = 0; this.scale = 0             // how much the paws are on a rope, or climbing one
+    this.zoom = 1; this.glass = 0             // what binoculars do to the view
+    this.lamp = { at: vec(0, 0, 0), strength: 0, colour: vec(1, 1, 1), reach: 1 }
+    this.climbing = null                      // both paws' last grip on a hanging rope
+    this.cord = null                          // the rope as drawn
     this.goal = vec(0, 0, 0)                  // what a reach reaches for
     this.taken = new Quaternion()             // how the thing lay when taken
     this.gone = { item: null, clock: 0, offset: vec(0, 0, 0), turn: new Quaternion(), size: 1 }
     this.headings = items.map((_, k) => k * 2.3 + 0.4)
     this.shown = [0, 0]
-    this.room = null                          // space made for touch buttons
+    this.room = 1                             // drawn together to leave space for touch buttons
     this.lens = { half: 0.508, aspect: 1 }
     this.sun = vec(0, 1, 0)
-    this.hands = [0, 1].map(() => ({ frame: new Matrix4(), wrist: vec(0, 0, 0), shown: false, bend: 0, fan: 0, at: vec(0, 0, 0) }))
+    this.hands = [0, 1].map(() => ({ frame: new Matrix4(), wrist: vec(0, 0, 0), shown: false, bend: 0, fan: 0, at: vec(0, 0, 0), fist: vec(0, 0, 0) }))
     this.things = []
   }
 
-  // Poses the paws and lists everything small to draw. `edge` and `shelf` are the left
-  // and top of the touch buttons in screen units, 1 and -1 when there are none.
-  update(walker, hand, aspect, dt, { calm = false, edge = 1, shelf = -1 } = {}) {
+  // Poses the paws and lists everything small to draw. `edge` is the left side of the
+  // touch buttons in screen units, 1 when there are none.
+  update(walker, hand, aspect, dt, { calm = false, edge = 1 } = {}) {
     const { items } = this, h = clamp(dt, 0.0001, 0.1)
     const eye = vec(walker.x, walker.eye, walker.z), view = spin(Y, -walker.yaw).multiply(spin(X, walker.pitch)), unview = view.clone().conjugate()
     if (!this.begun) { this.begun = true; this.last = [walker.x, walker.z]; this.look = [walker.yaw, walker.pitch] }
@@ -87,9 +122,9 @@ export class Paws {
     const aloft = !walker.grounded
     if (!aloft) this.stride += covered
     const sly = walker.crouching, keen = walker.sprint > 0 && !sly && this.pace > 2.9
-    this.run = toward(this.run, keen && (!aloft || this.run > 0.5) ? 1 : 0, h / 0.2)
+    this.run = toward(this.run, keen && (!aloft || this.run > 0.5) ? 1 : 0, h / 0.28)
     const run = smooth(this.run)
-    this.sly = toward(this.sly, sly ? 1 : 0, h / 0.25)
+    this.sly = toward(this.sly, sly ? 1 : 0, h / 0.28)
     const low = smooth(this.sly)
     this.breath += h
     const walk = smooth(this.pace / 2.2) * (1 - run) * (1 - low), stride = this.stride * 3.6
@@ -101,7 +136,7 @@ export class Paws {
     this.sway[0] += (-turn * lively - this.sway[0]) * ease(9)
     this.sway[1] += (-nod * lively - this.sway[1]) * ease(9)
     for (let left = h; left > 1e-7; left -= 0.008) {
-      const s = min(left, 0.008), goal = clamp(-walker.rise * 0.011, -0.045, 0.045) * lively
+      const s = min(left, 0.008), goal = walker.climb ? 0 : clamp(-walker.rise * 0.011, -0.045, 0.045) * lively
       this.springing += s * ((goal - this.spring) * 190 - this.springing * 15)
       this.spring += s * this.springing
     }
@@ -110,10 +145,11 @@ export class Paws {
     const now = hand.held, was = this.held
     this.thrown += h; this.eating += h; this.gone.clock += h; this.reach += h
     if (now && now !== was) {
-      this.corn = now.kind === CORN
+      this.kind = now.kind
       this.bites = now.bites
       this.eating = 9
       this.reach = 0
+      this.raise = this.rope = 0
       this.goal.set(hand.start.x, hand.start.y, -hand.start.z)
       this.taken.copy(spin(Y, this.headings[items.indexOf(now)]).multiply(spin(X, now.turn)))
     }
@@ -127,97 +163,150 @@ export class Paws {
       else { this.reach = 0; this.goal.set(0.1, -0.16, -0.85) }
       this.headings[items.indexOf(was)] = thrown ? Math.atan2(was.speed.x, was.speed.z) : walker.yaw + 1.2
     }
-    this.grip = toward(this.grip, now ? 1 : 0, h / (now ? 0.16 : 0.3))
+    const kind = KINDS[this.kind], own = HOLDS[this.kind], pair = kind.paws === 2, line = now?.line?.out ? now.line : null
+    this.grip = toward(this.grip, now ? 1 : 0, h / (now ? 0.2 : 0.3))
     this.pull += ((now ? hand.charge : 0) - this.pull) * ease(now ? 18 : 30)
+    this.raise = toward(this.raise, now?.on && own.use ? 1 : 0, h / (kind.zoom ? 0.34 : 0.2))
+    if (line && !this.rope) this.thrown = 0
+    this.rope = toward(this.rope, line ? 1 : 0, h / 0.3)
+    this.scale = toward(this.scale, walker.climb && !walker.climb.mount ? 1 : 0, h / 0.24)
 
     // Lens: the same as the world's, but narrower when the screen is tall.
     const tall = clamp((1.1 - aspect) / 0.6, 0, 1), lens = 0.508 + 0.24 * tall
     this.lens = { half: lens, aspect }
     this.sun.set(0.86, 0.64, -0.42).applyQuaternion(unview).normalize().multiplyScalar(0.55).addScaledVector(vec(-0.45, 0.72, 0.52), 0.62).normalize()
 
-    const buttons = edge < 1
-    // Upright phones get a smaller swing, so the low paw stays off the buttons.
-    const swing = sin(this.stride * 2.35) * lively * (buttons ? 1 - 0.55 * tall : 1)
+    const beat = this.stride * 2.35, swing = sin(beat) * lively, rising = cos(beat) * lively
     // Careful steps: one paw reaches while the other waits, and both rest when stopped.
     const sneak = sin(this.stride * 5.6) * smooth(this.pace / 0.7) * lively
-    const rest = between(between(idle(), pump(swing), run), creep(max(0, sneak)), low)
-    const corn = this.corn, held = grip(corn)
+    const free = side => between(between(idle(), pump(swing * side, rising * side), run), creep(max(0, sneak * side)), low)
     // A held thing rides along with the pumping arm instead of leaving it.
-    held.p.addScaledVector(pump(swing).p.sub(pump(0).p).add(vec(-0.035, 0, 0)), run * 0.75)
-    held.q.premultiply(spin(X, -0.22 * swing * run))
-    held.p.addScaledVector(vec(-0.03, 0.012, -0.02), low).addScaledVector(vec(0, 0.02, -0.02), low * max(0, sneak))
-    let pose = between(rest, held, smooth(this.grip))
+    const holding = side => {
+      const o = between(own.hold, own.hold, 0), s = pair ? swing * 0.35 : swing * side
+      o.p.addScaledVector(vec(-0.03 * s - 0.01, 0.05 * s - 0.005, -0.05 * s), run)
+      o.q.premultiply(spin(X, 0.2 * s * run))
+      o.p.addScaledVector(vec(-0.02, 0.012, -0.02), low).addScaledVector(vec(0, 0.018, -0.02), low * max(0, sneak * side))
+      if (!own.use || kind.use.does === 'eat') return o
+      const up = between(o, own.use, smooth(this.raise))
+      // Binoculars swing up over an arc instead of straight at the face.
+      if (kind.zoom) up.p.y += 0.02 * sin(smooth(this.raise) * 3.1416)
+      return up
+    }
+    const g = smooth(this.grip)
+    let one = between(free(1), holding(1), g), two = pair ? between(free(-1), holding(-1), g) : free(-1)
     // Wind up, then let fly with open toes.
-    const c = smooth(this.pull)
-    pose.p.addScaledVector(vec(0.02, 0.035, 0.07), c * (0.4 + 0.6 * lively))
-    pose.q.premultiply(spin(X, 0.55 * c))
-    const fling = smooth(this.thrown / 0.09) * (1 - smooth((this.thrown - 0.12) / 0.32))
-    if (fling > 0) pose = between(pose, { p: vec(0.1, -0.075, -0.66), q: aim(vec(-0.46, 0.42, -0.78), vec(-0.05, 0.9, 0.45)), elbow: vec(0.34, -0.36, -0.32), bend: -0.15, fan: 0.14 }, fling)
+    const c = smooth(this.pull), wind = o => {
+      o.p.addScaledVector(vec(0.035, 0.05, 0.075), c * (0.4 + 0.6 * lively))
+      o.elbow.addScaledVector(vec(0.03, 0.03, 0.05), c)
+      o.q.premultiply(spin(X, 0.5 * c))
+    }
+    wind(one)
+    if (pair) wind(two)
+    const fling = smooth(this.thrown / 0.09) * (1 - smooth((this.thrown - 0.13) / 0.3))
+    if (fling > 0) {
+      const open = pose({ at: [0.1, -0.06, -0.64], toes: [-0.3, 0.05, -0.95], back: [0.1, 0.95, 0.3], elbow: [0.32, -0.42, -0.26], bend: -0.12, fan: 0.16 })
+      one = between(one, open, fling)
+      if (pair) two = between(two, open, fling)
+    }
     // Reach out for a thing, or towards where it goes.
     const r = sin(3.1416 * min(1, this.reach / 0.36))
     if (r > 0) {
-      const far = this.goal.clone().multiplyScalar(min(1, 0.74 / max(0.1, this.goal.length())))
-      pose.p.lerp(vec(far.x * 0.8 + 0.04, far.y * 0.7 - 0.02, far.z), 0.62 * r)
-      pose.bend *= 1 - 0.5 * r
+      const far = this.goal.clone().multiplyScalar(min(1, 0.7 / max(0.1, this.goal.length())))
+      const stretch = (o, side) => {
+        o.p.lerp(vec(pair ? o.p.x : far.x * side * 0.8 + 0.05, far.y * 0.7 - 0.02, far.z), 0.6 * r)
+        o.bend *= 1 - 0.7 * r
+      }
+      stretch(one, 1)
+      if (pair) stretch(two, -1)
     }
-    const e = smooth(this.eating / 0.16) * (1 - smooth((this.eating - 0.36) / 0.24))
+    const e = kind.use?.does === 'eat' ? smooth(this.eating / 0.16) * (1 - smooth((this.eating - 0.36) / 0.24)) : 0
     if (e > 0) {
-      pose.p.lerp(vec(0.12, -0.13 + 0.006 * sin(this.eating * 34) * lively, -0.38), e)
-      pose.q.slerp(spin(X, 0.8).multiply(spin(Z, 0.75)).multiply(pose.q), e)
-      pose.elbow.lerp(vec(0.3, -0.42, -0.2), e)
+      const bite = between(own.use, own.use, 0)
+      bite.p.y += 0.006 * sin(this.eating * 34) * lively
+      one = between(one, bite, e)
     }
-    const sway = vec(this.sway[0], this.sway[1] + this.spring, 0), shift = bob.clone().add(sway)
-    pose.p.add(shift)
-    pose.elbow.addScaledVector(shift, 0.5)
-    const other = between(between(idle(), pump(-swing), run), creep(max(0, -sneak)), low)
-    other.p.add(vec(-sway.x - bob.x, sway.y + bob.y, bob.z))
+
+    // The rope: hold it with both paws, bring it in, or go up it.
+    const w = smooth(this.rope) * (1 - fling), k = smooth(this.scale)
+    if (w > 0 && line) {
+      const t = line.hauled / STROKE
+      const haul = (t, side) => {
+        const [d, off] = turnabout(t), at = vec(0.055 * side + 0.02 + 0.05 * d * side, -0.115 - 0.085 * d + 0.05 * off, -0.62 + 0.25 * d)
+        at.x *= side
+        return clasp(at, vec(-0.06, 0.18, -1), vec(0.34, -0.46, -0.14 + 0.1 * d), 1.25 - 0.8 * off)
+      }
+      let near = haul(t, 1), far = haul(t + 1, -1)
+      if (walker.climb && !walker.climb.mount) {
+        const { rope, floor, top } = walker.climb, u = (walker.foot - floor) / STROKE, upright = Y.clone().applyQuaternion(unview)
+        const grab = (t, side) => {
+          const [d, off] = turnabout(t), high = max(-0.5, min(top - eye.y, 0.1 - STROKE * d))
+          const down = max(0, top - eye.y - high) / (top - floor)
+          const at = vec(rope.x + rope.lean.x * down - eye.x, high, rope.z + rope.lean.z * down - eye.z).applyQuaternion(unview).add(vec(0.035 * off * side, 0, 0.05 * off))
+          if (side < 0) at.x *= -1
+          return clasp(at, side < 0 ? vec(-upright.x, upright.y, upright.z) : upright, vec(0.36, -0.42, -0.1), 1.25 - 0.8 * off)
+        }
+        this.climbing = [grab(u, 1), grab(u + 1, -1)]
+      }
+      // After the last grip the paws leave from where they were.
+      if (k > 0) { near = between(near, this.climbing[0], k); far = between(far, this.climbing[1], k) }
+      one = between(one, near, w); two = between(two, far, w)
+    }
+    const firm = w * k                        // on a hanging rope the paws stay where the rope is
+    const sway = vec(this.sway[0], this.sway[1] + this.spring, 0).multiplyScalar(1 - firm), shift = bob.clone().multiplyScalar(1 - firm).add(sway)
+    one.p.add(shift)
+    one.elbow.addScaledVector(shift, 0.5)
+    two.p.add(vec(-shift.x, shift.y, shift.z))
 
     // Paws come up only for a reason, and finish what they are doing before they go.
     const busy = now || this.thrown < 0.42 || this.reach < 0.36 || this.eating < 0.6, both = this.run > 0.5 || keen || sly
-    this.shown[0] = toward(this.shown[0], busy || both ? 1 : 0, h / 0.24)
-    this.shown[1] = toward(this.shown[1], both ? 1 : 0, h / 0.24)
-
-    // Fit the screen: closer together when narrow, clear of the touch buttons.
-    const wide = min(1, lens * aspect / 0.9), want = [0, 0]
-    if (buttons) {
-      if (aspect > 1) want[0] = min(0, (edge - 0.16) * lens * aspect * 0.5 - 0.265)
-      else want[1] = max(0, (shelf + 0.14) * lens * 0.5 + 0.215)
-    }
-    // Buttons come and go; the paw makes room without a jump.
-    this.room = this.room ? this.room.map((v, i) => v + (want[i] - v) * ease(7)) : want
-    const [slide, lift] = this.room
-    // On a tall screen with buttons, small paws come in from the sides above them.
-    const size = 1 - tall * (0.3 + 0.12 * max(run, low)), sideways = buttons ? tall : 0, under = lens * 0.55 + 0.12 + lift
-    ;[pose, other].forEach((s, one) => {
+    const up = [busy || both, both || (pair && busy) || line]
+    // Fit the screen: closer together when it is narrow or the right side has touch buttons,
+    // both alike, so the pair stays in the middle.
+    const wide = min(1, lens * aspect / 0.9), size = 1 - tall * 0.3
+    const want = edge < 1 ? clamp((edge * lens * aspect * 0.5 - 0.062) / 0.225, 0.45, 1) : 1
+    this.room += (want - this.room) * (this.shown[0] + this.shown[1] ? ease(7) : 1)
+    const fit = (0.12 + 0.88 * wide) * ramp(this.room, 1, max(firm, pair ? 0.6 : 0)), under = lens * 0.55 + 0.14
+    ;[one, two].forEach((s, i) => {
+      this.shown[i] = toward(this.shown[i], up[i] ? 1 : 0, h / (up[i] ? 0.3 : 0.36))
       const from = s.p.x
-      s.p.x = from * (0.12 + 0.88 * wide) + slide * (one ? -0.35 : 1)
-      s.p.y += lift
-      s.elbow.x += (s.p.x - from) * 0.55 + (one ? 0 : slide * 1.2)
-      s.elbow.y += lift * 0.3
-      s.elbow.lerp(s.p.clone().add(vec(0.3, -0.07 + 0.05 * run, 0.1)), sideways)
-      const sunk = under * (1 - smooth(this.shown[one]))
-      s.p.y -= sunk
-      s.elbow.y -= sunk
-      const o = this.hands[one]
+      s.p.x *= fit
+      s.elbow.x += (s.p.x - from) * 0.55
+      // In and out along the arm: up from below and outside, turning in as it comes.
+      const t = 1 - this.shown[i], away = up[i] ? t * t * (1 + 0.5 * (1 - t)) : smooth(t)
+      s.p.add(vec(0.09, -1, 0.1).multiplyScalar(under * away))
+      s.elbow.add(vec(0.05, -0.8, 0.1).multiplyScalar(under * away))
+      s.q.premultiply(spin(X, -0.7 * away))
+      const o = this.hands[i]
       o.frame.copy(frame(s.q, s.p, SPAN * size))
       // The arm swings about the middle of the ball, so no wrist ever shows.
       const d = s.elbow.clone().sub(s.p).applyQuaternion(s.q.clone().conjugate()).normalize()
-      o.wrist.set(-d.y, d.x, 0).normalize().multiplyScalar(min(1.6, Math.acos(clamp(d.z, -1, 1))))
-      o.shown = this.shown[one] > 1e-4
+      o.wrist.set(-d.y, d.x, 0).normalize().multiplyScalar(min(1.45, Math.acos(clamp(d.z, -1, 1))))
+      o.shown = this.shown[i] > 1e-4 && !(kind.zoom && this.raise > 0.96)
       o.bend = s.bend; o.fan = s.fan
-      if (one) o.frame.premultiply(new Matrix4().makeScale(-1, 1, 1))
-      o.at = vec(one ? -s.p.x : s.p.x, s.p.y, s.p.z)
+      o.fist = FIST.clone().multiplyScalar(SPAN * size).applyQuaternion(s.q).add(s.p)
+      if (i) { o.frame.premultiply(new Matrix4().makeScale(-1, 1, 1)); o.fist.x *= -1 }
+      o.at = vec(i ? -s.p.x : s.p.x, s.p.y, s.p.z)
     })
+    const near = kind.zoom && now ? smooth((this.raise - 0.72) / 0.28) : 0
+    this.glass = near; this.zoom = 1 + ((kind.zoom ?? 1) - 1) * near
 
-    this.list(walker, hand, eye, view, pose, size, lens, aspect)
+    this.list(walker, hand, eye, view, one, two, size, lens, aspect)
     this.held = now
   }
 
   // Everything small in the world or in the hand: shape, glow, bites, in hand, frame.
-  list(walker, hand, eye, view, pose, size, lens, aspect) {
-    const { items, gone, corn } = this, now = hand.held, was = this.held
+  list(walker, hand, eye, view, one, two, size, lens, aspect) {
+    const { items, gone } = this, kind = KINDS[this.kind], own = HOLDS[this.kind], now = hand.held, was = this.held
     const out = this.things = []
-    const seatAt = pose.p.clone().add(seat(corn).multiplyScalar(SPAN * size).applyQuaternion(pose.q)), seatTurn = pose.q.clone().multiply(seated(corn))
+    // In one paw a thing turns with it; between two it follows the middle of the pair.
+    const seatAt = kind.paws === 2
+      ? own.seat.clone().add(vec((one.p.x - two.p.x) / 2, (one.p.y + two.p.y) / 2 - own.hold.p.y, (one.p.z + two.p.z) / 2 - own.hold.p.z))
+      : one.p.clone().add(own.seat.clone().multiplyScalar(SPAN * size).applyQuaternion(one.q))
+    // What hangs stays upright, swinging a little behind the paw.
+    const seatTurn = kind.hangs ? spin(Z, this.sway[0] * 9 + 0.1 * sin(this.stride * 3.6) * min(1, this.pace / 2)).multiply(spin(Y, 0.9)).multiply(own.turn)
+      : kind.paws === 2 ? spin(X, one.q.clone().multiply(own.hold.q.clone().conjugate()).x).multiply(own.turn) : one.q.clone().multiply(own.turn)
+    this.lamp.strength = 0
+    this.cord = null
     // The world is drawn through a wider lens on tall screens; land on the same spot.
     const k = (aspect < 1 ? 0.9131 : 0.508) / lens
     if (was && !now) {
@@ -225,7 +314,7 @@ export class Paws {
       gone.clock = 0
       gone.offset.set(seatAt.x * k, seatAt.y * k, seatAt.z).applyQuaternion(view).add(eye).sub(was.state === AWAY ? was.from : was.at)
       gone.turn.copy(view).multiply(seatTurn)
-      gone.size = k * small(corn) * size
+      gone.size = k * kind.size * size
     }
     // Soft shadows that lean with the slope, tight under what touches the ground.
     const dark = (x, y, z, wide) => {
@@ -239,11 +328,15 @@ export class Paws {
       out.push({ shape: PART.basket + s, lit: hand.fits && hand.socket === s ? hand.fits + 1 : 0, bites: 0, held: false, frame: new Matrix4().makeTranslation(p) })
     }
     items.forEach((o, i) => {
-      const shape = o.kind === CORN ? PART.corn : PART.rock
+      const shape = partOf(KINDS[o.kind])
       if (o === now) {
+        if (o.line?.out) { this.lay(o.line, eye, view, k); return }
         const f = smooth(hand.clock / 0.2), q = view.clone().conjugate().multiply(this.taken).slerp(seatTurn, f)
         const from = vec(this.goal.x / k, this.goal.y / k, this.goal.z)
-        out.push({ shape, lit: 0, bites: this.bites, held: true, frame: frame(q, from.lerp(seatAt, f), ramp(1 / k, small(corn) * size, f)) })
+        const at = from.lerp(seatAt, f), big = ramp(1 / k, kind.size * size, f)
+        if (kind.zoom && this.raise > 0.96) return
+        out.push({ shape, lit: 0, bites: this.bites, held: true, on: o.on, frame: frame(q, at, big) })
+        if (kind.light && o.on) this.burn(kind.light, at, q, big, out)
         return
       }
       const place = o.at.clone(), q = lying(o, this.headings[i])
@@ -261,5 +354,25 @@ export class Paws {
       const lit = hand.near === o ? 1 : o.state === REST && !now ? 0.45 * (1 - smooth((d - 3) / 3)) : 0
       out.push({ shape, lit, bites: o.bites, held: false, frame: frame(q, place, big) })
     })
+  }
+  // A flame on the wick, always pointing up and leaning away from where it is carried, and
+  // its light. `lamp` is in the eye's space; the picture is lit from there.
+  burn({ at, colour, strength, reach }, place, q, big, out) {
+    const b = this.breath, flick = 0.5 * sin(b * 23) + 0.3 * sin(b * 37 + 1) + 0.2 * sin(b * 61 + 2)
+    const wick = vec(...at).multiplyScalar(big).applyQuaternion(q).add(place)
+    const lean = spin(Z, clamp(this.sway[0] * 14, -0.5, 0.5) + 0.05 * flick).multiply(spin(X, clamp(this.pace * 0.13, 0, 0.6)))
+    out.push({ shape: FLAME, lit: 0, bites: 0, held: true, on: true, frame: new Matrix4().compose(wick, lean, vec(1 - 0.06 * flick, 1 + 0.12 * flick, 1 - 0.06 * flick).multiplyScalar(big)) })
+    this.lamp.at.copy(wick).y += 0.03
+    this.lamp.strength = strength * (1 + 0.06 * flick)
+    this.lamp.colour.set(...colour)
+    this.lamp.reach = reach
+  }
+  // The rope as drawn: a tail out of the rear paw, through both fists and on to its end.
+  lay(line, eye, view, k) {
+    const world = p => vec(p.x * k, p.y * k, p.z).applyQuaternion(view).add(eye), [a, b] = this.hands
+    if (line.climb) { this.cord = line.path(eye); return }
+    const [front, rear] = a.fist.z < b.fist.z ? [a.fist, b.fist] : [b.fist, a.fist]
+    const tail = [vec(rear.x * 1.25, rear.y - 0.34, rear.z + 0.02), vec(rear.x * 1.15, rear.y - 0.16, rear.z + 0.05), vec(rear.x * 1.03, rear.y - 0.035, rear.z + 0.035)]
+    this.cord = [...tail.map(world), world(rear), world(rear.clone().lerp(front, 0.5)), ...line.path(world(front))]
   }
 }

@@ -25,7 +25,9 @@ Edit `v3/`, run the build, and commit both.
 | Page, on-screen texts, touch buttons, controls | reused, small edits |
 | Paint recipes for water, sky, mountains, paws, items, ink lines | reused, extended |
 | Valley shape, planting seed, sizes, speeds, throw strength, sockets | same numbers, rewritten from Blood in JavaScript |
-| Walking, jumping, wading, collisions, plant springs, items, paw poses | same rules, rewritten from Blood in JavaScript |
+| Walking, jumping, wading, collisions, plant springs, rock and corn | same rules, rewritten from Blood in JavaScript |
+| Paw poses and movements | new in v3 |
+| Binoculars, radio, lighter, rope | new in v3, drawn by code |
 | Leaves, needles, ferns, grass, bark, stone, earth and moss | new in v3, drawn by code when the page starts, no downloaded art |
 | Crowns, bushes, trunks, boulders, tufts, flowers | new shapes in the original places and sizes |
 | Phones and tablets: sideways only, upright shows how to turn | new in v3 |
@@ -35,8 +37,8 @@ Edit `v3/`, run the build, and commit both.
 ## Where things are
 
 - `src/world/`: noise, land, planting
-- `src/game/`: walker, items, plant springs
-- `src/character/`: paw and item shapes, paw poses
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope
+- `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses
 - `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
@@ -45,7 +47,48 @@ Add `?quality=high` or `?quality=low` to the address to fix the picture quality.
 start on high and touch screens on low, and the picture gets less sharp when frames arrive late.
 In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(x, z, yaw, pitch)` moves you.
 
+## Items and keys
+
+| Item | Held with | Use it (F, or its button) |
+| --- | --- | --- |
+| Rock | one paw | throw it, or put it on the stone pile |
+| Corn | one paw | eat it, throw it, or put it in the basket |
+| Binoculars | two paws | F looks closer, F again lowers them |
+| Radio | one paw | hold F to talk |
+| Lighter | one paw | F lights it; it lights what you point at |
+| Rope | one paw, two when thrown | throw one end at a tree or a tall boulder; E climbs, W and S go up and down; hold F to pull it back |
+
+E picks up, holding the mouse button throws, Q drops. All of them wait along the trail near the start.
+
+## Add an item
+
+One entry in `KINDS` in `src/game/kinds.js` is enough. The rules, paws, on-screen words, touch buttons
+and sounds read it. A whistle, for example:
+
+```js
+{
+  name: 'Whistle', places: [[-5.2, 0.6]],      // metres along the trail, metres to its side
+  shape: whistle, radius: 0.02, lies: 0,       // `whistle` draws it, see below
+  hold: { at: [0.2, -0.175, -0.48], ...fist }, // one paw; add `paws: 2` for two
+  seat: [1.5, -0.9, -0.62], turn: [0, 0, 0], size: 1,
+  use: { does: 'hold', word: 'Blow', sound: 'beep' }
+}
+```
+
+1. Draw it in `src/character/gear.js` with `box`, `ball`, `turned` (a profile spun round, like on a lathe) and
+   `tube`: `export const whistle = mesh => ball(mesh, 0.02, [0.9, 0.7, 0.3])`.
+2. Add the entry at the end of `KINDS`. The top of that file explains every field, and `zoom`, `light` and `line`
+   give an item what the binoculars, the lighter and the rope do.
+3. Run `npm test`. It checks every item in the list: complete, not on top of another, on the screen with its paws,
+   and clear of the touch buttons. Then `npm run build` and look at it.
+
+Something no other item does needs code as well: rules in `items.js`, and movements in `paws.js` if the poses are not enough.
+
 ## Limits
+
+- There is no second player yet. You throw, climb and pull the rope alone, and the radio gives only static.
+  `line.climbable()` in `rope.js` returns the rope's place as plain numbers, ready to send to another player later.
+- Night and caves are not built. The lighter shows best in the shade.
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.
 - A page can turn the screen by itself only where the browser allows it (Android). iPhones show the request to turn.

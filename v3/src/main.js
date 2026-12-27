@@ -1,7 +1,8 @@
 import { barriers, plant, SHADE } from './world/plants.js'
 import { ground } from './world/terrain.js'
 import { Walker } from './game/walker.js'
-import { CORN, CUE, Hand, socketWalls, stock } from './game/items.js'
+import { CUE, Hand, socketWalls, stock } from './game/items.js'
+import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
 import { hear, hush, playAt } from './audio/sound.js'
@@ -22,7 +23,7 @@ const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality')
 const keys = new Set(), pointers = new Map()
 let dx = 0, dy = 0, x = 0, y = 0, press = {}
 const hud = $('#hud'), title = $('#title'), help = $('#help'), gauge = $('#gauge'), nav = $('nav')
-const act = $('#act'), toss = $('#throw'), use = $('#use')
+const act = $('#act'), toss = $('#throw'), useButton = $('#use')
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
 const lost = () => { press.lost = true }
 
@@ -36,6 +37,8 @@ onkeydown = a => {
   keys.add(a.code)
 }
 onkeyup = a => keys.delete(a.code)
+// Using can last as long as the key, the right mouse button or the touch button is down.
+const USE = ['KeyF', 'right', 'use']
 const letGo = () => { keys.clear(); pointers.clear(); walker.jump = false; x = y = dx = dy = 0; lost() }
 onblur = letGo
 document.onvisibilitychange = () => { if (document.hidden) lost() }
@@ -48,15 +51,16 @@ const holds = (button, key) => {
 holds($('#sprint'), 'run')
 holds($('#crouch'), 'low')
 $('#jump').onpointerdown = () => { walker.jump = true }
-act.onpointerdown = () => { press[hand.held && (hand.charging || !hand.fits) ? 'drop' : 'interact'] = true }
-use.onpointerdown = () => { press.use = true }
+holds(useButton, 'use')
+useButton.addEventListener('pointerdown', () => { press.use = true })
+act.onpointerdown = () => { press[action()[1]] = true }
 toss.onpointerdown = a => { if (a.isTrusted) toss.setPointerCapture(a.pointerId); press.down = true }
 toss.onpointerup = () => { press.up = true }
 toss.onpointercancel = () => { press.drop = true }
 
 // The first click only takes the pointer; after that left throws and right uses.
-onmousedown = a => { if (document.pointerLockElement) { if (a.button === 0) press.down = true; if (a.button === 2) press.use = true } }
-onmouseup = a => { if (a.button === 0 && document.pointerLockElement) press.up = true }
+onmousedown = a => { if (document.pointerLockElement) { if (a.button === 0) press.down = true; if (a.button === 2) { press.use = true; keys.add('right') } } }
+onmouseup = a => { if (a.button === 2) keys.delete('right'); if (a.button === 0 && document.pointerLockElement) press.up = true }
 canvas.oncontextmenu = a => a.preventDefault()
 canvas.onpointerdown = a => {
   if (a.isTrusted && !document.pointerLockElement) canvas.setPointerCapture(a.pointerId)
@@ -96,39 +100,66 @@ if (canTurn) {
 }
 
 // ---- What the player hears and reads ---------------------------------------
-let cues = 0, note = 0, flung = null, gripped = null
+let cues = 0, note = '', until = 0, flung = null, gripped = null, again = 0
 const say = (el, text) => { if (el.textContent !== text) el.textContent = text }
-const name = i => i.kind === CORN ? (i.bites > 2 ? 'Corn cob' : 'Corn') : 'Rock'
-// Item sounds come from where the item is. An ear of corn lands softly.
+// Item sounds come from where the item is; what each one sounds like is in kinds.js.
 function noise(cue) {
-  const sound = { [CUE.take]: 'pickup', [CUE.throw]: 'throw', [CUE.store]: 'stow', [CUE.bite]: 'bite', [CUE.thud]: flung?.kind === CORN ? 'grass' : 'thud' }[cue]
-  if (sound && flung) playAt(sound, flung.at.x, flung.at.z)
+  if (!flung) return
+  const { use, lands = 'thud' } = KINDS[flung.kind]
+  const sound = {
+    [CUE.take]: 'pickup', [CUE.throw]: 'throw', [CUE.cast]: 'throw', [CUE.store]: 'stow', [CUE.thud]: lands,
+    [CUE.bite]: use?.sound, [CUE.start]: use?.sound, [CUE.stop]: use?.ends, [CUE.caught]: 'wood', [CUE.loose]: 'grass', [CUE.climb]: 'creak'
+  }[cue]
+  if (sound) playAt(sound, flung.at.x, flung.at.z)
+}
+// What the first touch button does now: its word and the wish behind it.
+function action() {
+  const { held, charging, fits } = hand, line = held?.line?.out && held.line
+  if (!held) return ['Pick up', 'interact']
+  if (line) return walker.climb ? ['Let go', 'interact'] : line.climbable(walker) ? ['Climb', 'interact'] : ['Drop', 'drop']
+  return fits && !charging ? ['Put in', 'interact'] : ['Drop', 'drop']
+}
+function guide() {
+  const { held, near, charging, fits } = hand
+  if (charging) return 'Release to throw · Q cancel'
+  if (!held) return near ? 'E pick up' : ''
+  const { use, bites } = { bites: 0, ...KINDS[held.kind] }, line = held.line
+  if (walker.climb) return 'W up · S down · E or Space let go'
+  if (line?.out) return (line.hook ? (line.climbable(walker) ? 'E climb · ' : 'Walk up to it to climb · ') : '') + 'Hold F to pull it back · Q drop'
+  const able = use && !line && held.bites < (use.bites ?? 1)
+  return (fits === 1 ? 'E put ' + (hand.socket ? 'on stone pile' : 'in basket') + ' · ' : '') + 'Hold click to throw' + (line ? ' one end · ' : ' · ')
+    + (able ? (use.does === 'hold' ? 'Hold F to ' : 'F ') + (held.on && use.stop || use.word).toLowerCase() + ' · ' : '') + 'Q drop'
 }
 function words(t) {
-  const { held, near, cue, charging, charge, fits } = hand
+  const { held, near, cue, charging, charge } = hand, tell = (text, time) => { note = text; until = t + time }
   if (held) flung = held
+  const use = held && KINDS[held.kind].use, line = held?.line
   if (hand.cues !== cues) {
     // A throw at the feet lands within one frame and hides its own cue.
     if (gripped && !held && cue === CUE.thud) noise(CUE.throw)
     cues = hand.cues
     noise(cue)
-    if (cue === CUE.refuse || cue === CUE.dull) note = t + 1000
+    again = t + 850
+    if (cue === CUE.refuse) tell("Doesn't fit", 1000)
+    else if (cue === CUE.dull) tell(line ? (line.hook ? 'Too far to climb' : line.out ? 'It caught on nothing' : 'Throw it at a tree or a tall boulder') : use?.done ?? "Can't use that", line ? 1800 : 1000)
+    else if (cue === CUE.caught) tell(line?.hook?.tree ? 'Caught on the tree' : 'Caught on the boulder', 1600)
+    else if (cue === CUE.loose) tell('It came loose', 1200)
+    else until = 0
   }
   gripped = held
-  say(title, t < note ? (cue === CUE.refuse ? "Doesn't fit" : cue === CUE.dull && held && name(held) === 'Corn cob' ? 'All eaten' : "Can't use that")
-    : held ? name(held) : near ? name(near) : '')
-  const spot = hand.socket ? 'on stone pile' : 'in basket'
-  say(help, charging ? 'Release to throw · Q cancel'
-    : held ? (fits === 1 ? 'E put ' + spot + ' · ' : '') + 'Hold click to throw · ' + (name(held) === 'Corn' ? 'F eat · ' : '') + 'Q drop'
-    : near ? 'E pick up' : '')
+  // What works while the key is down keeps sounding.
+  if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
+  say(title, t < until ? note : held?.on && use.note ? use.note : held ? nameOf(held) : near ? nameOf(near) : '')
+  say(help, guide())
   hud.hidden = !title.textContent
   gauge.style.transform = 'scaleX(' + charge + ')'
   gauge.parentNode.hidden = !charging
   gauge.className = charge >= 1 ? 'full' : ''
   act.hidden = !held && !near
-  toss.hidden = use.hidden = !held
-  say(act, !held ? 'Pick up' : fits && !charging ? 'Put in' : 'Drop')
-  say(use, held?.kind === CORN ? 'Eat' : 'Use')
+  toss.hidden = !held || !!line?.out
+  useButton.hidden = !use || !!walker.climb || !!line && !line.out
+  say(act, action()[0])
+  if (use) say(useButton, held.on && use.stop || use.word)
 }
 // The sound code reads the walker from numbered places, as the first Sunvale laid them out.
 const state = new Float32Array(68)
@@ -149,12 +180,15 @@ function frame(t) {
   const aspect = innerWidth / innerHeight
   walker.sprint = down('ShiftLeft', 'ShiftRight', 'run')
   walker.crouch = down('KeyC', 'low') > 0
+  // Through binoculars the same turn of the hand moves the view less.
+  dx /= paws.zoom; dy /= paws.zoom
   walker.update(dt, x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'), dx, dy)
   dx = dy = 0
+  press.using = down(...USE) > 0
   hand.update(walker, aspect, dt, press)
   press = {}
   const box = nav.getBoundingClientRect(), shown = box.width > 0
-  paws.update(walker, hand, aspect, dt, { calm: calm.matches, edge: shown ? box.left / innerWidth * 2 - 1 : 1, shelf: shown ? 1 - box.top / innerHeight * 2 : -1 })
+  paws.update(walker, hand, aspect, dt, { calm: calm.matches, edge: shown ? box.left / innerWidth * 2 - 1 : 1 })
   listen(dt)
   view.draw(walker, paws, t / 1000, dt)
   words(t)
