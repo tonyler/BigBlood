@@ -194,12 +194,14 @@ export class Valley {
   }
 
   // Picks what can be seen, bends what is touched and lays the shadows.
-  update(renderer, camera, walker, clock, dt, zoom = 1) {
+  // `feet` is who walks through the grass, when that is not where the eye is.
+  // `open` leaves out the grass between the two.
+  update(renderer, camera, walker, clock, dt, zoom = 1, feet = walker, open = false) {
     const u = this.uniforms, { v, springs } = this
     const ex = walker.x, ey = walker.eye, ez = walker.z
     u.eye.value.set(ex, ey, ez)
     u.clock.value = clock
-    for (let j = 0; j < 6; j++) u.tracks.value[j].fromArray(walker.tracks, j * 4)
+    for (let j = 0; j < 6; j++) u.tracks.value[j].fromArray(feet.tracks, j * 4)
 
     const m = camera.matrixWorld.elements, up = camera.projectionMatrix.elements
     const rx = m[0] * up[0], ry = m[1] * up[0], rz = m[2] * up[0], ux = m[4] * up[5], uy = m[5] * up[5], uz = m[6] * up[5], fx = -m[8], fy = -m[9], fz = -m[10]
@@ -226,7 +228,14 @@ export class Valley {
       const at = i
       i += 8
       const supple = bends(kind)
-      if (supple && d < 16) flex(springs, at / 2, kind, x, z, dt, walker.lift)
+      if (supple) {
+        const a = v[at] - feet.x, b = v[at + 2] - feet.z
+        if (open) {
+          const t = clamp((a * (ex - feet.x) + b * (ez - feet.z)) / ((ex - feet.x) ** 2 + (ez - feet.z) ** 2 + 0.01), 0, 1)
+          if (Math.hypot(a - t * (ex - feet.x), b - t * (ez - feet.z)) < 0.95) continue
+        }
+        if (a * a + b * b < 16) flex(springs, at / 2, kind, a, b, dt, feet.lift)
+      }
       if (kind === KIND.water || kind === KIND.spray || kind === KIND.shrubSpray) continue
       const grass = kind === KIND.grass, low = grass || kind === KIND.corn
       const end = grass ? v[at + 3] * reach * 1.12 : kind === KIND.limb || (kind >= KIND.pad && kind !== KIND.shrub) ? 44 : 200

@@ -1,0 +1,238 @@
+import { Vector3 } from 'three'
+import { GLOSSY, MATTE, ball, box, put, tube, turned } from './gear.js'
+import { EAR, EYE, arm, blend, carriers, carve, cut, egg, foot, hand, head, leg, limb, skin, skull, snout, swell, torso, BONE } from './huahua.js'
+import { CHOICES, POT } from './looks.js'
+
+// Everything the Huahua can wear, hair and faces included. A piece is a function that draws
+// itself on a mesh, either with the kit in gear.js or as a formula with `sew`. Its place in
+// its list is the word used in looks.js. Metres, on the standing dog: feet at 0, the head's
+// middle at 0.845, top of the skull 1.08, looking along +z.
+const { sin, cos, abs, max, min, sqrt, hypot, PI, atan2 } = Math
+const vec = (x, y, z) => new Vector3(x, y, z)
+export const SKIN = 0, EYEBALL = 1, STRIPED = 2, KNIT = 3, ZIGZAG = 4, STRANDS = 5, TONGUE = 6, VISOR = 7
+
+// A pot of paint as the kit wants a colour.
+const pot = name => [POT[name], 0, 0]
+// Where the skull's surface is behind a point of the face, a little lifted.
+const on = (x, y, lift = 0) => [x, y, sqrt(max(0, 1 - (x / 0.25) ** 2 - ((y - 0.845) / 0.2375) ** 2)) * 0.215 + lift]
+
+class Piece {
+  constructor() { this.v = []; this.e = []; this.b = [] }
+  get corners() { return this.v.length / 10 }
+  corner(p, n, kind, a, b, c) { this.v.push(p.x, p.y, p.z, n.x, n.y, n.z, kind, a, b, c) }
+}
+// Mesh a formula in `room` [x0, y0, z0, x1, y1, z1] and paint it. Hollows are a little darker.
+function sew(mesh, field, room, name, { paint = MATTE, cell = 0.0125, hollow = null } = {}) {
+  carve(field, room, cell, (x, y, z, a, b, c) => {
+    const dark = hollow ? min(1, max(0, 1 - hollow(x + a * 0.06, y + b * 0.06, z + c * 0.06) / 0.06)) : 0
+    mesh.v.push(x, y, z, a, b, c, paint, POT[name], 0, dark)
+  }, mesh)
+}
+// Strands of hair: each [from, to, thickness there, thickness here]; `both` mirrors them.
+const strands = (list, soft = 0.018) => (x, y, z) => { let d = 9; for (const [a, b, r, s] of list) d = blend(d, limb(x, y, z, a, b, r, s), soft); return d }
+const both = f => (x, y, z) => f(abs(x), y, z)
+
+const body = both((x, y, z) => blend(torso(x, y, z), leg(x, y, z), 0.045))
+const sleeve = (x, y, z, long) => cut(arm(x, y, z), (x - 0.088) * 0.738 - (y - 0.54) * 0.674 - long)
+const ROOMY = [-0.36, 0.0, -0.24, 0.36, 0.66, 0.24]
+// A top: the body from hem to collar and as much of the arms as asked, `thick` over the skin.
+const shirt = (thick, hem, long) => both((x, y, z) => blend(
+  cut(torso(x, y, z) - thick, max(hem - y, y - 0.592 - z * 0.12)), long ? cut(sleeve(x, y, z, 9) - thick, long(x, y, z)) : 9, 0.03))
+const toElbow = (x, y) => (x - 0.088) * 0.738 - (y - 0.54) * 0.674 - 0.098
+const toWrist = (x, y) => (x - 0.192) * 0.55 - (y - 0.445) * 0.835 - 0.108
+const legs = (thick, end) => (x, y, z) => cut(body(x, y, z) - thick, max(end - y, y - 0.352))
+
+export const PIECES = {
+  body: { skin(m) { sew(m, skin, [-0.38, -0.01, -0.30, 0.38, 1.24, 0.28], 'coat', { paint: SKIN, hollow: skin }) } },
+  // ---- The face ----
+  eyes: {
+    all(m) {
+      for (const side of [1, -1]) {
+        // A disc laid on the face, following its curve and a little domed.
+        const at = put(EYE.at[0] * side, EYE.at[1], EYE.at[2], 0, EYE.turn * side), first = m.corners, rings = 10, sides = 32
+        const ahead = vec(0, 0, 1).transformDirection(at), lay = (u, v) => {
+          const p = vec(u * EYE.r * 1.06, v * EYE.r, 0.06).applyMatrix4(at)
+          for (let k = 0; k < 12; k++) p.addScaledVector(ahead, -max(-0.02, head(abs(p.x), p.y, p.z)) * 0.9)
+          return p.addScaledVector(ahead, 0.0035 + EYE.deep * sqrt(max(0, 1 - 0.96 * (u * u + v * v))) - EYE.deep * 0.2)
+        }
+        for (let r = 0; r <= rings; r++) for (let s = 0; s <= sides; s++) {
+          const a = s / sides * PI * 2, t = sin(r / rings * PI / 2), u = t * cos(a), v = t * sin(a)
+          const p = lay(u, v), i = u > 0 ? -0.02 : 0.02, j = v > 0 ? -0.02 : 0.02
+          const across = lay(u + i, v).sub(p).multiplyScalar(i), along = lay(u, v + j).sub(p).multiplyScalar(j)
+          m.corner(p, across.cross(along).normalize(), EYEBALL, side, u, v)
+          if (r < rings && s < sides) { const o = first + r * (sides + 1) + s, w = sides + 1; m.e.push(o, o + w, o + 1, o + 1, o + w, o + w + 1) }
+        }
+      }
+    }
+  },
+  nose: { all(m) { sew(m, both((x, y, z) => blend(limb(x, y, z, [0, 0.733, 0.262], [0.028, 0.735, 0.254], 0.019, 0.017), limb(x, y, z, [0, 0.733, 0.262], [0, 0.714, 0.262], 0.017, 0.013), 0.012)), [-0.06, 0.68, 0.22, 0.06, 0.77, 0.30], 'nose', { paint: GLOSSY, cell: 0.007 }) } },
+  mouth: {
+    tongue(m) { sew(m, (x, y, z) => blend(egg(x, y, z, 0.008, 0.612, 0.205, 0.040, 0.030, 0.026), egg(x, y, z, 0.010, 0.590, 0.216, 0.036, 0.026, 0.016), 0.01), [-0.05, 0.54, 0.16, 0.07, 0.66, 0.26], 'tongue', { paint: TONGUE, cell: 0.007 }) },
+    grin(m) { for (const s of [-1, 1]) turned(m, [[0, -0.030], [0.005, -0.024], [0.0145, 0.008]], pot('light'), put(s * 0.036, 0.642, 0.250, 0.25), { sides: 10, round: true }) }
+  },
+  brows: Object.fromEntries(Object.entries({ soft: [0.905, 0.925, 0.012, 0.009], cross: [0.888, 0.945, 0.015, 0.011], worried: [0.940, 0.900, 0.012, 0.009], bushy: [0.905, 0.922, 0.024, 0.016] }).map(([name, [inner, outer, r, s]]) =>
+    [name, m => sew(m, both(strands([[on(0.075, inner, 0.012), on(0.125, (inner + outer) / 2 + 0.012, 0.012), r, r], [on(0.125, (inner + outer) / 2 + 0.012, 0.012), on(0.172, outer - 0.006, 0.014), r, s]])), [-0.22, 0.85, 0.05, 0.22, 0.98, 0.26], 'hair', { cell: 0.009 })])),
+  beard: {
+    moustache(m) { sew(m, both(strands([[[0.012, 0.700, 0.262], [0.058, 0.682, 0.248], 0.016, 0.015], [[0.058, 0.682, 0.248], [0.108, 0.700, 0.205], 0.015, 0.008], [[0.108, 0.700, 0.205], [0.125, 0.725, 0.195], 0.008, 0.004]])), [-0.15, 0.65, 0.15, 0.15, 0.75, 0.30], 'hair', { cell: 0.0085, paint: STRANDS }) },
+    goatee(m) { sew(m, both(strands([[[0.0, 0.612, 0.185], [0.0, 0.535, 0.215], 0.034, 0.010], [[0.024, 0.612, 0.180], [0.018, 0.555, 0.200], 0.024, 0.008]])), [-0.07, 0.50, 0.12, 0.07, 0.66, 0.27], 'hair', { cell: 0.0085, paint: STRANDS }) },
+    beard(m) {
+      const tufts = both(strands([[[0, 0.60, 0.17], [0, 0.515, 0.18], 0.05, 0.016], [[0.05, 0.615, 0.15], [0.055, 0.535, 0.155], 0.045, 0.014], [[0.105, 0.655, 0.105], [0.115, 0.575, 0.11], 0.045, 0.014], [[0.155, 0.705, 0.07], [0.165, 0.635, 0.07], 0.036, 0.012]], 0.02))
+      sew(m, (x, y, z) => cut(blend(tufts(x, y, z), cut(head(x, y, z) - 0.014, max(y - 0.665 - 0.55 * max(0, abs(x) - 0.1), 0.03 - z)), 0.02), -(egg(x, y, z, 0, 0.66, 0.27, 0.05, 0.035, 0.05))), [-0.24, 0.48, 0, 0.24, 0.80, 0.30], 'hair', { cell: 0.0115, paint: STRANDS })
+    }
+  },
+  // ---- Hair: strands, blended. Ears stand at x = 0.09 to 0.23. ----
+  hair: {
+    tuft: strands([[[0, 1.06, 0.05], [0.02, 1.135, 0.105], 0.036, 0.012], [[-0.03, 1.06, 0.045], [-0.055, 1.12, 0.10], 0.032, 0.010], [[0.03, 1.055, 0.03], [0.075, 1.115, 0.06], 0.030, 0.009], [[0, 1.06, 0.02], [-0.005, 1.15, 0.02], 0.034, 0.010]], 0.014),
+    quiff: strands([[[-0.055, 1.045, 0.07], [0.02, 1.12, 0.125], 0.045, 0.050], [[0.02, 1.12, 0.125], [0.085, 1.135, 0.085], 0.050, 0.018], [[-0.03, 1.06, 0.0], [0.045, 1.115, 0.045], 0.050, 0.045], [[0, 1.05, -0.08], [0.03, 1.085, -0.03], 0.05, 0.04]], 0.02),
+    mohawk: strands(Array.from({ length: 15 }, (_, i) => { const a = 0.80 - i * 0.215, y = 0.845 + 0.225 * cos(a), z = 0.205 * sin(a), l = 1.40 - 0.022 * abs(i - 5); return [[0, y, z], [0, 0.845 + 0.225 * cos(a - 0.12) * l, 0.205 * sin(a - 0.12) * l], 0.036, 0.013] }), 0.012),
+    curls: strands(Array.from({ length: 58 }, (_, i) => {
+      const y = 1 - i / 57 * 0.72, a = i * 2.39996, r = sqrt(1 - y * y), p = [0.245 * r * cos(a), 0.85 + 0.235 * y, 0.215 * r * sin(a)]
+      return [p, [p[0] * 1.04, p[1] + 0.012, p[2] * 1.04], 0.043, 0.041]
+    }).filter(([p]) => p[2] < 0.10 - max(0, 1.0 - p[1]) * 1.6), 0.008),
+    long: (x, y, z) => {
+      const X = abs(x), over = cut(skull(x, y, z) - 0.020, 0.985 - y - max(0, 0.02 - z) * 1.7 - 0.25 * max(0, X - 0.03))
+      const falls = strands([[[0.205, 0.93, -0.03], [0.262, 0.74, -0.03], 0.050, 0.055], [[0.262, 0.74, -0.03], [0.250, 0.52, 0.02], 0.055, 0.018], [[0.17, 0.90, -0.12], [0.215, 0.66, -0.14], 0.065, 0.065], [[0.215, 0.66, -0.14], [0.200, 0.47, -0.13], 0.065, 0.020],
+        [[0.07, 0.92, -0.17], [0.08, 0.66, -0.20], 0.07, 0.075], [[0.08, 0.66, -0.20], [0.075, 0.44, -0.20], 0.075, 0.022], [[0.03, 1.055, 0.10], [0.115, 0.985, 0.155], 0.026, 0.020], [[0.115, 0.985, 0.155], [0.215, 0.90, 0.085], 0.020, 0.024]], 0.02)
+      return blend(over, falls(X, y, z), 0.02)
+    },
+    bun: (x, y, z) => blend(cut(skull(x, y, z) - 0.016, 1.0 - y - max(0, 0.05 - z) * 1.35), blend(egg(x, y, z, 0, 1.145, -0.045, 0.068, 0.062, 0.066), limb(x, y, z, [0, 1.05, -0.03], [0, 1.10, -0.04], 0.05, 0.035), 0.008), 0.008)
+  },
+  // ---- Clothes ----
+  hat: {
+    cap(m) {
+      sew(m, (x, y, z) => blend(cut(skull(x, y, z) - 0.018, 0.952 - y - z * 0.05), cut(egg(x, y, z, 0, 0.952 - (z - 0.19) * 0.16 + x * x * -0.9, 0.225, 0.150, 0.013, 0.125), 0.15 - z), 0.008), [-0.27, 0.90, -0.24, 0.27, 1.12, 0.38], 'hat', { cell: 0.011 })
+      ball(m, 0.016, pot('hat'), put(0, 1.102, 0), { sides: 12 })
+      turned(m, [[0, 0.004], [0.030, 0.003], [0.034, 0]], pot('light'), put(0, 1.025, 0.166, PI / 2 - 0.62), { sides: 18 })
+    },
+    beanie(m) {
+      const line = (y, z) => 0.952 - y - z * 0.16
+      sew(m, (x, y, z) => blend(cut(egg(x, y, z, 0, 0.86, -0.01, 0.268, 0.262, 0.232), line(y, z)), cut(skull(x, y, z) - 0.034, max(line(y, z), -line(y, z) - 0.05)), 0.006), [-0.31, 0.88, -0.27, 0.31, 1.15, 0.27], 'hat', { paint: KNIT, cell: 0.0115 })
+      ball(m, 0.048, pot('light'), put(0, 1.15, -0.01), { sides: 18 })
+    },
+    band(m) { sew(m, (x, y, z) => cut(skull(x, y, z) - 0.013, max(0.940 - y - z * 0.08, y + z * 0.08 - 0.995), 0.006), [-0.27, 0.90, -0.24, 0.27, 1.04, 0.24], 'hat', { paint: ZIGZAG, cell: 0.010 }) },
+    straw(m) {
+      const at = put(0, 0.985, 0, -0.06)
+      turned(m, [[0.21, 0], [0.30, -0.004], [0.385, 0.012], [0.392, 0.018], [0.385, 0.024], [0.30, 0.010], [0.214, 0.014]], pot('straw'), at, { round: true, sides: 40 })
+      turned(m, [[0.226, 0.0], [0.224, 0.05], [0.200, 0.115], [0.14, 0.142], [0, 0.146]], pot('straw'), at, { round: true, sides: 40 })
+      turned(m, [[0.226, 0.008], [0.232, 0.012], [0.230, 0.044], [0.222, 0.05]], pot('hat'), at, { sides: 40 })
+    },
+    crown(m) {
+      sew(m, (x, y, z) => { const r = hypot(x, z + 0.005), a = atan2(x, z) / PI * 3.5, t = abs(a - Math.floor(a) - 0.5) * 2; return cut(abs(r - 0.103 - (y - 1.06) * 0.22) - 0.0095, max(1.05 - y, (y - 1.105 - 0.055 * (1 - t)) * 0.6), 0.006) }, [-0.14, 1.03, -0.14, 0.14, 1.19, 0.14], 'brass', { paint: GLOSSY, cell: 0.0085 })
+      for (let k = 0; k < 7; k++) { const a = k / 7 * PI * 2 ; ball(m, 0.0125, pot(k % 2 ? 'light' : 'hat'), put(0.121 * sin(a), 1.088, 0.121 * cos(a) - 0.005), { paint: GLOSSY, sides: 9 }) }
+    }
+  },
+  glasses: {
+    round(m) {
+      for (const s of [1, -1]) {
+        const at = put(EYE.at[0] * s, EYE.at[1], EYE.at[2] + 0.035, 0, EYE.turn * s)
+        tube(m, Array.from({ length: 33 }, (_, i) => vec(0.093 * cos(i / 32 * PI * 2), 0.093 * sin(i / 32 * PI * 2), 0)), 0.0085, pot('dark'), at, { paint: GLOSSY })
+        tube(m, [vec(s * 0.238, 0.82, 0.132), vec(s * 0.262, 0.83, 0.06), vec(s * 0.258, 0.84, -0.03)], 0.0075, pot('dark'))
+      }
+      tube(m, [-1, -0.5, 0, 0.5, 1].map(t => vec(t * 0.070, 0.817 + 0.012 * (1 - t * t), 0.203 + 0.02 * (1 - t * t))), 0.0085, pot('dark'), undefined, { paint: GLOSSY })
+    },
+    shades(m) {
+      const shell = (x, y, z) => abs(egg(x, y, z, 0, 0.80, 0.02, 0.292, 0.30, 0.215)) - 0.009
+      sew(m, both((x, y, z) => cut(shell(x, y, z), max(y - 0.892, 0.722 - y + 0.055 * max(0, 1 - x / 0.075), 0.035 - z), 0.008)), [-0.32, 0.70, 0.02, 0.32, 0.92, 0.27], 'dark', { paint: VISOR, cell: 0.0105 })
+      for (const s of [1, -1]) box(m, 0.012, 0.030, 0.11, 0.005, pot('dark'), put(s * 0.277, 0.828, 0.0, 0, s * -0.12))
+    }
+  },
+  neck: {
+    tag(m) {
+      tube(m, Array.from({ length: 41 }, (_, i) => { const a = i / 40 * PI * 2; return vec(0.098 * sin(a), 0.572 - 0.012 * cos(a), 0.100 * cos(a)) }), 0.0145, pot('neck'))
+      const at = put(0, 0.528, 0.128, PI / 2 - 0.2)
+      turned(m, [[0, -0.005], [0.030, -0.005], [0.034, 0], [0.030, 0.005], [0, 0.005]], pot('brass'), at, { paint: GLOSSY, sides: 22 })
+      // A paw on the tag.
+      for (const [x, z, r] of [[0, 0.008, 0.011], [-0.014, -0.006, 0.0055], [0, -0.013, 0.0055], [0.014, -0.006, 0.0055]]) turned(m, [[r, 0.0052], [r * 0.9, 0.0068], [0, 0.007]], pot('dark'), at.clone().multiply(put(x, 0, z)), { sides: 10 })
+    },
+    scarf(m) {
+      const ring = (x, y, z) => hypot(hypot(x, z) - 0.098, (y - 0.578 + z * 0.12) * 0.85) - 0.036
+      const end = (x, y, z) => cut(egg(x, y, z, 0.062, 0.46, 0.125 + (0.5 - y) * 0.12, 0.044, 0.16, 0.024), 0.375 - y)
+      sew(m, (x, y, z) => blend(ring(x, y, z), end(x, y, z), 0.012), [-0.16, 0.36, -0.17, 0.16, 0.65, 0.20], 'neck', { paint: KNIT, cell: 0.0105 })
+    },
+    bandana(m) {
+      sew(m, both((x, y, z) => blend(cut(torso(x, y, z) - 0.024, max(y - 0.602, 0.445 - y + x * 1.15, 0.0 - z), 0.008), cut(torso(x, y, z) - 0.024, max(y - 0.604, 0.562 - y), 0.008), 0.008)), [-0.19, 0.42, -0.18, 0.19, 0.64, 0.20], 'neck', { cell: 0.0105 })
+      sew(m, strands([[[0, 0.585, -0.115], [0.045, 0.535, -0.155], 0.020, 0.016], [[0, 0.585, -0.115], [-0.035, 0.525, -0.150], 0.020, 0.015]]), [-0.08, 0.49, -0.19, 0.08, 0.62, -0.07], 'neck', { cell: 0.0095 })
+    }
+  },
+  top: {
+    tee(m) { sew(m, shirt(0.013, 0.315, toElbow), ROOMY, 'top', { hollow: skin }) },
+    stripes(m) { sew(m, shirt(0.013, 0.305, toElbow), ROOMY, 'top', { paint: STRIPED, hollow: skin }) },
+    hoodie(m) {
+      const base = shirt(0.021, 0.30, toWrist), hood = (x, y, z) => egg(x, y, z, 0, 0.592 - z * 0.12, -0.075, 0.135, 0.050, 0.092)
+      sew(m, (x, y, z) => blend(blend(base(x, y, z), cut(hood(x, y, z), -skull(x, y, z) + 0.004), 0.02), cut(torso(abs(x), y, z) - 0.034, max(0.335 - y, y - 0.425, abs(x) * 1.1 + (y - 0.425) * 0.55 - 0.095, -z)), 0.004), [-0.36, 0.26, -0.24, 0.36, 0.68, 0.24], 'top', { hollow: skin })
+      for (const s of [1, -1]) tube(m, [vec(s * 0.036, 0.575, 0.110), vec(s * 0.040, 0.545, 0.136), vec(s * 0.039, 0.505, 0.147)], (i, last) => i === last ? 0.008 : 0.0052, pot('light'))
+    },
+    vest(m) {
+      sew(m, both((x, y, z) => cut(torso(x, y, z) - 0.020 - 0.016 * sqrt(abs(sin((y - 0.30) * PI / 0.058))) + 0.012 * max(0, 1 - x / 0.008) * (z > 0 ? 1 : 0), max(0.306 - y, y - 0.606), 0.016)), ROOMY, 'top', { cell: 0.0105, hollow: skin })
+      tube(m, [0, 1, 2, 3, 4, 5].map(i => { const y = 0.335 + i * 0.048; return vec(0, y, 0.030 + (y < 0.37 ? 0.142 : 0.142 - (y - 0.37) * 0.24)) }), 0.0048, pot('brass'), undefined, { paint: GLOSSY })
+    }
+  },
+  bottom: {
+    shorts(m) { sew(m, legs(0.017, 0.155), ROOMY, 'bottom', { hollow: skin }) },
+    trousers(m) { sew(m, legs(0.015, 0.082), ROOMY, 'bottom', { hollow: skin }) },
+    skirt(m) { sew(m, (x, y, z) => { const a = atan2(x, z), r = 0.148 + (0.36 - y) * 0.62; return cut((hypot(x, z - 0.01) - r - 0.006 * sin(a * 14) * (0.4 - y) * 6) * 0.8, max(0.185 - y, y - 0.352)) }, [-0.32, 0.16, -0.32, 0.32, 0.38, 0.32], 'bottom', { cell: 0.0115 }) }
+  },
+  shoes: {
+    boots(m) {
+      sew(m, both((x, y, z) => cut(blend(leg(x, y, z) - 0.017, foot(x, y, z) - 0.013, 0.03), max(y - 0.135, 0.018 - y))), [-0.20, -0.01, -0.12, 0.20, 0.17, 0.19], 'shoes', { cell: 0.0115 })
+      sew(m, both((x, y, z) => cut(foot(x, 0.042, z) - 0.020, max(y - 0.026, 0.001 - y), 0.006)), [-0.20, -0.02, -0.12, 0.20, 0.05, 0.20], 'light', { cell: 0.0105 })
+    }
+  }
+}
+// Hats that sit over the hair hide what would come through them.
+const COVERS = { cap: 0.955, beanie: 0.955, straw: 0.985 }
+// What rides on one bone alone; everything else follows the skin under it.
+const RIDES = { eyes: 'head', nose: 'head', mouth: 'head', brows: 'head', beard: 'head', hair: 'head', hat: 'head', glasses: 'head' }
+
+// Each piece is made once and kept: corners of 10 numbers, their triangles and their bones.
+const made = new Map()
+function piece(part, name, hat) {
+  const lid = part === 'hair' ? COVERS[hat] : undefined, key = part + name + (lid ?? '')
+  if (made.has(key)) return made.get(key)
+  const mesh = new Piece(), draw = PIECES[part][name]
+  if (part === 'hair') sew(mesh, lid ? (x, y, z) => cut(draw(x, y, z), y - lid - 0.012) : draw, [-0.36, 0.42, -0.34, 0.36, 1.30, 0.26], 'hair', { paint: STRANDS, cell: 0.0125 })
+  else draw(mesh)
+  const n = mesh.corners, ride = RIDES[part] ?? (name === 'skirt' ? 'hips' : null)
+  const out = { n, v: new Float32Array(mesh.v), e: mesh.e, bones: new Uint8Array(n * 4), share: new Float32Array(n * 4) }
+  for (let i = 0; i < n; i++) {
+    const c = ride ? [[BONE[ride], 1]] : carriers(mesh.v[i * 10], mesh.v[i * 10 + 1], mesh.v[i * 10 + 2])
+    c.forEach(([b, w], k) => { out.bones[i * 4 + k] = b; out.share[i * 4 + k] = w })
+  }
+  made.set(key, out)
+  return out
+}
+
+// The whole dog of a look as one mesh, already as fat or thin as it should be.
+export function dress(look) {
+  const wear = [['body', 'skin'], ['eyes', 'all'], ['nose', 'all']]
+  for (const part of ['mouth', 'brows', 'beard', 'hair', 'hat', 'glasses', 'neck', 'top', 'bottom', 'shoes']) if (PIECES[part][look[part]]) wear.push([part, look[part]])
+  const all = wear.map(([part, name]) => piece(part, name, look.hat))
+  const n = all.reduce((s, p) => s + p.n, 0), m = all.reduce((s, p) => s + p.e.length, 0)
+  const out = { position: new Float32Array(n * 3), rest: new Float32Array(n * 3), normal: new Float32Array(n * 3), info: new Float32Array(n * 4), bones: new Uint8Array(n * 4), share: new Float32Array(n * 4), index: new Uint32Array(m), pieces: wear.map(([p, k]) => p + ':' + k) }
+  const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), e = 0.002
+  let o = 0, t = 0
+  for (const p of all) {
+    for (let i = 0; i < p.n; i++, o++) {
+      const v = p.v, k = i * 10, x = v[k], y = v[k + 1], z = v[k + 2], nx = v[k + 3], ny = v[k + 4], nz = v[k + 5]
+      const carry = []
+      for (let c = 0; c < 4; c++) if (p.share[i * 4 + c]) carry.push([p.bones[i * 4 + c], p.share[i * 4 + c]])
+      swell(x, y, z, look.weight, carry, at).toArray(out.position, o * 3)
+      out.rest.set([x, y, z], o * 3)
+      // Two short steps along the skin show how it tilts once it swells.
+      const l = abs(ny) < 0.8 ? hypot(nx, nz) : hypot(ny, nz), ux = abs(ny) < 0.8 ? -nz / l : 0, uy = abs(ny) < 0.8 ? 0 : nz / l, uz = abs(ny) < 0.8 ? nx / l : -ny / l
+      const wx = ny * uz - nz * uy, wy = nz * ux - nx * uz, wz = nx * uy - ny * ux
+      swell(x + ux * e, y + uy * e, z + uz * e, look.weight, carry, a).sub(at)
+      swell(x + wx * e, y + wy * e, z + wz * e, look.weight, carry, b).sub(at)
+      a.cross(b).normalize()
+      if (a.x * nx + a.y * ny + a.z * nz < 0) a.negate()
+      a.toArray(out.normal, o * 3)
+      out.info.set(v.subarray(k + 6, k + 10), o * 4)
+    }
+    const first = o - p.n
+    out.bones.set(p.bones, first * 4); out.share.set(p.share, first * 4)
+    for (const c of p.e) out.index[t++] = first + c
+  }
+  return out
+}
+// The words a look may use for each part that has a shape of its own.
+export const shapeless = Object.entries(CHOICES).flatMap(([key, c]) => PIECES[key] && c.options ? Object.keys(c.options).filter(k => k !== 'none' && !PIECES[key][k]).map(k => key + ':' + k) : [])

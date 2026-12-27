@@ -6,6 +6,9 @@ import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
 import { hear, hush, playAt } from './audio/sound.js'
+import { Watch } from './game/watch.js'
+import { Doing } from './character/moves.js'
+import { Closet } from './closet.js'
 
 const $ = id => document.querySelector(id), canvas = $('canvas')
 const ask = new URLSearchParams(location.search)
@@ -19,15 +22,35 @@ const fine = matchMedia('(pointer:fine)').matches
 const grade = ask.get('quality') in QUALITY ? ask.get('quality') : fine ? 'high' : 'low'
 const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'))
 
+// ---- The player's own Huahua ----------------------------------------------------
+const watch = new Watch(walls), acting = new Doing()
+const closet = new Closet($('#closet'), $('#moves'), { wear: look => view.dress(look), close: () => dressing(false), behind: on => { watch.outside = on } })
+view.dress(closet.look)
+watch.outside = closet.behind
+function dressing(on) {
+  if (on === watch.dressing) return
+  letGo(true)
+  if (on) { watch.open(walker); document.exitPointerLock?.() } else watch.dressing = false
+  closet.open(on)
+  document.body.classList.toggle('dressing', on)
+  if (!on && fine) canvas.requestPointerLock?.()?.catch(() => {})
+}
+
 // ---- What the player asks for ----------------------------------------------
 const keys = new Set(), pointers = new Map()
-let dx = 0, dy = 0, x = 0, y = 0, press = {}
+let dx = 0, dy = 0, x = 0, y = 0, press = {}, gaze = [0, 0]
 const hud = $('#hud'), title = $('#title'), help = $('#help'), gauge = $('#gauge'), nav = $('nav')
 const act = $('#act'), toss = $('#throw'), useButton = $('#use')
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
-const lost = () => { press.lost = true }
+// What is held falls, except when the player only stops to dress.
+const lost = () => { if (!watch.dressing) press.lost = true }
 
 onkeydown = a => {
+  if (!a.repeat && !a.ctrlKey && !a.metaKey) {
+    if (a.code === 'KeyH' || a.code === 'Escape' && watch.dressing) { dressing(!watch.dressing); return }
+    if (a.code === 'KeyV' && !watch.dressing) closet.view.click()
+  }
+  if (watch.dressing) return
   if (a.code === 'Space' && a.target === document.body) a.preventDefault()
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
     const wish = { KeyE: 'interact', KeyQ: 'drop', KeyF: 'use' }[a.code]
@@ -39,7 +62,7 @@ onkeydown = a => {
 onkeyup = a => keys.delete(a.code)
 // Using can last as long as the key, the right mouse button or the touch button is down.
 const USE = ['KeyF', 'right', 'use']
-const letGo = () => { keys.clear(); pointers.clear(); walker.jump = false; x = y = dx = dy = 0; lost() }
+function letGo(keep) { keys.clear(); pointers.clear(); walker.jump = false; x = y = dx = dy = 0; if (keep !== true) lost() }
 onblur = letGo
 document.onvisibilitychange = () => { if (document.hidden) lost() }
 document.onpointerlockchange = () => { if (!document.pointerLockElement) lost() }
@@ -53,6 +76,7 @@ holds($('#crouch'), 'low')
 $('#jump').onpointerdown = () => { walker.jump = true }
 holds(useButton, 'use')
 useButton.addEventListener('pointerdown', () => { press.use = true })
+$('#dog').onclick = () => dressing(true)
 act.onpointerdown = () => { press[action()[1]] = true }
 toss.onpointerdown = a => { if (a.isTrusted) toss.setPointerCapture(a.pointerId); press.down = true }
 toss.onpointerup = () => { press.up = true }
@@ -64,11 +88,17 @@ onmouseup = a => { if (a.button === 2) keys.delete('right'); if (a.button === 0 
 canvas.oncontextmenu = a => a.preventDefault()
 canvas.onpointerdown = a => {
   if (a.isTrusted && !document.pointerLockElement) canvas.setPointerCapture(a.pointerId)
-  if (a.pointerType === 'mouse' && !document.pointerLockElement) canvas.requestPointerLock?.()?.catch(() => {})
-  pointers.set(a.pointerId, { x: a.clientX, y: a.clientY, move: a.pointerType !== 'mouse' && a.clientX < innerWidth * 0.45 })
+  if (a.pointerType === 'mouse' && !document.pointerLockElement && !watch.dressing) canvas.requestPointerLock?.()?.catch(() => {})
+  pointers.set(a.pointerId, { x: a.clientX, y: a.clientY, move: !watch.dressing && a.pointerType !== 'mouse' && a.clientX < innerWidth * 0.45 })
 }
 canvas.onpointermove = a => {
   const p = pointers.get(a.pointerId)
+  if (watch.dressing) {
+    // Drag turns the dog; its eyes follow the pointer.
+    if (p) { watch.turn -= (a.clientX - p.x) * 0.009; p.x = a.clientX }
+    gaze = [Math.max(-1, Math.min(1, a.clientX / innerWidth * 3.2 - 1)), Math.max(-1, Math.min(1, 1 - a.clientY / innerHeight * 2.2))]
+    return
+  }
   if (document.pointerLockElement) { dx += a.movementX * 0.0025; dy += a.movementY * 0.0025 }
   else if (p?.move) { x = (a.clientX - p.x) / 52; y = (p.y - a.clientY) / 52 }
   else if (p) { dx += (a.clientX - p.x) * 0.004; dy += (a.clientY - p.y) * 0.004; p.x = a.clientX; p.y = a.clientY }
@@ -151,7 +181,7 @@ function words(t) {
   if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
   say(title, t < until ? note : held?.on && use.note ? use.note : held ? nameOf(held) : near ? nameOf(near) : '')
   say(help, guide())
-  hud.hidden = !title.textContent
+  hud.hidden = !title.textContent || watch.dressing
   gauge.style.transform = 'scaleX(' + charge + ')'
   gauge.parentNode.hidden = !charging
   gauge.className = charge >= 1 ? 'full' : ''
@@ -178,6 +208,8 @@ function frame(t) {
   const dt = last ? (t - last) / 1000 : 0
   last = t
   const aspect = innerWidth / innerHeight
+  watch.aspect = aspect
+  watch.near += ((['Face', 'Hair'].includes(closet.tab) && watch.dressing ? 1 : 0) - watch.near) * Math.min(1, dt * 6)
   walker.sprint = down('ShiftLeft', 'ShiftRight', 'run')
   walker.crouch = down('KeyC', 'low') > 0
   // Through binoculars the same turn of the hand moves the view less.
@@ -190,7 +222,9 @@ function frame(t) {
   const box = nav.getBoundingClientRect(), shown = box.width > 0
   paws.update(walker, hand, aspect, dt, { calm: calm.matches, edge: shown ? box.left / innerWidth * 2 - 1 : 1 })
   listen(dt)
-  view.draw(walker, paws, t / 1000, dt)
+  watch.update(walker, dt, paws.zoom > 1.01)
+  const doing = acting.read(walker, hand, dt)
+  view.draw(walker, paws, t / 1000, dt, watch, { ...doing, calm: calm.matches, ...watch.dressing && { nod: 0, ...closet.doing, gaze } })
   words(t)
   if (times.length >= 600) times.shift()
   times.push(dt * 1000)
@@ -200,7 +234,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, hand, items, paws, view, times, grade,
+  walker, hand, items, paws, view, times, grade, watch, closet,
   stand(x, z, yaw = 0, pitch = 0) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

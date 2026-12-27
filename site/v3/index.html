@@ -21,6 +21,32 @@ button:active{background:#615427}
 #bar{width:180px;height:9px;margin:7px auto;border:2px solid #2e1e1a;border-radius:6px;background:#fff7;overflow:hidden}
 #gauge{height:100%;background:#ffd36b;transform-origin:left}
 #gauge.full{background:#ff7a3c}
+/* Dressing the Huahua: the dog stands on the left, the panel on the right. */
+#dog{position:fixed;top:calc(54px + env(safe-area-inset-top));right:max(2.5%,env(safe-area-inset-right));width:52px;height:52px;padding:7px;border-radius:50%;background:#182f2bc9;touch-action:manipulation}
+#dog svg{display:block;width:100%;height:100%}
+#closet{position:fixed;top:0;bottom:0;right:0;width:min(47vw,440px);box-sizing:border-box;padding:12px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) 12px;display:flex;flex-direction:column;gap:8px;background:#fff6dfed;color:#3a2a22;border-left:3px solid #2e1e1a;border-radius:22px 0 0 22px}
+#closet button,#moves button{display:inline-block;padding:0 13px;height:38px;border:2px solid #2e1e1a;border-radius:19px;background:#fffdf5;color:#3a2a22;font:600 14px system-ui;touch-action:manipulation;cursor:pointer}
+#closet [aria-pressed=true],#closet [aria-selected=true],#moves [aria-pressed=true]{background:#fed62e}
+#closet button:focus-visible,#moves button:focus-visible,#closet input:focus-visible{outline:3px solid #2f78b8;outline-offset:2px}
+#closet .tabs{display:flex;gap:5px}
+#closet .tabs button{flex:1;padding:0 2px;font-size:13px}
+#closet .body{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#closet .group{display:flex;flex-wrap:wrap;gap:7px;padding:3px 6px 11px}
+#closet .group button{touch-action:pan-y}
+#closet h3{flex:0 0 100%;margin:0;font:700 13px system-ui;color:#7a5a45}
+#closet .dye{width:38px;padding:0;background:var(--dye)}
+#closet .dye[aria-pressed=true]{background:var(--dye);box-shadow:0 0 0 3px #fff6df,0 0 0 6px #2e1e1a}
+#closet .group:has(.dye){gap:11px}
+#closet .range{display:flex;flex:1;align-items:center;gap:10px;font-weight:600}
+#closet .range span{display:inline}
+#closet input{flex:1;min-width:0;height:38px;accent-color:#e79a1c}
+#closet .foot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#closet .foot button{padding:0 4px;font-size:13px}
+#closet .done{background:#3d8a4e;color:#fff}
+body.dressing>nav,body.dressing>#dog,body.dressing>aside,body.dressing>#mute{display:none!important}
+#moves{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));right:calc(min(47vw,440px) + 14px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#moves button{height:34px;padding:0 11px;font-size:13px}
+@media(max-height:430px){#closet .foot{grid-template-columns:repeat(4,auto)}#closet .foot button{padding:0 3px;font-size:12px}#moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#moves button{flex:0 0 auto;touch-action:pan-x}}
 /* Touch buttons: two columns at the right edge. The left one is for the paws and what they hold. */
 @media(pointer:coarse),(max-width:500px){
 nav{display:grid;position:fixed;right:max(2.5%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));grid-template:repeat(3,48px)/repeat(2,74px);gap:9px;pointer-events:none}
@@ -37,7 +63,7 @@ nav button{padding:0;font-size:13px;pointer-events:auto}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
 #turn em{display:none;font-style:normal}#turn.able em{display:inline}
-body>nav,#hud,aside,body>button{display:none!important}
+body>nav,#hud,aside,body>button,#closet,#moves{display:none!important}
 }
 @keyframes turn{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
 @media(prefers-reduced-motion:reduce){#turn svg g{animation:none;transform:rotate(-90deg)}}
@@ -46,7 +72,10 @@ body>nav,#hud,aside,body>button{display:none!important}
 <canvas aria-label="Sunvale walking demo"></canvas>
 <div id="hud" role="status" hidden><div id="title"></div><div id="bar" hidden><div id="gauge"></div></div><div id="help"></div></div>
 <nav><button id="act" hidden>Pick up</button><button id="throw" hidden>Throw</button><button id="use" hidden>Use</button><button id="crouch">Crouch</button><button id="sprint">Sprint</button><button id="jump">Jump</button></nav>
-<aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift to sprint · Space to jump · C to crouch · E to pick up · Click to look</b><span>Drag left to walk　·　Drag right to look</span></aside>
+<button id="dog" aria-label="Dress your Huahua" title="Dress your Huahua (H)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 26 3 5q9 0 15 8zM39 26 45 5q-9 0-15 8z" fill="#fed62e" stroke="#f0a841" stroke-width="2"/><path d="M10 20 7 9q5 1 8 5zM38 20l3-11q-5 1-8 5z" fill="#fff"/><ellipse cx="24" cy="27" rx="18" ry="16.5" fill="#fed62e"/><path d="M24 15q3 10 8 17 3 10-8 11-11-1-8-11 5-7 8-17z" fill="#fff"/><g fill="#373636"><circle cx="14" cy="27" r="5"/><circle cx="34" cy="27" r="5"/><ellipse cx="24" cy="35" rx="3.4" ry="2.2"/></g><circle cx="15.6" cy="25" r="1.5" fill="#fff"/><circle cx="35.6" cy="25" r="1.5" fill="#fff"/></svg></button>
+<div id="moves" role="group" aria-label="Try a move" hidden></div>
+<section id="closet" aria-label="Your Huahua" hidden></section>
+<aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift to sprint · Space to jump · C to crouch · E to pick up · H your Huahua · V look from behind</b><span>Drag left to walk　·　Drag right to look</span></aside>
 <div id="turn" role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><g><rect x="38" y="16" width="44" height="88" rx="9" fill="#193329"/><rect x="43" y="24" width="34" height="68" rx="3" fill="#cfe8c0"/><path d="M43 74q9-13 17-5t17-9v32H43z" fill="#7f9a45"/><circle cx="66" cy="40" r="6" fill="#ffd36b"/><circle cx="60" cy="98" r="2.6" fill="#cfe8c0"/></g></svg><strong>Turn your phone sideways</strong><p>Sunvale plays in landscape.<em> Or tap here to turn it.</em></p></div>
 <script>
 const hint=document.querySelector('aside')

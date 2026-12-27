@@ -2,6 +2,7 @@ import { BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlen
 import { PART, RIG, TOE, shapes } from '../character/shapes.js'
 import { ROPE_PAINT, cord, weave } from '../character/gear.js'
 import { FLAME, MORE } from '../character/paws.js'
+import { LOGO, POT, colours } from '../character/looks.js'
 import { brush, shadow } from './paint.js'
 import { sunward } from './valley.js'
 
@@ -74,6 +75,9 @@ flat in float dim;
 uniform vec3 light,from;
 uniform float bites,hull,lit,on;
 uniform vec3 clasp;
+// The coat, its light parts and a sleeve: lit and shaded.
+uniform vec3 coat[2],sock[2],sleeve[2];
+uniform float cuff;
 out vec4 color;
 ${brush}
 void main(){
@@ -94,10 +98,9 @@ void main(){
  vec3 n=normalize(facing),ray=normalize(placed-from),c;
  float l=dot(n,light);
  if(kind==0.){
-  // Two flat tones and one clean shadow: a golden coat with cream toes.
-  float sock=smoothstep(-.01,.01,-rest.z-.40-.12*rest.x*rest.x);
-  c=mix(mix(vec3(.74,.45,.30),vec3(.97,.70,.40),smoothstep(-.01,.02,l)),
-        mix(vec3(.80,.66,.62),vec3(1.,.94,.79),smoothstep(-.01,.02,l)),sock);
+  // Two flat tones and one clean shadow: the Huahua's coat with light toes.
+  float toes=smoothstep(-.01,.01,-rest.z-.40-.12*rest.x*rest.x),day=smoothstep(-.01,.02,l);
+  c=mix(mix(coat[1],coat[0],day),mix(sock[1],sock[0],day),toes);
   // Round pads underneath, painted on.
   float pad=length((rest.xz-vec2(0,.05))/vec2(.50,.40))-1.;
   if(clasp.z<.5)for(float k=-1.;k<2.;k++)pad=min(pad,length((rest.xz-vec2(k*.60,-.98+.14*abs(k)))/vec2(.24,.27))-1.);
@@ -107,6 +110,8 @@ void main(){
   float part=abs(abs(rest.x)-mix(.34,.24+.13*clamp(-rest.z-.3,0.,.76),closed));
   float wide=mix(.040*max(taper,0.),min(.042,1.4*fwidth(rest.x))*smoothstep(.55,.75,-rest.z),closed);
   if(rest.z<0.&&wide>0.)c=mix(vec3(.17,.09,.12),c,smoothstep(0.,.012,part-wide));
+  c=mix(c,mix(sleeve[1],sleeve[0],day)*(1.-.25*smoothstep(cuff+.17,cuff+.15,rest.z)),smoothstep(cuff-.01,cuff+.01,rest.z));
+  if(rest.z>cuff-.04&&rest.z<cuff)c=vec3(.17,.09,.12);
  }else if(kind==3.){
   // The held stone: broad flat faces and two dabs of a second colour.
   float dab=volume(rest*26.+2.),edge=volume(rest*70.)-.5,v=l+.08*edge+.16*(dab-.5);
@@ -212,11 +217,12 @@ export class Small {
       return g
     })
     const { sunMap, sunMatrix, sunTexel, shade, viewport } = valley.uniforms
-    this.shared = { sunMap, sunMatrix, sunTexel, shade, viewport, spot: { value: new Vector3() }, rig: { value: RIG }, toe: { value: TOE } }
+    this.shared = { sunMap, sunMatrix, sunTexel, shade, viewport, spot: { value: new Vector3() }, coat: { value: [] }, sock: { value: [] }, sleeve: { value: [] }, cuff: { value: 9 }, rig: { value: RIG }, toe: { value: TOE } }
     this.worldLens = { value: new Matrix4() }; this.handLens = { value: new Matrix4() }
     this.worldEye = { value: new Vector3() }; this.handEye = { value: new Vector3() }
     this.worldSun = { value: sunward }; this.handSun = { value: new Vector3() }
     this.taps = valley.quality.taps
+    this.wear(colours(LOGO), true)
     this.pool = []
     this.place = new Matrix4()
     this.hands = [0, 1].map(() => this.thing())
@@ -236,6 +242,12 @@ export class Small {
     }
     const line = { value: 1 }
     return { body: make({ side: FrontSide }), ink: make({ side: BackSide }, { hull: line }), uniforms, line }
+  }
+  // Paws in the colours of a look.
+  wear({ lit, dim }, socks, sleeves) {
+    const { coat, sock, sleeve, cuff } = this.shared, pair = name => [new Vector3(...lit[POT[name]]), new Vector3(...dim[POT[name]])]
+    coat.value = pair('coat'); sock.value = pair(socks ? 'light' : 'coat'); sleeve.value = pair('top')
+    cuff.value = sleeves ? 0.55 : 9
   }
   // A rope is woven anew each frame along the points it hangs on.
   ribbon() {
@@ -282,7 +294,8 @@ export class Small {
     t.ink.visible = ink > 0
     t.line.value = ink
   }
-  update(camera, walker, paws, w, h) {
+  // Seen from outside, the walker's own paws and what they hold are the Huahua's to show.
+  update(camera, walker, paws, w, h, outside = false) {
     const eye = this.worldEye.value.copy(camera.position)
     this.shared.spot.value.copy(eye)
     this.worldLens.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -296,6 +309,7 @@ export class Small {
     this.rope.body.visible = this.rope.ink.visible = false
     if (paws.cord) this.string(paws.cord, pen, eye)
     for (const e of paws.things) {
+      if (outside && e.held) continue
       const flat = e.shape === PART.shadow, wanted = free[flat ? 'flat' : 'solid']++
       let t = this.pool.filter(o => !!o.flat === flat)[wanted]
       if (!t) { t = this.thing(); if (flat) this.disc(t); this.pool.push(t) }
@@ -307,7 +321,7 @@ export class Small {
     }
     paws.hands.forEach((o, k) => {
       const t = this.hands[k], u = t.uniforms
-      if (!o.shown) { t.body.visible = t.ink.visible = false; return }
+      if (!o.shown || outside) { t.body.visible = t.ink.visible = false; return }
       u.furry.value = true
       u.wrist.value.copy(o.wrist)
       u.clasp.value.copy(o.clasp)

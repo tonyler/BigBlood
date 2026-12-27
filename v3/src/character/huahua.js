@@ -1,0 +1,192 @@
+// The Huahua: the dog of the logo with a whole body, standing upright. Metres, feet at
+// y = 0, looking along +z. Its skin is worked out from formulas, like the paws in shapes.js.
+const { sin, cos, abs, max, min, sqrt, hypot, exp } = Math
+const clamp = (v, a, b) => min(b, max(a, v))
+const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) }
+
+// ---- Formulas: how far a point is from a shape, below zero inside -------------------
+export const blend = (a, b, k) => { const h = max(0, k - abs(a - b)) / k; return min(a, b) - h * h * k * 0.25 }
+// Keep only what is inside both, with a soft edge.
+export const cut = (a, b, k = 0.012) => -blend(-a, -b, k)
+export function egg(x, y, z, cx, cy, cz, rx, ry, rz) {
+  const px = x - cx, py = y - cy, pz = z - cz, a = hypot(px / rx, py / ry, pz / rz)
+  return a * (a - 1) / max(1e-4, hypot(px / (rx * rx), py / (ry * ry), pz / (rz * rz)))
+}
+export function limb(x, y, z, a, b, r, s) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2]
+  const h = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz), 0, 1)
+  return hypot(px - dx * h, py - dy * h, pz - dz * h) - r - (s - r) * h
+}
+
+// ---- Measures ------------------------------------------------------------------------
+// The face follows the logo's drawing: its head is an oval 0.25 m to the side.
+export const HEAD = [0, 0.845, 0], FACE = 0.25
+export const EYE = { at: [0.150, 0.803, 0.167], r: 0.089, deep: 0.03, turn: 0.46 }
+export const EAR = { root: [0.160, 0.955, -0.015], tip: [0.300, 1.175, -0.02], r: 0.122, s: 0.028, full: 0.016, flat: 0.42 }
+const SHOULDER = [0.088, 0.54, 0], ELBOW = [0.192, 0.445, 0.004], WRIST = [0.258, 0.345, 0.028], PALM = [0.278, 0.306, 0.036]
+const HIP = [0.074, 0.27, 0], ANKLE = [0.088, 0.075, 0], TAIL = [[0, 0.30, -0.10], [0, 0.345, -0.205], [0, 0.45, -0.245], [0, 0.53, -0.205]]
+const FINGERS = [-1, 0, 1].map(s => [[0.284, 0.294, 0.038 + s * 0.026], [0.303 - 0.004 * abs(s), 0.252 + 0.010 * abs(s), 0.045 + s * 0.040]])
+const TOES = [-1, 0, 1].map(s => [[0.090 + s * 0.026, 0.040, 0.055], [0.092 + s * 0.038, 0.034, 0.112 - 0.012 * abs(s)]])
+
+// ---- The parts. All of them mirror left to right, so x is never below zero here. ------
+export const skull = (x, y, z) => egg(x, y, z, 0, 0.845, 0, 0.25, 0.2375, 0.215)
+export const snout = (x, y, z) => egg(x, y, z, 0, 0.678, 0.155, 0.102, 0.078, 0.108)
+export const head = (x, y, z) => blend(skull(x, y, z), snout(x, y, z), 0.05)
+const EX = EAR.tip[0] - EAR.root[0], EY = EAR.tip[1] - EAR.root[1], EL = EX * EX + EY * EY
+export function ear(x, y, z) {
+  const px = x - EAR.root[0], py = y - EAR.root[1], pz = (z - EAR.root[2]) / EAR.flat
+  const h = clamp((px * EX + py * EY) / EL, 0, 1), r = EAR.r + (EAR.s - EAR.r) * h + EAR.full * 4 * h * (1 - h)
+  const out = (hypot(px - EX * h, py - EY * h, pz) - r) * 0.6
+  // The front is a bowl.
+  const bowl = hypot(px - EX * (h * 0.94 + 0.02), py - EY * (h * 0.94 + 0.02), (z - EAR.root[2] - 0.045) * 1.25) - r * 0.74
+  return -blend(-out, bowl, 0.012)
+}
+export const torso = (x, y, z) => blend(limb(x, y, z, [0, 0.52, 0], [0, 0.365, 0.012], 0.106, 0.142), limb(x, y, z, [0, 0.52, 0], [0, 0.68, 0], 0.082, 0.08), 0.04)
+export function arm(x, y, z) {
+  let d = blend(limb(x, y, z, SHOULDER, ELBOW, 0.046, 0.040), limb(x, y, z, ELBOW, WRIST, 0.040, 0.037), 0.02)
+  return d
+}
+export function hand(x, y, z) {
+  let d = egg(x, y, z, ...PALM, 0.046, 0.046, 0.054)
+  for (const [a, b] of FINGERS) d = blend(d, limb(x, y, z, a, b, 0.026, 0.0275), 0.012)
+  return d
+}
+export const leg = (x, y, z) => limb(x, y, z, HIP, ANKLE, 0.076, 0.050)
+export function foot(x, y, z) {
+  let d = egg(x, y, z, 0.089, 0.045, 0.030, 0.056, 0.046, 0.072)
+  for (const [a, b] of TOES) d = blend(d, limb(x, y, z, a, b, 0.032, 0.0325), 0.012)
+  return d
+}
+export const tail = (x, y, z) => min(limb(x, y, z, TAIL[0], TAIL[1], 0.034, 0.032), limb(x, y, z, TAIL[1], TAIL[2], 0.032, 0.030), limb(x, y, z, TAIL[2], TAIL[3], 0.030, 0.026))
+// The whole skin.
+export function skin(x, y, z) {
+  x = abs(x)
+  let d = blend(torso(x, y, z), blend(leg(x, y, z), foot(x, y, z), 0.03), 0.045)
+  d = blend(d, blend(arm(x, y, z), hand(x, y, z), 0.02), 0.035)
+  d = blend(d, tail(x, y, z), 0.03)
+  return min(blend(d, 9, 0.01), blend(head(x, y, z), ear(x, y, z), 0.03))
+}
+
+// ---- Bones ----------------------------------------------------------------------------
+// Name, parent and the joint it turns about. `L` is the side of +x; `R` mirrors it.
+export const BONES = [
+  ['hips', -1, [0, 0.30, 0]], ['chest', 0, [0, 0.42, 0]], ['head', 1, [0, 0.62, 0.01]],
+  ...[1, -1].flatMap((s, k) => {
+    const at = p => [p[0] * s, p[1], p[2]], n = 3 + k * 6
+    return [
+      ['ear', 2, at([0.135, 0.975, -0.015])], ['tip', n, at([0.215, 1.045, -0.018])],
+      ['arm', 1, at(SHOULDER)], ['fore', n + 2, at(ELBOW)],
+      ['thigh', 0, at(HIP)], ['shin', n + 4, at([0.081, 0.165, 0])]
+    ].map(([name, up, joint]) => [name + (k ? 'R' : 'L'), up, joint])
+  }),
+  ['tail', 0, TAIL[0]], ['tailTip', 15, TAIL[1]]
+]
+export const BONE = Object.fromEntries(BONES.map(([name], i) => [name, i]))
+
+// Which bones carry a point: up to four, and how much each.
+export function carriers(px, y, z) {
+  const x = abs(px), side = px < 0 ? 6 : 0
+  const parts = [torso(x, y, z), head(x, y, z), ear(x, y, z), min(arm(x, y, z), hand(x, y, z)), min(leg(x, y, z), foot(x, y, z)), tail(x, y, z)]
+  // An ear grows out of the head, so inside the head it holds still.
+  const near = min(...parts), share = parts.map(d => max(0, 1 - (d - near) / 0.045) ** 2), all = new Map()
+  const give = (bone, w) => { if (w > 0.004) all.set(bone, (all.get(bone) ?? 0) + w) }
+  const split = (w, a, b, t) => { give(a, w * (1 - t)); give(b, w * t) }
+  split(share[0], BONE.hips, BONE.chest, ease((y - 0.34) / 0.16))
+  give(BONE.head, share[1])
+  const up = ((x - EAR.root[0]) * EX + (y - EAR.root[1]) * EY) / EL
+  { const w = share[2], t = ease((up - 0.08) / 0.3), f = ease((up - 0.42) / 0.24); give(BONE.head, w * (1 - t)); split(w * t, 3 + side, 4 + side, f) }
+  split(share[3], 5 + side, 6 + side, ease((0.5 - y + (x - 0.192) * 0.8) / 0.09))
+  split(share[4], 7 + side, 8 + side, ease((0.205 - y) / 0.08))
+  split(share[5], BONE.tail, BONE.tailTip, ease((-0.17 - z + max(0, y - 0.36)) / 0.07))
+  const four = [...all].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = four.reduce((n, e) => n + e[1], 0)
+  return four.map(([b, w]) => [b, w / sum])
+}
+
+// ---- Weight -----------------------------------------------------------------------------
+// Where a point goes when the dog is fatter (w up to 1) or thinner (down to -1).
+const hill = (y, at, wide) => exp(-(((y - at) / wide) ** 2))
+export function swell(px, y, z, w, bones, out) {
+  const s = px < 0 ? -1 : 1, x = abs(px), fat = w > 0 ? w : w * 0.5
+  let ox = 0, oy = 0, oz = 0
+  for (const [bone, share] of bones) {
+    let nx = x, ny = y, nz = z
+    const kind = bone < 3 ? bone : bone > 14 ? 15 : (bone - 3) % 6 + 3
+    if (kind < 2) {
+      const k = 1 + fat * (0.86 * hill(y, 0.365, 0.12) + 0.34 * hill(y, 0.52, 0.09))
+      nx = x * k; nz = z * k + 0.022 * fat * hill(y, 0.36, 0.1)
+      if (y < 0.36) ny = y - 0.02 * fat * ease((0.36 - y) / 0.14)
+    } else if (kind === 2) {
+      // Cheeks.
+      const k = 1 + fat * 0.17 * hill(y, 0.72, 0.13)
+      nx = x * k; nz = z > 0 ? z * (1 + fat * 0.03) : z * k
+    } else if (kind === 5 || kind === 6) {
+      const [a, b] = kind === 5 ? [SHOULDER, ELBOW] : [ELBOW, WRIST], k = fat * (kind === 5 ? 0.42 : 0.3) * ease((y - 0.29) / 0.05)
+      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], h = ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz)
+      nx = x + (x - a[0] - dx * h) * k + 0.062 * fat; ny = y + (y - a[1] - dy * h) * k; nz = z + (z - a[2] - dz * h) * k
+    } else if (kind === 7 || kind === 8) {
+      const k = 1 + fat * 0.4 * ease((y - 0.05) / 0.08), c = 0.074 + (HIP[1] - y) * 0.07
+      nx = c + (x - c) * k + 0.026 * fat; nz = z * (y < 0.07 ? 1 : k)
+    } else if (kind === 15) nz = z - 0.05 * fat
+    ox += nx * share; oy += ny * share; oz += nz * share
+  }
+  return out.set(ox * s, oy, oz)
+}
+
+// ---- From formula to mesh ---------------------------------------------------------------
+// One corner in every small cube the surface passes through, pulled onto the surface; one
+// patch across every edge it crosses. `cell` is the size of a cube.
+export function carve(field, [x0, y0, z0, x1, y1, z1], cell, corner, mesh) {
+  const nx = Math.ceil((x1 - x0) / cell) + 2, ny = Math.ceil((y1 - y0) / cell) + 2, nz = Math.ceil((z1 - z0) / cell) + 2
+  const f = new Float32Array(nx * ny * nz), name = new Int32Array(nx * ny * nz).fill(-1), B = 4, far = B * cell * 1.9
+  const X = i => x0 + (i - 0.5) * cell, Y = i => y0 + (i - 0.5) * cell, Z = i => z0 + (i - 0.5) * cell
+  // Look coarsely first: most cubes are far from any surface.
+  const blocks = []
+  for (let a = 0; a < nx; a += B) for (let b = 0; b < ny; b += B) for (let c = 0; c < nz; c += B) {
+    const d = field(X(a + B / 2), Y(b + B / 2), Z(c + B / 2)), close = abs(d) < far
+    if (close) blocks.push(a, b, c)
+    for (let i = a; i < min(nx, a + B); i++) for (let j = b; j < min(ny, b + B); j++) for (let k = c; k < min(nz, c + B); k++) f[(i * ny + j) * nz + k] = close ? field(X(i), Y(j), Z(k)) : d
+  }
+  const e = cell * 0.12, g = [0, 0, 0]
+  const uphill = (x, y, z) => {
+    g[0] = field(x + e, y, z) - field(x - e, y, z); g[1] = field(x, y + e, z) - field(x, y - e, z); g[2] = field(x, y, z + e) - field(x, y, z - e)
+    return hypot(g[0], g[1], g[2])
+  }
+  const each = visit => {
+    for (let n = 0; n < blocks.length; n += 3) for (let i = blocks[n]; i < min(nx - 1, blocks[n] + B); i++) for (let j = blocks[n + 1]; j < min(ny - 1, blocks[n + 1] + B); j++)
+      for (let k = blocks[n + 2]; k < min(nz - 1, blocks[n + 2] + B); k++) visit(i, j, k, (i * ny + j) * nz + k)
+  }
+  const sx = ny * nz, sy = nz
+  each((i, j, k, a) => {
+    let inside = 0, px = 0, py = 0, pz = 0, n = 0
+    for (let c = 0; c < 8; c++) if (f[a + (c & 1) + (c >> 1 & 1) * sy + (c >> 2) * sx] < 0) inside++
+    if (inside === 0 || inside === 8) return
+    // Start from the middle of the crossed edges.
+    for (let c = 0; c < 8; c++) for (const [bit, step, axis] of [[1, 1, 2], [2, sy, 1], [4, sx, 0]]) {
+      if (c & bit) continue
+      const o = a + (c & 1) + (c >> 1 & 1) * sy + (c >> 2) * sx, u = f[o], v = f[o + step]
+      if (u < 0 === v < 0) continue
+      const t = u / (u - v)
+      px += (c >> 2) + (axis === 0 ? t : 0); py += (c >> 1 & 1) + (axis === 1 ? t : 0); pz += (c & 1) + (axis === 2 ? t : 0); n++
+    }
+    let x = X(i) + px / n * cell, y = Y(j) + py / n * cell, z = Z(k) + pz / n * cell
+    const hx = x, hy = y, hz = z
+    for (let r = 0; r < 3; r++) {
+      const l = uphill(x, y, z) || 1, d = clamp(field(x, y, z) * 2 * e / l, -cell, cell)
+      x -= g[0] / l * d; y -= g[1] / l * d; z -= g[2] / l * d
+    }
+    if (hypot(x - hx, y - hy, z - hz) > cell * 1.2) { x = hx; y = hy; z = hz }
+    const l = uphill(x, y, z) || 1
+    name[a] = mesh.corners
+    corner(x, y, z, g[0] / l, g[1] / l, g[2] / l)
+  })
+  const steps = [sx, sy, 1]
+  each((i, j, k, a) => {
+    if (!i || !j || !k) return
+    for (let d = 0; d < 3; d++) {
+      if (f[a] < 0 === f[a + steps[d]] < 0) continue
+      const s = steps[(d + 1) % 3], t = steps[(d + 2) % 3], ring = [name[a - s - t], name[a - t], name[a], name[a - s]]
+      if (min(...ring) < 0) continue
+      for (const c of f[a] < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) mesh.e.push(ring[c])
+    }
+  })
+}

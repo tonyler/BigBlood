@@ -1,6 +1,8 @@
 import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three'
 import { Valley } from './valley.js'
 import { Small } from './small.js'
+import { Dog } from './dogs.js'
+import { CHOICES, colours } from '../character/looks.js'
 
 // Pen and paper over the finished picture.
 const inkFrag = /* glsl */`
@@ -73,6 +75,7 @@ export class View {
     this.camera.rotation.order = 'YXZ'
     this.valley = new Valley(records, shade, quality)
     this.small = new Small(this.valley.scene, this.valley)
+    this.me = new Dog(this.valley.scene, this.valley)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
     this.paper = {
@@ -94,6 +97,12 @@ export class View {
     this.slow = 0
   }
 
+  // Put a look on the walker's Huahua, and its coat on the paws the walker sees.
+  dress(look) {
+    this.me.wear(look)
+    this.small.wear(colours(this.me.look), CHOICES.marks.options[this.me.look.marks][1].socks, this.me.look.top === 'hoodie')
+  }
+
   resize(w, h) {
     const q = this.quality
     const scale = Math.min(Math.max(devicePixelRatio, q.least), Math.sqrt(q.pixels / (w * h))) * this.ease
@@ -113,7 +122,8 @@ export class View {
     if (this.slow > 45 && this.ease > 0.5) { this.ease *= 0.82; this.slow = 0 }
   }
 
-  draw(walker, paws, clock, dt) {
+  // `watch` says where the picture is taken from, `doing` how the walker's Huahua moves.
+  draw(walker, paws, clock, dt, watch, doing) {
     const { renderer, camera } = this
     this.pace(dt)
     this.resize(innerWidth, innerHeight)
@@ -127,13 +137,24 @@ export class View {
     p.lampColour.value.copy(lamp.colour); p.reach.value = lamp.reach; p.glass.value = glass
     p.sight.value.set(wide, lens.half * lens.aspect, lens.half)
     renderer.info.reset()
-    camera.position.set(walker.x, walker.eye, walker.z)
-    camera.rotation.set(walker.pitch, -walker.yaw, 0)
+    camera.position.set(watch.x, watch.eye, watch.z)
+    camera.rotation.set(watch.pitch, -watch.yaw, 0)
     camera.updateMatrixWorld()
-    this.small.update(camera, walker, paws, this.width, this.height)
+    if (watch.shown && lamp.strength) {
+      // Seen from outside, the light is in front of the Huahua.
+      const at = new Vector3(walker.x + Math.sin(walker.yaw) * 0.35, walker.foot + 0.55, walker.z - Math.cos(walker.yaw) * 0.35).applyMatrix4(camera.matrixWorldInverse)
+      p.lamp.value.set(at.x, at.y, at.z, lamp.strength)
+    }
+    this.small.update(camera, watch, paws, this.width, this.height, watch.shown)
+    const { me } = this
+    me.stand(walker.x, walker.foot, walker.z, walker.yaw + watch.swivel, walker.foot - walker.lift)
+    me.update(dt, doing, Math.max(1.1, Math.min(this.width, this.height) / 560), camera.position)
+    // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
-    this.valley.update(renderer, camera, walker, clock, dt, paws.zoom)
+    me.show(true); me.disc.visible = false
+    this.valley.update(renderer, camera, watch, clock, dt, paws.zoom, walker, watch.front > 0.5)
     this.hide(false)
+    me.show(watch.shown)
     renderer.setRenderTarget(this.target)
     renderer.render(this.valley.scene, camera)
     renderer.setRenderTarget(null)

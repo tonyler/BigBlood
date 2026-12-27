@@ -27,6 +27,7 @@ Edit `v3/`, run the build, and commit both.
 | Valley shape, planting seed, sizes, speeds, throw strength, sockets | same numbers, rewritten from Blood in JavaScript |
 | Walking, jumping, wading, collisions, plant springs, rock and corn | same rules, rewritten from Blood in JavaScript |
 | Paw poses and movements | new in v3 |
+| The Huahua, its wardrobe and the view from behind | new in v3, drawn by code after the logo of HUAHUA, as the owner asked |
 | Binoculars, radio, lighter, rope | new in v3, drawn by code |
 | Leaves, needles, ferns, grass, bark, stone, earth and moss | new in v3, drawn by code when the page starts, no downloaded art |
 | Crowns, bushes, trunks, boulders, tufts, flowers | new shapes in the original places and sizes |
@@ -37,9 +38,10 @@ Edit `v3/`, run the build, and commit both.
 ## Where things are
 
 - `src/world/`: noise, land, planting
-- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope
-- `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses
-- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `watch.js` where the camera stands
+- `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves
+- `src/closet.js`: the screen for dressing the Huahua
+- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
 
@@ -59,6 +61,19 @@ In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(
 | Rope | one paw, two when thrown | throw one end at a tree or a tall boulder; E climbs, W and S go up and down; hold F to pull it back |
 
 E picks up, holding the mouse button throws, Q drops. All of them wait along the trail near the start.
+
+## Your Huahua
+
+H, or the round dog button, opens the wardrobe: colour, hair, face, clothes and weight. Drag to turn the dog.
+V shows it from behind while you walk, and the pond mirrors it. The look is kept in the browser.
+In your own eyes the paws wear the coat's colour.
+
+Every choice is one line in `CHOICES` in `src/character/looks.js`; buttons, saving and "Surprise me" follow from it.
+A colour needs no more than that. A new shape, for example a hat called `fez`, also needs a drawing under the same
+word in `PIECES.hat` in `src/character/wardrobe.js`. `npm test` fails when one is missing.
+
+A look is a small plain object of words and one number, ready to send to other players later.
+`new Dog(scene, valley)`, `dog.wear(look)`, `dog.stand(...)` and `dog.update(...)` put any Huahua anywhere.
 
 ## Add an item
 
@@ -88,7 +103,7 @@ Something no other item does needs code as well: rules in `items.js`, and moveme
 
 ## Limits
 
-- There is no second player yet. You throw, climb and pull the rope alone, and the radio gives only static.
+- Nobody else sees your Huahua yet, because there is no second player. You throw, climb and pull the rope alone, and the radio gives only static.
   `line.climbable()` in `rope.js` returns the rope's place as plain numbers, ready to send to another player later.
 - Night and caves are not built. The lighter shows best in the shade.
 
