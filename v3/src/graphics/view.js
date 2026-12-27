@@ -43,6 +43,8 @@ void main(){
   float glow=lamp.w*(.35+.65*aim)*pow(clamp(1.-far/reach,0.,1.),2.)/(.55+far*.9);
   // Daylight drowns a small flame; shade and, one day, the night let it shine.
   float dim=mix(1.,.1,smoothstep(.12,.62,dot(c,vec3(.3,.55,.15))));
+  // The paw right beside the flame only warms up, so its lines and colours stay.
+  if(1.-z<.02)glow*=.2;
   c+=(c*lampColour*1.5+lampColour*.05)*glow*dim;
   c=min(c,mix(c,vec3(1.,.95,.82),.5));
  }
