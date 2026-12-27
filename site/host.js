@@ -42,8 +42,8 @@ gl.uniform1i(gl.getUniformLocation(ink,'depthMap'),2)
 gl.useProgram(program)
 gl.enable(gl.DEPTH_TEST)
 const alloc=n=>e.blood_alloc(n*4,16), view=(p,n)=>new Float32Array(e.memory.buffer,p,n)
-const m=alloc(60),v=alloc(174243),indices=alloc(172800),source=alloc(1440000),visible=alloc(1800001)
-view(m,60).fill(0)
+const m=alloc(68),v=alloc(174243),indices=alloc(172800),source=alloc(1440000),visible=alloc(1800001)
+view(m,68).fill(0)
 const shade=alloc(262144)
 const map=new Uint8Array(e.memory.buffer,shade,1048576)
 map.fill(0)
@@ -99,13 +99,13 @@ function batch(mesh,id,start=0,n=1){
  else gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.count,n)
 }
 // Paws, things and their shadows share one mesh buffer. Blood poses them.
-const pose=alloc(49),posed=alloc(604),shape=alloc(72)
-view(pose,49).fill(0)
+const pose=alloc(52),posed=alloc(604),shape=alloc(30)
+view(pose,52).fill(0)
 const things={vao:gl.createVertexArray()}
 {
  const room=alloc(300000)
- const corners=e.shapes(room,300000,indices,345600,shape,72)
- const part=view(shape,72)
+ const corners=e.shapes(room,300000,indices,345600,shape,30)
+ const part=view(shape,30)
  gl.bindVertexArray(things.vao)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
  gl.bufferData(gl.ARRAY_BUFFER,view(room,corners*10),gl.STATIC_DRAW)
@@ -119,7 +119,7 @@ const things={vao:gl.createVertexArray()}
 const of={}
 for(const name of ['lens','frame','rig','bends','wrist','furry','bites','hull','viewport','spot','sun','eye','lit'])of[name]=gl.getUniformLocation(pawed,name)
 gl.useProgram(pawed)
-gl.uniform3fv(of.rig,view(shape,72).subarray(12))
+gl.uniform3fv(of.rig,view(shape,30).subarray(12))
 gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 const vp=uniform('vp'),eye=uniform('eye'),clock=uniform('clock')
@@ -148,13 +148,16 @@ const hud=$('#hud'),title=$('#title'),help=$('#help'),gauge=$('#gauge'),act=$('#
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
 onkeydown=a=>{
  if(!a.repeat&&!a.ctrlKey&&!a.metaKey)press|={KeyE:1,KeyQ:2,KeyF:16}[a.code]||0
- if(a.code==='Space'&&!a.repeat)view(m,60)[53]=1
+ if(a.code==='Space'&&!a.repeat)view(m,68)[53]=1
  keys.add(a.code)
 }
 const sprint=document.querySelector('#sprint')
 sprint.onpointerdown=a=>{sprint.setPointerCapture(a.pointerId);keys.add('run')}
 sprint.onpointerup=sprint.onlostpointercapture=sprint.onpointercancel=()=>keys.delete('run')
-document.querySelector('#jump').onpointerdown=()=>{view(m,60)[53]=1}
+document.querySelector('#jump').onpointerdown=()=>{view(m,68)[53]=1}
+const crouch=document.querySelector('#crouch')
+crouch.onpointerdown=a=>{crouch.setPointerCapture(a.pointerId);keys.add('low')}
+crouch.onpointerup=crouch.onlostpointercapture=crouch.onpointercancel=()=>keys.delete('low')
 onkeyup=a=>keys.delete(a.code)
 onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0;press|=32}
 document.onvisibilitychange=()=>{if(document.hidden)press|=32}
@@ -186,7 +189,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=a=>{
 canvas.onwebglcontextlost=a=>a.preventDefault()
 canvas.onwebglcontextrestored=()=>location.reload()
 const times=[]
-window.stats={times,items:()=>({hand:Array.from(view(hand,16)),props:Array.from(view(props,128)),pose:Array.from(view(pose,49))})}
+window.stats={times,items:()=>({hand:Array.from(view(hand,16)),props:Array.from(view(props,128)),pose:Array.from(view(pose,52))})}
 function draw(t){
  const desktop=matchMedia('(pointer:fine)').matches
  const scale=Math.min(Math.max(devicePixelRatio,desktop?1.75:1),Math.sqrt((desktop?3600000:1100000)/(innerWidth*innerHeight)))
@@ -201,20 +204,21 @@ function draw(t){
  }
  const dt=last?t-last:0
  last=t
- view(m,60)[52]=Number(keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("run"))
- e.frame(m,60,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
+ view(m,68)[52]=Number(keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("run"))
+ view(m,68)[66]=Number(keys.has("KeyC")||keys.has("low"))
+ e.frame(m,68,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
  dx=dy=0
- const cards=e.carry(props,128,hand,16,m,60,walls,wallSize,drawn,256,w/h,dt/1000,press)
+ const cards=e.carry(props,128,hand,16,m,68,walls,wallSize,drawn,256,w/h,dt/1000,press)
  press=0
  const box=nav.getBoundingClientRect()
- const count=e.paws(pose,49,posed,604,m,60,props,128,hand,16,drawn,cards*8,w/h,dt/1000,calm.matches,box.width?box.left/innerWidth*2-1:1,box.width?1-box.top/innerHeight*2:-1)
- const state=view(m,60)
+ const count=e.paws(pose,52,posed,604,m,68,props,128,hand,16,drawn,cards*8,w/h,dt/1000,calm.matches,box.width?box.left/innerWidth*2-1:1,box.width?1-box.top/innerHeight*2:-1)
+ const state=view(m,68)
  gl.uniformMatrix4fv(vp,false,state.subarray(0,16))
  gl.uniform3f(eye,state[16],state[21],state[17])
  gl.uniform1f(clock,t*.001)
  gl.clearColor(.55,.78,.9,1)
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- const n=e.visible(source,total*8,visible,1800001,m,60,w/h,springs,total*4,dt/1000)
+ const n=e.visible(source,total*8,visible,1800001,m,68,w/h,springs,total*4,dt/1000)
  const split=view(visible+n*40,1)[0]
  gl.bindBuffer(gl.ARRAY_BUFFER,records)
  gl.bufferSubData(gl.ARRAY_BUFFER,0,view(visible,n*10))
@@ -265,7 +269,7 @@ function scene(split){
 }
 
 function small(count,state,w,h){
- const o=view(posed,604),part=view(shape,72)
+ const o=view(posed,604),part=view(shape,30)
  const draw=(k,line)=>{
   gl.uniform1f(of.hull,line)
   if(line)gl.cullFace(gl.FRONT)
@@ -313,7 +317,7 @@ function small(count,state,w,h){
   gl.frontFace(a===56?gl.CW:gl.CCW)
   gl.uniformMatrix4x3fv(of.frame,false,o.subarray(a,a+12))
   gl.uniform3fv(of.wrist,o.subarray(a+12,a+15))
-  gl.uniform4fv(of.bends,o.subarray(a+16,a+36))
+  gl.uniform2fv(of.bends,o.subarray(a+16,a+22))
   draw(0,0)
   draw(0,-1.7*pen)
  }

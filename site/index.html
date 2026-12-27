@@ -23,8 +23,8 @@ button:active{background:#615427}
 </style>
 <canvas aria-label="Sunvale walking demo"></canvas>
 <div id="hud" role="status" hidden><div id="title"></div><div id="bar" hidden><div id="gauge"></div></div><div id="help"></div></div>
-<nav><button id="act" hidden>Pick up</button><button id="throw" hidden>Throw</button><button id="use" hidden>Use</button><button id="sprint">Sprint</button><button id="jump">Jump</button></nav>
-<aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift to sprint · Space to jump · E to pick up · Click to look</b><span>Drag left to walk　·　Drag right to look</span></aside>
+<nav><button id="act" hidden>Pick up</button><button id="throw" hidden>Throw</button><button id="use" hidden>Use</button><button id="crouch">Crouch</button><button id="sprint">Sprint</button><button id="jump">Jump</button></nav>
+<aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift to sprint · Space to jump · C to crouch · E to pick up · Click to look</b><span>Drag left to walk　·　Drag right to look</span></aside>
 <script>
 const hint=document.querySelector('aside')
 function hide(){hint.style.opacity=0}
@@ -34,5 +34,5 @@ function fail(){hint.textContent='Could not load Sunvale. Check WebGL2 and reloa
 onunhandledrejection=fail
 onerror=fail
 </script>
-<script type="module" src="./host.js?v=4f70a5400132"></script>
+<script type="module" src="./host.js?v=28a1f4a942fd"></script>
 </html>

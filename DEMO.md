@@ -23,7 +23,7 @@ The owner intends to publish the walking demo on GitHub Pages from [tonyler/BigB
 
 Owner update, 27 December 2026: v2 may hold, throw, use and insert items, starting with a small rock and an ear of corn. No other items yet.
 
-The original demo has the same two items, held in a visible dog paw. One paw shows while walking; both pump while sprinting.
+The original demo has the same two items, held in a visible dog paw. Paws show only when needed: the right one while holding something, both while sprinting, and both reaching ahead while crouching. Empty-handed walking shows none.
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
@@ -31,6 +31,7 @@ The original demo has the same two items, held in a visible dog paw. One paw sho
 | Throw | Hold and release left click | Hold and release Throw |
 | Eat corn (three bites) | F or right click | Eat |
 | Drop | Q | Drop |
+| Crouch (slower, lower, stops at ledges) | Hold C | Hold Crouch |
 
 Paw shapes, poses and motion live in `walk/paw.blood`, item rules in `walk/item.blood`, and the look in `site/paw.vert` and `site/paw.frag`. The system setting for reduced motion makes the paws move much less.
 

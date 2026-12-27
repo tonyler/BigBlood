@@ -64,8 +64,8 @@ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
 gl.activeTexture(gl.TEXTURE0)
 gl.enable(gl.DEPTH_TEST)
 const alloc=n=>e.blood_alloc(n*4,16), view=(p,n)=>new Float32Array(e.memory.buffer,p,n)
-const m=alloc(60),v=alloc(174243),indices=alloc(172800),source=alloc(1440000),visible=alloc(1800001)
-view(m,60).fill(0)
+const m=alloc(68),v=alloc(174243),indices=alloc(172800),source=alloc(1440000),visible=alloc(1800001)
+view(m,68).fill(0)
 const shade=alloc(262144)
 const map=new Uint8Array(e.memory.buffer,shade,1048576)
 map.fill(0)
@@ -156,13 +156,13 @@ const $=id=>document.querySelector(id),say=(el,text)=>{if(el.textContent!==text)
 const hud=$('#hud'),title=$('#title'),help=$('#help'),gauge=$('#gauge'),act=$('#act'),toss=$('#throw'),use=$('#use')
 onkeydown=a=>{
  if(!a.repeat&&!a.ctrlKey&&!a.metaKey)press|={KeyE:1,KeyQ:2,KeyF:16}[a.code]||0
- if(a.code==='Space'&&!a.repeat)view(m,60)[53]=1
+ if(a.code==='Space'&&!a.repeat)view(m,68)[53]=1
  keys.add(a.code)
 }
 const sprint=document.querySelector('#sprint')
 sprint.onpointerdown=a=>{sprint.setPointerCapture(a.pointerId);keys.add('run')}
 sprint.onpointerup=sprint.onlostpointercapture=sprint.onpointercancel=()=>keys.delete('run')
-document.querySelector('#jump').onpointerdown=()=>{view(m,60)[53]=1}
+document.querySelector('#jump').onpointerdown=()=>{view(m,68)[53]=1}
 onkeyup=a=>keys.delete(a.code)
 onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0;press|=32}
 document.onvisibilitychange=()=>{if(document.hidden)press|=32}
@@ -209,18 +209,18 @@ function draw(t){
  }
  const dt=last?t-last:0
  last=t
- view(m,60)[52]=Number(keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("run"))
- e.frame(m,60,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
+ view(m,68)[52]=Number(keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("run"))
+ e.frame(m,68,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
  dx=dy=0
- const cardsDrawn=e.carry(props,128,hand,16,m,60,walls,wallSize,drawn,256,w/h,dt/1000,press)
+ const cardsDrawn=e.carry(props,128,hand,16,m,68,walls,wallSize,drawn,256,w/h,dt/1000,press)
  press=0
- const state=view(m,60)
+ const state=view(m,68)
  gl.uniformMatrix4fv(vp,false,state.subarray(0,16))
  gl.uniform3f(eye,state[16],state[21],state[17])
  gl.uniform1f(clock,t*.001)
  gl.clearColor(.55,.78,.9,1)
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
- const n=e.visible(source,total*8,visible,1800001,m,60,w/h,springs,total*4,dt/1000)
+ const n=e.visible(source,total*8,visible,1800001,m,68,w/h,springs,total*4,dt/1000)
  const split=view(visible+n*40,1)[0]
  gl.bindBuffer(gl.ARRAY_BUFFER,records)
  gl.bufferSubData(gl.ARRAY_BUFFER,0,view(visible,n*10))

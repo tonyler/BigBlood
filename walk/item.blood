@@ -424,7 +424,7 @@ priv fn bit(v: i32,b: i32) -> bool { v/b%2==1 }
 
 // Walker on open ground, looking level; walls stay empty unless a test adds one.
 priv fn stage() -> Vec<f32> {
- let m=Vec.filled<f32>(60,0.0)
+ let m=Vec.filled<f32>(68,0.0)
  m[21]=ground(0.0,0.0)+0.82
  m
 }

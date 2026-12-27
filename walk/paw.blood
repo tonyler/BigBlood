@@ -1,11 +1,11 @@
 // The walker's own paws, and real shapes for the things they pick up.
-// Paw space: toes along -z, back of the paw +y, thumb of the right paw at -x.
-// One unit is half a paw wide. The left paw is the right one in a mirror.
-priv const SPAN: f32 = 0.061
+// Paw space: toes along -z, back of the paw +y, the ball centred on the origin.
+// One unit is about half a paw wide. The left paw is the right one in a mirror.
+priv const SPAN: f32 = 0.064
 priv fn vec(x: f32,y: f32,z: f32) -> math.Vec3 { math.Vec3 { x: x,y: y,z: z } }
 priv fn mixed(a: math.Vec3,b: math.Vec3,t: f32) -> math.Vec3 { a.scale(1.0-t).add(b.scale(t)) }
 
-// Four toes, then the thumb: root, tip, radius at each.
+// Three round toes: root, tip, radius at each.
 @derive(Copy) priv struct Toe {
  a: math.Vec3
  b: math.Vec3
@@ -13,24 +13,18 @@ priv fn mixed(a: math.Vec3,b: math.Vec3,t: f32) -> math.Vec3 { a.scale(1.0-t).ad
  s: f32
 }
 priv fn toe(i: u64) -> Toe {
- if i==0 { return Toe { a: vec(-0.60,-0.02,-0.30),b: vec(-0.86,0.05,-0.88),r: 0.30,s: 0.42 } }
- if i==1 { return Toe { a: vec(-0.23,0.04,-0.44),b: vec(-0.33,0.17,-1.16),r: 0.31,s: 0.45 } }
- if i==2 { return Toe { a: vec(0.23,0.04,-0.44),b: vec(0.33,0.17,-1.14),r: 0.31,s: 0.45 } }
- if i==3 { return Toe { a: vec(0.60,-0.02,-0.28),b: vec(0.86,0.05,-0.84),r: 0.30,s: 0.42 } }
- Toe { a: vec(-0.70,-0.18,0.16),b: vec(-1.02,-0.30,-0.30),r: 0.26,s: 0.29 }
+ let side=i.to_f32()-1.0
+ Toe { a: vec(side*0.48,0.14,-0.30),b: vec(side*0.68,0.20-0.05*side.abs(),-1.06+0.16*side.abs()),r: 0.42,s: 0.47 }
 }
-priv fn root(i: u64) -> math.Vec3 { toe(i).a }
-priv fn tip(i: u64) -> math.Vec3 { toe(i).b }
 // How far along a toe a point lies, and how far from its skin.
 priv fn along_toe(i: u64,p: math.Vec3) -> f32 {
- let d=tip(i).sub(root(i))
- p.sub(root(i)).dot(d)/d.dot(d)
+ let t=toe(i)
+ let d=t.b.sub(t.a)
+ p.sub(t.a).dot(d)/d.dot(d)
 }
 priv fn off_toe(i: u64,p: math.Vec3) -> f32 {
  let t=toe(i)
- let h=std.num.clamp(along_toe(i,p),0.0,1.0)
- let r=t.r+(t.s-t.r)*h
- p.sub(mixed(root(i),tip(i),h)).length()-r
+ cone(p,t.a,t.b,t.r,t.s)
 }
 priv fn blend(a: f32,b: f32,k: f32) -> f32 {
  let h=std.num.max(0.0,k-(a-b).abs())/k
@@ -47,24 +41,7 @@ priv fn cone(p: math.Vec3,a: math.Vec3,b: math.Vec3,r: f32,s: f32) -> f32 {
  let h=std.num.clamp(p.sub(a).dot(d)/d.dot(d),0.0,1.0)
  p.sub(mixed(a,b,h)).length()-r-(s-r)*h
 }
-// Big locks of fur: four loose cuffs round the forearm that droop towards the elbow.
-priv fn lock(p: math.Vec3,d: f32) -> f32 {
- let near=d
- for c in 0..4 {
- let t=c.to_f32()
- let z=0.75+t*0.78
- if p.z<z-0.55 || p.z>z+1.15 { continue }
- for j in 0..7 {
- let l=(j+c*7).to_f32()
- let a=j.to_f32()*0.8976+t*0.45+0.2*(l*2.7).sin()
- let out=vec(a.cos(),a.sin(),0.0)
- let long=0.62+0.18*(l*1.9+0.6).sin()
- near=blend(near,cone(p,out.scale(0.40+0.05*t).add(vec(0.0,0.0,z)),out.scale(0.96+0.06*t).add(vec(0.0,0.0,z+long)),0.36,0.05),0.06)
- }
- }
- near
-}
-// Distance to a shape: 0 furred paw and forearm, 1 pads, 2 rock.
+// Distance to a shape: 0 paw and arm, 2 rock.
 priv fn field(k: u64,p: math.Vec3) -> f32 {
  if k==2 {
  let d= -9.0f32
@@ -77,23 +54,9 @@ priv fn field(k: u64,p: math.Vec3) -> f32 {
  }
  return -blend(-d,1.02-p.length(),0.1)
  }
- if k==1 {
- let d=egg(p,vec(0.0,-0.43,-0.18),vec(0.44,0.27,0.31))
- d=blend(d,egg(p,vec(-0.36,-0.40,0.16),vec(0.31,0.27,0.30)),0.16)
- d=blend(d,egg(p,vec(0.36,-0.40,0.16),vec(0.31,0.27,0.30)),0.16)
- for i in 0..5 {
- let t=tip(i)
- let c=if i==4 { t.add(vec(0.07,-0.18,0.02)) } else { t.add(vec(0.0,-0.23,0.0)) }
- d=std.num.min(d,egg(p,c,vec(0.23,0.19,0.25)))
- }
- return d
- }
- let d=9.0f32
- for i in 0..4 { d=blend(d,off_toe(i,p),0.03) }
- let palm=egg(p,vec(0.0,0.0,0.10),vec(0.98,0.60,0.86))
- d=blend(d,palm,0.2)
- d=blend(d,off_toe(4,p),0.2)
- lock(p,blend(d,cone(p,vec(0.0,0.0,0.85),vec(0.0,-0.05,5.6),0.60,0.86),0.3))
+ let d=egg(p,vec(0.0,0.0,0.0),vec(1.08,0.94,1.02))
+ for i in 0..3 { d=blend(d,off_toe(i,p),0.22) }
+ blend(d,cone(p,vec(0.0,0.0,0.3),vec(0.0,0.0,5.6),0.54,0.60),0.12)
 }
 priv fn uphill(k: u64,p: math.Vec3) -> math.Vec3 {
  let e=0.004f32
@@ -109,20 +72,18 @@ priv fn corner(mut v: [f32],mut n: u64,p: math.Vec3,q: math.Vec3,a: f32,b: f32,c
  v[n+9]=d
  n+=10
 }
-// Which toe carries this skin, and how much of each of its two bends.
-priv fn flesh(mut v: [f32],mut n: u64,p: math.Vec3,q: math.Vec3,paint: f32) {
+// Which toe carries this skin, and how much of its bend.
+priv fn flesh(mut v: [f32],mut n: u64,p: math.Vec3,q: math.Vec3) {
  let best: u64=0
  let near=9.0f32
- for i in 0..5 {
+ for i in 0..3 {
  let d=off_toe(i,p)
  if d<near {
  near=d
  best=i
  }
  }
- let h=along_toe(best,p)
- let hold=if paint==2.0 { 1.0 } else { smooth(1.25-near*4.0) }
- corner(mut v,mut n,p,q,paint,best.to_f32(),hold*smooth((h+0.18)/0.5),hold*smooth((h-0.30)/0.45))
+ corner(mut v,mut n,p,q,0.0,best.to_f32(),smooth(1.25-near*4.0)*smooth((along_toe(best,p)+0.18)/0.8),0.0)
 }
 priv fn lattice(k: u64,j: u64) -> f32 {
  let t=j.to_f32()
@@ -155,7 +116,7 @@ priv fn skin(k: u64,mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  }
  name[a]=(n/10).to_u16()
  let q=uphill(k,p).normalize_or_zero()
- if k==2 { corner(mut v,mut n,vec(p.x*0.070,p.y*0.058,p.z*0.062),vec(q.x/0.070,q.y/0.058,q.z/0.062).normalize_or_zero(),3.0,0.0,0.0,0.0) } else { flesh(mut v,mut n,p,q,k.to_f32()) }
+ if k==2 { corner(mut v,mut n,vec(p.x*0.070,p.y*0.058,p.z*0.062),vec(q.x/0.070,q.y/0.058,q.z/0.062).normalize_or_zero(),3.0,0.0,0.0,0.0) } else { flesh(mut v,mut n,p,q) }
  } } }
  let steps=[ny*nz,nz,1u64]
  for x in 1..nx-1 { for y in 1..ny-1 { for z in 1..nz-1 {
@@ -172,31 +133,6 @@ priv fn skin(k: u64,mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  }
  }
  } } }
-}
-// A small blunt claw at the end of each toe.
-priv fn claws(mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
- for j in 0..5 {
- let d=tip(j).sub(root(j)).normalize_or_zero()
- let side=d.cross(vec(0.0,1.0,0.0)).normalize_or_zero()
- let up=side.cross(d)
- let from=tip(j).add(d.scale(toe(j).s-0.09)).add(up.scale(0.17))
- let first=n/10
- for r in 0..5 {
- let t=r.to_f32()/4.0
- let c=from.add(d.scale(0.36*t)).add(up.scale(-0.07*t*t))
- let w=0.145*(1.0-t*t*0.98).sqrt()
- for s in 0..8 {
- let a=s.to_f32()*0.7853982
- let q=side.scale(a.cos()*0.85).add(up.scale(a.sin()*1.15))
- corner(mut v,mut n,c.add(q.scale(w)),q.add(d.scale(t*t*1.6)).normalize_or_zero(),2.0,j.to_f32(),1.0,1.0)
- if r<4 { for o in [0u64,1,8,8,1,9] {
- let next=if o%8==1 { (s+1)%8+o/8*8 } else { s+o }
- e[i]=(first+r*8+next).to_u16()
- i+=1
- } }
- }
- }
- }
 }
 priv fn square(x: f32) -> f32 { x*x }
 // An ear of corn: ten rows of big plump kernels round a cob, tip up, 21 cm long.
@@ -306,7 +242,7 @@ priv fn revolve(k: u64,mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  } }
 }
 // Every mesh in one buffer. Table: first index and count for paw, rock, corn, basket,
-// cairn and shadow, then from 12 the rig: both joints and both axes of each toe.
+// cairn and shadow, then from 12 the rig: the joint and axis of each toe.
 @export("shapes") pub fn shapes(mut v: [f32],mut e: [u16],mut table: [f32]) -> i32 {
  let n: u64=0
  let i: u64=0
@@ -314,8 +250,6 @@ priv fn revolve(k: u64,mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  table[part*2]=i.to_f32()
  if part==0 {
  skin(0,mut v,mut n,mut e,mut i)
- skin(1,mut v,mut n,mut e,mut i)
- claws(mut v,mut n,mut e,mut i)
  } else if part==1 { skin(2,mut v,mut n,mut e,mut i) } else if part==2 { corn(mut v,mut n,mut e,mut i) } else if part<5 { revolve(part-3,mut v,mut n,mut e,mut i) } else {
  let first=n/10
  for c in 0..4 { corner(mut v,mut n,vec((c%2).to_f32()*2.0-1.0,0.0,1.0-(c/2).to_f32()*2.0),vec(0.0,1.0,0.0),10.0,0.0,0.0,0.0) }
@@ -326,13 +260,10 @@ priv fn revolve(k: u64,mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  }
  table[part*2+1]=i.to_f32()-table[part*2]
  }
- for j in 0..5 {
- let d=tip(j).sub(root(j)).normalize_or_zero()
- let a=12+j*12
- put(mut table,a,mixed(root(j),tip(j),if j==4 { 0.12 } else { 0.08 }))
- put(mut table,a+3,mixed(root(j),tip(j),0.55))
- put(mut table,a+6,d.cross(vec(0.0,-1.0,0.0)).normalize_or_zero())
- put(mut table,a+9,d.cross(if j==4 { vec(0.75,-0.65,0.0) } else { vec(0.0,-1.0,0.0) }).normalize_or_zero())
+ for j in 0..3 {
+ let t=toe(j)
+ put(mut table,12+j*6,mixed(t.a,t.b,0.1))
+ put(mut table,15+j*6,t.b.sub(t.a).cross(vec(0.0,-1.0,0.0)).normalize_or_zero())
  }
  (n/10).to_i32()
 }
@@ -342,15 +273,12 @@ priv fn revolve(k: u64,mut v: [f32],mut n: u64,mut e: [u16],mut i: u64) {
  p: math.Vec3
  q: math.Quat
  elbow: math.Vec3
- // Bends of the toes and thumb at each joint, and how far the toes fan out.
- near: f32
- far: f32
- thumb: f32
- hook: f32
+ // How far the toes bend down, and how far they fan out.
+ bend: f32
  fan: f32
 }
 priv fn between(a: Pose,b: Pose,t: f32) -> Pose {
- Pose { p: mixed(a.p,b.p,t),q: a.q.slerp(b.q,t),elbow: mixed(a.elbow,b.elbow,t),near: ramp(a.near,b.near,t),far: ramp(a.far,b.far,t),thumb: ramp(a.thumb,b.thumb,t),hook: ramp(a.hook,b.hook,t),fan: ramp(a.fan,b.fan,t) }
+ Pose { p: mixed(a.p,b.p,t),q: a.q.slerp(b.q,t),elbow: mixed(a.elbow,b.elbow,t),bend: ramp(a.bend,b.bend,t),fan: ramp(a.fan,b.fan,t) }
 }
 priv fn ramp(a: f32,b: f32,t: f32) -> f32 { a+(b-a)*t }
 // Turn a paw so its toes point one way and its back another.
@@ -362,17 +290,23 @@ priv fn aim(toes: math.Vec3,back: math.Vec3) -> math.Quat {
  let q=if t>0.0 { math.Quat.from_xyzw(y.z-z.y,z.x-x.z,x.y-y.x,1.0+t) } else if x.x>y.y && x.x>z.z { math.Quat.from_xyzw(1.0+x.x-y.y-z.z,x.y+y.x,z.x+x.z,y.z-z.y) } else if y.y>z.z { math.Quat.from_xyzw(x.y+y.x,1.0+y.y-x.x-z.z,y.z+z.y,z.x-x.z) } else { math.Quat.from_xyzw(z.x+x.z,y.z+z.y,1.0+z.z-x.x-y.y,x.y-y.x) }
  q.normalize_or_identity()
 }
+// On the way in or out, with nothing to do.
 priv fn idle() -> Pose {
- Pose { p: vec(0.225,-0.155,-0.50),q: aim(vec(-0.36,0.52,-0.78),vec(-0.05,0.80,0.60)),elbow: vec(0.38,-0.46,-0.27),near: 0.10,far: 0.20,thumb: 0.95,hook: 0.6,fan: 0.07 }
+ Pose { p: vec(0.225,-0.170,-0.50),q: aim(vec(-0.36,0.45,-0.82),vec(-0.05,0.80,0.60)),elbow: vec(0.34,-0.46,-0.30),bend: 0.1,fan: 0.04 }
 }
 // s runs from -1, elbow back, to 1, paw high in front.
 priv fn pump(s: f32) -> Pose {
  let f=s*0.5+0.5
- Pose { p: vec(0.245-0.115*f,-0.195+0.09*f,-0.44-0.09*f),q: aim(vec(-0.25-0.20*f,0.30+0.40*f,-0.90+0.25*f),vec(0.10,0.80-0.1*f,0.58)),elbow: vec(0.39-0.03*f,-0.42-0.05*f,-0.20-0.05*f),near: 0.34,far: 0.52,thumb: 1.0,hook: 0.7,fan: 0.04 }
+ Pose { p: vec(0.245-0.115*f,-0.195+0.09*f,-0.44-0.09*f),q: aim(vec(-0.22-0.12*f,0.62+0.22*f,-0.74+0.14*f),vec(0.05,0.70,0.70)),elbow: vec(0.36-0.03*f,-0.42-0.05*f,-0.22-0.05*f),bend: 0.15,fan: 0.0 }
+}
+// Sneaking: both paws out in front with their toes hanging. s is how far a paw is
+// into its own small step: up, forward and softly down again.
+priv fn creep(s: f32) -> Pose {
+ Pose { p: vec(0.150,-0.160+0.040*s,-0.50-0.035*s),q: aim(vec(-0.26,0.60-0.06*s,-0.78),vec(-0.05,0.80,0.60)),elbow: vec(0.27,-0.44,-0.26),bend: 0.32+0.16*s,fan: 0.05 }
 }
 priv fn grip(kind: f32) -> Pose {
- if kind==1.0 { return Pose { p: vec(0.235,-0.140,-0.50),q: aim(vec(-0.84,0.36,-0.40),vec(0.02,0.68,0.73)),elbow: vec(0.42,-0.44,-0.30),near: 0.22,far: 0.95,thumb: 0.6,hook: 0.8,fan: 0.03 } }
- Pose { p: vec(0.240,-0.145,-0.49),q: aim(vec(-0.62,0.62,-0.48),vec(0.05,0.66,0.75)),elbow: vec(0.42,-0.45,-0.28),near: 0.22,far: 0.62,thumb: 0.35,hook: 0.6,fan: 0.11 }
+ if kind==1.0 { return Pose { p: vec(0.235,-0.140,-0.50),q: aim(vec(-0.84,0.36,-0.40),vec(0.02,0.68,0.73)),elbow: vec(0.38,-0.44,-0.30),bend: 0.6,fan: 0.0 } }
+ Pose { p: vec(0.240,-0.145,-0.49),q: aim(vec(-0.62,0.62,-0.48),vec(0.05,0.66,0.75)),elbow: vec(0.38,-0.45,-0.28),bend: 0.5,fan: 0.06 }
 }
 // Where the thing sits against the palm, how it is turned there, and its size to the eye.
 priv fn seat(kind: f32) -> math.Vec3 { if kind==1.0 { vec(0.62,-1.10,-1.26) } else { vec(0.10,-1.28,-1.52) } }
@@ -397,20 +331,16 @@ priv fn frame_at(mut o: [f32],a: u64,q: math.Quat,p: math.Vec3,size: f32) {
  put(mut o,a+6,q.mul_vec3(vec(0.0,0.0,size)))
  put(mut o,a+9,p)
 }
-priv fn write(mut o: [f32],a: u64,s: Pose,mirror: bool,show: bool) {
- frame_at(mut o,a,s.q,s.p,SPAN)
- let wrist=s.p.add(s.q.mul_vec3(vec(0.0,0.0,0.85*SPAN)))
- let d=s.q.conjugate().mul_vec3(s.elbow.sub(wrist)).normalize_or_zero()
+priv fn write(mut o: [f32],a: u64,s: Pose,size: f32,mirror: bool,show: bool) {
+ frame_at(mut o,a,s.q,s.p,SPAN*size)
+ // The arm swings about the middle of the ball, so no wrist ever shows.
+ let d=s.q.conjugate().mul_vec3(s.elbow.sub(s.p)).normalize_or_zero()
  let axis=vec(-d.y,d.x,0.0).normalize_or_zero()
- put(mut o,a+12,axis.scale(std.num.min(1.45,std.num.clamp(d.z,-1.0,1.0).acos())))
+ put(mut o,a+12,axis.scale(std.num.min(1.6,std.num.clamp(d.z,-1.0,1.0).acos())))
  o[a+15]=if show { 1.0 } else { 0.0 }
- for j in 0..5 {
- let b=a+16+j*4
- let t=j.to_f32()
- o[b]=if j==4 { s.thumb } else { s.near*(1.0+0.07*(t*2.1+0.4).sin()) }
- o[b+1]=if j==4 { s.hook } else { s.far*(1.0+0.09*(t*1.7).sin()) }
- o[b+2]=if j==4 { 0.0 } else { s.fan*(t-1.5) }
- o[b+3]=0.0
+ for j in 0..3 {
+ o[a+16+j*2]=s.bend
+ o[a+17+j*2]=s.fan*(j.to_f32()-1.0)
  }
  if mirror { for j in 0..4 { o[a+j*3]*= -1.0 } }
 }
@@ -427,7 +357,8 @@ priv fn lying(props: [f32],a: u64,yaw: f32) -> math.Quat {
 //  9-10 sway 11-12 landing spring 13 grip 14 kind 15 held item+1 16 throw clock
 //  17 pull 18 eat clock 19 bites shown 20 let-go item+1 21 its clock 22-24 its offset
 //  25-28 its turn 29 its size 30-33 turn when taken 34 reach clock 35-37 reach goal
-//  38 and 48 room for buttons 39 room known 40-47 headings
+//  38 and 48 room for buttons 39 room known 40-47 headings 49 right paw in view
+//  50 left paw in view 51 crouching
 // Writes o: 0-15 projection, 16-18 light, 20 and 56 a paw each (frame, wrist, shown,
 // bends), then 16 floats a thing from 92: shape, glow, bites, in hand, frame.
 // Edge and shelf are the left and top of the touch buttons, in screen units.
@@ -458,11 +389,14 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  p[3]+=(covered/h-p[3])*std.num.min(1.0,h*14.0)
  let aloft=m[56]==0.0
  if !aloft { p[4]+=covered }
- let keen=m[52]>0.0 && p[3]>2.9
+ let sly=m[59]>0.0
+ let keen=m[52]>0.0 && !sly && p[3]>2.9
  toward(mut p[5],if keen && (!aloft || p[5]>0.5) { 1.0 } else { 0.0 },h/0.2)
  let run=smooth(p[5])
+ toward(mut p[51],if sly { 1.0 } else { 0.0 },h/0.25)
+ let low=smooth(p[51])
  p[6]+=h
- let walk=smooth(p[3]/2.2)*(1.0-run)
+ let walk=smooth(p[3]/2.2)*(1.0-run)*(1.0-low)
  let stride=p[4]*3.6
  let bob=vec(0.0085*stride.sin(),-0.0075*(stride*2.0).cos(),0.006*stride.sin()).scale(walk*lively)
  bob=bob.add(vec(0.0015*(p[6]*0.9).sin(),0.0036*(p[6]*1.7).sin(),0.0).scale(lively*(1.0-run)))
@@ -535,7 +469,9 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
 
  let beat=p[4]*2.35
  let swing=beat.sin()*lively
- let rest=between(idle(),pump(swing),run)
+ // Careful steps: one paw reaches while the other waits, and both rest when stopped.
+ let sneak=(p[4]*5.6).sin()*smooth(p[3]/0.7)*lively
+ let rest=between(between(idle(),pump(swing),run),creep(std.num.max(0.0,sneak)),low)
  let kind=p[14]
  let g=smooth(p[13])
  let held=grip(kind)
@@ -543,6 +479,7 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  let mid=pump(0.0)
  held.p=held.p.add(pump(swing).p.sub(mid.p).add(vec(-0.035,0.0,0.0)).scale(run*0.75))
  held.q=math.Quat.from_rotation_x(-0.22*swing*run).mul(held.q)
+ held.p=held.p.add(vec(-0.03,0.012,-0.02).scale(low)).add(vec(0.0,0.020,-0.020).scale(low*std.num.max(0.0,sneak)))
  let pose=between(rest,held,g)
  // Wind up, then let fly with open toes.
  let c=smooth(p[17])
@@ -551,7 +488,7 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  let t=p[16]
  let fling=smooth(t/0.09)*(1.0-smooth((t-0.12)/0.32))
  if fling>0.0 {
- let out_pose=Pose { p: vec(0.10,-0.075,-0.66),q: aim(vec(-0.46,0.42,-0.78),vec(-0.05,0.90,0.45)),elbow: vec(0.34,-0.36,-0.32),near: 0.05,far: 0.12,thumb: 0.1,hook: 0.1,fan: 0.16 }
+ let out_pose=Pose { p: vec(0.10,-0.075,-0.66),q: aim(vec(-0.46,0.42,-0.78),vec(-0.05,0.90,0.45)),elbow: vec(0.34,-0.36,-0.32),bend: -0.15,fan: 0.14 }
  pose=between(pose,out_pose,fling)
  }
  // Reach out for a thing, or towards where it goes.
@@ -560,8 +497,7 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  let goal=at(p,35)
  let far_off=goal.scale(std.num.min(1.0,0.74/std.num.max(0.1,goal.length())))
  pose.p=mixed(pose.p,vec(far_off.x*0.8+0.04,far_off.y*0.7-0.02,far_off.z),0.62*r)
- pose.near*=1.0-0.4*r
- pose.far*=1.0-0.4*r
+ pose.bend*=1.0-0.5*r
  }
  let e=smooth(p[18]/0.16)*(1.0-smooth((p[18]-0.36)/0.24))
  if e>0.0 {
@@ -573,8 +509,14 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  let shift=bob.add(vec(p[9],p[10]+p[11],0.0))
  pose.p=pose.p.add(shift)
  pose.elbow=pose.elbow.add(shift.scale(0.5))
- let other=pump(-swing)
- other.p=other.p.add(vec(-p[9],p[10]+p[11]-0.24*(1.0-run),0.05*(1.0-run)))
+ let other=between(between(idle(),pump(-swing),run),creep(std.num.max(0.0,-sneak)),low)
+ other.p=other.p.add(vec(-p[9],p[10]+p[11],0.0)).add(vec(-bob.x,bob.y,bob.z))
+
+ // Paws come up only for a reason, and finish what they are doing before they go.
+ let busy=now>0.0 || p[16]<0.42 || p[34]<0.36 || p[18]<0.6
+ let pace=h/0.24
+ toward(mut p[49],if busy || p[5]>0.5 || keen || sly { 1.0 } else { 0.0 },pace)
+ toward(mut p[50],if p[5]>0.5 || keen || sly { 1.0 } else { 0.0 },pace)
 
  // Fit the screen: closer together when narrow, clear of the touch buttons.
  let wide=std.num.min(1.0,lens*aspect/0.9)
@@ -583,7 +525,7 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  if edge<1.0 {
  if aspect>1.0 {
  slide=std.num.min(0.0,(edge-0.16)*lens*aspect*0.5-0.235)
- } else { lift=std.num.max(0.0,(shelf+0.14)*lens*0.5+0.172) }
+ } else { lift=std.num.max(0.0,(shelf+0.14)*lens*0.5+0.215) }
  }
  // Buttons come and go; the paw makes room without a jump.
  let ease=if p[39]==0.0 { 1.0f32 } else { std.num.min(1.0,h*7.0) }
@@ -592,21 +534,28 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  p[48]+=(lift-p[48])*ease
  slide=p[38]
  lift=p[48]
+ // On a tall screen with buttons, small paws come in from the sides above them.
+ let small_by=1.0-tall*(0.30+0.12*std.num.max(run,low))
+ let sideways=if edge<1.0 { tall } else { 0.0 }
+ let under=lens*0.55+0.12+lift
  for one in [0u64,1] {
  let s=if one==0 { pose } else { other }
  let from=s.p.x
- let calmed=slide*(if one==0 { 1.0-0.6*run } else { 0.0 })
- s.p.x=from*(0.12+0.88*wide)+calmed+(if one==1 && slide<0.0 { 0.03 } else { 0.0 })
+ s.p.x=from*(0.12+0.88*wide)+slide*(if one==0 { 1.0 } else { -0.35 })
  s.p.y+=lift
  s.elbow.x+=(s.p.x-from)*0.55
  s.elbow.y+=lift*0.3
- write(mut o,20+one*36,s,one==1,one==0 || p[5]>0.0)
+ s.elbow=mixed(s.elbow,s.p.add(vec(0.30,-0.07,0.10)),sideways)
+ let sunk=under*(1.0-smooth(p[49+one]))
+ s.p.y-=sunk
+ s.elbow.y-=sunk
+ write(mut o,20+one*36,s,small_by,one==1,p[49+one]>0.0)
  if one==0 { pose=s }
  }
 
  // Everything else: 16 floats a thing.
  let n: u64=92
- let seat_at=pose.p.add(pose.q.mul_vec3(seat(kind).scale(SPAN)))
+ let seat_at=pose.p.add(pose.q.mul_vec3(seat(kind).scale(SPAN*small_by)))
  let seat_turn=pose.q.mul(seated(kind))
  // The world is drawn through a wider lens on tall screens; land on the same spot.
  let k=(if aspect<1.0 { 0.9131 } else { 0.508 })/lens
@@ -617,7 +566,7 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  p[21]=0.0
  put(mut p,22,there.sub(if props[a+7]==3.0 { at(props,a+3) } else { at(props,a) }))
  put_quat(mut p,25,view.mul(seat_turn))
- p[29]=k*small(kind)
+ p[29]=k*small(kind)*small_by
  }
  p[15]=now
  let j: u64=0
@@ -650,7 +599,7 @@ priv fn pose_paws(mut p: [f32],mut o: [f32],m: [f32],props: [f32],hand: [f32],ca
  let q=view.conjugate().mul(quat_at(p,30)).slerp(seat_turn,f)
  let from=vec(p[35]/k,p[36]/k,p[37])
  entry(mut o,mut n,what+1.0,0.0,p[19],1.0)
- frame_at(mut o,n-12,q,mixed(from,seat_at,f),ramp(1.0/k,small(kind),f))
+ frame_at(mut o,n-12,q,mixed(from,seat_at,f),ramp(1.0/k,small(kind)*small_by,f))
  continue
  }
  let place=at(props,b).sub(vec(0.0,if props[b+7]==3.0 { 0.0 } else { 0.009 },0.0))
@@ -699,33 +648,132 @@ test "every shape is there, closed and small enough for short indices" {
  assert n>0.9 && n<1.1
  }
 }
-// A walker on the spot or on the move, for a number of frames; returns the paw buffer.
-priv fn strolled(mut m: [f32],props: [f32],hand: [f32],speed: f32,calm: i32,frames: i32) -> Vec<f32> {
- let p=Vec.filled<f32>(49,0.0)
- let o=Vec.filled<f32>(604,0.0)
+// A walker on the spot or on the move, for a number of frames; fills the paw buffer.
+priv fn stroll(mut p: [f32],mut o: [f32],mut m: [f32],props: [f32],hand: [f32],speed: f32,calm: i32,frames: i32) {
  let cards=Vec.filled<f32>(256,0.0)
  for _ in 0..frames {
  m[17]-=speed/60.0
  pose_paws(mut p,mut o,m,props,hand,cards,1.7,1.0/60.0,calm,1.0,-1.0)
  }
+}
+priv fn strolled(mut m: [f32],props: [f32],hand: [f32],speed: f32,calm: i32,frames: i32) -> Vec<f32> {
+ let p=Vec.filled<f32>(52,0.0)
+ let o=Vec.filled<f32>(604,0.0)
+ stroll(mut p,mut o,mut m,props,hand,speed,calm,frames)
  o
 }
-test "the second paw comes out only for a real run on the ground" {
+test "paws show only when holding, sprinting or crouching" {
+ // Held, sprint key, crouched, on the ground, speed; then which paws show.
+ let cases=[0.0f32,0.0,0.0,1.0,0.0,0.0,0.0, 0.0,0.0,0.0,1.0,2.0,0.0,0.0, 0.0,0.0,0.0,0.0,2.0,0.0,0.0,
+ 0.0,1.0,0.0,1.0,0.0,0.0,0.0, 0.0,1.0,0.0,1.0,4.5,1.0,1.0, 0.0,0.0,1.0,1.0,0.0,1.0,1.0, 0.0,1.0,1.0,1.0,1.0,1.0,1.0,
+ 1.0,0.0,0.0,1.0,0.0,1.0,0.0, 1.0,0.0,0.0,1.0,2.0,1.0,0.0, 1.0,1.0,0.0,1.0,4.5,1.0,1.0, 1.0,0.0,1.0,1.0,1.0,1.0,1.0]
+ for n in 0..11 {
+ let c=n*7
+ let m=stage()
+ let props=Vec.filled<f32>(128,0.0)
+ let hand=Vec.filled<f32>(16,0.0)
+ hand[0]=cases[c]
+ hand[9]=cases[c]
+ m[52]=cases[c+1]
+ m[59]=cases[c+2]
+ m[56]=cases[c+3]
+ let o=strolled(mut m,props,hand,cases[c+4],0,60)
+ assert o[35]==cases[c+5]
+ assert o[71]==cases[c+6]
+ // The left paw stands across from the right one.
+ assert o[71]==0.0 || (o[29]>0.0 && o[65]<0.0)
+ }
+}
+test "paws slide in and out, and a throw is finished first" {
  let m=stage()
  m[56]=1.0
  let props=Vec.filled<f32>(128,0.0)
  let hand=Vec.filled<f32>(16,0.0)
- let still=strolled(mut m,props,hand,0.0,0,60)
- assert still[35]==1.0 && still[71]==0.0
- let walking=strolled(mut m,props,hand,2.0,0,60)
- assert walking[71]==0.0
- m[52]=1.0
- let against=strolled(mut m,props,hand,0.0,0,60)
- assert against[71]==0.0
- let running=strolled(mut m,props,hand,5.0,0,60)
- assert running[35]==1.0 && running[71]==1.0
- // Its left partner is a mirror image on the other side.
- assert running[20+9]>0.0 && running[56+9]<0.0
+ let p=Vec.filled<f32>(52,0.0)
+ let o=Vec.filled<f32>(604,0.0)
+ for low in [1.0f32,0.0] {
+ stroll(mut p,mut o,mut m,props,hand,0.0,0,30)
+ m[59]=low
+ let frames=0.0f32
+ let before=p[50]
+ for _ in 0..60 {
+ let y=o[66]
+ let shown=o[71]
+ stroll(mut p,mut o,mut m,props,hand,0.0,0,1)
+ if p[50]!=before { frames+=1.0 }
+ before=p[50]
+ // First and last seen below the edge of the screen, and no jumps between.
+ if shown!=o[71] { assert o[66]< -0.32 || y< -0.32 }
+ assert shown!=o[71] || shown==0.0 || (o[66]-y).abs()<0.06
+ }
+ assert frames>=12.0 && frames<=18.0
+ assert o[71]==low
+ }
+ hand[0]=1.0
+ hand[9]=1.0
+ stroll(mut p,mut o,mut m,props,hand,0.0,0,60)
+ assert o[35]==1.0
+ hand[0]=0.0
+ props[7]=2.0
+ props[5]= -8.0
+ stroll(mut p,mut o,mut m,props,hand,0.0,0,20)
+ assert o[35]==1.0 && p[49]==1.0
+ stroll(mut p,mut o,mut m,props,hand,0.0,0,40)
+ assert o[35]==0.0
+}
+test "crouched paws step in turn and rest when the walker does" {
+ for pace in [0.0f32,1.0] {
+ let m=stage()
+ m[56]=1.0
+ m[59]=1.0
+ let props=Vec.filled<f32>(128,0.0)
+ let hand=Vec.filled<f32>(16,0.0)
+ let p=Vec.filled<f32>(52,0.0)
+ let o=Vec.filled<f32>(604,0.0)
+ stroll(mut p,mut o,mut m,props,hand,pace,0,60)
+ let ends=[9.0f32,-9.0,9.0,-9.0]
+ let both=0.0f32
+ for _ in 0..90 {
+ stroll(mut p,mut o,mut m,props,hand,pace,0,1)
+ for s in 0..2 {
+ ends[s*2]=std.num.min(ends[s*2],o[30+s*36])
+ ends[s*2+1]=std.num.max(ends[s*2+1],o[30+s*36])
+ }
+ if o[30]> -0.13 && o[66]> -0.13 { both+=1.0 }
+ }
+ for s in 0..2 {
+ let travel=ends[s*2+1]-ends[s*2]
+ assert if pace==0.0 { travel<0.012 } else { travel>0.03 && travel<0.07 }
+ }
+ assert both==0.0
+ }
+}
+test "on an upright phone the paws stay small and above the buttons" {
+ let shelf= -0.62f32
+ for run in [0.0f32,1.0] {
+ let m=stage()
+ m[56]=1.0
+ m[52]=run
+ m[59]=1.0-run
+ let props=Vec.filled<f32>(128,0.0)
+ let hand=Vec.filled<f32>(16,0.0)
+ let cards=Vec.filled<f32>(256,0.0)
+ let p=Vec.filled<f32>(52,0.0)
+ let o=Vec.filled<f32>(604,0.0)
+ for n in 0..160 {
+ m[17]-=if run>0.0 { 4.5/60.0 } else { 1.0/60.0 }
+ pose_paws(mut p,mut o,m,props,hand,cards,0.46,1.0/60.0,0,-0.4,shelf)
+ if n<60 { continue }
+ for s in 0..2 {
+ let a=20+s*36
+ let r=at(o,a).length()
+ let deep= -o[a+11]
+ assert (o[a+10]-r)*o[5]/deep>shelf
+ assert (o[a+10]+r*1.4)*o[5]/deep<0.05
+ assert r*2.2*o[0]/deep<0.62
+ }
+ }
+ }
 }
 test "a held thing stays seated in the paw at any pace, and calm means calm" {
  for run in 0..4 {
