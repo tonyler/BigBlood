@@ -8,7 +8,9 @@ A browser-first, lightweight, original low-poly social exploration game, built a
 
 ## Project status
 
-Documentation and agent onboarding; no playable build yet. We are deliberately testing Blood as the principal implementation language, without Three.js or a JS game engine. The first playable milestone is simply walking and relaxing in an original open world with distinct biomes. Start with a small GPU-rendered slice that runs smoothly on desktop and older Android browsers; expand it seamlessly only after we have measured it. No quests, combat, crafting, puzzles or vehicle interactions are required in the first playable. Later, the owner-approved [cooperative driving concept](gameplay.md) uses shared controls and small avatars to create playful teamwork. No blockchain, wallet, token, or economy integration at this stage.
+[Sunvale](docs/sunvale/README.md) is the playable walking slice. Run `python3 -m http.server 8000` from this checkout and open http://localhost:8000/site/ or generate a single file with `python3 standalone.py > Sunvale.html`.
+
+![Sunvale meadow](docs/sunvale/start.png)
 
 ## Start here (human or AI)
 

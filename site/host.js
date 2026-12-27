@@ -61,7 +61,7 @@ onkeyup=a=>keys.delete(a.code)
 onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0}
 canvas.onpointerdown=a=>{
  if(a.pointerType==='mouse') canvas.requestPointerLock?.()?.catch(()=>{})
- canvas.setPointerCapture(a.pointerId)
+ if(a.isTrusted)canvas.setPointerCapture(a.pointerId)
  pointers.set(a.pointerId,{x:a.clientX,y:a.clientY,move:a.pointerType!=='mouse'&&a.clientX<innerWidth*.45})
 }
 canvas.onpointermove=a=>{
