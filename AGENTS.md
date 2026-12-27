@@ -5,7 +5,7 @@
 - **Redesign in JavaScript + Three.js.** JavaScript implements gameplay and server logic; Three.js renders the entire world. No Blood/WASM or Rust requirement for the redesign. Consider native/WASM optimizations only if profiling proves a real need and the owner approves. The old Blood demo is a behavior/art reference, not the new architecture.
 - **Main Sunvale** is the sole game and art reference. V2 Ink & Wash was concept art only. Leave it historical; no development, parity or migration.
 - Keep the existing playable Pages root intact. The verified redesign ships as **`/BigBlood/v3/`**, static output `site/v3/`; no changes to the existing main or V2 routes. Work on an assigned branch; no destructive rewrite of main or unreviewed deployment. Browser-first desktop and mobile, no required native app.
-- One active task per agent; Director coordinates scope, integration and review. Use existing behavior/tests as acceptance evidence. Do not start every roadmap feature at once.
+- One active task per agent; Director coordinates scope, integration and review, owns remote Git pushes, and may push verified work without owner approval for every commit. Use existing behavior/tests as acceptance evidence. Do not start every roadmap feature at once.
 - Use original or license-reviewed assets. Never store secrets or private references in the public repo. No blockchain, wallet, real-money economy or external communication without separate authorization.
 
 ## Read only the relevant spec

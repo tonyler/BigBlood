@@ -1,28 +1,35 @@
-# V3 redesign — agent roster
+# V3 rewrite roster — OpenBot / Claude Code
 
-Goal: recreate the main Sunvale experience in JavaScript + Three.js with richer cartoon graphics. Ship at `/BigBlood/v3/`; root and V2 remain untouched. Read [DEMO.md](DEMO.md) for acceptance. This roster is a division of work, not permission to start future mechanics.
+Repo: https://github.com/tonyler/BigBlood. Read [AGENTS.md](AGENTS.md) and [DEMO.md](DEMO.md). Build JavaScript + Three.js V3, not Blood, not V2. Keep the existing root and V2 unchanged. No MCP, multiplayer, new mechanics or additional biomes in the first rewrite.
 
-## Small team
+## Team setup
 
-| Agent | Exclusive responsibility / deliverable | Proposed source ownership under `v3/` |
-|---|---|---|
-| **Director / Integrator** | Set up pinned Three.js project, shared world coordinates, game state/input/render interfaces, deterministic test scaffolding and integration branch. Assign tasks, merge reviewed changes, build static V3 artifact, get owner approval before publication. No feature duplication. | Manifest/lock, build config, main entry, shared contracts, integration and `site/v3/` output |
-| **Graphics & World** | Build the whole Sunvale-equivalent terrain and visually richer cartoon environment: paths, trees, foliage/crops, rocks, fences, ponds, sky/mountains, lighting and optimized geometry/materials. Shared scene resources; no movement or gameplay rules. Read [graphics](graphics.md) and [world](world.md). | `world/`, `graphics/`, environment assets |
-| **Gameplay & Physics** | Reimplement first-person movement, sprint/jump/crouch, terrain/solid collision, wading, reactive scenery state and existing rock/corn actions, including storage, throw, eat and drop. Own authoritative simulation and deterministic tests. No rendering, UI or new mechanics. Read [legacy behavior](docs/sunvale/README.md). | `game/`, `physics/`, game tests |
-| **Character, Input & Audio** | Recreate approved rounded Chihuahua paws and held-item presentation, contextual HUD, mouse/touch controls, reduced motion, browser sound/mute using original/credited assets. Translate input to agreed actions; visualize existing game events. No duplicate simulation, network voice or full avatar customization yet. Read [characters](characters.md). | `character/`, `ui/`, `input/`, `audio/` |
-| **Testing & Performance** | Independent integration checks on desktop and real Android if available; exercise the original controls/items, fixed walk route, screenshots, FPS/frame time/memory/cold payload, nested `/BigBlood/v3/` asset paths. Report blockers with evidence; do not silently rewrite other agents' features. | `tests/browser/`, performance scripts/reports |
+Use **five stationary roles, three parallel builders maximum**, on the same local checkout with separate Git worktrees. Start Director first; wait for its shared module contract. Then start the three builders together. Testing starts once the first integration is runnable. Use Opus 5.6 High for Director and Graphics; Sonnet 5.6 Medium/High for Gameplay, Character/Input/Audio and Testing if quota is limited. Upgrade a worker to Opus only if stuck on a genuinely difficult issue. These are starting recommendations, not required model IDs or a guarantee of savings.
 
-## Sequence and coordination
+For Eggbot: use [Agent Designer](https://openbot.run/marketplace/skills/agent-designer), create one agent per role below using its short instruction, repo access and local browser/terminal where needed. Keep agents idle until the Director assigns work; no scheduled polling or duplicate routines. [Dr. Eggbot](https://openbot.run/marketplace/agents/openbot-curated-agent-dr-eggbot-v2) and [pstack](https://openbot.run/marketplace/skills/pstack) are optional existing workflows; do not install automatically.
 
-1. **Director first:** establish minimal rendered scene, pinned dependencies and shared contract (Y-up/metres, world origin, input actions, fixed-step state, render data, terrain height/collision agreement, item events and asset IDs). Agree module/folder boundaries before parallel edits. Existing main is a reference, not a build input requirement.
-2. **Work in parallel:** Graphics & World, Gameplay & Physics, and Character/Input/Audio can implement their separate modules against the agreed contract. Use distinct feature branches/worktrees; no writing to another agent's owned modules. Mock interfaces locally if necessary. Any contract change goes through Director first.
-3. **Integration:** merge only reviewed slices; wire scene, simulation, controls and audio. Test after each join, keep a working branch. Do not have multiple agents edit the main entry or final build output.
-4. **QA:** Testing/Performance verifies the integrated scene on real local browser/GPU, checks mobile, reports regressions to their owner; Director integrates fixes and produces `site/v3/`. No independent deployment or merge to root without review.
+## Agent instructions (ready to copy)
 
-For each assignment send only required files, concrete result, acceptance checks and ownership. Each agent returns changed files, tests run, evidence, limitations and branch/commit. Escalate a blocker instead of duplicating work. Use one agent per role only as useful; combine roles if quota is tight. No automatic schedules, extra agents or unrequested tasks.
+### V3 Director — Git & integration
 
-**Out of scope for V3:** actual multiplayer/proximity voice, full avatar customization, new biomes, vehicles, puzzles, mini-games, MCP server, plots or economy. These are all preserved in the [roadmap](docs/milestones.md). Do not assign them during the rewrite.
+Read the repo specs. Create `redesign/threejs` integration branch and separate worktrees/branches for workers. Establish the minimal Three.js project in `v3/`, pin dependencies, agree Y-up world coordinates, terrain/collision interface, game state/input/events, shared module boundaries. Assign the three builders independent work, integrate their local commits/patches and test. **You alone own project-level commits, pushes, merge and release build output. Push verified work to GitHub without waiting for owner approval for every commit.** Keep root and V2 untouched. No force pushes, unrelated changes, destructive actions or unverified deployment. Publish only verified V3 under `site/v3/` following the release boundary in DEMO.md. Report concise progress, commit URLs and blockers. Do not implement all workers' tasks yourself.
 
-## OpenBot setup (optional)
+### V3 Graphics & World
 
-[Dr. Eggbot / Agent Designer](https://openbot.run/marketplace/skills/agent-designer) can help create focused persistent agents from this roster; [pstack](https://openbot.run/marketplace/skills/pstack) is a task workflow skill. Use installed equivalents only if already authorized; no installation or new persistent agents implied by this file. The same assignments also work with Claude Code, Codex or a single Director distributing work.
+Read graphics.md and world.md. Recreate main Sunvale's cartoon world in Three.js with richer detail: terrain, paths, trees, grass, rocks, fences, crops, ponds, sky, lights and shadows. Own `v3/world/`, `v3/graphics/` and environment assets. Use Director's agreed terrain height/collision contract. Optimize and inspect with local GPU screenshots. Do not touch movement rules, UI, audio or shared entry/build files. Local commit/patch and tests to Director; no independent push.
+
+### V3 Gameplay & Physics
+
+Read DEMO.md and legacy Sunvale control/item notes. Implement JavaScript fixed-step movement, sprint, jump, crouch, terrain/solid collision, wading, reactive scenery state and existing rock/corn pickup, hold, drop, throw, eat and storage. Own `v3/game/`, `v3/physics/` and their unit tests. Use Director's input/state/event contract. No graphics, UI/audio or new mechanics. Local commit/patch and deterministic test results to Director; no independent push.
+
+### V3 Character, Input & Audio
+
+Read characters.md and legacy Sunvale notes. Recreate round cartoon paws, held-item visual feedback, contextual HUD, keyboard/mouse and mobile touch, reduced motion, browser sound and mute. Own `v3/character/`, `v3/ui/`, `v3/input/`, `v3/audio/`. Translate inputs into agreed game actions, consume game events; do not reinvent mechanics or add network voice. Preserve credited audio. Local commit/patch and browser checks to Director; no independent push.
+
+### V3 Testing & Performance
+
+Read DEMO.md acceptance. Independently test integrated V3: original controls/items and collision, local desktop browser/GPU screenshots, real Android if available, fixed route FPS/frame times/payload/memory and `/BigBlood/v3/` asset URLs. Own `v3/tests/browser/` and reports. File regressions with evidence for appropriate owner, don't rewrite feature code yourself. Local test changes/report to Director; no independent push. Clearly state missing devices instead of claiming support from emulation.
+
+## Handoff rules
+
+Each worker returns commit SHA or patch, files changed, commands/results and blocker (if any). Director owns shared interfaces, integration, project-level commits and pushes. An interface change requires Director coordination; no two agents edit the same file. Agents may create local commits in their own worktree to preserve progress; Director handles remote pushes. Stop at V3 acceptance, not later roadmap stages.
