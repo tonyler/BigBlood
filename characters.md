@@ -10,7 +10,7 @@ Use original expressive cartoon 3D designs and painterly-compatible materials, w
 
 ## Current demo and next avatar work
 
-Sunvale main already has first-person paws, with round puffy cream toes, smooth arms and no claws. They are hidden during empty-handed ordinary walking, show one paw when holding an item and both when sprinting or crouching, respect reduced motion and stay clear of mobile buttons. The pose and shapes live in `walk/paw.blood`, drawn with `site/paw.vert` and `site/paw.frag`. V2 uses item cards, without these paws. Preserve the approved paw treatment when changing visuals.
+Sunvale main already has first-person paws, with round puffy cream toes, smooth arms and no claws. They are hidden during empty-handed ordinary walking, show one paw when holding an item and both when sprinting or crouching, respect reduced motion and stay clear of mobile buttons. The pose and shapes live in `walk/paw.blood`, drawn with `site/paw.vert` and `site/paw.frag`. V2's item cards were concept art only, not a character implementation target. Preserve the approved paw treatment when changing visuals.
 
 A full-body multiplayer avatar and idle/walk/run/turn and action animations remain planned, not shipped. Begin with one original design; later actions (emotes, props, dances, apparel and additional breeds) may be added after shared presence works. Do not add a customization system or outfit catalog without an assigned task.
 

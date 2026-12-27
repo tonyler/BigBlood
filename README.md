@@ -1,21 +1,21 @@
 # Big Blood
 
-A lightweight, browser-first 3D social exploration and cooperative sandbox built around **Blood and WebAssembly**. Original upright Chihuahua travelers explore a welcoming, richly illustrated world, play with physical objects and eventually share adventures with friends.
+A lightweight, browser-first 3D social exploration and cooperative sandbox built around **Blood and WebAssembly**. Original upright Chihuahua travelers explore a welcoming, stylized cartoon 3D world, play with physical objects and eventually share adventures with friends.
 
 ## Play the first demo
 
-- [Sunvale — current main demo](https://tonyler.github.io/BigBlood/)
-- [Sunvale II — Ink & Wash visual variant](https://tonyler.github.io/BigBlood/v2/)
+- **[Sunvale — active playable game demo](https://tonyler.github.io/BigBlood/)**
+- [Sunvale II — historical Ink & Wash concept art only](https://tonyler.github.io/BigBlood/v2/)
 
-Sunvale is live on GitHub Pages. Both variants use the same Blood world and item simulation with WebGL2; the main demo adds the round cartoon paws, crouching and game audio. V2 explores illustrated, hand-painted terrain and camera-facing cutouts. Both are prototypes, not separate games. See [Sunvale run instructions and evidence](docs/sunvale/README.md) for the actual controls, differences and limitations.
+Sunvale is live on GitHub Pages. **The main demo is the sole development focus and visual baseline.** It uses Blood/WebAssembly and WebGL2, including round cartoon paws, crouching and game audio. V2 is a historical concept-art experiment using a different presentation of the same world, not a second playable product to develop, merge or maintain for parity. See [Sunvale run instructions and evidence](docs/sunvale/README.md) for the actual controls, differences and limitations.
 
-![Sunvale illustrated landscape](docs/sunvale/ink-hill.png)
+![Main Sunvale landscape](docs/sunvale/trail.png)
 
 ## Direction from here
 
-The owner retired low-poly as an art direction on 27 December 2026. Preserve the welcoming, painterly/hand-drawn aesthetic, real spatial 3D and expressive cartoon characters. Optimize geometry, textures and effects without targeting a visibly low-polygon look. [graphics.md](graphics.md) is the authoritative art brief; [DEMO.md](DEMO.md) describes the shipped baseline and next verification priorities. The full planned game still includes items, cooperative puzzles and traversal, vehicles, social spaces and mini-games; [gameplay.md](gameplay.md) records those plans and sequencing. The [open community MCP proposal](docs/community-mcp.md) describes how anyone could eventually create original assets and bring approved contributions into the game.
+The owner retired low-poly as an art direction on 27 December 2026. Build upon the main demo's welcoming cartoon indie-style aesthetic, real spatial 3D and expressive character presentation. Do not substitute V2's hand-drawn concept-art style. Optimize geometry, textures and effects without targeting a visibly low-polygon look. [graphics.md](graphics.md) is the authoritative art brief; [DEMO.md](DEMO.md) describes the shipped baseline and next verification priorities. The full planned game still includes items, cooperative puzzles and traversal, vehicles, social spaces and mini-games; [gameplay.md](gameplay.md) records those plans and sequencing. The [open community MCP proposal](docs/community-mcp.md) describes how anyone could eventually create original assets and bring approved contributions into the game.
 
-Run locally from the repository root with `python3 -m http.server 8000`, then open http://localhost:8000/site/ or http://localhost:8000/site/v2/. Build with `sh build.sh` using the pinned toolchain. The static release is the `site/` directory, served under the Pages project subpath.
+Run locally from the repository root with `python3 -m http.server 8000`, then open http://localhost:8000/site/. The historical concept route is `/site/v2/`, not the active development target. Build with `sh build.sh` using the pinned toolchain. The static release is the `site/` directory, served under the Pages project subpath.
 
 ## Start here (human or AI)
 

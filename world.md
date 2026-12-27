@@ -15,12 +15,12 @@ The game takes place in one connected original landscape with a central valley t
 | Red-rock canyons | Warm terracotta and red rock formations, winding passages, expansive cliffs, sparse vegetation. | Later |
 | Enchanted woodland | An unusual deeper region with luminous mushrooms, atmospheric forest silhouettes and subtle, inexpensive magical light motifs. | Later |
 
-The exact geography, names, map size and placement of landmarks remain open. No loading screen between adjoining regions in the intended world. Do not mix six disconnected art styles: the entire landscape follows the same richly illustrated, painterly 3D environmental language in [graphics.md](graphics.md), with distinct biome palettes and shapes.
+The exact geography, names, map size and placement of landmarks remain open. No loading screen between adjoining regions in the intended world. Do not mix six disconnected art styles: the entire landscape follows the same stylized cartoon 3D environmental language, based on main Sunvale in [graphics.md](graphics.md), with distinct biome palettes and shapes.
 
 ## Staging from the released valley
 
 1. Keep Sunvale as a reproducible visual and traversal baseline. Test actual current scenery collision, items, water, vegetation and mobile performance before scaling.
-2. Add woodland and coast as adjacent, reachable regions after chunk/streaming work. Paths and elevation steer gently without quest markers or forced routes. Distant illustrated peaks in Sunvale do not count as a walkable alpine biome.
+2. Add woodland and coast as adjacent, reachable regions after chunk/streaming work. Paths and elevation steer gently without quest markers or forced routes. Distant peaks in Sunvale do not count as a walkable alpine biome.
 3. Test streaming boundaries, consistent scale, collision and painterly color blending on desktop and a representative older Android device.
 4. After the Director accepts performance/visual proof, expand toward the other three biomes. Introduce optional climbing routes, puzzles, resting/social spaces, vehicle routes and mini-game venues when their gameplay gates are assigned, rather than forcing activities into the landscape.
 

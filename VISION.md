@@ -1,6 +1,6 @@
 # Big Blood — product vision
 
-**A lightweight, real-time 3D open-world social sandbox for the browser, built around Blood/WebAssembly. Wander, climb, discover, play with objects and share silly adventures with friends in a beautiful illustrated world.**
+**A lightweight, real-time 3D open-world social sandbox for the browser, built around Blood/WebAssembly. Wander, climb, discover, play with objects and share silly adventures with friends in a beautiful stylized cartoon 3D world.**
 
 The first playable, Sunvale, is live. [DEMO.md](DEMO.md) defines the implemented baseline and next verification priorities; [gameplay.md](gameplay.md) describes the retained future mechanics. This product vision is not an order to implement all of them at once. The owner and Director approve scope, sequence and assignments.
 
@@ -8,11 +8,11 @@ The first playable, Sunvale, is live. [DEMO.md](DEMO.md) defines the implemented
 
 Open a link on a laptop or phone and enter a welcoming, expansive landscape. Rolling hills, trails, forests, cliffs, rock formations, open beaches and water encourage spontaneous exploration. Walk toward a curious landmark, climb to a viewpoint, discover a puzzle with a friend, throw a rock into a pond, drive a ridiculous oversized vehicle together, or just hang out at a social space. The world does not constantly tell you what to do. Free exploration and company are the main experience; optional activities are opportunities rather than compulsory quests.
 
-The game is **fully spatial 3D**: perspective, depth, real-time movement, collision and responsive first-person camera. Hand-painted surfaces, illustrated cards and distant panoramas can enhance the art without making the world a static illustration. A modest realm can feel large through sightlines, paths, changing elevation, landmarks and seamless biome transitions.
+The game is **fully spatial 3D**: perspective, depth, real-time movement, collision and responsive first-person camera. Artistic textures and efficient rendering techniques can enhance the existing spatial landscape without converting the game to a static illustration. A modest realm can feel large through sightlines, paths, changing elevation, landmarks and seamless biome transitions.
 
 ## Visual identity
 
-The owner retired low-poly as the visual direction on 27 December 2026. [graphics.md](graphics.md) is authoritative: a cohesive hand-drawn, painterly 3D world, with expressive cartoon silhouettes, soft color transitions, ink/paint texture, natural rolling terrain, deliberate vegetation and warm/cool lighting. Sunvale and its Ink & Wash visual experiment provide the current reference; reconcile their best qualities into one consistent identity rather than building two games. No requirement for visibly faceted geometry or flat geometric assets. Keep the warm, playful atmosphere, not photorealistic military art, horror or random asset-store mixtures. Optimize mesh complexity, LOD, atlases, lighting and resolution while preserving the look.
+The owner retired low-poly as the visual direction on 27 December 2026. [graphics.md](graphics.md) is authoritative: evolve the main Sunvale demo's stylized cartoon 3D world, expressive silhouettes, natural rolling terrain, deliberate vegetation and warm/cool lighting. **Main Sunvale is the sole game and art baseline. V2 Ink & Wash was concept art only, not a target to merge, match or develop.** No requirement for visibly faceted geometry or flat geometric assets. Keep the warm, playful atmosphere, not photorealistic military art, horror or random asset-store mixtures. Optimize mesh complexity, LOD, atlases, lighting and resolution while preserving the look.
 
 - Open views alternate with intimate wooded paths, interesting crests and hidden alcoves. Distinct landmarks invite exploration without requiring quest markers.
 - Characters: original upright bipedal anthropomorphic Chihuahua dogs, half adult human height, recognizable expressive ears and tails, round cartoon paws. See [characters.md](characters.md). The main demo has contextual first-person paws, not a finished visible full-body avatar.
@@ -33,7 +33,7 @@ Detailed mechanics, candidate interfaces and scope distinctions are in [gameplay
 
 ## World and biomes
 
-One connected open world. The initial Sunvale valley already provides hills, trees, paths, corn plots, lily ponds and distant scenery. Extend it to woodland and Mediterranean-inspired coast first, then alpine highlands, red-rock canyons and enchanted woodland. The six approved regional concepts are in [world.md](world.md). Distant illustrated mountains in the demo are scenery, not traversable alpine terrain yet. Gradually change terrain, foliage and lighting across transitions. Add regions after renderer, traversal and chunk boundaries are stable; scale is decided by experience and measured performance.
+One connected open world. The initial Sunvale valley already provides hills, trees, paths, corn plots, lily ponds and distant scenery. Extend it to woodland and Mediterranean-inspired coast first, then alpine highlands, red-rock canyons and enchanted woodland. The six approved regional concepts are in [world.md](world.md). Distant mountains in the demo are scenery, not traversable alpine terrain yet. Gradually change terrain, foliage and lighting across transitions. Add regions after renderer, traversal and chunk boundaries are stable; scale is decided by experience and measured performance.
 
 The world should feel alive even without activities: shifting foliage, water, sky, wildlife sounds, gentle original music, and the freedom to rest without timers or pressure.
 
@@ -42,12 +42,12 @@ The world should feel alive even without activities: shifting foliage, water, sk
 - Runs directly from a URL on desktop and Android browsers. Static solo demo is live on GitHub Pages; no account or external backend required for it. Future multiplayer uses separate reviewed services. PWA may be considered later.
 - Blood owns game logic, world layout, movement, collision, items and shared rules. Current runtime: Blood/WASM + custom WebGL2 host with GLSL. Three.js and Blender are approved for graphics, not required. No substitute JS game logic.
 - Stream nearby terrain/props instead of drawing the full world. Use view/distance culling, chunk management, instancing/batching, LOD, optimized texture formats, quality tiers and adaptive resolution. Preserve original art identity across quality tiers.
-- Target 30 sustained FPS on representative older Android and 60 on capable desktop. These are goals, not verified support: measure actual frames, compressed cold payload, startup, memory and context recovery. Historical short V2 desktop captures fell below 60 FPS; real older Android and sustained runs remain unverified.
+- Target 30 sustained FPS on representative older Android and 60 on capable desktop. These are goals, not verified support: measure actual frames, compressed cold payload, startup, memory and context recovery. Historical V2 concept measurements do not establish main's performance; real older Android and sustained runs of the main demo remain unverified.
 
 ## Development priorities
 
-First playable exists. Next: review the art baseline, harden and measure the actual demo, establish scalable world/streaming, then shared presence and cooperative activities in independently verified steps. See [milestones](docs/milestones.md). Do not build every planned system at once.
+First playable exists. Next: polish the main art baseline, harden and measure the actual demo, establish scalable world/streaming, then shared presence and cooperative activities in independently verified steps. See [milestones](docs/milestones.md). Do not build every planned system at once.
 
 ## Definition of success
 
-Opening the game feels effortless. Exploring is fun on its own. The world looks intentional, inviting and distinctly three-dimensional, with a coherent illustrated art identity. Its physical interactions and goofy cooperation make players want to send a friend a URL and say, "Come walk around with me."
+Opening the game feels effortless. Exploring is fun on its own. The world looks intentional, inviting and distinctly three-dimensional, with a coherent cartoon indie-style art identity. Its physical interactions and goofy cooperation make players want to send a friend a URL and say, "Come walk around with me."
