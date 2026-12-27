@@ -17,7 +17,7 @@ gl.linkProgram(program)
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
 return program
 }
-const program=await link('v2/'),ink=await link('ink.')
+const program=await link('v2/'),ink=await link('ink.'),item=await link('v2/item.')
 const target=gl.createFramebuffer()
 function attachment(unit,type,format,data){
  gl.activeTexture(gl.TEXTURE0+unit)
@@ -41,7 +41,7 @@ gl.uniform1i(gl.getUniformLocation(ink,'pigment'),1)
 gl.uniform1i(gl.getUniformLocation(ink,'depthMap'),2)
 gl.useProgram(program)
 // Drawings: the cutout sheet and sky, then four seamless painted surfaces.
-const names=['cutouts','sky','meadow','dirt','wood','water']
+const names=['cutouts','sky','meadow','dirt','wood','water','items']
 const drawings=await Promise.all(names.map(async name=>{
  const img=new Image()
  img.src='./v2/'+name+'.png'+version
@@ -52,12 +52,13 @@ const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
 for(const [i,img] of drawings.entries()){
  gl.activeTexture(gl.TEXTURE5+i)
  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
- gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,i===0)
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,i===0||i===6)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
  gl.generateMipmap(gl.TEXTURE_2D)
- if(i<2)for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+ if(i<2||i===6)for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
  if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8)
- gl.uniform1i(gl.getUniformLocation(program,names[i]),5+i)
+ if(i===6)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,4)
+ else gl.uniform1i(gl.getUniformLocation(program,names[i]),5+i)
 }
 gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
 gl.activeTexture(gl.TEXTURE0)
@@ -71,7 +72,23 @@ map.fill(0)
 const total=e.plant(source,1440000,shade,1048576)
 const springs=alloc(total*4)
 view(springs,total*4).fill(0)
-const walls=alloc(4096*7), wallSize=e.barriers(source,total*8,walls,4096*7)
+const walls=alloc(4096*7),props=alloc(128),hand=alloc(16),drawn=alloc(256)
+view(hand,16).fill(0)
+// Rocks, corn, the basket and the cairn; the last two join the collision list.
+const wallSize=e.stock(props,128,walls,4096*7,e.barriers(source,total*8,walls,4096*7))
+const itemVao=gl.createVertexArray(),itemData=gl.createBuffer()
+gl.bindVertexArray(itemVao)
+gl.bindBuffer(gl.ARRAY_BUFFER,itemData)
+gl.bufferData(gl.ARRAY_BUFFER,1024,gl.DYNAMIC_DRAW)
+for(const [i,size,offset] of [[0,3,0],[1,4,12],[2,1,28]]){
+ gl.enableVertexAttribArray(i)
+ gl.vertexAttribPointer(i,size,gl.FLOAT,false,32,offset)
+ gl.vertexAttribDivisor(i,1)
+}
+gl.useProgram(item)
+gl.uniform1i(gl.getUniformLocation(item,'items'),11)
+const itemVp=gl.getUniformLocation(item,'vp'),itemEye=gl.getUniformLocation(item,'eye')
+gl.useProgram(program)
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
 gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array(e.memory.buffer,shade,1048576))
 gl.generateMipmap(gl.TEXTURE_2D)
@@ -133,7 +150,12 @@ const tracks=uniform('tracks[0]'),water=uniform('waterY'),weight=uniform('reflec
 const mirrored=uniform('mirrored'),viewport=uniform('viewport'),lift=uniform('lift')
 const keys=new Set(), pointers=new Map()
 let dx=0,dy=0,x=0,y=0,last=0
+// Bits read once by Blood: interact, drop, throw down, throw up, use, focus lost.
+let press=0,cues=0,note=0
+const $=id=>document.querySelector(id),say=(el,text)=>{if(el.textContent!==text)el.textContent=text}
+const hud=$('#hud'),title=$('#title'),help=$('#help'),gauge=$('#gauge'),act=$('#act'),toss=$('#throw'),use=$('#use')
 onkeydown=a=>{
+ if(!a.repeat&&!a.ctrlKey&&!a.metaKey)press|={KeyE:1,KeyQ:2,KeyF:16}[a.code]||0
  if(a.code==='Space'&&!a.repeat)view(m,60)[53]=1
  keys.add(a.code)
 }
@@ -142,7 +164,18 @@ sprint.onpointerdown=a=>{sprint.setPointerCapture(a.pointerId);keys.add('run')}
 sprint.onpointerup=sprint.onlostpointercapture=sprint.onpointercancel=()=>keys.delete('run')
 document.querySelector('#jump').onpointerdown=()=>{view(m,60)[53]=1}
 onkeyup=a=>keys.delete(a.code)
-onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0}
+onblur=()=>{keys.clear();pointers.clear();x=y=dx=dy=0;press|=32}
+document.onvisibilitychange=()=>{if(document.hidden)press|=32}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement)press|=32}
+// The first click only takes the pointer; after that left throws and right uses.
+onmousedown=a=>{if(document.pointerLockElement)press|=[4,0,16][a.button]||0}
+onmouseup=a=>{if(a.button===0&&document.pointerLockElement)press|=8}
+canvas.oncontextmenu=a=>a.preventDefault()
+act.onpointerdown=()=>{const s=view(hand,16);press|=s[0]&&(s[15]||!s[3])?2:1}
+use.onpointerdown=()=>{press|=16}
+toss.onpointerdown=a=>{if(a.isTrusted)toss.setPointerCapture(a.pointerId);press|=4}
+toss.onpointerup=()=>{press|=8}
+toss.onpointercancel=()=>{press|=2}
 canvas.onpointerdown=a=>{
  if(a.isTrusted&&!document.pointerLockElement)canvas.setPointerCapture(a.pointerId)
  if(a.pointerType==="mouse"&&!document.pointerLockElement)canvas.requestPointerLock?.()?.catch(()=>{})
@@ -161,7 +194,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=a=>{
 canvas.onwebglcontextlost=a=>a.preventDefault()
 canvas.onwebglcontextrestored=()=>location.reload()
 const times=[]
-window.stats={times}
+window.stats={times,items:()=>({hand:Array.from(view(hand,16)),props:Array.from(view(props,128))})}
 function draw(t){
  const desktop=matchMedia('(pointer:fine)').matches
  const scale=Math.min(Math.max(devicePixelRatio,desktop?1.45:1),Math.sqrt((desktop?1780000:920000)/(innerWidth*innerHeight)))
@@ -179,6 +212,8 @@ function draw(t){
  view(m,60)[52]=Number(keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("run"))
  e.frame(m,60,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
  dx=dy=0
+ const cardsDrawn=e.carry(props,128,hand,16,m,60,walls,wallSize,drawn,256,w/h,dt/1000,press)
+ press=0
  const state=view(m,60)
  gl.uniformMatrix4fv(vp,false,state.subarray(0,16))
  gl.uniform3f(eye,state[16],state[21],state[17])
@@ -208,6 +243,7 @@ function draw(t){
  gl.bindTexture(gl.TEXTURE_2D,mirror)
  gl.uniform1i(mirrored,0)
  scene(split,n)
+ things(cardsDrawn,state,t)
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  gl.disable(gl.DEPTH_TEST)
  gl.useProgram(ink)
@@ -233,4 +269,44 @@ function scene(split,n){
  batch(sphere,2,0,split)
  batch(cards,3,0,split)
  batch(cards,4,split,n-split)
+}
+
+function things(count,state,t){
+ const h=view(hand,16),held=h[0]>0
+ gl.useProgram(item)
+ gl.uniformMatrix4fv(itemVp,false,state.subarray(0,16))
+ gl.uniform3f(itemEye,state[16],state[21],state[17])
+ gl.bindVertexArray(itemVao)
+ gl.bindBuffer(gl.ARRAY_BUFFER,itemData)
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,view(drawn,count*8))
+ // Destination alpha is the ink weight: drawings bring their own lines.
+ gl.enable(gl.BLEND)
+ gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
+ gl.drawArraysInstanced(gl.TRIANGLES,0,6,held?count-1:count)
+ if(held){
+  // The hand is always in front; Blood already keeps it out of walls.
+  gl.depthRange(0,.02)
+  for(const [i,offset] of [[0,0],[1,12],[2,28]])gl.vertexAttribPointer(i,[3,4,1][i],gl.FLOAT,false,32,(count-1)*32+offset)
+  gl.drawArraysInstanced(gl.TRIANGLES,0,6,1)
+  for(const [i,offset] of [[0,0],[1,12],[2,28]])gl.vertexAttribPointer(i,[3,4,1][i],gl.FLOAT,false,32,offset)
+  gl.depthRange(0,1)
+ }
+ gl.disable(gl.BLEND)
+ const p=view(props,128),name=i=>p[i*16-10]?(p[i*16-4]>2?'Corn cob':'Corn'):'Rock'
+ if(h[11]!==cues){
+  cues=h[11]
+  if(h[10]===5||h[10]===7)note=t+1000
+ }
+ const refused=t<note
+ say(title,refused?(h[10]===5?"Doesn't fit":h[10]===7&&held&&name(h[0])==='Corn cob'?'All eaten':"Can't use that"):held?name(h[0]):h[2]?name(h[2]):'')
+ const place=h[4]?'cairn':'basket'
+ say(help,h[15]?'Release to throw · Q cancel':held?(h[3]===1?'E put in '+place+' · ':'')+'Hold click to throw · '+(name(h[0])==='Corn'?'F eat · ':'')+'Q drop':h[2]?'E pick up':'')
+ hud.hidden=!title.textContent
+ gauge.style.transform='scaleX('+h[1]+')'
+ gauge.parentNode.hidden=!h[15]
+ gauge.className=h[1]>=1?'full':''
+ act.hidden=!held&&!h[2]
+ toss.hidden=use.hidden=!held
+ say(act,!held?'Pick up':h[3]&&!h[15]?'Put in':'Drop')
+ say(use,held&&p[h[0]*16-10]?'Eat':'Use')
 }

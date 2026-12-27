@@ -1,0 +1,571 @@
+// Small things to hold, throw, use and put away. The walker never feels them.
+// props: 16 floats per item
+//  0-2 centre  3-5 velocity (or where a slide began)  6 kind: 0 rock, 1 corn
+//  7 state: 0 resting, 1 held, 2 loose, 3 put away
+//  8 radius  9 turn  10 spin  11 clock  12 bites  13 socket  14 slot
+// hand: 0 held item+1  1 charge  2 item in reach+1  3 socket: 1 fits, 2 refuses
+//  4 socket in reach  5 spare time  6-8 slide start  9 slide clock
+//  10 last cue  11 cue count  12-14 last clear place  15 charging
+priv fn put(mut v: [f32],a: u64,p: math.Vec3) {
+ v[a]=p.x
+ v[a+1]=p.y
+ v[a+2]=p.z
+}
+priv fn at(v: [f32],a: u64) -> math.Vec3 { math.Vec3 { x: v[a],y: v[a+1],z: v[a+2] } }
+priv fn cue(mut hand: [f32],code: f32) {
+ hand[10]=code
+ hand[11]+=1.0
+}
+// A basket for corn and a flat stone for a cairn, both beside the first bend.
+priv fn socket(k: u64) -> math.Vec3 {
+ let z=if k==0 { -4.6f32 } else { -3.2 }
+ let x=trail(z)+(if k==0 { 1.15f32 } else { -0.95 })
+ math.Vec3 { x: x,y: ground(x,z),z: z }
+}
+priv fn slot(k: u64,n: f32) -> math.Vec3 {
+ let s=socket(k)
+ if k==1 { return math.Vec3 { x: s.x,y: s.y+0.195+n*0.115,z: s.z } }
+ let a=n*2.0944+0.4
+ math.Vec3 { x: s.x+0.06*a.sin(),y: s.y+0.34,z: s.z+0.06*a.cos() }
+}
+priv fn stored(props: [f32],k: u64) -> f32 {
+ let n=0.0f32
+ let a: u64=0
+ while a<props.len() {
+ if props[a+7]==3.0 && props[a+13]==k.to_f32() { n+=1.0 }
+ a+=16
+ }
+ n
+}
+@export("stock") pub fn stock(mut props: [f32],mut walls: [f32],used: i32) -> i32 {
+ let spots=[-2.0f32,-2.7,-5.6,-9.0,-1.4,-3.9,-6.5,-12.5]
+ let a: u64=0
+ for i in 0..8 {
+ for j in 0..16 { props[a+j]=0.0 }
+ let corn=i>=4
+ let z=spots[i]
+ let side=if i%2==0 { 0.45f32 } else { -0.4 }
+ props[a]=trail(z)+side
+ props[a+2]=z
+ props[a+6]=if corn { 1.0 } else { 0.0 }
+ props[a+8]=if corn { 0.045 } else { 0.07 }
+ props[a+9]=if corn { 1.5708 } else { 0.0 }
+ props[a+1]=ground(props[a],z)+props[a+8]
+ a+=16
+ }
+ let j=used.to_u64()
+ for k in 0..2 {
+ let s=socket(k)
+ for n in 0..7 { walls[j+n]=0.0 }
+ walls[j]=s.x
+ walls[j+1]=s.z
+ walls[j+4]=if k==0 { 0.19 } else { 0.2 }
+ walls[j+5]=s.y+(if k==0 { 0.3 } else { 0.13 })
+ j+=7
+ }
+ j.to_i32()
+}
+
+// Is a ball of this radius inside a solid or the hill?
+priv fn blocked(p: math.Vec3,r: f32,walls: [f32]) -> bool {
+ if p.y-r<ground(p.x,p.z)-0.005 { return true }
+ let j: u64=0
+ while j<walls.len() {
+ let a=j
+ j+=7
+ let x=p.x-walls[a]
+ let z=p.z-walls[a+1]
+ if x.abs()>3.0 || z.abs()>3.0 { continue }
+ let u=walls[a+2]
+ let v=walls[a+3]
+ let along=std.num.clamp((x*u+z*v)/std.num.max(0.00001,u*u+v*v),-1.0,1.0)
+ let dx=x-u*along
+ let dz=z-v*along
+ let reach=walls[a+4]+r
+ if dx*dx+dz*dz<reach*reach && p.y-r<walls[a+5]+along*walls[a+6]-0.005 { return true }
+ }
+ false
+}
+priv fn seen(eye: math.Vec3,p: math.Vec3,walls: [f32]) -> bool {
+ for k in 1..9 {
+ if blocked(eye.add(p.sub(eye).scale(k.to_f32()*0.1)),0.0,walls) { return false }
+ }
+ true
+}
+priv fn facing(eye: math.Vec3,look: math.Vec3,p: math.Vec3,cone: f32) -> f32 {
+ let d=p.sub(eye)
+ let l=d.length()
+ let c=d.dot(look)/std.num.max(0.0001,l)
+ if l>1.5 || c<cone { return -1.0 }
+ c
+}
+
+// One 240 Hz slice: under 4 cm of travel at full throw, thinner than any rail.
+priv fn fly(mut v: [f32],a: u64,walls: [f32]) -> f32 {
+ let h=1.0f32/240.0
+ let r=v[a+8]
+ let was=v[a+1]-r
+ let thud=0.0f32
+ let touching=false
+ let gravity=12.0f32
+ let pond=if v[a]<8.0 { 0.0f32 } else { 1.0 }
+ let level=if pond==0.0 { pool(-1.0) } else { pool(1.0) }
+ if shore(v[a],v[a+2])<1.25 && was<level {
+ let sunk=std.num.clamp((level-was)/(2.0*r),0.0,1.0)
+ // Corn floats, stone sinks slowly.
+ gravity*=if v[a+6]==1.0 { 1.0-1.6*sunk } else { 1.0-0.55*sunk }
+ for k in 3..6 { v[a+k]*=1.0-4.0*h*sunk }
+ if v[a+6]==1.0 { touching=true }
+ }
+ v[a+4]-=gravity*h
+ for k in 0..3 { v[a+k]+=v[a+3+k]*h }
+ for k in [0u64,2] {
+ if v[a+k].abs()>54.0 {
+ v[a+k]=std.num.clamp(v[a+k],-54.0,54.0)
+ v[a+3+k]*= -0.2
+ }
+ }
+ let j: u64=0
+ while j<walls.len() {
+ let b=j
+ j+=7
+ let x=v[a]-walls[b]
+ let z=v[a+2]-walls[b+1]
+ if x.abs()>3.0 || z.abs()>3.0 { continue }
+ let u=walls[b+2]
+ let w=walls[b+3]
+ let along=std.num.clamp((x*u+z*w)/std.num.max(0.00001,u*u+w*w),-1.0,1.0)
+ let dx=x-u*along
+ let dz=z-w*along
+ let reach=walls[b+4]+r
+ let d=math.Vec2.new(dx,dz).length()
+ let top=walls[b+5]+along*walls[b+6]
+ if d>=reach || v[a+1]-r>=top { continue }
+ if was>=top-0.01 || d<0.00001 {
+ v[a+1]=top+r
+ if v[a+4]<0.0 {
+ thud=std.num.max(thud,-v[a+4])
+ v[a+4]*= -0.2
+ }
+ touching=true
+ continue
+ }
+ let nx=dx/d
+ let nz=dz/d
+ v[a]+=nx*(reach-d)
+ v[a+2]+=nz*(reach-d)
+ let hit=v[a+3]*nx+v[a+5]*nz
+ if hit<0.0 {
+ thud=std.num.max(thud,-hit)
+ v[a+3]-=1.2*hit*nx
+ v[a+5]-=1.2*hit*nz
+ v[a+10]*= -0.5
+ }
+ }
+ let g=ground(v[a],v[a+2])
+ if v[a+1]-r<g {
+ v[a+1]=g+r
+ let n=math.Vec3 { x: ground(v[a]-0.15,v[a+2])-ground(v[a]+0.15,v[a+2]),y: 0.3,z: ground(v[a],v[a+2]-0.15)-ground(v[a],v[a+2]+0.15) }.normalize_or_zero()
+ let speed=at(v,a+3)
+ let hit=speed.dot(n)
+ if hit<0.0 {
+ thud=std.num.max(thud,-hit)
+ let grip=if hit< -0.6 { 0.72f32 } else { 1.0 }
+ put(mut v,a+3,speed.sub(n.scale(hit)).scale(grip).add(n.scale(-0.2*hit)))
+ }
+ touching=true
+ }
+ if touching {
+ for k in [3u64,5] { v[a+k]*=1.0-6.0*h }
+ v[a+10]*=1.0-7.0*h
+ v[a+11]+=h
+ if at(v,a+3).length()<0.1 || v[a+11]>2.0 {
+ v[a+7]=0.0
+ put(mut v,a+3,math.Vec3 { x: 0.0 })
+ }
+ }
+ v[a+9]+=v[a+10]*h
+ thud
+}
+// Come to rest the right way up: stones flat, ears on their side.
+priv fn settle(mut v: [f32],a: u64) {
+ let full=if v[a+6]==1.0 { std.f32.PI } else { std.f32.PI*2.0 }
+ let start=if v[a+6]==1.0 { std.f32.PI*0.5 } else { 0.0 }
+ let goal=((v[a+9]-start)/full).round()*full+start
+ v[a+9]+=(goal-v[a+9])*0.2
+}
+priv fn release(mut props: [f32],mut hand: [f32],speed: math.Vec3) {
+ let a=(hand[0]-1.0).to_u64()*16
+ put(mut props,a,at(hand,12))
+ put(mut props,a+3,speed)
+ props[a+7]=2.0
+ props[a+10]=speed.length()*1.4
+ props[a+11]=0.0
+ hand[0]=0.0
+ hand[1]=0.0
+ hand[15]=0.0
+}
+priv fn smooth(t: f32) -> f32 {
+ let x=std.num.clamp(t,0.0,1.0)
+ x*x*(3.0-2.0*x)
+}
+priv fn card(mut out: [f32],mut n: u64,p: math.Vec3,size: f32,frame: f32,turn: f32,glow: f32,near: f32) {
+ put(mut out,n,p)
+ out[n+3]=size
+ out[n+4]=frame
+ out[n+5]=turn
+ out[n+6]=glow
+ out[n+7]=near
+ n+=8
+}
+priv fn dark(mut out: [f32],mut n: u64,x: f32,y: f32,z: f32,size: f32) {
+ let g=ground(x,z)
+ let fade=1.0-smooth((y-g-0.1)/1.6)
+ let slope=(ground(x+0.1,z)-ground(x-0.1,z))*5.0
+ card(mut out,mut n,math.Vec3 { x: x,y: g+0.012,z: z },size*(1.6-0.6*fade),8.0,slope,fade,(ground(x,z+0.1)-ground(x,z-0.1))*5.0)
+}
+
+priv fn bit(v: i32,b: i32) -> bool { v/b%2==1 }
+
+// Press bits: 1 interact, 2 drop, 4 throw down, 8 throw up, 16 use, 32 focus lost.
+// Writes 8 floats per drawing and returns their count; a held item comes last.
+@export("carry") pub fn carry(mut props: [f32],mut hand: [f32],m: [f32],walls: [f32],mut out: [f32],aspect: f32,dt: f32,press: i32) -> i32 {
+ let step_time=std.num.min(dt,0.1)
+ let s=m[18].sin()
+ let c=m[18].cos()
+ let look=math.Vec3 { x: s*m[19].cos(),y: m[19].sin(),z: -c*m[19].cos() }
+ let up=math.Vec3 { x: -s*m[19].sin(),y: m[19].cos(),z: c*m[19].sin() }
+ let right=math.Vec3 { x: c,y: 0.0,z: s }
+ let eye=math.Vec3 { x: m[16],y: m[21],z: m[17] }
+ let has=bit(press,1)
+ let busy=hand[15]>0.0
+ if hand[0]>0.0 {
+ let a=(hand[0]-1.0).to_u64()*16
+ if bit(press,2) || bit(press,32) {
+ release(mut props,mut hand,math.Vec3 { x: 0.0 })
+ cue(mut hand,2.0)
+ } else {
+ if bit(press,4) { hand[15]=1.0 }
+ if hand[15]>0.0 && bit(press,8) {
+ // Straight ahead, tipped ten degrees up.
+ release(mut props,mut hand,look.scale(0.98481).add(up.scale(0.17365)).scale(3.0+6.0*hand[1]))
+ cue(mut hand,3.0)
+ } else if hand[15]>0.0 {
+ hand[1]=std.num.min(1.0,hand[1]+step_time)
+ } else if has {
+ if hand[3]==1.0 {
+ let k=hand[4].to_u64()
+ props[a+14]=stored(props,k)
+ props[a+13]=hand[4]
+ put(mut props,a+3,at(props,a))
+ props[a+7]=3.0
+ props[a+11]=0.0
+ hand[0]=0.0
+ cue(mut hand,4.0)
+ } else if hand[3]==2.0 { cue(mut hand,5.0) } else {
+ release(mut props,mut hand,math.Vec3 { x: 0.0 })
+ cue(mut hand,2.0)
+ }
+ } else if bit(press,16) {
+ if props[a+6]==1.0 && props[a+12]<3.0 {
+ props[a+12]+=1.0
+ cue(mut hand,6.0)
+ } else { cue(mut hand,7.0) }
+ }
+ }
+ } else if has && !busy && hand[2]>0.0 {
+ let a=(hand[2]-1.0).to_u64()*16
+ let d=at(props,a).sub(eye)
+ put(mut hand,6,math.Vec3 { x: d.dot(right),y: d.dot(up),z: d.dot(look) })
+ put(mut hand,12,at(props,a))
+ hand[0]=hand[2]
+ hand[1]=0.0
+ hand[9]=0.0
+ props[a+7]=1.0
+ cue(mut hand,1.0)
+ }
+ hand[5]+=step_time
+ while hand[5]>=1.0/60.0 {
+ hand[5]-=1.0/60.0
+ let a: u64=0
+ while a<props.len() {
+ if props[a+7]==2.0 {
+ let thud=0.0f32
+ for _ in 0..4 {
+ if props[a+7]==2.0 { thud=std.num.max(thud,fly(mut props,a,walls)) }
+ }
+ if thud>1.0 { cue(mut hand,8.0) }
+ } else if props[a+7]==0.0 { settle(mut props,a) } else if props[a+7]==3.0 {
+ props[a+11]+=1.0/60.0
+ }
+ a+=16
+ }
+ }
+ // The hand: in camera space, pulled along its ray when something is in the way.
+ if hand[0]>0.0 {
+ let a=(hand[0]-1.0).to_u64()*16
+ hand[9]+=step_time
+ let t=smooth(hand[9]/0.2)
+ let wide=if aspect<1.0 { 0.29*aspect } else { 0.3 }
+ let goal=math.Vec3 { x: wide,y: -0.25+0.05*hand[1],z: 0.6-0.12*hand[1] }
+ let rel=at(hand,6).scale(1.0-t).add(goal.scale(t))
+ let found=false
+ for k in 0..7 {
+ let q=rel.scale(1.0-k.to_f32()*0.1)
+ let p=eye.add(right.scale(q.x)).add(up.scale(q.y)).add(look.scale(q.z))
+ if t<1.0 || !blocked(p,props[a+8],walls) {
+ put(mut props,a,p)
+ if t>=1.0 { put(mut hand,12,p) }
+ found=true
+ break
+ }
+ }
+ if !found {
+ release(mut props,mut hand,math.Vec3 { x: 0.0 })
+ cue(mut hand,2.0)
+ }
+ }
+ // What the next press would touch: nearest the centre of view, in plain sight.
+ hand[2]=0.0
+ hand[3]=0.0
+ let best= -1.0f32
+ if hand[0]>0.0 {
+ let kind=props[(hand[0]-1.0).to_u64()*16+6]
+ for k in 0..2 {
+ let n=stored(props,k)
+ let p=slot(k,std.num.min(2.0,n)).add(math.Vec3 { y: 0.03 })
+ let f=facing(eye,look,p,0.866)
+ if f>best && seen(eye,p,walls) {
+ best=f
+ hand[4]=k.to_f32()
+ hand[3]=if n<3.0 && (kind==1.0)==(k==0) { 1.0 } else { 2.0 }
+ }
+ }
+ } else {
+ let a: u64=0
+ let i=1.0f32
+ while a<props.len() {
+ let away=props[a+7]==3.0
+ let top=!away || props[a+11]>0.3 && props[a+14]==stored(props,props[a+13].to_u64())-1.0
+ if (props[a+7]==0.0 || away) && top {
+ let p=at(props,a)
+ let f=facing(eye,look,p,0.7071)
+ if f>best && seen(eye,p.add(math.Vec3 { y: 0.03 }),walls) {
+ best=f
+ hand[2]=i
+ }
+ }
+ a+=16
+ i+=1.0
+ }
+ }
+ let n: u64=0
+ for k in 0..2 {
+ let p=socket(k)
+ dark(mut out,mut n,p.x,p.y,p.z,0.62)
+ }
+ let a: u64=0
+ while a<props.len() {
+ if props[a+7]==0.0 || props[a+7]==2.0 { dark(mut out,mut n,props[a],props[a+1],props[a+2],0.3) }
+ a+=16
+ }
+ for k in 0..2 {
+ let lit=if hand[3]>0.0 && hand[4]==k.to_f32() { hand[3]+1.0 } else { 0.0 }
+ let p=socket(k).add(math.Vec3 { y: if k==0 { 0.214 } else { 0.155 } })
+ if k==0 {
+ card(mut out,mut n,p,0.5,6.0,0.0,lit,-0.17)
+ card(mut out,mut n,p,0.5,7.0,0.0,lit,0.08)
+ } else { card(mut out,mut n,p,0.5,5.0,0.0,lit,0.05) }
+ }
+ a=0
+ let i=1.0f32
+ while a<props.len() {
+ if props[a+7]!=1.0 {
+ let p=at(props,a)
+ let turn=props[a+9]
+ let near=props[a+8]
+ if props[a+7]==3.0 {
+ // Slide in, then stand upright in the basket or on the pile.
+ let t=smooth(props[a+11]/0.3)
+ p=at(props,a+3).scale(1.0-t).add(slot(props[a+13].to_u64(),props[a+14]).scale(t))
+ put(mut props,a,p)
+ turn=if props[a+6]==1.0 { (props[a+14]-1.0)*0.3*t } else { props[a+14]*2.1*t }
+ props[a+9]=turn
+ near=if props[a+6]==1.0 { -0.1 } else { 0.0 }
+ }
+ let d=p.sub(eye)
+ let lit=if hand[2]==i { 1.0 } else if props[a+7]==0.0 && hand[0]==0.0 { 0.45*(1.0-smooth((d.length()-3.0)/3.0)) } else { 0.0 }
+ card(mut out,mut n,p,if props[a+6]==1.0 { 0.25 } else { 0.2 },props[a+6]*(1.0+props[a+12]),turn,lit,near)
+ }
+ a+=16
+ i+=1.0
+ }
+ if hand[0]>0.0 {
+ let b=(hand[0]-1.0).to_u64()*16
+ let corn=props[b+6]
+ let t=smooth(hand[9]/0.2)
+ let turn=props[b+9]*(1.0-t)+corn*t*(-0.35-0.5*hand[1])
+ card(mut out,mut n,at(props,b),if corn==1.0 { 0.25 } else { 0.2 },corn*(1.0+props[b+12]),turn,0.0,0.0)
+ }
+ (n/8).to_i32()
+}
+
+// Walker on open ground, looking level; walls stay empty unless a test adds one.
+priv fn stage() -> Vec<f32> {
+ let m=Vec.filled<f32>(60,0.0)
+ m[21]=ground(0.0,0.0)+0.82
+ m
+}
+priv fn ahead(m: [f32],l: f32,turn: f32) -> math.Vec3 {
+ let a=m[18]+turn
+ math.Vec3 { x: m[16]+l*a.sin()*m[19].cos(),y: m[21]+l*m[19].sin(),z: m[17]-l*a.cos()*m[19].cos() }
+}
+priv fn thing(mut props: [f32],a: u64,p: math.Vec3,kind: f32) {
+ put(mut props,a,p)
+ props[a+6]=kind
+ props[a+8]=0.07
+}
+test "reach, one toggle per press, hold offset and drop" {
+ let m=stage()
+ let walls=Vec.filled<f32>(0,0.0)
+ let out=Vec.filled<f32>(256,0.0)
+ let hand=Vec.filled<f32>(16,0.0)
+ let props=Vec.filled<f32>(16,0.0)
+ thing(mut props,0,ahead(m,2.0,0.0),0.0)
+ for p in [0i32,1] { carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,p) }
+ assert hand[0]==0.0
+ thing(mut props,0,ahead(m,1.0,0.0),0.0)
+ for p in [0i32,1] { carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,p) }
+ assert hand[0]==1.0
+ for _ in 0..30 { carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,0) }
+ assert (props[0]-m[16]-0.3).abs()<0.01 && (props[1]-m[21]+0.25).abs()<0.01 && (props[2]-m[17]+0.6).abs()<0.01
+ // Drop beats use in the same frame, and it settles within a second.
+ props[6]=1.0
+ carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,18)
+ assert hand[0]==0.0 && props[12]==0.0
+ for _ in 0..70 { carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,0) }
+ assert (props[1]-props[8]-ground(props[0],props[2])).abs()<0.02
+}
+test "throw speed, angle, cancel and lost focus" {
+ let m=stage()
+ let walls=Vec.filled<f32>(0,0.0)
+ let out=Vec.filled<f32>(256,0.0)
+ for run in 0..4 {
+ let hand=Vec.filled<f32>(16,0.0)
+ let props=Vec.filled<f32>(16,0.0)
+ thing(mut props,0,ahead(m,1.0,0.0),0.0)
+ for p in [0i32,1] { carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,p) }
+ for _ in 0..20 { carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,0) }
+ carry(mut props,mut hand,m,walls,mut out,1.7,0.0,4)
+ let frames: i32=if run==0 { 3 } else { 70 }
+ for _ in 0..frames { carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,0) }
+ let key=if run<2 { 8 } else if run==2 { 2 } else { 32 }
+ carry(mut props,mut hand,m,walls,mut out,1.7,0.0,key)
+ let v=at(props,3)
+ assert hand[0]==0.0
+ if run==0 { assert (v.length()-3.3).abs()<0.05 }
+ if run==1 {
+ assert (v.length()-9.0).abs()<0.05
+ assert (v.y/v.length()-0.1736).abs()<0.005
+ }
+ if run>1 { assert v.length()==0.0 }
+ }
+}
+test "a full throw never passes a thin rail or the ground" {
+ let m=stage()
+ let out=Vec.filled<f32>(256,0.0)
+ let walls=Vec.filled<f32>(7,0.0)
+ walls[1]= -3.0
+ walls[2]=2.9
+ walls[4]=0.03
+ walls[5]=30.0
+ for run in 0..20 {
+ m[18]=(run.to_f32()-10.0)*0.02
+ let hand=Vec.filled<f32>(16,0.0)
+ let props=Vec.filled<f32>(16,0.0)
+ thing(mut props,0,ahead(m,0.7,0.0),0.0)
+ hand[0]=1.0
+ props[7]=1.0
+ hand[9]=1.0
+ hand[1]=1.0
+ hand[15]=1.0
+ carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,0)
+ carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,8)
+ for _ in 0..240 {
+ carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,0)
+ assert props[2]> -2.95
+ assert props[1]-props[8]>ground(props[0],props[2])-0.02
+ }
+ assert props[7]==0.0
+ }
+}
+test "the hand stays out of walls" {
+ let m=stage()
+ let out=Vec.filled<f32>(256,0.0)
+ let walls=Vec.filled<f32>(7,0.0)
+ walls[1]= -0.5
+ walls[2]=2.0
+ walls[4]=0.1
+ walls[5]=30.0
+ let hand=Vec.filled<f32>(16,0.0)
+ let props=Vec.filled<f32>(16,0.0)
+ thing(mut props,0,ahead(m,0.3,0.0),0.0)
+ hand[0]=1.0
+ props[7]=1.0
+ for _ in 0..40 { carry(mut props,mut hand,m,walls,mut out,1.7,0.0167,0) }
+ assert hand[0]==1.0
+ assert props[2]> -0.34
+}
+test "corn is eaten one bite a press and the basket takes only three ears" {
+ let m=stage()
+ let walls=Vec.filled<f32>(700,0.0)
+ let out=Vec.filled<f32>(256,0.0)
+ let hand=Vec.filled<f32>(16,0.0)
+ let props=Vec.filled<f32>(128,0.0)
+ let used=stock(mut props,mut walls,0).to_u64()
+ let solid=walls[0..used]
+ assert used==14
+ // Everything starts on dry land, clear of the two sockets.
+ for i in 0..8 {
+ let a=i*16
+ assert shore(props[a],props[a+2])>1.3
+ assert !blocked(at(props,a).add(math.Vec3 { y: 0.02 }),props[a+8],solid)
+ }
+ for k in 0..2 {
+ let goal=slot(k,0.0)
+ // One metre from the socket, on its trail side, looking straight at it.
+ let away=math.Vec2.new(trail(goal.z)-goal.x,0.6)
+ let l=away.length()
+ m[16]=goal.x+away.x/l
+ m[17]=goal.z+away.y/l
+ m[21]=ground(m[16],m[17])+0.82
+ let d=goal.sub(math.Vec3 { x: m[16],y: m[21],z: m[17] })
+ let yaw=d.x.atan2(-d.z)
+ m[19]=(d.y/d.length()).asin()
+ for i in 0..4 {
+ let own=if k==0 { 4+i } else { i }
+ hand[0]=own.to_f32()+1.0
+ hand[9]=1.0
+ props[own*16+7]=1.0
+ if i==0 && k==0 {
+ for p in [16i32,0,16] { carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,p) }
+ assert props[64+12]==2.0
+ }
+ // Forty degrees off the socket it is out of the cone.
+ m[18]=yaw+0.95
+ carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,0)
+ assert hand[3]==0.0
+ m[18]=yaw
+ carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,0)
+ assert hand[4]==k.to_f32()
+ assert hand[3]==(if i<3 { 1.0 } else { 2.0 })
+ carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,1)
+ assert (hand[0]==0.0)==(i<3)
+ for _ in 0..30 { carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,0) }
+ }
+ assert stored(props,k)==3.0
+ // Full hands empty, then the last one in comes back out.
+ carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,2)
+ for _ in 0..30 { carry(mut props,mut hand,m,solid,mut out,1.7,0.0167,0) }
+ }
+}
