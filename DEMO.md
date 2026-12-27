@@ -6,7 +6,14 @@
 
 **Next:** redesign main in JavaScript + Three.js. Preserve the experience and mechanics, make the cartoon environment richer, and verify desktop/mobile performance. A fresh implementation is acceptable; copying old renderer internals is not mandatory. Keep the live demo working until the redesign passes review. V2 Ink & Wash was only concept art.
 
-Acceptance:
+## First redesign handoff
+
+- Start from latest `main` and work on a dedicated branch (e.g. `redesign/threejs`). Build the new JavaScript/Three.js project under `redesign/` so the existing `site/` and Pages workflow remain untouched until owner acceptance. Do not run or modify legacy Blood `build.sh` as the new build pipeline.
+- Pin Three.js and any reviewed dependencies in a package manifest and lockfile. Provide documented local dev, test and production build commands; output a self-contained static artifact with relative asset paths. No backend, cloud AI generator or proprietary asset dependency for this slice.
+- Use the actual local PC browser/GPU for development, screenshots and profiling where available. Do not misrepresent headless/no-WebGL failures or synthetic phone emulation as real device performance. Capture a representative valley/path/pond view and test the original [control and item behaviors](docs/sunvale/README.md).
+- Stop at one polished playable Sunvale-equivalent scene, not all roadmap biomes or MCP. Report build/test results, screenshots, differences from legacy main, measured frame times and payload and unresolved limits. Director/owner review before migrating the live Pages artifact.
+
+## Acceptance:
 1. One Three.js renderer draws the complete main scene, with no permanent second renderer.
 2. First-person movement, collisions, existing item actions, paws, audio and desktop/touch controls work as expected.
 3. Main's friendly, stylized cartoon visual identity is preserved and improved; no V2 visual migration.
