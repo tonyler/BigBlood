@@ -5,8 +5,8 @@
 ## Required technology
 
 - Blood v0.0.23 pinned as specified in [AGENTS.md](AGENTS.md); game and rendering logic in Blood, WebAssembly browser target, thin unavoidable platform bindings only.
-- **Systole is the preferred Blood-native engine candidate.** See [Systole](https://github.com/gensprite-org/systole) and [ecosystem findings](docs/ecosystem.md). As last checked, Systole does not ship a browser renderer; do not assume its native GPU backend works in WASM. The first Engine task is to inspect the version-matched source, prove a minimal Systole-based WebGL2 browser render, and narrowly adapt or port the platform/render boundary where feasible. Preserve the reusable scene, math, input and simulation architecture. Pin any dependency/fork and record the license and upstream commit.
-- If the browser port is blocked or disproportionate, report concrete compiler/ABI/GPU evidence, a minimal repro and the smallest viable alternative to the Director/owner before changing engine direction. Do not secretly replace it with Three.js, native-only demos, or an unrelated JS engine. A native smoke test is helpful but does not pass the browser gate.
+- **Owner decision: build a small custom Blood/WASM renderer targeting WebGL2.** Do not port or install Systole as a runtime dependency. Systole and Basalt are technical references only; their shipping native backends do not match this browser goal. Use version-pinned official Blood math/noise libraries and evaluate Bloodshot for offline original assets. Read [renderer implementation brief](docs/renderer.md) for precise steps and source links.
+- First prove the smallest actual browser GPU render, then first-person terrain walking, then polish the meadow. If Blood/WASM or a graphics API constraint blocks the gate, report a minimal reproduction and evidence before changing technology. No CPU renderer, native-only demo, or JS game engine substitution.
 
 ## What to build
 
@@ -21,4 +21,4 @@ No multiplayer, voice, items, jump/sprint/climb, stacking, vehicles, buildings e
 
 ## Handoff
 
-Director assigns a single Engine lead for the Systole browser proof and integration; Graphics/World Art supplies the meadow visual slice after the rendering interface works; Interface handles first-person desktop/mobile input; Testing independently verifies real browser screenshots and measured performance. Roles are responsibilities, not an instruction to create several agents before the technical gate. Use the existing milestones in order and obtain owner review before progressing beyond the walking demo.
+Director assigns a single Engine lead for the minimal custom browser renderer proof and integration; Graphics/World Art supplies the meadow visual slice after the rendering interface works; Interface handles first-person desktop/mobile input; Testing independently verifies real browser screenshots and measured performance. Roles are responsibilities, not an instruction to create several agents before the technical gate. Use the existing milestones in order and obtain owner review before progressing beyond the walking demo.
