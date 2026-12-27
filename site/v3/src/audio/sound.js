@@ -332,7 +332,7 @@ export function hear(state, records, dt) {
   if (!walking) w.gone = .3
   else if (grounded || wet) {
     w.gone += moved
-    const stride = wet ? .85 : .55
+    const stride = wet ? .85 : low ? .55 : .77
     // In a sprint a foot comes down each time an arm is all the way forward.
     const swing = Math.floor(state[60] + .5), bound = sprint && !wet && state[60] > 0
     if (bound ? swing !== w.swing : w.gone >= stride) {

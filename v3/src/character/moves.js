@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { BONES, swell } from './huahua.js'
 
-const { sin, cos, abs, max, min, exp } = Math
+const { sin, cos, abs, max, min, exp, PI } = Math
 const clamp = (v, a, b) => min(b, max(a, v))
 // ---- Moves --------------------------------------------------------------------------------
 const AX = new Vector3(1, 0, 0), AY = new Vector3(0, 1, 0), AZ = new Vector3(0, 0, 1)
@@ -33,13 +33,15 @@ export class Body {
     this.air += ((aloft ? 1 : 0) - this.air) * soft(14)
     this.gaze[0] += (gaze[0] - this.gaze[0]) * soft(8); this.gaze[1] += (gaze[1] - this.gaze[1]) * soft(8)
     this.talk = talk * (0.35 + 0.65 * abs(sin(this.clock * 9) * cos(this.clock * 5.3)))
-    this.stride += pace * h * (6.4 - 1.9 * this.run)
+    // Faster means longer steps rather than quicker ones: 1.6 full strides a second at a walk,
+    // 1.9 in a sprint, the beat of the paws the walker sees.
+    this.stride += pace * h * PI / (0.28 + 0.195 * pace)
     const t = this.clock, { walk, run, air, stride } = this, still = 1 - walk, s = sin(stride), c2 = cos(stride * 2), step = walk * (1 - air)
     const breath = sin(t * 2.1) * lively, wag = sin(t * (7 + 5 * walk)) * (0.32 + 0.2 * still * (0.5 + 0.5 * sin(t * 0.7))) * lively
     this.blink = calm ? 0 : max(0, 1 - abs(((t + 1.4) % 3.7) - 0.09) / 0.09)
     // An ear flicks now and then.
     const flick = at => { const u = (t + at) % 5.3; return u < 0.5 ? sin(u * 25) * (1 - u * 2) * 0.22 * lively : 0 }
-    const low1 = this.low, bounce = step * (0.012 + 0.03 * run) * -c2 * lively
+    const low1 = this.low, bounce = step * (0.014 + 0.042 * run) * -c2 * lively
     const turns = {
       hips: turnOf(0.10 * run + 0.22 * low1, s * 0.10 * step, s * 0.035 * step),
       chest: turnOf(0.10 * run + 0.018 * breath + 0.25 * low1, -s * 0.20 * step, -s * 0.03 * step + 0.05 * wave),
