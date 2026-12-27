@@ -1,11 +1,13 @@
-import { barriers, plant, SHADE } from './world/plants.js'
-import { ground } from './world/terrain.js'
+import { plant, SHADE } from './world/plants.js'
+import { dig, ground } from './world/terrain.js'
+import { grow } from './world/beyond.js'
 import { Walker } from './game/walker.js'
 import { CUE, Hand, STOWED, WORN, socketWalls, stock } from './game/items.js'
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
-import { hear, hush, playAt } from './audio/sound.js'
+import { hear, hush, play, playAt, sink } from './audio/sound.js'
+import { terra } from './world/plan.js'
 import { Watch } from './game/watch.js'
 import { Doing } from './character/moves.js'
 import { warm } from './character/wardrobe.js'
@@ -17,12 +19,13 @@ const ask = new URLSearchParams(location.search)
 
 // ---- The valley ------------------------------------------------------------
 const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
-const records = planted.slice(0, plant(planted, shade) * 8)
-const items = stock(), walls = new Float32Array([...barriers(records), ...socketWalls()])
+const { records, walls: timber, shade: dusk } = grow(planted.subarray(0, plant(planted, shade) * 8))
+dig()
+const items = stock(), walls = new Float32Array([...timber, ...socketWalls()])
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
 const fine = matchMedia('(pointer:fine)').matches
 const grade = ask.get('quality') in QUALITY ? ask.get('quality') : fine ? 'high' : 'low'
-const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'))
+const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), dusk)
 
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing()
@@ -86,7 +89,8 @@ const holds = (button, key) => {
 }
 holds($('#sprint'), 'run')
 holds($('#crouch'), 'low')
-$('#jump').onpointerdown = () => { walker.jump = true }
+holds($('#jump'), 'up')
+$('#jump').addEventListener('pointerdown', () => { walker.jump = true })
 holds(useButton, 'use')
 useButton.addEventListener('pointerdown', () => { press.use = true })
 $('#dog').onclick = () => dressing(true)
@@ -209,10 +213,13 @@ function words(t) {
   if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
   say(title, t < until ? note : held?.on && use.note ? use.note : held ? nameOf(held) : near ? nameOf(near) : '')
   say(help, guide())
+  // How much breath is left, shown while it matters.
+  const gasping = walker.under > 0.5 || walker.air < 0.98
+  if (gasping && t >= until) { say(title, walker.air < 0.25 ? 'Up for air!' : 'Breath'); say(help, 'Look up or hold Space to rise') }
   hud.hidden = !title.textContent || watch.dressing
-  gauge.style.transform = 'scaleX(' + charge + ')'
-  gauge.parentNode.hidden = !charging
-  gauge.className = charge >= 1 ? 'full' : ''
+  gauge.style.transform = 'scaleX(' + (charging ? charge : walker.air) + ')'
+  gauge.parentNode.hidden = !charging && !gasping
+  gauge.className = charging ? charge >= 1 ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
   act.hidden = !held && !near
   toss.hidden = !held || !!line?.out
@@ -221,6 +228,12 @@ function words(t) {
   if (use) say(useButton, held.on && use.stop || use.word)
 }
 // The sound code reads the walker from numbered places, as the first Sunvale laid them out.
+const FLOORS = { road: 'rock', paving: 'rock', snow: 'snow', sand: 'dirt', earth: 'dirt' }
+function underfoot() {
+  if (walker.immersion > 0.06) return walker.swimming ? walker.under > 0.5 ? 'bubble' : 'stroke' : null
+  if (walker.support > -50) return walls.blocks?.near(walker.x, walker.z).length ? 'wood' : null
+  return Math.abs(walker.z) < 54 ? null : FLOORS[terra(walker.x, walker.z)] ?? null
+}
 const state = new Float32Array(68)
 function listen(dt) {
   state[16] = walker.x; state[17] = walker.z; state[18] = walker.yaw; state[52] = walker.sprint
@@ -229,7 +242,8 @@ function listen(dt) {
   // Whoever is seen walking is heard: the paws' own steps, or those of the dog from outside.
   const { body } = view.me
   state[60] = watch.shown ? 2 * (body.steps + body.phase) + 0.5 : paws.stride
-  hear(state, () => records, dt)
+  sink(walker.under)
+  hear(state, () => records, dt, underfoot())
 }
 
 // ---- One frame ---------------------------------------------------------------
@@ -244,6 +258,7 @@ function frame(t) {
   watch.near += ((['Face', 'Hair'].includes(closet.tab) && watch.dressing ? 1 : 0) - watch.near) * Math.min(1, dt * 6)
   walker.sprint = down('ShiftLeft', 'ShiftRight', 'run')
   walker.crouch = down('KeyC', 'low') > 0
+  walker.up = down('Space', 'up') > 0
   // Through binoculars the same turn of the hand moves the view less.
   dx /= paws.zoom; dy /= paws.zoom
   walker.update(dt, x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'), dx, dy)

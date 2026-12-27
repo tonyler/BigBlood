@@ -3,6 +3,8 @@ import { Valley } from './valley.js'
 import { Small } from './small.js'
 import { Icons } from './icons.js'
 import { Dog } from './dogs.js'
+import { Traces } from './traces.js'
+import { pool, shore, smooth } from '../world/terrain.js'
 import { CHOICES, colours } from '../character/looks.js'
 
 // Pen and paper over the finished picture.
@@ -12,7 +14,7 @@ uniform highp sampler2D depthMap;
 uniform vec4 lamp;
 uniform vec3 lampColour,sight;
 uniform vec2 near;
-uniform float glass,reach;
+uniform float glass,reach,deep,clock,dim;
 in vec2 at;
 out vec4 color;
 float depth(vec2 p){return 1.-texture(depthMap,p).r;}
@@ -26,6 +28,8 @@ vec3 spot(float d){
 }
 void main(){
  vec2 pixel=1./vec2(textureSize(pigment,0));
+ vec2 at=at;
+ if(deep>0.)at+=deep*.0035*vec2(sin(at.y*23.+clock*1.7),cos(at.x*19.+clock*1.3));
  vec4 sampleColor=texture(pigment,at);
  vec3 c=sampleColor.rgb;
  float paper=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
@@ -49,6 +53,12 @@ void main(){
   c=min(c,mix(c,vec3(1.,.95,.82),.5));
  }
  c=mix(c,vec3(.09,.061,.123),sampleColor.a*weight*edge*(.75+.25*paper));
+ if(deep>0.){
+  // Under water: far things drown in green, light plays from above.
+  float far=spot(1.-z).z*-1.,ray=pow(.5+.5*sin(at.x*14.+at.y*6.+clock*.6+2.*sin(at.x*5.-clock*.4)),5.)*smoothstep(.1,1.,at.y);
+  vec3 sea=mix(vec3(.035,.20,.25),vec3(.16,.50,.52),clamp(at.y*.75+.2-dim*.12,0.,1.));
+  c=mix(c,mix(c*vec3(.68,.84,.90)+vec3(0.,.02,.04),sea,1.-exp(-far*.13)),deep)+deep*.07*ray*vec3(.6,1.,.95);
+ }
  if(glass>0.){
   // Two round eyepieces that widen as they reach the eyes.
   vec2 v=(at*2.-1.)*vec2(sight.y/sight.z,1.);
@@ -67,24 +77,25 @@ export const QUALITY = {
 }
 
 export class View {
-  constructor(canvas, records, shade, quality, steady) {
+  constructor(canvas, records, shade, quality, steady, dusk) {
     this.canvas = canvas
     this.quality = quality
     this.steady = steady
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' })
     this.renderer.info.autoReset = false
     this.renderer.setPixelRatio(1)
-    this.camera = new PerspectiveCamera(54, 1, 0.035, 360)
+    this.camera = new PerspectiveCamera(54, 1, 0.035, 560)
     this.camera.rotation.order = 'YXZ'
-    this.valley = new Valley(records, shade, quality)
+    this.valley = new Valley(records, shade, quality, dusk)
     this.small = new Small(this.valley.scene, this.valley)
     this.me = new Dog(this.valley.scene, this.valley)
+    this.traces = new Traces(this.valley)
     this.icons = new Icons(this.renderer, this.small)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
     this.paper = {
       pigment: { value: this.target.texture }, depthMap: { value: this.target.depthTexture }, lamp: { value: new Vector4() }, lampColour: { value: new Vector3() },
-      reach: { value: 1 }, sight: { value: new Vector3() }, near: { value: new Vector2(0.035, 360) }, glass: { value: 0 }
+      reach: { value: 1 }, sight: { value: new Vector3() }, near: { value: new Vector2(0.035, 560) }, glass: { value: 0 }, deep: { value: 0 }, clock: { value: 0 }, dim: { value: 0 }
     }
     const full = new BufferGeometry()
     full.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
@@ -144,6 +155,8 @@ export class View {
     camera.position.set(watch.x, watch.eye, watch.z)
     camera.rotation.set(watch.pitch, -watch.yaw, watch.roll)
     camera.updateMatrixWorld()
+    const down = shore(watch.x, watch.z) < 1.25 ? pool(watch.x, watch.z) - watch.eye : 0
+    p.deep.value = smooth(down / 0.05); p.clock.value = clock % 1000; p.dim.value = Math.max(0, down)
     // The Huahua first: seen from outside, it holds the things, the rope and the light.
     const { me } = this
     if (watch.shown && paws.gone.item && !paws.gone.clock) me.leave(paws)
@@ -154,6 +167,7 @@ export class View {
       // Weaker than in one's own eyes: the dog stands right beside it, in the middle of the picture.
       p.lamp.value.set(at.x, at.y, at.z, me.things.includes(me.fire) ? lamp.strength * 0.3 : 0)
     }
+    this.traces.dog('me', walker, dt); this.traces.update(dt)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)

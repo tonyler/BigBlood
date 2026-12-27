@@ -1,5 +1,6 @@
 import { clamp, ground, smooth } from '../world/terrain.js'
 import { along } from './walker.js'
+import { topAt, wayOut } from '../world/blocks.js'
 
 // Where the picture is taken from: the walker's own eyes, a few steps behind the Huahua,
 // or in front of it while it is being dressed.
@@ -18,6 +19,7 @@ export function room(walls, x, y, z, dx, dy, dz, far) {
       const t = along(u, v, walls[a + 2], walls[a + 3])
       if (hypot(u - walls[a + 2] * t, v - walls[a + 3] * t) < walls[a + 4] + 0.12 && py < walls[a + 5] + t * walls[a + 6] + 0.1) return max(0.1, d - 0.2)
     }
+    for (const b of walls.blocks?.near(px, pz) ?? []) if (py > b[4] - 0.12 && py < topAt(b, px, pz) + 0.12 && wayOut(b, px, pz, 0.12)) return max(0.1, d - 0.2)
   }
   return far
 }

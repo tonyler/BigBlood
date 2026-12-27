@@ -8,6 +8,36 @@ export const KIND = {
 const { sin, cos, abs, fround } = Math
 export const SHADE = 1024
 
+// Everything of a tree but its trunk. Trees out on the rim are only looked at, so they do with less.
+export function limbs(place, roll, x, y, z, s, t, oak, near = abs(x) < 57 && abs(z) < 57) {
+  // Root flares descend into the hillside rather than stopping at trunk level.
+  if (near) for (let k = 0; k < 4; k++) {
+    const angle = t * 9 + k * 1.57, dx = 0.56 * s * sin(angle), dz = 0.56 * s * cos(angle)
+    const foot = ground(x + dx * 2, z + dz * 2) - 0.13 * s, top = y + 0.65 * s
+    place(x + dx, (top + foot) * 0.5, z + dz, dx, (top - foot) * 0.5, dz, KIND.root, t)
+  }
+  // Narrow amber poplars and tiered dark firs among the spreading oaks.
+  if (t < 0.31 && !oak) {
+    for (let h = 0; h < 4; h++) {
+      const r = t < 0.16 ? 1.95 - 0.39 * h : 0.92 - 0.12 * h
+      place(x + 0.14 * s * sin(h), y + (2.2 + h * 1.16) * s, z, r * s, 1.63 * s, r * s, KIND.crown, t < 0.16 ? -0.5 : 1.6)
+    }
+    return
+  }
+  // Near forks encode the half-span in the two horizontal radii.
+  if (near || abs(x) < 58 && abs(z) < 58) for (let k = 0; k < 4; k++) {
+    const theta = t * 5 + k * 1.57 + 0.4 * sin(t * 23 + k), dx = sin(theta) * s, dz = cos(theta) * s
+    place(x + dx, y + (2.2 + 0.16 * k) * s, z + dz, dx, 1.05 * s, dz, KIND.limb, t)
+  }
+  for (let j = 0; j < 10; j++) {
+    const angle = j * 2.4 + t * 6.28
+    const radius = j === 0 ? 0 : 1.5 * s * roll() + 0.78 * s
+    const r = s * (1 + roll() * 0.76)
+    const height = y + 4.7 * s - radius * 0.64 + roll() * s
+    place(x + radius * sin(angle), height, z + radius * cos(angle), r * 1.22, r * (0.62 + 0.2 * t), r, KIND.crown, t + 0.12 * roll())
+  }
+}
+
 // Plants the whole valley from one seed. `v` receives the records; the return value is
 // how many. `shade` receives soft contact shade, 1024 x 1024 over 160 m.
 export function plant(v, shade) {
@@ -47,32 +77,7 @@ export function plant(v, shade) {
       shadow(x, z, 1.14 * s)
       shadow(x - 2.65 * s, z + 1.5 * s, 3.95 * s)
       place(x, y + 1.4 * s, z, 0.33 * s, 2.35 * s, 0.33 * s, KIND.trunk, t)
-      // Root flares descend into the hillside rather than stopping at trunk level.
-      if (abs(x) < 57 && abs(z) < 57) for (let k = 0; k < 4; k++) {
-        const angle = t * 9 + k * 1.57, dx = 0.56 * s * sin(angle), dz = 0.56 * s * cos(angle)
-        const foot = ground(x + dx * 2, z + dz * 2) - 0.13 * s, top = y + 0.65 * s
-        place(x + dx, (top + foot) * 0.5, z + dz, dx, (top - foot) * 0.5, dz, KIND.root, t)
-      }
-      // Narrow amber poplars and tiered dark firs among the spreading oaks.
-      if (t < 0.31 && a !== 0) {
-        for (let h = 0; h < 4; h++) {
-          const r = t < 0.16 ? 1.95 - 0.39 * h : 0.92 - 0.12 * h
-          place(x + 0.14 * s * sin(h), y + (2.2 + h * 1.16) * s, z, r * s, 1.63 * s, r * s, KIND.crown, t < 0.16 ? -0.5 : 1.6)
-        }
-        continue
-      }
-      // Near forks encode the half-span in the two horizontal radii.
-      if (abs(x) < 58 && abs(z) < 58) for (let k = 0; k < 4; k++) {
-        const theta = t * 5 + k * 1.57 + 0.4 * sin(t * 23 + k), dx = sin(theta) * s, dz = cos(theta) * s
-        place(x + dx, y + (2.2 + 0.16 * k) * s, z + dz, dx, 1.05 * s, dz, KIND.limb, t)
-      }
-      for (let j = 0; j < 10; j++) {
-        const angle = j * 2.4 + t * 6.28
-        const radius = j === 0 ? 0 : 1.5 * s * roll() + 0.78 * s
-        const r = s * (1 + roll() * 0.76)
-        const height = y + 4.7 * s - radius * 0.64 + roll() * s
-        place(x + radius * sin(angle), height, z + radius * cos(angle), r * 1.22, r * (0.62 + 0.2 * t), r, KIND.crown, t + 0.12 * roll())
-      }
+      limbs(place, roll, x, y, z, s, t, a === 0)
     }
   }
   seed = savedSeed
@@ -199,14 +204,14 @@ export function plant(v, shade) {
 
 // Fixed collision list, independent of what is on screen. A segment with rounded ends
 // stores centre, half-span, radius, top at centre and half-rise: seven numbers each.
-export function barriers(v) {
+export function barriers(v, far = 57) {
   const walls = []
   for (let a = 0; a < v.length; a += 8) {
     const k = v[a + 6]
     if (k === KIND.cell) break
     if (k !== KIND.trunk && k !== KIND.rock && k !== KIND.log && k !== KIND.rail && k !== KIND.post) continue
     const x = v[a], z = v[a + 2], r = v[a + 3], h = v[a + 4], l = v[a + 5], t = v[a + 7]
-    if (abs(x) > 57 || abs(z) > 57) continue
+    if (abs(x) > far || abs(z) > far) continue
     if (k === KIND.rock && h < 0.2) continue
     if (k === KIND.rail && v[a + 1] - ground(x, z) < 0.54) continue
     const log = k === KIND.log

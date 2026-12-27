@@ -1,10 +1,11 @@
 import {
   BufferGeometry, BufferAttribute, DataTexture, DepthTexture, DoubleSide, FloatType, GLSL3, Group, InstancedBufferGeometry,
-  InstancedInterleavedBuffer, InterleavedBufferAttribute, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
+  InstancedInterleavedBuffer, InterleavedBufferAttribute, LessEqualCompare, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
   NearestFilter, OrthographicCamera, RedFormat, Scene, ShaderMaterial, SphereGeometry, CircleGeometry, BackSide, UnsignedByteType,
-  UnsignedIntType, CustomBlending, OneFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
+  UnsignedIntType, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
 } from 'three'
-import { HALF, POOLS, SIZE, clamp, ground, heights } from '../world/terrain.js'
+import { HALF, PONDS, SIZE, clamp, ground, heights } from '../world/terrain.js'
+import { PLAN, chart } from '../world/plan.js'
 import { KIND, SHADE } from '../world/plants.js'
 import { bends, flex } from '../game/springs.js'
 import { SUN } from './paint.js'
@@ -65,27 +66,32 @@ function ribbons() {
   g.setIndex(e)
   return g
 }
+// The land comes in squares, so that those out of sight cost nothing.
+const PATCH = 50
 function terrain() {
-  const n = SIZE, p = new Float32Array(n * n * 3), up = new Float32Array(n * n * 3), e = new Uint32Array((n - 1) * (n - 1) * 6)
-  const h = (a, b) => heights[clamp(a, 0, n - 1) * n + clamp(b, 0, n - 1)], v = new Vector3()
-  let k = 0
-  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
-    const i = (a * n + b) * 3
-    p[i] = a - HALF; p[i + 1] = h(a, b); p[i + 2] = b - HALF
-    v.set(h(a - 1, b) - h(a + 1, b), 2, h(a, b - 1) - h(a, b + 1)).normalize().toArray(up, i)
-    if (a === n - 1 || b === n - 1) continue
-    const j = a * n + b
-    for (const o of [0, 1, n, n, 1, n + 1]) e[k++] = j + o
+  const n = SIZE, h = (a, b) => heights[clamp(a, 0, n - 1) * n + clamp(b, 0, n - 1)], v = new Vector3(), side = PATCH + 1, patches = []
+  const e = new Uint16Array(PATCH * PATCH * 6)
+  for (let a = 0, k = 0; a < PATCH; a++) for (let b = 0; b < PATCH; b++) for (const o of [0, 1, side, side, 1, side + 1]) e[k++] = a * side + b + o
+  const index = new BufferAttribute(e, 1)
+  for (let u = 0; u < n - 1; u += PATCH) for (let w = 0; w < n - 1; w += PATCH) {
+    const p = new Float32Array(side * side * 3), up = new Float32Array(side * side * 3)
+    for (let c = 0, i = 0; c < side; c++) for (let d = 0; d < side; d++, i += 3) {
+      const a = u + c, b = w + d
+      p[i] = a - HALF; p[i + 1] = h(a, b); p[i + 2] = b - HALF
+      v.set(h(a - 1, b) - h(a + 1, b), 2, h(a, b - 1) - h(a, b + 1)).normalize().toArray(up, i)
+    }
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(p, 3))
+    g.setAttribute('normal', new BufferAttribute(up, 3))
+    g.setIndex(index)
+    g.computeBoundingSphere()
+    patches.push(g)
   }
-  const g = new BufferGeometry()
-  g.setAttribute('position', new BufferAttribute(p, 3))
-  g.setAttribute('normal', new BufferAttribute(up, 3))
-  g.setIndex(new BufferAttribute(e, 1))
-  return g
+  return patches
 }
 
 export class Valley {
-  constructor(records, shade, quality) {
+  constructor(records, shade, quality, dusk = []) {
     this.v = records
     this.quality = quality
     this.springs = new Float32Array(records.length / 2)
@@ -101,6 +107,11 @@ export class Valley {
     soft.generateMipmaps = true
     soft.needsUpdate = true
 
+    const plan = new DataTexture(chart(dusk), PLAN, PLAN, RGBAFormat, UnsignedByteType)
+    plan.minFilter = LinearMipmapLinearFilter; plan.magFilter = LinearFilter
+    plan.generateMipmaps = true; plan.anisotropy = 4
+    plan.needsUpdate = true
+
     // The sun looks down at the walker's surroundings.
     const size = quality.shadow
     this.sun = new WebGLRenderTarget(size, size, { depthTexture: new DepthTexture(size, size, UnsignedIntType), stencilBuffer: false, generateMipmaps: false })
@@ -114,7 +125,7 @@ export class Valley {
     this.uniforms = {
       eye: { value: new Vector3() }, clock: { value: 0 }, mirrored: { value: false }, waterY: { value: 0 }, reflectivity: { value: 0 },
       tracks: { value: Array.from({ length: 6 }, () => new Vector4()) }, viewport: { value: new Vector2(1, 1) },
-      land: { value: land }, shade: { value: soft }, reflection: { value: this.mirror.texture },
+      land: { value: land }, shade: { value: soft }, plan: { value: plan }, reflection: { value: this.mirror.texture },
       leafMap: { value: leaves(512, quality.sharp) }, surface: { value: surfaces(1024, quality.sharp) },
       sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size }
     }
@@ -129,13 +140,14 @@ export class Valley {
       this.scene.add(o)
       return o
     }
-    this.land = mesh(terrain(), paint(glsl.groundVert, glsl.groundFrag), 2)
+    const soil = paint(glsl.groundVert, glsl.groundFrag)
+    this.land = terrain().map(g => { const o = mesh(g, soil, 2); o.ball = g.boundingSphere; return o })
     this.sky = mesh(new SphereGeometry(1, 24, 16), paint(glsl.skyVert, glsl.skyFrag, { side: BackSide }), 9)
-    // Two pools, slightly larger than their banks.
+    // The pools and the lake, slightly larger than their banks.
     this.water = new Group()
-    for (const p of POOLS) {
-      const g = new CircleGeometry(1, 64).rotateX(-Math.PI / 2).scale(8.2, 1, 6.45).translate(p.x, p.y + 0.008, p.z)
-      const o = new Mesh(g, paint(glsl.groundVert, glsl.waterFrag))
+    for (const p of PONDS) {
+      const k = p.k ?? 1, g = new CircleGeometry(1, 64).rotateX(-Math.PI / 2).scale(8.2 * k, 1, 6.45 * k).translate(p.x, p.y + 0.008, p.z)
+      const o = new Mesh(g, paint(glsl.groundVert, glsl.waterFrag, { transparent: true, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: ZeroFactor, uniforms: { ...this.uniforms, basin: { value: new Vector3(p.x, p.z, 1 / k) } } }))
       o.frustumCulled = false; o.renderOrder = 3
       this.water.add(o)
     }
@@ -212,12 +224,16 @@ export class Valley {
     }
     // The nearest pond in view gets a reflection that fades with distance.
     u.reflectivity.value = 0
-    for (const p of POOLS) {
-      const x = p.x - ex, z = p.z - ez, d = x * x + z * z
-      if (d < 729 && inView(x, p.y - ey, z, 21.6 / narrow)) { u.reflectivity.value = clamp((729 - d) / 245, 0, 1); u.waterY.value = p.y }
+    for (const p of PONDS) {
+      const k = p.k ?? 1, x = p.x - ex, z = p.z - ez, d = Math.max(0, Math.hypot(x, z) - 7 * (k - 1)) ** 2
+      if (d < 729 && ey > p.y && inView(x, p.y - ey, z, 21.6 * k / narrow)) { u.reflectivity.value = clamp((729 - d) / 245, 0, 1); u.waterY.value = p.y }
     }
     const mirrored = u.reflectivity.value > 0, wet = 2 * u.waterY.value - ey, reach = this.quality.grass
 
+    for (const o of this.land) {
+      const { center: c, radius } = o.ball
+      o.visible = inView(c.x - ex, c.y - ey, c.z - ez, radius * scale) || mirrored && inView(c.x - ex, wet - c.y, c.z - ez, radius * scale)
+    }
     for (const f of this.flocks) f.clear()
     for (let i = 0; i < v.length;) {
       const x = v[i] - ex, z = v[i + 2] - ez, d = x * x + z * z, kind = v[i + 6]

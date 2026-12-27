@@ -230,8 +230,8 @@ export class Small {
       g.setDrawRange(start, n)
       return g
     })
-    const { sunMap, sunMatrix, sunTexel, shade, viewport } = valley.uniforms
-    this.shared = { sunMap, sunMatrix, sunTexel, shade, viewport, spot: { value: new Vector3() }, coat: { value: [] }, sock: { value: [] }, sleeve: { value: [] }, cuff: { value: 9 }, rig: { value: RIG }, toe: { value: TOE } }
+    const { sunMap, sunMatrix, sunTexel, shade, plan, viewport } = valley.uniforms
+    this.shared = { sunMap, sunMatrix, sunTexel, shade, plan, viewport, spot: { value: new Vector3() }, coat: { value: [] }, sock: { value: [] }, sleeve: { value: [] }, cuff: { value: 9 }, rig: { value: RIG }, toe: { value: TOE } }
     this.worldLens = { value: new Matrix4() }; this.handLens = { value: new Matrix4() }
     this.worldEye = { value: new Vector3() }; this.handEye = { value: new Vector3() }
     this.worldSun = { value: sunward }; this.handSun = { value: new Vector3() }

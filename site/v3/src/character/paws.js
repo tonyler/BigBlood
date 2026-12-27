@@ -68,6 +68,13 @@ function pump(s, rising) {
 }
 // Sneaking: both paws out in front, held like a cat about to step. s is how far a paw is
 // into its own step: up, forward and softly down again.
+// Afloat: out ahead and together, then wide and back, over and over.
+function swimming(t, pace) {
+  const a = Math.sin(t), b = Math.cos(t), k = smooth(pace / 1.2)
+  return pose({ at: [0.16 + 0.07 * max(0, -a) + 0.03 * b, -0.17 + 0.075 * b * k, -0.52 - 0.13 * a * k], toes: [-0.12 + 0.2 * max(0, -a), 0.18 + 0.4 * b, -0.95], back: [0.12, 0.95, 0.25 + 0.3 * b], elbow: [0.34, -0.5, -0.12], bend: 0.12, fan: 0.1 })
+}
+// Down the snow on the belly, paws out in front.
+const ahead = () => pose({ at: [0.23, -0.19, -0.56], toes: [-0.1, 0.12, -1], back: [0.12, 0.97, 0.15], elbow: [0.4, -0.42, -0.1], bend: 0.1, fan: 0.12 })
 function creep(s) {
   return pose({ at: [0.15 - 0.012 * s, -0.175 + 0.055 * s, -0.49 - 0.055 * s], toes: [-0.2, 0.34 - 0.5 * s, -0.92], back: [0.12, 0.9, 0.42 + 0.1 * s], elbow: [0.3, -0.5, -0.18], bend: 0.3 + 0.55 * s, fan: 0.07 - 0.05 * s })
 }
@@ -112,6 +119,7 @@ export class Paws {
     this.last = [0, 0]; this.look = [0, 0]
     this.pace = 0; this.stride = 0; this.breath = 0
     this.run = 0; this.sly = 0
+    this.wet = 0; this.stroke = 0; this.flat = 0; this.seat = 0   // swimming, sliding, at a wheel
     this.sway = [0, 0]
     this.spring = 0; this.springing = 0       // a landing drops the paws
     this.grip = 0; this.kind = 0
@@ -150,12 +158,15 @@ export class Paws {
     this.last = [walker.x, walker.z]
     this.pace += (covered / h - this.pace) * ease(14)
     const aloft = !walker.grounded
-    const sly = walker.crouching, keen = walker.sprint > 0 && !sly && this.pace > 2.9
+    const swims = walker.swimming, sly = walker.crouching, keen = walker.sprint > 0 && !sly && !swims && !walker.sliding && !walker.ride && this.pace > 2.9
     this.run = toward(this.run, keen && (!aloft || this.run > 0.5) ? 1 : 0, h / 0.28)
     const run = smooth(this.run)
     this.sly = toward(this.sly, sly ? 1 : 0, h / 0.28)
     const low = smooth(this.sly)
-    if (!aloft && covered < 1) this.stride += covered / ramp(ramp(STRIDE, CREEP, low), BOUND, run)
+    const seat = walker.ride?.grips
+    this.wet = toward(this.wet, swims ? 1 : 0, h / 0.35); this.flat = toward(this.flat, walker.sliding ? 1 : 0, h / 0.3); this.seat = toward(this.seat, seat ? 1 : 0, h / 0.3)
+    this.stroke += h * (2.6 + 3.6 * min(this.pace, 2.2))
+    if (!aloft && covered < 1 && !swims && !walker.sliding && !walker.ride) this.stride += covered / ramp(ramp(STRIDE, CREEP, low), BOUND, run)
     this.breath += h
     const walk = smooth(this.pace / 2.2) * (1 - run) * (1 - low), stride = this.stride * Math.PI
     const bob = vec(0.0085 * sin(stride), -0.0075 * cos(stride * 2), 0.006 * sin(stride)).multiplyScalar(walk * lively)
@@ -294,7 +305,11 @@ export class Paws {
     two.p.add(vec(-shift.x, shift.y, shift.z))
 
     // Paws come up only for a reason, and finish what they are doing before they go.
-    const busy = now || this.thrown < 0.42 || this.reach < 0.36 || this.eating < 0.6, both = this.run > 0.5 || keen || sly
+    if (this.wet > 0) { const k = smooth(this.wet) * (now ? 0 : 1); one = between(one, swimming(this.stroke, this.pace), k); two = between(two, swimming(this.stroke + Math.PI, this.pace), smooth(this.wet) * (pair && now ? 0 : 1)) }
+    if (this.flat > 0) { const k = smooth(this.flat); if (!now) one = between(one, ahead(), k); if (!now || !pair) two = between(two, ahead(), k) }
+    if (seat) this.wheel = seat.map((g, i) => { const o = pose({ at: [0.2, -0.2, -0.45], toes: [-0.25, 0.75, -0.6], back: [0.35, 0.6, 0.72], elbow: [0.3, -0.5, -0.1], bend: 1, thick: 0.2 }); o.p.copy(g).sub(eye).applyQuaternion(unview); if (i) o.p.x *= -1; return o })
+    if (this.seat > 0 && this.wheel) { const k = smooth(this.seat); one = between(one, this.wheel[0], k); two = between(two, this.wheel[1], k) }
+    const busy = now || this.thrown < 0.42 || this.reach < 0.36 || this.eating < 0.6, both = this.run > 0.5 || keen || sly || swims && this.pace > 0.35 || walker.sliding || seat
     const up = [busy || both, both || (pair && busy) || line]
     // Fit the screen: closer together when it is narrow or the right side has touch buttons,
     // both alike, so the pair stays in the middle.

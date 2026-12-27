@@ -210,7 +210,7 @@ const X = new Vector3(1, 0, 0), lean = new Quaternion(), spin = new Quaternion()
 // One Huahua standing in the valley.
 export class Dog {
   constructor(scene, valley) {
-    const { sunMap, sunMatrix, sunTexel, shade, viewport, mirrored, waterY, eye } = valley.uniforms
+    const { sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye } = valley.uniforms
     this.body = new Body()
     this.frame = new Matrix4()
     this.place = null; this.moved = [0, 0]
@@ -219,7 +219,7 @@ export class Dog {
     this.held = thing(0); this.fire = thing(FLAME)
     this.flame = new Vector3()       // where its light is
     this.uniforms = {
-      sunMap, sunMatrix, sunTexel, shade, viewport, mirrored, waterY, eye, light: { value: sunward }, stand: { value: this.frame }, bones: { value: this.body.matrices },
+      sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, light: { value: sunward }, stand: { value: this.frame }, bones: { value: this.body.matrices },
       lit: { value: [] }, dim: { value: [] }, blink: { value: 0 }, open: { value: 0 }, wide: { value: 0 }, gaze: { value: new Vector2() }, eyes: { value: 0 }, mouth: { value: 0 }, cheeks: { value: 0 },
       blaze: { value: false }, belly: { value: false }, socks: { value: false }, patched: { value: false }, spots: { value: false }
     }

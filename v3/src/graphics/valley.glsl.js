@@ -1,3 +1,4 @@
+import { HALF } from '../world/terrain.js'
 import { brush, shadow } from './paint.js'
 
 // ---- Where things are ------------------------------------------------------
@@ -14,7 +15,7 @@ vec4 project(vec3 world){
 const footing = /* glsl */`
 uniform highp sampler2D land;
 float groundAt(vec2 xz){
- vec2 q=xz.yx+120.;
+ vec2 q=xz.yx+${HALF}.;
  ivec2 cell=ivec2(floor(q));
  vec2 f=fract(q);
  float z=texelFetch(land,cell+ivec2(1,0),0).r;
@@ -30,6 +31,10 @@ const finish = /* glsl */`
  gl_Position=project(world);
 #endif
 `
+// Where snow lies. It comes down lower on the climb; terrain.js has the same rule for the feet.
+const frosty = /* glsl */`
+float frosted(vec3 p,float up,float grain){return smoothstep(16.6,18.2,p.y+grain*6.+up*5.+clamp((-p.z-58.)*.35,0.,12.));}
+`
 export const groundVert = /* glsl */`
 ${place}
 out vec3 world,vNormal;
@@ -41,7 +46,7 @@ export const skyVert = /* glsl */`
 ${place}
 out vec3 world;
 void main(){
- world=eye+position*280.;
+ world=eye+position*500.;
  gl_Position=project(world);
 }`
 
@@ -262,7 +267,7 @@ void main(){
  float seed=fract(tint*23.7+base.x*3.1),range=length(eye.xz-base.xz),turn=position.z*1.0472+tint*31.+base.z;
  float cover=1.-smoothstep(base.w*.5,base.w*1.12,range);
  vec2 dir=vec2(sin(turn),cos(turn)),foot=base.xz+dir*position.x*(.25+.16*seed)*(.6+.4*cover);
- float path=abs(foot.x-4.8*sin(foot.y*.145)-1.5*sin(foot.y*.31));
+ float path=abs(foot.x-4.8*sin(foot.y*.145)-1.5*sin(foot.y*.31))+9.*smoothstep(54.,58.,abs(foot.y));
  float height=shape.x*(.92+.42*seed+(seed>.9?.3:0.))*cover*mix(.32,1.,smoothstep(1.02,1.9,path));
  float gust=sin(clock*1.72-dot(base.xz,vec2(.89,.41)))+.46*sin(clock*2.47+base.z*1.7);
  world=vec3(foot.x,groundAt(foot)-.02,foot.y);
@@ -345,7 +350,7 @@ void main(){
  vein=side;
  if(kind==5.){
   root+=dir*(.025+.233*sqrt(j*.052));
-  float edge=abs(root.x-4.8*sin(root.y*.145)-1.5*sin(root.y*.31));
+  float edge=abs(root.x-4.8*sin(root.y*.145)-1.5*sin(root.y*.31))+9.*smoothstep(54.,58.,abs(root.y));
   float verge=smoothstep(1.02,1.66,edge+.09*sin(root.y*15.+root.x*6.));
   float cover=(1.-smoothstep(5.,NEAR,range))*verge;
   height*=cover*(.69+.51*seed);
@@ -436,6 +441,10 @@ void main(){
  float band=.32*smoothstep(-.36,-.26,value)+.36*smoothstep(.06,.15,value)+.32*smoothstep(.46,.55,value);
  vec3 c=mix(deepest*1.25,bright,band)*(.62+.78*tone);
  c+=bright*vec3(1.,.95,.5)*pow(max(0.,dot(ray,sun)),3.)*(1.-dark)*(1.-deep)*.42*tone;
+ if(world.z<-58.){
+  float white=smoothstep(14.,20.,world.y+clamp((-world.z-58.)*.35,0.,12.)+3.*n.y+4.*(tone-.5))*smoothstep(-.25,.35,n.y);
+  c=mix(c,mix(vec3(.56,.60,.80),vec3(1.,.97,.93),band)*(.7+.5*tone),white*.9);
+ }
  color=vec4(air(c,distance(world,eye)),a);
 }`
 export const tuftFrag = /* glsl */`
@@ -585,10 +594,12 @@ uniform sampler2D surface;
 out vec4 color;
 ${brush}
 ${shadow}
+${frosty}
 void main(){
  if(mirrored&&world.y<waterY)discard;
  vec2 p=world.xz;
- float rim=max(abs(p.x),abs(p.y));
+ // The vale of the village is as soft as the meadow.
+ float rim=max(p.y<0.?max(abs(p.x),-p.y):min(max(abs(p.x),p.y),61.+max(max(abs(p.x)-70.,40.-p.y),p.y-173.)),0.);
  vec3 face=normalize(cross(dFdx(world),dFdy(world)));
  if(face.y<0.)face=-face;
  // Rolling meadow, but mountains keep their cut faces.
@@ -599,7 +610,9 @@ void main(){
  // Painted grass and trodden earth, each at two sizes so the pattern never shows.
  vec4 fine=texture(surface,p*.42),broad=texture(surface,mat2(.8,-.6,.6,.8)*p*.137);
  float d=distance(world,eye),grass=mix(fine.r,broad.r,.35),soil=mix(fine.g,broad.g,.22);
- float lane=abs(p.x-4.8*sin(p.y*.145)-1.5*sin(p.y*.31)),path=lane+.38*paint(p*2.)+.15*paint(p*9.);
+ float lane=abs(p.x-4.8*sin(p.y*.145)-1.5*sin(p.y*.31))+9.*smoothstep(53.,57.,abs(p.y)),path=lane+.38*paint(p*2.)+.15*paint(p*9.);
+ vec4 made=texture(plan,p/400.+.5);
+ path=min(path,3.*(1.-2.*made.b)+1.32+.3*(paint(p*2.)-.3));
  // Grass blades overlap the edge of the earth instead of melting into it.
  float turf=smoothstep(1.27,1.36,path+.85*(grass-.42));
  vec3 lawn=mix(meadow*vec3(.50,.62,.46),meadow*vec3(1.10,1.09,.90),smoothstep(.16,.50,grass));
@@ -615,17 +628,55 @@ void main(){
   float row=cos((p.x-(p.x>0.?8.:-24.))*7.06);
   c=mix(c,mix(vec3(.235,.145,.105),vec3(.56,.375,.225),smoothstep(-.35,.45,row+1.4*(soil-.5)))*(.42+1.08*soil),1.-smoothstep(-.02,.06,margin));
  }
+ // The beach is paler and finer than the trail.
+ float beach=smoothstep(.40,.52,made.b)*smoothstep(-14.,-20.,p.x)*step(50.,p.y);
+ c=mix(c,vec3(.97,.86,.63)*(.72+.42*soil)*(.86+.2*light),beach);
+ if(p.y>50.){
+  // Wet sand, then the lake's bed.
+  c*=mix(vec3(.62,.66,.70),vec3(1),smoothstep(.30,.62,world.y+.1*soil));
+ }
+ float road=made.r-.5,side=made.g-.5,rough=.035*(grass-.45);
+ if(made.g>.3||made.r>.3){
+  // Flagstones, laid in shifted rows.
+  vec2 t=p*vec2(1.25,1.7);t.x+=.5*mod(floor(t.y),2.);
+  vec2 e=abs(fract(t)-.5);
+  float stoneTone=hash(floor(t)+3.),seam=smoothstep(.43,.475,max(e.x,e.y))*(1.-smoothstep(18.,40.,d));
+  vec3 flags=mix(vec3(.72,.655,.60),vec3(.90,.81,.70),stoneTone)*(.66+.66*soil);
+  flags=mix(flags,vec3(.42,.38,.36),.75*seam);
+  c=mix(c,flags*(.84+.24*light),smoothstep(-.012,.012,side+rough));
+  // Cobbles set in fans; the airstrip is one smooth grey band.
+  vec2 g=p*2.6;g.x+=.35*sin(g.y*.9);g.x+=.5*mod(floor(g.y),2.);
+  vec2 o=fract(g)-.5;
+  float close=1.-smoothstep(14.,34.,d),cobble=hash(floor(g)),dome=1.-smoothstep(.20,.52,length(o));
+  vec3 paveTone=mix(vec3(.40,.385,.44),vec3(.62,.575,.575),.5*cobble+.5*soil);
+  vec3 street=mix(paveTone*.92,paveTone*mix(vec3(.55,.54,.60),vec3(1.12),dome),close);
+  vec3 tar=mix(vec3(.33,.325,.38),vec3(.44,.43,.47),soil);
+  street=mix(street,tar,step(150.,p.y));
+  float kerb=smoothstep(.0,.012,road)*(1.-smoothstep(.030,.042,road));
+  street=mix(street,vec3(.80,.755,.70)*(.7+.5*soil),kerb*step(p.y,153.));
+  c=mix(c,street*(.82+.28*light),smoothstep(-.008,.008,road));
+ }
+ float high=p.y<0.?smoothstep(58.,70.,-p.y):0.;
  if(rim>61.){
   vec2 rock=p+world.y*vec2(.38,.17);
   float grain=.55*(paint(rock*.44)-.5)+1.3*(texture(surface,rock*.052).a-.5)+.7*(texture(surface,rock*.19).a-.5);
   float l=light+.48*grain;
   float plane=.68*smoothstep(.03,.16,l)+.32*smoothstep(.56,.66,l);
   vec3 stone=mix(vec3(.278,.252,.36),vec3(.729,.611,.49),plane)+grain*.19;
-  vec3 snow=mix(vec3(.565,.543,.72),vec3(1.,.891,.759),plane);
-  float frost=smoothstep(17.,18.1,world.y+grain*6.+face.y*5.);
-  c=mix(c,mix(stone,snow,frost),smoothstep(62.,78.,rim));
+  // Grass still climbs the gentler slopes below the snow.
+  stone=mix(stone,c,high*smoothstep(.80,.90,face.y+.1*grain));
+  float frost=frosted(world,face.y,grain),bare=smoothstep(.80,.88,face.y+.25*grain+(1.-frost));
+  // Snow lies smooth: long soft tones, blue shade, a sparkle here and there.
+  vec3 powder=mix(vec3(.60,.615,.80),vec3(1.,.955,.90),smoothstep(-.05,.62,dot(normalize(mix(vNormal,face,.35)),sun)+.10*grain));
+  powder=mix(powder,vec3(1.,.97,.90),.5*smoothstep(.55,.8,texture(surface,p*.09).a));
+  vec2 glint=floor(p*70.);powder+=.5*step(.9965,hash(glint))*(1.-smoothstep(.12,.42,length(fract(p*70.)-.5)))*(1.-smoothstep(5.,15.,d))*(.5+.5*sin(hash(glint+7.)*40.+d*4.));
+  float trod=smoothstep(.44,.56,made.b+.10*(soil-.5));
+  powder*=mix(vec3(1),vec3(.80,.825,.91)*(.86+.28*soil),.75*trod);
+  vec3 crest=mix(vec3(.565,.543,.72),vec3(1.,.891,.759),plane);
+  c=mix(c,mix(stone,mix(crest,powder,high),frost),smoothstep(62.,78.,rim)*(1.-high)+high);
+  if(high>0.)c=mix(c,vec3(.90,.725,.50)*(.44+1.02*soil)*(.80+.34*light),trod*high*(1.-smoothstep(.2,.7,frost)));
  }
- if(rim<78.)c*=mix(vec3(1),vec3(.45,.484,.653),dusk(world,hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)));
+ c*=mix(vec3(1),mix(vec3(.45,.484,.653),vec3(.60,.65,.86),high*smoothstep(8.,14.,world.y)),dusk(world,hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)));
  color=vec4(air(c,d),0.);
 }`
 
@@ -636,15 +687,16 @@ uniform float clock,waterY,reflectivity;
 uniform vec4 tracks[6];
 uniform vec2 viewport;
 uniform sampler2D reflection;
+uniform vec3 basin;
 out vec4 color;
 ${brush}
 ${shadow}
 void main(){
  vec2 p=world.xz;
  vec3 ray=normalize(world-eye);
- vec2 basin=p-(p.x<0.?vec2(-12,-15):vec2(28,24));
- basin.x+=.58*sin(basin.y*.86);
- float rim=dot(basin*basin,vec2(.024,.038))*(1.+.12*sin(p.x*1.14+p.y*.44));
+ vec2 bowl=(p-basin.xy)*basin.z;
+ bowl.x+=.58*sin(bowl.y*.86);
+ float rim=dot(bowl*bowl,vec2(.024,.038))*(basin.z<1.?1.:1.+.12*sin(p.x*1.14+p.y*.44));
  vec2 wave=vec2(paint(p*vec2(2.,6.)+clock*.36),paint(p*vec2(5.,2.)-clock*.41))-.5;
  float rings=0.;
  for(int i=0;i<6;i++){
@@ -672,7 +724,9 @@ void main(){
  float foam=smoothstep(.861,.99,rim+.17*wave.x);
  c+=vec3(.67,.81,.65)*foam*(.16+.42*paint(p*15.+wave))*(1.-.5*dark);
  c+=vec3(.26,.39,.19)*shallow*smoothstep(.64,.83,paint(p*7.+wave))*(1.-fresnel);
- color=vec4(air(c,distance(world,eye)),0.);
+ // Close by one sees a little way down, straight below more than ahead. Alpha is how much the water hides.
+ float d=distance(world,eye),clear=(1.-smoothstep(5.,16.,d))*(1.-smoothstep(.15,.75,fresnel))*.42;
+ color=vec4(air(c,d),eye.y<world.y?.86:1.-clear);
 }`
 
 export const ribbonFrag = /* glsl */`

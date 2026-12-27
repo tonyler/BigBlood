@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Block, SOURCE, floats, wasm } from './original.js'
-import { SIZE, ground, heights, hill, pool } from '../src/world/terrain.js'
+import { CLIMB, LAKE, ground, hill, keep, pool, shore, slope, snow } from '../src/world/terrain.js'
 import { SHADE, barriers, plant } from '../src/world/plants.js'
 
 const v = new Float32Array(SOURCE), shade = new Uint8Array(SHADE * SHADE)
@@ -12,7 +12,8 @@ test('hills match the original at every corner', () => {
   assert.equal(wasm.scene(mesh.ptr, 174243, index.ptr, 345600), 345600)
   const old = mesh.view
   let worst = 0
-  for (let i = 0; i < SIZE * SIZE; i++) worst = Math.max(worst, Math.abs(old[i * 3 + 1] - heights[i]))
+  // Beyond the meadow the land is v3's own: the climb up the mountain and the village's vale.
+  for (let x = -57; x <= 57; x++) for (let z = -57; z <= 57; z++) worst = Math.max(worst, Math.abs(old[((x + 120) * 241 + z + 120) * 3 + 1] - ground(x, z)))
   assert.ok(worst < 0.002, `worst height difference ${worst}`)
 })
 test('every tree, stone, log and blade stands where it did', () => {
@@ -21,7 +22,7 @@ test('every tree, stone, log and blade stands where it did', () => {
   assert.equal(wasm.plant(source.ptr, SOURCE, dark.ptr, dark.length), total)
   const old = source.view
   let worst = 0, at = 0
-  for (let i = 0; i < total * 8; i++) { const d = Math.abs(old[i] - records[i]); if (d > worst) { worst = d; at = i } }
+  for (let i = 0; i < total * 8; i++) { if (Math.max(Math.abs(old[i & ~7]), Math.abs(old[(i & ~7) + 2])) > 54) continue; const d = Math.abs(old[i] - records[i]); if (d > worst) { worst = d; at = i } }
   assert.ok(worst < 0.002, `record ${at >> 3} field ${at & 7}: ${old[at]} or ${records[at]}`)
   let off = 0
   const was = dark.view
@@ -30,7 +31,7 @@ test('every tree, stone, log and blade stands where it did', () => {
   const walls = floats(4096 * 7), mine = barriers(records)
   assert.equal(wasm.barriers(source.ptr, total * 8, walls.ptr, 4096 * 7), mine.length)
   const theirs = walls.view
-  mine.forEach((n, i) => assert.ok(Math.abs(n - theirs[i]) < 0.003))
+  mine.forEach((n, i) => { const a = i - i % 7; if (Math.max(Math.abs(mine[a]), Math.abs(mine[a + 1])) < 54) assert.ok(Math.abs(n - theirs[i]) < 0.003) })
 })
 test('mesh vertices meet ground', () => assert.ok(Math.abs(hill(3, -7) - ground(3, -7)) < 1e-5))
 test('north summits stand above the pass', () => {
@@ -43,4 +44,21 @@ test('pools stay shallow and banks rise above water', () => {
     assert.ok(ground(x, z) + 0.82 > pool(x))
     assert.ok(ground(x + 7, z) > pool(x))
   }
+})
+
+test('the mountain can be climbed on foot, through snow, to the top', () => {
+  for (let k = 1; k < CLIMB.length; k++) for (let t = 0; t <= 1; t += 0.05) {
+    const [ax, az] = CLIMB[k - 1], [bx, bz] = CLIMB[k], x = ax + (bx - ax) * t, z = az + (bz - az) * t
+    assert.ok(Math.hypot(...slope(x, z)) < 0.95, `too steep at ${x}, ${z}`)
+    assert.deepEqual(keep(x, z), [x, z])
+  }
+  const [x, z] = CLIMB.at(-1)
+  assert.ok(ground(x, z) > 33 && snow(x, z) > 0.2 && snow(x + 4, z + 3) > 0.9)
+  assert.equal(snow(0, 0), 0)
+})
+test('the lake is deep and has a beach', () => {
+  assert.ok(pool(LAKE.x, LAKE.z) - ground(LAKE.x, LAKE.z) > 3)
+  assert.ok(shore(LAKE.x, LAKE.z) < 0.1)
+  let last = ground(LAKE.x, LAKE.z)
+  for (let x = LAKE.x; x < -24; x += 1) { assert.ok(ground(x, LAKE.z) - last < 0.75); last = ground(x, LAKE.z) }
 })

@@ -25,10 +25,10 @@ vec3 air(vec3 c,float d){return mix(c,vec3(.696,.688,.744),1.-exp(-d*.0045));}
 export const shadow = /* glsl */`
 uniform highp sampler2DShadow sunMap;
 uniform mat4 sunMatrix;
-uniform sampler2D shade;
+uniform sampler2D shade,plan;
 uniform float sunTexel;
 float beyond(vec3 q){vec2 e=abs(q.xy*2.-1.);return smoothstep(.86,.99,max(e.x,e.y));}
-float baked(vec2 p){return textureLod(shade,p/160.+.5,0.).r;}
+float baked(vec2 p){return max(max(abs(p.x),abs(p.y))<79.?textureLod(shade,p/160.+.5,0.).r:0.,textureLod(plan,p/400.+.5,0.).a);}
 // One filtered look, for vertices.
 float hidden(vec3 p){
  vec3 q=(sunMatrix*vec4(p,1.)).xyz;

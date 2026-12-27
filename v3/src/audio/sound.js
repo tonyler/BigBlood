@@ -17,7 +17,8 @@ const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) =>
 // Loudness of each voice before distance is applied.
 export const level = {grass: .3, dirt: .3, rock: .22, wood: .3, wade: .3, splash: .5, jump: .2, land: .45,
   corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25,
-  hiss: .1, beep: .1, strike: .3, click: .3, creak: .22}
+  hiss: .1, beep: .1, strike: .3, click: .3, creak: .22,
+  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2}
 // Short sounds made from numbers: seconds, then the wave at a moment t with fresh noise n.
 const {sin, exp, PI} = Math
 const made = {
@@ -26,7 +27,17 @@ const made = {
   strike: [.42, (t, n) => t < .1 ? n * (.35 + .65 * (sin(t * 900) > 0)) * Math.min(1, t * 90) : n * .3 * exp(-(t - .1) * 11)],
   click: [.06, (t, n) => (n * .5 + sin(2 * PI * 2300 * t)) * exp(-t * 110)],
   // Fibres slip one after another, each a tiny knock.
-  creak: [.5, (t, n) => { const p = (t * (46 + 34 * t)) % 1; return (sin(p * 34) * exp(-p * 7) + n * .06) * sin(PI * t / .5) }]
+  creak: [.5, (t, n) => { const p = (t * (46 + 34 * t)) % 1; return (sin(p * 34) * exp(-p * 7) + n * .06) * sin(PI * t / .5) }],
+  // Snow gives way in many small crunches.
+  snow: [.2, (t, n) => n * (.35 + .65 * (sin(t * 310 + sin(t * 97) * 3) > .1)) * Math.min(1, t * 60) * exp(-t * 15)],
+  stroke: [.55, (t, n) => n * .8 * sin(PI * t / .55) ** 2 * (.7 + .3 * sin(t * 44))],
+  bubble: [.3, t => [0, .09, .17].reduce((sum, at, k) => t < at ? sum : sum + sin(2 * PI * (420 + k * 130 + 900 * (t - at)) * (t - at)) * exp(-(t - at) * 38), 0)],
+  horn: [.55, t => (Math.sign(sin(2 * PI * 392 * t)) * .3 + Math.sign(sin(2 * PI * 494 * t)) * .3) * Math.min(1, t * 60, (.55 - t) * 18)],
+  skid: [.35, (t, n) => (n * .5 + sin(2 * PI * (700 + 60 * sin(t * 90)) * t) * .25) * sin(PI * t / .35)],
+  crash: [.8, (t, n) => (n * exp(-t * 7) + sin(2 * PI * 70 * t) * exp(-t * 9) + .4 * sin(2 * PI * 531 * t) * exp(-t * 12))],
+  door: [.22, (t, n) => (n * .5 + sin(2 * PI * 95 * t)) * exp(-t * 26)],
+  tick: [.05, t => sin(2 * PI * 880 * t) * exp(-t * 90)],
+  cheer: [1.1, (t, n) => n * sin(PI * t / 1.1) * (.6 + .4 * sin(t * 26 + 2 * sin(t * 9)))]
 }
 function make(name) {
   const [seconds, wave] = made[name], rate = ctx.sampleRate, buffer = ctx.createBuffer(1, seconds * rate | 0, rate), out = buffer.getChannelData(0)
@@ -34,7 +45,7 @@ function make(name) {
   return buffers[name] = buffer
 }
 const loops = ['leaves', 'water']
-let ctx, master, game, tune, meter, playing = 0, muted = false
+let ctx, master, game, dull, tune, meter, playing = 0, muted = false
 const buffers = {}
 const mix = {}, previous = {}, events = [], talkers = new Map()
 // Where the walker is and faces, updated every frame.
@@ -72,7 +83,8 @@ function start() {
     meter = ctx.createAnalyser(); meter.fftSize = 2048
     master.connect(limit).connect(meter).connect(ctx.destination)
     // Everything the game makes goes through `game`, so voices can stay clear.
-    game = ctx.createGain(); game.connect(master)
+    game = ctx.createGain(); dull = ctx.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 20000; dull.Q.value = .3
+    game.connect(dull).connect(master)
     tune = ctx.createGain(); tune.connect(game)
     game.gain.value = muted || away() ? 0 : 1
     for (const name in downloads) load(name)
@@ -105,6 +117,11 @@ export function ambience(name, amount, pan = 0) {
   mix[name].gain.gain.setTargetAtTime(level[name] * amount, ctx.currentTime, .25)
   mix[name].pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime, .15)
 }
+
+// For what keeps sounding: engines, wind and the bands in the village, see bands.js.
+export const desk = () => live() ? {ctx, out: game, piano: buffers.piano, at} : null
+// Under water everything is dull.
+export const sink = deep => { if (ctx) dull.frequency.setTargetAtTime(deep > .5 ? 520 : 20000, ctx.currentTime, .08) }
 
 // ---- Music ----------------------------------------------------------------
 // Original slow piano phrases with long quiet gaps, played from a few sampled
@@ -264,7 +281,7 @@ export function playAt(name, x, z, gain = 1) {
 // ---- The walker ------------------------------------------------------------
 // Same formulas as `trail`, `shore` and `crops` in walk/walk.blood.
 const trail = z => 4.8 * Math.sin(z * .145) + 1.5 * Math.sin(z * .31)
-const ponds = [[-12, -15], [28, 24]]
+const ponds = [[-12, -15], [28, 24], [-47, 88]]
 const fields = [[8, -20], [-24, 14]]
 const inCorn = (x, z) => fields.some(([cx, cz]) => Math.abs(x - cx) < 6 && Math.abs(z - cz) < 5.5)
 let trees, supports
@@ -281,7 +298,7 @@ function survey(v) {
     else if (k === 10) supports.push({x, z, u: 0, v: d, r: w, top: y + h, rise: t, kind: 'wood'})
   }
 }
-function surface(x, z, foot, depth) {
+function ground(x, z, foot, depth) {
   if (depth > .03) return 'wade'
   for (const s of supports) {
     const px = x - s.x, pz = z - s.z
@@ -292,10 +309,14 @@ function surface(x, z, foot, depth) {
   return Math.abs(x - trail(z)) < 1.2 ? 'dirt' : 'grass'
 }
 
-let walker, around = 0, bird = 3
+let walker, around = 0, bird = 3, quiet = false
+// Where a band plays, the piano waits.
+export const rest = on => { quiet = on }
 // Call once per frame. `state` is Blood's array m, `records` returns the planted
 // scenery (read once), `dt` is seconds since the last frame.
-export function hear(state, records, dt) {
+// `floor` names what is underfoot where the meadow's own rules do not know it.
+export function hear(state, records, dt, floor = null) {
+  const surface = (...a) => floor ?? ground(...a)
   if (!trees) survey(records())
   dt = Math.min(dt, .1)
   const x = state[16], z = state[17], yaw = state[18], low = state[59] > 0, sprint = state[52] > 0 && !low
@@ -347,7 +368,7 @@ export function hear(state, records, dt) {
 
   if (!live()) return
   // A phrase shortly after starting, then silence for a while.
-  if (ctx.currentTime >= nextMusic) {
+  if (ctx.currentTime >= nextMusic && !quiet) {
     const length = phrase()
     nextMusic = ctx.currentTime + (length ? length + 8 + Math.random() * 14 : 1)
   }
@@ -362,7 +383,7 @@ export function hear(state, records, dt) {
     }
     ambience('leaves', Math.min(1, near * 1.4), near ? side / near : 0)
     const pond = ponds.map(p => at(...p)).sort((a, b) => a.distance - b.distance)[0]
-    ambience('water', Math.max(0, 1 - Math.max(0, pond.distance - 5) / 15) ** 2, pond.pan)
+    ambience('water', Math.max(0, 1 - Math.max(0, pond.distance - (z > 50 ? 26 : 5)) / 15) ** 2, pond.pan)
   }
   bird -= dt
   if (bird <= 0) {

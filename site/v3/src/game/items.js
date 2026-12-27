@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
-import { BOUND, clamp, ground, pool, shore, smooth, trail } from '../world/terrain.js'
+import { clamp, ground, keep, pool, shore, smooth, trail } from '../world/terrain.js'
 import { along } from './walker.js'
+import { topAt, wayOut } from '../world/blocks.js'
 import { KINDS, ROCK } from './kinds.js'
 export { CORN, ROCK } from './kinds.js'
 import { Line } from './rope.js'
@@ -67,6 +68,7 @@ export function blocked(p, r, walls) {
     const reach = Math.abs(walls[a + 4]) + r, top = walls[a + 5] + t * walls[a + 6]
     if (dx * dx + dz * dz < reach * reach && p.y - r < top - 0.005 && p.y + r > belly(top, walls[a + 4])) return true
   }
+  for (const b of walls.blocks?.near(p.x, p.z) ?? []) if (p.y + r > b[4] && p.y - r < topAt(b, p.x, p.z) - 0.005 && wayOut(b, p.x, p.z, max(r, 0.001))) return true
   return false
 }
 function seen(eye, p, walls) {
@@ -83,7 +85,7 @@ function facing(eye, look, p, cone) {
 export function fly(o, walls) {
   const h = 1 / 240, r = o.radius, was = o.at.y - r, p = o.at, v = o.speed, { floats } = KINDS[o.kind]
   let thud = 0, touching = false, gravity = 12
-  const level = p.x < 8 ? pool(-1) : pool(1)
+  const level = pool(p.x < 8 ? -1 : 1, p.z)
   if (shore(p.x, p.z) < 1.25 && was < level) {
     const sunk = clamp((level - was) / (2 * r), 0, 1)
     // Corn floats, the rest sinks slowly.
@@ -93,7 +95,9 @@ export function fly(o, walls) {
   }
   v.y -= gravity * h
   p.addScaledVector(v, h)
-  for (const k of ['x', 'z']) if (Math.abs(p[k]) > BOUND) { p[k] = clamp(p[k], -BOUND, BOUND); v[k] *= -0.2 }
+  const [kx, kz] = keep(p.x, p.z)
+  if (kx !== p.x) { p.x = kx; v.x *= -0.2 }
+  if (kz !== p.z) { p.z = kz; v.z *= -0.2 }
   for (let a = 0; a < walls.length; a += 7) {
     const x = p.x - walls[a], z = p.z - walls[a + 1]
     if (Math.abs(x) > 3 || Math.abs(z) > 3) continue
@@ -119,6 +123,22 @@ export function fly(o, walls) {
       thud = Math.max(thud, -hit)
       v.x -= 1.2 * hit * nx; v.z -= 1.2 * hit * nz
       o.spin *= -0.5
+    }
+  }
+  for (const b of walls.blocks?.near(p.x, p.z) ?? []) {
+    const top = topAt(b, p.x, p.z)
+    if (p.y - r >= top || p.y + r <= b[4]) continue
+    const out = wayOut(b, p.x, p.z, r)
+    if (!out) continue
+    if (was >= top - 0.05) {
+      p.y = top + r
+      if (v.y < 0) { thud = max(thud, -v.y); v.y *= -0.2 }
+      touching = true
+    } else if (was + 2 * r <= b[4] + 0.03) { p.y = b[4] - r; if (v.y > 0) { thud = max(thud, v.y); v.y *= -0.2 } }
+    else {
+      const [nx, nz, off] = out, hit = v.x * nx + v.z * nz
+      p.x += nx * off; p.z += nz * off
+      if (hit < 0) { thud = max(thud, -hit); v.x -= 1.2 * hit * nx; v.z -= 1.2 * hit * nz; o.spin *= -0.5 }
     }
   }
   const g = ground(p.x, p.z)
