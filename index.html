@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BigBlood · Sunvale</title>
+<style>
+body{margin:0;overflow:hidden;background:#91cfdc;color:white;font:500 14px system-ui}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+aside{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);background:#193329ba;padding:12px 21px;border-radius:28px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+span{display:none}
+@media(pointer:coarse){b{display:none}span{display:inline}}
+</style>
+<canvas aria-label="Sunvale walking demo"></canvas>
+<aside><b>WASD to walk　·　Click to look　·　Esc to release</b><span>Drag left to walk　·　Drag right to look</span></aside>
+<script>
+const hint=document.querySelector('aside')
+function hide(){hint.style.opacity=0}
+onpointerdown=hide
+addEventListener('keydown',hide)
+function fail(){hint.textContent='Could not load Sunvale. Check WebGL2 and reload.';hint.style.opacity=1}
+onunhandledrejection=fail
+onerror=fail
+</script>
+<script type="module" src="./host.js"></script>
+</html>
