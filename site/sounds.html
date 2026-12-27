@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BigBlood · sound board</title>
+<style>
+body{margin:0;padding:64px 20px 30px;background:#193329;color:#fff;font:500 14px system-ui}
+h2{color:#ffe1a3;font-size:15px}
+button{color:#fff;background:#2c4f45;border:1px solid #fff9;border-radius:30px;padding:12px 17px;margin:0 6px 8px 0}
+</style>
+<h2>Paws and body</h2><div id="steps"></div>
+<h2>Valley (click to start and stop)</h2><div id="valley"></div>
+<h2>Items (ready, not in the game yet)</h2><div id="items"></div>
+<script type="module">
+import {play,ambience} from './sound.js'
+const add=(box,text,run)=>{const b=document.createElement('button');b.textContent=text;b.onclick=()=>run(b);document.getElementById(box).append(b)}
+// The first click also builds the sounds, so give audio a moment to start.
+const soon=run=>{if(!run())setTimeout(run,250)}
+for(const [name,text] of [['grass','Grass'],['dirt','Dirt path'],['rock','Rock'],['wood','Wood'],['wade','Wading']])
+ add('steps',text+' steps',()=>{for(let i=0;i<6;i++)setTimeout(()=>play(name),i*220)})
+for(const [name,text] of [['jump','Jump'],['land','Landing'],['splash','Splash'],['corn','Corn rustle']])add('steps',text,()=>soon(()=>play(name)))
+add('valley','Bird',()=>soon(()=>play('bird')))
+for(const [name,text] of [['wind','Wind'],['leaves','Leaves'],['water','Pond water']]){
+ let on=false
+ add('valley',text,b=>{on=!on;b.style.background=on?'#615427':'';setTimeout(()=>ambience(name,on?1:0),100)})
+}
+for(const [name,text] of [['pickup','Pick up'],['throw','Throw'],['thud','Stone thud'],['bite','Corn bite'],['stow','Put away']])add('items',text,()=>soon(()=>play(name)))
+</script>
+</html>

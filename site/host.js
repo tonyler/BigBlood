@@ -3,6 +3,7 @@ if(!gl) throw Error('WebGL2 unavailable')
 const version=new URL(import.meta.url).search
 const {instance:{exports:e}}=await WebAssembly.instantiateStreaming(fetch('./walk.wasm'+version))
 e.__wasm_call_ctors()
+const {hear}=await import('./sound.js'+version)
 async function link(prefix){
 const program=gl.createProgram()
 for(const [kind,suffix] of [[gl.VERTEX_SHADER,'vert'],[gl.FRAGMENT_SHADER,'frag']]){
@@ -162,6 +163,7 @@ function draw(t){
  e.frame(m,60,walls,wallSize,w/h,dt/1000,x+keys.has('KeyD')-keys.has('KeyA'),y+keys.has('KeyW')-keys.has('KeyS'),dx,dy)
  dx=dy=0
  const state=view(m,60)
+ hear(state,()=>view(source,total*8),dt/1000)
  gl.uniformMatrix4fv(vp,false,state.subarray(0,16))
  gl.uniform3f(eye,state[16],state[21],state[17])
  gl.uniform1f(clock,t*.001)
