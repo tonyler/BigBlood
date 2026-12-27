@@ -11,7 +11,7 @@
 ## What to build
 
 - One coherent, original 3D landscape, beginning in golden grassy rolling hills with a winding path, clustered trees, distant layered mountains and a soft painterly sky. Follow [graphics.md](graphics.md) as the sole visual target. Make it feel beautiful even without gameplay. Add nearby woodland/coast only after the initial render is stable, as in [world.md](world.md); the full six-biome map is not an immediate requirement.
-- First-person camera at approximately half human eye height, walk/look on PC with WASD and mouse, and touch move/look on mobile. Grounded terrain collision, stable frame rate, no falling through terrain. No third-person camera or full avatar art required for this first demo.
+- First-person camera at approximately half human eye height, walk/look on PC with WASD and mouse, and touch move/look on mobile. Grounded terrain collision, stable frame rate, no falling through terrain. Owner update for Valley 03 includes sprinting, jumping, responsive grass and shallow-water physics. No third-person camera or full avatar art required for this first demo.
 - Small original meshes, simple sunlight/shading, cheap grass wind where measured, instancing, frustum/distance culling and low-cost distant geometry. Prioritize a cohesive palette and beautiful vistas, not expensive shaders.
 - Browser smoke test from a clean checkout, desktop and representative older Android device when available. Target sustained 30 FPS on modest mobile and 60 on capable desktop; measure p95 frame time, cold download, memory, startup, draw calls, resolution, device and browser. Report missing test devices honestly.
 
@@ -21,7 +21,7 @@ The owner intends to publish the walking demo on GitHub Pages from [tonyler/BigB
 
 ## Strict exclusions for now
 
-No multiplayer, voice, items, jump/sprint/climb, stacking, vehicles, buildings editor, MCP server, mini-games, economy, blockchain, quests, combat, crafting or progression. Preserve future ideas in [gameplay.md](gameplay.md), not code, stubs, dependencies or active agent assignments. No login required for the demo.
+No multiplayer, voice, items, climbing, stacking, vehicles, buildings editor, MCP server, mini-games, economy, blockchain, quests, combat, crafting or progression. Preserve future ideas in [gameplay.md](gameplay.md), not code, stubs, dependencies or active agent assignments. No login required for the demo.
 
 ## Handoff
 

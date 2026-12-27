@@ -6,6 +6,11 @@ in float tip;
 uniform vec3 eye;
 uniform sampler2D shade;
 uniform float clock;
+uniform vec4 tracks[6];
+uniform bool mirrored;
+uniform float waterY,reflectivity;
+uniform vec2 viewport;
+uniform sampler2D reflection;
 out vec4 color;
 float hash(vec2 p){
  vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -14,7 +19,14 @@ float paint(vec2 p){
  vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);
 }
+// Interpolate adjacent slices so marks wrap around curved surfaces.
+float volume(vec3 p){
+ float h=floor(p.z);
+ float f=smoothstep(0.,1.,fract(p.z));
+ return mix(paint(p.xy+h*vec2(13,57)),paint(p.xy+(h+1.)*vec2(13,57)),f);
+}
 void main(){
+ if(mirrored&&kind!=1.&&(kind==7.||world.y<waterY))discard;
  vec3 ray=normalize(world-eye),sun=normalize(vec3(.86,.64,-.42));
  vec3 haze=vec3(.86,.796,.72);
  vec3 c;
@@ -63,13 +75,29 @@ void main(){
     c=mix(c,mix(stone,snow,frost),smoothstep(62.,78.,rim));
    }
   }else if(kind==7.){
-   vec2 q=p*vec2(1.4,8.);
-   float ripple=paint(q+clock*.33)+.32*paint(q*2.7-clock*.24);
-   float rim=length((p-(p.x<0.?vec2(-12,-15):vec2(28,24)))*vec2(.155,.195));
-   c=mix(vec3(.094,.397,.418),vec3(.458,.761,.707),smoothstep(.48,1.,rim+.12*ripple));
-   c=mix(c,vec3(.59,.765,.83),.73*pow(1.-abs(ray.y),3.));
-   c+=.072*ripple+.28*smoothstep(.988,1.04,ripple);
-   c=mix(c,vec3(.96,.904,.701),.36*smoothstep(.96,1.02,rim+.08*ripple));
+   vec2 basin=p-(p.x<0.?vec2(-12,-15):vec2(28,24));
+   basin.x+=.58*sin(basin.y*.86);
+   float rim=dot(basin*basin,vec2(.024,.038))*(1.+.12*sin(p.x*1.14+p.y*.44));
+   vec2 wave=vec2(paint(p*vec2(2.,6.)+clock*.36),paint(p*vec2(5.,2.)-clock*.41))-.5;
+   float rings=0.;
+   for(int i=0;i<6;i++){
+    vec2 offset=p-tracks[i].xy;
+    float age=tracks[i].z;
+    float phase=length(offset)-age*1.84;
+    float wake=tracks[i].w*(1.-smoothstep(.47,1.,age))*exp(-phase*phase*46.);
+    wave+=offset/max(.05,length(offset))*wake*sin(phase*29.)*.42;
+    rings+=wake*max(0.,cos(phase*29.));
+   }
+   float shallow=smoothstep(.33,1.,rim+.08*wave.x);
+   vec3 bed=mix(vec3(.045,.316,.359),vec3(.535,.785,.595),shallow);
+   vec2 uv=gl_FragCoord.xy/viewport+wave*vec2(.014,.036);
+   vec3 reflected=texture(reflection,clamp(uv,.002,.998)).rgb;
+   float fresnel=pow(1.-abs(ray.y),3.);
+   float strength=reflectivity*(1.-step(.05,abs(waterY-world.y)));
+   c=mix(bed,mix(vec3(.57,.766,.84),reflected,strength),.18+.59*fresnel);
+   float sparkle=smoothstep(.34,.48,wave.x+.31*wave.y)*smoothstep(.26,.65,paint(p*vec2(3.,21.)+clock*.68));
+   c+=vec3(.99,.88,.62)*(.38*sparkle+.21*rings);
+   c+=.22*smoothstep(.9,1.,rim+wave.x*.23);
   }else if(kind==8.){
    c=mix(vec3(.181,.107,.103),vec3(.50,.29,.145),.46+.33*n.y+.2*sin(world.x*63.+paint(p*4.)));
    if(abs(dot(face.xz,vec2(sin(tint),cos(tint))))>.8&&tip<.91)c=vec3(.86,.619,.354)*(.88+.11*sin(tip*38.));
@@ -89,25 +117,44 @@ void main(){
    if(kind==12.)c=vec3(.29,.50,.176)*tint;
    if(kind==13.)c=mix(vec3(.873,.361,.529),vec3(1.,.876,.777),lit);
    if(kind==14.)c=vec3(.99,.647,.103)*(.74+.26*lit);
-   if(kind==3.){
-    vec2 q=vec2(p.x+.53*p.y,world.y-.57*p.y);
-    float leaf=paint(q*5.)+.58*paint(q*14.)-.79;
-    float edge=abs(dot(n,ray));
-    if(edge+leaf*.78<.225)discard;
-    float value=l+leaf*.85+.22*n.y;
-    float band=.31*smoothstep(-.24,-.16,value)+.44*smoothstep(.26,.34,value)+.25*smoothstep(.69,.78,value);
-    c=mix(vec3(.097,.126,.118),mix(vec3(.31,.387,.136),vec3(.708,.71,.263),tint),band)+leaf*.063;
+   if(kind==2.||kind==6.||kind==15.){
+    vec3 bark=world*vec3(19,1.43,19);
+    float grain=volume(bark+volume(world*2.7)*1.4);
+    c=mix(vec3(.172,.112,.129),vec3(.464,.282,.183),lit)*(.78+.36*grain);
+    c*=.77+.23*smoothstep(.14,.28,grain);
    }
-   if(kind==3.&&tint>1.3)c=mix(vec3(.358,.176,.088),vec3(.966,.648,.145),smoothstep(-.4,.74,l));
+   if(kind==3.){
+    vec3 q=world*vec3(1.,1.24,1.);
+    float cluster=volume(q*3.4);
+    float leaf=volume(q*10.)+.54*volume(q*24.)-.77;
+    float edge=abs(dot(n,ray));
+    if(edge+.66*leaf+.51*cluster<.49)discard;
+    float value=l+leaf*.82+.62*(cluster-.5)+.22*n.y;
+    float band=.29*smoothstep(-.32,-.21,value)+.44*smoothstep(.19,.27,value)+.27*smoothstep(.68,.77,value);
+    vec3 bright=mix(vec3(.31,.411,.149),vec3(.711,.704,.259),clamp(tint,0.,1.));
+    if(tint<0.)bright=vec3(.274,.452,.292);
+    if(tint>1.3)bright=vec3(.99,.682,.175);
+    c=mix(vec3(.085,.123,.123),bright,band)+.074*leaf;
+    c+=vec3(.154,.137,.052)*smoothstep(.25,.48,leaf)*smoothstep(-.38,.47,l);
+   }
    if(kind==4.){
-    float split=dot(face,sun)+.24*paint(p*7.);
-    c=mix(vec3(.305,.264,.307),vec3(.746,.624,.49),.62*smoothstep(.23,.32,split)+.38*lit);
-    if(n.y+paint(p*2.)*.43>1.01)c=mix(c,vec3(.39,.451,.157),.71);
+    vec3 q=vec3(p.x,world.y+.19*p.x-.12*p.y,p.y);
+    float chip=volume(q*9.)+.36*volume(q*23.);
+    float layer=volume(q*vec3(2.,12.,2.)+chip*.33);
+    float split=dot(face,sun)+.21*chip;
+    c=mix(vec3(.291,.265,.334),vec3(.806,.678,.536),.71*smoothstep(.21,.33,split)+.29*lit);
+    c*=.8+.18*chip+.16*layer;
+    c*=.73+.27*smoothstep(.08,.18,layer);
+    float moss=n.y+.59*paint(p*3.)+.24*chip+.21*tint;
+    c=mix(c,vec3(.354,.423,.146)*(.65+.55*chip),smoothstep(1.18,1.33,moss)*.86);
+    c*=.68+.32*smoothstep(-.51,.3,tip);
    }
   }
   if((kind==0.||kind==5.)&&max(abs(p.x),abs(p.y))<78.)c*=mix(vec3(1),vec3(.45,.484,.653),texture(shade,p/160.+.5).r);
   float d=distance(world,eye);
   c=mix(c,vec3(.696,.688,.744),1.-exp(-d*.0045));
  }
- color=vec4(c,kind==5.?.22:1.);
+ // Only structural silhouettes carry ink. Terrain, foliage and water stay soft.
+ float ink=kind==4.?.61:(kind==2.||kind==6.||kind==8.||kind==10.||kind==11.? .82:0.);
+ color=vec4(c,ink);
 }

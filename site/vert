@@ -6,6 +6,10 @@ uniform mat4 vp;
 uniform int mode;
 uniform vec3 eye;
 uniform float clock;
+uniform vec4 tracks[6];
+uniform float lift;
+uniform float waterY;
+uniform bool mirrored;
 out vec3 world,normal;
 flat out float kind,tint;
 out float tip;
@@ -19,11 +23,32 @@ void main(){
    radii.xz=vec2(.17*shape.x);
   }
   if(kind==8.)radii.y=base.w;
+  if(kind==15.)radii=vec3(.18,.22,.18);
   normal=normalize(pos/radii);
   vec3 local=pos*radii*(1.+.115*sin(dot(pos,vec3(7,8,2))+tint*31.));
   if(kind==6.)local.xz+=pos.y*vec2(base.w,shape.y);
   if(kind==2.||kind==6.)local.xz*=1.-.18*pos.y;
   if(kind==2.||kind==6.)local.x+=(local.y+(kind==6.?shape.x:0.))*.105*sin(33.*tint);
+  if(kind==2.){
+   float flare=1.-smoothstep(-.78,-.18,pos.y);
+   local.xz*=1.+.68*flare;
+   local.x+=.12*shape.x*sin(tint*17.)*(pos.y*pos.y-.3);
+  }
+  if(kind==3.){
+   local.xz*=1.+.15*sin(8.*pos.y+pos.x*3.+tint*26.);
+   local.y+=.13*base.w*sin(pos.z*5.+pos.x*3.+tint*43.);
+   local.x+=.033*sin(clock*1.25+base.x+pos.y)*max(0.,pos.y+.45);
+  }
+  if(kind==4.){
+   vec3 slab=pos/max(.68,max(abs(pos.y),max(abs(pos.x),abs(pos.z))));
+   slab.y=min(slab.y,.67+.22*pos.x+.13*pos.z);
+   slab.x+=.23*pos.y;
+   float a=tint*13.;
+   slab.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*slab.xz;
+   local=mix(pos,slab,.78)*radii*(.95+.12*sin(dot(pos,vec3(3,8,7))+a));
+   normal=normalize(local);
+   tip=pos.y;
+  }
   if(kind==7.) local=pos*radii;
   if(kind==11.)local=clamp(pos*1.65,-1.,1.)*radii;
   if(kind==10.){
@@ -47,6 +72,7 @@ void main(){
    float fade=1.-smoothstep(24.,44.,distance(eye.xz,base.xz));
    if(kind==6.)local-=pos.y*vec3(base.w,shape.x,shape.y);
    local*=fade;
+   if(kind==15.)local+=pos.y*vec3(base.w,-shape.x,shape.y);
    if(kind==6.)local+=pos.y*vec3(base.w,shape.x,shape.y);
   }
   world=base.xyz+local;
@@ -89,7 +115,23 @@ void main(){
    world.x+=.058*sin(clock*1.8+base.z)*(world.y-base.y);
    tip=(world.y-base.y)/h;
   }
+  if(distance(base.xz,eye.xz)<6.){
+   vec2 force=vec2(0);
+   for(int i=0;i<6;i++){
+    vec2 away=base.xz-tracks[i].xy;
+    float age=tracks[i].z;
+    float push=(1.-smoothstep(.06,.68,length(away)))*(1.-smoothstep(.12,.95,age));
+    force+=away*push*2.7;
+   }
+   vec2 delta=base.xz-eye.xz;
+   force+=delta*6.*(1.-smoothstep(.18,.7,length(delta)))*(1.-smoothstep(.08,.58,lift));
+   float strength=length(force);
+   world.xz+=force/(1.+strength)*tip*tip*shape.x*(kind==9.?.36:1.04);
+   world.y-=min(1.,strength*.45)*tip*shape.x*(kind==9.?.12:.49);
+  }
   if(shape.w>1. && j<4.)tint+=1.;
  }
- gl_Position=vp*vec4(world,1.);
+ vec3 projected=world;
+ if(mirrored)projected.y=2.*waterY-world.y;
+ gl_Position=vp*vec4(projected,1.);
 }

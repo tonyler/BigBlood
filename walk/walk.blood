@@ -79,9 +79,76 @@ priv fn ground(x: f32,z: f32) -> f32 {
 priv fn step(mut m: [f32], side: f32, forward: f32) {
  let s = m[18].sin()
  let c = m[18].cos()
- let d = 0.042 / std.num.max(1.0,math.Vec2.new(side,forward).length())
+ let d = 0.042*(1.0+0.78*m[52])*(1.0-0.64*m[57]) / std.num.max(1.0,math.Vec2.new(side,forward).length())
  m[16] = std.num.clamp(m[16]+d*(side*c+forward*s),-54.0,54.0)
  m[17] = std.num.clamp(m[17]+d*(side*s-forward*c),-54.0,54.0)
+}
+
+// Six recent contacts, sampled every nine fixed ticks. Each stores x,z,age,wet.
+priv fn contact(mut m: [f32]) {
+ for j in 0..6 { m[30+j*4] += 1.0/60.0 }
+ m[24] += 1.0
+ if m[24]<9.0 { return }
+ m[24] = 0.0
+ if m[16]==m[28] && m[17]==m[29] && m[31]>0.0 { return }
+ for k in 0..20 { m[51-k]=m[47-k] }
+ m[28]=m[16]
+ m[29]=m[17]
+ m[30]=0.0
+ m[31]=if shore(m[16],m[17])<1.0 { 1.0 } else { 0.0 }
+}
+
+test "wet footsteps age after stopping" {
+ let m = Vec.filled<f32>(60,0.0)
+ m[16] = -12.0
+ m[17] = -15.0
+ for _ in 0..9 { contact(mut m) }
+ assert m[31]==1.0
+ for _ in 0..65 { contact(mut m) }
+ assert m[30]>1.0
+}
+
+// Foot height, vertical velocity and immersion at a fixed 60 Hz.
+priv fn motion(mut m: [f32],side: f32,forward: f32) {
+ step(mut m,side,forward)
+ let floor_y = ground(m[16],m[17])
+ let surface = pool(m[16])
+ let wet = shore(m[16],m[17])<1.25
+ let depth = if wet { std.num.max(0.0,surface-m[54]) } else { 0.0 }
+ m[57]=std.num.min(1.0,depth*2.0)
+ if m[53]>0.0 && (m[54]<=floor_y+0.07 || depth>0.32) {
+ m[55]=4.6-1.6*m[57]
+ }
+ m[53]=0.0
+ m[55]+=(depth*30.0-12.0-m[55]*6.0*m[57])/60.0
+ m[54]+=m[55]/60.0
+ if m[54]<=floor_y || (m[56]>0.0 && m[55]<=0.0 && m[54]<floor_y+0.09) {
+ m[54]=floor_y
+ m[55]=0.0
+ m[56]=1.0
+ } else { m[56]=0.0 }
+ if m[56]>0.0 || depth>0.0 { contact(mut m) } else {
+ for j in 0..6 { m[30+j*4]+=1.0/60.0 }
+ }
+ m[58]=m[54]-floor_y
+}
+
+test "jump lands, sprint accelerates and pond supports the walker" {
+ let m = Vec.filled<f32>(60,0.0)
+ m[54]=ground(0.0,0.0)
+ m[53]=1.0
+ for _ in 0..20 { motion(mut m,0.0,0.0) }
+ assert m[58]>0.65
+ for _ in 0..60 { motion(mut m,0.0,0.0) }
+ assert m[58]==0.0
+ m[52]=1.0
+ motion(mut m,0.0,1.0)
+ assert m[17]< -0.07
+ m[16]= -12.0
+ m[17]= -15.0
+ m[54]=ground(m[16],m[17])
+ for _ in 0..180 { motion(mut m,0.0,0.0) }
+ assert m[58]>0.1 && m[57]>0.7
 }
 
 @export("frame") pub fn frame(mut m: [f32], aspect: f32, dt: f32, side: f32, forward: f32, dx: f32, dy: f32) {
@@ -90,15 +157,18 @@ priv fn step(mut m: [f32], side: f32, forward: f32) {
  m[18] = -0.38
  m[19] = -0.135
  m[23] = 1.0
+ m[54]=ground(m[16],m[17])
+ m[56]=1.0
+ for j in 0..6 { m[30+j*4]=2.0 }
  }
  m[18] += dx
  m[19] = std.num.clamp(m[19]-dy,-1.45,1.45)
  m[20] += std.num.min(dt,0.1)
  while m[20] >= 1.0/60.0 {
- step(mut m,side,forward)
+ motion(mut m,side,forward)
  m[20] -= 1.0/60.0
  }
- m[21] = ground(m[16],m[17])+0.82
+ m[21] = m[54]+0.82
  let eye = math.Vec3 { x: m[16],y: m[21],z: m[17] }
  let dir = math.Vec3 { x: m[18].sin()*m[19].cos(), y: m[19].sin(), z: -m[18].cos()*m[19].cos() }
  let camera = math.Mat4.look_to_rh(eye,dir,math.Vec3 { y: 1.0 })
@@ -109,9 +179,20 @@ priv fn step(mut m: [f32], side: f32, forward: f32) {
  m[i+3] = c.w
  i += 4
  }
+ m[25]=0.0
+ for x in [-12.0f32,28.0] {
+ let z = if x<0.0 { -15.0 } else { 24.0 }
+ let offset_x = x-m[16]
+ let dz = z-m[17]
+ let d = offset_x*offset_x+dz*dz
+ if d<729.0 && in_view(m,x,pool(x),z,21.6/std.num.min(1.0,aspect)) {
+ m[25]=std.num.clamp((729.0-d)/245.0,0.0,1.0)
+ m[26]=pool(x)
+ }
+ }
 }
 test "walking speed and bounds" {
- let m: Vec<f32> = Vec.filled<f32>(24,0.0)
+ let m: Vec<f32> = Vec.filled<f32>(60,0.0)
  step(mut m,1.0,1.0)
  assert m[16] > 0.029 && m[16] < 0.030
  for _ in 0..2000 { step(mut m,0.0,1.0) }
@@ -152,14 +233,20 @@ priv fn place(mut v: [f32],mut i: u64,x: f32,y: f32,z: f32,w: f32,h: f32,d: f32,
 }
 @export("plant") pub fn plant(mut v: [f32],mut shade: [u8]) -> i32 {
  let seed: u32 = 786
+ let saved_seed: u32 = 0
  let i: u64 = 0
- for a in 0..116 {
+ for a in 0..117 {
+ if a==116 { saved_seed=seed }
  let cx = roll(mut seed)*136.0-68.0
  let cz = roll(mut seed)*136.0-68.0
  for b in 0..6 {
  let x = cx+roll(mut seed)*12.0-6.0
  let z = cz+roll(mut seed)*12.0-6.0
- if a == 0 && b == 0 {
+ if a==116 {
+ if b!=0 { continue }
+ x = -6.9
+ z = -5.2
+ } else if a == 0 && b == 0 {
  x = 8.2
  z = -9.0
  } else {
@@ -167,11 +254,23 @@ priv fn place(mut v: [f32],mut i: u64,x: f32,y: f32,z: f32,w: f32,h: f32,d: f32,
  }
  if shore(x,z)<1.9 || crops(x,z) { continue }
  let y = ground(x,z)
- let s = if a == 0 && b == 0 { 1.28 } else { 0.42+roll(mut seed)*0.63 }
+ let s = if a==116 { 1.14 } else if a == 0 && b == 0 { 1.28 } else { 0.42+roll(mut seed)*0.63 }
  let t = roll(mut seed)
+ if a==116 { t=0.76 }
  shadow(mut shade,x,z,1.14*s)
  shadow(mut shade,x-2.65*s,z+1.5*s,3.95*s)
  place(mut v,mut i,x,y+1.4*s,z,0.33*s,2.35*s,0.33*s,2.0,t)
+ // Root flares descend into the hillside rather than stopping at trunk level.
+ if x.abs()<57.0 && z.abs()<57.0 {
+ for k in 0..4 {
+ let angle = t*9.0+k.to_f32()*1.57
+ let dx = 0.56*s*angle.sin()
+ let dz = 0.56*s*angle.cos()
+ let foot = ground(x+dx*2.0,z+dz*2.0)-0.13*s
+ let top = y+0.65*s
+ place(mut v,mut i,x+dx,(top+foot)*0.5,z+dz,dx,(top-foot)*0.5,dz,15.0,t)
+ }
+ }
  // Narrow amber poplars and tiered dark firs among the spreading oaks.
  if t<0.31 && a!=0 {
  for k in 0..4 {
@@ -191,13 +290,14 @@ priv fn place(mut v: [f32],mut i: u64,x: f32,y: f32,z: f32,w: f32,h: f32,d: f32,
  }
  }
  for j in 0..10 {
- let angle = j.to_f32()*2.4
+ let angle = j.to_f32()*2.4+t*6.28
  let radius = if j == 0 { 0.0 } else { 1.5*s*roll(mut seed)+0.78*s }
  let r = s*(1.0+roll(mut seed)*0.76)
- place(mut v,mut i,x+radius*angle.sin(),y+4.5*s-radius*0.58+roll(mut seed)*s,z+radius*angle.cos(),r*1.14,r*0.79,r,3.0,t+0.12*roll(mut seed))
+ place(mut v,mut i,x+radius*angle.sin(),y+4.7*s-radius*0.64+roll(mut seed)*s,z+radius*angle.cos(),r*1.22,r*(0.62+0.2*t),r,3.0,t+0.12*roll(mut seed))
  }
  }
  }
+ seed=saved_seed
  // Water disks extend under the raised banks.
  for x in [-12.0f32,28.0] {
  let z = if x<0.0 { -15.0 } else { 24.0 }
@@ -281,7 +381,17 @@ priv fn place(mut v: [f32],mut i: u64,x: f32,y: f32,z: f32,w: f32,h: f32,d: f32,
  let r = roll(mut seed)
  if shore(x,z)<0.94 || crops(x,z) { continue }
  let s = if (x-trail(z)).abs()<2.0 { 0.08*r } else { 0.68*r*r }
+ if s>0.17 { shadow(mut shade,x-0.18*s,z+0.1*s,s*1.27) }
  place(mut v,mut i,x,ground(x,z),z,s,s*0.69,s*0.84,4.0,r)
+ }
+ // Fractured ledge above the track with smaller pieces at its foot.
+ for j in 0..7 {
+ let f = j.to_f32()
+ let x = 3.2+0.43*f
+ let z = -5.9+0.84*(f*2.3).sin()
+ let r = 0.22+0.87*(f*0.52).sin()
+ shadow(mut shade,x-r*0.33,z,r*1.5)
+ place(mut v,mut i,x,ground(x,z),z,r,r*(0.8+0.36*f.sin()),r*0.86,4.0,0.13*f)
  }
  // Corn shares the tuft batch. Keep all blade records after solids.
  for cx in [8.0f32,-24.0] {
@@ -353,7 +463,8 @@ priv fn in_view(m: [f32],x: f32,y: f32,z: f32,pad: f32) -> bool {
  let grass = kind == 5.0
  let end = if grass { v[i+3] } else if kind==6.0 || kind>=12.0 { 44.0 } else { 200.0 }
  let radius = if grass { 1.2 } else if kind==7.0 { 9.0 } else { 4.0 }
- if d<end*end && in_view(m,v[i],v[i+1],v[i+2],radius*scale) {
+ let mirror = m[25]>0.0 && !grass && kind!=9.0 && in_view(m,v[i],2.0*m[26]-v[i+1],v[i+2],radius*scale)
+ if d<end*end && (mirror || in_view(m,v[i],v[i+1],v[i+2],radius*scale)) {
  for k in 0..8 { out[j+k] = v[i+k] }
  j += 8
  if !grass && kind!=9.0 { split = j }
@@ -365,7 +476,7 @@ priv fn in_view(m: [f32],x: f32,y: f32,z: f32,pad: f32) -> bool {
 }
 
 test "grass stays across old cutoff and distant trees stay visible" {
- let m = Vec.filled<f32>(24,0.0)
+ let m = Vec.filled<f32>(60,0.0)
  m[11] = -1.0
  m[0] = 1.0
  let v = Vec.filled<f32>(32,0.0)
