@@ -324,8 +324,10 @@ function meet(t) {
   if (press.dance) dancing = !dancing && walker.grounded && !walker.ride
   if (!press.interact) return
   const spot = met()
+  if (walker.climb && !hand.held?.line?.out) { walker.climb = null; press.interact = false; return }
   if (walker.ride?.car) { rides.leave(walker); stick.lock(false) } else if (walker.ride?.chair) spots.rise(walker)
   else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) { watch.outside = true; stick.lock(false) } }
+  else if (spot?.vine) { spots.grab(walker, spot.vine); play('creak') }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
   else if (spot?.use) { press.interact = false; dressing(true); return }
   else if (spot?.folk) {
@@ -417,6 +419,7 @@ function noise(cue) {
 function action() {
   const { held, near, charging, fits } = hand, line = held?.line?.out && held.line, spot = met()
   if (walker.ride) return [walker.ride.car ? 'Get out' : 'Get up', 'interact']
+  if (walker.climb && !line) return ['Let go', 'interact']
   if (course.fallen && !near && !charging) return ['To flag', 'interact']
   if (spot) return [spot.word, 'interact']
   if (near && !charging) return [near.worn ? 'Put on' : 'Pick up', 'interact']
@@ -468,7 +471,7 @@ function words(t) {
   gauge.parentNode.hidden = !charging && !gasping
   gauge.className = charging ? charge >= 1 ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
-  act.hidden = !!walker.tumble || !!walker.dive || !held && !near && !met() && !walker.ride && !stage() && !course.fallen
+  act.hidden = !!walker.tumble || !!walker.dive || !held && !near && !met() && !walker.ride && !walker.climb && !stage() && !course.fallen
   toss.hidden = !held || !!rope?.out || !!car
   const horn = walker.ride?.seat === 0 && car?.kind === 'truck'
   document.body.classList.toggle('riding', !!car)

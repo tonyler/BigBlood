@@ -1,11 +1,12 @@
-// What stands about to be used with the same key as things: seats, dogs to talk to, mirrors,
+// What stands about to be used with the same key as things: seats, dogs to talk to, mirrors, hanging ropes,
 // and whatever has a door, such as a car.
 import { smooth } from '../world/terrain.js'
 
 const { hypot, sin, cos, abs, PI } = Math
 
 export class Spots {
-  constructor({ seats = [], folk = [], uses = [] } = {}) {
+  constructor({ seats = [], folk = [], uses = [], vines = [] } = {}) {
+    this.vines = vines
     // A seat somebody sits on is taken.
     this.seats = seats.filter(s => !folk.some(f => hypot(f.at[0] - s.at[0], f.at[2] - s.at[2]) < 0.4 && abs(f.at[1] - s.at[1]) < 0.6))
     this.folk = folk.map(f => ({ ...f, turn: 0 })); this.uses = uses
@@ -28,10 +29,16 @@ export class Spots {
       for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: 'Talk', title: f.name, help: 'talk' }))
       for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: u.word.toLowerCase() }))
       for (const q of this.seats) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
+      for (const v of this.vines) if (y > v.floor - 1 && y < v.ceiling + 0.6) offer([v.at[0], y, v.at[1]], 1.6, 0.3, 0.7, () => ({ vine: v, word: 'Climb', title: '', help: 'climb' }))
       if (this.near?.chair && this.taken(this.near.chair)) this.near = null
     }
     for (const r of this.rides) for (const door of r.doors()) offer(door.at, door.reach, 0.2, 0.5, () => ({ ride: r, seat: door.seat, word: door.word, title: r.name, help: door.word.toLowerCase() }), 1.6)
     return this.near
+  }
+  // Takes hold of a hanging rope, from below, from above or in the air.
+  grab(walker, { at: [x, z], floor, ceiling, top, out: [u, w], over }) {
+    walker.climb = { rope: { x, z, lean: { x: 0, z: 0 } }, x: x + u * 0.44, z: z + w * 0.44, floor, ceiling, top, over, mount: 0, pace: 1.5 }
+    walker.foot = Math.min(walker.foot, ceiling - 0.3); walker.go[0] = walker.go[1] = walker.rise = 0
   }
   // The next thing this dog has to say.
   line(f) { return f.lines[f.turn++ % f.lines.length] }

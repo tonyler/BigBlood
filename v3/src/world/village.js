@@ -2,8 +2,8 @@ import { Matrix4 } from 'three'
 import { HOUSES, CROSS, STRIP } from './plan.js'
 import { Kit, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
-import { LAKE, road } from './terrain.js'
-import { OASIS } from './lands.js'
+import { LAKE, ground, road } from './terrain.js'
+import { OASIS, SITES } from './lands.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO, ROCK, ROPE } from '../game/kinds.js'
 import { course, trampoline } from './course.js'
 import { ruins } from './ruins.js'
@@ -664,12 +664,14 @@ function streets(k) {
   post(k, 58.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
   post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
   post(k, -28.4, 1, 108.6, [['JUNGLE', -300, 132], ['VILLAGE', 0, 106]])
+  // In the jungle: before the rope bridge.
+  { const x = -524.5, z = -14.6; post(k, x, ground(x, z), z, [['TEMPLE', -634, -20], ['TREE CAMP', SITES[4][0], SITES[4][1]], ['VILLAGE', -300, 132]]) }
   k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'The club is the purple one. You will hear it.'] }, 1)
 }
 
 // ---- All of it ---------------------------------------------------------------------------
 export function village() {
-  const shared = { solids: [], seats: [], folk: [], wares: [], signs: [], uses: [], songs: [], smokes: [] }
+  const shared = { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], songs: [], smokes: [] }
   const kit = house => {
     const k = new Kit(shared)
     k.house = house

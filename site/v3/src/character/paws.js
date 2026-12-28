@@ -277,6 +277,19 @@ export class Paws {
       one = between(one, bite, e)
     }
 
+    // Where both paws hold a hanging rope; after the last grip they leave from there.
+    if (walker.climb && !walker.climb.mount) {
+      const { rope, floor, top } = walker.climb, u = (walker.foot - floor) / STROKE, upright = Y.clone().applyQuaternion(unview)
+      const grab = (t, side) => {
+        const [d, off] = turnabout(t), high = max(-0.5, min(top - eye.y, 0.1 - STROKE * d))
+        const down = max(0, top - eye.y - high) / (top - floor)
+        const at = vec(rope.x + rope.lean.x * down - eye.x, high, rope.z + rope.lean.z * down - eye.z).applyQuaternion(unview).add(vec(0.035 * off * side, 0, 0.05 * off))
+        if (side < 0) at.x *= -1
+        return clasp(at, side < 0 ? vec(-upright.x, upright.y, upright.z) : upright, vec(0.36, -0.42, -0.1), off)
+      }
+      this.climbing = [grab(u, 1), grab(u + 1, -1)]
+    }
+
     // The rope: hold it with both paws, bring it in, or go up it.
     const w = smooth(this.rope) * (1 - fling), k = smooth(this.scale)
     if (w > 0 && line) {
@@ -287,22 +300,10 @@ export class Paws {
         return clasp(at, vec(-0.06, 0.18, -1), vec(0.34, -0.46, -0.14 + 0.1 * d), off)
       }
       let near = haul(t, 1), far = haul(t + 1, -1)
-      if (walker.climb && !walker.climb.mount) {
-        const { rope, floor, top } = walker.climb, u = (walker.foot - floor) / STROKE, upright = Y.clone().applyQuaternion(unview)
-        const grab = (t, side) => {
-          const [d, off] = turnabout(t), high = max(-0.5, min(top - eye.y, 0.1 - STROKE * d))
-          const down = max(0, top - eye.y - high) / (top - floor)
-          const at = vec(rope.x + rope.lean.x * down - eye.x, high, rope.z + rope.lean.z * down - eye.z).applyQuaternion(unview).add(vec(0.035 * off * side, 0, 0.05 * off))
-          if (side < 0) at.x *= -1
-          return clasp(at, side < 0 ? vec(-upright.x, upright.y, upright.z) : upright, vec(0.36, -0.42, -0.1), off)
-        }
-        this.climbing = [grab(u, 1), grab(u + 1, -1)]
-      }
-      // After the last grip the paws leave from where they were.
       if (k > 0) { near = between(near, this.climbing[0], k); far = between(far, this.climbing[1], k) }
       one = between(one, near, w); two = between(two, far, w)
-    }
-    const firm = w * k                        // on a hanging rope the paws stay where the rope is
+    } else if (k > 0 && this.climbing) { one = between(one, this.climbing[0], k); two = between(two, this.climbing[1], k) }
+    const firm = line ? w * k : k             // on a hanging rope the paws stay where the rope is
     const sway = vec(this.sway[0], this.sway[1] + this.spring, 0).multiplyScalar(1 - firm), shift = bob.clone().multiplyScalar(1 - firm).add(sway)
     one.p.add(shift)
     one.elbow.addScaledVector(shift, 0.5)
@@ -341,7 +342,7 @@ export class Paws {
       })
     }
     if (this.pulling > 0 && this.edge) { const k = smooth(this.pulling); if (!now) one = between(one, this.edge[0], k); if (!now || !pair) two = between(two, this.edge[1], k) }
-    const busy = now || this.thrown < 0.42 || this.reach < 0.36 || this.eating < 0.6, both = this.run > 0.5 || keen || sly || swims && this.pace > 0.35 || (walker.sliding || walker.leap > 0) || vault || seat || hung
+    const busy = now || this.thrown < 0.42 || this.reach < 0.36 || this.eating < 0.6, both = k > 0 || this.run > 0.5 || keen || sly || swims && this.pace > 0.35 || (walker.sliding || walker.leap > 0) || vault || seat || hung
     const up = [busy || both, both || (pair && busy) || line]
     // Fit the screen: closer together when it is narrow or the right side has touch buttons,
     // both alike, so the pair stays in the middle.
@@ -415,6 +416,7 @@ export class Paws {
       const shape = partOf(KINDS[o.kind])
       if (o === now) {
         if (o.line?.out) { this.lay(o.line, eye, view, k); return }
+        if (walker.climb) return
         const f = smooth(hand.clock / 0.2), q = view.clone().conjugate().multiply(this.taken).slerp(seatTurn, f)
         const from = vec(this.goal.x / k, this.goal.y / k, this.goal.z)
         const at = from.lerp(seatAt, f), big = ramp(1 / k, kind.size * size, f)

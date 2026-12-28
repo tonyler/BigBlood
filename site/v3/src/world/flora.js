@@ -1,5 +1,5 @@
 import { HALF, TILE, clamp, ground, slope, snow, soil } from './terrain.js'
-import { OASIS, SITES, inland, lands, river, way } from './lands.js'
+import { cleared, OASIS, SITES, inland, lands, river, way } from './lands.js'
 import { KIND, barriers, limbs } from './plants.js'
 
 // What grows and lies in the lands outside, square by square of 50 m. Nothing is stored: the
@@ -28,7 +28,7 @@ function kept(most, grow) {
   return get
 }
 // Room that nothing may grow into: ways, the places of the ruins, the river, the sea.
-const free = (x, z, room) => way(x, z)[0] > 2.2 + room && SITES.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5
+const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && way(x, z)[0] > 2.2 + room && SITES.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5
 
 function plot(i, j) {
   const v = [], roll = dice(i, j, 77), place = (...record) => v.push(...record)
@@ -124,6 +124,7 @@ export const turf = kept(320, (i, j) => {
     const bare = soil(x, z, high).sand
     if (bare > 0.12 + 0.5 * r || way(x, z)[0] < 1.7 + 0.5 * t) continue
     if (hypot(...slope(x, z)) > 0.72 || icy && snow(x, z) > 0.05) continue
+    if (cleared(x, z) && ground(x, z) > 1.2 && abs(z + 20) < 2.2) continue
     if (SITES.some(([a, b, far]) => hypot(x - a, z - b) < far * 0.55)) continue
     v.push(x, high - 0.045, z, 13 + 18 * r * r, (0.18 + 0.235 * t) * (1 + 0.5 * jungle), 0.08 + clamp(jungle, 0, 1), KIND.grass, t)
   }

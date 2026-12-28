@@ -24,11 +24,11 @@ test('nowhere out there does the land tear', () => {
     assert.ok(Number.isFinite(ground(x, z)) && step < 0.6, `at ${x.toFixed(1)}, ${z.toFixed(1)}: ${step}`)
   }
 })
-test('three ways lead out, and each can be walked and driven', () => {
-  const ends = [[398, 112, 'coast'], [56, 540, 'desert'], [-560, 60, 'jungle']]
+test('three ways lead out, one of them on beyond the river, and each can be walked and driven', () => {
+  const ends = [[398, 112, 'coast'], [56, 540, 'desert'], [-531, -20, 'jungle'], [-738, -150, 'jungle']]
   for (const [x, z, land] of ends) { assert.ok(way(x, z)[0] < 1, `the way to the ${land}`); assert.ok(lands(x, z)[land] > 0.5, `${land}: ${JSON.stringify(lands(x, z))}`) }
   let steps = 0
-  for (let x = -560; x <= 400; x += 4) for (let z = 60; z <= 540; z += 4) if (way(x, z)[0] < 1) { steps++; const s = Math.hypot(...slope(x, z)); assert.ok(s < 0.62, `steep ${s.toFixed(2)} at ${x}, ${z}`) }
+  for (let x = -740; x <= 400; x += 4) for (let z = -152; z <= 540; z += 4) if (way(x, z)[0] < 1) { steps++; const s = Math.hypot(...slope(x, z)); assert.ok(s < 0.62, `steep ${s.toFixed(2)} at ${x}, ${z}`) }
   assert.ok(steps > 50)
 })
 test('the sea is deep enough to swim, the islands stand out of it, and nobody falls off the world', () => {

@@ -17,15 +17,18 @@ export const ISLANDS = [
   [880, 240, 88, 11], [1090, 40, 150, 27], [1190, 400, 120, 19], [1250, -330, 96, 14], [1420, 120, 60, 8]
 ]
 // Level places for what is built out there: x, z, how wide, how high.
-export const SITES = [[60, 640, 84, 5], [-110, 790, 58, 6], [215, 800, 50, 6], [-760, -150, 52, 9]]
+export const SITES = [[60, 640, 84, 5], [-110, 790, 58, 6], [215, 800, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10]]
+// Where the rope bridge stands: nothing may grow there.
+export const cleared = (x, z) => abs(z + 20) < 4.5 && x > -640 && x < -522
 export const OASIS = { x: -120, z: 520, r: 21 }
 // The river of the jungle, from the foot of the mountains to the western sea.
 export const RIVER = [[-420, -430], [-470, -260], [-540, -110], [-600, 40], [-740, 130], [-900, 90], [-1060, 20], [-1230, 90], [-1420, 160], [-1600, 90], [-1900, 130]]
-// The ways out of the valley, bend by bend: x, z and height; without one the way lies as the land does.
+// The ways out of the valley, and on beyond the river, bend by bend: x, z and height; without one the way lies as the land does.
 const WAYS = [
   [[62, 106, 1], [82, 106, 1], [104, 110, 2.6], [150, 114, 6], [205, 110, 7.5], [262, 122], [330, 108], [398, 112]],
   [[20, 167, 1], [22, 184, 1.6], [16, 206, 4], [6, 262, 7], [14, 330], [44, 440], [56, 540]],
-  [[-25, 106, 1], [-36, 114, 1], [-52, 121, 1], [-78, 122, 1.2], [-120, 130, 4], [-205, 124, 7], [-300, 132], [-420, 96], [-560, 60]]
+  [[-25, 106, 1], [-36, 114, 1], [-52, 121, 1], [-78, 122, 1.2], [-120, 130, 4], [-205, 124, 7], [-300, 132], [-420, 96], [-470, 24], [-500, -8], [-531, -20]],
+  [[-634, -20], [-672, -52], [-704, -112], [-738, -150]]
 ]
 
 // The nearest point of a line through many bends: [how far, how high there].

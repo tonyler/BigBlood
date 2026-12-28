@@ -271,7 +271,7 @@ export class Walker {
       return
     }
     this.x += (c.x - this.x) * 0.2; this.z += (c.z - this.z) * 0.2
-    this.foot += clamp(forward, -1, 1) * 1.05 * TICK
+    this.foot += clamp(forward, -1, 1) * (c.pace ?? 1.05) * TICK
     if (this.foot <= c.floor) { this.foot = c.floor; if (forward < 0) this.climb = null }
     if (this.foot >= c.ceiling) { this.foot = c.ceiling; if (c.over && forward > 0) c.mount = 0.01 }
     if (this.jump) this.climb = null

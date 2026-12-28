@@ -23,7 +23,7 @@ const at = new Vector3(), up = new Vector3(), one = new Matrix4(), two = new Mat
 export class Kit {
   // `shared` collects what is more than a picture: walls to bump into, seats, dogs, wares, signs.
   constructor(shared = {}) {
-    Object.assign(this, { solids: [], seats: [], folk: [], wares: [], signs: [], uses: [], lamps: [] }, shared)
+    Object.assign(this, { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], lamps: [] }, shared)
     this.position = []; this.normal = []; this.tint = []; this.look = []; this.index = []
     this.matrix = new Matrix4(); this.stack = []
     this.indoor = 0
@@ -67,6 +67,15 @@ export class Kit {
     // Turned half round, stairs begin at their other end.
     const y = b[1] + ((u + w) * rise < 0 ? rise : 0)
     this.solids.push([min(a[0], b[0]), min(a[2], b[2]), max(a[0], b[0]), max(a[2], b[2]), a[1], y, tidy(u), tidy(w)])
+    return this
+  }
+  // A rope that hangs from `top` to `floor`, to climb up to `ceiling`: the climber hangs on its side
+  // `out` and steps off `step` metres to the other one.
+  vine(x, z, floor, ceiling, top, out, step = 0.8, colour = 'grain a98a52') {
+    const a = this.spot(x, floor, z), b = this.spot(x + out[0], ceiling, z + out[1]), c = this.spot(x, top, z), [u, w] = [b[0] - a[0], b[2] - a[2]]
+    this.bar([x, floor + 0.12, z], [x, top, z], 0.026, colour, 7).ball(x, floor + 0.14, z, 0.06, colour, { sides: 7 })
+    for (let y = floor + 0.9; y < top - 0.3; y += 0.9) this.ball(x, y, z, 0.042, colour, { sides: 6 })
+    this.vines.push({ at: [a[0], a[2]], floor: a[1], ceiling: b[1], top: c[1], out: [u, w], over: { x: a[0] - u * step, z: a[2] - w * step } })
     return this
   }
   // A roof to walk on, from x0 to x1 and z0 to z1: `line` lists [x, height] from side to side.

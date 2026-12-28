@@ -889,7 +889,7 @@ export class Body {
   // ---- The thing in its paw, for whoever draws it.
   show(d) {
     const { item, skeleton: b, act, held } = this, grip = CARRY[held]
-    item.kind = grip && !d.out && !(d.climb && KINDS[held].line) ? held : -1; item.on = d.on; item.bites = act.name === 'bite' && act.t < 0.2 ? d.bites - 1 : this.bites
+    item.kind = grip && !d.out && !d.climb ? held : -1; item.on = d.on; item.bites = act.name === 'bite' && act.t < 0.2 ? d.bites - 1 : this.bites
     if (item.kind < 0) return
     const does = KINDS[held].use?.does, up = grip.use && does !== 'eat' ? ease(this.raise) : 0
     carried(item.frame, b, grip, up, [this.sway[0][0], this.sway[1][0]])
