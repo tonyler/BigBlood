@@ -12,7 +12,7 @@ Earlier versions stay playable as history: [v1, the original in Blood and WebGL2
 
 ## What comes next
 
-Already in: items, climbing, a snowy mountain, a village with 15 open houses, a truck, a plane, and up to 10 players with names and nearby voices. Planned next are cooperative puzzles, mini-games and a community creator. Players will be able to ask their own AI agent to create an object via simple JSON sent through MCP; the game builds it with Three.js.
+Already in: a world four kilometres across with sea, islands, desert, jungle and mountains, items, climbing, a snowy mountain, a village with 15 open houses, a truck, a plane, and up to 10 players with names and nearby voices. Next come pyramids to climb and enter, and a jungle temple; planned after that are cooperative puzzles, mini-games and a community creator. Players will be able to ask their own AI agent to create an object via simple JSON sent through MCP; the game builds it with Three.js.
 
 ## Start here
 

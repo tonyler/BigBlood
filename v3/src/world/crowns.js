@@ -1,4 +1,5 @@
 import { KIND } from './plants.js'
+import { leafy } from './flora.js'
 
 // Where leaves are: quick to ask, for a plane that brushes through a treetop.
 const CELL = 4
@@ -16,6 +17,6 @@ export class Crowns {
   }
   has(x, y, z) {
     for (const [a, b, c, u, v, w] of this.cells.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)) ?? []) if (((x - a) / u) ** 2 + ((y - b) / v) ** 2 + ((z - c) / w) ** 2 < 1) return true
-    return false
+    return leafy(x, y, z)
   }
 }

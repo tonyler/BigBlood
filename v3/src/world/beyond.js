@@ -1,4 +1,5 @@
 import { clamp, ground, pathway, road, shore, slope, snow } from './terrain.js'
+import { way } from './lands.js'
 import { KIND, barriers, limbs } from './plants.js'
 import { earth, housed, paving, runway, street } from './plan.js'
 
@@ -50,7 +51,7 @@ export function grow(meadow) {
   for (let a = 0; a < 420; a++) {
     const x = roll() * 150 - 75, z = 60 + roll() * 116, rim = Math.max(abs(x) - 62, z - 168, abs(x) > 20 ? 66 - z : -9)
     const s = 0.5 + roll() * 0.55, t = roll()
-    if (rim < 0 && a % 13 || a % 3 === 0 && rim < 0 && a % 13 || shore(x, z) < 2 || street(x, z) < 3.4 || housed(x, z) < 3.2 || runway(x, z) < 9 || abs(x - road(z)) < 5) continue
+    if (rim < 0 && a % 13 || a % 3 === 0 && rim < 0 && a % 13 || shore(x, z) < 2 || street(x, z) < 3.4 || housed(x, z) < 3.2 || runway(x, z) < 9 || abs(x - road(z)) < 5 || way(x, z)[0] < 5) continue
     tree(x, z, s, t, abs(x) < 66 && rim < 2)
   }
   // A row of poplars leads into the village.
@@ -62,7 +63,7 @@ export function grow(meadow) {
   // Reeds and bushes on the far shore.
   for (let a = 0; a < 40; a++) {
     const x = -72 + roll() * 144, z = 62 + roll() * 108, r = 0.4 + roll() * 0.4
-    if (shore(x, z) < 1.3 || street(x, z) < 2.9 || housed(x, z) < 1.4 || runway(x, z) < 7 || abs(x - road(z)) < 3) continue
+    if (shore(x, z) < 1.3 || street(x, z) < 2.9 || housed(x, z) < 1.4 || runway(x, z) < 7 || abs(x - road(z)) < 3 || way(x, z)[0] < 3) continue
     for (let f = 0; f < 4; f++) {
       const angle = a + f * 2.4, span = f ? r * 0.6 : 0, u = x + span * sin(angle), w = z + span * cos(angle), size = r * (f ? 0.6 : 0.8)
       place(u, ground(u, w) + size * 0.6, w, size, size * 0.87, size * 0.94, KIND.shrub, 0.3 + 0.3 * roll())

@@ -1,3 +1,4 @@
+import { REACH } from '../world/lands.js'
 import { BOUND, clamp, ground, keep, pool, shore, slope, snow } from '../world/terrain.js'
 import { tilt, topAt, wayOut } from '../world/blocks.js'
 import { KO, Ragdoll } from './ragdoll.js'
@@ -6,7 +7,7 @@ import { Dive, HARD } from './sky.js'
 const TICK = 1 / 60, BODY = 0.27, STEP_UP = 0.045
 // How much of the way to the wanted speed is made in a tick: setting off, stopping, in the air.
 const PUSH = 0.15, BRAKE = 0.2, FLY = 0.05
-const EDGE = 192              // beyond the hills there is nothing more to stand on
+const EDGE = REACH            // the open sea around the lands
 const TALL = 0.95             // a Huahua, ears down
 const STAIR = 0.34            // how high a step it takes in its stride, in houses
 // Afloat: how deep the paws hang, how fast it paddles and dives, how long one breath lasts.

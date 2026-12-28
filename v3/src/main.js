@@ -10,6 +10,7 @@ import { hear, hush, mute, play, playAt, silent, sink, wake } from './audio/soun
 import { houseAt, terra } from './world/plan.js'
 import { village } from './world/village.js'
 import { Crowns } from './world/crowns.js'
+import { SPARE, Thicket } from './world/flora.js'
 import { Blocks } from './world/blocks.js'
 import { Spots } from './game/spots.js'
 import { bands } from './audio/bands.js'
@@ -43,11 +44,12 @@ const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
 const { records, walls: timber, shade: dusk } = grow(planted.subarray(0, plant(planted, shade) * 8))
 dig()
 const town = village()
-const items = stock(), walls = new Float32Array([...timber, ...socketWalls()])
+const items = stock(), walls = new Float32Array([...timber, ...socketWalls(), ...new Float32Array(SPARE * 7)])
 // Whoever stands about is in the way as well.
 const posts = town.folk.filter(f => !f.doing?.sit).map(({ at: [x, y, z] }) => [x - 0.12, z - 0.12, x + 0.12, z + 0.12, y, y + 0.9, 0, 0])
 walls.blocks = new Blocks([...town.solids, ...posts])
 walls.crowns = new Crowns(records)
+const thicket = new Thicket(walls)
 const spots = new Spots(town), rides = new Rides(walls)
 spots.rides = rides.list
 for (const [kind, x, y, z] of town.wares) { const o = new Item(kind); o.at.set(x, y + o.radius, z); items.push(o) }
@@ -497,7 +499,7 @@ function surface(who) {
   if (who.immersion > 0.06) return who.swimming ? who.under > 0.5 ? 'bubble' : 'stroke' : who === walker ? null : 'wade'
   // Tiles and tar outside, boards indoors.
   if (who.support > -50) return walls.blocks.near(who.x, who.z).length ? who.foot > 3.6 ? 'rock' : 'wood' : null
-  return Math.abs(who.z) < 54 ? null : FLOORS[terra(who.x, who.z)] ?? null
+  return Math.abs(who.z) < 54 && Math.abs(who.x) < 57 ? null : FLOORS[terra(who.x, who.z)] ?? null
 }
 const state = new Float32Array(68)
 function listen(dt) {
@@ -593,6 +595,7 @@ function frame(t) {
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
   company.before(dt)
+  thicket.update(walker.x, walker.z)
   spots.update(walker, dt)
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, roll: own?.flying && walker.jump ? side < 0 ? -1 : 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
   if (own) walker.jump = false

@@ -79,8 +79,8 @@ void main(){
 }`
 
 export const QUALITY = {
-  high: { shadow: 2048, reach: 42, taps: 7, mirror: 768, samples: 4, pixels: 3.6e6, least: 1.25, sharp: 8, blades: 9, grass: 1.25, folk: 9 },
-  low: { shadow: 1024, reach: 30, taps: 4, mirror: 480, samples: 2, pixels: 1.1e6, least: 1, sharp: 2, blades: 6.5, grass: 0.95, folk: 5 }
+  high: { shadow: 2048, reach: 42, taps: 7, mirror: 768, samples: 4, pixels: 3.6e6, least: 1.25, sharp: 8, blades: 9, grass: 1.25, folk: 9, split: 1.6, plants: 290 },
+  low: { shadow: 1024, reach: 30, taps: 4, mirror: 480, samples: 2, pixels: 1.1e6, least: 1, sharp: 2, blades: 6.5, grass: 0.95, folk: 5, split: 1.1, plants: 180 }
 }
 
 export class View {
@@ -91,7 +91,7 @@ export class View {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' })
     this.renderer.info.autoReset = false
     this.renderer.setPixelRatio(1)
-    this.camera = new PerspectiveCamera(54, 1, 0.035, 560)
+    this.camera = new PerspectiveCamera(54, 1, 0.035, 1600)
     this.camera.rotation.order = 'YXZ'
     this.valley = new Valley(records, shade, quality, dusk)
     this.small = new Small(this.valley.scene, this.valley)
@@ -108,7 +108,7 @@ export class View {
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
     this.paper = {
       pigment: { value: this.target.texture }, depthMap: { value: this.target.depthTexture }, lamp: { value: new Vector4() }, lampColour: { value: new Vector3() },
-      reach: { value: 1 }, sight: { value: new Vector3() }, near: { value: new Vector2(0.035, 560) }, glass: { value: 0 }, deep: { value: 0 }, clock: { value: 0 }, dim: { value: 0 }
+      reach: { value: 1 }, sight: { value: new Vector3() }, near: { value: new Vector2(0.035, 1600) }, glass: { value: 0 }, deep: { value: 0 }, clock: { value: 0 }, dim: { value: 0 }
     }
     const full = new BufferGeometry()
     full.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))

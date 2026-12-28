@@ -4,17 +4,22 @@ import {
   NearestFilter, OrthographicCamera, RedFormat, Scene, ShaderMaterial, SphereGeometry, CircleGeometry, BackSide, UnsignedByteType,
   UnsignedIntType, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
 } from 'three'
-import { HALF, PONDS, SIZE, clamp, ground, heights } from '../world/terrain.js'
+import { HALF, PONDS, SIZE, TILE, clamp, ground, heights } from '../world/terrain.js'
 import { PLAN, chart } from '../world/plan.js'
 import { KIND, SHADE } from '../world/plants.js'
+import { TURF, flora, turf } from '../world/flora.js'
 import { bends, flex } from '../game/springs.js'
 import { SUN } from './paint.js'
 import * as glsl from './valley.glsl.js'
-import { flower, puff, rock, tube, tuft } from './models.js'
+import { cactus, fan, flower, palm, puff, rock, tube, tuft } from './models.js'
+import { Lands, made } from './lands.js'
 import { leaves, surfaces } from './textures.js'
 
 const FLOATS = 10                      // base 4, shape 4, bend 2
 const CELL = KIND.cell
+// Squares around one's own, the nearest first.
+const rings = n => { const all = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) all.push([i, j]); return all.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)) }
+const AROUND = rings(7), NEARBY = rings(5)
 const sunward = new Vector3(...SUN).normalize()
 
 // A mesh whose instances are written anew each frame.
@@ -36,13 +41,15 @@ class Flock {
   }
   clear() { this.n = 0 }
   // `tall`: what is left of its height, after something heavy went over it.
-  add(v, i, bx, bz, tall = 1) {
+  // `full`: far away it shrinks into the ground instead of vanishing at once.
+  add(v, i, bx, bz, tall = 1, full = 1) {
     if (this.n >= this.room) return
     const d = this.data, o = this.n++ * FLOATS
     d[o] = v[i]; d[o + 1] = v[i + 1]; d[o + 2] = v[i + 2]; d[o + 3] = v[i + 3]
     d[o + 4] = v[i + 4]; d[o + 5] = v[i + 5]; d[o + 6] = v[i + 6]; d[o + 7] = v[i + 7]
     d[o + 8] = bx; d[o + 9] = bz
     if (tall < 1) { d[o + 4] *= tall; if (v[i + 6] !== KIND.grass) { const g = ground(v[i], v[i + 2]); d[o + 1] = g + (v[i + 1] - g) * tall } }
+    if (full < 1) { const g = ground(v[i], v[i + 2]); d[o + 1] = g + (v[i + 1] - g) * full; d[o + 3] *= full; d[o + 4] *= full; d[o + 5] *= full }
   }
   send() {
     this.mesh.geometry.instanceCount = this.n
@@ -82,9 +89,17 @@ function terrain() {
       p[i] = a - HALF; p[i + 1] = h(a, b); p[i + 2] = b - HALF
       v.set(h(a - 1, b) - h(a + 1, b), 2, h(a, b - 1) - h(a, b + 1)).normalize().toArray(up, i)
     }
+    // What it is made of changes slowly: asked every ten metres.
+    const lay = new Uint8Array(side * side * 4), few = PATCH / 10 + 1, some = []
+    for (let c = 0; c < few; c++) for (let d = 0; d < few; d++) made(u - HALF + c * 10, w - HALF + d * 10, h(u + c * 10, w + d * 10), some, (c * few + d) * 4)
+    for (let c = 0, i = 0; c < side; c++) for (let d = 0; d < side; d++, i += 4) {
+      const a = Math.min(few - 2, c / 10 | 0), b = Math.min(few - 2, d / 10 | 0), s = c / 10 - a, t = d / 10 - b, k = (a * few + b) * 4
+      for (let e = 0; e < 3; e++) lay[i + e] = (some[k + e] * (1 - t) + some[k + 4 + e] * t) * (1 - s) + (some[k + few * 4 + e] * (1 - t) + some[k + few * 4 + 4 + e] * t) * s
+    }
     const g = new BufferGeometry()
     g.setAttribute('position', new BufferAttribute(p, 3))
     g.setAttribute('normal', new BufferAttribute(up, 3))
+    g.setAttribute('lay', new BufferAttribute(lay, 4, true))
     g.setIndex(index)
     g.computeBoundingSphere()
     patches.push(g)
@@ -146,6 +161,7 @@ export class Valley {
     }
     const soil = paint(glsl.groundVert, glsl.groundFrag)
     this.land = terrain().map(g => { const o = mesh(g, soil, 2); o.ball = g.boundingSphere; return o })
+    this.lands = new Lands(this.scene, paint(glsl.landVert, glsl.landFrag), paint(glsl.seaVert, glsl.seaFrag, { transparent: true, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: ZeroFactor }), quality.split)
     this.sky = mesh(new SphereGeometry(1, 24, 16), paint(glsl.skyVert, glsl.skyFrag, { side: BackSide }), 9)
     // The pools and the lake, slightly larger than their banks.
     this.water = new Group()
@@ -165,7 +181,7 @@ export class Valley {
     const leaf = paint(glsl.leafVert, glsl.leafFrag, edged), bark = paint(glsl.barkVert, glsl.barkFrag), stone = paint(glsl.rockVert, glsl.rockFrag)
     const strip = ribbons(), balls = [new SphereGeometry(1, 28, 18), new SphereGeometry(1, 12, 8)]
     // Most detail within reach, plainer shapes far away.
-    const crowns = total('crown', 'shrub'), timber = total('trunk', 'limb', 'root', 'log', 'rail', 'post'), rocks = total('rock')
+    const crowns = total('crown', 'shrub') + 7000, timber = total('trunk', 'limb', 'root', 'log', 'rail', 'post') + 4000, rocks = total('rock') + 900
     const puffs = [puff(46, 0.38, [12, 8]), puff(18, 0.56, [10, 6]), puff(9, 0.74, [8, 5])], tubes = [tube(18, 12, true), tube(8, 5, true)]
     const flock = (shape, material, room, order) => {
       const f = new Flock(shape, material, room)
@@ -183,8 +199,12 @@ export class Valley {
     this.blades = flock(strip, blade, 4000, 1)
     this.tufts = flock(tuft(), paint(glsl.tuftVert, glsl.tuftFrag, edged), 40000, 3)
     this.flowers = flock(flower(), paint(glsl.flowerVert, glsl.flowerFrag), 4000, 1)
-    this.flocks = [...this.crowns, ...this.timber, ...this.rocks, this.pebbles, ...this.trinkets, this.corn, this.blades, this.tufts, this.flowers]
-    this.lowly = [this.water, this.corn.mesh, this.blades.mesh, this.tufts.mesh, this.flowers.mesh, ...this.trinkets.map(f => f.mesh)]
+    const plant = paint(glsl.plantVert, glsl.plantFrag)
+    this.palms = [flock(palm(true), plant, 160, 1), flock(palm(false), plant, 1400, 1)]
+    this.cacti = flock(cactus(), plant, 300, 1)
+    this.fans = [flock(fan(true), plant, 240, 1), flock(fan(false), plant, 2000, 1)]
+    this.flocks = [...this.palms, this.cacti, ...this.fans, ...this.crowns, ...this.timber, ...this.rocks, this.pebbles, ...this.trinkets, this.corn, this.blades, this.tufts, this.flowers]
+    this.lowly = [this.lands.group, this.lands.waters, this.water, this.corn.mesh, this.blades.mesh, this.tufts.mesh, this.flowers.mesh, ...this.trinkets.map(f => f.mesh)]
 
     const caster = (shape, vert, frag, room) => {
       const f = new Flock(shape, paint(vert, frag, { defines: { CAST: 1 }, colorWrite: false }), room)
@@ -194,7 +214,8 @@ export class Valley {
     this.casters = {
       leaf: caster(puff(16, 0.58, [7, 5]), glsl.leafVert, glsl.castLeafFrag, crowns), bark: caster(tubes[1], glsl.barkVert, glsl.castFrag, timber),
       solid: caster(balls[1], glsl.solidVert, glsl.castFrag, total('ear')),
-      corn: caster(strip, glsl.ribbonVert, glsl.castFrag, total('corn'))
+      corn: caster(strip, glsl.ribbonVert, glsl.castFrag, total('corn')),
+      palm: caster(this.palms[0].mesh.geometry, glsl.plantVert, glsl.castFrag, 160), cactus: caster(this.cacti.mesh.geometry, glsl.plantVert, glsl.castFrag, 60), fan: caster(this.fans[1].mesh.geometry, glsl.plantVert, glsl.castFrag, 300)
     }
     // Stones must throw the shadow of their own shape, or they would shade themselves.
     this.boulders = this.rocks.map(f => caster(f.mesh.geometry, glsl.rockVert, glsl.castFrag, rocks))
@@ -206,6 +227,9 @@ export class Valley {
     if (kind === KIND.rock) return d < 1500 ? this.rocks[(at >> 3) % 3] : this.pebbles
     if (kind === KIND.corn) return this.corn
     if (kind === KIND.pad || kind === KIND.petal || kind === KIND.ear) return this.trinkets[d < 50 ? 0 : 1]
+    if (kind === KIND.palm) return this.palms[d < 1600 ? 0 : 1]
+    if (kind === KIND.cactus) return this.cacti
+    if (kind === KIND.leafy) return this.fans[d < 260 ? 0 : 1]
     return this.timber[d < 200 ? 0 : 1]
   }
 
@@ -234,11 +258,15 @@ export class Valley {
     }
     const mirrored = u.reflectivity.value > 0, wet = 2 * u.waterY.value - ey, reach = this.quality.grass
 
+    const seen = ball => inView(ball.center.x - ex, ball.center.y - ey, ball.center.z - ez, ball.radius * scale)
+    this.lands.update(ex, ey, ez, seen)
+    this.lands.make(dt ? 3 : 40)
     for (const o of this.land) {
       const { center: c, radius } = o.ball
-      o.visible = inView(c.x - ex, c.y - ey, c.z - ez, radius * scale) || mirrored && inView(c.x - ex, wet - c.y, c.z - ez, radius * scale)
+      o.visible = this.lands.close(c.x, c.z) && (inView(c.x - ex, c.y - ey, c.z - ez, radius * scale) || mirrored && inView(c.x - ex, wet - c.y, c.z - ez, radius * scale))
     }
     for (const f of this.flocks) f.clear()
+    const far = this.quality.plants, full = d => d < (far - 60) ** 2 ? 1 : clamp((far - Math.sqrt(d)) / 60, 0.05, 1)
     for (let i = 0; i < v.length;) {
       const x = v[i] - ex, z = v[i + 2] - ez, d = x * x + z * z, kind = v[i + 6]
       if (kind === CELL) {
@@ -258,18 +286,19 @@ export class Valley {
       }
       if (kind === KIND.water || kind === KIND.spray || kind === KIND.shrubSpray) continue
       const grass = kind === KIND.grass, low = grass || kind === KIND.corn
-      const end = grass ? v[at + 3] * reach * 1.12 : kind === KIND.limb || (kind >= KIND.pad && kind !== KIND.shrub) ? 44 : 200
+      const end = grass ? v[at + 3] * reach * 1.12 : kind === KIND.limb || (kind >= KIND.pad && kind !== KIND.shrub) ? 44 : far
       if (d >= end * end) continue
       const pad = (grass ? 1.2 : 4) * scale
       if (!inView(x, v[at + 1] - ey, z, pad) && !(mirrored && !low && inView(x, wet - v[at + 1], z, pad))) continue
       const lean = supple ? clamp(4 - d * 0.25, 0, 1) : 0
       const bx = lean * springs[at / 2], bz = lean * springs[at / 2 + 1], tint = v[at + 7], tall = supple ? 1 - 0.86 * this.flat[at / 8] : 1
-      if (!grass) { this.home(kind, d / (zoom * zoom), tint, at).add(v, at, bx, bz, tall); continue }
+      if (!grass) { this.home(kind, d / (zoom * zoom), tint, at).add(v, at, bx, bz, tall, full(d)); continue }
       this.tufts.add(v, at, bx, bz, tall)
       if (d < this.quality.blades ** 2) this.blades.add(v, at, bx, bz, tall)
       // Blossom along the trail, and a daisy tuft here and there in the meadow.
       if (d < 961 && (tint > 1 || tint * 53 % 1 > 0.955)) this.flowers.add(v, at, bx, bz, tall)
     }
+    this.outside(ex, ey, ez, inView, scale, zoom, full, open ? feet : null)
     for (const f of this.flocks) f.send()
     this.castShadows(renderer, ex, ez)
     if (mirrored) {
@@ -280,6 +309,43 @@ export class Valley {
       renderer.render(this.scene, camera)
       u.mirrored.value = false
       for (const o of shown) o.visible = true
+    }
+  }
+
+  // What grows in the lands around, square by square. New squares wait for the next frame when this one is full.
+  outside(ex, ey, ez, inView, scale, zoom, full, feet) {
+    const far = this.quality.plants, until = performance.now() + 3, { floor, max, abs, hypot } = Math, middle = TILE / 2
+    if (max(abs(ex), abs(ez)) + far < HALF - 30) return
+    for (const [a, b] of AROUND) {
+      const i = floor(ex / TILE) + a, j = floor(ez / TILE) + b
+      const x = i * TILE + middle - ex, z = j * TILE + middle - ez, gap = hypot(x, z)
+      if (gap > far + 36 || max(abs(x + ex), abs(z + ez)) < HALF - 50 || !flora.has(i, j) && gap > 60 && performance.now() > until) continue
+      const plot = flora(i, j), { v } = plot
+      if (gap > 60 && !inView(x, plot.y - ey, z, 52 * scale)) continue
+      for (let at = 0; at < v.length; at += 8) {
+        const kind = v[at + 6], x = v[at] - ex, z = v[at + 2] - ez, d = x * x + z * z, end = kind === KIND.limb || kind === KIND.root ? 60 : kind === KIND.leafy ? 110 : far
+        if (d < end * end && inView(x, v[at + 1] - ey, z, 4.5 * scale)) this.home(kind, d / (zoom * zoom), v[at + 7], at).add(v, at, 0, 0, 1, full(d))
+      }
+    }
+    const near = 36, soon = performance.now() + 2.5
+    for (const [a, b] of NEARBY) {
+      const i = floor(ex / TURF) + a, j = floor(ez / TURF) + b
+      const x = (i + 0.5) * TURF, z = (j + 0.5) * TURF
+      if (max(abs(x), abs(z)) < HALF - 40 || hypot(x - ex, z - ez) > near || !turf.has(i, j) && performance.now() > soon) continue
+      const v = turf(i, j)
+      if (!v.length || hypot(x - ex, z - ez) > 9 && !inView(x - ex, v[1] - ey, z - ez, 8 * scale)) continue
+      for (let at = 0; at < v.length; at += 8) {
+        const x = v[at] - ex, z = v[at + 2] - ez, d = x * x + z * z, end = v[at + 3] * this.quality.grass * 1.12, tint = v[at + 7]
+        if (d >= end * end || !inView(x, v[at + 1] - ey, z, 1.2 * scale)) continue
+        // Seen from behind the dog, nothing stands between.
+        if (feet) {
+          const u = feet.x - ex, w = feet.z - ez, t = clamp(1 + ((x - u) * u + (z - w) * w) / (u * u + w * w + 0.01), 0, 1)
+          if (hypot(x - u * t, z - w * t) < 0.95) continue
+        }
+        this.tufts.add(v, at, 0, 0)
+        if (d < this.quality.blades ** 2) this.blades.add(v, at, 0, 0)
+        if (d < 961 && tint * 53 % 1 > 0.965) this.flowers.add(v, at, 0, 0)
+      }
     }
   }
 
@@ -320,16 +386,21 @@ export class Valley {
     const e = cam.matrixWorldInverse.elements, box = this.quality.reach + 2.5
     const casters = [...Object.values(this.casters), ...this.boulders]
     for (const f of casters) f.clear()
-    for (let i = 0; i < v.length && v[i + 6] !== CELL; i += 8) {
+    const c = this.casters
+    const cast = (v, i) => {
       const k = v[i + 6], dx = v[i] - x, dz = v[i + 2] - z, d = dx * dx + dz * dz
-      if (d > 6400 || k === KIND.water || k === KIND.pad || k === KIND.petal || k === KIND.spray || k === KIND.shrubSpray) continue
+      if (d > 6400 || k === KIND.water || k === KIND.pad || k === KIND.petal || k === KIND.spray || k === KIND.shrubSpray) return
       const a = e[0] * v[i] + e[4] * v[i + 1] + e[8] * v[i + 2] + e[12], b = e[1] * v[i] + e[5] * v[i + 1] + e[9] * v[i + 2] + e[13]
-      if (a > box || -a > box || b > box || -b > box) continue
+      if (a > box || -a > box || b > box || -b > box) return
       const small = k === KIND.ear || k === KIND.root || k === KIND.limb || v[i + 3] < 0.3 && k === KIND.rock
-      if (d > (small ? 400 : 6400)) continue
-      const c = this.casters
-      const caster = k === KIND.crown || k === KIND.shrub ? c.leaf : k === KIND.rock ? this.boulders[(i >> 3) % 3] : k === KIND.corn ? c.corn : k === KIND.ear ? c.solid : c.bark
+      if (d > (small ? 400 : 6400)) return
+      const caster = k === KIND.crown || k === KIND.shrub ? c.leaf : k === KIND.rock ? this.boulders[(i >> 3) % 3] : k === KIND.corn ? c.corn : k === KIND.ear ? c.solid : k === KIND.palm ? c.palm : k === KIND.cactus ? c.cactus : k === KIND.leafy ? c.fan : c.bark
       caster.add(v, i, 0, 0)
+    }
+    for (let i = 0; i < v.length && v[i + 6] !== CELL; i += 8) cast(v, i)
+    if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 80) for (let i = Math.floor((x - 60) / TILE); i <= Math.floor((x + 60) / TILE); i++) for (let j = Math.floor((z - 60) / TILE); j <= Math.floor((z + 60) / TILE); j++) {
+      const plants = flora(i, j).v
+      for (let at = 0; at < plants.length; at += 8) cast(plants, at)
     }
     for (const f of casters) f.send()
     renderer.setRenderTarget(this.sun)

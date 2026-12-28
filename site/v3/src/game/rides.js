@@ -16,7 +16,7 @@ const level = new Quaternion(), mix = (a, b, t) => a + (b - a) * t
 // It flies where one looks: the nose follows the eyes at once, the wings lean by themselves. It
 // always glides on and never stalls; more gas is only faster. Boost, and a barrel roll to dodge.
 const LIFTS = 8.5, SLOW = 10, FAST = 20, BOOST = 9, ROLLS = 7.4
-export const CEILING = 95, RIM = 200
+export const CEILING = 240, RIM = 1880
 // What of it can touch something: x, y, z, how round, and whether it may (wheels, belly, tail).
 const PARTS = [
   [-0.62, 0.26, -0.95, 0.26, 1], [0.62, 0.26, -0.95, 0.26, 1], [0, 0.62, 2.74, 0.1, 1], [0, 0.95, 0.2, 0.45, 1], [0, 0.95, -2, 0.5, 0], [0, 1.5, 2.55, 0.15, 0],
@@ -97,10 +97,10 @@ export class Plane extends Ride {
     if (this.s > LIFTS && (this.s > 15 || !aim || aim.pitch > -0.02)) { this.flying = true; this.path = max(0.06, this.path); this.happen('lift') }
   }
   fly(h, off, aim, gas) {
-    const floor = this.under(this.x, this.z), high = this.y - floor, edge = hypot(this.x, this.z), quick = this.shaken ? 0.45 : 1
+    const floor = this.under(this.x, this.z), high = this.y - floor, edge = max(abs(this.x), abs(this.z)), quick = this.shaken ? 0.45 : 1
     let turn = off, want = aim ? clamp(aim.pitch + 0.05, -1.15, 1) : -0.22
-    // The mountains around are the end of the valley: it comes about by itself.
-    this.edge = edge > RIM || abs(this.x) > 178 || abs(this.z) > 178
+    // Far out over the sea the world ends: it comes about by itself.
+    this.edge = edge > RIM
     if (this.edge) turn = clamp(near(atan2(-this.x, this.z) - this.yaw), -1, 1) * 1.6
     if (this.y > CEILING) want = min(want, (CEILING - this.y) * 0.06)
     // Close to the ground it levels out, so landing is a matter of less power.

@@ -46,11 +46,11 @@ Edit `v3/`, run the build, and commit both.
 
 ## Where things are
 
-- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `crowns.js` the tree tops a plane can hit
+- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `lands.js` the four kilometres around it as one formula (sea and islands, desert, jungle, mountains, the ways there), `flora.js` what grows there, square by square, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `crowns.js` the tree tops a plane can hit
 - `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `course.js` the Zoomie Run, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
-- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
+- `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/menu.js`: the menu and its settings; `src/glyphs.js`: the drawings on the touch buttons
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
 - `src/net.js`: the connection and the microphone; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
@@ -64,6 +64,12 @@ In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(
 ## The valley and its keys
 
 The trail north leads to the snowy mountain, the trail south to the village and the airfield. The lake lies beside the village.
+
+Three more ways leave the village: east to the beach, the sea and its islands, south into the desert with its oasis,
+west into the jungle with its river. North lie the high mountains. The world is four kilometres across and has no loading
+screens: `src/world/lands.js` tells the height of any place, tiles of land are built a few milliseconds a frame, small near
+the eye and larger further out, and every 50 m square always grows the same plants for everybody. At the edge of the world
+is open sea; the plane turns round by itself there.
 
 | Key | On foot | Driving | Flying |
 | --- | --- | --- | --- |
@@ -217,6 +223,7 @@ Something no other item does needs code as well: rules in `items.js`, and moveme
 - You cannot see or climb a rope another player has thrown.
 - The truck pulls up slopes of about 40 degrees, often up to 50; cliffs and mountain sides still stop it (`climbs` and `bite` in `cars.js`). Whoever sits in front lays the ears back under the roof. Plants under it are pressed flat (grass gets up again, corn hardly) and nothing that grows is drawn inside its walls. `ROOF` in `cars.js` is the line of the roof for the drawing, the ears and the plants alike.
 - There is one truck and one plane for everybody in a valley. The plane takes crashes: each one dents it, the third wrecks it, a very hard one counts double. A dented plane still flies, weaker; standing at the airfield mends it. A wreck stays where it lies until nobody has been near it for a while, then a new one waits at the airfield.
+- The new lands have no pyramids, temple or boat yet. Grass out there does not bend away from the feet as it does in the valley, and distant woods are painted on the ground.
 - Night and caves are not built. The lighter shows best in the shade.
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.

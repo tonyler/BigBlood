@@ -18,7 +18,11 @@ float volume(vec3 p){
 float meadowField(vec2 p){return paint(p*.075)+.18*paint(p*.36);}
 vec3 meadowColor(float field){return mix(vec3(.355,.394,.174),vec3(.843,.726,.304),smoothstep(.29,.91,field));}
 const vec3 sun=vec3(.74695,.55587,-.36479);
-vec3 air(vec3 c,float d){return mix(c,vec3(.696,.688,.744),1.-exp(-d*.0045));}
+// Haze thickens slower the further one looks, and takes over before the last tile ends.
+vec3 air(vec3 c,float d){
+ c=mix(c,vec3(.696,.688,.744),1.-exp(-d*.0045/(1.+d*.0042)));
+ return d>650.?mix(c,vec3(.765,.742,.71),smoothstep(650.,1440.,d)):c;
+}
 `
 
 // Real shadows near the walker, handing over to the valley's soft painted shade far away.

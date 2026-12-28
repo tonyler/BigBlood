@@ -71,7 +71,7 @@ export class Ride {
     if (hypot(x - this.asked[0], z - this.asked[1]) < 2.5) return
     this.asked = [x, z]; this.beside = []
     const w = this.walls
-    for (let a = 0; a < w.length; a += 7) if (w[a + 4] > 0 && abs(w[a] - x) < 9 && abs(w[a + 1] - z) < 9) this.beside.push(w.subarray(a, a + 7))
+    for (let a = 0; a < w.length; a += 7) if (w[a + 4] > 0 && abs(w[a] - x) < 9 && abs(w[a + 1] - z) < 9) this.beside.push(w.slice(a, a + 7))
   }
   // How high something carries a wheel at a place: the ground, a floor, a low stone or log.
   carries(x, z, y, step = 0.36) {

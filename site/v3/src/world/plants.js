@@ -3,7 +3,8 @@ import { FIELDS, POOLS, crops, clamp, ground, pool, shore, trail } from './terra
 // What each eight-number record is: centre, three radii, kind, tint.
 export const KIND = {
   cell: -1, sky: 1, trunk: 2, crown: 3, rock: 4, grass: 5, limb: 6, water: 7, log: 8, corn: 9, rail: 10,
-  post: 11, pad: 12, petal: 13, ear: 14, root: 15, spray: 16, shrub: 17, shrubSpray: 18
+  post: 11, pad: 12, petal: 13, ear: 14, root: 15, spray: 16, shrub: 17, shrubSpray: 18,
+  palm: 19, cactus: 20, leafy: 21
 }
 const { sin, cos, abs, fround } = Math
 export const SHADE = 1024

@@ -115,3 +115,111 @@ export function flower() {
   }
   return build(index, { position: [position, 3], part: [part, 2] })
 }
+
+// What grows outside the valley comes as whole shapes with a colour at each corner (`tone`)
+// and how far the wind moves it (`sway`; 0 is wood, flesh or fruit).
+class Shape {
+  constructor() { this.position = []; this.tone = []; this.sway = []; this.index = [] }
+  dot(p, c, sway) { this.position.push(p.x, p.y, p.z); this.tone.push(...c); this.sway.push(sway); return this.sway.length - 1 }
+  // A bent tube through `path`, `wide` and `colour` told by how far along and around one is.
+  sweep(path, sides, wide, colour) {
+    const x = new Vector3(), z = new Vector3(), way = new Vector3(), first = this.sway.length
+    path.forEach((p, k) => {
+      way.copy(path[Math.min(k + 1, path.length - 1)]).sub(path[Math.max(k - 1, 0)]).normalize()
+      x.set(1, 0, 0).addScaledVector(way, -way.x)
+      if (x.length() < 0.2) x.set(0, 0, 1).addScaledVector(way, -way.z)
+      x.normalize(); z.crossVectors(x, way)
+      for (let s = 0; s <= sides; s++) {
+        const a = s % sides / sides * 2 * PI, r = wide(k / (path.length - 1), s)
+        this.dot(p.clone().addScaledVector(x, r * cos(a)).addScaledVector(z, r * sin(a)), colour(k / (path.length - 1), s), 0)
+      }
+    })
+    const n = sides + 1
+    for (let k = 0; k < path.length - 1; k++) for (let s = 0; s < sides; s++) { const a = first + k * n + s; this.index.push(a, a + n, a + 1, a + 1, a + n, a + n + 1) }
+  }
+  make() {
+    const g = build(this.index, { position: [this.position, 3], tone: [this.tone, 3], sway: [this.sway, 1] })
+    g.computeVertexNormals()
+    return g
+  }
+}
+const mixed = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t)
+
+// The head of a palm, one wide and one high: arching fronds, dead ones hanging below, nuts between.
+export function palm(fine) {
+  const s = new Shape(), roll = dice(31), fronds = fine ? 13 : 8, steps = fine ? 9 : 4
+  const at = new Vector3(), side = new Vector3(), out = new Vector3()
+  for (let f = 0; f < fronds; f++) {
+    const a = f * 2.39996 + 0.3 * roll(), rise = 0.62 - 0.62 * f / fronds + 0.1 * roll(), old = f >= fronds - 2, long = (old ? 0.62 : 0.9) + 0.16 * roll()
+    out.set(sin(a), 0, cos(a)); side.set(cos(a), 0, -sin(a))
+    const leaf = old ? [0.62, 0.50, 0.24] : mixed([0.30, 0.52, 0.17], [0.52, 0.68, 0.22], roll()), pale = mixed(leaf, [0.80, 0.82, 0.38], 0.45)
+    const spine = t => at.copy(out).multiplyScalar(long * (t - (old ? 0.4 : 0.16) * t * t)).setY((old ? 0.15 : rise + 0.22) * t * 1.5 - (old ? 1.15 : 1.05 + 0.35 * rise) * t * t).clone()
+    if (!fine) {
+      // Far away a frond is one folded blade.
+      let last
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps, p = spine(t), w = 0.17 * sin(PI * (0.12 + 0.86 * t)), row = [s.dot(p.clone().addScaledVector(side, w).setY(p.y - w * 0.7), leaf, 0.1 + t), s.dot(p, pale, 0.1 + t), s.dot(p.clone().addScaledVector(side, -w).setY(p.y - w * 0.7), leaf, 0.1 + t)]
+        if (last) for (const j of [0, 1]) s.index.push(last[j], last[j + 1], row[j], row[j], last[j + 1], row[j + 1])
+        last = row
+      }
+      continue
+    }
+    let rib
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps, p = spine(t), w = 0.012 * (1.4 - t), row = [s.dot(p.clone().addScaledVector(side, w), pale, 0.05 + t), s.dot(p.clone().addScaledVector(side, -w), pale, 0.05 + t)]
+      if (rib) s.index.push(rib[0], rib[1], row[0], row[0], rib[1], row[1])
+      rib = row
+    }
+    // Leaflets point outward and hang from both sides, longest in the middle.
+    for (let k = 0; k < 13; k++) for (const e of [-1, 1]) {
+      const t = 0.13 + 0.87 * k / 12.4, p = spine(t), q = spine(t + 0.055), l = 0.33 * sqrt(sin(PI * (0.1 + 0.84 * t))) * (0.9 + 0.2 * roll())
+      const tip = p.clone().addScaledVector(side, e * l * (1 - 0.45 * t)).addScaledVector(out, l * (0.42 + 0.5 * t)).setY(p.y - l * (0.5 + 0.35 * roll())), mid = p.clone().add(q).multiplyScalar(0.5).lerp(tip, 0.45)
+      mid.y += 0.045 * l / 0.3
+      const wide = q.clone().sub(p).multiplyScalar(0.62), n = [s.dot(p, leaf, 0.05 + t), s.dot(q, pale, 0.05 + t), s.dot(mid.clone().sub(wide), leaf, 0.15 + t), s.dot(mid.clone().add(wide), pale, 0.15 + t), s.dot(tip, mixed(leaf, pale, 0.5), 0.3 + t)]
+      s.index.push(n[0], n[1], n[2], n[2], n[1], n[3], n[2], n[3], n[4])
+    }
+  }
+  const ball = new SphereGeometry(1, fine ? 9 : 5, fine ? 7 : 4), p = ball.attributes.position
+  for (let n = 0; n < (fine ? 5 : 2); n++) {
+    const a = n * 1.9, k0 = s.sway.length, tone = n % 2 ? [0.45, 0.29, 0.16] : [0.56, 0.52, 0.20]
+    for (let k = 0; k < p.count; k++) s.dot(at.set(p.getX(k) * 0.058 + 0.085 * sin(a), p.getY(k) * 0.075 - 0.085, p.getZ(k) * 0.058 + 0.085 * cos(a)), tone, 0)
+    for (const e of ball.index.array) s.index.push(k0 + e)
+  }
+  return s.make()
+}
+
+// A cactus one high: a ribbed column with two arms.
+export function cactus() {
+  const s = new Shape(), groove = [0.17, 0.33, 0.21], ridge = [0.50, 0.66, 0.34], sides = 18
+  const colour = (t, k) => k % 2 ? groove : mixed(ridge, [0.74, 0.80, 0.46], Math.max(0, t * 3 - 2) * 0.6)
+  const round = r => (t, k) => r * (k % 2 ? 0.80 : 1) * (t > 0.86 ? sqrt(Math.max(0, 1 - ((t - 0.86) / 0.14) ** 2)) : 1) * (0.88 + 0.12 * sin(PI * Math.min(1, t * 1.2)))
+  const line = (list, n) => { const c = []; for (let k = 0; k <= n; k++) { const t = k / n * (list.length - 1), i = Math.min(list.length - 2, Math.floor(t)); c.push(new Vector3(...list[i]).lerp(new Vector3(...list[i + 1]), t - i)) } return c }
+  // Close rings at the top make the dome round.
+  const domed = path => { const end = path.at(-1), n = path.length - 1; return [...path.slice(0, n), ...[0.35, 0.65, 0.85, 0.95, 1].map(t => path[n - 1].clone().lerp(end, t))] }
+  const trunk = domed(line([[0, 0, 0], [0.02, 0.5, 0], [0, 1, 0]], 7)), far = trunk.length - 1
+  s.sweep(trunk, sides, (t, k) => { const y = trunk[Math.round(t * far)].y; return 0.17 * (k % 2 ? 0.80 : 1) * (y > 0.86 ? sqrt(Math.max(0, 1 - ((y - 0.86) / 0.14) ** 2)) : 0.9 + 0.1 * sin(PI * y)) }, (t, k) => colour(trunk[Math.round(t * far)].y, k))
+  for (const [e, low, high, out] of [[1, 0.36, 0.76, 0.40], [-1, 0.50, 0.84, 0.35]]) {
+    const arm = domed([[0.05 * e, low, 0], [0.22 * e, low - 0.005, 0.01], [(out - 0.05) * e, low + 0.02, 0.02], [out * e, low + 0.075, 0.025], [out * e, (low + high) / 2, 0.025], [out * e, high, 0.02]].map(p => new Vector3(...p)))
+    const n = arm.length - 1
+    s.sweep(arm, 14, (t, k) => round(0.105)(t * n > n - 5 ? 0.86 + 0.14 * [0, 0.35, 0.65, 0.85, 0.95, 1][Math.round(t * n) - n + 5] : 0.5, k), colour)
+  }
+  return s.make()
+}
+
+// Big leaves that arch out of the ground, one wide.
+export function fan(fine) {
+  const s = new Shape(), roll = dice(77), rows = fine ? 12 : 3
+  for (let f = 0; f < (fine ? 9 : 6); f++) {
+    const a = f * 2.39996 + 0.4 * roll(), long = 0.72 + 0.34 * roll(), rise = 0.95 - 0.07 * f + 0.2 * roll(), out = new Vector3(sin(a), 0, cos(a)), side = new Vector3(cos(a), 0, -sin(a))
+    const deep = mixed([0.13, 0.33, 0.15], [0.26, 0.48, 0.17], roll()), pale = mixed(deep, [0.62, 0.78, 0.34], 0.62)
+    let last
+    for (let k = 0; k <= rows; k++) {
+      const t = k / rows, p = out.clone().multiplyScalar(long * (0.03 + t * 0.97)).setY(rise * 1.75 * t - rise * 1.45 * t * t), b = (t - 0.22) / 0.78
+      const w = b <= 0 ? 0.012 : 0.235 * long * Math.pow(sin(PI * Math.pow(b, 0.72)), 0.8) + 0.004, notch = fine && k % 2 && b > 0 ? 0.86 : 1
+      const row = [s.dot(p.clone().addScaledVector(side, w * notch).setY(p.y + w * 0.32), mixed(deep, pale, k % 2 ? 0.5 : 0.12), 0.05 + 0.7 * t), s.dot(p, pale, 0.05 + 0.7 * t), s.dot(p.clone().addScaledVector(side, -w * notch).setY(p.y + w * 0.32), mixed(deep, pale, k % 2 ? 0.32 : 0), 0.05 + 0.7 * t)]
+      if (last) for (const j of [0, 1]) s.index.push(last[j], last[j + 1], row[j], row[j], last[j + 1], row[j + 1])
+      last = row
+    }
+  }
+  return s.make()
+}

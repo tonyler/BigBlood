@@ -49,7 +49,7 @@ export class Company {
       const [i, name, ...at] = data, r = this.rides.list[i]
       // Noises come from whoever drives, and not too many of them.
       if (!r || !BANGS.includes(name) || !at.every(Number.isFinite) || this.fleet.facts[i].by !== id || r.events.length > 12) return
-      r.events.push([name, clamp(at[0], -260, 260), clamp(at[1], -60, 220), clamp(at[2], -260, 260), clamp(at[3], 0, 1.5), true])
+      r.events.push([name, clamp(at[0], -2100, 2100), clamp(at[1], -60, 420), clamp(at[2], -2100, 2100), clamp(at[3], 0, 1.5), true])
     }
   }
   // Something happened to a ride of this player's: others see and hear it as well.

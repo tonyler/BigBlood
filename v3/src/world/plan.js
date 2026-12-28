@@ -1,4 +1,5 @@
-import { FIELDS, HALF, LAKE, SIZE, clamp, crops, pathway, road, shore, smooth, snow, trail } from './terrain.js'
+import { FIELDS, HALF, LAKE, SIZE, clamp, crops, ground, pathway, road, shore, slope, smooth, snow, soil, trail } from './terrain.js'
+import { way } from './lands.js'
 
 // The village on paper: where its houses, streets and the airstrip are.
 const { abs, hypot, max, min } = Math
@@ -58,18 +59,26 @@ export function paving(x, z) {
   const lane = min(rect(x, z, 40, 108, 42.5, 126), rect(x, z, 38.8, 125.4, 43.7, 131.2))
   return min(isle, max(min(side, yard, lane), -street(x, z)))
 }
-// Bare earth and sand: the trail out of the meadow, the way up the mountain, the beach.
+// Bare earth and sand: the trail out of the meadow, the way up the mountain, the beach, the ways out.
 export function earth(x, z) {
+  if (max(abs(x), abs(z)) >= HALF) return way(x, z)[0] - 1.7
   if (z > 50) {
     const trackway = max(abs(x - road(z)) - 1.35 - max(0, z - 60) * 0.12, 50 - z, z - 67)
     const sand = abs(x - LAKE.x) > 32 || abs(z - LAKE.z) > 26 ? 9 : (shore(x, z) - 1.45) * 7
-    return min(trackway, sand)
+    return min(trackway, sand, way(x, z)[0] - 1.7)
   }
   return z < -50 ? pathway(x, z)[0] - 1.25 : 9
+}
+function outside(x, z) {
+  if (earth(x, z) < 0) return 'earth'
+  if (hypot(...slope(x, z)) > 0.85) return 'rock'
+  if (snow(x, z) > 0.2) return 'snow'
+  return soil(x, z, ground(x, z)).sand > 0.5 ? 'sand' : 'grass'
 }
 // What a place is made of, for feet, wheels and their sounds.
 export function terra(x, z) {
   if (shore(x, z) < 1) return 'water'
+  if (max(abs(x), abs(z)) >= HALF) return outside(x, z)
   if (street(x, z) < 0) return 'road'
   if (paving(x, z) < 0 || housed(x, z) < 0) return 'paving'
   if (snow(x, z) > 0.2) return 'snow'
@@ -85,6 +94,7 @@ export function chart(shade) {
   const map = new Uint8Array(PLAN * PLAN * 4), step = (SIZE - 1) / PLAN, code = d => clamp(0.5 - d / 6, 0, 1) * 255
   for (let j = 0, k = 0; j < PLAN; j++) for (let i = 0; i < PLAN; i++, k += 4) {
     const x = (i + 0.5) * step - HALF, z = (j + 0.5) * step - HALF
+    if (z > 98 && (z > 175 || abs(x) > 80) && way(x, z)[0] < 9) { map[k + 2] = code(earth(x, z)); continue }
     if (abs(x) > 80 || z > 175 || z < -116 || z > -49 && z < 50) continue
     map[k] = code(street(x, z)); map[k + 1] = code(paving(x, z)); map[k + 2] = code(earth(x, z))
     // Walls darken the ground at their feet.

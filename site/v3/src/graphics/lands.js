@@ -1,0 +1,165 @@
+import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from 'three'
+import { HALF, clamp, hill, soil } from '../world/terrain.js'
+import { ISLANDS, SEA, lands, way } from '../world/lands.js'
+
+// The lands outside the valley, drawn in square tiles: small ones around the viewer, each ring
+// further out twice as wide with the same number of corners. They are made a few rows a frame,
+// so nobody ever waits for them; a tile shows until all four smaller ones that replace it are ready.
+const { abs, floor, hypot, max, min } = Math
+export const FAR = 1500                // there everything has turned into haze
+const FINE = 50, ROOT = 800, CELLS = 25, SIDE = CELLS + 1, RING = SIDE + 2, NEAR = 430, MANY = 330
+const SKIRT = 4 * SIDE
+
+// Every tile has the same triangles, with a hem hanging down all around that hides the gaps.
+const rim = []
+for (let k = 0; k < SIDE; k++) rim.push(k)
+for (let k = 0; k < SIDE; k++) rim.push(k * SIDE + CELLS)
+for (let k = 0; k < SIDE; k++) rim.push(CELLS * SIDE + CELLS - k)
+for (let k = 0; k < SIDE; k++) rim.push((CELLS - k) * SIDE)
+const index = (() => {
+  const e = []
+  for (let a = 0; a < CELLS; a++) for (let b = 0; b < CELLS; b++) for (const o of [0, 1, SIDE, SIDE, 1, SIDE + 1]) e.push(a * SIDE + b + o)
+  for (let k = 0; k < SKIRT; k++) { if (k % SIDE === CELLS) continue; const s = SIDE * SIDE + k; e.push(rim[k], rim[k + 1], s, s, rim[k + 1], s + 1) }
+  return new BufferAttribute(new Uint16Array(e), 1)
+})()
+
+// What the land is made of at a place, for the shader: sand, jungle, mountain, and how near a way is.
+// `step`: metres between corners; a way must be as wide as that to be drawn whole, 0 leaves it out.
+export function made(x, z, high, out, k, step = 0) {
+  const { sand, jungle } = soil(x, z, high)
+  out[k] = 255 * sand; out[k + 1] = 255 * jungle; out[k + 2] = 255 * lands(x, z).alps
+  out[k + 3] = step ? 255 * clamp(0.5 - (way(x, z)[0] - max(1.7, 0.55 * step)) / max(12, 3 * step), 0, 1) : 0
+}
+
+class Tile {
+  constructor(x, z, size) {
+    Object.assign(this, { x, z, size, below: null, body: null, sea: null, ready: false, low: 0, high: 0, seen: 0 })
+    this.ball = new Sphere(new Vector3(), 0)
+    // Whether the valley's own square is in it.
+    this.home = x < HALF && z < HALF && x + size > -HALF && z + size > -HALF
+    this.isles = ISLANDS.some(([a, b, r]) => a + r + 30 > x && a - r - 30 < x + size && b + r + 30 > z && b - r - 30 < z + size)
+  }
+  // Metres from a place to its nearest corner or side.
+  from(x, z) { return hypot(max(this.x - x, 0, x - this.x - this.size), max(this.z - z, 0, z - this.z - this.size)) }
+  *build() {
+    const step = this.size / CELLS, high = new Float32Array(RING * RING), n = SIDE * SIDE + SKIRT
+    const p = new Float32Array(n * 3), up = new Float32Array(n * 3), lay = new Uint8Array(n * 4), v = new Vector3()
+    for (let a = 0, k = 0; a < RING; a++) {
+      for (let b = 0; b < RING; b++) high[k++] = hill(this.x + (a - 1) * step, this.z + (b - 1) * step)
+      yield
+    }
+    let least = 1e9, most = -1e9
+    for (let a = 0, i = 0; a < SIDE; a++) {
+      for (let b = 0; b < SIDE; b++, i++) {
+        const k = (a + 1) * RING + b + 1, x = this.x + a * step, z = this.z + b * step, h = high[k]
+        p[i * 3] = x; p[i * 3 + 1] = h; p[i * 3 + 2] = z
+        v.set(high[k - RING] - high[k + RING], 2 * step, high[k - 1] - high[k + 1]).normalize().toArray(up, i * 3)
+        made(x, z, h, lay, i * 4, this.size < 300 ? step : 0)
+        if (h < least) least = h
+        if (h > most) most = h
+      }
+      if (a % 2) yield
+    }
+    const deep = 0.6 + this.size * 0.03
+    for (let k = 0; k < SKIRT; k++) {
+      const i = SIDE * SIDE + k, from = rim[k]
+      for (let c = 0; c < 3; c++) { p[i * 3 + c] = p[from * 3 + c]; up[i * 3 + c] = up[from * 3 + c] }
+      p[i * 3 + 1] -= deep
+      lay.copyWithin(i * 4, from * 4, from * 4 + 4)
+    }
+    this.low = least; this.high = most
+    const c = this.size / 2
+    this.ball.center.set(this.x + c, (least + most) / 2, this.z + c)
+    this.ball.radius = hypot(c, c, (most - least) / 2)
+    const g = this.shape = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(up, 3)); g.setAttribute('lay', new BufferAttribute(lay, 4, true))
+    g.setIndex(index)
+    this.ready = true
+  }
+}
+
+export class Lands {
+  // `ground` and `sea` are what they are painted with; `split`: how eagerly tiles are cut up.
+  constructor(scene, ground, sea, split) {
+    Object.assign(this, { ground, sea, split })
+    this.group = new Group(); this.waters = new Group()
+    this.group.matrixAutoUpdate = this.waters.matrixAutoUpdate = false
+    scene.add(this.group, this.waters)
+    this.roots = new Map()
+    this.wish = []; this.tiles = new Set()
+    this.work = null; this.frame = 0
+    this.near = true                     // whether the valley shows its own fine land
+  }
+  root(i, j) {
+    const key = i * 64 + j
+    if (!this.roots.has(key)) this.roots.set(key, new Tile(i * ROOT, j * ROOT, ROOT))
+    return this.roots.get(key)
+  }
+  // Chooses the tiles for this frame. `near` is told which quarters of the valley are close by.
+  update(x, y, z, seen, dt = 0) {
+    this.frame++
+    for (const t of this.shown ?? []) { t.body.visible = false; if (t.sea) t.sea.visible = false }
+    const shown = this.shown = []
+    this.wish.length = 0
+    const wish = (t, rank) => { t.rank = rank; this.wish.push(t) }
+    const show = t => {
+      t.seen = this.frame
+      shown.push(t)
+      if (!seen(t.ball)) return
+      if (t.high > -14) t.body.visible = true
+      if (t.sea) t.sea.visible = true
+    }
+    const visit = t => {
+      const { size } = t, d = t.from(x, z)
+      t.seen = this.frame
+      if (t.home && size === 200) { if (d < NEAR) { this.fine.push(t); return } } else if (t.home && size < 200) return
+      const land = !t.ready || t.high > -3 || t.isles
+      const cut = t.home ? size > 200 : size > FINE && land && hypot(d, 0.5 * max(0, y - t.high)) < this.split * size
+      if (cut) {
+        const h = size / 2
+        t.below ??= [[0, 0], [0, h], [h, 0], [h, h]].map(([a, b]) => new Tile(t.x + a, t.z + b, h))
+        // Coarse ones first, so that there is always something to see.
+        const whole = t.below.every(c => c.ready || c.home && (c.size > 200 || c.from(x, z) < NEAR))
+        if (whole || t.home) { for (const c of t.below) visit(c); return }
+        for (const c of t.below) if (!c.ready) wish(c, d / size + 0.4)
+      }
+      if (t.ready) show(t); else wish(t, d / size)
+    }
+    this.fine = []
+    for (let i = floor((x - FAR) / ROOT); i <= floor((x + FAR) / ROOT); i++) for (let j = floor((z - FAR) / ROOT); j <= floor((z + FAR) / ROOT); j++) { const t = this.root(i, j); if (t.from(x, z) < FAR) visit(t) }
+    if (this.frame % 60 === 0) this.tidy()
+  }
+  // Is this corner of the valley close enough for its own fine land?
+  close(x, z) { return this.fine.some(t => x >= t.x && z >= t.z && x < t.x + t.size && z < t.z + t.size) }
+  get busy() { return this.wish.length }
+  // Builds for so many milliseconds.
+  make(ms) {
+    const until = performance.now() + ms
+    while (performance.now() < until) {
+      if (!this.work) {
+        let best = null
+        for (const t of this.wish) if (!t.ready && (!best || t.rank < best.rank)) best = t
+        if (!best) return
+        this.work = { tile: best, rows: best.build() }
+      }
+      const { tile, rows } = this.work
+      if (!rows.next().done) continue
+      this.work = null
+      const add = (group, material, order) => { const m = new Mesh(tile.shape, material); m.frustumCulled = m.visible = m.matrixAutoUpdate = false; m.renderOrder = order; group.add(m); return m }
+      tile.body = add(this.group, this.ground, 2)
+      if (tile.low < SEA && !tile.home) tile.sea = add(this.waters, this.sea, 3)
+      tile.seen = this.frame
+      this.tiles.add(tile)
+    }
+  }
+  // Tiles nobody looked at for long are thrown away.
+  tidy() {
+    if (this.tiles.size < MANY) return
+    const old = [...this.tiles].filter(t => this.frame - t.seen > 240).sort((a, b) => a.seen - b.seen).slice(0, 60)
+    for (const t of old) {
+      this.group.remove(t.body); if (t.sea) this.waters.remove(t.sea)
+      t.shape.dispose(); t.body = t.sea = t.shape = null; t.ready = false
+      this.tiles.delete(t)
+    }
+  }
+}

@@ -1,15 +1,17 @@
 import { perlin2 } from './noise.js'
+import { REACH, SEA, clamp, cold, inland, lands, smooth, way, wild } from './lands.js'
 
 // The land: a 400 m square of metre cells. The meadow in the middle is the first Sunvale's;
-// north of it a trail climbs the snowy mountain, south of it lies the village.
+// north of it a trail climbs the snowy mountain, south of it lies the village. What lies beyond
+// that square is in lands.js; heights, water and snow of both are asked for here.
 export const SIZE = 401, HALF = 200, BOUND = 54
 export const POOLS = [{ x: -12, z: -15, y: -2.46 }, { x: 28, z: 24, y: 0.6 }]
 // The lake beside the village has the shape of a pool, `k` times as wide, and is deep enough to swim.
 export const LAKE = { x: -47, z: 88, y: 0.35, k: 3.2, deep: 3.1 }
 export const PONDS = [...POOLS, LAKE]
 export const FIELDS = [{ x: 8, z: -20 }, { x: -24, z: 14 }]
-export const clamp = (v, a, b) => v < a ? a : v > b ? b : v
-export const smooth = t => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x) }
+export { clamp, smooth }
+const outland = (x, z) => x < -HALF || z < -HALF || x >= HALF || z >= HALF
 
 export const trail = z => 4.8 * Math.sin(z * 0.145) + 1.5 * Math.sin(z * 0.31)
 
@@ -17,7 +19,8 @@ export const trail = z => 4.8 * Math.sin(z * 0.145) + 1.5 * Math.sin(z * 0.31)
 export const road = z => trail(z) * (1 - smooth((z - 54) / 14))
 
 // Shared shoreline field for the shallow pools and their reed beds. Below 1 is water.
-export function shore(x, z) {
+export const shore = (x, z) => outland(x, z) ? clamp(1 + 1.7 * (ground(x, z) - SEA), 0, 4) : brim(x, z)
+function brim(x, z) {
   if (z > 50) {
     const a = (x - LAKE.x) / LAKE.k, b = (z - LAKE.z) / LAKE.k, c = a + 0.58 * Math.sin(b * 0.86)
     return Math.abs(a) > 10 || Math.abs(b) > 10 ? 4 : c * c * 0.024 + b * b * 0.038
@@ -27,7 +30,7 @@ export function shore(x, z) {
   const u = dx + 0.58 * Math.sin(dz * 0.86)
   return (u * u * 0.024 + dz * dz * 0.038) * (1 + 0.12 * Math.sin(x * 1.14 + z * 0.44))
 }
-export const pool = (x, z = 0) => z > 50 ? LAKE.y : x < 0 ? -2.46 : 0.6
+export const pool = (x, z = 0) => outland(x, z) ? SEA : z > 50 ? LAKE.y : x < 0 ? -2.46 : 0.6
 export const crops = (x, z) =>
   (Math.abs(x - 8) < 6 && Math.abs(z + 20) < 5.5) || (Math.abs(x + 24) < 6 && Math.abs(z - 14) < 5.5)
 
@@ -47,14 +50,14 @@ export function pathway(x, z) {
 const VALE = { x: 70, from: 40, to: 173, y: 1 }
 const outside = (x, z) => Math.max(Math.abs(x) - VALE.x, VALE.from - z, z - VALE.to)
 
-export function hill(x, z) {
+function vale(x, z) {
   const edge = Math.max(Math.abs(x), Math.abs(z)), vale = smooth((z - 57) / 15)
   let meadow = 2.8 * Math.sin(x * 0.095 + 0.2) + 1.53 * Math.sin(z * 0.136 + 0.45) + 2.5 * perlin2(754, x * 0.04, z * 0.04)
   if (vale > 0) meadow += (VALE.y - meadow) * vale
-  const bank = shore(x, z)
+  const bank = brim(x, z)
   if (bank < 2.2) {
     const blend = clamp((bank - 1.42) / 0.78, 0, 1), under = Math.max(0, 1 - bank)
-    return meadow * blend + (1 - blend) * (pool(x, z) + 0.58 * (bank - 1) - (z > 50 ? LAKE.deep * under * under : 0))
+    return meadow * blend + (1 - blend) * ((z > 50 ? LAKE.y : pool(x)) + 0.58 * (bank - 1) - (z > 50 ? LAKE.deep * under * under : 0))
   }
   const south = outside(x, z), far = Math.min(edge - 61, south)
   if (far <= 0) return meadow
@@ -69,6 +72,16 @@ export function hill(x, z) {
   const [near, high] = pathway(x, z), beside = 1 - smooth((near - 1.8) / 6)
   return beside > 0 ? rock + (Math.max(meadow, high) - rock) * beside : rock
 }
+// The valley's rim goes over into the lands behind it, and three ways lead out through it.
+export function hill(x, z) {
+  const edge = Math.max(Math.abs(x), Math.abs(z)), far = smooth((edge - 150) / 170)
+  let high = far < 1 ? vale(x, z) : 0
+  if (far > 0) high += (wild(x, z) - high) * far
+  // No water in the hills themselves.
+  if (edge > 150 && edge < 340) high = Math.max(high, 1.5 - 30 * (1 - smooth((edge - 150) / 40)))
+  const [near, level] = way(x, z)
+  return near < 34 ? high + (level - high) * (1 - smooth((near - 3) / 30)) : high
+}
 
 // Heights at the metre corners, worked out once and shared by the mesh and the feet.
 export const heights = new Float32Array(SIZE * SIZE)
@@ -80,10 +93,33 @@ export function dig() {
     if (under > 0) heights[(x + HALF) * SIZE + z + HALF] = hill(x, z) - 1.35 * under * under
   }
 }
+// Outside it is worked out when somebody comes near, in squares of 50 m with a corner every other metre.
+export const TILE = 50, STEP = 2
+const ROW = TILE / STEP + 1, MANY = 900, tiles = new Map()
+let last = null
+function tile(i, j) {
+  if (last && last.i === i && last.j === j) return last.high
+  const key = i * 4096 + j
+  let t = tiles.get(key)
+  if (!t) {
+    t = { i, j, high: new Float32Array(ROW * ROW) }
+    for (let a = 0, k = 0; a < ROW; a++) for (let b = 0; b < ROW; b++) t.high[k++] = hill(i * TILE + a * STEP, j * TILE + b * STEP)
+    // The oldest go when there are many.
+    if (tiles.size >= MANY) for (const old of tiles.keys()) { tiles.delete(old); if (tiles.size < MANY * 0.8) break }
+    tiles.set(key, t)
+  }
+  last = t
+  return t.high
+}
 const node = (x, z) => heights[clamp(x + HALF, 0, SIZE - 1) * SIZE + clamp(z + HALF, 0, SIZE - 1)]
 
-// Match the two triangles of each metre square.
+// Match the two triangles of each square.
 export function ground(x, z) {
+  if (outland(x, z)) {
+    const i = Math.floor(x / TILE), j = Math.floor(z / TILE), high = tile(i, j), p = (x - i * TILE) / STEP, q = (z - j * TILE) / STEP
+    const a = Math.min(ROW - 2, Math.floor(p)), b = Math.min(ROW - 2, Math.floor(q)), u = p - a, w = q - b, k = a * ROW + b
+    return u + w < 1 ? high[k] * (1 - u - w) + high[k + ROW] * u + high[k + 1] * w : high[k + ROW + 1] * (u + w - 1) + high[k + ROW] * (1 - w) + high[k + 1] * (1 - u)
+  }
   const a = Math.floor(x), b = Math.floor(z), u = x - a, w = z - b
   const l = node(a + 1, b), r = node(a, b + 1)
   return u + w < 1
@@ -96,17 +132,15 @@ export const slope = (x, z) => [(ground(x + 0.5, z) - ground(x - 0.5, z)), (grou
 // How deep the snow lies, 0 to 1. It starts lower on the north side; trodden snow is firm.
 export function snow(x, z) {
   if (z > -58) return 0
+  const north = cold(x, z)
+  if (!north) return 0
   const [u, w] = slope(x, z), y = ground(x, z) + 5 / Math.sqrt(1 + u * u + w * w) + clamp((-z - 58) * 0.35, 0, 12)
-  return smooth((y - 16) / 3) * (0.3 + 0.7 * smooth((pathway(x, z)[0] - 0.9) / 1.2))
+  return north * smooth((y - 16) / 3) * (0.3 + 0.7 * smooth((pathway(x, z)[0] - 0.9) / 1.2))
 }
-// Where one can go on foot or on wheels: the meadow, the mountain and the village's vale.
-const OPEN = [[-BOUND, -BOUND, BOUND, BOUND], [-50, -112, 46, -BOUND], [-68, BOUND, 68, 170]]
-export function keep(x, z, pad = 0) {
-  let best = 1e9, at = [x, z]
-  for (const [a, b, c, d] of OPEN) {
-    const u = clamp(x, a + pad, c - pad), w = clamp(z, b + (b === -BOUND ? pad : 0), d - (d === 170 ? pad : 0)), off = Math.hypot(x - u, z - w)
-    if (!off) return [x, z]
-    if (off < best) { best = off; at = [u, w] }
-  }
-  return at
+// What lies outside: how much of each land, and how sandy. Beaches, river banks and the desert are sand.
+export function soil(x, z, high = ground(x, z)) {
+  const { desert, jungle } = lands(x, z), near = smooth((3.1 - high) / 1.3) * smooth((Math.max(Math.abs(x), Math.abs(z)) - 190) / 60)
+  return { desert, jungle, sand: Math.max(smooth((desert - 0.42) / 0.16), near * (inland(x, z) < 190 ? 1 : 0.8)) }
 }
+// Where one can go on foot or on wheels: everywhere, up to the open sea.
+export function keep(x, z, pad = 0) { const end = REACH - pad; return [clamp(x, -end, end), clamp(z, -end, end)] }
