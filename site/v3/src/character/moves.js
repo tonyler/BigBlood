@@ -45,7 +45,7 @@ const swell = (t, rise, hold, out) => ease(t / rise) * (1 - ease((t - hold) / ou
 const STILL = {
   nod: 0, look: 0, gaze: [0, 0], pace: 0, way: 0, low: 0, wet: 0, aloft: false, high: 0, rise: 0, climb: 0, rope: [0, 0], lean: [0, 0], span: 1, top: 1, up: 0,
   held: -1, on: false, bites: 0, charge: 0, out: false, hauled: 0, act: '', acts: 0, goal: [0, 0, 0], pack: false, talk: 0, listen: 0, hear: [0, 0], wave: 0, dance: 0, calm: false, hop: 0, loop: '',
-  swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, sky: 0, down: false, limp: 0, limbs: null
+  swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, cab: 0, sky: 0, down: false, limp: 0, limbs: null
 }
 
 export class Doing {
@@ -72,7 +72,7 @@ export class Doing {
     if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack, talk: this.talk } }
     const { ride, swimming, sliding } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
-      swim: swimming ? 1 : 0, under: walker.under, slide: sliding ? 1 : 0, tip: sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null,
+      swim: swimming ? 1 : 0, under: walker.under, slide: sliding ? 1 : 0, tip: sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: ride?.car && !move && ride.seat < ride.car.cab ? 1 : 0,
       yaw: ride ? ride.yaw : walker.yaw, nod: ride ? clamp(-walker.pitch, -0.7, 0.7) : -walker.pitch, look: ride ? clamp(near(ride.yaw - walker.yaw), -1.25, 1.25) : 0, gaze: [0, 0], pace: move ? move.pace : pace < 0.05 ? 0 : pace, way: move || pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),
       low: walker.crouching ? 1 : 0, wet: walker.immersion, aloft: move ? move.aloft : !walker.grounded && walker.lift > 0.06 && !swimming, high: move?.aloft ? 0.3 : walker.climb || swimming || ride ? 0 : walker.lift, rise: move ? move.rise : walker.rise,
       climb: move ? move.climb : climb ? climb.mount > 0 ? 2 : 1 : 0,
@@ -213,7 +213,7 @@ export class Body {
     this.oar = new Pose(); this.crawl = new Pose()
     this.slack = new Pose()
     this.act = { name: '', t: 9, goal: new Vector3() }; this.acts = null; this.held = this.kept = -1; this.bites = 0; this.wasUp = null; this.wasHauled = null
-    this.soar = this.dangle = this.swim = this.paddle = this.under = this.slide = this.sit = this.flat = this.stroke = this.wheel = 0
+    this.soar = this.dangle = this.swim = this.paddle = this.under = this.slide = this.sit = this.cab = this.flat = this.stroke = this.wheel = 0
     this.item = { kind: -1, on: false, bites: 0, frame: new Matrix4() }
     this.hop = 0
   }
@@ -252,7 +252,7 @@ export class Body {
       chase(this.lean[i], clamp(this.push[i] * 0.015, -0.15, 0.15), 210, 26, h)
     }
     const speed = this.speed = hypot(...this.go), grounded = !d.aloft && !d.climb && !d.swim && !d.slide && !d.sit
-    toward('swim', d.swim, 5); toward('paddle', d.swim * ease(speed / 1.2), 5); toward('under', d.under, 6); toward('slide', d.slide, 8); toward('sit', d.sit, 9)
+    toward('swim', d.swim, 5); toward('paddle', d.swim * ease(speed / 1.2), 5); toward('under', d.under, 6); toward('slide', d.slide, 8); toward('sit', d.sit, 9); toward('cab', d.cab ?? 0, 5)
     toward('soar', d.sky === 1 ? 1 : 0, d.down ? 30 : 7); toward('dangle', d.sky === 2 ? 1 : 0, d.down ? 30 : 6)
     toward('wheel', d.wheel ?? 0, 14)
     this.flat = max(this.swim, this.slide, this.sit)
@@ -853,8 +853,10 @@ export class Body {
       const p = chase(flap[0], nodded, 170, 16, h), r = chase(flap[1], wide + 0.07 * turn * s * free, 150, 15, h), p2 = chase(flap[2], nodded * 1.7 * loose, 95, 11.5, h), r2 = chase(flap[3], wide * 1.9 + 0.12 * turn * s * free, 90, 11, h)
       // In a run they beat with every bound, the tips behind the roots.
       const flop = 0.13 * bounce * sin(beat - 0.6 - 0.4 * k), flop2 = 0.30 * bounce * sin(beat - 2.1 - 0.4 * k)
-      b.own('ear' + SIDES[k], clamp(p, -0.8, 0.5) + 0.35 * fold + 0.6 * flop, 0.12 * hear * s, s * (flick + clamp(r, -0.75, 0.4) + flop - 0.18 * fold))
-      b.own('tip' + SIDES[k], clamp(p2, -1, 0.9) + 1.75 * fold + 0.7 * flop2, 0, s * (flick * 1.3 + clamp(r2, -1.1, 0.7) + flop2 - 0.75 * fold))
+      // Under a low roof it lays them back.
+      const { cab } = this
+      b.own('ear' + SIDES[k], clamp(p, -0.8, 0.5 - 0.5 * cab) - 1.05 * cab * (1 - fold) + 0.35 * fold + 0.6 * flop, 0.12 * hear * s, s * (flick + clamp(r, -0.75, 0.4) + flop - 0.18 * fold - 0.4 * cab * (1 - fold)))
+      b.own('tip' + SIDES[k], clamp(p2, -1, 0.9 - 0.8 * cab) - 0.35 * cab * (1 - fold) + 1.75 * fold + 0.7 * flop2, 0, s * (flick * 1.3 + clamp(r2, -1.1, 0.7) + flop2 - 0.75 * fold))
     }
     this.follows(h, free)
     // What hangs from a paw stays behind when the paw moves.

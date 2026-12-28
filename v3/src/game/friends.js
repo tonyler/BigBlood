@@ -113,7 +113,7 @@ export class Friend {
       yaw: sits ? this.seat.yaw : n.yaw, nod: n.nod, look: n.look, gaze: [0, 0], pace: n.pace < 0.05 ? 0 : n.pace, way: n.way, low: n.low, wet: n.wet, aloft: !!n.aloft, high: n.high, rise: n.rise,
       climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, on: !!n.on, bites: n.bites, charge: n.charge, out: false, hauled: 0,
       act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: !!n.pack, talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
-      swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, spot: sits, apart: true
+      swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, cab: car && sits && n.seat < car.cab ? 1 : 0, spot: sits, apart: true
     }
     if (this.tumble) Object.assign(this.doing, limply(this.tumble), { acts: n.acts, pace: 0, high: 0, swim: 0, slide: 0, climb: 0 })
     if (this.dive) Object.assign(this.doing, airily(this.dive), { acts: n.acts, pace: 0, swim: 0, slide: 0, climb: 0 })

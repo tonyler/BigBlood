@@ -82,7 +82,7 @@ export class Walker {
       this.spare -= TICK
       if (this.rise < FALLS && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb && !this.dive) this.dives([this.go[0] * 60, this.rise, this.go[1] * 60])
     }
-    this.eye = this.foot + (this.ride ? 0.82 - 0.17 * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
+    this.eye = this.foot + (this.ride ? 0.82 - (this.ride.car?.cab ? 0.07 : 0.17) * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
   }
 
   // From high up it lies on the wind, and goes limp when it lands.

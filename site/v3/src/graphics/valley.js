@@ -35,12 +35,14 @@ class Flock {
     this.n = 0
   }
   clear() { this.n = 0 }
-  add(v, i, bx, bz) {
+  // `tall`: what is left of its height, after something heavy went over it.
+  add(v, i, bx, bz, tall = 1) {
     if (this.n >= this.room) return
     const d = this.data, o = this.n++ * FLOATS
     d[o] = v[i]; d[o + 1] = v[i + 1]; d[o + 2] = v[i + 2]; d[o + 3] = v[i + 3]
     d[o + 4] = v[i + 4]; d[o + 5] = v[i + 5]; d[o + 6] = v[i + 6]; d[o + 7] = v[i + 7]
     d[o + 8] = bx; d[o + 9] = bz
+    if (tall < 1) { d[o + 4] *= tall; if (v[i + 6] !== KIND.grass) { const g = ground(v[i], v[i + 2]); d[o + 1] = g + (v[i + 1] - g) * tall } }
   }
   send() {
     this.mesh.geometry.instanceCount = this.n
@@ -95,6 +97,8 @@ export class Valley {
     this.v = records
     this.quality = quality
     this.springs = new Float32Array(records.length / 2)
+    this.flat = new Float32Array(records.length / 8)     // 1 under a car, then it gets up again
+    this.heavy = []; this.crushed = []                   // the cars; and what they just drove over
     this.scene = new Scene()
     this.casting = new Scene()
     this.scene.matrixWorldAutoUpdate = this.casting.matrixWorldAutoUpdate = false
@@ -123,7 +127,7 @@ export class Valley {
 
     this.mirror = new WebGLRenderTarget(quality.mirror, quality.mirror * 2 / 3, { stencilBuffer: false, generateMipmaps: false })
     this.uniforms = {
-      eye: { value: new Vector3() }, clock: { value: 0 }, mirrored: { value: false }, waterY: { value: 0 }, reflectivity: { value: 0 },
+      eye: { value: new Vector3() }, clock: { value: 0 }, cab: { value: new Matrix4() }, cabs: { value: 0 }, mirrored: { value: false }, waterY: { value: 0 }, reflectivity: { value: 0 },
       tracks: { value: Array.from({ length: 6 }, () => new Vector4()) }, viewport: { value: new Vector2(1, 1) },
       land: { value: land }, shade: { value: soft }, plan: { value: plan }, reflection: { value: this.mirror.texture },
       leafMap: { value: leaves(512, quality.sharp) }, surface: { value: surfaces(1024, quality.sharp) },
@@ -250,7 +254,7 @@ export class Valley {
           const t = clamp((a * (ex - feet.x) + b * (ez - feet.z)) / ((ex - feet.x) ** 2 + (ez - feet.z) ** 2 + 0.01), 0, 1)
           if (Math.hypot(a - t * (ex - feet.x), b - t * (ez - feet.z)) < 0.95) continue
         }
-        if (a * a + b * b < 16) flex(springs, at / 2, kind, a, b, dt, feet.lift)
+        if (!this.press(at, kind, dt) && a * a + b * b < 16) flex(springs, at / 2, kind, a, b, dt, feet.lift)
       }
       if (kind === KIND.water || kind === KIND.spray || kind === KIND.shrubSpray) continue
       const grass = kind === KIND.grass, low = grass || kind === KIND.corn
@@ -259,12 +263,12 @@ export class Valley {
       const pad = (grass ? 1.2 : 4) * scale
       if (!inView(x, v[at + 1] - ey, z, pad) && !(mirrored && !low && inView(x, wet - v[at + 1], z, pad))) continue
       const lean = supple ? clamp(4 - d * 0.25, 0, 1) : 0
-      const bx = lean * springs[at / 2], bz = lean * springs[at / 2 + 1], tint = v[at + 7]
-      if (!grass) { this.home(kind, d / (zoom * zoom), tint, at).add(v, at, bx, bz); continue }
-      this.tufts.add(v, at, bx, bz)
-      if (d < this.quality.blades ** 2) this.blades.add(v, at, bx, bz)
+      const bx = lean * springs[at / 2], bz = lean * springs[at / 2 + 1], tint = v[at + 7], tall = supple ? 1 - 0.86 * this.flat[at / 8] : 1
+      if (!grass) { this.home(kind, d / (zoom * zoom), tint, at).add(v, at, bx, bz, tall); continue }
+      this.tufts.add(v, at, bx, bz, tall)
+      if (d < this.quality.blades ** 2) this.blades.add(v, at, bx, bz, tall)
       // Blossom along the trail, and a daisy tuft here and there in the meadow.
-      if (d < 961 && (tint > 1 || tint * 53 % 1 > 0.955)) this.flowers.add(v, at, bx, bz)
+      if (d < 961 && (tint > 1 || tint * 53 % 1 > 0.955)) this.flowers.add(v, at, bx, bz, tall)
     }
     for (const f of this.flocks) f.send()
     this.castShadows(renderer, ex, ez)
@@ -277,6 +281,25 @@ export class Valley {
       u.mirrored.value = false
       for (const o of shown) o.visible = true
     }
+  }
+
+  // A car presses plants flat and pushes aside what stands next to it. Grass gets up soon, corn hardly.
+  press(at, kind, dt) {
+    const { v, flat, springs } = this, i = at / 8, woody = kind === KIND.shrub
+    let near = false, under = false
+    for (const car of this.heavy) {
+      const x = v[at] - car.x, z = v[at + 2] - car.z
+      if (x * x + z * z > 13 || car.y > ground(v[at], v[at + 2]) + 0.7) continue
+      const s = Math.sin(car.yaw), c = Math.cos(car.yaw), side = x * c + z * s, ahead = x * s - z * c, gap = Math.max(Math.abs(side) - 0.92, Math.abs(ahead) - 2.2)
+      const wide = woody ? 0.75 * v[at + 3] : 0.24, out = Math.max(0.05, gap - wide + 0.12) * (side < 0 ? -1 : 1)
+      if (gap < wide) under = true
+      else if (gap < wide + 0.7) { near = true; flex(springs, at / 2, kind, c * out, s * out, dt, 0) }
+    }
+    if (under) {
+      if (flat[i] < 0.1 && kind !== KIND.grass && kind !== KIND.ear && this.crushed.length < 6) this.crushed.push([v[at], ground(v[at], v[at + 2]), v[at + 2]])
+      flat[i] += (1 - flat[i]) * (1 - Math.exp(-dt * 22))
+    } else if (flat[i]) flat[i] = Math.max(0, flat[i] - dt * (woody ? 1.4 : kind === KIND.grass ? 0.35 : 0.03))
+    return near || under
   }
 
   // Trees stand still, so the sun only looks again once the walker has moved on.

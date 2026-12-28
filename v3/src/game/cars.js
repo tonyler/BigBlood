@@ -5,7 +5,7 @@ import { DRAG, GRIP, Ride, SOFT, near } from './ride.js'
 
 // Cars: a stiff body on four long, soft springs. It slides wide, jumps far, may roll over, and
 // comes back onto its wheels by itself. All of that is one `Car`; a new vehicle is a new `MAKE`.
-const { sin, cos, tanh, abs, min, max, hypot, atan2, asin, sign, sqrt } = Math
+const { sin, cos, tanh, atan, abs, min, max, hypot, atan2, asin, sign, sqrt } = Math
 export const TYRE = 0.4
 export const MAKE = {
   wheels: [[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.38], [0.8, 1.38]], // front two, rear two
@@ -16,10 +16,16 @@ export const MAKE = {
   damp: 1.0,            // small: it bounces on
   top: 21, reverse: 9, pull: 10.5, brakes: 12,
   grip: 1.22,            // times what the ground holds
+  climbs: [44, 54],      // up to this steep, in degrees, it pulls up; from the second on not at all
+  bite: 1.9,             // what its tyres hold on a hill
   steer: 0.62, rear: 0.35, // the rear wheels turn the other way, so it comes round quickly
   hull: [[-0.9, 0.34, -2.1], [0.9, 0.34, -2.1], [-0.9, 0.34, 2.1], [0.9, 0.34, 2.1], [-0.9, 0.95, -1.9], [0.9, 0.95, -1.9], [-0.9, 1, 2.1], [0.9, 1, 2.1], [-0.55, 1.5, 0.1], [0.55, 1.5, 0.1], [-0.93, 0.6, 0], [0.93, 0.6, 0]]
 }
 const q = new Quaternion(), m = new Matrix4(), t = new Vector3()
+
+// The line of its roof, seen from the side: the peak and where it is, how it falls to the nose and
+// to the tail. Lengths run to the back. The drawing, the seats and what may grow inside use it.
+export const ROOF = { peak: 1.66, at: -0.15, fall: 0.372, rise: 0.168 }
 
 export class Car extends Ride {
   constructor(kind, name, walls, home, seats, make = {}) {
@@ -77,8 +83,13 @@ export class Car extends Ride {
     const lock = want0 * k.steer / (1 + max(0, fast - 6) * 0.045)
     this.wheel += clamp(lock - this.wheel, -h * 3.6, h * 3.6)
     this.aft = -this.wheel * k.rear * (1 - smooth((fast - 6) / 9))
+    // On a hill the tyres bite and the motor carries the weight, until it is a cliff.
+    const tilt = shore(mx, mz) < 1.25 ? 0 : hypot(...slope(mx, mz)), steep = atan(tilt) * 57.3, bites = uy < 0.3 ? 0 : smooth((steep - 9) / 11) * (1 - smooth((steep - k.climbs[0]) / (k.climbs[1] - k.climbs[0])))
     const stopping = gas * fore < 0 && fast > 0.6 || brake
+    this.lit = stopping ? 1 : 0             // the brake lights
     const want = stopping ? 0 : gas > 0 ? k.pull * gas * (1 - (max(0, fore) / k.top) ** 2) : 7 * gas * max(0, 1 + min(0, fore) / k.reverse)
+
+    const hauls = stopping ? 0 : k.gravity * max(0, -by * sign(gas)) * gas * bites
 
     // Four wheels: a spring each, and tyres that hold only so much.
     const firm = k.gravity / (4 * k.droop)
@@ -105,9 +116,10 @@ export class Car extends Ride {
       const sx = ny * lz - nz * ly, sy = nz * lx - nx * lz, sz = nx * ly - ny * lx
       const cx = vx + w[1] * az - w[2] * ay, cy = vy + w[2] * ax - w[0] * az, cz = vz + w[0] * ay - w[1] * ax
       const along = cx * lx + cy * ly + cz * lz, across = cx * sx + cy * sy + cz * sz
-      const mu = wet ? 0.14 : GRIP[what] * k.grip, held = mu * load
+      const plain = GRIP[what] * k.grip, mu = wet ? 0.14 : plain + max(0, k.bite - plain) * bites, held = mu * load
       hold += GRIP[what]
-      let run = clamp(want / 4, -held, held), slip = held < abs(want) / 4 ? smooth((abs(want) / 4 / max(0.05, held) - 1) * 1.3) : 0
+      const pull = (want + hauls) / 4
+      let run = clamp(pull, -held, held), slip = held < abs(pull) ? smooth((abs(pull) / max(0.05, held) - 1) * 1.3) : 0
       const drag = DRAG[what] * 0.25 + (stopping ? k.brakes / 4 : !gas ? 0.35 : 0)
       run -= clamp(tanh(along * 4) * drag, -held, held)
       let side = held * sqrt(max(0.12, 1 - (run / max(held, 0.01)) ** 2 * 0.6))
@@ -169,7 +181,7 @@ export class Car extends Ride {
     for (const b of [-1.3, 0, 1.3]) for (const [nx, nz, deep] of this.hits(mx + bx * b, mz + bz * b, this.half, my + by * b - 0.2, my + by * b + 0.9)) walled(nx, nz, deep, bx * b, bz * b)
 
     // Standing still means standing still, also on a slope.
-    if (!gas && on > 2 && fast < 0.35 && hypot(vx, vz) < 0.45 && hold / on * k.grip > 1.3 * hypot(...slope(mx, mz)) && !afloat) { vx = vz = 0; w[1] *= 0.8 }
+    if (!gas && on > 2 && fast < 0.35 && hypot(vx, vz) < 0.45 && max(hold / on * k.grip, k.bite * bites) > 1.3 * tilt && !afloat) { vx = vz = 0; w[1] *= 0.8 }
 
     mx += vx * h + px; my += vy * h + py; mz += vz * h + pz
     q.set(w[0] * h / 2, w[1] * h / 2, w[2] * h / 2, 1).normalize()
@@ -211,9 +223,10 @@ export class Car extends Ride {
 
 export class Truck extends Car {
   constructor(walls, home) {
-    super('truck', 'Steel truck', walls, home, [[-0.42, 0.62, 0.15], [0.42, 0.62, 0.15], [-0.42, 0.72, 1.45], [0.42, 0.72, 1.45]])
+    super('truck', 'Steel truck', walls, home, [[-0.39, 0.53, 0.15], [0.39, 0.53, 0.15], [-0.42, 0.72, 1.45], [0.42, 0.72, 1.45]])
     this.word = 'Drive'; this.half = 0.95; this.long = 2.25; this.tall = 1.6; this.roof = 1.3
     this.entries = [[-1.25, 0.1], [1.25, 0.1], [-1.25, 1.5], [1.25, 1.5], [0, 2.6]]
     this.view = { far: 6, high: 1.9 }
+    this.cab = 2                          // so many seats, from the first on, are under a low roof
   }
 }

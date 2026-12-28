@@ -1,4 +1,5 @@
 import { HALF } from '../world/terrain.js'
+import { ROOF } from '../game/cars.js'
 import { brush, shadow } from './paint.js'
 
 // ---- Where things are ------------------------------------------------------
@@ -30,6 +31,18 @@ const finish = /* glsl */`
 #else
  gl_Position=project(world);
 #endif
+`
+// Leaves, grass, earth and water end at a car's walls. `cab` turns the valley into the car's own
+// directions; the lines are ROOF in game/cars.js, its lengths run to the back.
+const cabin = /* glsl */`
+uniform mat4 cab;
+uniform float cabs;
+bool inCab(vec3 p){
+ if(cabs<.5)return false;
+ vec3 q=(cab*vec4(p,1.)).xyz;
+ float back=q.z-(${ROOF.at}),top=${ROOF.peak}-(back<0.?-back*${ROOF.fall}:back*${ROOF.rise})-.02;
+ return q.y>.33&&q.y<top&&abs(q.z)<2.17&&abs(q.x)<(q.y<1.?.9:.92-.36*(q.y-1.));
+}
 `
 // Where snow lies. It comes down lower on the climb; terrain.js has the same rule for the feet.
 const frosty = /* glsl */`
@@ -424,8 +437,10 @@ flat in float tint,cell,deep;
 uniform vec3 eye;
 out vec4 color;
 ${outline}
+${cabin}
 ${brush}
 void main(){
+ if(inCab(world))discard;
  if(mirrored&&world.y<waterY)discard;
  vec4 leaf=texture(leafMap,at);
  float a=cutOut(leaf.a);
@@ -455,8 +470,10 @@ flat in float tint;
 uniform vec3 eye;
 out vec4 color;
 ${outline}
+${cabin}
 ${brush}
 void main(){
+ if(inCab(world))discard;
  vec4 blade=texture(leafMap,at);
  float a=cutOut(blade.a);
  float field=meadowField(world.xz),tone=blade.r;
@@ -475,8 +492,10 @@ flat in vec2 piece;
 flat in float tint;
 uniform vec3 eye;
 out vec4 color;
+${cabin}
 ${brush}
 void main(){
+ if(inCab(world))discard;
  vec3 c=mix(vec3(.20,.32,.10),vec3(.50,.62,.20),tip);
  if(piece.y>1.5)c=mix(vec3(.80,.42,.08),vec3(1.,.80,.20),smoothstep(.27,.05,tip));
  else if(piece.y>.5){
@@ -689,9 +708,11 @@ uniform vec2 viewport;
 uniform sampler2D reflection;
 uniform vec3 basin;
 out vec4 color;
+${cabin}
 ${brush}
 ${shadow}
 void main(){
+ if(inCab(world))discard;
  vec2 p=world.xz;
  vec3 ray=normalize(world-eye);
  vec2 bowl=(p-basin.xy)*basin.z;
@@ -735,8 +756,10 @@ flat in float kind,tint;
 in float tip,vein,dark;
 uniform vec3 eye;
 out vec4 color;
+${cabin}
 ${brush}
 void main(){
+ if(inCab(world))discard;
  vec3 n=normalize(vNormal),c,ray=normalize(world-eye);
  vec2 p=world.xz;
  // Thin leaves glow when the sun is behind them.
@@ -771,9 +794,11 @@ uniform vec3 eye;
 uniform bool mirrored;
 uniform float waterY;
 out vec4 color;
+${cabin}
 ${brush}
 ${shadow}
 void main(){
+ if(inCab(world))discard;
  if(mirrored&&world.y<waterY)discard;
  vec3 n=normalize(vNormal),c;
  float dark=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy));

@@ -1,115 +1,16 @@
-import { CustomBlending, GLSL3, Group, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor } from 'three'
-import { Kit, paint } from '../world/kit.js'
+import { GLSL3, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
+import { Kit } from '../world/kit.js'
 import { ground, pool, shore, slope } from '../world/terrain.js'
 import { TYRE } from '../game/rides.js'
 import { geometry, none, painted } from './built.js'
 import { CLOD } from './traces.js'
+import { AERIAL, DICE, HINGE, NOD, aerial, backing, braking, dice, door, doorglass, glass, nod, pillars, soft, steering, truck, wheel, windows } from './truck.js'
 
-// The steel truck and the red biplane: drawn from bricks and boards, like the village. They are
-// built looking along z with their left at x, then turned round to look the way a ride does.
+// The steel truck (drawn in truck.js) and the red biplane: made from bricks and boards, like the
+// village. They are built looking along z with their left at x, then turned round to look the way a ride does.
 const { sin, cos, abs, min, max, hypot, random, floor, PI, atan2 } = Math
-const A = new Vector3(), B = new Vector3(), N = new Vector3()
 
-// A flat sheet with any number of corners, given anticlockwise as seen from outside.
-function slab(kit, points, thick, colour) {
-  const p = paint(colour), n = points.length
-  N.set(0, 0, 0)
-  for (let i = 0; i < n; i++) { A.set(...points[i]); B.set(...points[(i + 1) % n]); N.add(A.cross(B)) }
-  N.normalize()
-  const { x, y, z } = N, inner = points.map(q => [q[0] - x * thick, q[1] - y * thick, q[2] - z * thick])
-  for (const [list, s] of [[points, 1], [inner, -1]]) {
-    const ids = list.map(q => kit.corner(...q, x * s, y * s, z * s, p))
-    for (let i = 1; i + 1 < n; i++) s > 0 ? kit.index.push(ids[0], ids[i], ids[i + 1]) : kit.index.push(ids[0], ids[i + 1], ids[i])
-  }
-  for (let i = 0; i < n; i++) {
-    const a = points[i], b = points[(i + 1) % n], c = inner[(i + 1) % n], d = inner[i]
-    const e = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new Vector3(x, y, z)).normalize()
-    const q = [a, d, c, b].map(k => kit.corner(...k, e.x, e.y, e.z, p))
-    kit.index.push(q[0], q[1], q[2], q[0], q[2], q[3])
-  }
-}
 const made = (draw, turn = 180) => { const kit = new Kit(); kit.within(0, 0, 0, turn, () => draw(kit)); return geometry(kit) }
-
-// ---- The truck: a few big sheets of steel, folded ---------------------------------
-const STEEL = 'dirty c3c9ce', DARK = 'dirty 34343c', INSIDE = 'cloth 4a4652', BLACK = '26262d'
-const belt = z => 1.01 - 0.05 * z, wide = y => y < 1 ? 0.9 + 0.08 * (y - 0.42) : 0.946 - 0.36 * (y - 1)
-function truck(k) {
-  // One side, as pairs of z and y; the other is its mirror image.
-  const side = (list, thick = 0.035, colour = STEEL) => {
-    const left = list.map(([z, y]) => [wide(y), y, z])
-    slab(k, left, thick, colour)
-    slab(k, left.map(([x, y, z]) => [-x, y, z]).reverse(), thick, colour)
-  }
-  const top = z => [z, belt(z)], arch = c => [[c + 0.56, 0.42], [c + 0.38, 0.87], [c - 0.38, 0.87], [c - 0.56, 0.42]], F = arch(1.38), R = arch(-1.38)
-  side([F[0], [2.16, 0.42], top(2.2), top(1.76), F[1]].reverse())
-  side([F[1], top(1.76), top(1.0), F[2]].reverse())
-  side([F[3], F[2], top(1.0), top(0.15), [0.15, 0.42]])
-  side([R[1], top(-1.0), top(-1.76), R[2]].reverse())
-  side([R[3], R[2], top(-1.76), top(-2.2), [-2.16, 0.42]])
-  // Dark plastic round the wheels, and a sill.
-  for (const s of [-1, 1]) for (const q of [F, R]) for (let i = 0; i < 3; i++) {
-    const [a, b] = [q[i], q[i + 1]]
-    k.bar([s * (wide(a[1]) - 0.005), a[1], a[0]], [s * (wide(b[1]) - 0.005), b[1], b[0]], 0.034, DARK, 6)
-  }
-  for (const s of [-1, 1]) k.box(s * 0.86, 0.36, 0, 0.13, 0.1, 1.64, DARK)
-  // From the nose straight up to the peak of the roof, and down to the tail.
-  const high = z => z > 0.15 ? 1.62 - (z - 0.15) * 0.3512 : 1.62 + (z - 0.15) * 0.151
-  const over = (z0, z1, thick = 0.035, colour = STEEL) => slab(k, [[wide(high(z0)), high(z0), z0], [wide(high(z1)), high(z1), z1], [-wide(high(z1)), high(z1), z1], [-wide(high(z0)), high(z0), z0]], thick, colour)
-  over(2.2, 1.45); over(0.15, -0.78)
-  side([top(2.2), [1.45, high(1.45)], top(1.45)].reverse())
-  // Behind the cab the sides climb up to the roof.
-  side([top(-0.62), [-0.80, high(-0.8)], [-2.2, high(-2.2)], top(-2.2)].reverse().reverse(), 0.05)
-  for (const s of [-1, 1]) {
-    k.bar([s * wide(high(1.45)) * 0.985, high(1.45) - 0.015, 1.45], [s * wide(1.62) * 0.985, 1.605, 0.15], 0.026, STEEL, 6)
-    k.bar([s * wide(1.62) * 0.985, 1.605, 0.15], [s * wide(high(-0.8)) * 0.985, high(-0.8) - 0.015, -0.8], 0.026, STEEL, 6)
-    k.box(s * 1.02, 1.05, 0.98, 0.16, 0.10, 0.05, BLACK); k.box(s * 1.02, 1.06, 0.95, 0.13, 0.08, 0.012, 'glass a9cbd6')
-  }
-  // Nose and tail, each with one long light.
-  slab(k, [[0.93, 0.6, 2.21], [0.94, 0.9, 2.2], [-0.94, 0.9, 2.2], [-0.93, 0.6, 2.21]], 0.04, STEEL)
-  k.box(0, 0.36, 2.15, 1.84, 0.26, 0.2, DARK); k.box(0, 0.4, 2.23, 0.9, 0.1, 0.06, BLACK)
-  k.box(0, 0.80, 2.215, 1.8, 0.042, 0.03, 'glow fffbe8')
-  for (const s of [-1, 1]) k.box(s * 0.68, 0.655, 2.215, 0.3, 0.06, 0.03, 'glow fff3c4')
-  slab(k, [[-0.93, 0.6, -2.2], [-0.94, 1.1, -2.2], [0.94, 1.1, -2.2], [0.93, 0.6, -2.2]], 0.05, STEEL)
-  k.box(0, 0.36, -2.15, 1.84, 0.26, 0.2, DARK); k.box(0, 0.97, -2.21, 1.8, 0.05, 0.03, 'glow ff3a2c')
-  // The tray underneath, the cab, the bed.
-  k.box(0, 0.32, 0, 1.2, 0.22, 4.1, BLACK)
-  for (const z of [1.38, -1.38]) for (const s of [-1, 1]) k.box(s * 0.74, 0.86, z, 0.32, 0.03, 0.8, BLACK)
-  k.box(0, 0.44, 0.1, 1.74, 0.06, 1.74, INSIDE); k.box(0, 0.44, -0.83, 1.76, 0.62, 0.07, INSIDE)
-  k.box(0, 0.44, 0.97, 1.76, 0.5, 0.06, INSIDE)
-  for (const s of [-1, 1]) {
-    k.box(s * 0.42, 0.48, -0.16, 0.52, 0.13, 0.5, 'cloth d8d3cc', { bevel: 0.04 })
-    k.box(s * 0.42, 0.56, -0.5, 0.5, 0.56, 0.12, 'cloth d8d3cc', { bevel: 0.04, tip: -9 })
-  }
-  k.box(0, 0.84, 0.78, 1.76, 0.12, 0.42, INSIDE, { bevel: 0.03 }); k.box(0, 0.93, 0.585, 0.4, 0.22, 0.025, BLACK); k.box(0, 0.945, 0.57, 0.36, 0.19, 0.012, 'screen 60d0b0 2 0')
-  k.bar([0.42, 0.93, 0.62], [0.42, 1.05, 0.16], 0.024, BLACK)
-  k.box(0, 0.56, -1.5, 1.72, 0.06, 1.32, DARK)
-  for (let i = -4; i < 5; i++) k.box(i * 0.17, 0.615, -1.5, 0.05, 0.015, 1.28, BLACK)
-  for (const s of [-1, 1]) { k.box(s * 0.78, 0.6, -1.38, 0.24, 0.29, 0.92, DARK); k.box(s * 0.42, 0.6, -1.45, 0.4, 0.1, 0.36, 'planks b98a55') }
-}
-// A door hangs on its front edge and has its handle at the back.
-const HINGE = [0.95, 0.13]
-const door = s => k => {
-  const list = [[0.13, 0.42], [0.13, belt(0.13)], [-1.0, belt(-1.0)], [-1.0, 0.87], [-0.82, 0.42]].map(([z, y]) => [s * wide(y), y, z])
-  slab(k, s > 0 ? list : list.reverse(), 0.035, STEEL)
-  slab(k, list.map(([x, y, z]) => [x - s * 0.036, y, z]), 0.02, INSIDE)
-  k.box(s * 0.955, 0.955, -0.84, 0.02, 0.022, 0.15, DARK)
-}
-function wheel(k) {
-  k.within(0, 0, 0, 0, () => {
-    k.lathe(0, 0, 0, [[0.1, -0.13], [0.33, -0.14], [0.385, -0.1], [0.385, 0.1], [0.33, 0.14], [0.1, 0.13]], 'dirty 2b2b31', { sides: 20 })
-    for (let i = 0; i < 18; i++) k.within(0, 0, 0, i * 20, () => { for (const s of [-1, 1]) k.box(0.385, s * 0.065 - 0.05, s * 0.022, 0.03, 0.1, 0.055, 'dirty 232329', { bevel: 0 }) })
-    for (const s of [-1, 1]) {
-      k.lathe(0, s * 0.128 - 0.008, 0, [[0, 0], [0.25, 0], [0.235, 0.022], [0, 0.022]].map(([r, h]) => [r, s > 0 ? h : 0.016 - h]), 'metal 6f737b', { sides: 7 })
-      k.drum(0, s * 0.148 - 0.01, 0, 0.09, 0.02, 'metal c3c9ce', { sides: 7, bevel: 0 })
-    }
-  }, { roll: 90 })
-}
-// Drawn round its own middle, looking back at the driver.
-function steering(k) {
-  const r = 0.125
-  for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI, b = (i + 1) / 14 * 2 * PI; k.bar([r * cos(a), r * sin(a), 0], [r * cos(b), r * sin(b), 0], 0.015, '2c2b33', 6) }
-  k.box(0, -0.018, 0, 0.23, 0.036, 0.016, 'metal 8a8f98'); k.box(0, -0.1, 0, 0.03, 0.1, 0.016, 'metal 8a8f98')
-}
 
 // ---- The plane --------------------------------------------------------------------
 const RED = 'dirty c93a2e', CREAM = 'f8e8c4', WOOD = 'grain b9793f', WIRE = '3b3540'
@@ -165,7 +66,6 @@ function propeller(k) {
   for (const s of [0, 180]) k.within(0, 0, 0.02, 0, () => { k.board([[-0.045, 0.05], [0.045, 0.05], [0.085, 0.35], [0.075, 0.72], [0.03, 0.86], [-0.03, 0.86], [-0.075, 0.72], [-0.07, 0.35]], -0.014, 0.014, WOOD); k.board([[-0.066, 0.74], [0.066, 0.74], [0.03, 0.865], [-0.03, 0.865]], -0.016, 0.016, 'f2b632') }, { roll: s })
 }
 
-const soft = { transparent: true, depthWrite: false, side: 2, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor }
 // The soft shadow underneath; it lies on the slope.
 const shadeVert = `uniform vec4 lie;uniform vec2 lean;uniform vec3 spot;out vec2 at;void main(){at=position.xy;vec2 q=position.xy*lie.xy;q=vec2(q.x*lie.z-q.y*lie.w,q.x*lie.w+q.y*lie.z);vec4 p=viewMatrix*vec4(spot+vec3(q.x,dot(q,lean),q.y),1.);p.xyz*=.985;gl_Position=projectionMatrix*p;}`
 const shadeFrag = `uniform float weight,square;in vec2 at;out vec4 color;void main(){vec2 q=abs(at);float d=mix(length(at),max(q.x,q.y)*.7+.3*length(at),square);color=vec4(.13,.10,.18,weight*(1.-smoothstep(.45,1.,d)));}`
@@ -188,7 +88,14 @@ export class Machines {
         const g = made(wheel), s = made(steering, 0)
         set.doors = [1, -1].map(s => add(made(door(s)))); set.ajar = [0, 0]
         set.wheels = [0, 1, 2, 3].map(() => { const m = add(g); m.rotation.order = 'YXZ'; return m })
-        set.helm = add(s); set.helm.position.set(-0.42, 1.06, -0.135)
+        set.helm = add(s); set.helm.position.set(-0.39, 0.97, -0.135)
+        add(made(pillars))
+        const clear = glass(valley.uniforms.eye), see = (draw, parent) => { const m = new Mesh(made(draw), clear); m.renderOrder = 9; parent.add(m); valley.lowly.push(m) }
+        see(windows, body); set.doors.forEach((d, i) => see(doorglass(i ? -1 : 1), d))
+        set.brakes = add(made(braking)); set.backs = add(made(backing))
+        // Loose things: they swing after every bump. Each is where it hangs, and how it moves.
+        set.loose = [[nod, NOD, 330, 5, 0.5], [dice, DICE, 60, 1.6, 1], [aerial, AERIAL, 150, 2.2, 0.35]].map(([draw, [x, y, z], pull, rub, far]) => { const m = add(made(draw)); m.position.set(-x, y, -z); return { m, pull, rub, far, a: 0, b: 0, va: 0, vb: 0 } })
+        valley.heavy.push(ride); valley.uniforms.cabs.value = 1
       } else {
         add(made(plane))
         set.blade = add(made(propeller)); set.blade.position.set(0, 0.95, -1.97)
@@ -216,7 +123,12 @@ export class Machines {
       body.updateMatrixWorld(true)            // the valley's scene leaves this to whoever moves
     }
   }
-  truck({ ride: r, wheels, helm, doors }, dt, traces) {
+  truck({ ride: r, body, wheels, helm, doors, brakes, backs, loose }, dt, traces) {
+    // Nothing that grows shows inside its walls, and what it rolled over flies up in bits.
+    body.updateMatrix(); this.valley.uniforms.cab.value.copy(body.matrix).invert()
+    for (const [x, y, z] of this.valley.crushed.splice(0)) traces.spray('grass', x, y + 0.25, z, 3, 1.6, { v: [r.vx * 0.3, 0.8, r.vz * 0.3], kind: CLOD, size: 0.035, wide: 0.25, floor: y })
+    brakes.visible = r.lit === 1; backs.visible = r.speed < -0.4 && r.gas < 0
+    this.swing(r, loose, dt)
     const s = sin(r.yaw), c = cos(r.yaw), speed = r.speed, lively = traces.calm ? 0.4 : 1, own = this.sets[0]
     // It swings open for whoever climbs in or out: the left one first, its hinge in front.
     doors.forEach((m, i) => {
@@ -242,6 +154,19 @@ export class Machines {
       // Tyres press into soft ground, and paint the road when they slide.
       if (press && (!hard || r.slip > 0.4 || drift > 0.4) && what !== 'water' && abs(y - ground(x, z)) < 0.3) this.mark(traces, what, x, z, r, hard)
       for (let j = 0; j < n; j++) if (i > 1 || random() < 0.35) this.throw(traces, what, x, y, z, r, s, c, hard, drift)
+    }
+  }
+  swing(r, loose, dt) {
+    const w = this.sets[0], s = sin(r.yaw), c = cos(r.yaw), vx = r.vx - (w.vx ?? r.vx), vy = r.vy - (w.vy ?? r.vy), vz = r.vz - (w.vz ?? r.vz), top = v => max(-1.2, min(1.2, v))
+    w.vx = r.vx; w.vy = r.vy; w.vz = r.vz
+    const side = top(vx * c + vz * s), ahead = top(vx * s - vz * c), up = top(vy)
+    for (const q of loose) for (let i = 0; i < 2; i++) {
+      const h = min(dt, 0.05) / 2
+      if (!i) { q.va += (ahead + up * 0.4) * 2.2 * q.far; q.vb += side * 2.2 * q.far }
+      q.va -= (q.a * q.pull + q.va * q.rub) * h; q.vb -= (q.b * q.pull + q.vb * q.rub) * h
+      q.a = max(-0.6, min(0.6, q.a + q.va * h)); q.b = max(-0.6, min(0.6, q.b + q.vb * h))
+      const hung = q.pull === 60 ? -1 : 1
+      q.m.rotation.set(q.a * hung, 0, q.b * hung)
     }
   }
   mark(traces, what, x, z, r, hard) {
