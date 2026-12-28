@@ -7,6 +7,8 @@ import { Traces } from './traces.js'
 import { Built } from './built.js'
 import { Folk } from './folk.js'
 import { Guests, lie } from './guests.js'
+import { Chutes } from './chute.js'
+import { Bouncy } from './course.js'
 import { Machines } from './machines.js'
 import { pool, shore, smooth } from '../world/terrain.js'
 import { page as sheet } from '../sideways.js'
@@ -82,7 +84,7 @@ export const QUALITY = {
 }
 
 export class View {
-  constructor(canvas, records, shade, quality, steady, dusk, village, rides) {
+  constructor(canvas, records, shade, quality, steady, dusk, village, rides, course) {
     this.canvas = canvas
     this.quality = quality
     this.steady = steady
@@ -99,6 +101,8 @@ export class View {
     this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
     this.guests = new Guests(this.valley.scene, this.valley)
     this.machines = rides && new Machines(this.valley, this.built.signs, rides)
+    this.chutes = this.built && new Chutes(this.valley, this.built.signs)
+    this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
     this.icons = new Icons(this.renderer, this.small)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
@@ -175,6 +179,7 @@ export class View {
     me.update(dt, doing, pen, camera.position)
     this.folk?.update(dt, camera, watch.yaw, walker, pen)
     this.guests.update(dt, pen, camera.position, this.traces)
+    this.chutes?.update([walker, ...this.guests.list.keys()], dt, watch.shown ? 0 : 1)
     const others = [...this.folk?.busy ?? [], ...this.guests.busy]
     if (watch.shown) {
       const at = me.flame.clone().applyMatrix4(camera.matrixWorldInverse)
@@ -183,7 +188,7 @@ export class View {
     }
     this.traces.dog('me', walker, dt); this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
-    this.built?.update(camera.position, clock)
+    this.built?.update(camera.position, clock); this.bouncy?.update(camera.position, dt)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false

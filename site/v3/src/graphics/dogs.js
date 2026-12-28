@@ -192,7 +192,7 @@ const discFrag = 'uniform float weight;in vec2 at;out vec4 color;void main(){col
 
 // Beards go with the chin; the rest of the face stays with the head. A backpack
 // swings a little, all but the front of its straps.
-const BAG = ['pack', 'flap', 'leather', 'straw'].map(name => POT[name])
+const BAG = ['pack', 'flap', 'leather', 'straw', 'chute', 'sash'].map(name => POT[name])
 function jawed(d) {
   for (let i = 0; i < d.info.length; i += 4) {
     const kind = Math.round(d.info[i]), at = i / 4 * 3
@@ -244,7 +244,7 @@ export class Dog {
   }
   show(on) { this.shown = this.skin.visible = this.ink.visible = this.disc.visible = on }
   // Put on a look. Only a new shape needs a new mesh.
-  wear(wish, pack = false) {
+  wear(wish, pack = '') {
     const look = this.look = tidy(wish), u = this.uniforms, flags = CHOICES.marks.options[look.marks][1]
     const { lit, dim } = colours(look), vecs = l => l.map(c => new Vector3(...c))
     u.lit.value = vecs(lit); u.dim.value = vecs(dim)
@@ -283,7 +283,7 @@ export class Dog {
     this.under.weight.value = 0.5 / (1 + 2.5 * high)
     const away = Math.hypot(e[12] - eye.x, e[13] + 0.5 - eye.y, e[14] - eye.z)
     u.blink.value = body.blink; u.open.value = body.open; u.wide.value = body.wide
-    u.gaze.value.set(...body.gaze); u.room.value.set(...mood(place.x, place.z))
+    u.gaze.value.set(...body.gaze); u.room.value.set(...mood(place.x, place.z, place.y))
     this.line.value = Math.min(1.5, 3.4 / Math.max(away, 0.1)) * pen
     this.ink.visible = this.shown && away < 40
     this.carry()
@@ -320,7 +320,7 @@ export class Dog {
   // own to climb in the wardrobe.
   cord(line) {
     const { doing } = this.body, world = p => p.applyMatrix4(this.frame)
-    if (!line || !doing.out) return doing.loop === 'climb' || doing.apart && doing.climb ? [0, 1, 2, 3].map(k => world(new Vector3(doing.rope[0], doing.top - doing.span * (1 - k / 3), doing.rope[1]))) : null
+    if (!line || !doing.out) return doing.loop === 'climb' || doing.apart && doing.climb && doing.climb < 3 ? [0, 1, 2, 3].map(k => world(new Vector3(doing.rope[0], doing.top - doing.span * (1 - k / 3), doing.rope[1]))) : null
     if (line.climb) return null
     const fists = [0, 1].map(k => this.body.grasp(k, new Vector3())).sort((a, b) => b.z - a.z), [front, rear] = fists
     const tail = [[-0.10, -0.30, -0.10], [-0.07, -0.15, -0.09], [-0.02, -0.04, -0.05]].map(([x, y, z]) => new Vector3(rear.x + x, rear.y + y, rear.z + z))

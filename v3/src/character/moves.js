@@ -27,13 +27,14 @@ const swell = (t, rise, hold, out) => ease(t / rise) * (1 - ease((t - hold) / ou
 // pace, way   speed over the ground, and how far to the left of its nose it goes
 // low, wet    0..1 crouching and deep in water; aloft, high, rise: in the air, how far above
 //             the ground, and its speed up
-// climb       1 on a rope, 2 stepping off its top; rope [left, ahead] of the rope's top, lean
+// climb       1 on a rope, 2 stepping off its top, 3 pulling itself up on an edge that is `top`
+//             above its feet; rope [left, ahead] of the rope's top, lean
 //             [left, ahead] how much further its foot is, span its length, top how high it ends
 //             above the feet, up how far the dog has climbed
 // held        what the paw holds: a place in KINDS, -1 for nothing; on in use, bites eaten,
 //             charge 0..1 of a throw, out: a rope is thrown, hauled: metres of it pulled in
 // act, acts   the last short deed and a count of them, so the same one can come twice; goal where
-// pack        wears the backpack
+// pack        what it wears on its back: '', 'pack' or 'chute'
 // talk        0..1 how loud it talks; listen 0..1 to someone at hear [left, down]
 // swim, under 0..1 afloat, and with the head below; slide 0..1 down the snow on its belly, tip
 //             how the ground falls away ahead of it, in radians; sit 0..1, wheel -1..1 or null:
@@ -44,7 +45,7 @@ const swell = (t, rise, hold, out) => ease(t / rise) * (1 - ease((t - hold) / ou
 // wave, dance 0..1; calm: hardly any swinging and bobbing
 const STILL = {
   nod: 0, look: 0, gaze: [0, 0], pace: 0, way: 0, low: 0, wet: 0, aloft: false, high: 0, rise: 0, climb: 0, rope: [0, 0], lean: [0, 0], span: 1, top: 1, up: 0,
-  held: -1, on: false, bites: 0, charge: 0, out: false, hauled: 0, act: '', acts: 0, goal: [0, 0, 0], pack: false, talk: 0, listen: 0, hear: [0, 0], wave: 0, dance: 0, calm: false, hop: 0, loop: '',
+  held: -1, on: false, bites: 0, charge: 0, out: false, hauled: 0, act: '', acts: 0, goal: [0, 0, 0], pack: '', talk: 0, listen: 0, hear: [0, 0], wave: 0, dance: 0, calm: false, hop: 0, loop: '',
   swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, cab: 0, sky: 0, down: false, limp: 0, limbs: null
 }
 
@@ -68,17 +69,18 @@ export class Doing {
     this.go[0] += a / h * k - this.go[0] * (1 - exp(-h * 16)); this.go[1] += b / h * k - this.go[1] * (1 - exp(-h * 16))
     const pace = hypot(...this.go), kind = KINDS[held?.kind]
     this.watch(walker, hand, from)
-    if (walker.tumble) { this.go[0] = this.go[1] = 0; return { ...limply(walker.tumble), yaw: walker.yaw, wet: walker.immersion, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack, talk: this.talk } }
-    if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack, talk: this.talk } }
-    const { ride, swimming, sliding } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
+    if (walker.tumble) { this.go[0] = this.go[1] = 0; return { ...limply(walker.tumble), yaw: walker.yaw, wet: walker.immersion, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
+    if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
+    const { ride, swimming, sliding, vault, leap } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
-      swim: swimming ? 1 : 0, under: walker.under, slide: sliding ? 1 : 0, tip: sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: ride?.car && !move && ride.seat < ride.car.cab ? 1 : 0,
+      swim: swimming ? 1 : 0, under: walker.under, slide: sliding || leap ? 1 : 0, tip: leap ? walker.grounded ? 0 : clamp(-walker.rise * 0.1, -0.3, 0.4) : sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: ride?.car && !move && ride.seat < ride.car.cab ? 1 : 0,
       yaw: ride ? ride.yaw : walker.yaw, nod: ride ? clamp(-walker.pitch, -0.7, 0.7) : -walker.pitch, look: ride ? clamp(near(ride.yaw - walker.yaw), -1.25, 1.25) : 0, gaze: [0, 0], pace: move ? move.pace : pace < 0.05 ? 0 : pace, way: move || pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),
       low: walker.crouching ? 1 : 0, wet: walker.immersion, aloft: move ? move.aloft : !walker.grounded && walker.lift > 0.06 && !swimming, high: move?.aloft ? 0.3 : walker.climb || swimming || ride ? 0 : walker.lift, rise: move ? move.rise : walker.rise,
-      climb: move ? move.climb : climb ? climb.mount > 0 ? 2 : 1 : 0,
+      climb: move ? move.climb : climb ? climb.mount > 0 ? 2 : 1 : vault ? 3 : 0,
+      ...vault && { top: vault.to[1] - walker.foot, aloft: true, rise: 0, high: 0 },
       ...climb && { rope: seen(climb.rope.x - walker.x, climb.rope.z - walker.z), lean: seen(climb.rope.lean.x, climb.rope.lean.z), span: climb.top - climb.floor, top: climb.top - walker.foot, up: walker.foot - climb.floor },
       held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, charge: hand.charge, out: !!held?.line?.out, hauled: held?.line?.hauled ?? 0,
-      act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack,
+      act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears,
       talk: max(this.talk, held?.on && held.kind === RADIO ? 1 : 0), listen: this.listen, hear: this.hear, wave: 0, dance: 0, spot: !!ride && !move
     }
   }
@@ -258,7 +260,7 @@ export class Body {
     this.flat = max(this.swim, this.slide, this.sit)
     this.stroke += h * (2.6 + 3.6 * min(speed, 2.2))
     toward('low', d.low, 12); toward('wet', d.wet, 6)
-    toward('air', d.aloft || d.climb === 2 ? 1 : 0, 16); toward('climbing', d.climb === 1 ? 1 : 0, 9)
+    toward('air', d.aloft || d.climb > 1 ? 1 : 0, 16); toward('climbing', d.climb === 1 ? 1 : 0, 9)
     toward('pack', d.pack ? 1 : 0, 9); toward('onward', this.back ? -0.6 : 1, 8)
     toward('talking', d.talk > 0.04 ? 1 : 0, 7); toward('listening', d.listen, 6); toward('hearing', clamp(d.hear[0] * 3, -1, 1), 7)
     toward('waving', d.wave, 9); toward('dancing', d.dance, 7)
@@ -726,6 +728,8 @@ export class Body {
     if (name === 'refuse' && holds) p.at.z += 0.05 * swell(t, 0.1, 0.25, 0.3)
     if (name === 'throw' && k && t < 0.6) { p.mix(SWEEP[1], 1 - ease((t - 0.07) / 0.13)); p.mix(FOLLOW[1], ease((t - 0.06) / 0.13) * (1 - ease((t - 0.24) / 0.32))) }
     if (this.air > 0.01 && this.doing.climb === 2) p.mix(EDGE[k], this.air)
+    // Paws on the edge, wherever that is by now, while the body comes up past it.
+    if (this.doing.climb === 3) { p.mix(EDGE[k], this.air); p.at.y = mix(p.at.y, clamp(this.doing.top, 0.12, 0.95) + 0.03, this.air) }
   }
   // Paws stay outside a round belly.
   clear(p, k) {

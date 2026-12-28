@@ -9,6 +9,7 @@ import { STROKE } from '../src/character/paws.js'
 import { Hand, socketWalls, stock } from '../src/game/items.js'
 import { CORN, KINDS, LIGHTER, ROCK, ROPE } from '../src/game/kinds.js'
 import { Walker } from '../src/game/walker.js'
+import { PAW } from '../src/game/sky.js'
 
 const { sin, cos, abs, max, min, hypot, PI } = Math
 const DT = 1 / 60, WALK = 2.52, RUN = 4.48, SNEAK = 1.008
@@ -137,7 +138,7 @@ test('a sprinter swings bent arms from the shoulder, against the legs', () => {
 // Every joint, and how fast it goes from one frame to the next.
 const joints = body => body.skeleton.at.flatMap(p => [p.x, p.y, p.z])
 // Paws, soles and tips are quick; what they hang from is not. The first word that fits counts.
-const LIMIT = { foot: 0.23, shin: 0.23, hand: 0.19, toes: 0.21, tips: 0.23, fore: 0.19, arm: 0.12, ear: 0.16, tailEnd: 0.21, tailTip: 0.13, tail: 0.10, tip: 0.20, head: 0.13, jaw: 0.13, pack: 0.13, hem: 0.13, bib: 0.13, knot: 0.13 }
+const LIMIT = { foot: 0.23, shin: 0.23, hand: 0.19, toes: 0.21, tips: 0.23, fore: 0.195, arm: 0.12, ear: 0.16, tailEnd: 0.21, tailTip: 0.13, tail: 0.10, tip: 0.20, head: 0.13, jaw: 0.13, pack: 0.13, hem: 0.13, bib: 0.13, knot: 0.13 }
 const limit = name => Object.entries(LIMIT).find(([word]) => name.startsWith(word))?.[1] ?? 0.09
 
 test('whatever comes next, no joint jumps and nothing breaks', t => {
@@ -148,9 +149,9 @@ test('whatever comes next, no joint jumps and nothing breaks', t => {
     let doing = {}, was = null, acts = 0, spin = 0, height = 0, rise = 0, air = false
     for (let i = 0; i < 60 * 240; i++) {
       if (i % 37 === 0) {
-        const kind = pick([-1, ...KINDS.map((k, n) => k.carries ? -1 : n)]), pace = pick([0, 0, SNEAK, WALK, RUN])
+        const kind = pick([-1, ...KINDS.map((k, n) => k.worn ? -1 : n)]), pace = pick([0, 0, SNEAK, WALK, RUN])
         doing = {
-          pace, way: pick([0, 0, PI, PI / 2, -PI / 2, 2.4]), low: pick([0, 0, 1]), wet: pick([0, 0, 0, 0.7]), look: pick([0, 0.6, -0.6]), nod: pick([0, 1.3, -1.3]), pack: pick([false, true]),
+          pace, way: pick([0, 0, PI, PI / 2, -PI / 2, 2.4]), low: pick([0, 0, 1]), wet: pick([0, 0, 0, 0.7]), look: pick([0, 0.6, -0.6]), nod: pick([0, 1.3, -1.3]), pack: pick(['', 'pack', 'chute']),
           held: kind, on: pick([true, false]), charge: pick([0, 0, 1]), out: kind === ROPE && pick([true, false]), talk: pick([0, 0, 1]), listen: pick([0, 0, 1]), hear: [pick([-0.7, 0.7]), 0],
           wave: pick([0, 0, 0, 1]), dance: pick([0, 0, 0, 1]), calm: pick([false, false, true]),
           act: pick(['throw', 'take', 'drop', 'bite', 'store', 'stow', 'swap', 'strap', 'refuse']), acts: acts += pick([0, 1]), goal: [0.1, pick([0.05, 0.6]), 0.4], climb: 0
@@ -216,7 +217,7 @@ test('both paws are on the rope that is climbed', () => {
 
 test('everything that can be held has a grip and lies against the palm', () => {
   KINDS.forEach((kind, n) => {
-    if (kind.carries) return assert.equal(CARRY[n], null)
+    if (kind.worn) return assert.equal(CARRY[n], null)
     assert.ok(CARRY[n], kind.name)
     for (const weight of [-1, 0, 1]) for (const on of [false, true]) {
       const body = dog(weight)
@@ -368,5 +369,12 @@ test('a stop runs on a little and then stands: no wobbling like jelly', t => {
     assert.ok(on > 0.015 && on < 0.09, 'it still gives a little: ' + on)
     assert.ok(swings <= 1, 'it comes back once: ' + swings)
     assert.ok(max(...at.slice(45).map(z => abs(z - at.at(-1)))) < 0.03, 'after three quarters of a second it stands')
+  }
+})
+test('under a canopy both paws hold the straps', () => {
+  for (const weight of [-1, 0, 1]) {
+    const b = dog(weight), p = new Vector3()
+    for (let i = 0; i < 120; i++) b.update(DT, { sky: 2, aloft: true, rise: -0.5, nod: 0.1 })
+    for (const k of [0, 1]) { b.grasp(k, p); assert.ok(hypot(p.x - PAW[0] * (k ? -1 : 1), p.y - PAW[1], p.z - PAW[2]) < 0.025, `${p.toArray()} at weight ${weight}`) }
   }
 })

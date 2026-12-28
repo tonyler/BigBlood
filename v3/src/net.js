@@ -5,7 +5,7 @@ import { tidy } from './character/looks.js'
 // browser (WebRTC, by the library Trystero). There is no server of our own and no account.
 // Everybody first tries valley 1; where ten play already, the next valley is tried.
 // The number goes up when old and new pages would no longer understand each other.
-const GAME = 'sunvale-huahua-valley-3', VALLEYS = 6, LOST = 5000
+const GAME = 'sunvale-huahua-valley-4', VALLEYS = 6, LOST = 5000
 
 export class Net {
   // `on` is called with what happens: status(text), come(id), hello(id, card), gone(id),

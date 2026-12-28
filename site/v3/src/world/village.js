@@ -3,7 +3,8 @@ import { HOUSES, CROSS, STRIP } from './plan.js'
 import { Kit, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
 import { road } from './terrain.js'
-import { BINOCULARS, CORN, LIGHTER, RADIO, ROCK, ROPE } from '../game/kinds.js'
+import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO, ROCK, ROPE } from '../game/kinds.js'
+import { course, trampoline } from './course.js'
 import { tidy } from '../character/looks.js'
 
 // The village in the round: every house with its walls, its rooms and who lives there.
@@ -80,7 +81,7 @@ function gable(k, w, d, y, rise, colour, fill, trim, { over = 0.4, across = fals
     k.board([[0, rise], [w / 2 + over, low], [w / 2 + over, low + t], [0, rise + t]], -d / 2 - over, d / 2 + over, colour)
     k.box(0, rise + t - 0.05, 0, 0.16, 0.1, d + over * 2 + 0.04, trim)
     for (const e of [-1, 1]) for (const g of [-1, 1]) k.bar([e * (w / 2 + over), low + 0.03, g * (d / 2 + over)], [0, rise + 0.03, g * (d / 2 + over)], 0.055, trim, 6)
-    for (let i = 0; i < 5; i++) for (const e of [-1, 1]) { const x0 = (i / 5) * (w / 2 + over), x1 = ((i + 1) / 5) * (w / 2 + over); k.solid(Math.min(e * x0, e * x1), -d / 2 - over, Math.max(e * x0, e * x1), d / 2 + over, -0.05, rise + t - s * (x0 + x1) / 2) }
+    k.roof(-d / 2 - over, d / 2 + over, -0.05, [[-w / 2 - over, low + t], [0, rise + t], [w / 2 + over, low + t]])
   })
 }
 function flatRoof(k, w, d, y, colour, trim, high = 0.4) {
@@ -162,6 +163,7 @@ const BUILD = {
     front: [door(0, 1.7, 1.85, { pair: 'planks 3f7a86' }), pane(-4.1, 2.2, 0.62, 2.05), pane(4.1, 2.2, 0.62, 2.05)], left: [pane(1.9, 2.4), pane(-2.4, 2.4)], right: [pane(-3.2, 1.6), pane(2.4, 2.4)], back: [pane(4.2, 1.8)],
     top(k, h) {
       gable(k, h.w, h.d, 3.0, 2.3, 'tiles b2503c', 'plaster f2dca6', 'fbf3e0', { across: true })
+      k.solid(-0.75, -h.d / 2 - 0.75, 0.75, -h.d / 2 + 0.75, 4.4, 5.75).solid(-0.7, -h.d / 2 - 0.7, 0.7, -h.d / 2 + 0.7, 6.6, 7.2)
       // The bell rings on top.
       k.box(0, 4.4, -h.d / 2, 1.5, 1.3, 1.5, 'plaster fbf0d0').box(0, 5.65, -h.d / 2, 1.7, 0.1, 1.7, 'fbf3e0')
       for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(a * 0.62, 5.7, -h.d / 2 + b * 0.62, 0.14, 0.9, 0.14, 'fbf3e0')
@@ -212,6 +214,7 @@ const BUILD = {
     front: [door(0, 1.5, 1.75, { leaf: 'd9483f' }), pane(-3.2, 2.6, 0.62, 1.95), pane(3.2, 2.6, 0.62, 1.95)], left: [pane(1.6, 3.2)], right: [pane(1.6, 3.2)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 2.9, 'd9483f', 'metal e8ecef', 0.3)
+      k.solid(-0.95, -0.62, 0.95, -0.38, 3.2, 4.55)
       for (const y of [2.42, 2.55, 2.68]) k.box(0, y, 0.03, h.w + 0.06, 0.05, 0.05, y === 2.55 ? 'neon ff5a6a' : 'metal d5dbe0', { bevel: 0.01 })
       bone(k, 0, 4.35, -0.5, 1.9, 'neon ff7a8a 0'); for (const s of [-1, 1]) k.bar([s * 0.8, 3.2, -0.5], [s * 0.8, 4.2, -0.5], 0.05, STEEL)
     },
@@ -243,6 +246,7 @@ const BUILD = {
     front: [door(0, 1.7, 1.85), pane(-4, 1.6, 1.3, 1.9), pane(4, 1.6, 1.3, 1.9)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.2, 'plaster 4a3a6a', '2c2440', 0.6)
+      k.solid(-4.8, -1.7, -3.8, -0.7, 3.9, 5.2)
       for (const [y, c] of [[2.35, 'ff4fa0'], [2.5, '5ad8ff']]) k.box(0, y, 0.06, h.w - 0.3, 0.045, 0.045, `neon ${c} ${y}`)
       k.lathe(-4.3, 3.9, -1.2, [[0, 0], [0.5, 0.18], [0.7, 0.7], [0.5, 1.2], [0, 1.4]], 'disco ffffff 6', { sides: 18, smooth: true })
     },
@@ -280,6 +284,7 @@ const BUILD = {
     front: [door(0, 1.7, 1.85, { pair: 'planks 5a2434' }), pane(-3.9, 1.5, 0.8, 2.0), pane(3.9, 1.5, 0.8, 2.0)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.2, 'plaster 8a2f48', 'metal e2b85a', 0.45)
+      k.solid(-2.6, -0.3, 2.6, -0.05, 3.75, 4.75)
       k.within(0, 3.75, 0.05, 0, k => k.board([[-3, 0], [3, 0], [2.4, 0.9], [1.2, 1.25], [0, 1.6], [-1.2, 1.25], [-2.4, 0.9]], -0.35, -0.1, 'plaster 8a2f48'))
     },
     out(k) {
@@ -318,6 +323,7 @@ const BUILD = {
     front: [door(-1.1, 4.0, 2.35), pane(3.2, 1.3, 0.62, 1.9)], right: [pane(0, 1.6)], left: [pane(-1.5, 1.6)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.0, 'brick b8462f', 'fbf3e0', 0.45)
+      k.solid(2.25, -8.35, 4.15, -6.45, 3.1, 5.82).solid(2.7, -7.9, 3.7, -6.9, 5.82, 6.4)
       // The tower the hoses hang in, with the siren on top.
       k.box(3.2, 3.1, -7.4, 1.9, 2.6, 1.9, 'brick b8462f').box(3.2, 5.7, -7.4, 2.15, 0.12, 2.15, 'fbf3e0').lathe(3.2, 5.8, -7.4, [[0, 0], [1.6, 0], [0, 1.1]], 'tiles 5a6a78', { sides: 4, turn: 45 }).drum(3.2, 6.85, -7.4, 0.1, 0.25, 'neon ff4030 0')
       for (const s of [-1, 1]) k.box(3.2 + s * 0.4, 4.6, -6.44, 0.35, 0.7, 0.05, 'glass 5b6f86')
@@ -351,6 +357,7 @@ const BUILD = {
     front: [door(0, 1.8, 1.85), pane(-4.5, 2.4), pane(4.5, 2.4)], left: [pane(-3.2, 2.4), pane(1.6, 2.2)], right: [pane(-2.2, 2.4), pane(3.2, 2.4)], back: [pane(-4.4, 2), pane(4.4, 2)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.0, 'plaster f4f3ec', '9fcfc8', 0.4)
+      k.solid(-1.9, -2.7, 1.9, -0.3, 3.1, 4.9)
       k.box(0, 3.1, -1.5, 3.6, 1.7, 2.2, 'plaster f4f3ec').box(0, 4.8, -1.5, 3.8, 0.1, 2.4, '9fcfc8').box(0, 3.45, -0.37, 0.32, 1.0, 0.08, 'glow e8483f').box(0, 3.79, -0.37, 1.0, 0.32, 0.08, 'glow e8483f')
     },
     out(k) { k.box(0, 2.1, 0.55, 3.4, 0.14, 1.2, '9fcfc8').sign(0, 2.5, 0.03, 4.4, 0.46, 'VALE HOSPITAL', { paper: '#f4f3ec', ink: '#3f8a88' }); for (const s of [-1, 1]) k.bar([s * 1.5, -0.05, 1.0], [s * 1.5, 2.1, 1.0], 0.045, 'ffffff').solid(s * 1.5 - 0.05, 0.95, s * 1.5 + 0.05, 1.05, 0, 2.1); bench(k, 3.3, 0.7, 0); plant(k, -2.4, 0.6, 0) },
@@ -402,6 +409,7 @@ const BUILD = {
     front: [door(0, 2.0, 1.85), pane(-4.1, 1.6, 0.7, 1.9), pane(4.1, 1.6, 0.7, 1.9)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.3, 'plaster 3f4f7a', 'metal e2b85a', 0.6)
+      k.solid(-0.8, -0.8, 0.8, -0.4, 4.1, 5.25).solid(-5.15, 0.1, -4.65, 0.6, 2.2, 5.8)
       k.box(-4.9, 2.2, 0.35, 0.5, 3.6, 0.5, 'c7352a').sign(-4.9, 4.0, 0.61, 0.44, 3.4, 'C\nI\nN\nE\nM\nA', { paper: '#c7352a', ink: '#ffe9a0', glow: true })
       k.lathe(0, 4.1, -0.6, [[0, 0], [0.7, 0], [0.85, 0.5], [0.7, 1.0], [0, 1.2]], 'glow fff0b8', { sides: 24, tip: 0, smooth: true, flat: 0.3 }).lathe(0.3, 4.2, -0.38, [[0, 0], [0.55, 0], [0.66, 0.4], [0.5, 0.85], [0, 0.95]], 'plaster 3f4f7a', { sides: 24, smooth: true, flat: 0.2 })
     },
@@ -434,7 +442,7 @@ const BUILD = {
   gym: {
     wall: 'brick c98a5a', base: 'slabs 8a8a90', inner: 'plaster e8eef0', dado: 'e6b23a', trim: '3a4650', floor: 'slabs 5f6a72', height: 2.9,
     front: [door(0, 1.6, 1.8, { leaf: 'e6b23a' }), pane(-3, 2.6, 0.5, 2.1), pane(3, 2.6, 0.5, 2.1)], left: [pane(2, 2)], right: [pane(2, 2)],
-    top(k, h) { flatRoof(k, h.w, h.d, 3.0, 'brick c98a5a', '3a4650', 0.4); k.bar([-1.1, 4.1, -0.5], [1.1, 4.1, -0.5], 0.07, STEEL); for (const s of [-1, 1]) k.drum(s * 1.1 - 0.12, 4.1, -0.5, 0.52, 0.24, '3a4650', { roll: -90, sides: 20 }).drum(s * 1.36 - 0.1, 4.1, -0.5, 0.36, 0.2, 'e6b23a', { roll: -90, sides: 20 }); for (const s of [-1, 1]) k.bar([s * 0.5, 3.1, -0.5], [s * 0.5, 4.1, -0.5], 0.04, STEEL) },
+    top(k, h) { flatRoof(k, h.w, h.d, 3.0, 'brick c98a5a', '3a4650', 0.4); k.solid(-1.4, -0.75, 1.4, -0.25, 3.1, 4.55); k.bar([-1.1, 4.1, -0.5], [1.1, 4.1, -0.5], 0.07, STEEL); for (const s of [-1, 1]) k.drum(s * 1.1 - 0.12, 4.1, -0.5, 0.52, 0.24, '3a4650', { roll: -90, sides: 20 }).drum(s * 1.36 - 0.1, 4.1, -0.5, 0.36, 0.2, 'e6b23a', { roll: -90, sides: 20 }); for (const s of [-1, 1]) k.bar([s * 0.5, 3.1, -0.5], [s * 0.5, 4.1, -0.5], 0.04, STEEL) },
     out(k) { k.box(0, 2.3, 0.06, 4.6, 0.55, 0.08, '3a4650').sign(0, 2.575, 0.11, 4.4, 0.46, 'ZOOMIES GYM', { paper: '#3a4650', ink: '#ffd84a' }) },
     fill(k) {
       // The ring.
@@ -486,7 +494,7 @@ const BUILD = {
   cafe: {
     wall: 'plaster e8b89a', base: 'slabs c8a890', inner: 'plaster fbecd8', dado: 'planks c78f62', trim: 'fff6e6', floor: 'planks d8b080',
     front: [door(0, 1.4, 1.75, { leaf: 'planks 5a8a86' }), pane(-2.8, 2, 0.62, 1.95, { awning: ['cloth fff3e0', 'cloth d8707f'] }), pane(2.8, 2, 0.62, 1.95, { awning: ['cloth fff3e0', 'cloth d8707f'] })], left: [pane(0, 1.7, 0.62, 1.95, { box: true })], right: [pane(0, 1.7, 0.62, 1.95, { box: true })],
-    top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles c86a4a', 'plaster e8b89a', 'fff6e6', { across: true }); k.box(3, 4.0, -6.4, 0.6, 1.4, 0.6, 'brick b5583f').box(3, 5.4, -6.4, 0.7, 0.1, 0.7, 'slabs c8bfae'); k.smoke(3, 5.55, -6.4) },
+    top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles c86a4a', 'plaster e8b89a', 'fff6e6', { across: true }); k.solid(2.68, -6.72, 3.32, -6.08, 3.6, 5.5); k.box(3, 4.0, -6.4, 0.6, 1.4, 0.6, 'brick b5583f').box(3, 5.4, -6.4, 0.7, 0.1, 0.7, 'slabs c8bfae'); k.smoke(3, 5.55, -6.4) },
     out(k) {
       k.box(0, 2.28, 0.06, 3.0, 0.48, 0.08, 'planks 5a8a86').sign(0, 2.52, 0.11, 2.8, 0.42, 'Café Crumb', { paper: '#5a8a86', ink: '#fff3e0', font: 'script' })
       for (const [x, c] of [[-2.9, 'd8707f'], [2.9, '5a8a86']]) {
@@ -533,7 +541,7 @@ const BUILD = {
   cottage: {
     wall: 'plaster f3e8cc', base: 'slabs a89c88', inner: 'plaster f6e8c8', dado: 'planks a8784a', trim: 'grain 7a4a2c', floor: 'planks a8743f',
     front: [door(0.9, 1.3, 1.7, { leaf: 'planks 4f8a5a' }), pane(-2.4, 1.6, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })], left: [pane(-2.2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' }), pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], right: [pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], back: [pane(-2, 1.5, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })],
-    top(k, h) { gable(k, h.w, h.d, 2.9, 2.9, 'tiles c9a050', 'plaster f3e8cc', 'grain 7a4a2c', { over: 0.55 }); k.box(3.1, 2.4, -4.5, 0.8, 3.3, 0.8, 'brick a8674a').box(3.1, 5.7, -4.5, 0.92, 0.1, 0.92, 'slabs c8bfae').drum(3.1, 5.8, -4.5, 0.15, 0.25, 'c8683f'); k.smoke(3.1, 6.1, -4.5); k.box(0, 3.7, 0.02, 0.8, 0.8, 0.06, 'grain 7a4a2c').box(0, 3.76, 0.04, 0.66, 0.66, 0.05, 'glass 5b6f86') },
+    top(k, h) { gable(k, h.w, h.d, 2.9, 2.9, 'tiles c9a050', 'plaster f3e8cc', 'grain 7a4a2c', { over: 0.55 }); k.solid(2.68, -4.92, 3.52, -4.08, 3.0, 5.8); k.box(3.1, 2.4, -4.5, 0.8, 3.3, 0.8, 'brick a8674a').box(3.1, 5.7, -4.5, 0.92, 0.1, 0.92, 'slabs c8bfae').drum(3.1, 5.8, -4.5, 0.15, 0.25, 'c8683f'); k.smoke(3.1, 6.1, -4.5); k.box(0, 3.7, 0.02, 0.8, 0.8, 0.06, 'grain 7a4a2c').box(0, 3.76, 0.04, 0.66, 0.66, 0.05, 'glass 5b6f86') },
     out(k) {
       flowers(k, -2.4, -0.05, 0.5, 1.8); flowers(k, 3.2, -0.05, 0.5, 1.8, ['f6c945', 'ffffff', '9f7fd0'])
       for (let i = 0; i < 9; i++) for (const s of [-1, 1]) if (i !== 4) k.box(-4 + i, -0.05, 2.35, 0.09, 0.5, 0.05, 'fff8ec', { bevel: 0.012 })
@@ -559,7 +567,7 @@ const BUILD = {
   garage: {
     wall: 'brick 9a5a44', base: 'slabs 8a8a90', inner: 'plaster d8d4c8', trim: '4a5a68', floor: 'slabs 8f8d8a', height: 3.3,
     front: [door(-0.9, 5.6, 2.75), pane(3.7, 1.4, 0.7, 1.9)], right: [pane(0, 2)],
-    top(k, h) { flatRoof(k, h.w, h.d, 3.4, 'brick 9a5a44', '4a5a68', 0.4); k.within(0, 4.3, -0.4, 0, k => { k.lathe(0, 0, 0, [[0.42, -0.14], [0.62, -0.1], [0.66, 0], [0.62, 0.1], [0.42, 0.14], [0.38, 0]], '2b2830', { tip: 90, sides: 22 }).lathe(0, 0, 0, [[0, -0.05], [0.4, -0.06], [0.4, 0.06], [0, 0.05]], STEEL, { tip: 90, sides: 14 }) }) },
+    top(k, h) { flatRoof(k, h.w, h.d, 3.4, 'brick 9a5a44', '4a5a68', 0.4); k.solid(-0.62, -0.55, 0.62, -0.25, 3.68, 4.92); k.within(0, 4.3, -0.4, 0, k => { k.lathe(0, 0, 0, [[0.42, -0.14], [0.62, -0.1], [0.66, 0], [0.62, 0.1], [0.42, 0.14], [0.38, 0]], '2b2830', { tip: 90, sides: 22 }).lathe(0, 0, 0, [[0, -0.05], [0.4, -0.06], [0.4, 0.06], [0, 0.05]], STEEL, { tip: 90, sides: 14 }) }) },
     out(k) {
       k.box(-0.9, 2.95, 0.07, 5.4, 0.5, 0.08, '4a5a68').sign(-0.9, 3.2, 0.12, 5.2, 0.42, 'GARAGE · TYRES · TREATS', { paper: '#4a5a68', ink: '#ffd84a' })
       k.within(4.2, -0.05, 2.2, 0, k => k.box(0, 0, 0, 0.55, 0.12, 0.55, 'slabs b9b0a0').box(0, 0.12, 0, 0.42, 0.95, 0.32, 'd9483f', { bevel: 0.04, solid: true }).box(0, 0.72, 0.165, 0.3, 0.2, 0.01, 'glow d8f0c8').ball(0, 1.22, 0, 0.15, 'glow fff3d0').bar([0.21, 0.7, 0], [0.32, 0.35, 0.05], 0.02, '2b2830').bar([0.32, 0.35, 0.05], [0.23, 0.55, 0.12], 0.02, '2b2830'))
@@ -587,7 +595,8 @@ const BUILD = {
     top(k, h) {
       // A barrel of a roof.
       const n = 10, r = h.w / 2 + 0.3, rise = 2.2, at = i => [-r * cos(i / n * PI), 4.25 + rise * sin(i / n * PI)]
-      for (let i = 0; i < n; i++) { const [a, b] = [at(i), at(i + 1)]; k.board([a, b, [b[0], b[1] + 0.12], [a[0], a[1] + 0.12]], -h.d - 0.25, 0.25, i % 2 ? 'metal a8b8b4' : 'metal b4c2be'); k.solid(a[0], -h.d - 0.2, b[0], 0.2, 4.2, Math.min(a[1], b[1]) + 0.12) }
+      for (let i = 0; i < n; i++) { const [a, b] = [at(i), at(i + 1)]; k.board([a, b, [b[0], b[1] + 0.12], [a[0], a[1] + 0.12]], -h.d - 0.25, 0.25, i % 2 ? 'metal a8b8b4' : 'metal b4c2be'); }
+      k.roof(-h.d - 0.25, 0.25, 4.2, Array.from({ length: n + 1 }, (_, i) => { const [x, y] = at(i); return [x, y + 0.12] }))
       k.board(Array.from({ length: n + 1 }, (_, i) => at(n - i)), -0.2, 0, 'metal b8c4c0').board(Array.from({ length: n + 1 }, (_, i) => at(n - i)), -h.d, -h.d + 0.2, 'metal b8c4c0')
     },
     out(k) {
@@ -602,7 +611,7 @@ const BUILD = {
       for (let i = 0; i < 6; i++) k.box(-5 + i * 2, 3.95, -6.4, 0.12, 0.2, 12.4, 'metal 8a9894')
       k.within(-2.4, 2.8, -12.7, 0, k => { k.bar([-1.3, 0, 0.12], [1.3, 0, 0.12], 0.06, 'grain a8743f').ball(0, 0, 0.14, 0.12, 'metal e2b85a') }, { roll: 14 })
       k.dog(4.6, -2.2, 0, { name: 'Ace', look: LOOKS.pilot, doing: { loop: 'talk' }, lines: ['The plane is on the apron. Press E to climb in.', 'Hold W for power. At the end of the strip, look up. That is all there is to flying.', 'Landing: look down a bit, less power, and hope.'] })
-      k.ware(BINOCULARS, 7.2, 0.48 + 0.04, -9.4); k.ware(6, 5.9, 0.15, -11.8)
+      k.ware(BINOCULARS, 7.2, 0.48 + 0.04, -9.4); k.ware(6, 5.9, 0.15, -11.8); k.ware(PARACHUTE, 5.3, 0.15, -11.8)
     }
   }
 }
@@ -619,9 +628,19 @@ function streets(k) {
   const tub = (x, z) => k.within(x, 1, z, 0, k => { k.lathe(0, 0, 0, [[0, 0], [0.4, 0], [0.5, 0.42], [0.54, 0.42], [0.54, 0.5], [0.44, 0.5], [0.42, 0.42], [0, 0.42]], 'slabs c8bfae', { sides: 8 }).solid(-0.42, -0.42, 0.42, 0.42, 0, 0.5); for (let i = 0; i < 9; i++) k.ball(0.26 * sin(i * 2.4), 0.56 + 0.05 * (i % 3), 0.26 * cos(i * 2.4), 0.17, 'leaf 5c9a45', { sides: 9 }).ball(0.32 * sin(i * 2.4 + 0.5), 0.70 + 0.03 * (i % 3), 0.32 * cos(i * 2.4 + 0.5), 0.05, ['e8574a', 'f6c945', 'ffffff', 'f3a0c0'][i % 4], { sides: 7 }) })
   for (const [z, s] of [[70, 1], [84.5, -1], [86, 1], [99, -1], [99, 1], [113, -1], [113, 1], [127, -1], [127.4, 1], [141.4, -1], [140.4, 1], [152, -1], [152, 1]]) lamp(road(z) + s * 3.75, z, 0)
   for (const x of [13, 23.5, 35, 47.5, 57]) lamp(x, 103.0, 0)
-  for (const [x, z] of [[-5.2, 100], [5.2, 100.4], [-5.2, 112.4], [5.2, 112.4], [15.5, 102.4], [22, 110], [40.5, 109.8]]) tub(x, z)
+  for (const [x, z] of [[-5.2, 100], [5.2, 100.4], [-5.2, 112.4], [5.2, 112.4], [15.5, 102.4], [22, 110], [44.5, 109.8]]) tub(x, z)
   const b = (x, z, t) => bench(k, x, z, t, { y: 1 })
   b(-7.7, 106, 90); b(18.5, 109.9, 180); b(5.4, 103.3 - 1.6, -40); b(-5.2, 86, 90); b(5.2, 127.4 + 0.9, -90); b(-5.1, 113.2 - 2, 60)
+  // Trampolines in the alleys: the way up to the roofs. From one house to the next it is a jump.
+  for (const [x, z] of [[35, 98.4], [39.45, 118.6], [10, 127.5], [10, 86], [-10, 85], [-10, 127.2]]) trampoline(k, x, 1, z, 1.7, 1.7)
+  // Where everybody arrives, beside the truck: a stand with something for every trip.
+  k.within(52.2, 1, 101.9, 0, k => {
+    counter(k, 0, 0, 0, { w: 3.2, d: 0.6, h: 0.5, colour: 'planks d9864a' })
+    for (const s of [-1, 1]) for (const [z, y] of [[-0.55, 1.95], [0.55, 1.7]]) k.bar([s * 1.72, 0, z], [s * 1.72, y, z], 0.035, OAK).solid(s * 1.72 - 0.05, z - 0.05, s * 1.72 + 0.05, z + 0.05, 0, y)
+    k.within(0, 1.83, 0, 0, k => { for (let i = 0; i < 9; i++) k.box((i - 4) * 0.42, 0, 0.06, 0.42, 0.04, 1.6, i % 2 ? 'cloth fff3dc' : 'cloth e8602a', { bevel: 0 }).box((i - 4) * 0.42, -0.16, 0.85, 0.42, 0.18, 0.02, i % 2 ? 'cloth fff3dc' : 'cloth e8602a', { bevel: 0 }) }, { tip: 11 })
+    k.box(0, 2.02, 0.3, 2.3, 0.4, 0.05, 'planks 3f7a86').sign(0, 2.22, 0.33, 2.2, 0.32, 'TAKE WHAT YOU NEED', { paper: '#3f7a86', ink: '#fff3d0' })
+    ;[[PARACHUTE, -1.35, 0.13], [6, -0.88, 0.13], [PARACHUTE, -0.41, 0.13], [ROPE, 0.08, 0.05], [BINOCULARS, 0.5, 0.04], [RADIO, 0.9, 0.032], [LIGHTER, 1.3, 0.026]].forEach(([kind, x, up]) => k.ware(kind, x, 0.5 + up - 0.02, 0.06))
+  })
   // The round square: a basin, and the first Huahua on a stone in the middle.
   k.within(CROSS.x, 1, CROSS.z, 0, k => {
     k.lathe(0, 0, 0, [[1.5, 0.05], [2.0, 0.05], [2.05, 0], [2.1, 0.4], [2.2, 0.42], [2.2, 0.52], [1.9, 0.52], [1.88, 0.2], [1.5, 0.2]], 'slabs d2c8b4', { sides: 32 }).drum(0, 0.3, 0, 1.92, 0.09, 'wet 5fb4c4', { sides: 32, bevel: 0 })
@@ -630,6 +649,8 @@ function streets(k) {
     k.within(0, 0.78, 0.5, 0, k => k.box(0, -0.14, 0.02, 0.62, 0.28, 0.03, 'metal c8a050').sign(0, 0, 0.037, 0.58, 0.24, 'HUAHUA\nfirst of us', { paper: '#c8a050', ink: '#4a3420' }))
     k.dog(0, 0, 0, { name: 'Statue', statue: true, look: tidy({ coat: 'gold', marks: 'plain' }), doing: { wave: 1 }, lines: ['HUAHUA. First of us.'] }, 1.18)
   })
+  course(k)
+  k.dog(39.3, 125, 35, { name: 'Coach', look: LOOKS.runner, doing: { wave: 1 }, lines: ['The Zoomie Run! Flag to flag, all the way up to the arch.', 'The red bar? Jump it. The red balls? Wait, then go.', 'Too high to jump? Jump at the edge and keep pushing, you will pull yourself up.', 'Jump twice and you fly a little farther. It hurts, but only your belly.', 'Fell off? Go back to your flag. The clock is patient. A little.'] }, 1)
   // Crossings, the marks on the strip, a post that shows the way.
   for (const [x, z, t] of [[0, 97.6, 0], [0, 114.8, 0], [9.2, 106, 1]]) for (let i = 0; i < 6; i++) k.box(x + (t ? 0 : -2.5 + i), 1, z + (t ? -2 + i * 0.8 : 0), t ? 1.6 : 0.5, 0.006, t ? 0.45 : 1.6, 'f4efe2', { bevel: 0 })
   for (let x = -54; x <= 54; x += 9) k.box(x, 1, STRIP.z, 4, 0.006, 0.3, 'f4efe2', { bevel: 0 })

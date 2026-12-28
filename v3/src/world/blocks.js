@@ -1,6 +1,10 @@
-// Square things to bump into and to stand on: walls, floors, counters, stairs.
+// Square things to bump into and to stand on: walls, floors, counters, stairs, roofs.
 // Each is a box [x0, z0, x1, z1, low, top, rise along x, rise along z]. A list of walls
 // carries them as `walls.blocks`, so whoever knows the walls knows these too.
+// A roof has a ninth number, its shape: { along: 0 for x or 1 for z, points: [[metres from that
+// side, height above `top`], …] }. A box may also have
+//   bounce   how fast it throws up whoever lands on it, metres a second
+//   went     [x, y, z] it moved since the last frame; whoever stands on it goes with it
 const CELL = 8
 export class Blocks {
   constructor(boxes = []) {
@@ -8,9 +12,10 @@ export class Blocks {
     this.none = []
     for (const b of boxes) this.add(b)
   }
-  add(b) {
+  // `reach`: how far it moves about its place, along x and z. Its numbers may then change.
+  add(b, [rx, rz] = [0, 0]) {
     // Every box is listed in each cell it comes near, so one look-up is enough.
-    for (let i = Math.floor((b[0] - 1) / CELL); i <= Math.floor((b[2] + 1) / CELL); i++) for (let j = Math.floor((b[1] - 1) / CELL); j <= Math.floor((b[3] + 1) / CELL); j++) {
+    for (let i = Math.floor((b[0] - 1 - rx) / CELL); i <= Math.floor((b[2] + 1 + rx) / CELL); i++) for (let j = Math.floor((b[1] - 1 - rz) / CELL); j <= Math.floor((b[3] + 1 + rz) / CELL); j++) {
       const k = i * 1000 + j
       if (!this.cells.has(k)) this.cells.set(k, [])
       this.cells.get(k).push(b)
@@ -18,9 +23,21 @@ export class Blocks {
   }
   near(x, z) { return this.cells.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) ?? this.none }
 }
-// How high a box is under a point: stairs rise from one end to the other.
+// How high a box is under a point: stairs rise from one end to the other, roofs follow their shape.
 export const topAt = (b, x, z) => b[5]
   + (b[6] ? b[6] * Math.min(1, Math.max(0, (x - b[0]) / (b[2] - b[0]))) : 0) + (b[7] ? b[7] * Math.min(1, Math.max(0, (z - b[1]) / (b[3] - b[1]))) : 0)
+  + (b[8] ? shape(b[8], x, z, b) : 0)
+function shape({ along, points }, x, z, b) {
+  const t = along ? z - b[1] : x - b[0], last = points.length - 1
+  if (t <= points[0][0]) return points[0][1]
+  for (let i = 0; i < last; i++) { const [a, p] = points[i], [c, q] = points[i + 1]; if (t <= c) return p + (q - p) * (t - a) / (c - a) }
+  return points[last][1]
+}
+// How steep a roof is there, along x and along z.
+export function tilt(b, x, z) {
+  const e = 0.12
+  return b[8]?.along ? [0, (topAt(b, x, z + e) - topAt(b, x, z - e)) / (2 * e)] : [(topAt(b, x + e, z) - topAt(b, x - e, z)) / (2 * e), 0]
+}
 // The shortest way out of a box for something round: [x, z, how far], or nothing if it does not touch.
 export function wayOut(b, x, z, r) {
   const px = Math.min(b[2], Math.max(b[0], x)), pz = Math.min(b[3], Math.max(b[1], z)), dx = x - px, dz = z - pz, d2 = dx * dx + dz * dz

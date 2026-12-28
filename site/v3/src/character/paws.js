@@ -2,6 +2,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { clamp, ground, smooth } from '../world/terrain.js'
 import { AWAY, LOOSE, REST, STOWED, WORN, socket } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
+import { BEFORE, GRIP, hangs } from '../game/sky.js'
 import { PART, RIG, THUMB } from './shapes.js'
 import { flame } from './gear.js'
 
@@ -10,6 +11,7 @@ import { flame } from './gear.js'
 export const SPAN = 0.064
 const { sin, cos, min, max } = Math
 const vec = (x, y, z) => new Vector3(x, y, z)
+const knot = new Vector3(), turning = new Quaternion()
 const ramp = (a, b, t) => a + (b - a) * t
 const toward = (v, goal, by) => v + clamp(goal - v, -by, by)
 const X = vec(1, 0, 0), Y = vec(0, 1, 0), Z = vec(0, 0, 1)
@@ -45,7 +47,7 @@ const between = (a, b, t) => ({
   p: a.p.clone().lerp(b.p, t), q: a.q.clone().slerp(b.q, t), elbow: a.elbow.clone().lerp(b.elbow, t),
   bend: ramp(a.bend, b.bend, t), fan: ramp(a.fan, b.fan, t), clasp: a.clasp.clone().lerp(b.clasp, t), thumb: a.thumb.clone().lerp(b.thumb, t)
 })
-const HOLDS = KINDS.map(k => k.carries ? null : ({
+const HOLDS = KINDS.map(k => k.worn ? null : ({
   hold: pose(k.hold), use: k.use?.pose && pose(k.use.pose), seat: vec(...k.seat).add(k.hold.thick ? wrap(k.hold.thick).middle : vec(0, 0, 0)),
   turn: new Quaternion().setFromEuler(new Euler(...k.turn, 'ZYX'))
 }))
@@ -130,6 +132,7 @@ export class Paws {
     this.rope = 0; this.scale = 0             // how much the paws are on a rope, or climbing one
     this.zoom = 1; this.glass = 0             // what binoculars do to the view
     this.lamp = { at: vec(0, 0, 0), strength: 0, colour: vec(1, 1, 1), reach: 1 }
+    this.pulling = 0; this.edge = null        // pulling itself up on an edge
     this.climbing = null                      // both paws' last grip on a hanging rope
     this.cord = null                          // the rope as drawn
     this.goal = vec(0, 0, 0)                  // what a reach reaches for
@@ -158,15 +161,15 @@ export class Paws {
     this.last = [walker.x, walker.z]
     this.pace += (covered / h - this.pace) * ease(14)
     const aloft = !walker.grounded
-    const swims = walker.swimming, sly = walker.crouching, keen = walker.sprint > 0 && !sly && !swims && !walker.sliding && !walker.ride && this.pace > 2.9
+    const swims = walker.swimming, sly = walker.crouching, keen = walker.sprint > 0 && !sly && !swims && !(walker.sliding || walker.leap > 0) && !walker.ride && this.pace > 2.9
     this.run = toward(this.run, keen && (!aloft || this.run > 0.5) ? 1 : 0, h / 0.28)
     const run = smooth(this.run)
     this.sly = toward(this.sly, sly ? 1 : 0, h / 0.28)
     const low = smooth(this.sly)
     const seat = walker.ride?.grips
-    this.wet = toward(this.wet, swims ? 1 : 0, h / 0.35); this.flat = toward(this.flat, walker.sliding ? 1 : 0, h / 0.3); this.seat = toward(this.seat, seat ? 1 : 0, h / 0.3)
+    this.wet = toward(this.wet, swims ? 1 : 0, h / 0.35); this.flat = toward(this.flat, (walker.sliding || walker.leap > 0) ? 1 : 0, h / 0.3); this.seat = toward(this.seat, seat ? 1 : 0, h / 0.3)
     this.stroke += h * (2.6 + 3.6 * min(this.pace, 2.2))
-    if (!aloft && covered < 1 && !swims && !walker.sliding && !walker.ride) this.stride += covered / ramp(ramp(STRIDE, CREEP, low), BOUND, run)
+    if (!aloft && covered < 1 && !swims && !(walker.sliding || walker.leap > 0) && !walker.ride) this.stride += covered / ramp(ramp(STRIDE, CREEP, low), BOUND, run)
     this.breath += h
     const walk = smooth(this.pace / 2.2) * (1 - run) * (1 - low), stride = this.stride * Math.PI
     const bob = vec(0.0085 * sin(stride), -0.0075 * cos(stride * 2), 0.006 * sin(stride)).multiplyScalar(walk * lively)
@@ -313,7 +316,31 @@ export class Paws {
       this.wheel = [r, l].map((g, i) => { const t = along.clone(); if (i) { g.x *= -1; t.x *= -1 } return clasp(g, t, vec(0.36, -0.5, -0.02), 0, [0.25, -0.1, -0.95]) })
     }
     if (this.seat > 0 && this.wheel) { const k = smooth(this.seat); one = between(one, this.wheel[0], k); two = between(two, this.wheel[1], k) }
-    const busy = now || this.thrown < 0.42 || this.reach < 0.36 || this.eating < 0.6, both = this.run > 0.5 || keen || sly || swims && this.pace > 0.35 || walker.sliding || seat
+    // Under a canopy: a strap in each paw.
+    const hung = walker.dive?.kind === 2
+    this.straps = toward(this.straps ?? 0, hung ? 1 : 0, h / 0.3)
+    if (hung) {
+      hangs(walker.dive, knot, turning, BEFORE)
+      this.strap = [-1, 1].map(s => {
+        const at = vec(s * GRIP[0], GRIP[1], GRIP[2]).applyQuaternion(turning).add(knot).sub(eye).applyQuaternion(unview), along = vec(s * 0.04, 0.3, 0).applyQuaternion(turning).applyQuaternion(unview)
+        if (s > 0) { at.x *= -1; along.x *= -1 }
+        return clasp(at, along, vec(0.42, -0.5, -0.1), 0)
+      })
+    }
+    if (this.straps > 0 && this.strap) { const k = smooth(this.straps); if (!now) one = between(one, this.strap[0], k); if (!now || !pair) two = between(two, this.strap[1], k) }
+    // Up onto something: both palms on its edge, wherever that is by now.
+    const { vault } = walker
+    this.pulling = toward(this.pulling, vault ? 1 : 0, h / 0.09)
+    if (vault) {
+      const { from, to, dir: [dx, dz] } = vault
+      this.edge = [1, -1].map(side => {
+        const at = vec(from[0] + dx * 0.36 - dz * 0.14 * side - eye.x, to[1] + 0.02 - eye.y, from[2] + dz * 0.36 + dx * 0.14 * side - eye.z).applyQuaternion(unview)
+        at.x *= side; at.x = max(0.07, at.x)
+        return pose({ at: [at.x, max(-0.6, at.y), min(-0.22, at.z)], toes: [-0.2, 0.1, -1], back: [0.1, 1, 0.1], elbow: [0.36, -0.4, -0.12], bend: 0.3, fan: 0.1 })
+      })
+    }
+    if (this.pulling > 0 && this.edge) { const k = smooth(this.pulling); if (!now) one = between(one, this.edge[0], k); if (!now || !pair) two = between(two, this.edge[1], k) }
+    const busy = now || this.thrown < 0.42 || this.reach < 0.36 || this.eating < 0.6, both = this.run > 0.5 || keen || sly || swims && this.pace > 0.35 || (walker.sliding || walker.leap > 0) || vault || seat || hung
     const up = [busy || both, both || (pair && busy) || line]
     // Fit the screen: closer together when it is narrow or the right side has touch buttons,
     // both alike, so the pair stays in the middle.
@@ -324,7 +351,7 @@ export class Paws {
     ;[one, two].forEach((s, i) => {
       this.shown[i] = toward(this.shown[i], up[i] ? 1 : 0, h / (up[i] ? 0.3 : 0.36))
       const from = s.p.x
-      s.p.x *= ramp(fit, 1, smooth(this.seat))
+      s.p.x *= ramp(fit, 1, smooth(max(this.seat, this.straps)))
       s.elbow.x += (s.p.x - from) * 0.55
       // In and out along the arm: up from below and outside, turning in as it comes.
       const t = 1 - this.shown[i], away = up[i] ? t * t * (1 + 0.5 * (1 - t)) : smooth(t)

@@ -163,6 +163,24 @@ export function backpack(mesh) {
   for (const s of [-1, 1]) turned(mesh, [[0.046, -0.011], [0.046, 0.011]], leather, put(s * 0.075, 0.165, -0.004, 0, 0, PI / 2))
 }
 
+// A parachute folded into its container, straps towards +z. On the back it is `chute` in wardrobe.js.
+export function parachute(mesh) {
+  const cloth = [0.17, 0.47, 0.52], flap = [0.96, 0.74, 0.26], dark = [0.13, 0.27, 0.33], red = [0.86, 0.27, 0.22]
+  box(mesh, 0.21, 0.29, 0.10, 0.042, cloth, put(0, 0, 0))
+  // Two flaps closed over the folded cloth, with a pin through both.
+  box(mesh, 0.165, 0.118, 0.034, 0.015, flap, put(0, 0.066, -0.047, 0.05))
+  box(mesh, 0.165, 0.118, 0.034, 0.015, flap, put(0, -0.064, -0.047, -0.05))
+  box(mesh, 0.05, 0.052, 0.020, 0.009, dark, put(0, 0.001, -0.066))
+  turned(mesh, [[0, -0.024], [0.0055, -0.024], [0.0055, 0.024], [0, 0.024]], BRASS, put(0, 0.001, -0.079, 0, 0, PI / 2), { paint: GLOSSY, sides: 8 })
+  for (const s of [-1, 1]) {
+    tube(mesh, [[0.048, 0.125, 0.035], [0.054, 0.115, 0.080], [0.062, 0.03, 0.098], [0.070, -0.07, 0.084], [0.076, -0.125, 0.038]].map(([x, y, z]) => vec(s * x, y, z)), 0.014, dark)
+    box(mesh, 0.032, 0.022, 0.012, 0.004, BRASS, put(s * 0.062, 0.028, 0.112), GLOSSY)
+  }
+  // The handle to pull, on its left strap.
+  const ring = Array.from({ length: 17 }, (_, i) => { const a = i / 16 * PI * 2; return vec(0.062 + 0.021 * sin(a), -0.012 + 0.025 * cos(a), 0.113) })
+  tube(mesh, ring, 0.0055, red, NONE, { sides: 7 })
+}
+
 // Loops of rope tied round the middle, hanging from where the paw grips it.
 export function coil(mesh) {
   const turns = 5, points = []

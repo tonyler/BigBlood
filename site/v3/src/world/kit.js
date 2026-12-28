@@ -62,6 +62,15 @@ export class Kit {
     this.solids.push([min(a[0], b[0]), min(a[2], b[2]), max(a[0], b[0]), max(a[2], b[2]), a[1], y, tidy(u), tidy(w)])
     return this
   }
+  // A roof to walk on, from x0 to x1 and z0 to z1: `line` lists [x, height] from side to side.
+  roof(z0, z1, low, line) {
+    const x0 = line[0][0], x1 = line[line.length - 1][0], least = min(...line.map(p => p[1]))
+    this.solid(x0, z0, x1, z1, min(low, least), least)
+    const a = this.spot(0, 0, 0), b = this.spot(1, 0, 0), along = abs(b[0] - a[0]) > 0.5 ? 0 : 1, back = b[along * 2] < a[along * 2]
+    const points = line.map(([x, y]) => [back ? x1 - x : x - x0, y - least])
+    this.solids[this.solids.length - 1].push({ along, points: back ? points.reverse() : points })
+    return this
+  }
 
   // A box with its edges taken off, so they catch the light.
   box(x, y, z, w, h, d, colour, { bevel = min(0.022, min(w, h, d) * 0.22), solid = false, turn = 0, tip = 0, roll = 0 } = {}) {

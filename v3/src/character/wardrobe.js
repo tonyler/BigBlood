@@ -202,7 +202,25 @@ export const PIECES = {
         ball(m, 0.014, pot('brass'), put(s * 0.062, 0.550, -0.290), { paint: GLOSSY })
       }
     },
-    over(m) { PIECES.pack.pack(m, 0.041) }
+    over(m) { PIECES.pack.pack(m, 0.041) },
+    // Slim and high, with a yellow flap and a red ring to pull; the same as `parachute` in gear.js.
+    chute(m, over = 0.024) {
+      const box = (cy, cz, w, h, d, r) => (x, y, z) => hypot(max(0, abs(x) - w / 2 + r), max(0, abs(y - cy) - h / 2 + r), max(0, abs(z - cz) - d / 2 + r)) - r
+      const room = [-0.17, 0.36, -0.31, 0.17, 0.76, -0.08]
+      sew(m, box(0.550, -0.172, 0.23, 0.31, 0.105, 0.040), room, 'chute')
+      sew(m, box(0.628, -0.178, 0.238, 0.085, 0.116, 0.036), room, 'sash', { cell: 0.0105 })
+      sew(m, box(0.470, -0.178, 0.238, 0.075, 0.116, 0.034), room, 'sash', { cell: 0.0105 })
+      sew(m, both((x, y, z) => {
+        const front = max(abs(x - 0.064 - max(0, 0.6 - y) * 0.12) - 0.018, 0.40 - y, min(0.012 - z, 0.605 - y))
+        const side = max(abs(y - 0.446) - 0.016, 0.078 - x, z - 0.10), chest = max(abs(y - 0.505) - 0.012, x - 0.09, 0.02 - z)
+        return cut(torso(x, y, z) - over, max(min(front, side, chest), -0.13 - z), 0.006)
+      }), [-0.22, 0.36, -0.2, 0.22, 0.76, 0.24], 'dark', { cell: 0.0095 })
+      for (const s of [-1, 1]) tube(m, [vec(s * 0.078, 0.700, -0.215), vec(s * 0.082, 0.63, -0.240), vec(s * 0.082, 0.47, -0.240), vec(s * 0.078, 0.405, -0.210)], 0.010, pot('dark'))
+      // The ring hangs on the strap by the left paw.
+      const at = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 2 * PI; return vec(0.092 + 0.024 * sin(a), 0.530 + 0.024 * cos(a), 0.158 + over + 0.006 * sin(a)) })
+      tube(m, at, 0.0065, pot('hat'))
+    },
+    chuteOver(m) { PIECES.pack.chute(m, 0.041) }
   },
   shoes: {
     boots(m) {
@@ -270,7 +288,7 @@ function piece(part, name, hat) {
 function outfit(look) {
   const wear = [['body', 'skin'], ['eyes', 'all'], ['nose', 'all']]
   for (const part of ['mouth', 'brows', 'beard', 'hair', 'hat', 'glasses', 'neck', 'top', 'bottom', 'shoes']) if (PIECES[part][look[part]]) wear.push([part, look[part]])
-  if (look.pack) wear.push(['pack', ['hoodie', 'vest'].includes(look.top) ? 'over' : 'pack'])
+  if (look.pack) { const thick = ['hoodie', 'vest'].includes(look.top); wear.push(['pack', look.pack === 'chute' ? thick ? 'chuteOver' : 'chute' : thick ? 'over' : 'pack']) }
   return wear
 }
 // Makes one missing piece of a look at a time, so that nobody waits. True when all are there.
@@ -325,7 +343,7 @@ export function dress(look) {
   out.index = out.index.slice(0, t); out.deep = deep
   return out
 }
-// Carve the backpack ahead of time, so putting it on does not make the game stutter.
-export const warm = () => { piece('pack', 'pack'); piece('pack', 'over') }
+// Carve what goes on the back ahead of time, so putting it on does not make the game stutter.
+export const warm = () => { for (const name of Object.keys(PIECES.pack)) piece('pack', name) }
 // The words a look may use for each part that has a shape of its own.
 export const shapeless = Object.entries(CHOICES).flatMap(([key, c]) => PIECES[key] && c.options ? Object.keys(c.options).filter(k => k !== 'none' && !PIECES[key][k]).map(k => key + ':' + k) : [])

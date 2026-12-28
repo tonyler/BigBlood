@@ -38,7 +38,7 @@ const chest = ({ at: [x, y, z], toes, back, elbow, bend, thick }) => ({
 })
 const PALM_DEEP = 0.04
 function grip(kind) {
-  if (kind.carries) return null
+  if (kind.worn) return null
   const own = GRIPS[kind.name] ?? {}, { thick } = kind.hold, pair = kind.paws === 2
   const middle = thick ? [0, PALM_DEEP + thick * SPAN * 0.92, 0.024] : [0, -0.016, 0]
   const [x, y, z] = pair ? [0, 0, 0] : kind.seat.map(v => v * SPAN), hold = own.hold ?? chest(kind.hold), use = own.use ?? (kind.use?.pose && !kind.use.pose.by && chest(kind.use.pose))

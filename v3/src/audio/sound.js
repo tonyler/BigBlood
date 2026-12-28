@@ -18,7 +18,7 @@ const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) =>
 export const level = {grass: .3, dirt: .3, rock: .22, wood: .3, wade: .3, splash: .5, jump: .2, land: .45,
   corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25,
   hiss: .1, beep: .1, strike: .3, click: .3, creak: .22,
-  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2, yap: .13}
+  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2, yap: .13, open: .5, flap: .3, bounce: .4, whoosh: .22}
 // Short sounds made from numbers: seconds, then the wave at a moment t with fresh noise n.
 const {sin, exp, PI} = Math
 const made = {
@@ -37,6 +37,11 @@ const made = {
   crash: [.8, (t, n) => (n * exp(-t * 7) + sin(2 * PI * 70 * t) * exp(-t * 9) + .4 * sin(2 * PI * 531 * t) * exp(-t * 12))],
   door: [.22, (t, n) => (n * .5 + sin(2 * PI * 95 * t)) * exp(-t * 26)],
   yap: [.12, t => { const u = t / .12, f = 520 + 360 * sin(PI * u); return (sin(2 * PI * f * t) + .5 * sin(4 * PI * f * t) + .25 * sin(6 * PI * f * t)) * .5 * sin(PI * u) }],
+  // A canopy: the cloth rustles out of its bag and claps open.
+  open: [.75, (t, n) => t < .3 ? n * .45 * (t / .3) * (.5 + .5 * sin(t * 190)) : n * exp(-(t - .3) * 9) + sin(2 * PI * 62 * (t - .3)) * exp(-(t - .3) * 11)],
+  flap: [.3, (t, n) => n * .7 * sin(PI * t / .3) * (.4 + .6 * (sin(t * 120) > 0))],
+  bounce: [.42, t => sin(2 * PI * (150 * t + 210 * t * t + 5 * sin(t * 60) / 60)) * Math.min(1, t * 90) * exp(-t * 8)],
+  whoosh: [.28, (t, n) => n * .8 * sin(PI * t / .28) ** 2],
   tick: [.05, t => sin(2 * PI * 880 * t) * exp(-t * 90)],
   cheer: [1.1, (t, n) => n * sin(PI * t / 1.1) * (.6 + .4 * sin(t * 26 + 2 * sin(t * 9)))]
 }

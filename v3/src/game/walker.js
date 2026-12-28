@@ -1,11 +1,11 @@
 import { BOUND, clamp, ground, keep, pool, shore, slope, snow } from '../world/terrain.js'
-import { topAt, wayOut } from '../world/blocks.js'
+import { tilt, topAt, wayOut } from '../world/blocks.js'
 import { KO, Ragdoll } from './ragdoll.js'
 import { Dive, HARD } from './sky.js'
 
 const TICK = 1 / 60, BODY = 0.27, STEP_UP = 0.045
 // How much of the way to the wanted speed is made in a tick: setting off, stopping, in the air.
-const PUSH = 0.15, BRAKE = 0.2, FLY = 0.03
+const PUSH = 0.15, BRAKE = 0.2, FLY = 0.05
 const EDGE = 192              // beyond the hills there is nothing more to stand on
 const TALL = 0.95             // a Huahua, ears down
 const STAIR = 0.34            // how high a step it takes in its stride, in houses
@@ -13,6 +13,13 @@ const STAIR = 0.34            // how high a step it takes in its stride, in hous
 export const AFLOAT = 0.6
 const FALLS = -12              // falling faster than this it lies on the wind: about six metres down
 const PADDLE = 0.027, BREATH = 26
+// What makes climbing about forgiving. All in ticks: a jump asked for a little before landing
+// still counts, and one a little after running off an edge too.
+const EARLY = 8, LATE = 7
+// Edges it can pull itself up on, seen from its feet; and how long that takes, in seconds.
+const PULL = [STAIR, 1.15], HEAVE = 0.34
+const HIGH = 2                // metres of air below it before a parachute opens
+const FLAT = [0, 0]
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
 
 // Where along a wall segment a point sits: -1 at one end, 1 at the other.
@@ -38,6 +45,12 @@ export class Walker {
     this.ride = null          // the seat it sits in, see rides.js
     this.tumble = null        // while it is limp, see ragdoll.js
     this.dive = null          // while it falls from high up, see sky.js
+    this.vault = null         // the edge it pulls itself up on
+    this.leap = 0             // a dive onto the belly: 1 in the air, then down to 0 along the ground
+    this.leapt = false        // one leap to a jump
+    this.wish = this.late = 0 // ticks left of a jump asked for early, or late
+    this.chute = false        // is there a parachute on its back
+    this.deck = null          // the block it stands on
     this.hits = []            // what it ran into meanwhile, for eyes and ears
     this.oofs = 0; this.oof = 0 // how often it hurt so much that it shows, and how, see KO
     this.movers = new Float32Array(0) // walls that move: cars and planes
@@ -58,6 +71,7 @@ export class Walker {
 
   // Advances by dt seconds in fixed 60 Hz ticks, so play does not depend on frame rate.
   update(dt, side, forward, turn = 0, nod = 0) {
+    this.carried()
     this.yaw += turn
     this.pitch = clamp(this.pitch - nod, -1.45, 1.45)
     if (this.tumble) {
@@ -77,7 +91,7 @@ export class Walker {
       this.tick(side, forward)
       this.low += ((this.crouching ? 1 : 0) - this.low) * 0.2
       this.swim += ((this.swimming ? 1 : 0) - this.swim) * 0.12
-      this.slide += ((this.sliding ? 1 : 0) - this.slide) * 0.15
+      this.slide += ((this.sliding || this.leap ? 1 : 0) - this.slide) * (this.leap ? 0.25 : 0.15)
       this.jerk *= 0.82
       this.spare -= TICK
       if (this.rise < FALLS && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb && !this.dive) this.dives([this.go[0] * 60, this.rise, this.go[1] * 60])
@@ -88,21 +102,81 @@ export class Walker {
   // From high up it lies on the wind, and goes limp when it lands.
   dives(v, swears = false) {
     if (this.tumble || this.dive) return
-    this.climb = null; this.rise = v[1]; this.grounded = false; this.swimming = this.sliding = this.crouching = false; this.immersion = this.under = 0
+    this.climb = this.vault = null; this.leap = this.wish = 0; this.rise = v[1]; this.grounded = false; this.swimming = this.sliding = this.crouching = false; this.immersion = this.under = 0
     this.dive = new Dive(this, v, swears)
   }
 
   // Off it flies, limp. `swears`: out of a moving car, that is.
   thrown(v, swears = false, turn = null) {
     if (this.tumble) return
-    this.climb = this.dive = null; this.rise = v[1]; this.grounded = false; this.swimming = this.sliding = this.crouching = false; this.immersion = this.under = 0
+    this.climb = this.dive = this.vault = null; this.leap = this.wish = 0; this.rise = v[1]; this.grounded = false; this.swimming = this.sliding = this.crouching = false; this.immersion = this.under = 0
     this.tumble = new Ragdoll(this, v, swears, turn)
+  }
+
+  // What moves under its feet takes it along.
+  carried() {
+    const by = (this.vault?.b ?? (this.grounded && !this.ride && !this.climb && !this.tumble ? this.deck : null))?.went
+    if (!by) return
+    this.x += by[0]; this.foot += by[1]; this.z += by[2]
+    if (this.vault) for (const at of [this.vault.from, this.vault.to]) for (let i = 0; i < 3; i++) at[i] += by[i]
+  }
+  // Another jump while in the air: the parachute if there is one and room for it, or else once a
+  // jump a dive forward, onto the belly. True when the parachute takes over from here.
+  midair(side, forward, above) {
+    const { go } = this
+    if (this.chute && above > HIGH) { this.dives([go[0] * 60, this.rise, go[1] * 60]); this.dive.open('chute', this); return true }
+    if (this.leapt || above < 0.35 && this.rise < 0) return false
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = hypot(go[0], go[1])
+    let x = side * c + forward * s, z = side * s - forward * c
+    if (!side && !forward) { x = v > 0.02 ? go[0] : s; z = v > 0.02 ? go[1] : -c }
+    const quick = clamp(v * 60 + 1.6, 5.2, 6.4) / 60 / hypot(x, z)
+    go[0] = x * quick; go[1] = z * quick
+    this.rise = Math.max(this.rise, 2.4); this.leap = 1; this.leapt = true; this.wish = 0
+    this.hits.push(['leap', 1])
+    return false
+  }
+  // In the air against something just too high to step on: paws on the edge, and up.
+  grab(side, forward) {
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), n = hypot(side, forward)
+    const dx = (side * c + forward * s) / n, dz = (side * s - forward * c) / n, x = this.x + dx * (BODY + 0.22), z = this.z + dz * (BODY + 0.22)
+    const near = this.walls.blocks?.near(x, z) ?? []
+    for (const b of near) {
+      if (b.bounce || !wayOut(b, x, z, 0.05)) continue
+      const top = topAt(b, x, z), up = top - this.foot
+      if (up < PULL[0] || up > PULL[1] || b[4] > this.foot + TALL + 0.3 && b[4] < top - 0.6) continue
+      // Room to stand up there, and nothing over its head here.
+      const free = (px, pz, r, from) => near.every(o => o === b || !wayOut(o, px, pz, r) || o[4] >= top + TALL * 0.9 || topAt(o, px, pz) <= from)
+      if (!free(x, z, BODY * 0.8, top + STAIR) || !free(this.x, this.z, 0.1, this.foot + STAIR)) continue
+      this.vault = { b, t: 0, from: [this.x, this.foot, this.z], to: [x, top, z], dir: [dx, dz] }
+      this.leap = this.wish = this.rise = 0; this.leapt = false; this.sliding = this.crouching = false; this.go[0] = this.go[1] = 0
+      this.hits.push(['grab', 1])
+      return true
+    }
+    return false
+  }
+  heave() {
+    const w = this.vault, ease = t => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k) }
+    w.t += TICK / HEAVE; this.jump = false
+    const up = ease(w.t / 0.75), over = ease((w.t - 0.4) / 0.6)
+    this.x = w.from[0] + (w.to[0] - w.from[0]) * over; this.z = w.from[2] + (w.to[2] - w.from[2]) * over
+    this.foot = w.from[1] + (w.to[1] + 0.01 - w.from[1]) * up
+    this.rise = 0; this.grounded = false; this.lift = this.foot - w.from[1]
+    if (w.t < 1) return
+    this.vault = null; this.deck = w.b; this.support = w.to[1]; this.grounded = true; this.lift = 0
+    this.go[0] = w.dir[0] * 0.045; this.go[1] = w.dir[1] * 0.045
   }
 
   // Legs need a moment to push off and to brake, and in the air there is nothing to push on.
   step(side, forward) {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw)
     if (this.sliding) { this.glide(side); return }
+    if (this.leap) {
+      // On its belly it goes where it is thrown, and steers with its ears.
+      const { go } = this, hold = this.grounded ? 0.93 : 1, u = side * c + forward * s, w = side * s - forward * c
+      go[0] = go[0] * hold + u * 0.0009; go[1] = go[1] * hold + w * 0.0009
+      this.x += go[0]; this.z += go[1]; this.fence()
+      return
+    }
     // Crouching creeps at 40% of walking pace and never sprints.
     const pace = this.crouching ? 0.4 : 1 + 0.78 * this.sprint
     const d = 0.042 * pace * (1 - 0.64 * this.immersion) / Math.max(1, hypot(side, forward))
@@ -113,8 +187,10 @@ export class Walker {
       const stroke = PADDLE * (1 + 0.75 * this.sprint) / Math.max(1, hypot(side, forward)) / d * (this.under > 0.5 ? Math.max(0.25, Math.cos(this.pitch)) : 1)
       x *= stroke; z *= stroke; push = 0.045; brake = 0.025
     } else if (this.momentum && this.grounded) {
-      const [u, w] = slope(this.x, this.z), steep = hypot(u, w), deep = this.snowed, way = hypot(x, z)
-      if (way > 0 && this.support < -50) {
+      // The ground and the roofs lie as they lie; stairs and floors take no strength.
+      const on = this.support < -50 ? slope(this.x, this.z) : this.deck?.[8] ? tilt(this.deck, this.x, this.z) : FLAT
+      const [u, w] = on, steep = hypot(u, w), deep = this.snowed, way = hypot(x, z)
+      if (way > 0 && steep > 0) {
         // Uphill takes strength, and deep snow holds every paw.
         const uphill = (u * x + w * z) / way, slow = (1 - 0.5 * clamp(uphill - 0.12, -0.15, 1)) * (1 - 0.46 * deep)
         x *= slow; z *= slow
@@ -123,7 +199,7 @@ export class Walker {
         if (wall > 0) { const off = (x * u + z * w) / (steep * steep) * wall; x -= off * u; z -= off * w }
       }
       push *= 1 - 0.5 * deep; brake *= 1 - 0.72 * deep
-      if (steep > 1.15 && this.support < -50) { const slip = (Math.min(steep, 2.5) - 1.1) * 0.012 / steep; go[0] -= u * slip; go[1] -= w * slip }
+      if (steep > 1.15) { const slip = (Math.min(steep, 2.5) - 1.1) * 0.012 / steep; go[0] -= u * slip; go[1] -= w * slip }
     }
     const grip = !this.momentum ? 1 : afoot ? hypot(x, z) < hypot(go[0], go[1]) ? brake : push : FLY
     go[0] += (x - go[0]) * grip; go[1] += (z - go[1]) * grip
@@ -175,7 +251,12 @@ export class Walker {
   tick(side, forward) {
     if (this.ride) { this.grounded = true; this.crouching = this.swimming = this.sliding = false; this.immersion = this.rise = this.lift = this.sunk = 0; this.jump = false; return }
     if (this.climb) { this.haul(forward); return }
-    if (this.dive) { this.jump = false; this.lift = 1; this.dive.tick(this, TICK, side, forward); return }
+    if (this.vault) { this.heave(); return }
+    if (this.dive) {
+      if (this.jump && this.chute && this.dive.kind === 1) this.dive.open('chute', this)
+      this.jump = false; this.lift = 1; this.dive.tick(this, TICK, side, forward)
+      return
+    }
     const oldX = this.x, oldZ = this.z
     if (this.momentum) {
       this.snowed = this.support > -50 ? 0 : snow(oldX, oldZ)
@@ -183,7 +264,8 @@ export class Walker {
       // It lies down once it is quick enough or the hill steep enough, and gets up when it stands still.
       this.sliding = this.crouch && !this.swimming && (this.sliding ? this.snowed > 0.02 && (fast > 0.5 || hypot(u, w) > 0.12) || !this.grounded : this.grounded && this.snowed > 0.1 && (fast > 2.2 || hypot(u, w) > 0.22))
     }
-    this.crouching = this.crouch && !this.swimming && !this.sliding
+    if (this.sliding || this.swimming) this.leap = 0
+    this.crouching = this.crouch && !this.swimming && !this.sliding && !this.leap
     this.step(side, forward)
     let support = this.resolve(oldX, oldZ)
     // Guard edges underfoot, but let a jump carry over them.
@@ -201,7 +283,17 @@ export class Walker {
     const wet = shore(this.x, this.z) < 1.25, level = pool(this.x, this.z), depth = wet ? Math.max(0, level - this.foot) : 0
     if (this.momentum) this.swimming = wet && level - floor > (this.swimming ? 0.62 : 0.7) && depth > (this.swimming ? 0.12 : 0.33)
     this.immersion = Math.min(1, depth * 2)
-    if (this.jump && (this.foot <= floor + 0.07 || depth > 0.32)) this.rise = 4.6 - 1.6 * this.immersion
+    const foots = this.foot <= floor + 0.07
+    if (!this.momentum) { if (this.jump && (foots || depth > 0.32)) this.rise = 4.6 - 1.6 * this.immersion }
+    else {
+      if (foots && this.rise <= 0) this.late = LATE
+      if (this.jump) this.wish = EARLY
+      if (this.wish > 0 && (this.late > 0 || depth > 0.32)) { this.rise = 4.6 - 1.6 * this.immersion; this.wish = this.late = this.leap = 0; this.leapt = false }
+      else if (this.jump && this.midair(side, forward, this.foot - floor)) { this.jump = false; return }
+      if (this.wish > 0) this.wish--
+      if (this.late > 0) this.late--
+      if (!foots && !this.swimming && this.rise < 3.2 && (side || forward) && this.grab(side, forward)) { this.jump = false; return }
+    }
     this.jump = false
     if (this.swimming) this.float(level, depth, forward)
     else {
@@ -211,9 +303,14 @@ export class Walker {
     this.foot += this.rise * TICK
     if (this.rise > 0) this.bump()
     if (this.foot <= floor || (this.grounded && this.rise <= 0 && this.foot < floor + 0.09)) {
+      const springy = support > -50 && !this.crouching && this.deck?.bounce
+      if (this.leap === 1 && !springy) this.hits.push(['flop', clamp(-this.rise / 6, 0.2, 1)])
       this.foot = floor
       this.rise = 0
       this.grounded = true
+      if (springy) { this.rise = springy; this.grounded = false; this.leap = this.late = 0; this.leapt = false; this.hits.push(['bounce', springy / 9]) }
+      else if (this.leap) { this.leap = Math.max(0, this.leap - TICK / 0.42); if (!this.leap) this.leapt = false }
+      else this.leapt = false
       if (support > -50 && this.momentum) this.jerk += clamp(this.foot - before - 0.06, 0, STAIR)
     } else this.grounded = false
     for (let j = 0; j < 6; j++) this.tracks[j * 4 + 2] += TICK
@@ -291,7 +388,7 @@ export class Walker {
     const w = this.walls, still = w.length, all = still + this.movers.length
     let support = -100
     for (let pass = 0; pass < 5; pass++) {
-      support = -100
+      support = -100; this.deck = null
       let moved = false
       for (let b = 0; b < all; b += 7) {
         const w = b < still ? this.walls : this.movers, a = b < still ? b : b - still, x = this.x - w[a], z = this.z - w[a + 1]
@@ -313,7 +410,7 @@ export class Walker {
         const out = wayOut(b, this.x, this.z, BODY)
         if (!out || this.foot + TALL * (1 - 0.35 * this.low) <= b[4]) continue
         const top = topAt(b, this.x, this.z)
-        if (this.foot + STAIR >= top) { if (this.grounded || this.rise <= 0) support = Math.max(support, top); continue }
+        if (this.foot + STAIR >= top) { if ((this.grounded || this.rise <= 0) && top > support) { support = top; this.deck = b } continue }
         if (pass === 4) continue
         moved = true
         this.x += out[0] * (out[2] + 0.00001); this.z += out[1] * (out[2] + 0.00001)

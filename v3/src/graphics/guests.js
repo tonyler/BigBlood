@@ -9,7 +9,7 @@ const { hypot } = Math
 const FAR = 110
 
 // Limp, it lies any which way over the ground below.
-export const lie = (dog, { tumble, dive }, { at: [x, y, z], turn } = tumble ?? dive) => dog.stand(x, y, z, Math.PI, Math.min(y, ground(x, z)), turn)
+export const lie = (dog, { tumble, dive, support }, { at: [x, y, z], turn } = tumble ?? dive) => dog.stand(x, y, z, Math.PI, Math.min(y, support > -50 ? support : ground(x, z)), turn)
 
 export class Guests {
   constructor(scene, valley) {
@@ -24,14 +24,14 @@ export class Guests {
     for (const f of friends) if (!this.list.has(f)) this.list.set(f, { dog: null, wears: '' })
   }
   hide(away) { for (const g of this.list.values()) if (g.dog && g.on) g.dog.show(!away) }
-  get busy() { return [...this.list.values()].filter(g => g.dog && g.on && (g.dog.things.length || g.dog.body.doing.climb)).map(g => g.dog) }
+  get busy() { return [...this.list.values()].filter(g => g.dog && g.on && (g.dog.things.length || g.dog.body.doing.climb % 3)).map(g => g.dog) }
   update(dt, pen, eye, traces) {
     let made = false
     for (const [f, g] of this.list) {
-      const want = f.look && JSON.stringify(f.look) + !!f.pack
+      const want = f.look && JSON.stringify(f.look) + (f.pack ?? '')
       if (f.here && want && want !== g.wears && !made) {
         made = true
-        if (sewn({ ...f.look, pack: !!f.pack })) { g.dog ??= this.spare.pop() ?? new Dog(this.scene, this.valley); g.dog.wear(f.look, !!f.pack); g.wears = want }
+        if (sewn({ ...f.look, pack: f.pack })) { g.dog ??= this.spare.pop() ?? new Dog(this.scene, this.valley); g.dog.wear(f.look, f.pack); g.wears = want }
       }
       if (!g.dog) continue
       const on = g.on = f.here && hypot(f.x - eye.x, f.z - eye.z) < FAR

@@ -92,7 +92,7 @@ const TUNES = {
 const FAR = 16
 const playing = new Map()
 export function bands(songs, walker) {
-  const d = desk(), here = houseAt(walker.x, walker.z)?.key ?? null
+  const d = desk(), here = houseAt(walker.x, walker.z, walker.foot)?.key ?? null
   let loudest = 0
   for (const song of songs) {
     const { distance, pan } = d ? d.at(song.at[0], song.at[2]) : { distance: 99, pan: 0 }, inside = here === song.house

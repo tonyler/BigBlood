@@ -1,4 +1,4 @@
-import { WICK, backpack, binoculars, coil, lighter, radio } from '../character/gear.js'
+import { WICK, backpack, binoculars, coil, lighter, parachute, radio } from '../character/gear.js'
 
 // Every thing a paw can pick up, one entry each. To add an item, add an entry here: the
 // rules, paws, words, buttons and sounds all read it. See "Add an item" in v3/README.md.
@@ -23,8 +23,10 @@ import { WICK, backpack, binoculars, coil, lighter, radio } from '../character/g
 // zoom     how much closer the world looks while in use
 // light    a light while in use: colour, strength and reach in metres
 // line     it is a rope: throwing sends out one end
-// carries  it goes on the back and holds this many things; it needs no hold, seat or turn
-export const ROCK = 0, CORN = 1, BINOCULARS = 2, RADIO = 3, LIGHTER = 4, ROPE = 5
+// worn     it goes on the back, so it needs no hold, seat or turn: 'pack' or 'chute'. There is one
+//          back, so one thing at a time: putting another on puts the first one down
+// carries  worn, and with this many slots for other things
+export const ROCK = 0, CORN = 1, BINOCULARS = 2, RADIO = 3, LIGHTER = 4, ROPE = 5, PARACHUTE = 7
 
 // Round something upright: the palm looks at the eye, the toes go round the far side and close in front.
 const fist = { toes: [-0.80, 0.22, -0.56], back: [0.55, 0.1, -0.83], elbow: [0.40, -0.40, -0.06], fan: -0.06 }
@@ -71,6 +73,7 @@ export const KINDS = [
     seat: [0, 0, 0], turn: [0, 0, 0], hangs: true, size: 1.05, line: true,
     use: { does: 'hold', word: 'Pull', sound: 'creak' }
   },
-  { name: 'Backpack', places: [[-1.7, -0.62]], shape: backpack, radius: 0.15, lies: 0, size: 1, lands: 'thud', carries: 5 }
+  { name: 'Backpack', places: [[-1.7, -0.62]], shape: backpack, radius: 0.15, lies: 0, size: 1, lands: 'thud', worn: 'pack', carries: 5 },
+  { name: 'Parachute', places: [[-2.0, -0.62]], shape: parachute, radius: 0.13, lies: 0, size: 1, lands: 'thud', worn: 'chute' }
 ]
 export const nameOf = o => { const k = KINDS[o.kind]; return k.empty && o.bites >= k.use.bites ? k.empty : k.name }

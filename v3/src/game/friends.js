@@ -12,6 +12,7 @@ const { floor, hypot, min, max, abs } = Math
 export const MOST = 10                  // players in one valley
 export const OFTEN = 1 / 12             // seconds between two pictures of a moving dog
 const LATE = 0.16                       // friends are shown this long ago, so there is always a next picture
+const WEAR = ['', 'pack', 'chute']       // on its back, as `worn` in kinds.js
 const ACTS = ['', 'strap', 'swap', 'take', 'store', 'throw', 'drop', 'bite', 'stow', 'refuse']
 
 // Everything that shows of a dog: [name, least, most, how it goes from one picture to the next].
@@ -20,21 +21,21 @@ const JUMP = 0, GLIDE = 1, ROUND = 2
 const FIELDS = [
   ['t', 0, 1e7], ['x', -260, 260, GLIDE], ['foot', -60, 220, GLIDE], ['z', -260, 260, GLIDE], ['yaw', -1e4, 1e4, ROUND], ['lift', 0, 200, GLIDE],
   ['nod', -1.6, 1.6, GLIDE], ['look', -1.6, 1.6, GLIDE], ['pace', 0, 12, GLIDE], ['way', -4, 4, ROUND], ['low', 0, 1, GLIDE], ['wet', 0, 1, GLIDE], ['rise', -60, 20, GLIDE], ['high', 0, 200, GLIDE],
-  ['aloft', 0, 1], ['climb', 0, 2], ['ropeX', -3, 3, GLIDE], ['ropeZ', -3, 3, GLIDE], ['leanX', -3, 3, GLIDE], ['leanZ', -3, 3, GLIDE], ['span', 0, 12, GLIDE], ['top', -12, 12, GLIDE], ['up', 0, 12, GLIDE],
+  ['aloft', 0, 1], ['climb', 0, 3], ['ropeX', -3, 3, GLIDE], ['ropeZ', -3, 3, GLIDE], ['leanX', -3, 3, GLIDE], ['leanZ', -3, 3, GLIDE], ['span', 0, 12, GLIDE], ['top', -12, 12, GLIDE], ['up', 0, 12, GLIDE],
   ['held', -1, KINDS.length - 1], ['on', 0, 1], ['bites', 0, 9], ['charge', 0, 1, GLIDE], ['act', 0, ACTS.length - 1], ['acts', 0, 1e6], ['goalX', -2, 2], ['goalY', -2, 2], ['goalZ', -2, 2],
-  ['pack', 0, 1], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 9], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 200], ['sit', 0, 1],
+  ['pack', 0, 2], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 9], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 200], ['sit', 0, 1],
   // On the wind, see sky.js, or limp, see ragdoll.js: how it lies and where its paws and feet are.
   ['sky', 0, 2], ['down', 0, 1], ['limp', 0, 1, GLIDE], ['oofs', 0, 1e6], ['oof', 0, 3], ['head', -1, 1, GLIDE], ...TURN.map(n => [n, -1, 1]), ...LIMBS.map(n => [n, -2, 2, GLIDE])
 ]
 const other = new Quaternion()
-const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'bites', 'act', 'acts', 'car', 'seat', 'climb'])
+const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack'])
 
 // One picture of the walker's own dog, small enough to send twelve times a second.
 export function picture(t, walker, doing, rides) {
   const { ride, tumble, dive } = walker, [ropeX, ropeZ] = doing.rope ?? [0, 0], [leanX, leanZ] = Array.isArray(doing.lean) ? doing.lean : [0, 0], [goalX, goalY, goalZ] = doing.goal
   const all = {
     ...doing, t, x: walker.x, foot: walker.foot, z: walker.z, lift: walker.lift, ropeX, ropeZ, leanX, leanZ, goalX, goalY, goalZ,
-    act: max(0, ACTS.indexOf(doing.act)), acts: doing.acts % 1e6, car: ride?.car ? rides.list.indexOf(ride.car) + 1 : 0, seat: ride?.car ? ride.seat : 0, chair: ride?.chair ? 1 : 0, chairYaw: ride?.chair ? near(ride.yaw) : 0, support: walker.support, oofs: walker.oofs % 1e6, oof: walker.oof
+    act: max(0, ACTS.indexOf(doing.act)), pack: max(0, WEAR.indexOf(doing.pack)), acts: doing.acts % 1e6, car: ride?.car ? rides.list.indexOf(ride.car) + 1 : 0, seat: ride?.car ? ride.seat : 0, chair: ride?.chair ? 1 : 0, chairYaw: ride?.chair ? near(ride.yaw) : 0, support: walker.support, oofs: walker.oofs % 1e6, oof: walker.oof
   }
   if (tumble) { const { turn, limbs } = tumble; Object.assign(all, { down: 1, limp: tumble.limp, head: tumble.head, foot: tumble.at[1], tx: turn.x, ty: turn.y, tz: turn.z, tw: turn.w }); limbs.forEach((v, i) => all[LIMBS[i]] = v); all.x = tumble.at[0]; all.z = tumble.at[2] }
   if (dive) { const { turn, at } = dive; Object.assign(all, { sky: dive.kind, x: at[0], foot: at[1], z: at[2], tx: turn.x, ty: turn.y, tz: turn.z, tw: turn.w }) }
@@ -103,7 +104,7 @@ export class Friend {
     const car = rides?.list[n.car - 1] ?? null, sits = !!car && !!n.sit || !!n.chair
     // On its way in or out of a ride it is seen where it says it is.
     this.car = car; this.at = n.seat; this.mounts = !!car && !sits
-    Object.assign(this, { x: n.x, foot: n.foot, z: n.z, yaw: n.yaw, lift: n.lift, rise: n.rise, under: n.under, immersion: n.wet, support: n.support, grounded: !n.aloft && !n.swim && !n.climb, swimming: !!n.swim, sliding: !!n.slide, crouching: n.low > 0.5, pack: !!n.pack, radio: !!n.on && KINDS[n.held]?.name === 'Radio', talk: n.talk })
+    Object.assign(this, { x: n.x, foot: n.foot, z: n.z, yaw: n.yaw, lift: n.lift, rise: n.rise, under: n.under, immersion: n.wet, support: n.support, grounded: !n.aloft && !n.swim && !n.climb, swimming: !!n.swim, sliding: !!n.slide, crouching: n.low > 0.5, pack: WEAR[n.pack], radio: !!n.on && KINDS[n.held]?.name === 'Radio', talk: n.talk })
     this.ride = sits ? this.seat : null
     this.oof = n.oof; this.oofs = n.oofs
     this.tumble = n.down ? this.falls(a, b, k, n) : null
@@ -112,7 +113,7 @@ export class Friend {
     this.doing = {
       yaw: sits ? this.seat.yaw : n.yaw, nod: n.nod, look: n.look, gaze: [0, 0], pace: n.pace < 0.05 ? 0 : n.pace, way: n.way, low: n.low, wet: n.wet, aloft: !!n.aloft, high: n.high, rise: n.rise,
       climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, on: !!n.on, bites: n.bites, charge: n.charge, out: false, hauled: 0,
-      act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: !!n.pack, talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
+      act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: WEAR[n.pack], talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
       swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, cab: car && sits && n.seat < car.cab ? 1 : 0, spot: sits, apart: true
     }
     if (this.tumble) Object.assign(this.doing, limply(this.tumble), { acts: n.acts, pace: 0, high: 0, swim: 0, slide: 0, climb: 0 })

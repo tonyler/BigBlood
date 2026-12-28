@@ -17,7 +17,7 @@ export class Folk {
   // Say something: the mouth moves for this many seconds.
   speak(who, seconds) { const p = this.people.find(p => p.name === who.name); if (p) p.says = seconds }
   choose(eye, yaw) {
-    const here = houseAt(eye.x, eye.z)?.key ?? null, s = sin(yaw), c = -cos(yaw), list = []
+    const here = houseAt(eye.x, eye.z, eye.y - 0.6)?.key ?? null, s = sin(yaw), c = -cos(yaw), list = []
     for (const p of this.people) {
       const dx = p.at[0] - eye.x, dz = p.at[2] - eye.z, d = hypot(dx, dz)
       p.on = false

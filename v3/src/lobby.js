@@ -59,12 +59,12 @@ export class Lobby {
   // Names float above the heads of whoever can be seen.
   above(friends, camera, walls, dt, hidden) {
     for (const [f, tag] of this.marks) if (!friends.includes(f)) { tag.remove(); this.marks.delete(f) }
-    const eye = camera.position, home = houseAt(eye.x, eye.z)?.key
+    const eye = camera.position, home = houseAt(eye.x, eye.z, eye.y - 0.6)?.key
     for (const f of friends) {
       let tag = this.marks.get(f)
       if (!tag) { this.marks.set(f, tag = el('div', 'tag')); tag.hidden = true; this.tags.append(tag) }
       const y = f.foot + (f.ride ? 1.12 : f.swimming ? 1.0 : f.crouching ? 1.05 : 1.3), dx = f.x - eye.x, dy = y - eye.y, dz = f.z - eye.z, d = Math.hypot(dx, dy, dz)
-      let show = !hidden && f.here && !!f.look && d < FAR && d > 0.3 && houseAt(f.x, f.z)?.key === home
+      let show = !hidden && f.here && !!f.look && d < FAR && d > 0.3 && houseAt(f.x, f.z, f.foot)?.key === home
       if (show) {
         // Not through walls. Looking that up now and then is enough.
         if ((f.peek = (f.peek ?? 0) - dt) <= 0) { f.peek = 0.3; f.behind = d > 1.2 && !f.car && room(walls, eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, d - 0.6) < d - 0.9 }

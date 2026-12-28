@@ -62,7 +62,7 @@ test('everyone in the village is on dry land and has something to say', () => {
     assert.ok(f.name && f.lines.length && f.lines.every(l => l.length < 120), f.name)
     assert.ok(shore(f.at[0], f.at[2]) > 1.2, `${f.name} stands in water`)
   }
-  for (const [kind, x, y, z] of town.wares) assert.ok(KINDS[kind] && houseAt(x, z) && y > 1, kind)
+  for (const [kind, x, y, z] of town.wares) assert.ok(KINDS[kind] && y > ground(x, z) + 0.05 && shore(x, z) > 1.2, `${kind} at ${x} ${z}`)
 })
 
 test('streets, runway and wild ground are told apart', () => {

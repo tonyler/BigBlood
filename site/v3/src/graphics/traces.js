@@ -163,7 +163,7 @@ export class Traces {
     // Off the ground and back on it.
     if (who.grounded && w.air && w.rise < -2.4 && wet < 0.1) this.cloud(white > 0.1 ? 'snow' : 'dust', x, foot, z, floor((white > 0.1 ? 9 : 5) * lively), { wide: 0.17, size: 0.1, rise: min(1.5, -w.rise * 0.2) })
     w.air = !who.grounded
-    if (who.sliding && who.grounded && speed > 0.5) {
+    if (who.sliding && who.grounded && speed > 0.5 && white > 0.03) {
       w.step += went
       w.drip += went * 3.2 * lively
       while (w.drip > 1) { w.drip--; const s = random() < 0.5 ? 1 : -1, c = cos(who.yaw), n = sin(who.yaw); this.cloud('snow', x + c * s * 0.2 + n * 0.25, foot + 0.05, z + n * s * 0.2 - c * 0.25, 1, { v: [dx / dt * 0.35 + c * s * 0.8, 0.5, dz / dt * 0.35 + n * s * 0.8], wide: 0.06, size: 0.1, rise: 0.6 }) }

@@ -314,7 +314,7 @@ export class Small {
   // Seen from outside, `dog` shows what the walker holds and the walker's own paws stay away.
   update(camera, walker, paws, w, h, dog = null, others = []) {
     const eye = this.worldEye.value.copy(camera.position)
-    this.shared.spot.value.copy(eye); this.shared.room.value.set(...mood(walker.x, walker.z))
+    this.shared.spot.value.copy(eye); this.shared.room.value.set(...mood(walker.x, walker.z, walker.foot))
     this.worldLens.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     const { half, aspect } = paws.lens, near = 0.02, far = 4
     this.handLens.value.set(1 / (half * aspect), 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, (far + near) / (near - far), 2 * far * near / (near - far), 0, 0, -1, 0)
@@ -326,7 +326,7 @@ export class Small {
     for (const t of this.ropes) t.body.visible = t.ink.visible = false
     const rope = dog?.cord(paws.held?.line) ?? paws.cord
     if (rope) this.string(rope, pen, eye)
-    others.filter(o => o.body.doing.apart && o.body.doing.climb).slice(0, 2).forEach((o, k) => this.string(o.cord(null), pen, eye, this.ropes[k + 1]))
+    others.filter(o => o.body.doing.apart && o.body.doing.climb && o.body.doing.climb < 3).slice(0, 2).forEach((o, k) => this.string(o.cord(null), pen, eye, this.ropes[k + 1]))
     for (const e of [...dog ? [...paws.things.filter(e => !e.held), ...dog.things] : paws.things, ...others.flatMap(o => o.things)]) {
       const flat = e.shape === PART.shadow, wanted = free[flat ? 'flat' : 'solid']++
       let t = this.pool.filter(o => !!o.flat === flat)[wanted]

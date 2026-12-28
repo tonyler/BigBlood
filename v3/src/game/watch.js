@@ -66,16 +66,18 @@ export class Watch {
     const adrift = walker.tumble || walker.dive
     // Falling, one looks down on the dog and the ground that comes.
     this.above = go(this.above ?? 0, walker.dive, walker.dive ? 0.7 : 0.45)
+    // Under a canopy there is time to look about, and something big to see.
+    const hangs = walker.dive?.kind === 2; this.far = go(this.far ?? 0, hangs, 0.9)
     this.wide = adrift && this.rode ? 1 : go(this.wide, adrift, 0.4)
     if (walker.oofs !== this.oofs) { this.quake = walker.oof === KO.splat && !this.calm ? 1 : 0; this.oofs = walker.oofs }
     this.quake = max(0, (this.quake ?? 0) - step / 0.4)
     if (o > 0) {
       // A ride is followed from farther off, right behind.
-      const tilt = max(-1.35, clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1) - 0.42 * smooth(this.above)), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low, car ? car.y + car.view.high : 0), side = to(0.24, 0)
+      const tilt = max(-1.35, clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1) - (0.42 - 0.2 * smooth(this.far)) * smooth(this.above)), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low, car ? car.y + car.view.high : 0), side = to(0.24, 0)
       const mx = to(x, car?.x ?? 0), mz = to(z, car?.z ?? 0), { mid, wide } = this, soon = 1 - Math.exp(-step * 13)
-      ;[mx, adrift ? walker.foot + 0.75 : top, mz].forEach((v, i) => mid[i] += (v - mid[i]) * (wide ? soon : 1))
+      ;[mx, adrift ? walker.foot + 0.75 + 0.9 * smooth(this.far) : top, mz].forEach((v, i) => mid[i] += (v - mid[i]) * (wide ? soon : 1))
       const at = (v, i) => v + (mid[i] - v) * smooth(wide), ox = at(mx, 0), oy = at(top, 1), oz = at(mz, 2), aside = side * (1 - smooth(wide))
-      const cx = ox + aside * cos(yaw), cz = oz + aside * sin(yaw), clear = room(this.walls, ox, oy, oz, -dx, -dy, -dz, to(2.3 + 1.9 * smooth(wide), car?.view.far ?? 0))
+      const cx = ox + aside * cos(yaw), cz = oz + aside * sin(yaw), clear = room(this.walls, ox, oy, oz, -dx, -dy, -dz, to(2.3 + 1.9 * smooth(wide) + 2.6 * smooth(this.far), car?.view.far ?? 0))
       this.back += (clear - this.back) * (clear < this.back ? 0.6 : min(1, step * 4))
       x += (cx - dx * this.back - x) * o; z += (cz - dz * this.back - z) * o; y += (oy - dy * this.back + 0.10 * this.quake * this.quake * sin(this.quake * 23) - y) * o
       pitch += (tilt - pitch) * o

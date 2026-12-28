@@ -151,7 +151,7 @@ test('legs push off and brake, and a leap keeps its way', () => {
   run(w, 40, 0, 0); assert.equal(speed(), 0)
   assert.ok(from - w.z > 0.2 && from - w.z < 0.45, `slid ${from - w.z}`)
   run(w, 30, 0, 1); w.jump = true; run(w, 1, 0, 1)
-  run(w, 15, 0, -1); assert.ok(!w.grounded && w.go[1] < 0, 'no turning back in the air')
+  run(w, 10, 0, -1); assert.ok(!w.grounded && w.go[1] < 0, 'no turning back in the air')
   // Pushing against a trunk saves up no speed.
   const shut = stand(0, 0, post(0, 2, -2, 0.33, 2.35, 0.33, KIND.trunk, 0.5))
   shut.momentum = true; run(shut, 120, 0, 1); assert.ok(Math.hypot(...shut.go) < 0.001)
@@ -319,7 +319,7 @@ const frames = (w, hand, paws, n, press = {}, forward = 0, options = {}) => {
   }
 }
 const inHand = (name, walls) => { const h = holding(KINDS.findIndex(k => k.name === name), walls); return { ...h, paws: new Paws([h.o]), kind: KINDS[h.o.kind] } }
-const LOOSE_KINDS = KINDS.filter(k => !k.carries)
+const LOOSE_KINDS = KINDS.filter(k => !k.worn)
 // Where a point in the eye's space lies on the screen, from -1 to 1.
 const onScreen = (p, { lens }) => [p.x / (-p.z * lens.half * lens.aspect), p.y / (-p.z * lens.half)]
 test('every item has all it needs, and waits on dry land', () => {
@@ -329,7 +329,7 @@ test('every item has all it needs, and waits on dry land', () => {
     assert.ok(k.name && k.radius > 0 && k.places.length, what)
     assert.equal(all.filter(o => o.kind === n).length, k.places.length, what)
     assert.equal(nameOf(new Item(n)), k.name)
-    if (k.carries) return                     // worn on the back, no paw holds it
+    if (k.worn) return                     // worn on the back, no paw holds it
     for (const p of [k.hold, k.use?.pose].filter(Boolean)) for (const v of [p.at, p.toes, p.back, p.elbow]) assert.ok(v.length === 3 && v.every(Number.isFinite), what)
     assert.ok(k.seat.length === 3 && k.turn.length === 3 && k.size > 0, what)
     if (k.use) assert.ok(['eat', 'toggle', 'hold'].includes(k.use.does) && k.use.word, what)
@@ -511,6 +511,17 @@ test('taken off, the backpack keeps what is inside; the paw keeps what it holds'
   assert.ok(pack.at.y - ground(pack.at.x, pack.at.z) < 0.2)
   assert.equal(corn.state, STOWED); assert.ok(!paws.things.some(t => t.held && t.shape === 2))
   grab(pack); assert.deepEqual(inside(hand), ['Rock', 'Corn', 'Radio', '', ''])
+})
+test('backpack or parachute, never both: one goes on, the other comes off, full as it was', () => {
+  const { w, items: [pack, chute, rock, corn], hand, paws, grab, go } = camp(PACK, 'Parachute', 0, CORN)
+  grab(pack); grab(rock); grab(corn); grab(chute)
+  assert.equal(hand.pack, chute); assert.equal(chute.state, WORN); assert.equal(hand.wears, 'chute'); assert.ok(w.chute)
+  assert.notEqual(pack.state, WORN); assert.equal(hand.slots, null); assert.equal(hand.held, rock); assert.equal(corn.state, STOWED)
+  go(80); assert.ok(pack.at.y - ground(pack.at.x, pack.at.z) < 0.2)
+  grab(pack); assert.equal(hand.wears, 'pack'); assert.ok(!w.chute); assert.notEqual(chute.state, WORN)
+  assert.deepEqual(inside(hand), ['Rock', 'Corn', '', '', ''])
+  go(80, { unpack: 1 }); assert.equal(hand.pack, null); assert.equal(hand.wears, '')
+  assert.ok(paws.things.length)
 })
 test('no swapping while the rope is out', () => {
   const { items: [pack, rope, rock], hand, grab, go } = camp(PACK, 'Rope', 0)

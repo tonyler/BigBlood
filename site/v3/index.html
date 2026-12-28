@@ -25,6 +25,7 @@ nav [aria-pressed=true],nav [aria-pressed=true]:active{background:#fed62e;color:
 #bar{width:180px;height:9px;margin:7px auto;border:2px solid #2e1e1a;border-radius:6px;background:#fff7;overflow:hidden}
 #gauge{height:100%;background:#ffd36b;transform-origin:left}
 #gauge.full{background:#ff7a3c}#gauge.air{background:#7fdcee}
+#lap{font:800 27px/1.1 system-ui;font-variant-numeric:tabular-nums}
 /* The backpack's bar. */
 #bag{position:fixed;bottom:max(1.6%,var(--sb));left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:#2e1e1ab8;border-radius:14px}
 #bag button{position:relative;width:54px;height:54px;padding:0;border:2px solid #0000;border-radius:10px;background:#fff6df4d;touch-action:none;cursor:pointer}
@@ -92,7 +93,7 @@ nav{display:grid;position:fixed;right:max(2.5%,var(--sr));bottom:max(5%,var(--sb
 nav button{padding:0;font-size:13px;pointer-events:auto}
 .riding #crouch,.riding #throw,.riding:not(.steering) :is(#sprint,#jump){display:none}
 #act{grid-area:1/1}#throw{grid-area:2/1}#use{grid-area:3/1}#crouch{grid-area:1/2}#sprint{grid-area:2/2}#jump{grid-area:3/2}
-#help{display:none}
+#help{display:none}#lap{font-size:22px}
 /* The walking thumb's ring rests at the lower left and comes to the thumb (src/stick.js). */
 #stick{display:block;position:fixed;left:calc(max(3%,var(--sl)) + 74px);top:calc(100*var(--h) - max(4%,var(--sb)) - 84px);width:0;height:0;--up:-112px;opacity:.62;pointer-events:none;transition:opacity .2s}
 #stick.held,#stick.locked{opacity:1}
@@ -132,15 +133,15 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#closet,#moves,#bag,#name,#crow
 <form id="name" autocomplete="off"><h1>Welcome to Sunvale</h1><label>What are you called?<input type="text" maxlength="16" placeholder="Any name you like" enterkeyhint="go" autocomplete="off" autocapitalize="words" spellcheck="false"></label><label class="check"><input type="checkbox">Talk with my microphone</label><button>Enter the valley</button><p>Up to 10 play together. Anyone may walk in, and whoever stands near you hears you. Browsers connect directly, so players could find out each other's internet address.</p></form>
 <details id="crowd" hidden><summary>1 of 10</summary><ul></ul></details>
 <button id="mic" hidden aria-pressed="false" aria-label="Your voice is off (N)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="cross" d="M4 3l16 18" stroke="#ff8a6a" stroke-width="3"/></svg></button>
-<div id="hud" role="status" hidden><div id="bar" hidden><div id="gauge"></div></div><div id="help"></div></div>
+<div id="hud" role="status" hidden><div id="bar" hidden><div id="gauge"></div></div><div id="lap"></div><div id="help"></div></div>
 <div id="chat" role="status" hidden><strong></strong><div></div></div>
 <div id="stick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path class="open" d="M8 11V7a4 4 0 0 1 7.6-1.8"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><i></i></div>
 <nav><button id="act" hidden>Pick up</button><button id="throw" hidden>Throw</button><button id="use" hidden>Use</button><button id="crouch">Crouch</button><button id="sprint">Sprint</button><button id="jump">Jump</button></nav>
-<div id="bag" role="group" aria-label="Backpack" hidden></div>
+<div id="bag" role="group" aria-label="On your back" hidden></div>
 <button id="dog" aria-label="Dress your Huahua" title="Dress your Huahua (H)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 26 3 5q9 0 15 8zM39 26 45 5q-9 0-15 8z" fill="#fed62e" stroke="#f0a841" stroke-width="2"/><path d="M10 20 7 9q5 1 8 5zM38 20l3-11q-5 1-8 5z" fill="#fff"/><ellipse cx="24" cy="27" rx="18" ry="16.5" fill="#fed62e"/><path d="M24 15q3 10 8 17 3 10-8 11-11-1-8-11 5-7 8-17z" fill="#fff"/><g fill="#373636"><circle cx="14" cy="27" r="5"/><circle cx="34" cy="27" r="5"/><ellipse cx="24" cy="35" rx="3.4" ry="2.2"/></g><circle cx="15.6" cy="25" r="1.5" fill="#fff"/><circle cx="35.6" cy="25" r="1.5" fill="#fff"/></svg></button>
 <div id="moves" role="group" aria-label="Try a move" hidden></div>
 <section id="closet" aria-label="Your Huahua" hidden></section>
-<aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift sprint · Space jump · C crouch, or slide on snow · E pick up, sit, talk, drive · G dance · H your Huahua · V view · N voice · R keep going</b><span>Left thumb walks, push up to the lock to keep running　·　Right thumb looks</span></aside>
+<aside><small>SUNVALE</small><b>WASD · Shift sprint · Space jump, twice to dive · C crouch, or slide on snow · E pick up, sit, talk, drive · G dance · H your Huahua · V view · N voice · R keep going</b><span>Left thumb walks, push up to the lock to keep running　·　Right thumb looks</span></aside>
 <div id="turn" role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><g><rect x="38" y="16" width="44" height="88" rx="9" fill="#193329"/><rect x="43" y="24" width="34" height="68" rx="3" fill="#cfe8c0"/><path d="M43 74q9-13 17-5t17-9v32H43z" fill="#7f9a45"/><circle cx="66" cy="40" r="6" fill="#ffd36b"/><circle cx="60" cy="98" r="2.6" fill="#cfe8c0"/></g></svg><strong>Turn your phone sideways</strong><p>It stays upright? Tap here to play.</p></div>
 <script>
 const hint=document.querySelector('aside')

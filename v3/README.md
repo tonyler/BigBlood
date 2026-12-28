@@ -37,6 +37,7 @@ Edit `v3/`, run the build, and commit both.
 | Village with 15 houses to walk into, its dogs, seats and music | new in v3, drawn and played by code |
 | Steel truck and biplane | new in v3, drawn by code, engine sounds too |
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
+| Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
 | Playing together, up to 10, with names and nearby voices | new in v3; Trystero (MIT) finds the others |
 | Phones and tablets: sideways only; where the screen will not turn, a tap turns the page | new in v3 |
 | Drawing: scenes, instancing, pond mirror, outlines, paper pass | rebuilt on Three.js |
@@ -45,7 +46,7 @@ Edit `v3/`, run the build, and commit both.
 ## Where things are
 
 - `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `crowns.js` the tree tops a plane can hit
-- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `course.js` the Zoomie Run, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
@@ -68,7 +69,7 @@ The trail north leads to the snowy mountain, the trail south to the village and 
 | W A S D | walk, swim | gas, brake and reverse, steer | W power, S less, A and D turn |
 | R | keep running until W or S | keep driving until W or S | keep the power until W or S |
 | Mouse | look | look round | steer up, down and sideways |
-| Space | jump; swim up | handbrake, for slides | barrel roll, with A or D |
+| Space | jump, again in the air to dive or open the parachute; swim up | handbrake, for slides | barrel roll, with A or D |
 | Shift | sprint | | boost |
 | C | crouch; dive; slide on snow | | |
 | E | pick up, sit, talk, get in | get out, also at speed | get out, also in the air |
@@ -85,11 +86,28 @@ Leaving a moving vehicle, or being hit by one, sends the dog tumbling with loose
 signs, or sees stars, then gets up. Out of a plane it lies on the wind first and steers: the mouse turns, W dives, S
 slows, A and D drift. It goes limp only when it hits the ground, with a splat.
 
-### A parachute, later
+### The parachute
 
-How a dog comes down is one row of numbers in `src/game/sky.js` (`WAYS`). The row `chute` is there, with a pose hanging
-from the straps, a landing on its feet, and what friends see of it: `walker.dive.open('chute')` switches it on. Not in the
-game yet: the item, a key and button to open it, and the drawing of the canopy.
+It goes on the back like the backpack, with E, and there is room for one of the two: putting one on takes the other
+off, with everything in it. Space, or the Open button, opens it anywhere more than two metres up: off a roof, a
+trampoline, the mountain, or out of the plane. Then W is faster and sinks more, S brakes, A and D drift, the mouse turns.
+It lands on its feet and the canopy folds itself. Numbers are in `src/game/sky.js` (`WAYS.chute`), the canopy in
+`src/graphics/chute.js`.
+
+### Roofs and parkour
+
+Every roof can be walked on, flat or sloped. Trampolines in the alleys lead up, and from house to house it is a jump.
+A jump asked for a moment too early or too late still counts; paws catch an edge up to about a metre above the feet and
+pull up; a second Space in the air is a dive onto the belly that goes further.
+
+### The Zoomie Run
+
+An obstacle course on the field behind the cottage and the garage, a few steps from where everybody starts: blocks, a
+sweeping bar, moving floats, a beam under swinging balls, boxing gloves, a lift and the finish on top, with a big
+trampoline and parachutes for the way down. The clock starts behind the first line; three flags on the way are where a
+fall leads back to, with E or the To flag button. The best time stays in this browser only; there is no shared ranking.
+All of it moves by the clock of the computer, so players see the same. `src/world/course.js` is the plan,
+`src/game/course.js` the rules, `src/graphics/course.js` draws what moves. `tests/course.test.js` plays it from start to end.
 
 ### A new vehicle
 
@@ -118,10 +136,10 @@ Everybody types a name, any name, and walks in. Up to 10 share one valley; the 1
 | Radio | one paw | hold F to talk |
 | Lighter | one paw | F lights it; it lights what you point at |
 | Rope | one paw, two when thrown | throw one end at a tree or a tall boulder; E climbs, W and S go up and down; hold F to pull it back |
-
 | Backpack | worn on the back | E puts it on; B, or its button in the bar, takes it off with everything inside |
+| Parachute | worn on the back, instead of the backpack | E puts it on, B takes it off, Space in the air opens it |
 
-E picks up, holding the mouse button throws, Q drops. All of them wait along the trail near the start.
+E picks up, holding the mouse button throws, Q drops. One of each waits along the old trail in the valley, and the stand beside the truck, where everybody starts, has what a trip needs.
 
 Without the backpack you carry one thing. With it you carry five, shown in a bar at the bottom of the screen: keys 1 to 5,
 the mouse wheel or a tap choose which one is in the paw. The bar paints its pictures from the items' own shapes, so a new

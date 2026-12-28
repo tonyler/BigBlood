@@ -33,10 +33,11 @@ const boxes = HOUSES.map(box)
 // Metres from a rectangle; negative inside.
 const rect = (x, z, a, b, c, d) => { const u = max(a - x, x - c), w = max(b - z, z - d); return u > 0 && w > 0 ? hypot(u, w) : max(u, w) }
 export const housed = (x, z) => boxes.reduce((n, b) => min(n, rect(x, z, ...b)), 99)
-export const houseAt = (x, z) => HOUSES[boxes.findIndex(b => rect(x, z, ...b) < 0)] ?? null
+// Whoever stands on a roof, `y` high, is not in the house.
+export const houseAt = (x, z, y = 0) => { const h = HOUSES[boxes.findIndex(b => rect(x, z, ...b) < 0)]; return h && y < (h.key === 'hangar' ? 5 : 3.6) ? h : null }
 // The light in a house, red green blue, for whoever and whatever is in it. The last number is 0 outdoors.
 const MOOD = { club: [0.62, 0.50, 0.92, 1], cabaret: [0.92, 0.72, 0.70, 1], cinema: [0.62, 0.58, 0.82, 1] }, DAY = [1, 0.975, 0.94, 1], OUT = [1, 1, 1, 0]
-export const mood = (x, z) => { const h = houseAt(x, z); return h ? MOOD[h.key] ?? DAY : OUT }
+export const mood = (x, z, y) => { const h = houseAt(x, z, y); return h ? MOOD[h.key] ?? DAY : OUT }
 
 export const STRIP = { x: 0, z: 161, half: 64, wide: 5 }
 export const CROSS = { x: 0, z: 106, r: 8.6, island: 2.7 }   // the round square with the fountain
@@ -53,7 +54,9 @@ export function paving(x, z) {
   if (z < 66) return 9
   const isle = hypot(x - CROSS.x, z - CROSS.z) - CROSS.island
   const side = z < 153 ? street(x, z) - 2.6 : 9, yard = housed(x, z) - 0.7
-  return min(isle, max(min(side, yard), -street(x, z)))
+  // The lane to the Zoomie Run, and no grass through its lowest plate.
+  const lane = min(rect(x, z, 40, 108, 42.5, 126), rect(x, z, 38.8, 125.4, 43.7, 131.2))
+  return min(isle, max(min(side, yard, lane), -street(x, z)))
 }
 // Bare earth and sand: the trail out of the meadow, the way up the mountain, the beach.
 export function earth(x, z) {

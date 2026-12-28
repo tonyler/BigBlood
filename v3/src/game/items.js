@@ -8,7 +8,7 @@ import { Line } from './rope.js'
 
 // Small things to hold, throw, use and put away. The walker never feels them.
 // What each kind can do is written in kinds.js; this file only knows the rules.
-// Lying, in the paw, flying, in the basket or on the pile, inside the backpack, and the backpack on the back.
+// Lying, in the paw, flying, in the basket or on the pile, inside the backpack, and worn on the back.
 export const REST = 0, HELD = 1, LOOSE = 2, AWAY = 3, STOWED = 4, WORN = 5
 export const CUE = { take: 1, drop: 2, throw: 3, store: 4, refuse: 5, bite: 6, dull: 7, thud: 8, start: 9, stop: 10, cast: 11, caught: 12, loose: 13, climb: 14, equip: 15, full: 16, swap: 17, busy: 18 }
 const { min, max } = Math
@@ -29,6 +29,8 @@ export class Item {
     this.socket = 0; this.slot = 0
     this.slots = KINDS[kind].carries ? Array(KINDS[kind].carries).fill(null) : null
   }
+  // What it is on the back: 'pack', 'chute', or nothing when it goes in a paw.
+  get worn() { return KINDS[this.kind].worn }
 }
 
 // A basket for corn and a flat stone for a cairn, both beside the first bend.
@@ -154,11 +156,11 @@ export function fly(o, walls) {
   }
   if (touching) {
     // A backpack stands where it lands, even on a slope.
-    const drag = o.slots ? 40 : 6
+    const drag = o.worn ? 40 : 6
     v.x *= 1 - drag * h; v.z *= 1 - drag * h
     o.spin *= 1 - 7 * h
     o.clock += h
-    if (v.length() < 0.1 || o.clock > (o.slots ? 0.5 : 2)) { o.state = REST; v.set(0, 0, 0) }
+    if (v.length() < 0.1 || o.clock > (o.worn ? 0.5 : 2)) { o.state = REST; v.set(0, 0, 0) }
   }
   o.turn += o.spin * h
   return thud
@@ -182,12 +184,13 @@ export class Hand {
     this.clock = 0            // since it was taken
     this.clear = vec(0, 0, 0) // last place it had room
     this.cue = 0; this.cues = 0
-    this.pack = null          // the backpack on the back: `held` is then what its chosen slot holds
+    this.pack = null          // what is on the back. With a backpack `held` is what its chosen slot holds
     this.chosen = 0
   }
   get slots() { return this.pack?.slots ?? null }
+  get wears() { return this.pack?.worn ?? '' }
   // Where one more thing would go: the paw first, else the first empty slot. -1 when there is no room.
-  get room() { return !this.held ? this.chosen : this.pack ? this.slots.indexOf(null) : -1 }
+  get room() { return !this.held ? this.chosen : this.slots ? this.slots.indexOf(null) : -1 }
   signal(cue) { this.cue = cue; this.cues++ }
   release(speed) {
     const o = this.held
@@ -201,14 +204,14 @@ export class Hand {
     this.charge = 0; this.charging = false
   }
   empty() {
-    if (this.pack) this.slots[this.chosen] = null
+    if (this.slots) this.slots[this.chosen] = null
     this.held = null
   }
   // A friend was quicker: whatever this was to the walker, it is no longer.
   yield(o) {
-    if (this.pack === o) { if (this.held) this.rest(this.held); this.pack = null; this.held = null }
+    if (this.pack === o) { if (o.slots) { if (this.held) this.rest(this.held); this.held = null } this.pack = null }
     else if (this.held === o) { this.rest(o); this.empty() }
-    else if (this.pack) this.pack.slots = this.slots.map(s => s === o ? null : s)
+    else if (this.slots) this.pack.slots = this.slots.map(s => s === o ? null : s)
     else return
     this.charge = 0; this.charging = false
   }
@@ -218,7 +221,7 @@ export class Hand {
     this.charge = 0; this.charging = false
     this.clock = 0
     o.state = HELD
-    if (this.pack) this.slots[this.chosen] = o
+    if (this.slots) this.slots[this.chosen] = o
   }
   // From the pack, over the shoulder.
   bring(eye) {
@@ -228,12 +231,19 @@ export class Hand {
     this.clear.copy(eye)
     this.grasp(o)
   }
-  // The backpack goes on, and what the paw holds gets a slot in it.
+  // It goes on the back. There is only one: what was on it lies down where this one lay, with
+  // everything in it but what the paw holds. That gets a slot in a backpack.
   equip(o, eye) {
-    const { held } = this
+    const { held, pack: old } = this
+    if (old) {
+      if (held && old.slots) old.slots[this.chosen] = null
+      old.at.copy(o.at); old.at.y += old.radius - o.radius + 0.02; old.speed.set(0, 0, 0)
+      old.state = LOOSE; old.spin = old.clock = old.turn = 0
+    }
     this.pack = o
     o.state = WORN
-    if (held) {
+    if (!this.slots) this.chosen = 0
+    else if (held) {
       if (this.slots[this.chosen]) this.chosen = this.slots.indexOf(null)
       this.slots[this.chosen] = held
     } else this.bring(eye)
@@ -242,7 +252,7 @@ export class Hand {
   // Put it down a step ahead with everything in it, except what the paw holds.
   unpack(walker, look) {
     const o = this.pack
-    if (this.held) this.slots[this.chosen] = null
+    if (this.held && o.slots) this.slots[this.chosen] = null
     this.pack = null
     for (const far of [0.7, 0.45, 0.2, 0]) {
       o.at.set(walker.x + look.x * far, 0, walker.z + look.z * far)
@@ -308,7 +318,7 @@ export class Hand {
   }
 
   take(o, eye, look, up, right) {
-    if (o.slots) { this.equip(o, eye); return }
+    if (o.worn) { this.equip(o, eye); return }
     const slot = this.room, d = o.at.clone().sub(eye)
     if (slot < 0) { this.signal(CUE.full); return }
     if (this.held) { this.slots[slot] = o; o.state = STOWED }
@@ -330,14 +340,14 @@ export class Hand {
     const eye = vec(walker.x, walker.eye, walker.z)
     const busy = this.charging
     if (this.pack && !press.lost) {
-      const n = this.slots.length
+      const n = this.slots?.length ?? 0
       if (press.unpack) this.held?.line?.out ? this.signal(CUE.busy) : this.unpack(walker, look)
-      else if (press.slot >= 0 || press.turn) this.choose(press.slot >= 0 ? min(press.slot, n - 1) : (((this.chosen + press.turn) % n) + n) % n, eye)
+      else if (n && (press.slot >= 0 || press.turn)) this.choose(press.slot >= 0 ? min(press.slot, n - 1) : (((this.chosen + press.turn) % n) + n) % n, eye)
     }
     if (this.held) {
       const o = this.held
       // Without a pocket a thing falls when the player looks away from the page.
-      if (press.lost && this.pack) { this.rest(o); this.charge = 0; this.charging = false; walker.climb = null }
+      if (press.lost && this.slots) { this.rest(o); this.charge = 0; this.charging = false; walker.climb = null }
       else if (press.drop || press.lost) { this.drop(); walker.climb = null }
       else if (o.line?.out) this.tend(o, walker, press)
       else {
@@ -423,10 +433,10 @@ export class Hand {
         this.fits = n < 3 && KINDS[this.held.kind].stores === k ? 1 : 2
       }
     }
-    // A full paw can still take the backpack, and a backpack takes more.
+    // A full paw can still put something on the back, and a backpack takes more.
     best = -1
     if (!line?.out && !this.fits) for (const o of items) {
-      if (o.slots ? this.pack : this.held && !this.pack) continue
+      if (o.worn ? this.pack?.kind === o.kind : this.held && !this.slots) continue
       const away = o.state === AWAY
       const top = !away || (o.clock > 0.3 && o.slot === stored(items, o.socket) - 1)
       if (!(o.state === REST || away) || !top) continue
@@ -440,5 +450,6 @@ export class Hand {
       o.at.copy(o.from).lerp(slot(o.socket, o.slot), t)
       o.turn = o.socket === 0 ? (o.slot - 1) * 0.3 * t : o.slot * 2.1 * t
     }
+    walker.chute = this.wears === 'chute'
   }
 }
