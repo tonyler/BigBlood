@@ -23,6 +23,8 @@ jobs:
         with:
           path: site
           name: github-pages-${{ github.run_attempt }}
+      # GitHub needs a moment before it finds what was just uploaded.
+      - run: sleep 15
       - uses: actions/deploy-pages@v5.0.1
         id: deploy
         with:
