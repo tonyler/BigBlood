@@ -19,7 +19,7 @@ export class Bag {
     this.root.hidden = !wears
     if (!wears) { this.last = null; return }
     // Only touch the page when something changed.
-    const now = wears + chosen + '|' + (slots ?? []).map(o => o ? o.kind + ':' + o.bites : '').join()
+    const now = wears + chosen + '|' + (slots ?? []).map(o => o ? o.kind + ':' + o.bites + ':' + o.hue : '').join()
     if (now === this.last) return
     this.last = now
     if (wears !== this.wears) {

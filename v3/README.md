@@ -49,8 +49,8 @@ Edit `v3/`, run the build, and commit both.
 ## Where things are
 
 - `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `lands.js` the four kilometres around it as one formula (sea and islands, woods, a small desert, jungle, mountains, the ways there), `flora.js` what grows there, square by square, `thickets.js` how dense the woods and the jungle are and the small trails in them, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `mounds.js` stepped stone hills with rooms inside, `ruins.js` the three pyramids, `jungle.js` the tree camp, the rope bridge and the temple, `relics.js` the statues, torches and gates they share, `crowns.js` the tree tops a plane can hit; `hamlets.js` the four small villages and `cottage.js` what they are built from, `caves.js` the three hollow hills and `rock.js` the stone, `sunken.js` the lost cities with `sealife.js` and `air.js` (bubbles and dry rooms), `skytown.js` the village in the sky and `skyland.js` its islands and clouds
-- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `boats.js` how the jet skis and the motorboat float, lean and jump, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `course.js` the Zoomie Run, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
-- `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `goods.js` the small things of the village and their two grips, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `boats.js` how the jet skis and the motorboat float, lean and jump, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `course.js` the Zoomie Run, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
+- `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `goods.js` the small things of the village, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `greenery.js` whole trees and plants of the woods and the jungle, `skytown.js` what moves in the sky village, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` cars, boats and plane, `boats.js` the drawings of the boats, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/menu.js`: the menu and its settings; `src/glyphs.js`: the drawings on the touch buttons
@@ -194,6 +194,9 @@ Everybody types a name, any name, and walks in. Up to 10 share one valley; the 1
 | Rope | one paw, two when thrown | throw one end at a tree or a tall boulder; E climbs, W and S go up and down; hold F to pull it back |
 | Backpack | worn on the back | E puts it on; B, or its button in the bar, takes it off with everything inside |
 | Parachute | worn on the back, instead of the backpack | E puts it on, B takes it off, Space in the air opens it |
+| Anything small in a village | one paw | look at it, throw it, set it down |
+
+The last row is everything that stands on a shelf, a table or a counter: 44 kinds, such as books, fruit, cups, plates, tins, toys and tools, about 4000 pieces in all. None of them is decoration. Whatever stood on a plate or a pile comes down when it is taken, and friends see who has what.
 
 E picks up, holding the mouse button throws, Q drops. One of each waits along the old trail in the valley, and the stand beside the truck, where everybody starts, has what a trip needs.
 
@@ -239,6 +242,18 @@ and sounds read it. A whistle, for example:
    and clear of the touch buttons. Then `npm run build` and look at it.
 
 Something no other item does needs code as well: rules in `items.js`, and movements in `paws.js` if the poses are not enough.
+
+### Small things for shelves and tables
+
+They are shorter to write down, for they all share two grips. A pear is one line in `GOODS` in `src/game/goods.js` and one drawing under the same name in `src/character/goods.js`:
+
+```js
+upright('Pear', [0.042, 0.05, 0.042], 0.62, { floats: true, lands: 'grass', colour: 'c3cf4a', low: 0.6 }),
+```
+
+That is half its width, height and depth, how thick it is for the toes, and what else is special. `upright` is the fist, `broad` the flat paw for plates and books. A house puts one down with `k.ware('Pear', x, y, z, { turn, tip, size, hue })`, y being the shelf it stands on.
+
+For a quiz or a task, `about(item)` in `src/game/kinds.js` gives the name and the colour in words, for example `{ name: 'Book', colour: 'red' }`.
 
 ## Limits
 

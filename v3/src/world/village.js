@@ -187,23 +187,24 @@ const BUILD = {
       for (let i = 0; i < 7; i++) k.box(-1.9 + i * 0.42, 0, -4.05, 0.4, 1.35, 0.3, ['4f8fa8', 'e0a13c', 'c7584a'][i % 3], { solid: true }).box(-1.76 + i * 0.42, 0.7, -3.88, 0.03, 0.1, 0.03, STEEL, { bevel: 0.006 })
       bench(k, -5.6, -2.1, 90); bench(k, 1.9, -0.55, 180); plant(k, 5.8, -0.7, 0); plant(k, -5.8, -0.7, 0)
       picture(k, -4.95, 1.45, -4.22, 1.2, 0.9, 'TODAY\n9 Sitting\n10 Fetching\n11 Letters\n12 Lunch!', { paper: '#fbf3dc', ink: '#5b4335', size: 0.14 })
-      shelf(k, 3.0, -4.05, 0, { w: 1.1, h: 1.2, rows: 3, of: ['jars', 'books'] })
+      shelf(k, 3.0, -4.05, 0, { w: 1.1, h: 1.2, rows: 3, of: ['cups', 'books'] })
       strip(k, -3, -2.2); strip(k, 3, -2.2)
       // The classroom looks at the blackboard.
       k.box(-1.8, 0.72, -11.72, 4.3, 1.35, 0.06, DARK).sign(-1.8, 1.4, -11.68, 4.12, 1.2, 'board', { draw: 'board' }).box(-1.8, 0.7, -11.62, 4.3, 0.04, 0.16, DARK)
       k.box(-1.8, 0, -10.9, 5.6, 0.12, 1.5, 'planks a8743f', { solid: true })
       table(k, -3.6, -10.6, 0, { w: 1.3, d: 0.6, y: 0.12 }); k.solid(-4.25, -10.9, -2.95, -10.3, 0, 0.6)
-      k.ball(-4.0, 0.77, -10.6, 0.13, '4f9fd0').ball(-4.0, 0.80, -10.57, 0.118, '6fae56', { tall: 0.7 }).drum(-4.0, 0.6, -10.6, 0.07, 0.04, DARK).drum(-3.2, 0.6, -10.6, 0.05, 0.02, 'ffffff').ball(-3.2, 0.66, -10.6, 0.05, 'd9483f')
+      k.ware('Globe', -4.05, 0.6, -10.62, { turn: 30 }); k.ware('Apple', -3.15, 0.6, -10.5, { hue: 'd9483f' }); k.ware('Book', -3.62, 0.6, -10.72, { tip: 90, turn: 12, hue: 'c7584a' }); k.ware('Book', -3.62, 0.64, -10.72, { tip: 90, turn: -8, hue: '3f7fbf' }); k.ware('Pencil', -3.4, 0.6, -10.46, { tip: 90, turn: 70 }); mug(k, -3.86, 0.6, -10.42, 'e6b23a')
       for (const z of [-8.9, -7.3, -5.8]) for (const x of [-5.2, -3.4, -1.6, 0.2]) {
         table(k, x, z, 180, { w: 0.85, d: 0.5, h: 0.45, colour: PALE }); chair(k, x, z + 0.48, 180, { colour: STEEL.replace('metal', 'matt'), pad: '4f8fa8' })
-        k.box(x + 0.12, 0.45, z, 0.2, 0.012, 0.15, HUES[(x * 7 + z * 3 + 90 | 0) % 8], { bevel: 0.003, turn: 8 })
+        const i = x * 7 + z * 3 + 90 | 0; if (i % 3) k.ware('Book', x + 0.17, 0.45, z + 0.02, { tip: 90, turn: i * 9 % 30 - 15, hue: HUES[i % 8] }); else k.ware('Letter', x + 0.14, 0.45, z + 0.02, { tip: 90, turn: 8 })
+        k.ware('Pencil', x - 0.12, 0.45, z + 0.03, { tip: 90, turn: i * 31 % 90 + 140, hue: HUES[i % 5] }); if (i % 4 === 1) k.ware('Apple', x - 0.28, 0.45, z - 0.12, { hue: i % 8 > 3 ? 'd9483f' : '9fc24a' })
       }
       for (const x of [-4, 0.6]) for (const z of [-6.2, -9.2]) strip(k, x, z)
       k.within(-6.2, 0, -8, 90, k => { picture(k, 0, 2.3, 0.03, 2.6, 0.32, 'A  B  C  D  E  F  G', { paper: '#fff6dc', ink: '#c7584a' }) })
       // The art room.
       S.easel(k, 3.8, -6.2, 30, 'bone'); S.easel(k, 5.4, -6.4, -20, 'sun'); S.easel(k, 4.6, -8.0, 0, 'cat')
-      table(k, 5.3, -10.2, 0, { w: 1.4, d: 0.8, colour: PALE }); shelf(k, 3.55, -11.55, 0, { w: 1.3, h: 1.4, of: ['jars', 'boxes', 'books'] })
-      for (let i = 0; i < 5; i++) k.drum(4.85 + i * 0.2, 0.48, -10.2, 0.05, 0.08, HUES[i], { sides: 10 })
+      table(k, 5.3, -10.2, 0, { w: 1.4, d: 0.8, colour: PALE }); shelf(k, 3.55, -11.55, 0, { w: 1.3, h: 1.4, of: ['paints', 'boxes', 'books'] })
+      for (let i = 0; i < 5; i++) { k.ware('Paint', 4.8 + i * 0.22, 0.48, -10.36, { hue: HUES[i] }); k.ware('Brush', 4.8 + i * 0.22, 0.48, -10.08, { tip: 90, turn: i * 17 - 30, hue: HUES[i] }) }
       S.piano(k, 5.9, -8.2, -90); stool(k, 5.35, -8.2, 0, { h: 0.3 }); strip(k, 4.6, -7); strip(k, 4.6, -10)
       k.dog(-1.4, -10.9, 0, { name: 'Miss Whiskers', look: LOOKS.teacher, doing: { loop: 'talk' }, lines: ['Two plus two is woof. Very good!', 'Homework for tomorrow: one long nap.', 'Pick a desk. Any desk. Sit is lesson one.'] }, 0.12)
       k.dog(-3.4, -6.80, 180, { name: 'Biscuit', look: LOOKS.pupil, doing: { sit: 1 }, lines: ['My homework ate me.', 'Psst. The mountain has real snow. You can slide on your belly!'] }, 0.28)
@@ -225,11 +226,12 @@ const BUILD = {
       counter(k, -0.6, -6.6, 0, { w: 6.6, h: 0.62, colour: 'd9483f', top: 'metal dfe4e8', till: 2.6 })
       for (const y of [0.2, 0.36]) k.box(-0.6, y, -6.33, 6.5, 0.04, 0.02, 'metal e8ecef')
       for (let i = 0; i < 6; i++) stool(k, -3.3 + i * 0.95, -5.9, 180, { h: 0.4 })
-      for (const x of [-2.6, -0.6, 0.9]) plate(k, x, 0.62, -6.55, ['d98a4a', 'c7584a', 'e6b23a'][abs(x) | 0]); mug(k, -2.2, 0.62, -6.5); mug(k, 0.2, 0.62, -6.5, 'd9483f')
+      for (const x of [-2.6, -0.6, 0.9]) plate(k, x, 0.62, -6.55, ['Bun', 'Donut', 'Fish'][abs(x) | 0]); mug(k, -2.2, 0.62, -6.5); mug(k, 0.2, 0.62, -6.5, 'd9483f')
       // Booths along the windows.
-      for (const s of [-1, 1]) for (const z of [-1.0, -3.0]) { const x = s * 4.2; sofa(k, x, z + 0.62, 180, { w: 1.7, colour: 'cloth 3f9aa0', cushions: 'cloth 6fc4c0' }); if (z < -2) sofa(k, x, z - 0.72, 0, { w: 1.7, colour: 'cloth 3f9aa0', cushions: 'cloth 6fc4c0' }); table(k, x, z - 0.05, 0, { w: 1.4, d: 0.55, colour: 'metal d5dbe0' }); plate(k, x + 0.3, 0.48, z - 0.05); mug(k, x - 0.2, 0.48, z); pendant(k, x, z - 0.05, { colour: 'd9483f', h: 0.9 }) }
+      for (const s of [-1, 1]) for (const z of [-1.0, -3.0]) { const x = s * 4.2; sofa(k, x, z + 0.62, 180, { w: 1.7, colour: 'cloth 3f9aa0', cushions: 'cloth 6fc4c0' }); if (z < -2) sofa(k, x, z - 0.72, 0, { w: 1.7, colour: 'cloth 3f9aa0', cushions: 'cloth 6fc4c0' }); table(k, x, z - 0.05, 0, { w: 1.4, d: 0.55, colour: 'metal d5dbe0' }); plate(k, x + 0.3, 0.48, z - 0.05, s > 0 ? 'Bun' : 'Donut', 'd9483f'); mug(k, x - 0.2, 0.48, z); k.ware('Bottle', x + 0.02, 0.48, z - 0.16, { hue: 'c7352a', size: 0.7 }); k.ware('Bottle', x + 0.1, 0.48, z - 0.18, { hue: 'e6b23a', size: 0.7 }); pendant(k, x, z - 0.05, { colour: 'd9483f', h: 0.9 }) }
       // The kitchen behind the counter.
-      k.box(-2.6, 0, -9.45, 1.5, 0.56, 0.6, STEEL, { solid: true }).box(-2.6, 0.56, -9.45, 1.4, 0.03, 0.5, '3a3a40'); for (const x of [-3, -2.6, -2.2]) k.drum(x, 0.585, -9.45, 0.09, 0.035, ['d98a4a', 'a8562f', 'e6b23a'][x * -5 % 3 | 0])
+      k.box(-2.6, 0, -9.45, 1.5, 0.56, 0.6, STEEL, { solid: true }).box(-2.6, 0.56, -9.45, 1.4, 0.03, 0.5, '3a3a40'); for (const x of [-2.95, -2.35]) k.ware('Pan', x, 0.59, -9.42, { turn: x * 90 })
+      for (let i = 0; i < 3; i++) k.ware('Plate', -0.75, 0.56 + i * 0.0165, -9.42, { hue: 'd9483f' }); for (const [kind, x, z, hue] of [['Loaf', -0.4, -9.4], ['Tomato', -0.12, -9.36], ['Tomato', -0.02, -9.45], ['Carrot', 0.2, -9.4], ['Bowl', 1.5, -9.42, '3f9aa0'], ['Teapot', 2.0, -9.42, 'd9483f']]) k.ware(kind, x, 0.56, z, { hue, turn: x * 70, tip: kind === 'Carrot' ? 90 : 0 })
       k.box(-2.6, 1.7, -9.5, 1.7, 0.5, 0.5, STEEL).box(-2.6, 2.2, -9.6, 0.5, 0.7, 0.3, STEEL)
       counter(k, 0.6, -9.45, 0, { w: 3.6, d: 0.55, colour: 'f0ece0', top: 'metal dfe4e8' }); shelf(k, 1.6, -9.6, 0, { w: 2.2, h: 0.62, y: 1.2, rows: 2, of: ['tins', 'jars'], back: false, colour: STEEL })
       k.box(4.6, 0, -9.35, 0.8, 1.5, 0.7, 'f0ece0', { solid: true }).box(4.6, 0.95, -8.99, 0.76, 0.012, 0.02, '8a8f98').box(4.3, 1.05, -8.97, 0.035, 0.3, 0.035, STEEL)
@@ -269,10 +271,10 @@ const BUILD = {
       // The bar.
       counter(k, -4.3, -5.6, 90, { w: 5, colour: '2a2238', top: 'glow b06aff', h: 0.62 }); for (let i = 0; i < 5; i++) stool(k, -3.55, -7.5 + i * 0.95, -90, { h: 0.42, pad: 'ff4fa0' })
       k.within(-5.66, 0, -5.6, 90, k => { shelf(k, 0, 0, 0, { w: 4.6, h: 1.7, y: 0.3, rows: 3, of: ['bottles'], colour: 'grain 2f2138' }); for (const y of [0.33, 0.87, 1.4]) k.box(0, y + 0.02, 0.13, 4.5, 0.02, 0.02, 'neon 5ad8ff 5') })
-      for (const z of [-6.9, -5.4, -4.2]) k.lathe(-4.25, 0.62, z, [[0, 0], [0.04, 0], [0.006, 0.02], [0.006, 0.09], [0.05, 0.16], [0.045, 0.16], [0, 0.1]], ['ff9ad0', '9fe8ff', 'ffe36a'][-z % 3 | 0], { sides: 10 })
+      for (const z of [-7.4, -6.9, -6.0, -5.4, -4.2, -3.6]) k.ware('Glass', -4.2 + 0.1 * sin(z * 9), 0.62, z, { hue: ['ff9ad0', '9fe8ff', 'ffe36a'][-z * 3 % 3 | 0] })
       // Corners to rest the ears.
       sofa(k, 5.4, -4.2, -90, { w: 1.9, colour: 'cloth 8a3a9a', cushions: 'cloth b05ac0' }); sofa(k, 5.4, -7.0, -90, { w: 1.9, colour: 'cloth 3a4a9a', cushions: 'cloth 5a70c8' }); sofa(k, 4.2, -0.75, 180, { w: 1.7, colour: 'cloth 8a3a9a', cushions: 'cloth b05ac0' })
-      for (const z of [-4.2, -7.0]) { table(k, 4.5, z, 0, { round: true, w: 0.6, h: 0.36, colour: 'metal 6a6480' }); k.ball(4.5, 0.42, z, 0.06, 'glow ffb070', { sides: 10 }) }
+      for (const z of [-4.2, -7.0]) { table(k, 4.5, z, 0, { round: true, w: 0.6, h: 0.36, colour: 'metal 6a6480' }); k.ware('Candle', 4.5, 0.36, z, { hue: 'ffb070' }); k.ware('Glass', 4.62, 0.36, z + 0.14, { hue: '9fe8ff' }); k.ware('Glass', 4.36, 0.36, z - 0.12, { hue: 'ff9ad0' }) }
       const songs = [['b06aff', -2.2, -3.4], ['5ad8ff', 2.8, -3.4], ['ff4fa0', -2.2, -9.2], ['6aff9a', 2.8, -9.2]]
       for (const [c, x, z] of songs) k.lathe(x, 2.62, z, [[0.05, 0.2], [0.14, 0], [0.1, 0], [0, 0.03]], '1f1a2a', { sides: 12 }).ball(x, 2.65, z, 0.08, `neon ${c} ${x}`, { sides: 10 })
       k.dog(0.3, -11.05, 0, { name: 'DJ Drool', look: LOOKS.dj, doing: { dance: 1 }, lines: ['AWOOOOO! Paws in the air!', 'This next one is called Squeaky Toy, extended mix.'] }, 0.3)
@@ -307,7 +309,7 @@ const BUILD = {
       for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.5; k.within(0, 1.75, -12.25, 0, k => k.box(sin(a) * 1.35, cos(a) * 1.35 - 1.2, 0, 0.09, 1.1, 0.04, `neon ${['ff7ac8', 'ffe36a'][i % 2]} ${i}`, { roll: -a * 57 })) }
       // Round tables with candles.
       for (const [x, z] of [[-3.9, -7.2], [0, -7.4], [3.9, -7.2], [-2.1, -5.2], [2.1, -5.2], [-4.4, -3.4], [4.4, -3.4]]) {
-        table(k, x, z, 0, { round: true, w: 0.95, cloth: 'cloth f2e6d2', colour: DARK }); k.drum(x, 0.48, z, 0.025, 0.09, 'fff6e0').ball(x, 0.6, z, 0.024, 'neon ffb040 9', { tall: 1.7, sides: 7 })
+        table(k, x, z, 0, { round: true, w: 0.95, cloth: 'cloth f2e6d2', colour: DARK }); k.ware('Candle', x, 0.485, z); k.ware('Glass', x + 0.2, 0.485, z + 0.12, { hue: 'f6d04a' }); k.ware('Glass', x - 0.22, 0.485, z + 0.08, { hue: 'c7352a' })
         for (const s of [-1, 1]) chair(k, x + s * 0.72, z + 0.25, 180 + s * -28, { colour: DARK, pad: 'cloth b2304a' })
       }
       counter(k, -4.3, -0.9, 0, { w: 2.2, colour: 'planks 5a2434', till: -0.5 }); S.piano(k, 4.4, -10.4, -60, 0.45); stool(k, 3.7, -10.05, 120, { h: 0.3, y: 0.45, pad: 'cloth b2304a' })
@@ -347,8 +349,8 @@ const BUILD = {
       for (const x of [-2.6, -1.2, 0.2]) k.bar([x, 1.5, -6.55], [x, 1.95, -6.55], 0.018, OAK); k.bar([-3.3, 1.95, -6.55], [0.9, 1.95, -6.55], 0.022, OAK).solid(-3.3, -6.6, 0.9, -6.5, 1.5, 1.95)
       k.bar([1.5, 0, -6.2], [1.5, 2.85, -6.2], 0.035, 'metal e8c060')
       bed(k, 0.1, -7.75, 0, { y: 1.52, quilt: 'cloth c7352a' }); bed(k, 3.6, -7.75, 0, { y: 1.52, quilt: 'cloth c7352a' })
-      for (let i = 0; i < 4; i++) k.box(4.1, 1.05, -1.5 - i * 0.55, 0.06, 0.05, 0.3, OAK).ball(4.05, 1.18, -1.5 - i * 0.55, 0.13, 'd9382c', { tall: 0.7, sides: 12 }).box(4.05, 0.5, -1.5 - i * 0.55, 0.12, 0.5, 0.3, 'cloth e6b23a', { bevel: 0.04 })
-      table(k, 2.2, -7.6, 0, { w: 1.1 }); chair(k, 2.2, -7.0, 180); picture(k, 2.2, 1.0, -8.74, 1.1, 0.6, 'KEEP CALM\nDIG A HOLE', { paper: '#c7352a', ink: '#fff3d0' })
+      for (let i = 0; i < 4; i++) k.box(4.1, 1.05, -1.5 - i * 0.55, 0.06, 0.05, 0.3, OAK).box(4.0, 1.09, -1.5 - i * 0.55, 0.26, 0.025, 0.3, OAK).box(4.05, 0.5, -1.5 - i * 0.55, 0.12, 0.5, 0.3, 'cloth e6b23a', { bevel: 0.04 }).ware('Helmet', 4.0, 1.115, -1.5 - i * 0.55, { turn: -90, hue: 'd9382c' })
+      table(k, 2.2, -7.6, 0, { w: 1.1 }); mug(k, 1.85, 0.48, -7.5, 'd9382c'); k.ware('Donut', 2.42, 0.48, -7.7, { hue: 'f3a0b8' }); k.ware('Donut', 2.56, 0.48, -7.62, { hue: '6b3f24' }); chair(k, 2.2, -7.0, 180); picture(k, 2.2, 1.0, -8.74, 1.1, 0.6, 'KEEP CALM\nDIG A HOLE', { paper: '#c7352a', ink: '#fff3d0' })
       strip(k, -1, -3, 1.4); strip(k, -1, -5.4, 1.4)
       k.dog(2.6, -2.6, -40, { name: 'Captain Ash', look: LOOKS.fire, doing: { loop: 'talk' }, lines: ['No fires today. Yesterday: also no fires.', 'The radio still works. Press F to talk.', 'Upstairs are the beds. Down is by the pole!'] })
       k.ware(RADIO, 2.0, 0.48 + 0.032, -7.5)
@@ -366,11 +368,11 @@ const BUILD = {
     fill(k, h, inner, trim) {
       const d = '9fcfc8'
       part(k, -7.26, -5, 7.26, -5, 2.9, [door(-3.6, 1.5, 1.8), door(3.6, 1.5, 1.8)], inner, trim, d); part(k, 0.6, -12.76, 0.6, -5.07, 2.9, [], inner, trim, d)
-      counter(k, 0, -3.9, 0, { w: 3, colour: '5fb0a8', top: 'ffffff', till: 0.9 }); k.sign(0, 1.9, -4.9, 2.2, 0.42, 'RECEPTION', { paper: '#eef4f0', ink: '#3f8a88' })
+      counter(k, 0, -3.9, 0, { w: 3, colour: '5fb0a8', top: 'ffffff', till: 0.9 }); k.ware('Vase', -1.2, 0.56, -3.85, { hue: HUES[3] }); k.ware('Flowers', -1.2, 0.61, -3.85); k.ware('Letter', -0.5, 0.56, -3.85, { tip: 90, turn: 10 }); k.ware('Pencil', -0.32, 0.56, -3.85, { tip: 90, turn: 40, hue: '3f7fbf' }); k.ware('Jar', 0.35, 0.56, -3.95, { hue: 'd8708f' }); k.sign(0, 1.9, -4.9, 2.2, 0.42, 'RECEPTION', { paper: '#eef4f0', ink: '#3f8a88' })
       for (const x of [-6.6, -5.9, -5.2]) chair(k, x, -0.6, 180, { colour: STEEL, pad: '5fb0a8' }); for (const z of [-1.7, -2.5, -3.3]) chair(k, 6.8, z, -90, { colour: STEEL, pad: 'e0a13c' }); plant(k, 6.7, -0.7, 0, { h: 0.9 }); plant(k, -6.8, -4.4, 0)
       picture(k, -5.7, 1.55, -4.92, 1.0, 0.8, 'eyes', { draw: 'eyes' }); picture(k, 5.6, 1.5, -4.92, 1.1, 0.7, 'HAVE YOU BEEN\nA GOOD DOG?', { paper: '#ffe9b0', ink: '#7a4a35' })
       // The ward.
-      for (const [x, z, t] of [[-6.4, -6.6, 90], [-6.4, -8.6, 90], [-6.4, -10.6, 90], [-0.3, -8.6, -90], [-0.3, -10.6, -90]]) { bed(k, x, z, t, { clinic: true, quilt: 'cloth 8fc9d8' }); S.drip(k, x + (t > 0 ? 0.55 : -0.55) * -0.6, z + 0.62); k.box(x + (t > 0 ? -0.42 : 0.42), 0, z - 0.68, 0.3, 0.42, 0.3, WHITE, { solid: true }) }
+      for (const [x, z, t] of [[-6.4, -6.6, 90], [-6.4, -8.6, 90], [-6.4, -10.6, 90], [-0.3, -8.6, -90], [-0.3, -10.6, -90]]) { bed(k, x, z, t, { clinic: true, quilt: 'cloth 8fc9d8' }); S.drip(k, x + (t > 0 ? 0.55 : -0.55) * -0.6, z + 0.62); k.box(x + (t > 0 ? -0.42 : 0.42), 0, z - 0.68, 0.3, 0.42, 0.3, WHITE, { solid: true }); k.ware(['Flowers', 'Glass', 'Orange', 'Teddy'][-z * 2 % 4 | 0], x + (t > 0 ? -0.42 : 0.42), 0.42, z - 0.68, { turn: t, hue: '9fe8ff' }) }
       for (const z of [-7.6, -9.6]) { k.bar([-7.1, 1.75, z], [-5.4, 1.75, z], 0.012, STEEL); for (let i = 0; i < 7; i++) k.drum(-6.95 + i * 0.12, 0.35, z, 0.07, 1.4, 'cloth cfe8e4', { sides: 7, bevel: 0 }) }
       for (const z of [-7, -10.5]) strip(k, -3.4, z, 1.4)
       // The room for operations and pictures of bones.
@@ -390,14 +392,14 @@ const BUILD = {
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles 6a7f5a', 'planks 7fae7a', 'fbf3e0') },
     out(k) {
       k.box(0, 2.95, 0.06, 4.4, 0.6, 0.08, 'planks 3f6a4a').sign(0, 3.25, 0.11, 4.2, 0.5, 'Fetch & Carry', { paper: '#3f6a4a', ink: '#fff0c0', font: 'script' })
-      for (const [x, c] of [[-3.6, 'e8803a'], [-2.6, 'd9483f'], [2.6, '8fc24a'], [3.6, 'f6d04a']]) k.within(x, -0.05, 0.75, 0, k => { k.box(0, 0.12, 0, 0.85, 0.24, 0.55, 'planks b98a55', { tip: 14 }).solid(-0.42, -0.28, 0.42, 0.28, 0, 0.36).box(0, 0, -0.1, 0.7, 0.14, 0.3, 'planks 8a5a3a'); for (let i = 0; i < 15; i++) k.ball(-0.3 + i % 5 * 0.15, 0.4 - (i / 5 | 0) * 0.045, -0.15 + (i / 5 | 0) * 0.16, 0.078, c, { sides: 9 }) })
+      for (const [x, c] of [[-3.6, 'Orange'], [-2.6, 'Apple'], [2.6, 'Pear'], [3.6, 'Lemon']]) k.within(x, -0.05, 0.75, 0, k => { k.box(0, 0.12, 0, 0.85, 0.24, 0.55, 'planks b98a55', { tip: 14 }).solid(-0.42, -0.28, 0.42, 0.28, 0, 0.36).box(0, 0, -0.1, 0.7, 0.14, 0.3, 'planks 8a5a3a'); for (let i = 0; i < 21; i++) k.ware(c, -0.33 + i % 7 * 0.11, 0.352 - (i / 7 | 0) * 0.04, -0.14 + (i / 7 | 0) * 0.16, { turn: i * 77 }) })
     },
     fill(k) {
-      for (const [x, of] of [[-2.7, ['tins', 'boxes', 'jars']], [-0.3, ['loaves', 'jars', 'boxes']], [2.1, ['bottles', 'tins', 'boxes']]]) for (const s of [-1, 1]) shelf(k, x + s * 0.14, -5.6, s * 90, { w: 3.4, h: 1.25, rows: 3, of, colour: PALE })
+      for (const [x, of] of [[-2.7, ['tins', 'boxes', 'jars']], [-0.3, ['loaves', 'fruit', 'cakes']], [2.1, ['bottles', 'tins', 'toys']]]) for (const s of [-1, 1]) shelf(k, x + s * 0.14, -5.6, s * 90, { w: 3.4, h: 1.25, rows: 3, of, colour: PALE })
       for (const [x, of] of [[-3.3, ['boxes']], [-1.1, ['tins', 'bottles']], [1.1, ['jars', 'loaves']]]) shelf(k, x, -9.6, 0, { w: 2.1, h: 1.5, rows: 4, of, colour: PALE })
-      counter(k, 3.6, -2.4, -90, { w: 2.2, colour: 'planks 4f9a57', till: -0.5 }); k.box(3.6, 0.57, -2.1, 0.3, 0.03, 0.4, STEEL).drum(3.6, 0.6, -2.1, 0.13, 0.04, STEEL)
-      k.box(4.2, 0, -8.3, 1.0, 0.62, 2.4, 'ffffff', { solid: true }).box(4.2, 0.6, -8.3, 0.86, 0.03, 2.2, 'glass a8d4e4'); for (let i = 0; i < 8; i++) k.box(4.0 + i % 2 * 0.4, 0.6, -9.1 + (i / 2 | 0) * 0.5, 0.3, 0.06, 0.24, HUES[i], { bevel: 0.01 })
-      k.within(-4.2, 0, -2, 0, k => { k.box(0, 0, 0, 0.8, 0.3, 1.6, 'planks b98a55', { solid: true }); for (let i = 0; i < 24; i++) k.ball(-0.24 + i % 3 * 0.24, 0.32 + (i * 7 % 5) * 0.012, -0.66 + (i / 3 | 0) * 0.19, 0.1, i > 11 ? 'e8803a' : '6fae4a', { sides: 9 }) })
+      counter(k, 3.6, -2.4, -90, { w: 2.2, colour: 'planks 4f9a57', till: -0.5 }); k.box(3.6, 0.57, -2.1, 0.3, 0.03, 0.4, STEEL).drum(3.6, 0.6, -2.1, 0.13, 0.04, STEEL); k.ware('Pear', 3.6, 0.64, -2.1)
+      k.box(4.2, 0, -8.3, 1.0, 0.62, 2.4, 'ffffff', { solid: true }).box(4.2, 0.6, -8.3, 0.86, 0.03, 2.2, 'glass a8d4e4'); for (let i = 0; i < 12; i++) i % 3 ? k.ware('Packet', 3.98 + i % 2 * 0.42, 0.63, -9.2 + (i / 2 | 0) * 0.36, { tip: 90, turn: 90, hue: HUES[i % 8] }) : k.ware('Fish', 3.98 + i % 2 * 0.42, 0.63, -9.2 + (i / 2 | 0) * 0.36, { tip: 90, turn: i * 20 })
+      k.within(-4.2, 0, -2, 0, k => { k.box(0, 0, 0, 0.8, 0.3, 1.6, 'planks b98a55', { solid: true }); for (const s of [-1, 1]) k.box(s * 0.385, 0.3, 0, 0.03, 0.06, 1.6, 'planks 8a5a3a').box(0, 0.3, s * 0.785, 0.8, 0.06, 0.03, 'planks 8a5a3a'); for (const z of [-0.27, 0.27]) k.box(0, 0.3, z, 0.76, 0.05, 0.025, 'planks 8a5a3a'); for (let i = 0; i < 75; i++) { const a = i / 25 | 0, b = i % 25; k.ware(['Banana', 'Tomato', 'Carrot'][a], -0.29 + b % 5 * 0.145, 0.3, -0.7 + a * 0.54 + (b / 5 | 0) * 0.095, { tip: a === 1 ? 0 : 90, turn: a === 1 ? b * 50 : 90, hue: a === 1 ? 'd9483f' : undefined }) } })
       k.bar([-1.6, 0.42, -2.3], [-1.2, 0.42, -2.3], 0.015, 'd9483f').box(-1.4, 0.16, -2, 0.42, 0.24, 0.6, 'metal c8ccd0').drum(-1.55, 0.02, -2.2, 0.05, 0.05, '2b2830').drum(-1.25, 0.02, -1.8, 0.05, 0.05, '2b2830').solid(-1.62, -2.3, -1.18, -1.7, 0, 0.42)
       for (const x of [-2.5, 2]) for (const z of [-2, -7.6]) pendant(k, x, z, { colour: '4f9a57' })
       k.sign(0, 2.3, -9.74, 3.2, 0.42, 'EAT YOUR GREENS (or don\'t)', { paper: '#fbf0d6', ink: '#4f7a4a' })
@@ -424,7 +426,7 @@ const BUILD = {
       part(k, -5.76, -4.2, 5.76, -4.2, 3.2, [door(-4.2, 1.5, 1.8), door(4.2, 1.5, 1.8)], inner, trim, 'planks 4a2a38')
       counter(k, 0, -3.1, 0, { w: 3.2, colour: 'planks c7352a', top: 'metal e8ecef', till: 1.1 })
       k.box(-0.9, 0.56, -3.1, 0.6, 0.75, 0.42, 'glass d8e8f0').box(-0.9, 1.3, -3.1, 0.66, 0.12, 0.48, 'd9382c'); for (let i = 0; i < 26; i++) k.ball(-1.13 + i % 6 * 0.09, 0.62 + (i / 6 | 0) * 0.07, -2.87, 0.05, i % 3 ? 'fff3c8' : 'f6dc8a', { sides: 6 })
-      for (const x of [0.1, 0.35, 0.6]) k.drum(x, 0.56, -3.0, 0.055, 0.16, 'd9382c', { top: 0.075, sides: 12 }).ball(x, 0.73, -3.0, 0.07, 'fff3c8', { tall: 0.6, sides: 8 })
+      for (const x of [-0.3, -0.08, 0.14, 0.36, 0.58]) k.ware('Popcorn', x, 0.56, -3.0, { hue: 'd9382c' }); for (const x of [1.36, 1.5]) k.ware('Glass', x, 0.56, -3.0, { hue: '6b3f24' }); k.ware('Popcorn', 5.3, 0.29, -1.2, { hue: 'd9382c' })
       picture(k, 2.6, 1.55, -4.11, 0.7, 1.0, 'cat', { draw: 'poster' }); picture(k, -2.6, 1.55, -4.11, 0.7, 1.0, 'space', { draw: 'poster' })
       bench(k, 5.3, -1.6, -90); plant(k, -5.3, -0.7, 0); pendant(k, -3, -2, { from: 3.2, colour: 'metal e2b85a' }); pendant(k, 3, -2, { from: 3.2, colour: 'metal e2b85a' })
       // Rows of seats that rise towards the back, and the great screen.
@@ -455,9 +457,9 @@ const BUILD = {
       k.drum(-3.6, 0.55, -9.4, 0.2, 0.85, 'cloth c7352a', { sides: 16 }).bar([-3.6, 1.4, -9.4], [-3.6, 2.85, -9.4], 0.015, STEEL).solid(-3.75, -9.55, -3.45, -9.25, 0.5, 1.4)
       // Two running belts, weights, a mirror.
       for (const x of [-4, -2.6]) k.within(x, 0, -2.0, 180, k => { k.box(0, 0.04, 0, 0.66, 0.12, 1.5, '3a4048', { solid: true }).box(0, 0.13, -0.05, 0.5, 0.04, 1.35, '22252b'); for (const s of [-1, 1]) k.bar([s * 0.3, 0.1, 0.68], [s * 0.3, 0.9, 0.78], 0.025, STEEL).bar([s * 0.3, 0.82, 0.78], [s * 0.3, 0.74, 0.3], 0.02, STEEL); k.box(0, 0.88, 0.76, 0.66, 0.24, 0.06, '3a4048', { tip: -20 }).box(0, 0.92, 0.715, 0.4, 0.12, 0.02, 'glow 7affa8', { tip: -20 }) })
-      for (const [i, y] of [[0, 0.22], [1, 0.52]]) { k.box(-4.5, y - 0.05, -6, 0.35, 0.05, 2.4, '3a4650'); for (let n = 0; n < 7; n++) { const z = -7 + n * 0.33, r = 0.06 + 0.008 * n; k.bar([-4.62, y + r, z], [-4.38, y + r, z], 0.018, STEEL); for (const s of [-1, 1]) k.drum(-4.5 + s * 0.1 - 0.025, y + r, z, r, 0.05, HUES[(n + i * 3) % 5], { roll: -90, sides: 10 }) } } k.solid(-4.7, -7.2, -4.3, -4.8, 0, 0.6)
+      for (const [i, y] of [[0, 0.22], [1, 0.52]]) { k.box(-4.5, y - 0.05, -6, 0.35, 0.05, 2.4, '3a4650'); for (let n = 0; n < 7; n++) { k.ware('Dumbbell', -4.5, y, -7 + n * 0.33, { hue: HUES[(n + i * 3) % 5], size: 1 + 0.06 * n }) } } k.solid(-4.7, -7.2, -4.3, -4.8, 0, 0.6)
       for (const [x, z, c] of [[3.4, -1.6, '4f9a57'], [2.2, -1.6, 'd8708f'], [3.4, -3.6, '3f7fbf']]) k.box(x, 0, z, 0.8, 0.025, 1.6, 'cloth ' + c, { bevel: 0.008 })
-      k.ball(1.3, 0.28, -3.4, 0.28, 'e0803a', { sides: 18 }).solid(1.1, -3.6, 1.5, -3.2, 0, 0.5); bench(k, 0, -10.5, 0); picture(k, -2.6, 1.6, -10.74, 2.6, 0.8, 'NO PAIN,\nNO TREATS', { paper: '#3a4650', ink: '#ffd84a' })
+      k.ball(1.3, 0.28, -3.4, 0.28, 'e0803a', { sides: 18 }).solid(1.1, -3.6, 1.5, -3.2, 0, 0.5); bench(k, 0, -10.5, 0); k.ware('Bottle', 0.55, 0.285, -10.5, { hue: '5ad8ff' }); k.ware('Cloth', -0.05, 0.285, -10.5, { hue: 'fbf6ea' }); k.ware('Ball', 3.0, 0, -2.6, { hue: 'd9483f' }); k.ware('Ball', 2.75, 0, -2.75, { hue: '3f7fbf' }); picture(k, -2.6, 1.6, -10.74, 2.6, 0.8, 'NO PAIN,\nNO TREATS', { paper: '#3a4650', ink: '#ffd84a' })
       for (const x of [-2.5, 2.5]) for (const z of [-3, -7.5]) strip(k, x, z, 1.6)
       k.dog(-2.6, -2.05, 180, { name: 'Dash', look: LOOKS.runner, doing: { pace: 3.6, way: 0, spot: true }, lines: ['Can\'t. Stop. Zoomies.', 'Hold Shift and you can do this too!'] }, 0.17)
       k.dog(1.9, -8.4, 0, { name: 'Tank', look: LOOKS.lifter, doing: { loop: 'jump' }, lines: ['Hop! Hop! Leg day is every day.'] }, 0.32)
@@ -483,10 +485,10 @@ const BUILD = {
       for (let i = 0; i < 9; i++) k.box(-4.25, i * 0.1733, -4.35 - i * 0.29, 0.98, 0.1733, 0.32, 'planks 9a6a42'); k.solid(-4.76, -6.95, -3.75, -4.2, 0, 1.56, 0, -1.56); k.box(-4.2, 1.46, -8.3, 1.1, 0.1, 2.9, 'planks 9a6a42').solid(-4.76, -9.76, -3.6, -6.9, 1.46, 1.56)
       for (let x = -3.5; x < 4.7; x += 0.4) k.bar([x, 1.55, -6.9], [x, 1.98, -6.9], 0.014, wood, 6); k.bar([-3.6, 1.99, -6.9], [4.7, 1.99, -6.9], 0.025, wood).solid(-3.6, -6.93, 4.76, -6.87, 1.56, 2.0)
       for (const x of [-2.6, -0.6, 1.4, 3.4]) { shelf(k, x, -9.58, 0, { w: 1.9, h: 1.3, colour: wood, y: 1.56, rows: 4 }); shelf(k, x, -9.58, 0, { w: 1.9, h: 1.36, colour: wood, rows: 4 }); k.solid(x - 0.95, -9.76, x + 0.95, -9.44, 1.56, 2.9) }
-      counter(k, 2.7, -1.5, -90, { w: 1.9, colour: 'planks 7a4a2c', till: 0.6 }); k.box(2.7, 0.56, -1.7, 0.2, 0.05, 0.26, HUES[1], { turn: 9 }).box(2.7, 0.61, -1.7, 0.2, 0.05, 0.26, HUES[0], { turn: -5 })
+      counter(k, 2.7, -1.5, -90, { w: 1.9, colour: 'planks 7a4a2c', till: 0.6 }); for (let i = 0; i < 4; i++) k.ware('Book', 2.7, 0.56 + i * 0.041, -1.75, { tip: 90, turn: 90 + [9, -5, 14, 0][i], hue: HUES[i] }); k.ware('Pencil', 2.62, 0.56, -1.4, { tip: 90, turn: 20 })
       rug(k, 0, -3.8, 2.6, 3.0, 'cloth 8a3a44'); table(k, 0, -3.9, 0, { w: 1.7, d: 0.85, colour: wood }); for (const s of [-1, 1]) { chair(k, s * 0.45, -3.2, 180, { colour: wood, pad: 'cloth 4f7a5a' }); chair(k, s * 0.45, -4.6, 0, { colour: wood, pad: 'cloth 4f7a5a' }) }
-      k.box(0.3, 0.485, -3.75, 0.36, 0.02, 0.24, 'fff6e0', { turn: 12 }).drum(-0.4, 0.48, -3.9, 0.07, 0.03, 'metal c8a050').bar([-0.4, 0.5, -3.9], [-0.4, 0.74, -3.9], 0.012, 'metal c8a050').lathe(-0.4, 0.72, -3.9, [[0.14, 0], [0.07, 0.11], [0, 0.12]], '3f8a5a').ball(-0.4, 0.74, -3.9, 0.05, 'glow fff0c0', { sides: 8 })
-      sofa(k, 1.6, -7.9, 90, { w: 1.4, colour: 'cloth 4f7a5a', cushions: 'cloth 6f9a74' }); k.box(3.0, 0, -8.0, 0.4, 0.4, 0.4, wood, { solid: true }); k.ball(3.0, 0.55, -8, 0.13, '4f9fd0').ball(3.0, 0.57, -7.98, 0.12, 'e0c070', { tall: 0.7 })
+      k.ware('Book', 0.3, 0.485, -3.62, { tip: 90, turn: 12, hue: '8a5fb0' }); k.ware('Book', -0.62, 0.485, -4.1, { tip: 90, turn: 70, hue: '4f9a57' }); k.ware('Book', 0.62, 0.485, -4.2, { tip: 90, turn: -20, hue: 'e0803a' }); k.drum(-0.4, 0.48, -3.9, 0.07, 0.03, 'metal c8a050').bar([-0.4, 0.5, -3.9], [-0.4, 0.74, -3.9], 0.012, 'metal c8a050').lathe(-0.4, 0.72, -3.9, [[0.14, 0], [0.07, 0.11], [0, 0.12]], '3f8a5a').ball(-0.4, 0.74, -3.9, 0.05, 'glow fff0c0', { sides: 8 })
+      sofa(k, 1.6, -7.9, 90, { w: 1.4, colour: 'cloth 4f7a5a', cushions: 'cloth 6f9a74' }); k.box(3.0, 0, -8.0, 0.4, 0.4, 0.4, wood, { solid: true }); k.ware('Globe', 3.0, 0.4, -8)
       for (const [x, z] of [[0, -3.9], [2.8, -1.6], [-2.6, -1.6]]) pendant(k, x, z, { from: 3.1, colour: '3f8a5a', h: 0.8 }); pendant(k, 2, -8, { from: 1.46, h: 0.22, colour: '3f8a5a', r: 0.12 })
       k.dog(3.35, -1.5, -90, { name: 'Page', look: LOOKS.teacher, doing: { loop: 'look' }, lines: ['Shhh.', 'We have Moby Lick, The Great Catsby and War and Fleas.', 'More books up the stairs.'] })
       k.dog(0.45, -4.6, 0, { name: 'Dusty', look: LOOKS.reader, doing: { sit: 1, nod: 0.5, calm: true }, lines: ['Chapter nine. The cat did it.'] }, 0.28)
@@ -508,11 +510,11 @@ const BUILD = {
     fill(k) {
       counter(k, 0.6, -5.6, 0, { w: 4.6, colour: 'planks c78f62', till: 1.6 })
       k.box(-0.7, 0.56, -5.6, 1.5, 0.05, 0.4, STEEL).box(-0.7, 0.98, -5.6, 1.5, 0.03, 0.4, STEEL); for (const s of [-1, 1]) for (const z of [-5.42, -5.78]) k.box(-0.7 + s * 0.73, 0.6, z, 0.03, 0.4, 0.03, STEEL)
-      for (let i = 0; i < 6; i++) k.drum(-1.25 + i * 0.22, 0.61, -5.6, 0.085, 0.07, ['6b3f24', 'f3a0b8', 'fbe8c0'][i % 3], { sides: 14 }).ball(-1.25 + i * 0.22, 0.7, -5.6, 0.03, 'd9382c', { sides: 7 }).drum(-1.25 + i * 0.22, 1.01, -5.6, 0.07, 0.05, ['d9994a', 'e6b566'][i % 2], { sides: 12 })
+      for (let i = 0; i < 6; i++) { k.ware('Cupcake', -1.25 + i * 0.22, 0.61, -5.6, { hue: ['6b3f24', 'f3a0b8', 'fbe8c0'][i % 3] }); k.ware(['Donut', 'Bun', 'Cookie'][i % 3], -1.25 + i * 0.22, 1.01, -5.6, { hue: ['f3a0b8', '6b3f24'][i / 3 | 0] }) }
       k.within(0.9, 0, -8.5, 0, k => { counter(k, 0, 0, 0, { w: 4.2, d: 0.5, colour: 'planks c78f62' }); k.box(-0.8, 0.56, 0, 0.8, 0.45, 0.4, 'metal d84a3a', { bevel: 0.05 }).box(-0.8, 0.64, 0.2, 0.6, 0.12, 0.04, STEEL); for (const s of [-1, 1]) k.bar([-0.8 + s * 0.18, 0.76, 0.2], [-0.8 + s * 0.18, 0.7, 0.32], 0.022, DARK); mug(k, -0.62, 0.56, 0.3); for (let i = 0; i < 5; i++) mug(k, 0.4 + i * 0.13, 0.56, 0, ['f4f0e6', 'd8707f', '5a8a86'][i % 3]) })
-      shelf(k, 1.6, -8.62, 0, { w: 2, h: 0.8, y: 1.15, rows: 2, of: ['jars', 'loaves'], back: false })
+      shelf(k, 1.6, -8.62, 0, { w: 2, h: 0.8, y: 1.15, rows: 2, of: ['mugs', 'loaves'], back: false })
       picture(k, -2.4, 1.55, -8.74, 1.9, 1.1, 'COFFEE  2\nCOCOA  2\nPUP CUP  1\nCAKE  3\nEXTRA CAKE  3', { paper: '#33423f', ink: '#fff3e0', size: 0.15 })
-      for (const [x, z, c] of [[-3.2, -1.4, 'd8707f'], [3.2, -1.4, '5a8a86'], [-3.2, -3.6, '5a8a86'], [3.2, -3.6, 'd8707f']]) { table(k, x, z, 0, { round: true, w: 0.85, cloth: 'cloth fff3e0' }); for (const s of [-1, 1]) chair(k, x + s * 0.66, z, s * -90, { pad: 'cloth ' + c }); k.drum(x, 0.48, z, 0.035, 0.1, 'bfe3ee', { sides: 10 }).ball(x, 0.63, z, 0.05, 'e8574a', { sides: 8 }); mug(k, x + 0.22, 0.48, z + 0.1); pendant(k, x, z, { colour: 'fff3e0' }) }
+      for (const [x, z, c] of [[-3.2, -1.4, 'd8707f'], [3.2, -1.4, '5a8a86'], [-3.2, -3.6, '5a8a86'], [3.2, -3.6, 'd8707f']]) { table(k, x, z, 0, { round: true, w: 0.85, cloth: 'cloth fff3e0' }); for (const s of [-1, 1]) chair(k, x + s * 0.66, z, s * -90, { pad: 'cloth ' + c }); k.ware('Vase', x, 0.485, z, { hue: c }); k.ware('Flowers', x, 0.535, z); plate(k, x - 0.2, 0.485, z + 0.12, x * z > 0 ? 'Cupcake' : 'Cookie', c); mug(k, x + 0.22, 0.48, z + 0.1); pendant(k, x, z, { colour: 'fff3e0' }) }
       for (const x of [-0.8, 0.6, 2]) pendant(k, x, -5.5, { colour: 'd8707f' }); plant(k, -4, -5.4, 0, { h: 1 }); rug(k, 0, -2, 1.4, 2.4, 'cloth 5a8a86')
       k.dog(0.8, -6.9, 0, { name: 'Mocha', look: LOOKS.barista, doing: { loop: 'talk' }, lines: ['One cocoa with extra crumbs? Coming up.', 'Sit down, stay a while. Good dog.'] })
       k.dog(3.86, -3.6, -90, { name: 'Pip', look: LOOKS.reader, doing: { sit: 1, loop: 'eat' }, lines: ['I am on a diet. This is the diet.'] }, 0.28)
@@ -534,7 +536,7 @@ const BUILD = {
       k.drum(2.6, 0, -4.6, 0.85, 0.12, 'planks a88fae', { sides: 24, solid: true }); ring(k, 2.6, -4.6, 0.8, 'cloth 8a5fb0', 'cloth f3e6cc')
       for (const [a, t] of [[-0.95, 28], [0, 0], [0.95, -28]]) k.within(2.6 + a, 0.12, -6.0 + abs(a) * 0.25, t, k => k.box(0, 0, 0, 0.92, 1.8, 0.06, 'metal e2b85a').box(0, 0.07, 0.03, 0.78, 1.66, 0.02, 'glass c8dce8')); k.solid(1.2, -6.1, 4.1, -5.65, 0, 1.9)
       k.use('Change clothes', 'closet', 2.6, 0.12, -4.6, 1.3)
-      counter(k, -1.4, -7.4, 0, { w: 3, colour: 'planks a88fae', till: 1.0 }); shelf(k, -1.4, -8.6, 0, { w: 3.4, h: 1.5, of: ['cloths'], rows: 4 }); shelf(k, 2.4, -8.6, 0, { w: 2.6, h: 1.1, of: ['cloths', 'boxes'], rows: 3 })
+      counter(k, -1.4, -7.4, 0, { w: 3, colour: 'planks a88fae', till: 1.0 }); shelf(k, -1.4, -8.6, 0, { w: 3.4, h: 1.5, of: ['cloths'], rows: 4 }); shelf(k, 2.4, -8.6, 0, { w: 2.6, h: 1.1, of: ['cloths', 'hats'], rows: 3 })
       k.box(-2.2, 0.56, -7.4, 0.3, 0.05, 0.16, '2b2830').box(-2.1, 0.6, -7.4, 0.07, 0.2, 0.1, '2b2830').box(-2.22, 0.76, -7.4, 0.3, 0.07, 0.1, '2b2830').drum(-2.02, 0.7, -7.38, 0.05, 0.03, 'metal e2b85a', { roll: -90 })
       sofa(k, 0.6, -2.0, 90, { w: 1.4, colour: 'cloth 8a5fb0', cushions: 'cloth b08fd0' }); for (const [x, z] of [[-2.6, -3], [2.4, -3], [-1.4, -7], [2.6, -5]]) pendant(k, x, z, { colour: '8a5fb0' })
       k.dog(-1.4, -8.05, 0, { name: 'Monsieur Stitch', look: LOOKS.tailor, doing: { loop: 'talk' }, lines: ['Step before the mirror and press E. We will find your style!', 'Stripes? For you? Bold. Yes.'] })
@@ -554,11 +556,11 @@ const BUILD = {
       part(k, -4.26, -5.4, 4.26, -5.4, 2.9, [door(-1.6, 1.2, 1.7)], inner, trim, 'planks a8784a'); part(k, 1.2, -8.76, 1.2, -5.47, 2.9, [], inner, trim, 'planks a8784a')
       // The hearth.
       k.box(3.9, 0, -3.1, 0.55, 1.2, 1.7, 'brick a8674a', { solid: true }).box(3.75, 1.2, -3.1, 0.9, 0.08, 1.95, 'grain 7a4a2c').box(3.95, 1.28, -3.1, 0.45, 1.6, 1.2, 'brick a8674a').box(3.6, 0.1, -3.1, 0.06, 0.62, 0.95, '2a1c1c', { bevel: 0 }); for (const z of [-3.35, -3.1, -2.85]) k.ball(3.56, 0.28, z, 0.13, `neon ff9a30 ${z * 9}`, { tall: 1.7, sides: 8 }); k.bar([3.5, 0.13, -3.5], [3.5, 0.17, -2.7], 0.05, DARK).bar([3.52, 0.2, -3.4], [3.5, 0.13, -2.75], 0.045, DARK)
-      picture(k, 0, 1.5, -5.32, 1.0, 0.75, 'bone', { draw: 'child' }); mug(k, 3.6, 1.28, -2.5, 'd8707f'); k.drum(3.6, 1.28, -3.7, 0.06, 0.16, '5fa0c8')
+      picture(k, 0, 1.5, -5.32, 1.0, 0.75, 'bone', { draw: 'child' }); mug(k, 3.6, 1.28, -2.5, 'd8707f'); k.ware('Vase', 3.55, 1.28, -3.75, { hue: HUES[6] }); k.ware('Flowers', 3.55, 1.33, -3.75); k.ware('Candle', 3.55, 1.28, -3.3); k.ware('Book', 3.6, 1.28, -2.85, { turn: -80, hue: '8a5fb0' })
       ring(k, 1.6, -3.0, 1.2, 'cloth c7584a', 'cloth f3e6cc'); sofa(k, 0.2, -3.1, 90, { w: 1.7, colour: 'cloth 4f7a8a', cushions: 'cloth e6b23a' }); chair(k, 2.0, -4.6, 0, { pad: 'cloth c7584a' })
       // The kitchen corner.
-      counter(k, -3.9, -2.4, 90, { w: 3.2, colour: 'planks 5f9a8a', top: PALE }); k.box(-3.9, 0.565, -3.4, 0.44, 0.02, 0.5, '3a3a40').drum(-3.9, 0.585, -3.4, 0.13, 0.13, 'd9483f').drum(-3.9, 0.71, -3.4, 0.1, 0.02, 'd9483f'); plate(k, -3.85, 0.56, -1.6); k.within(-4.2, 0, -2.4, 90, k => shelf(k, 0, 0, 0, { w: 2.4, h: 0.5, d: 0.16, y: 1.95, rows: 1, of: ['jars'], back: false }))
-      table(k, -1.9, -1.6, 0, { w: 1.1, d: 0.8 }); chair(k, -1.9, -0.95, 180); chair(k, -1.9, -2.25, 0); k.drum(-1.9, 0.48, -1.6, 0.13, 0.05, '5fa0c8', { top: 0.17 }); for (let i = 0; i < 5; i++) k.ball(-1.9 + 0.07 * sin(i * 1.3), 0.56, -1.6 + 0.07 * cos(i * 1.3), 0.05, i % 2 ? 'd9382c' : '8fc24a', { sides: 8 })
+      counter(k, -3.9, -2.4, 90, { w: 3.2, colour: 'planks 5f9a8a', top: PALE }); k.box(-3.9, 0.565, -3.4, 0.44, 0.02, 0.5, '3a3a40'); k.ware('Teapot', -3.9, 0.585, -3.52, { hue: 'd9483f', turn: 60 }); k.ware('Pan', -3.88, 0.585, -3.2, { turn: 100 }); plate(k, -3.85, 0.56, -1.6, 'Cookie'); k.ware('Loaf', -3.9, 0.56, -2.3, { turn: 80 }); mug(k, -3.85, 0.56, -2.75, '5f9a8a'); k.within(-4.2, 0, -2.4, 90, k => shelf(k, 0, 0, 0, { w: 2.4, h: 0.5, d: 0.16, y: 1.95, rows: 1, of: ['jars'], back: false }))
+      table(k, -1.9, -1.6, 0, { w: 1.1, d: 0.8 }); chair(k, -1.9, -0.95, 180); chair(k, -1.9, -2.25, 0); k.ware('Bowl', -1.9, 0.48, -1.6, { hue: '5fa0c8', size: 1.5 }); for (let i = 0; i < 3; i++) k.ware(['Apple', 'Pear', 'Orange'][i], -1.9 + 0.05 * sin(i * 2.1), 0.505, -1.6 + 0.05 * cos(i * 2.1), { turn: i * 80 }); plate(k, -1.62, 0.48, -1.42, 'Loaf'); mug(k, -2.2, 0.48, -1.7, 'd8708f')
       bed(k, -3.4, -8.0, 0, { quilt: 'cloth d8708f' }); k.box(-2.5, 0, -8.5, 0.4, 0.42, 0.35, OAK, { solid: true }).drum(-2.5, 0.42, -8.5, 0.06, 0.03, 'metal c8a050').lathe(-2.5, 0.55, -8.5, [[0.13, 0], [0.08, 0.15], [0, 0.16]], 'fff3d0').bar([-2.5, 0.44, -8.5], [-2.5, 0.6, -8.5], 0.012, 'metal c8a050'); rug(k, -1.8, -7.2, 1.6, 1.4, 'cloth 7fae7a'); shelf(k, -0.2, -8.6, 0, { w: 1.6, h: 1.2, of: ['books', 'cloths'], rows: 3 })
       // The bath, through the bedroom's own idea of a door: there is none.
       k.within(2.9, 0, -7.2, 0, k => { k.box(0, 0.08, 0, 1.0, 0.42, 1.9, 'ffffff', { bevel: 0.07 }).box(0, 0.44, 0, 0.8, 0.05, 1.7, 'wet 8fd0e0').solid(-0.5, -0.95, 0.5, 0.95, 0, 0.5); for (let i = 0; i < 14; i++) k.ball(-0.3 + (i * 37 % 60) / 100, 0.52, -0.7 + i * 0.1, 0.09, 'ffffff', { sides: 8 }) })
@@ -577,7 +579,8 @@ const BUILD = {
     },
     fill(k) {
       counter(k, 1.2, -9.4, 0, { w: 5, colour: 'planks 6a5a4a', top: 'grain a8784a' }); k.box(1.2, 1.05, -9.72, 4.8, 1.15, 0.04, 'planks b98a55')
-      for (let i = 0; i < 9; i++) { const x = -0.9 + i * 0.52; k.bar([x, 1.3 + 0.1 * (i % 3), -9.67], [x, 1.85, -9.67], 0.02, i % 2 ? STEEL : HUES[i % 6], 6).box(x, 1.82, -9.67, i % 3 ? 0.12 : 0.2, 0.07, 0.03, STEEL) }
+      for (let i = 0; i < 9; i++) { const x = -0.9 + i * 0.52; k.box(x, 1.42, -9.68, 0.14, 0.02, 0.05, STEEL).ware(i % 2 ? 'Wrench' : 'Hammer', x, 1.44, -9.665, { hue: HUES[i % 6], size: 1.25 }) }
+      k.ware('Wrench', 0.9, 0.56, -9.3, { tip: 90, turn: 40 }); k.ware('Hammer', 3.2, 0.56, -9.3, { tip: 90, turn: -60, hue: 'd9483f' }); mug(k, -0.6, 0.56, -9.4, 'e6b23a')
       k.box(2.6, 0.56, -9.4, 0.5, 0.24, 0.3, 'd9483f').bar([2.4, 0.86, -9.4], [2.8, 0.86, -9.4], 0.018, STEEL); k.box(0.2, 0.56, -9.35, 0.24, 0.2, 0.2, '4a5a68').box(0.2, 0.7, -9.2, 0.3, 0.1, 0.1, '4a5a68')
       // The lift, marked out for whatever wants mending.
       for (const x of [-3.2, 1.4]) k.box(x, 0, -4.6, 0.22, 2.6, 0.22, 'e6b23a', { solid: true }).box(x + (x < 0 ? 0.35 : -0.35), 0.03, -4.6, 0.7, 0.07, 0.14, 'e6b23a'); k.box(-0.9, 2.55, -4.6, 4.8, 0.14, 0.2, 'e6b23a')
@@ -606,7 +609,7 @@ const BUILD = {
       k.bar([9.6, -0.1, 1.2], [9.6, 3.6, 1.2], 0.05, 'ffffff').solid(9.5, 1.1, 9.7, 1.3, 0, 3.6); for (let i = 0; i < 5; i++) k.lathe(9.6 + 0.05 + i * 0.32, 3.5, 1.2, [[0.24 - i * 0.025, 0], [0.24 - (i + 1) * 0.025, 0.32]], i % 2 ? 'cloth ffffff' : 'cloth e8602a', { roll: -96, sides: 12 }).lathe(9.6 + 0.05 + i * 0.32, 3.5, 1.2, [[0.235 - (i + 1) * 0.025, 0.32], [0.235 - i * 0.025, 0]], i % 2 ? 'cloth e0e0e0' : 'cloth c85020', { roll: -96, sides: 12 })
     },
     fill(k) {
-      table(k, 6.8, -9.6, 0, { w: 2.2, d: 0.9 }); chair(k, 6.8, -8.9, 180); k.box(6.8, 0.485, -9.6, 1.5, 0.01, 0.7, 'c8dca8').box(6.4, 0.5, -9.5, 0.4, 0.008, 0.03, 'd9483f', { bevel: 0, turn: 30 }); picture(k, 6.6, 1.7, -12.72, 2.4, 1.5, 'map', { draw: 'map' })
+      table(k, 6.8, -9.6, 0, { w: 2.2, d: 0.9 }); chair(k, 6.8, -8.9, 180); mug(k, 6.15, 0.48, -9.85, 'e0803a'); k.ware('Pencil', 6.9, 0.496, -9.45, { tip: 90, turn: 60 }); k.box(6.8, 0.485, -9.6, 1.5, 0.01, 0.7, 'c8dca8').box(6.4, 0.5, -9.5, 0.4, 0.008, 0.03, 'd9483f', { bevel: 0, turn: 30 }); picture(k, 6.6, 1.7, -12.72, 2.4, 1.5, 'map', { draw: 'map' })
       for (const [x, z, s, y] of [[-7.4, -11.6, 1, 0], [-6.2, -11.8, 0.8, 0], [-7.3, -11.6, 0.7, 1], [-7.4, -10.2, 0.8, 0]]) k.box(x, y, z, s, s, s, 'planks b98a55', { solid: true }).box(x, y + s * 0.42, z, s + 0.02, s * 0.12, s + 0.02, 'planks 8a5a3a')
       for (const z of [-3, -4]) k.drum(7.7, 0, z, 0.3, 0.8, '4f9a57', { sides: 18, solid: true }); shelf(k, 8.05, -6.4, -90, { w: 2.6, h: 1.5, of: ['boxes', 'tins'], colour: STEEL })
       sofa(k, -7.7, -3.4, 90, { w: 1.7, colour: 'cloth a86a3a', cushions: 'cloth c88a5a' }); k.within(0, 1.35, 0, 0, () => { for (const x of [-4, 0, 4]) for (const z of [-3.5, -8.5]) strip(k, x, z, 2) })

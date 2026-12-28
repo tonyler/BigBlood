@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { KINDS } from '../src/game/kinds.js'
 import { Fleet, Friend, OFTEN, Reel, Shared, attend, numbers, picture, plain, read } from '../src/game/friends.js'
 import { HELD, Hand, LOOSE, REST, STOWED, stock } from '../src/game/items.js'
 import { Doing } from '../src/character/moves.js'
@@ -30,7 +31,7 @@ test('a picture of a dog survives the journey, and nonsense does not', () => {
   assert.deepEqual(read(new Uint8Array(sent.buffer)), got)
   for (const bad of [null, 'x', {}, new ArrayBuffer(3), new Float32Array(5), new Float32Array(sent.length).fill(NaN), new ArrayBuffer(1e6)]) assert.equal(read(bad), null)
   const wild = read(new Float32Array(sent.length).fill(1e30))
-  assert.ok(Math.abs(wild.x) <= 2100 && wild.held < 20)
+  assert.ok(Math.abs(wild.x) <= 2100 && wild.held < KINDS.length)
   assert.equal(numbers('abc'), null)
 })
 

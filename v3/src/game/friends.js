@@ -22,7 +22,7 @@ const FIELDS = [
   ['t', 0, 1e7], ['x', -2100, 2100, GLIDE], ['foot', -60, 420, GLIDE], ['z', -2100, 2100, GLIDE], ['yaw', -1e4, 1e4, ROUND], ['lift', 0, 420, GLIDE],
   ['nod', -1.6, 1.6, GLIDE], ['look', -1.6, 1.6, GLIDE], ['pace', 0, 12, GLIDE], ['way', -4, 4, ROUND], ['low', 0, 1, GLIDE], ['wet', 0, 1, GLIDE], ['rise', -60, 20, GLIDE], ['high', 0, 420, GLIDE],
   ['aloft', 0, 1], ['climb', 0, 3], ['ropeX', -3, 3, GLIDE], ['ropeZ', -3, 3, GLIDE], ['leanX', -3, 3, GLIDE], ['leanZ', -3, 3, GLIDE], ['span', 0, 12, GLIDE], ['top', -12, 12, GLIDE], ['up', 0, 12, GLIDE],
-  ['held', -1, KINDS.length - 1], ['on', 0, 1], ['bites', 0, 9], ['charge', 0, 1, GLIDE], ['act', 0, ACTS.length - 1], ['acts', 0, 1e6], ['goalX', -2, 2], ['goalY', -2, 2], ['goalZ', -2, 2],
+  ['held', -1, KINDS.length - 1], ['hue', 0, 0xffffff], ['on', 0, 1], ['bites', 0, 9], ['charge', 0, 1, GLIDE], ['act', 0, ACTS.length - 1], ['acts', 0, 1e6], ['goalX', -2, 2], ['goalY', -2, 2], ['goalZ', -2, 2],
   ['pack', 0, 2], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 40], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 420], ['sit', 0, 1],
   // On the wind, see sky.js, or limp, see ragdoll.js: how it lies and where its paws and feet are.
   ['sky', 0, 2], ['down', 0, 1], ['limp', 0, 1, GLIDE], ['oofs', 0, 1e6], ['oof', 0, 3], ['head', -1, 1, GLIDE], ...TURN.map(n => [n, -1, 1]), ...LIMBS.map(n => [n, -2, 2, GLIDE]),
@@ -30,7 +30,7 @@ const FIELDS = [
   ['float', 0, 99], ['offX', -20, 20, GLIDE], ['offY', -20, 20, GLIDE], ['offZ', -20, 20, GLIDE]
 ]
 const other = new Quaternion()
-const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack', 'float'])
+const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'hue', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack', 'float'])
 
 // One picture of the walker's own dog, small enough to send twelve times a second.
 export function picture(t, walker, doing, rides) {
@@ -120,7 +120,7 @@ export class Friend {
     if (sits) { this.seat.car = car; this.seat.seat = n.seat; this.seat.yaw = car ? car.yaw : n.chairYaw; this.seat.lean = car ? car.leaning(this.lean) : null }
     this.doing = {
       yaw: sits ? this.seat.yaw : n.yaw, nod: n.nod, look: n.look, gaze: [0, 0], pace: n.pace < 0.05 ? 0 : n.pace, way: n.way, low: n.low, wet: n.wet, aloft: !!n.aloft, high: n.high, rise: n.rise,
-      climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, on: !!n.on, bites: n.bites, charge: n.charge, out: false, hauled: 0,
+      climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, hue: n.hue, on: !!n.on, bites: n.bites, charge: n.charge, out: false, hauled: 0,
       act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: WEAR[n.pack], talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
       swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits || half ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, cab: car && (sits || half) && n.seat < car.cab ? 1 : 0, astride: car && sits && car.astride ? 1 : 0, bars: car && sits ? car.make?.bars : null, spot: sits, apart: true
     }
@@ -177,12 +177,13 @@ export class Shared {
   sign(o) { return this.kind(o) + ':' + o.bites + (o.slots ? ':' + o.slots.map(s => s ? this.items.indexOf(s) : -1) : '') }
   tell(i) {
     const o = this.items[i], kind = this.kind(o)
-    return { i, n: this.facts[i].count, k: kind === MINE ? APART : kind, b: o.bites, p: o.at.toArray().map(round), v: o.speed.toArray().map(round), s: [o.socket, o.slot], ...o.slots && { c: o.slots.map(s => s ? this.items.indexOf(s) : -1) } }
+    return { i, n: this.facts[i].count, k: kind === MINE ? APART : kind, b: o.bites, u: o.up ? 1 : 0, p: o.at.toArray().map(round), v: o.speed.toArray().map(round), s: [o.socket, o.slot], ...o.slots && { c: o.slots.map(s => s ? this.items.indexOf(s) : -1) } }
   }
   // What this player changed since last time.
   changes() {
     const list = []
     this.items.forEach((o, i) => {
+      if (o.quiet) return
       const fact = this.facts[i], now = this.sign(o)
       if (now === fact.was) return
       const kind = now.split(':')[0], was = fact.was.split(':')[0]
@@ -202,7 +203,7 @@ export class Shared {
     this.hand.yield(o)
     for (const pack of this.items) if (pack.slots && pack !== o) pack.slots = pack.slots.map(s => s === o ? null : s)
     fact.count = m.n; fact.by = id
-    o.line?.coil(); o.on = false
+    o.line?.coil(); o.on = false; o.pose = null; o.stand(!!m.u)
     o.bites = clamp(floor(+m.b || 0), 0, 9)
     o.at.set(clamp(m.p[0], -2100, 2100), clamp(m.p[1], -60, 420), clamp(m.p[2], -2100, 2100))
     o.speed.set(...m.v.map(v => clamp(v, -20, 20)))

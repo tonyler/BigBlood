@@ -46,7 +46,7 @@ const swell = (t, rise, hold, out) => ease(t / rise) * (1 - ease((t - hold) / ou
 // wave, dance 0..1; calm: hardly any swinging and bobbing
 const STILL = {
   nod: 0, look: 0, gaze: [0, 0], pace: 0, way: 0, low: 0, wet: 0, aloft: false, high: 0, rise: 0, climb: 0, rope: [0, 0], lean: [0, 0], span: 1, top: 1, up: 0,
-  held: -1, on: false, bites: 0, charge: 0, out: false, hauled: 0, act: '', acts: 0, goal: [0, 0, 0], pack: '', talk: 0, listen: 0, hear: [0, 0], wave: 0, dance: 0, calm: false, hop: 0, loop: '',
+  held: -1, hue: 0xffffff, on: false, bites: 0, charge: 0, out: false, hauled: 0, act: '', acts: 0, goal: [0, 0, 0], pack: '', talk: 0, listen: 0, hear: [0, 0], wave: 0, dance: 0, calm: false, hop: 0, loop: '',
   swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, cab: 0, astride: 0, bars: null, sky: 0, down: false, limp: 0, limbs: null
 }
 
@@ -71,8 +71,8 @@ export class Doing {
     this.go[0] += a / h * k - this.go[0] * (1 - exp(-h * 16)); this.go[1] += b / h * k - this.go[1] * (1 - exp(-h * 16))
     const pace = hypot(...this.go), kind = KINDS[held?.kind]
     this.watch(walker, hand, from)
-    if (walker.tumble) { this.go[0] = this.go[1] = 0; return { ...limply(walker.tumble), yaw: walker.yaw, wet: walker.immersion, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
-    if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
+    if (walker.tumble) { this.go[0] = this.go[1] = 0; return { ...limply(walker.tumble), yaw: walker.yaw, wet: walker.immersion, held: held ? held.kind : -1, hue: held?.hue ?? 0xffffff, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
+    if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, hue: held?.hue ?? 0xffffff, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
     const { ride, swimming, sliding, vault, leap } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
       swim: swimming ? 1 : 0, under: walker.under, slide: sliding || leap ? 1 : 0, tip: leap ? walker.grounded ? 0 : clamp(-walker.rise * 0.1, -0.3, 0.4) : sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: move ? move.cab : ride?.car && ride.seat < ride.car.cab ? 1 : 0, astride: ride?.car?.astride && !move ? 1 : 0, bars: ride?.car?.make?.bars ?? null,
@@ -81,7 +81,7 @@ export class Doing {
       climb: move ? move.climb : climb ? climb.mount > 0 ? 2 : 1 : vault ? 3 : 0,
       ...vault && { top: vault.to[1] - walker.foot, aloft: true, rise: 0, high: 0 },
       ...climb && { rope: seen(climb.rope.x - walker.x, climb.rope.z - walker.z), lean: seen(climb.rope.lean.x, climb.rope.lean.z), span: climb.top - climb.floor, top: climb.top - walker.foot, up: walker.foot - climb.floor },
-      held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, charge: hand.charge, out: !!held?.line?.out, hauled: held?.line?.hauled ?? 0,
+      held: held ? held.kind : -1, hue: held?.hue ?? 0xffffff, on: !!held?.on, bites: held?.bites ?? 0, charge: hand.charge, out: !!held?.line?.out, hauled: held?.line?.hauled ?? 0,
       act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears,
       talk: max(this.talk, held?.on && held.kind === RADIO ? 1 : 0), listen: this.listen, hear: this.hear, wave: 0, dance: 0, spot: !!ride && !move
     }
@@ -221,7 +221,8 @@ export class Body {
     this.act = { name: '', t: 9, goal: new Vector3() }; this.acts = null; this.held = this.kept = -1; this.bites = 0; this.wasUp = null; this.wasHauled = null
     this.soar = this.dangle = this.swim = this.paddle = this.under = this.slide = this.sit = this.astride = this.cab = this.flat = this.stroke = this.wheel = 0
     this.heave = 0; this.heaving = 0; this.higher = 0; this.onUp = 0
-    this.item = { kind: -1, on: false, bites: 0, frame: new Matrix4() }
+    this.hue = 0xffffff
+    this.item = { kind: -1, hue: 0xffffff, on: false, bites: 0, frame: new Matrix4() }
     this.hop = 0
   }
   // Fatter dogs have their joints further out.
@@ -316,7 +317,7 @@ export class Body {
     }
     this.acts = d.acts
     // Changing slots, the old thing goes over the shoulder before the new one comes.
-    if (!(act.name === 'swap' && act.t < 0.16)) { this.held = d.held; this.bites = d.bites }
+    if (!(act.name === 'swap' && act.t < 0.16)) { this.held = d.held; this.hue = d.hue ?? 0xffffff; this.bites = d.bites }
     const use = this.held >= 0 && this.held === d.held && d.on && CARRY[this.held].use ? 1 : 0
     this.raise = clamp(this.raise + (use ? 1 : -1) * h / 0.24, 0, 1)
     if (this.held !== this.kept) { this.raise = 0; this.kept = this.held }
@@ -964,7 +965,7 @@ export class Body {
   // ---- The thing in its paw, for whoever draws it.
   show(d) {
     const { item, skeleton: b, act, held } = this, grip = CARRY[held]
-    item.kind = grip && !d.out && !d.climb ? held : -1; item.on = d.on; item.bites = act.name === 'bite' && act.t < 0.2 ? d.bites - 1 : this.bites
+    item.kind = grip && !d.out && !d.climb ? held : -1; item.on = d.on; item.hue = this.hue; item.bites = act.name === 'bite' && act.t < 0.2 ? d.bites - 1 : this.bites
     if (item.kind < 0) return
     const does = KINDS[held].use?.does, up = grip.use && does !== 'eat' ? ease(this.raise) : 0
     carried(item.frame, b, grip, up, [this.sway[0][0], this.sway[1][0]])

@@ -1,4 +1,5 @@
 import { WICK, backpack, binoculars, coil, lighter, parachute, radio } from '../character/gear.js'
+import { GOODS, colourOf, fist } from './goods.js'
 
 // Every thing a paw can pick up, one entry each. To add an item, add an entry here: the
 // rules, paws, words, buttons and sounds all read it. See "Add an item" in v3/README.md.
@@ -15,7 +16,7 @@ import { WICK, backpack, binoculars, coil, lighter, parachute, radio } from '../
 //          toes and its back point, the elbow, how far the toes close (bend) and spread (fan).
 //          With two paws the left one mirrors it.
 //          `thick` instead of bend: the toes close round something this thick, from its
-//          middle to its skin, in paw sizes (0.064 m). `...fist` is the grip for upright things.
+//          middle to its skin, in paw sizes (0.064 m). `...fist`, from goods.js, is the grip for upright things.
 // seat     the thing itself: one paw, against the palm in paw sizes, or with `thick` from the middle
 //          of the grip (-1 up); two paws, in the eye's space
 // turn     how it is turned there, round x, y and z
@@ -26,10 +27,9 @@ import { WICK, backpack, binoculars, coil, lighter, parachute, radio } from '../
 // worn     it goes on the back, so it needs no hold, seat or turn: 'pack' or 'chute'. There is one
 //          back, so one thing at a time: putting another on puts the first one down
 // carries  worn, and with this many slots for other things
+//
+// The small things of the village follow at the end. They are written down in goods.js.
 export const ROCK = 0, CORN = 1, BINOCULARS = 2, RADIO = 3, LIGHTER = 4, ROPE = 5, PARACHUTE = 7
-
-// Round something upright: the palm looks at the eye, the toes go round the far side and close in front.
-const fist = { toes: [-0.80, 0.22, -0.56], back: [0.55, 0.1, -0.83], elbow: [0.40, -0.40, -0.06], fan: -0.06 }
 
 export const KINDS = [
   {
@@ -69,11 +69,17 @@ export const KINDS = [
   {
     name: 'Rope', places: [[-4.7, -0.15]],
     shape: coil, radius: 0.05, lies: -Math.PI / 2,
-    hold: { at: [0.205, -0.045, -0.57], toes: [-0.55, 0.75, -0.35], back: [0.35, -0.15, -0.9], elbow: [0.38, -0.46, -0.24], fan: -0.06, thick: 0.6 },
+    hold: { at: [0.23, -0.07, -0.53], ...fist, thick: 0.36 },
     seat: [0, 0, 0], turn: [0, 0, 0], hangs: true, size: 1.05, line: true,
     use: { does: 'hold', word: 'Pull', sound: 'creak' }
   },
   { name: 'Backpack', places: [[-1.7, -0.62]], shape: backpack, radius: 0.15, lies: 0, size: 1, lands: 'thud', worn: 'pack', carries: 5 },
-  { name: 'Parachute', places: [[-2.0, -0.62]], shape: parachute, radius: 0.13, lies: 0, size: 1, lands: 'thud', worn: 'chute' }
+  { name: 'Parachute', places: [[-2.0, -0.62]], shape: parachute, radius: 0.13, lies: 0, size: 1, lands: 'thud', worn: 'chute' },
+  ...GOODS
 ]
 export const nameOf = o => { const k = KINDS[o.kind]; return k.empty && o.bites >= k.use.bites ? k.empty : k.name }
+// The number of a kind by its name.
+const NUMBERS = new Map(KINDS.map((k, n) => [k.name, n]))
+export const kindOf = name => { const n = NUMBERS.get(name); if (n === undefined) throw Error('No such thing: ' + name); return n }
+// What a question can ask about: { name: 'Book', colour: 'red' }.
+export const about = o => ({ name: nameOf(o), colour: KINDS[o.kind].goods ? colourOf(o.hue) : '' })

@@ -31,12 +31,12 @@ export const partOf = kind => typeof kind.shape === 'function' ? first + own.ind
 // ---- Poses -------------------------------------------------------------------
 // The toes round a thing `thick` from its middle to its skin, all in paw sizes: how sharply
 // they curl, how far they run straight first, how much they lengthen; where its middle is, and
-// the thumb's way over it from the other side.
+// the thumb's way over it from the other side, where it lies down on the thing.
 export function wrap(thick) {
-  const r = thick + 0.34, y = 0.146 - r, z = -Math.sqrt((0.78 + thick) ** 2 - y * y)
+  const r = thick + 0.24, y = 0.146 - r, z = -Math.sqrt((0.78 + thick) ** 2 - y * y)
   // Thin things are gone round almost once, thick ones a little less.
   const straight = -z - 0.38, long = straight + r * (3.3 - 1.3 * thick)
-  return { clasp: vec(1 / r, straight, long / 0.69 - 1), middle: vec(0, y, z), thumb: vec(-1.1, y - thick - 0.36, z + 0.14).sub(RIG[6]) }
+  return { clasp: vec(1 / r, straight, long / 0.69 - 1), middle: vec(0, y, z), thumb: vec(-1.1, y - thick - 0.3, z + 0.14).sub(RIG[6]).multiplyScalar(0.8) }
 }
 // p place, q turn, elbow, bend how far the toes close, fan how far they spread, clasp how
 // they wrap round what they hold.
@@ -81,14 +81,14 @@ function creep(s) {
   return pose({ at: [0.15 - 0.012 * s, -0.175 + 0.055 * s, -0.49 - 0.055 * s], toes: [-0.2, 0.34 - 0.5 * s, -0.92], back: [0.12, 0.9, 0.42 + 0.1 * s], elbow: [0.3, -0.5, -0.18], bend: 0.3 + 0.55 * s, fan: 0.07 - 0.05 * s })
 }
 // Both paws on a rope: G is the point of the rope in the fist, `along` its direction.
-const ROUND = wrap(0.2), FIST = ROUND.middle
+const ROUND = wrap(0.2), FIST = ROUND.middle, ROUNDS = [0.74, 0.12, -0.66]   // ROUNDS: where the back of a paw on a rope looks, so that its toes are seen
 function clasp(G, along, elbow, off, toes = [0.42, -0.55, -0.7]) {
   const up = along.clone().normalize()
   // The rope lies across the palm, which looks at the eye; the toes close over it.
   const y = vec(...toes), x = up.clone().negate()
   y.addScaledVector(up, -y.dot(up)).normalize()
   const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, x.clone().cross(y)))
-  return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend: 0.25 * off, fan: -0.06 + 0.1 * off, clasp: ROUND.clasp.clone().multiplyScalar(1 - off), thumb: ROUND.thumb.clone().lerp(THUMB, off) }
+  return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend: 0.25 * off, fan: 0.1, clasp: ROUND.clasp.clone().multiplyScalar(1 - off), thumb: ROUND.thumb.clone().lerp(THUMB, off) }
 }
 // Hand over hand: t is one paw's own turn, 0 to 1 holding on, 1 to 2 reaching out again.
 // Returns how far along its pull it is, and how far it is off the rope.
@@ -108,15 +108,15 @@ function thumbs(o, to) {
 const STRIDE = 0.8, CREEP = 0.56, BOUND = 1.16 // metres from one foot to the other: walking, crouched, in a sprint
 export const STROKE = 0.3                     // metres of rope one paw brings in, or climbs
 
-const frame = (q, p, size) => new Matrix4().compose(p, q, vec(size, size, size))
+const frame = (q, p, size, own) => new Matrix4().compose(p, q, own ? own.clone().multiplyScalar(size) : vec(size, size, size))
 // How a thing lies in the world: rocks flat, ears on their side, end over end in flight.
-const lying = (o, yaw) => o.state === AWAY
+const lying = (o, yaw) => o.pose ? o.pose.clone() : o.state === AWAY
   ? spin(Y, o.slot * 2.1 + 0.5).multiply(spin(X, o.socket ? 0 : 0.2))
   : spin(Y, yaw).multiply(spin(X, o.turn))
 
 export class Paws {
   constructor(items) {
-    this.items = items
+    this.items = items; this.near = null
     this.begun = false
     this.last = [0, 0]; this.look = [0, 0]
     this.pace = 0; this.stride = 0; this.breath = 0
@@ -143,7 +143,7 @@ export class Paws {
     this.room = 1                             // drawn together to leave space for touch buttons
     this.lens = { half: 0.508, aspect: 1 }
     this.sun = vec(0, 1, 0)
-    this.hands = [0, 1].map(() => ({ frame: new Matrix4(), wrist: vec(0, 0, 0), shown: false, bend: 0, fan: 0, clasp: vec(0, 0, 0), swing: vec(0, 0, 0), hook: vec(0, 0, 0), reach: 1, at: vec(0, 0, 0), fist: vec(0, 0, 0) }))
+    this.hands = [0, 1].map(() => ({ frame: new Matrix4(), wrist: vec(0, 0, 0), shown: false, bend: 0, fan: 0, clasp: vec(0, 0, 0), swing: vec(0, 0, 0), hook: vec(0, 0, 0), reach: 1, at: vec(0, 0, 0), fist: vec(0, 0, 0), up: vec(0, 0, 0) }))
     this.things = []
   }
 
@@ -196,7 +196,7 @@ export class Paws {
       this.reach = 0
       this.raise = this.rope = 0
       this.goal.set(hand.start.x, hand.start.y, -hand.start.z)
-      this.taken.copy(spin(Y, this.headings[items.indexOf(now)]).multiply(spin(X, now.turn)))
+      this.taken.copy(now.pose ?? spin(Y, this.headings[items.indexOf(now)]).multiply(spin(X, now.turn)))
     }
     if (now) {
       if (now.bites > this.bites && this.eating > 0.6) this.eating = 0
@@ -285,7 +285,7 @@ export class Paws {
         const down = max(0, top - eye.y - high) / (top - floor)
         const at = vec(rope.x + rope.lean.x * down - eye.x, high, rope.z + rope.lean.z * down - eye.z).applyQuaternion(unview).add(vec(0.035 * off * side, 0, 0.05 * off))
         if (side < 0) at.x *= -1
-        return clasp(at, side < 0 ? vec(-upright.x, upright.y, upright.z) : upright, vec(0.36, -0.42, -0.1), off)
+        return clasp(at, side < 0 ? vec(-upright.x, upright.y, upright.z) : upright, vec(0.34, -0.46 + 0.35 * max(0, high), -0.08), off, ROUNDS)
       }
       this.climbing = [grab(u, 1), grab(u + 1, -1)]
     }
@@ -294,12 +294,13 @@ export class Paws {
     const w = smooth(this.rope) * (1 - fling), k = smooth(this.scale)
     if (w > 0 && line) {
       const t = line.hauled / STROKE
-      const haul = (t, side) => {
-        const [d, off] = turnabout(t), at = vec(0.055 * side + 0.02 + 0.05 * d * side, -0.115 - 0.085 * d + 0.05 * off, -0.62 + 0.25 * d)
-        at.x *= side
-        return clasp(at, vec(-0.06, 0.18, -1), vec(0.34, -0.46, -0.14 + 0.1 * d), off)
+      // The same fist as round an ear of corn, thumb up: the rope comes in over the thumb and
+      // leaves below, down to the other paw, which waits further back and lower.
+      const haul = t => {
+        const [d, off] = turnabout(t), at = vec(0.055 + 0.055 * d + 0.035 * off, -0.095 - 0.105 * d + 0.03 * off, -0.6 + 0.2 * d)
+        return clasp(at, vec(-0.12, 0.96, -0.22 + 0.2 * d), vec(0.38, -0.44, -0.08 + 0.05 * d), off, ROUNDS)
       }
-      let near = haul(t, 1), far = haul(t + 1, -1)
+      let near = haul(t), far = haul(t + 1)
       if (k > 0) { near = between(near, this.climbing[0], k); far = between(far, this.climbing[1], k) }
       one = between(one, near, w); two = between(two, far, w)
     } else if (k > 0 && this.climbing) { one = between(one, this.climbing[0], k); two = between(two, this.climbing[1], k) }
@@ -369,7 +370,8 @@ export class Paws {
       o.bend = s.bend; o.fan = s.fan; o.clasp.copy(s.clasp)
       thumbs(o, s.thumb)
       o.fist = FIST.clone().multiplyScalar(SPAN * size).applyQuaternion(s.q).add(s.p)
-      if (i) { o.frame.premultiply(new Matrix4().makeScale(-1, 1, 1)); o.fist.x *= -1 }
+      o.up.set(-1, 0, 0).applyQuaternion(s.q)
+      if (i) { o.frame.premultiply(new Matrix4().makeScale(-1, 1, 1)); o.fist.x *= -1; o.up.x *= -1 }
       o.at = vec(i ? -s.p.x : s.p.x, s.p.y, s.p.z)
     })
     const near = kind.zoom && now ? smooth((this.raise - 0.72) / 0.28) : 0
@@ -381,6 +383,7 @@ export class Paws {
 
   // Everything small in the world or in the hand: shape, glow, bites, in hand, frame.
   list(walker, hand, eye, view, one, two, size, lens, aspect) {
+    this.near = hand.near
     const { items, gone } = this, kind = KINDS[this.kind], own = HOLDS[this.kind], now = hand.held, was = this.held
     const out = this.things = []
     // In one paw a thing turns with it; between two it follows the middle of the pair.
@@ -413,7 +416,7 @@ export class Paws {
       out.push({ shape: PART.basket + s, lit: hand.fits && hand.socket === s ? hand.fits + 1 : 0, bites: 0, held: false, frame: new Matrix4().makeTranslation(p) })
     }
     items.forEach((o, i) => {
-      const shape = partOf(KINDS[o.kind])
+      const kind = KINDS[o.kind], shape = partOf(kind)
       if (o === now) {
         if (o.line?.out) { this.lay(o.line, eye, view, k); return }
         if (walker.climb) return
@@ -421,13 +424,15 @@ export class Paws {
         const from = vec(this.goal.x / k, this.goal.y / k, this.goal.z)
         const at = from.lerp(seatAt, f), big = ramp(1 / k, kind.size * size, f)
         if (kind.zoom && this.raise > 0.96) return
-        out.push({ shape, lit: 0, bites: this.bites, held: true, on: o.on, frame: frame(q, at, big) })
+        out.push({ shape, lit: 0, bites: this.bites, held: true, on: o.on, hue: o.hue, frame: frame(q, at, big, o.size) })
         if (kind.light && o.on) this.burn(kind.light, at, q, big, out)
         return
       }
       if (o.state === STOWED || o.state === WORN) return
+      // What nobody has touched yet is drawn with the others of its kind, except the one in reach.
+      if (o.quiet && hand.near !== o) return
       const place = o.at.clone(), q = lying(o, this.headings[i])
-      if (o.state !== AWAY) place.y -= 0.009
+      if (o.state !== AWAY && !kind.goods) place.y -= 0.009
       let big = 1
       if (gone.item === o && gone.clock < 0.5) {
         const w = 1 - smooth(gone.clock / 0.22)
@@ -435,11 +440,11 @@ export class Paws {
         q.slerp(gone.turn, w)
         big += (gone.size - 1) * w
       }
-      if (o.state === REST || o.state === LOOSE) dark(o.at.x, o.at.y, o.at.z, o.slots ? 0.62 : 0.3)
       const d = place.distanceTo(eye)
-      if (d > 70) return
-      const lit = hand.near === o ? 1 : o.state === REST && !now ? 0.45 * (1 - smooth((d - 3) / 3)) : 0
-      out.push({ shape, lit, bites: o.bites, held: false, frame: frame(q, place, big) })
+      if (d > (kind.goods ? 30 : 70)) return
+      if ((o.state === REST || o.state === LOOSE) && !o.quiet) dark(o.at.x, o.at.y, o.at.z, o.slots ? 0.62 : kind.goods ? 0.1 + 3 * o.radius : 0.3)
+      const lit = hand.near === o ? 1 : o.state === REST && !now && !kind.goods ? 0.45 * (1 - smooth((d - 3) / 3)) : 0
+      out.push({ shape, lit, bites: o.bites, held: false, hue: o.hue, frame: frame(q, place, big, o.size) })
     })
   }
   // A flame on the wick, always pointing up and leaning away from where it is carried, and
@@ -458,8 +463,8 @@ export class Paws {
   lay(line, eye, view, k) {
     const world = p => vec(p.x * k, p.y * k, p.z).applyQuaternion(view).add(eye), [a, b] = this.hands
     if (line.climb) { this.cord = line.path(eye); return }
-    const [front, rear] = a.fist.z < b.fist.z ? [a.fist, b.fist] : [b.fist, a.fist]
-    const tail = [vec(rear.x * 1.25, rear.y - 0.34, rear.z + 0.02), vec(rear.x * 1.15, rear.y - 0.16, rear.z + 0.05), vec(rear.x * 1.03, rear.y - 0.035, rear.z + 0.035)]
-    this.cord = [...tail.map(world), world(rear), world(rear.clone().lerp(front, 0.5)), ...line.path(world(front))]
+    const [front, rear] = a.fist.z < b.fist.z ? [a, b] : [b, a], on = ({ fist, up }, by) => world(fist.clone().addScaledVector(up, by))
+    const low = rear.fist, tail = vec(low.x * 1.3, low.y - 0.36, low.z + 0.03)
+    this.cord = [world(tail), on(rear, -0.17), on(rear, -0.06), on(rear, 0), on(rear, 0.045), on(front, -0.05), on(front, 0), ...line.path(on(front, 0.05))]
   }
 }

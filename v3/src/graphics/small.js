@@ -1,16 +1,24 @@
-import { BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, Color, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, InstancedMesh, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
 import { smooth } from '../world/terrain.js'
+import { stirred } from '../game/items.js'
 import { mood } from '../world/plan.js'
 import { CAPS, PART, RIG, TOE, shapes } from '../character/shapes.js'
 import { ROPE_PAINT, cord, weave } from '../character/gear.js'
-import { FLAME, MORE } from '../character/paws.js'
+import { FLAME, MORE, partOf } from '../character/paws.js'
+import { KINDS } from '../game/kinds.js'
 import { LOGO, POT, colours } from '../character/looks.js'
 import { brush, shadow } from './paint.js'
 import { sunward } from './valley.js'
 
+// Colours of things are written straight on the picture, as all others here.
+export const tinted = (v, hue) => v.set((hue >> 16 & 255) / 255, (hue >> 8 & 255) / 255, (hue & 255) / 255)
+
 const LINKS = 7, UP = new Vector3(0, 1, 0)
 const at = new Vector3(), off = new Vector3(), axle = new Vector3(), tip = new Vector3()
 // The middle line of every toe as it lies now, and how fat the toe is there: what `curl` in the shader does to it.
+// Round a thing the toes and the thumb are slender: they keep their flesh as they lengthen, and lie side by side.
+const slim = (s, stretch) => 1 - Math.min(stretch, 1) * (0.28 * smooth((s + 0.1) / 0.5) + 0.12 * smooth((s - 0.1) / 0.7))
+const snug = (s, stretch) => 0.16 * Math.min(stretch, 1) * smooth(s / 0.6)
 function spine(o, bends, out) {
   CAPS.forEach((c, j) => {
     const joint = RIG[j * 2], axis = RIG[j * 2 + 1], way = TOE[j], { x: K, y: straight, z: stretch } = o.clasp
@@ -28,10 +36,11 @@ function spine(o, bends, out) {
           const far = Math.min(s, 0.69) * (1 + stretch) + Math.max(s - 0.69, 0), k = Math.max(K, 0.001), t = Math.max(far - straight, 0) * k
           at.copy(way).multiplyScalar(Math.min(far, straight) + Math.sin(t) / k).addScaledVector(off.copy(axis).cross(way), (1 - Math.cos(t)) / k)
         }
+        at.x -= (j - 1) * snug(s, stretch)
         at.applyAxisAngle(axis, bends[j].x * w).applyAxisAngle(UP, bends[j].y * w)
       }
       at.add(joint)
-      out[j * LINKS + i].set(at.x, at.y, at.z, (c.r + (c.s - c.r) * h) * (j < 3 ? 1 - 0.17 * Math.min(stretch, 1) : 1))
+      out[j * LINKS + i].set(at.x, at.y, at.z, (c.r + (c.s - c.r) * h) * slim(s, stretch))
     }
   })
 }
@@ -49,23 +58,30 @@ uniform vec3 wrist;
 uniform bool furry;
 uniform float bites,hull;
 uniform vec2 viewport;
-uniform vec3 spot;
+uniform vec3 spot,tint;
+#ifdef STILL
+uniform vec3 from;
+#endif
 ${shadow}
 out vec3 rest,placed,facing;
 out vec4 mark;
 out float gap;
 flat out float dim;
+flat out vec3 own;
 vec3 turn(vec3 v,vec3 k,float a){return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}
 void bend(inout vec3 p,inout vec3 n,vec3 joint,vec3 axis,float a){
  p=joint+turn(p-joint,axis,a);n=turn(n,axis,a);
 }
+float slim(float s){return 1.-min(clasp.z,1.)*(.28*smoothstep(-.1,.4,s)+.12*smoothstep(.1,.8,s));}
 // Where a toe, or the thumb as number 3, takes a place, and which way its skin looks there. The function spine above does the same.
 void curl(int j,inout vec3 p,inout vec3 n){
  vec3 joint=rig[j*2],axis=rig[j*2+1];
  if(j==3){
   // The thumb swings about its root, reaches further and hooks over at its tip.
   float s=dot(p-joint,toe[3]),a=length(swing),h=length(hook),w=info.z;
-  p+=toe[3]*max(s,0.)*(reach-1.)*w;
+  float thin=mix(1.,slim(s),info.w),core=dot(p-joint,toe[3]);
+  p=joint+toe[3]*(min(core,.63)+max(core-.63,0.)*thin)+(p-joint-toe[3]*core)*thin;
+  p+=toe[3]*clamp(s,0.,.63)*(reach-1.)*w;
   vec3 k=a>.001?swing/a:axis,tip=joint+turn(toe[3],k,a)*reach*.3;
   p=joint+turn(p-joint,k,a*w);
   vec3 l=h>.001?hook/h:axis;h*=smoothstep(.2,.8,s)*w;
@@ -76,11 +92,13 @@ void curl(int j,inout vec3 p,inout vec3 n){
  // Toes round a thing: they lengthen, run straight past the palm, then follow a circle.
  float s=dot(p-joint,toe[j]);
  if(clasp.z>.001&&s>0.){
-  vec3 off=(p-joint-toe[j]*s)*(1.-.17*min(clasp.z,1.));
-  float far=min(s,.69)*(1.+clasp.z)+max(s-.69,0.),k=max(clasp.x,.001),t=max(far-clasp.y,0.)*k;
+  float thin=slim(s);
+  vec3 off=(p-joint-toe[j]*s)*thin;
+  float far=min(s,.69)*(1.+clasp.z)+max(s-.69,0.)*thin,k=max(clasp.x,.001),t=max(far-clasp.y,0.)*k;
   vec3 q=joint+toe[j]*(min(far,clasp.y)+sin(t)/k)+cross(axis,toe[j])*(1.-cos(t))/k+turn(off,axis,t);
   p=mix(p,q,info.w);
   n=normalize(mix(n,turn(n,axis,t),info.w));
+  p.x-=float(j-1)*.16*min(clasp.z,1.)*smoothstep(0.,.6,s)*info.w;
  }
  vec2 b=bends[j]*info.z;
  p=joint+turn(turn(p-joint,axis,b.x),vec3(0,1,0),b.y);
@@ -112,22 +130,37 @@ void main(){
   if(a>.001)bend(p,n,vec3(0),wrist/a,a*smoothstep(-.25,2.1,position.z));
  }
  if(info.x==4.&&info.z>1.-.27*bites+.012*sin(info.y*62.8)&&bites>0.)p.xz*=.7;
- placed=(modelMatrix*vec4(p,1)).xyz;
- facing=normalize(mat3(modelMatrix)*n);
+ own=tint;
+ mat4 model=modelMatrix;
+#ifdef STILL
+ model=instanceMatrix;own=instanceColor;
+#endif
+ placed=(model*vec4(p,1)).xyz;
+ facing=normalize(mat3(model)*n);
  // One look at the sun for the whole thing keeps the flat tones flat.
- vec3 from=inHand?spot:modelMatrix[3].xyz+vec3(0,.12,0);
+ vec3 at=inHand?spot:model[3].xyz+vec3(0,.12,0);
  if(inHand){
   // The paws ask around them, so walking into shade darkens them step by step.
   float s=0.;
-  for(int i=0;i<8;i++){float t=float(i)*2.4;s+=hidden(from+vec3(cos(t),0,sin(t))*(.16+.075*float(i)));}
-  dim=dusk(from,s*.125);
- }else dim=dusk(from,(hidden(from)+hidden(from+vec3(.1,.05,0))+hidden(from+vec3(-.05,.1,.1)))/3.);
+  for(int i=0;i<8;i++){float t=float(i)*2.4;s+=hidden(at+vec3(cos(t),0,sin(t))*(.16+.075*float(i)));}
+  dim=dusk(at,s*.125);
+ }else{
+#ifdef STILL
+  dim=dusk(at,hidden(at));
+#else
+  dim=dusk(at,(hidden(at)+hidden(at+vec3(.1,.05,0))+hidden(at+vec3(-.05,.1,.1)))/3.);
+#endif
+ }
  gl_Position=lens*vec4(placed,1);
  if(hull!=0.){
   // The ink line: the same shape a little fatter, seen from behind.
   vec4 q=lens*vec4(placed+facing*.001,1);
   vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*viewport;
-  gl_Position.xy+=d/max(length(d),.0001)*hull*(1.+(furry?.18:.42)*sin(position.x*5.+position.z*4.+info.y*3.))*2./viewport*gl_Position.w;
+  float wide=hull;
+#ifdef STILL
+  wide*=min(1.,2.2/max(distance(placed,from),.1));
+#endif
+  gl_Position.xy+=d/max(length(d),.0001)*wide*(1.+(furry?.18:.42)*sin(position.x*5.+position.z*4.+info.y*3.))*2./viewport*gl_Position.w;
   gl_Position.z+=(furry?.00012:.0006)*gl_Position.w;
  }
  // Leaves and corners of what is held stay under the toes round it.
@@ -140,6 +173,7 @@ in vec3 rest,placed,facing;
 in vec4 mark;
 in float gap;
 flat in float dim;
+flat in vec3 own;
 uniform vec4 room;
 uniform vec3 light,from;
 uniform float bites,hull,lit,on;
@@ -231,12 +265,12 @@ void main(){
   vec3 leaf=mix(vec3(.52,.64,.25),vec3(.82,.80,.42),smoothstep(.70,.76,mark.z+.35*rib));
   c=mix(leaf*vec3(.56,.62,.72),leaf,smoothstep(-.02,.04,l+.3*rib));
   c*=.72+.28*smoothstep(.03,.05,abs(mark.y-.5));
- }else if(kind==11.||kind==12.){
+ }else if(kind==11.||kind==12.||kind>15.5){
   // Plain paint for gear: its own colour in three flat tones; glossy things catch the sun.
-  vec3 base=mark.yzw;
+  vec3 base=kind>15.5?mark.yzw*own:mark.yzw;
   c=mix(base*vec3(.52,.47,.62),base,smoothstep(-.01,.03,l));
   c=mix(c,min(base*1.14+.05,vec3(1)),smoothstep(.62,.66,l));
-  if(kind==12.)c=mix(c,vec3(1.,.97,.90),.75*smoothstep(.955,.965,dot(n,normalize(light-ray))));
+  if(kind==12.||kind==17.)c=mix(c,vec3(1.,.97,.90),.75*smoothstep(.955,.965,dot(n,normalize(light-ray))));
  }else if(kind==13.){
   c=mark.yzw*mix(.42,1.,on)+on*.25;
  }else if(kind==14.){
@@ -278,6 +312,9 @@ void main(){
 }`
 
 const RINGS = 150, SIDES = 7
+// How far the small things of a village are drawn, inside a house and out of doors, and how far with a line round them, in metres.
+const INDOORS = 18, OUTDOORS = 28, INKED = 8, ONE = new Vector3(1, 1, 1)
+const turned = new Matrix4(), hue = Object.assign(new Color(), { set(r, g, b) { this.r = r; this.g = g; this.b = b; return this } })
 
 // Shape, ink line and soft shadow of every small thing, as posed by Paws.
 export class Small {
@@ -310,11 +347,55 @@ export class Small {
     // One for the walker, the others for friends who climb.
     this.ropes = [0, 1, 2].map(() => { const t = this.thing(); t.shape = this.ribbon(); return t })
     this.rope = this.ropes[0]
+    this.still = new Map(); this.seenFrom = new Vector3(0, 1e6, 0); this.stirred = -1; this.near = null
+  }
+  // The things nobody has touched yet: all of one kind in one go, or a library would take a thousand strokes.
+  // They are gathered anew only when the eye has moved a little or one of them was taken.
+  rest(items, near, eye, pen) {
+    if (this.items !== items) { this.items = items; this.stirred = -1 }
+    if (stirred.count !== this.stirred || near !== this.near || eye.distanceToSquared(this.seenFrom) > 2) {
+      this.stirred = stirred.count; this.near = near; this.seenFrom.copy(eye)
+      const lists = new Map()
+      for (const o of items) {
+        if (!o.quiet || o === near) continue
+        const x = o.at.x - eye.x, y = o.at.y - eye.y, z = o.at.z - eye.z, d = x * x + y * y + z * z
+        if (d > (o.inside ? INDOORS : OUTDOORS) ** 2) continue
+        let l = lists.get(o.kind)
+        if (!l) lists.set(o.kind, l = [])
+        l.push([d, o])
+      }
+      for (const s of this.still.values()) s.body.count = s.ink.count = 0
+      for (const [kind, l] of lists) {
+        let s = this.still.get(kind)
+        if (!s || s.room < l.length) { for (const m of s ? [s.body, s.ink] : []) { this.scene.remove(m); m.dispose() } this.still.set(kind, s = this.many(kind, Math.ceil(l.length * 1.5) + 8)) }
+        // The nearest first, for only those get a line of ink.
+        l.sort((a, b) => a[0] - b[0])
+        l.forEach(([, o], i) => {
+          for (const m of [s.body, s.ink]) { m.setMatrixAt(i, turned.compose(o.at, o.pose, o.size ?? ONE)); m.setColorAt(i, tinted(hue, o.hue)) }
+        })
+        s.body.count = l.length
+        const far = l.findIndex(([d]) => d > INKED ** 2)
+        s.ink.count = far < 0 ? l.length : far
+        for (const m of [s.body, s.ink]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true
+      }
+    }
+    for (const s of this.still.values()) { s.body.visible = s.body.count > 0; s.ink.visible = s.ink.count > 0; s.line.value = pen }
+  }
+  many(kind, room) {
+    const line = { value: 1 }, uniforms = { ...this.shared, lens: this.worldLens, from: this.worldEye, light: this.worldSun, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, clasp: { value: new Vector3() }, wrist: { value: new Vector3() }, inHand: { value: false }, furry: { value: false }, tint: { value: new Vector3(1, 1, 1) } }
+    const make = (side, hull) => {
+      const m = new InstancedMesh(this.geometry[partOf(KINDS[kind])], new ShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, defines: { TAPS: this.taps, STILL: 1 }, uniforms: { ...uniforms, hull }, side }), room)
+      m.setColorAt(0, hue.set(1, 1, 1))
+      m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.renderOrder = -1
+      this.scene.add(m)
+      return m
+    }
+    return { body: make(FrontSide, { value: 0 }), ink: make(BackSide, line), line, room }
   }
   thing(scene = this.scene) {
     const uniforms = {
       ...this.shared, lens: this.worldLens, from: this.worldEye, light: this.worldSun, inHand: { value: false }, furry: { value: false },
-      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, clasp: { value: new Vector3() }, swing: { value: new Vector3() }, hook: { value: new Vector3() }, reach: { value: 1 }, spine: { value: Array.from({ length: 4 * LINKS }, () => new Vector4()) }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
+      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, clasp: { value: new Vector3() }, swing: { value: new Vector3() }, hook: { value: new Vector3() }, reach: { value: 1 }, tint: { value: new Vector3(1, 1, 1) }, spine: { value: Array.from({ length: 4 * LINKS }, () => new Vector4()) }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
     }
     const make = (more, extra) => {
       const m = new Mesh(this.geometry[0], new ShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, defines: { TAPS: this.taps }, uniforms: { ...uniforms, ...extra }, ...more }))
@@ -386,6 +467,7 @@ export class Small {
     this.handSun.value.copy(paws.sun)
     // Ink widths follow the drawing size, so a phone gets the same line as a desktop.
     const pen = Math.max(1.1, Math.min(w, h) / 560)
+    this.rest(paws.items, paws.near, eye, pen)
     for (const t of this.pool) t.body.visible = t.ink.visible = false
     const free = { flat: 0, solid: 0 }
     for (const t of this.ropes) t.body.visible = t.ink.visible = false
@@ -399,6 +481,7 @@ export class Small {
       t.uniforms.lit.value = e.lit
       t.uniforms.bites.value = e.bites
       t.uniforms.on.value = e.on ? 1 : 0
+      tinted(t.uniforms.tint.value, e.hue ?? 0xffffff)
       const m = e.frame.elements, away = e.held ? 0 : Math.hypot(m[12] - eye.x, m[13] - eye.y, m[14] - eye.z)
       this.show(t, e.shape, e.frame, e.held, flat || away >= 30 || e.shape === FLAME ? 0 : e.held ? 1.7 * pen : Math.min(1, 2.2 / Math.max(away, 0.1)) * pen * (e.lit > 0 ? 1.9 : 1))
     }
@@ -419,7 +502,7 @@ export class Small {
     for (const t of this.echoes) t.body.visible = false
     things.forEach((e, k) => {
       const t = this.echoes[k] ??= this.thing(), m = this.place.makeScale(1, -1, 1).setPosition(0, 2 * waterY, 0).multiply(e.frame)
-      t.uniforms.bites.value = e.bites; t.uniforms.on.value = e.on ? 1 : 0
+      t.uniforms.bites.value = e.bites; t.uniforms.on.value = e.on ? 1 : 0; tinted(t.uniforms.tint.value, e.hue ?? 0xffffff)
       this.show(t, e.shape, m, false, 0)
     })
   }

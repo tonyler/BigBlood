@@ -47,14 +47,14 @@ function woods(shell, inside, blind) {
   cottage(kits, 8, 0.16, -9, 0, { ...LOGS, w: 6.6, d: 5.4, out: 'grain a8703e', trim: 'e8cf9c', front: [door(-1.2, 1.4, 1.8, { leaf: 'planks 4f7a52' }), pane(1.6, 1.5, 0.6, 1.8, { shut: 'planks 4f7a52' })], left: [pane(0, 1.2)], right: [pane(0, 1.2)], roof: { ...MOSS, rise: 2.1, across: true },
     fit(k, out) {
       stove(k, 2.6, -4.6, 0, 2.4); bed(k, -2.45, -4.35, 0, { quilt: 'cloth c8504a' }); rug(k, -0.2, -2.6, 2, 1.4, 'cloth 8a4a3a'); table(k, 1.5, -2.5, 0, { w: 1.1, d: 0.8 }); chair(k, 1.5, -3.25, 0, { pad: 'cloth c8504a' }); chair(k, 1.5, -1.75, 180, { pad: 'cloth c8504a' })
-      plate(k, 1.35, 0.48, -2.5, 'e0a04a'); mug(k, 1.8, 0.48, -2.35); shelf(k, 0.4, -5, 0, { w: 1.3, h: 1.2, of: ['jars', 'books', 'tins'], rows: 3 }); picture(k, -0.7, 1.45, -5.14, 0.7, 0.5, 'bone', { draw: 'child' }); pendant(k, 0.2, -2.6, { from: 2.32 })
+      plate(k, 1.35, 0.48, -2.5, 'Loaf'); k.ware('Pear', 1.55, 0.48, -2.72); mug(k, 1.8, 0.48, -2.35); shelf(k, 0.4, -5, 0, { w: 1.3, h: 1.2, of: ['jars', 'books', 'tins'], rows: 3 }); picture(k, -0.7, 1.45, -5.14, 0.7, 0.5, 'bone', { draw: 'child' }); pendant(k, 0.2, -2.6, { from: 2.32 })
       chimney(out, 2.6, -4.8, 2.4, 5.1, 'blocks 9a949c .5 .28')
     } })
   shell.box(6.8, 0, -8.55, 1.5, 0.1, 0.7, 'slabs a8a2a8', { solid: true })
   // Birch's cabin: the workshop where they carve bones.
   cottage(kits, -8.4, 0.16, 2, 90, { ...LOGS, w: 6, d: 5.2, out: 'grain b98350', trim: '7a4a30', front: [door(1.1, 1.4, 1.8, { leaf: 'planks c8693a' }), pane(-1.4, 1.4)], left: [pane(0, 1.2)], back: [pane(0, 1.6)], roof: { ...MOSS, colour: 'tiles b0653f', rise: 2.1, across: true },
     fit(k) {
-      counter(k, -2.2, -2.6, 90, { w: 2.6, d: 0.6, h: 0.52, colour: 'planks 9a6a3c' }); bone(k, -2.2, 0.6, -2.3, 0.42, HEART, 70); bone(k, -2.15, 0.58, -3.1, 0.3, 'd9a868', 120); log(k, [-2.4, 0.66, -1.75], [-1.95, 0.66, -1.75], 0.12); stool(k, -1.45, -2.6, 90, { pad: 'c8693a' })
+      counter(k, -2.2, -2.6, 90, { w: 2.6, d: 0.6, h: 0.52, colour: 'planks 9a6a3c' }); for (const [i, z] of [-3.45, -3.2, -2.95, -2.3, -2.1].entries()) k.ware('Bone', -2.2 + 0.05 * (i % 2), 0.52, z, { tip: 90, turn: 60 + i * 23, hue: ['e8b27a', 'd9a868', 'f6edd8'][i % 3], ...i === 3 && { size: 1.5 } }); k.ware('Hammer', -2.05, 0.52, -2.7, { tip: 90, turn: 30 }); k.ware('Brush', -2.35, 0.52, -2.75, { tip: 90, turn: 80 }); k.ware('Paint', -2.35, 0.52, -2.6, { hue: 'd9483f' }); log(k, [-2.4, 0.66, -1.75], [-1.95, 0.66, -1.75], 0.12); stool(k, -1.45, -2.6, 90, { pad: 'c8693a' })
       shelf(k, 1.9, -4.8, 0, { w: 1.5, h: 1.3, of: ['tins', 'boxes', 'bottles'], rows: 3 }); bed(k, 2.4, -2.6, 0, { quilt: 'cloth 5a8a6a' }); rug(k, 0.4, -2.6, 1.7, 1.7, 'cloth c8a050'); picture(k, -1.6, 1.5, -4.94, 0.7, 0.55, 'sun', { draw: 'child' }); pendant(k, 0.2, -2.6, { from: 2.32, colour: '4f8a6a' })
       for (const [x, z] of [[-1.7, -1.1], [-1.2, -3.9], [-1.9, -4.2]]) k.ball(x, 0.02, z, 0.16, 'e8c070', { tall: 0.2, sides: 7 })
     } })
@@ -62,8 +62,8 @@ function woods(shell, inside, blind) {
   // The cookhouse: soup for everybody.
   cottage(kits, 9, 0.16, 11, 180, { ...LOGS, w: 7, d: 5.6, out: 'grain 9a6238', trim: 'f0dcb0', front: [door(0, 1.5, 1.8, { leaf: 'planks b8433a' }), pane(-2.2, 1.3, 0.6, 1.8, { shut: 'planks b8433a' }), pane(2.2, 1.3, 0.6, 1.8, { shut: 'planks b8433a' })], left: [pane(0, 1.4)], right: [pane(0, 1.4)], roof: { ...MOSS, rise: 2.5, over: 0.6 },
     fit(k, out) {
-      for (const x of [-1.9, 1.9]) { table(k, x, -2.3, 0, { w: 1.3, d: 0.8, cloth: undefined }); chair(k, x - 0.3, -1.55, 180); chair(k, x + 0.3, -3.05, 0); plate(k, x - 0.25, 0.48, -2.15, 'c8642f'); mug(k, x + 0.3, 0.48, -2.4, 'd9684a') }
-      counter(k, -1.2, -4.5, 0, { w: 2.8, h: 0.52, colour: 'planks b8433a' }); plate(k, -1.8, 0.52, -4.5); plate(k, -1.2, 0.52, -4.45, 'f0c860'); k.ware(CORN, -0.5, 0.6, -4.5)
+      for (const x of [-1.9, 1.9]) { table(k, x, -2.3, 0, { w: 1.3, d: 0.8, cloth: undefined }); chair(k, x - 0.3, -1.55, 180); chair(k, x + 0.3, -3.05, 0); k.ware('Bowl', x - 0.25, 0.48, -2.15, { hue: 'c8642f' }); k.ware('Bun', x, 0.48, -2.42); mug(k, x + 0.3, 0.48, -2.4, 'd9684a') }
+      counter(k, -1.2, -4.5, 0, { w: 2.8, h: 0.52, colour: 'planks b8433a' }); plate(k, -1.8, 0.52, -4.5, 'Carrot'); plate(k, -1.2, 0.52, -4.45, 'Tomato'); for (let i = 0; i < 4; i++) k.ware('Carrot', -2.3 + i * 0.06, 0.52, -4.42, { tip: 84, turn: 8 * i }); k.ware(CORN, -0.5, 0.6, -4.5)
       stove(k, 1.6, -5, 0, 2.4, '5a5560'); k.lathe(1.52, 0.75, -5.05, [[0, 0], [0.2, 0], [0.24, 0.24], [0.2, 0.24], [0.18, 0.2], [0, 0.2]], 'metal b87850', { sides: 12 }); shelf(k, -1.6, -5.2, 0, { w: 1.6, h: 1.5, of: ['jars', 'loaves', 'bottles'], rows: 4 }); pendant(k, -1.9, -2.3, { from: 2.32 }); pendant(k, 1.9, -2.3, { from: 2.32 })
       chimney(out, 1.6, -5.1, 2.4, 5.6, 'blocks 9a949c .5 .28')
     } })
@@ -203,13 +203,13 @@ function sea(shell, inside, blind) {
   const HOUSE = { high: 2.4, deep: 0.1, floor: 'planks c8a070', ceiling: 'planks e8d8b8', trim: 'fff6e6' }, SHINGLE = { trim: 'fff6e6', over: 0.5 }
   cottage(kits, 32, Y + 0.1, 1.2, 0, { ...HOUSE, w: 6, d: 4.4, out: 'planks 5fa3b0', inner: 'planks f0e4c8', front: [door(1.2, 1.4, 1.8, { leaf: 'planks f2b844' }), pane(-1.3, 1.5, 0.6, 1.8, { shut: 'planks f2b844' })], left: [pane(0, 1.1)], back: [pane(0, 1.8)], roof: { ...SHINGLE, colour: 'tiles 6d7f92', rise: 2 },
     fit(k) {
-      bed(k, -2.4, -3.35, 0, { quilt: 'cloth 4f8fc0' }); rug(k, 0.3, -1.6, 1.8, 1.3, 'cloth 4f9fb0'); table(k, 1.9, -2.6, 0, { w: 1.2, d: 0.8 }); chair(k, 1.9, -3.4, 0, { pad: 'cloth f2b844' }); chair(k, 1.9, -1.8, 180, { pad: 'cloth f2b844' }); k.within(2, 0.5, -2.6, 0, k => k.within(0, 0, 0, 90, k => fish(k, 0, 0.02, 0, 0, 'd8a890'), { tip: 90 }))
-      shelf(k, -0.6, -3.98, 0, { w: 1.2, h: 0.55, of: ['tins', 'jars'], rows: 1 }); plate(k, 1.5, 0.48, -2.5); pendant(k, 0.3, -1.8, { from: 2.32, colour: '4f9fb0' }); mug(k, 2.35, 0.48, -2.8, 'e8604a')
+      bed(k, -2.4, -3.35, 0, { quilt: 'cloth 4f8fc0' }); rug(k, 0.3, -1.6, 1.8, 1.3, 'cloth 4f9fb0'); table(k, 1.9, -2.6, 0, { w: 1.2, d: 0.8 }); chair(k, 1.9, -3.4, 0, { pad: 'cloth f2b844' }); chair(k, 1.9, -1.8, 180, { pad: 'cloth f2b844' }); plate(k, 2, 0.48, -2.6, 'Fish', '4f9fb0'); k.ware('Lemon', 2.12, 0.48, -2.36, { roll: 90, turn: 30 })
+      shelf(k, -0.6, -3.98, 0, { w: 1.2, h: 0.55, of: ['tins', 'jars'], rows: 1 }); plate(k, 1.5, 0.48, -2.5, 'Bun'); pendant(k, 0.3, -1.8, { from: 2.32, colour: '4f9fb0' }); mug(k, 2.35, 0.48, -2.8, 'e8604a')
       netted(k, -2.35, 0, -1.3, 0.4, 0.28, 5)
     } })
   cottage(kits, 41.5, Y + 0.1, 1.2, 0, { ...HOUSE, w: 6, d: 4.4, out: 'planks e07a5a', inner: 'planks f4ead4', front: [door(-1.2, 1.4, 1.8, { leaf: 'planks 3f7a86' }), pane(1.3, 1.5, 0.6, 1.8, { shut: 'planks 3f7a86' })], right: [pane(0, 1.1)], left: [pane(0, 1.1)], back: [pane(0, 1.8)], roof: { ...SHINGLE, colour: 'tiles 4f6f80', rise: 2 },
     fit(k) {
-      counter(k, 1.2, -3.2, 0, { w: 2.8, h: 0.52, colour: 'planks 3f7a86', till: -0.9 }); for (let i = 0; i < 6; i++) k.within(0.7 + i * 0.32, 0.56, -3.2, 80, k => fish(k, 0, 0, 0.12, 0, i % 2 ? 'd8a890' : 'b8c4d0'), { tip: 90 })
+      counter(k, 1.2, -3.2, 0, { w: 2.8, h: 0.52, colour: 'planks 3f7a86', till: -0.9 }); for (let i = 0; i < 14; i++) k.ware('Fish', 0.7 + (i % 7) * 0.27, 0.52, -3.28 + (i / 7 | 0) * 0.17, { tip: 90, turn: 25 + i * 7 % 13, hue: ['7fa8c0', 'd8a890', 'b8c4d0', 'e0a04a'][i * 3 % 4] })
       shelf(k, -1.9, -3.98, 0, { w: 1.4, h: 1.4, of: ['tins', 'boxes', 'tins', 'jars'], rows: 4 }); stool(k, 0.6, -2.5, 180, { pad: 'e8604a' }); stool(k, 1.5, -2.5, 180, { pad: 'e8604a' }); barrel(k, 2.4, 0, -1); picture(k, 1.85, 1.5, -4.14, 1, 0.55, 'FRESH\nor nearly', { paper: '#2f5f6a', ink: '#fff0d0' }); pendant(k, 0.3, -1.8, { from: 2.32, colour: 'e8604a' }); k.ware(CORN, 0.2, 0.6, -3.1)
     } })
   cottage(kits, 37, Y + 0.1, 6.8, 180, { ...HOUSE, w: 6.4, d: 4.4, out: 'planks f2cf7a', inner: 'planks f4ead4', front: [door(0, 1.4, 1.8, { leaf: 'planks c85a48' }), pane(-2, 1.1, 0.6, 1.8), pane(2, 1.1, 0.6, 1.8)], left: [pane(0, 1.1)], right: [pane(0, 1.1)], back: [pane(-1.2, 1.4)], roof: { ...SHINGLE, colour: 'tiles 6d7f92', rise: 2.1 },
@@ -219,7 +219,7 @@ function sea(shell, inside, blind) {
   keel(kits, 11, under(11, -9) + 0.14, -9)
   // Where the fish is smoked, down on the sand.
   cottage(kits, 14, under(14, 12) + 0.14, 12, 180, { w: 3.8, d: 3.6, high: 2.2, out: 'planks 5a4a52', inner: 'planks 6a5148', trim: 'e8d0a0', floor: 'slabs 8a8088', base: 'blocks a39ba0 .5 .28', front: [door(0, 1.3, 1.75, { leaf: 'planks c85a48' })], left: [pane(0, 0.9, 0.9, 1.7)], roof: { colour: 'tiles 8a5648', trim: 'e8d0a0', rise: 1.7 },
-    fit(k, out) { stove(k, -1.2, -3, 0, 2.2, '5a4640'); for (const z of [-1.4, -2.3]) { k.bar([-1.7, 1.85, z], [1.7, 1.85, z], 0.03, OAK, 5); for (let i = 0; i < 9; i++) if (i !== 4) fish(k, -1.3 + i * 0.33, 1.82, z, 60, ['c89060', 'b87a4a'][i % 2]) } table(k, 1.2, -2.9, 0, { w: 0.9, d: 0.6 }); plate(k, 1.2, 0.48, -2.9, 'b87a4a'); chimney(out, -1.2, -3.1, 2.2, 4.4, 'brick a5604a') } })
+    fit(k, out) { stove(k, -1.2, -3, 0, 2.2, '5a4640'); for (const z of [-1.4, -2.3]) { k.bar([-1.7, 1.85, z], [1.7, 1.85, z], 0.03, OAK, 5); for (let i = 0; i < 9; i++) if (i !== 4) fish(k, -1.3 + i * 0.33, 1.82, z, 60, ['c89060', 'b87a4a'][i % 2]) } table(k, 1.2, -2.9, 0, { w: 0.9, d: 0.6 }); plate(k, 1.2, 0.48, -2.9, 'Fish'); chimney(out, -1.2, -3.1, 2.2, 4.4, 'brick a5604a') } })
   light(shell, under)
   // Racks, nets and boats on the beach.
   shell.within(0, under(20, 12), 0, 0, k => { rack(k, 20, 12.5, 90, 3.2); rack(k, 22.4, 12.5, 90, 3.2, 3) })
@@ -315,14 +315,14 @@ function alps(shell, inside, blind) {
   // Edel's kitchen, the oldest house.
   cottage(kits, -11, 0.12, -9, 0, { ...STONE, w: 7, d: 6, front: [door(0, 1.4, 1.8, { leaf: 'planks c8483a' }), pane(-2.2, 1.1, 0.7, 1.8, RED), pane(2.2, 1.1, 0.7, 1.8, RED)], left: [pane(0, 1.2)], right: [pane(0.6, 1.2)], back: [pane(-1.6, 1.1)], roof: { ...ROOF, rise: 2.9 },
     fit(k, out) {
-      stove(k, 2.7, -5.1, 0, 2.4, '4f7f8a'); table(k, -1.4, -2.6, 0, { w: 1.5, d: 0.9, cloth: 'checks d9503f 7' }); for (const [x, z, t] of [[-1.8, -3.45, 0], [-1, -3.45, 0], [-1.8, -1.75, 180], [-1, -1.75, 180]]) chair(k, x, z, t); k.lathe(-1.4, 0.48, -2.6, [[0, 0], [0.14, 0], [0.19, 0.12], [0.16, 0.12], [0.14, 0.09], [0, 0.09]], 'c8483a', { sides: 12 }).drum(-1.4, 0.565, -2.6, 0.145, 0.01, 'f6d26a', { sides: 12, bevel: 0 }); plate(k, -1.85, 0.48, -2.4, 'f0c860'); plate(k, -0.95, 0.48, -2.8, 'f0c860')
+      stove(k, 2.7, -5.1, 0, 2.4, '4f7f8a'); table(k, -1.4, -2.6, 0, { w: 1.5, d: 0.9, cloth: 'checks d9503f 7' }); for (const [x, z, t] of [[-1.8, -3.45, 0], [-1, -3.45, 0], [-1.8, -1.75, 180], [-1, -1.75, 180]]) chair(k, x, z, t); k.lathe(-1.4, 0.48, -2.6, [[0, 0], [0.14, 0], [0.19, 0.12], [0.16, 0.12], [0.14, 0.09], [0, 0.09]], 'c8483a', { sides: 12 }).drum(-1.4, 0.565, -2.6, 0.145, 0.01, 'f6d26a', { sides: 12, bevel: 0 }); plate(k, -1.85, 0.48, -2.4, 'Loaf', 'd9503f'); plate(k, -0.95, 0.48, -2.8, 'Bun', 'd9503f')
       bed(k, 2.75, -3, 0, { quilt: 'cloth d9503f' }); shelf(k, -0.6, -5.6, 0, { w: 1.7, h: 1.5, of: ['jars', 'loaves', 'tins', 'jars'], rows: 4 }); rug(k, 1, -1.7, 1.6, 1.3, 'cloth 4f7f8a'); picture(k, 1.6, 1.5, -5.74, 0.8, 0.6, 'mountain', { draw: 'child' }); pendant(k, -1.4, -2.6, { from: 2.32, h: 0.5, colour: 'c8483a' })
       chimney(out, 2.7, -5.46, 2.4, 5.5, 'blocks a9a4b2 .4 .25'); out.within(0, 0, 0, 0, k => balcony(k, 3.4, 2.55)); for (const x of [-2.2, 2.2]) blooms(out, x, 0.5, 0.16, 1.1)
     } })
   // The inn: long tables and cheese.
   cottage(kits, 8.5, 0.12, -10, 0, { ...STONE, w: 8.4, d: 6.6, out: 'plaster f4e8d2', base: 'blocks a39eac .55 .3', front: [door(-1.4, 1.5, 1.85, { leaf: 'planks 4f7f5a' }), pane(1, 1.2, 0.7, 1.8, GREEN), pane(3, 1, 0.7, 1.8)], left: [pane(0, 1.4)], right: [pane(0, 1.4)], back: [pane(0, 1.6)], roof: { ...ROOF, rise: 3.2 },
     fit(k, out) {
-      for (const z of [-2.2, -4.2]) { table(k, 1.9, z, 0, { w: 2.6, d: 0.75 }); for (const s of [-1, 1]) bench(k, 1.9, z + s * 0.66, s > 0 ? 180 : 0, { w: 2.3, colour: 'planks b0793f', iron: '6b4229' }); mug(k, 1.2, 0.48, z, 'fbf6ea', 'c8863a'); mug(k, 2.6, 0.48, z + 0.1, 'fbf6ea', 'c8863a'); plate(k, 1.9, 0.48, z, 'f6d26a') }
+      for (const z of [-2.2, -4.2]) { table(k, 1.9, z, 0, { w: 2.6, d: 0.75 }); for (const s of [-1, 1]) bench(k, 1.9, z + s * 0.66, s > 0 ? 180 : 0, { w: 2.3, colour: 'planks b0793f', iron: '6b4229' }); mug(k, 1.2, 0.48, z, 'fbf6ea'); mug(k, 2.6, 0.48, z + 0.1, 'fbf6ea'); plate(k, 1.9, 0.48, z, 'Loaf', '4f7f5a'); k.ware('Candle', 2.2, 0.48, z) }
       counter(k, -2.6, -4.9, 0, { w: 2.6, h: 0.54, colour: 'planks 4f7f5a', till: 0.8 }); shelf(k, -2.6, -6.2, 0, { w: 2.4, h: 1.5, of: ['bottles', 'loaves', 'jars', 'bottles'], rows: 4 }); wheel(k, -3.2, 0.54, -4.9, 0.24); wheel(k, -2.6, 0.54, -4.85, 0.2, true); stove(k, -3.6, -2.6, 90, 2.4); rug(k, -1.4, -1.6, 1.4, 1.7, 'cloth 4f7f5a'); pendant(k, 1.9, -2.2, { from: 2.32, h: 0.5, colour: '4f7f5a' }); pendant(k, 1.9, -4.2, { from: 2.32, h: 0.5, colour: '4f7f5a' }); picture(k, 2.4, 1.5, -6.34, 0.9, 0.62, 'sun', { draw: 'child' }); k.ware(CORN, -2, 0.62, -4.9)
       chimney(out, -3, -5.6, 2.4, 6, 'blocks a9a4b2 .4 .25'); out.within(0, 0, 0, 0, k => balcony(k, 4.4, 2.55, ['f6c945', 'e8574a', 'f3a0c0'])); blooms(out, 1, 0.5, 0.16, 1.2, ['f6c945', 'ffffff', 'e8574a'])
       out.sign(2.95, 2.03, 0.07, 1.5, 0.28, 'CHEESE INN', { paper: '#f4e8d2', ink: '#7a3020', font: 'serif' })
@@ -338,7 +338,7 @@ function alps(shell, inside, blind) {
   cottage(kits, -15, 0.12, 5, 90, { ...STONE, w: 6, d: 5.4, front: [door(0, 1.4, 1.8, { leaf: 'planks e0a63a' }), pane(-2, 0.9, 0.9, 1.7)], right: [pane(0, 1)], back: [pane(0, 1)], roof: { ...ROOF, rise: 2.5 },
     fit(k) {
       for (const [x, z, t] of [[-2.55, -2.6, 90], [0, -4.95, 0]]) k.within(x, 0, z, t, k => { for (const s of [-1.1, 0, 1.1]) k.box(s, 0, 0, 0.07, 1.75, 0.5, OAK); for (const y of [0.25, 0.78, 1.31]) { k.box(0, y, 0, 2.3, 0.05, 0.52, OAK); for (let i = 0; i < 4; i++) wheel(k, -0.83 + i * 0.555, y + 0.05, 0, 0.22 + 0.02 * ((i + y * 4 | 0) % 2), (i + (y * 10 | 0)) % 4 === 1) } k.solid(-1.15, -0.26, 1.15, 0.26, 0, 1.75) })
-      table(k, 1.7, -2.4, 90, { w: 1.4, d: 0.8 }); wheel(k, 1.7, 0.48, -2.7, 0.3, true); plate(k, 1.7, 0.48, -2, 'f6d26a'); barrel(k, 2.35, 0, -4.6); barrel(k, 1.7, 0, -4.75, { colour: 'planks b0793f' }); pendant(k, 0.2, -2.6, { from: 2.32, colour: 'e0a63a' })
+      table(k, 1.7, -2.4, 90, { w: 1.4, d: 0.8 }); wheel(k, 1.7, 0.48, -2.7, 0.3, true); plate(k, 1.7, 0.48, -2, 'Pear'); barrel(k, 2.35, 0, -4.6); barrel(k, 1.7, 0, -4.75, { colour: 'planks b0793f' }); pendant(k, 0.2, -2.6, { from: 2.32, colour: 'e0a63a' })
     } })
   // The ski shed; it is open to the front.
   cottage(kits, 4, 0.36, 13.4, 180, { ...STONE, w: 5, d: 4, high: 2.2, out: 'planks a8683a', base: undefined, front: [door(0, 2.6, 1.85)], left: [pane(0, 0.9)], roof: { ...ROOF, rise: 2, over: 0.5 },
@@ -445,8 +445,8 @@ function reeds(shell, inside, blind) {
   // The kitchen, west.
   cottage(kits, -14.2, Y + 0.1, -4, 90, { ...HUT, w: 7, d: 5.6, front: [door(-0.6, 1.4, 1.8, { leaf: 'planks c8583f' }), pane(1.9, 1.3, 0.6, 1.7), pane(-2.5, 0.8, 0.8, 1.6)], left: [pane(0, 1.4)], right: [pane(0, 1.4)], back: [pane(-1.6, 1.4)], roof: { ...THATCH, rise: 2.7 },
     fit(k, out) {
-      stove(k, 2.7, -4.8, 0, 2.4, '8a5a44'); k.lathe(2.62, 0.75, -4.85, [[0, 0], [0.18, 0], [0.24, 0.2], [0.19, 0.24], [0.17, 0.2], [0, 0.18]], 'c8683f', { sides: 12 }); counter(k, 0.6, -4.6, 0, { w: 2.4, h: 0.52, colour: 'grain c9a45c' }); plate(k, 0.1, 0.56, -4.6, 'f0a04a'); plate(k, 0.7, 0.56, -4.55, '8fbf5a'); k.ware(CORN, 1.3, 0.62, -4.6)
-      shelf(k, 0.4, -5.22, 0, { w: 1.9, h: 1.55, of: ['jars', 'jars', 'loaves', 'bottles'], rows: 4 }); table(k, 1.6, -2.2, 0, { w: 1.4, d: 0.9, round: true }); for (const [x, z, t] of [[1.6, -1.4, 180], [0.75, -2.5, 90], [2.45, -2.5, -90]]) stool(k, x, z, t, { colour: CANE, pad: 'c8583f' }); mug(k, 1.4, 0.48, -2.1, 'd9953a'); k.ware(LIGHTER, 1.8, 0.52, -2.4); plate(k, 1.8, 0.48, -2.35, 'f0c850')
+      stove(k, 2.7, -4.8, 0, 2.4, '8a5a44'); k.lathe(2.62, 0.75, -4.85, [[0, 0], [0.18, 0], [0.24, 0.2], [0.19, 0.24], [0.17, 0.2], [0, 0.18]], 'c8683f', { sides: 12 }); counter(k, 0.6, -4.6, 0, { w: 2.4, h: 0.52, colour: 'grain c9a45c' }); plate(k, 0.1, 0.52, -4.6, 'Banana'); plate(k, 0.7, 0.52, -4.55, 'Pear'); for (let i = 0; i < 3; i++) k.ware('Banana', -0.35 + i * 0.05, 0.52, -4.55, { tip: 86, turn: 14 * i }); k.ware(CORN, 1.3, 0.62, -4.6)
+      shelf(k, 0.4, -5.22, 0, { w: 1.9, h: 1.55, of: ['jars', 'fruit', 'plates', 'bottles'], rows: 4 }); table(k, 1.6, -2.2, 0, { w: 1.4, d: 0.9, round: true }); for (const [x, z, t] of [[1.6, -1.4, 180], [0.75, -2.5, 90], [2.45, -2.5, -90]]) stool(k, x, z, t, { colour: CANE, pad: 'c8583f' }); mug(k, 1.4, 0.48, -2.1, 'd9953a'); k.ware(LIGHTER, 1.8, 0.52, -2.4); k.ware('Bowl', 1.85, 0.48, -2.1, { hue: '3f8f86' })
       rug(k, -1.6, -2.6, 1.7, 2.2, 'cloth 3f8f86'); sofa(k, -3, -2.8, 90, { w: 1.5, colour: 'cloth d9953a', cushions: 'cloth f6e6c4' }); pendant(k, 1.6, -2.2, { from: 2.32, h: 0.45, colour: 'd9b45e' }); pendant(k, -1.4, -2.6, { from: 2.32, h: 0.4, colour: 'd9b45e' }); chimney(out, 2.7, -5, 2.4, 4.7, 'c8785a')
       blooms(out, 1.9, 0.42, 0.18, 1.2, ['f08ab0', 'f6c945', 'fff0d0'])
     } })

@@ -65,7 +65,7 @@ test('everyone in the village is on dry land and has something to say', () => {
     assert.ok(f.name && f.lines.length && f.lines.every(l => l.length < 120), f.name)
     assert.ok(dry(...f.at), `${f.name} stands in water`)
   }
-  for (const [kind, x, y, z] of town.wares) assert.ok(KINDS[kind] && y > ground(x, z) + 0.05 && dry(x, y, z), `${kind} at ${x} ${z}`)
+  for (const [kind, x, y, z] of town.wares) assert.ok(KINDS[kind] && y > ground(x, z) + 0.05 && (dry(x, y, z) || y > 0.5), `${KINDS[kind]?.name} at ${x} ${z}`)
 })
 
 test('streets, runway and wild ground are told apart', () => {

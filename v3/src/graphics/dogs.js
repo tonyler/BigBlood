@@ -298,7 +298,7 @@ export class Dog {
     const { item, clock, sway } = this.body, kind = KINDS[item.kind], { held, fire } = this
     this.things.length = 0
     if (!kind) return
-    held.shape = partOf(kind); held.bites = item.bites; held.on = item.on
+    held.shape = partOf(kind); held.bites = item.bites; held.on = item.on; held.hue = item.hue
     held.frame.multiplyMatrices(this.frame, item.frame)
     this.things.push(held)
     if (!kind.light || !item.on) return

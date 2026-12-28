@@ -232,7 +232,7 @@ function town(shell, inside) {
     chair(k, 0.5, -0.3, -30, { pad: BLUE }); table(k, -0.3, -0.7, 0, { w: 0.7, d: 0.5 }); ring(k, 0, 0.5, 0.9, 'cloth 4a8fd8'); pendant(k, 0, 0, { from: 2.95, h: 0.9, colour: BLUE })
   })
   house(shell, inside, -15, -5, 90, { wall: 'plaster fff0c8', roof: ['tiles e85a8a', 'tiles f27aa2'], shutter: 'e85a8a', lean: [-0.8, -0.2], twist: -6, leaf: 'planks 48b4a0', chimney: [1.1, -0.9] }, k => {
-    for (const x of [-1.1, 1.1]) { table(k, x, -0.8, 0, { w: 0.8, round: true, cloth: 'cloth ' + (x > 0 ? TEAL : RED) }); chair(k, x, -1.5, 0, { pad: SUN }); chair(k, x * 0.95, -0.12, 180, { pad: SUN }); mug(k, x, 0.48, -0.75); plate(k, x + 0.2, 0.48, -0.9) }
+    for (const x of [-1.1, 1.1]) { table(k, x, -0.8, 0, { w: 0.8, round: true, cloth: 'cloth ' + (x > 0 ? TEAL : RED) }); chair(k, x, -1.5, 0, { pad: SUN }); chair(k, x * 0.95, -0.12, 180, { pad: SUN }); mug(k, x, 0.48, -0.75); plate(k, x + 0.2, 0.48, -0.95, x > 0 ? 'Cupcake' : 'Donut') }
     ring(k, 0, 0.8, 0.7, 'cloth e85a8a'); lamp(k, PINK)
   })
   inside.indoor = 0

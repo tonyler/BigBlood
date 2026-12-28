@@ -1,6 +1,7 @@
 import { Color, Euler, Matrix4, OrthographicCamera, Quaternion, Scene, Vector2, Vector3, WebGLRenderTarget } from 'three'
 import { KINDS } from '../game/kinds.js'
 import { partOf } from '../character/paws.js'
+import { tinted } from './small.js'
 
 // Little pictures of the items for the backpack's bar, painted once from the same shapes the
 // valley shows. A new item in kinds.js gets its picture by itself.
@@ -17,12 +18,12 @@ export class Icons {
     this.made = new Map()
   }
   // A picture address for an <img>.
-  of({ kind, bites = 0 }) {
-    const key = kind + ':' + bites
-    if (!this.made.has(key)) this.made.set(key, this.paint(KINDS[kind], bites))
+  of({ kind, bites = 0, hue = 0xffffff }) {
+    const key = kind + ':' + bites + ':' + hue
+    if (!this.made.has(key)) this.made.set(key, this.paint(KINDS[kind], bites, hue))
     return this.made.get(key)
   }
-  paint(kind, bites) {
+  paint(kind, bites, hue) {
     const { renderer, small } = this, wide = SIZE * FINE, part = partOf(kind)
     const t = this.thing ??= small.thing(this.scene), target = this.target ??= new WebGLRenderTarget(wide, wide)
     const back = FROM, right = new Vector3(0, 1, 0).cross(back).normalize(), up = back.clone().cross(right)
@@ -44,6 +45,7 @@ export class Icons {
       0, 0, 0, 1)
     small.show(t, part, frame, false, FINE * 2.4)
     t.uniforms.bites.value = bites
+    tinted(t.uniforms.tint.value, hue)
     for (const m of [t.body, t.ink]) {
       const w = m.material.uniforms
       w.lens = { value: lens }; w.from = { value: new Vector3(0, HIGH, 0).addScaledVector(back, 2) }

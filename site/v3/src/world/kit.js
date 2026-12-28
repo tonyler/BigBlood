@@ -1,4 +1,5 @@
-import { Matrix4, Vector3 } from 'three'
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
+import { KINDS, kindOf } from '../game/kinds.js'
 
 // A box of building bricks for houses, furniture and machines. Every call adds a shape to
 // one list of corners; a house or a car becomes a single mesh. Sizes are metres, x and z
@@ -18,6 +19,7 @@ export function paint(text) {
   paints.set(text, p)
   return p
 }
+const scaleOf = ({ elements: e }, i) => hypot(e[i * 4], e[i * 4 + 1], e[i * 4 + 2])
 const at = new Vector3(), up = new Vector3(), one = new Matrix4(), two = new Matrix4()
 
 export class Kit {
@@ -190,7 +192,18 @@ export class Kit {
   }
   seat(x, y, z, turn = 0, more = {}) { this.seats.push({ at: this.spot(x, y, z), yaw: this.yaw(turn), ...more }); return this }
   dog(x, z, turn, who, y = 0) { this.folk.push({ at: this.spot(x, y, z), yaw: this.yaw(turn), house: this.house, ...who }); return this }
-  ware(kind, x, y, z) { this.wares.push([kind, ...this.spot(x, y, z)]); return this }
+  // Something to take along, standing at a height of y: a number or a name from game/kinds.js. For small goods
+  // also how they lie there, in degrees, a colour of their own and a size of their own.
+  ware(kind, x, y, z, { turn = 0, tip = 0, roll = 0, size = 1, hue } = {}) {
+    const n = typeof kind === 'string' ? kindOf(kind) : kind, { half, goods, colour } = KINDS[n]
+    if (!goods) { this.wares.push([n, ...this.spot(x, y, z)]); return this }
+    const own = (Array.isArray(size) ? size : [size, size, size]).map((s, i) => s * scaleOf(this.matrix, i)), k = PI / 180
+    const lies = new Quaternion().setFromEuler(new Euler(tip * k, turn * k, roll * k, 'YXZ')), m = new Matrix4().makeRotationFromQuaternion(lies).elements
+    const up = [0, 1, 2].reduce((s, i) => s + abs(m[i * 4 + 1]) * half[i] * own[i], 0) / scaleOf(this.matrix, 1)
+    const all = new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(this.matrix)).multiply(lies)
+    this.wares.push([n, ...this.spot(x, y + up, z), { turn: all.toArray(), hue: parseInt(hue ?? colour, 16), inside: this.indoor > 0, ...own.some(s => abs(s - 1) > 1e-6) && { size: own } }])
+    return this
+  }
   use(word, does, x, y, z, reach = 1.1) { this.uses.push({ word, does, at: this.spot(x, y, z), reach }); return this }
 }
 

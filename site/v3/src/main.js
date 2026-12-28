@@ -2,7 +2,7 @@ import { plant, SHADE } from './world/plants.js'
 import { dig, ground } from './world/terrain.js'
 import { grow } from './world/beyond.js'
 import { Walker } from './game/walker.js'
-import { CUE, Hand, Item, STOWED, WORN, socketWalls, stock } from './game/items.js'
+import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.js'
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
@@ -52,7 +52,7 @@ walls.crowns = new Crowns(records)
 const thicket = new Thicket(walls)
 const spots = new Spots(town), rides = new Rides(walls)
 spots.rides = rides.list
-for (const [kind, x, y, z] of town.wares) { const o = new Item(kind); o.at.set(x, y + o.radius, z); items.push(o) }
+items.push(...laid(town.wares))
 const course = new Course(walls)
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
 const fine = matchMedia('(pointer:fine)').matches
@@ -492,7 +492,7 @@ function words(t) {
 }
 // A drawing on a button, or the picture of the thing it is about with a badge. The word is for screen readers.
 function paint(button, word, name, item, badge) {
-  const now = item ? badge + item.kind + ':' + (item.bites ?? 0) : name
+  const now = item ? badge + item.kind + ':' + (item.bites ?? 0) + ':' + item.hue : name
   if (button.shows !== now) { button.shows = now; button.innerHTML = item ? thing(view.icons.of(item), badge) : glyph(name) }
   if (button.says !== word) { button.says = word; button.setAttribute('aria-label', word) }
 }

@@ -243,7 +243,7 @@ export class View {
   }
   // Paws and items stay out of the pond's mirror, as before.
   hide(away) {
-    const all = [...this.small.pool, ...this.small.hands, ...this.small.ropes].flatMap(t => [t.body, t.ink])
+    const all = [...this.small.pool, ...this.small.hands, ...this.small.ropes, ...this.small.still.values()].flatMap(t => [t.body, t.ink])
     if (away) { this.hidden = all.filter(m => m.visible); for (const m of this.hidden) m.visible = false }
     else for (const m of this.hidden) m.visible = true
   }

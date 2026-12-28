@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Quaternion, Vector3 } from 'three'
 import { HALF, clamp, ground, keep, pool, shore, smooth, trail } from '../world/terrain.js'
 import { along } from './walker.js'
 import { topAt, wayOut } from '../world/blocks.js'
@@ -17,7 +17,13 @@ const vec = (x, y, z) => new Vector3(x, y, z)
 export class Item {
   constructor(kind = ROCK) {
     this.kind = kind
-    this.state = REST
+    this.now = REST
+    this.quiet = false             // still where the village put it: nothing to work out, and drawn with the others
+    this.pose = null               // how the village laid it down, until it leaves the paw again
+    this.size = null
+    this.bears = null              // the things that stand on it
+    this.hue = parseInt(KINDS[kind].colour ?? 'ffffff', 16)
+    this.up = false                // stands on its foot
     this.at = vec(0, 0, 0)
     this.speed = vec(0, 0, 0)
     this.from = vec(0, 0, 0)       // where a slide into a socket began
@@ -29,8 +35,61 @@ export class Item {
     this.socket = 0; this.slot = 0
     this.slots = KINDS[kind].carries ? Array(KINDS[kind].carries).fill(null) : null
   }
+  get state() { return this.now }
+  set state(s) {
+    this.now = s
+    if (!this.quiet) return
+    this.quiet = false; stirred.count++
+    // What stood on it comes down: the bun on a plate, the rest of a pile.
+    const on = this.bears?.filter(o => o.quiet) ?? []
+    if (on.length) { const drop = min(...on.map(o => o.at.y - rise(o))) - this.at.y + rise(this); for (const o of on) sink(o, drop) }
+  }
+  // On its foot, as things are put down, or lying, as they end up when thrown.
+  stand(up) {
+    const { stands, half, radius, lies } = KINDS[this.kind]
+    this.up = !!up && !!stands
+    this.radius = this.up ? half[1] : radius
+    if (this.up) this.turn = this.spin = 0
+  }
+  // Which way it lies when it is at peace.
+  get level() { return this.up ? 0 : KINDS[this.kind].lies }
   // What it is on the back: 'pack', 'chute', or nothing when it goes in a paw.
   get worn() { return KINDS[this.kind].worn }
+}
+
+// Counts whatever leaves its place in the village, so that the painter knows when to look again.
+export const stirred = { count: 0 }
+// From what a village says about a thing: its kind, its place, and for small goods how it lies there.
+export function placed([kind, x, y, z, how]) {
+  const o = new Item(kind)
+  if (!how) { o.at.set(x, y + o.radius, z); return o }
+  o.at.set(x, y, z)
+  o.pose = new Quaternion(...how.turn)
+  if (how.size) o.size = vec(...how.size)
+  if (how.hue !== undefined) o.hue = how.hue
+  o.inside = how.inside
+  o.quiet = true
+  return o
+}
+
+// Half as high as it is, the way it lies.
+function rise({ kind, pose, size }) {
+  const [a, b, c] = KINDS[kind].half, u = vec(0, 1, 0).applyQuaternion(pose.clone().invert())
+  return Math.abs(u.x) * a * (size?.x ?? 1) + Math.abs(u.y) * b * (size?.y ?? 1) + Math.abs(u.z) * c * (size?.z ?? 1)
+}
+function sink(o, drop) { if (!o.quiet) return; o.at.y -= drop; for (const p of o.bears ?? []) sink(p, drop) }
+// Everything the village says it has, and which of it stands on what.
+export function laid(wares) {
+  const all = wares.map(placed), cells = new Map(), goods = all.filter(o => o.pose), key = (x, z) => Math.floor(x) * 8192 + Math.floor(z)
+  for (const o of goods) { const k = key(o.at.x, o.at.z); cells.has(k) ? cells.get(k).push(o) : cells.set(k, [o]); o.tall = rise(o) }
+  for (const o of goods) {
+    const [a, b, c] = KINDS[o.kind].half, far = 0.75 * min(max(a, b), max(b, c), max(a, c)) * (o.size?.x ?? 1), low = o.at.y - o.tall, high = o.at.y + o.tall
+    for (let x = -1; x < 2; x++) for (let z = -1; z < 2; z++) for (const p of cells.get(key(o.at.x + x * far, o.at.z + z * far)) ?? []) {
+      const foot = p.at.y - p.tall
+      if (p !== o && foot > low + 0.003 && foot < high + 0.006 && Math.hypot(p.at.x - o.at.x, p.at.z - o.at.z) < far && !o.bears?.includes(p)) (o.bears ??= []).push(p)
+    }
+  }
+  return all
 }
 
 // A basket for corn and a flat stone for a cairn, both beside the first bend.
@@ -73,8 +132,10 @@ export function blocked(p, r, walls) {
   for (const b of walls.blocks?.near(p.x, p.z) ?? []) if (p.y + r > b[4] && p.y - r < topAt(b, p.x, p.z) - 0.005 && wayOut(b, p.x, p.z, max(r, 0.001))) return true
   return false
 }
+// The last bit does not count, for things stand inside the solids of their shelves.
 function seen(eye, p, walls) {
-  for (let k = 1; k < 9; k++) if (blocked(eye.clone().lerp(p, k * 0.1), 0, walls)) return false
+  const far = 1 - max(0.2, 0.25 / max(0.25, eye.distanceTo(p)))
+  for (let k = 1; k < 9; k++) if (blocked(eye.clone().lerp(p, k * far / 8), 0, walls)) return false
   return true
 }
 function facing(eye, look, p, cone) {
@@ -155,19 +216,19 @@ export function fly(o, walls) {
     touching = true
   }
   if (touching) {
-    // A backpack stands where it lands, even on a slope.
-    const drag = o.worn ? 40 : 6
+    // A backpack stands where it lands, and so does what is put down, even on a slope.
+    const upright = o.worn || o.up, drag = upright ? 40 : 6
     v.x *= 1 - drag * h; v.z *= 1 - drag * h
     o.spin *= 1 - 7 * h
     o.clock += h
-    if (v.length() < 0.1 || o.clock > (o.worn ? 0.5 : 2)) { o.state = REST; v.set(0, 0, 0) }
+    if (v.length() < 0.1 || o.clock > (upright ? 0.5 : 2)) { o.state = REST; v.set(0, 0, 0) }
   }
   o.turn += o.spin * h
   return thud
 }
 // Come to rest the right way up: stones flat, ears on their side.
 function settle(o) {
-  const { even, lies: start } = KINDS[o.kind], full = even ? Math.PI : Math.PI * 2
+  const { even } = KINDS[o.kind], start = o.level, full = even ? Math.PI : Math.PI * 2
   o.turn += (Math.round((o.turn - start) / full) * full + start - o.turn) * 0.2
 }
 
@@ -199,7 +260,11 @@ export class Hand {
     o.at.copy(this.clear)
     o.speed.copy(speed)
     o.state = LOOSE
-    o.spin = speed.length() * 1.4
+    o.pose = null
+    const low = o.radius
+    o.stand(speed.length() < 0.5)
+    o.at.y += o.radius - low
+    if (!o.up) o.spin = speed.length() * 1.4
     o.clock = 0
     this.charge = 0; this.charging = false
   }
@@ -221,6 +286,7 @@ export class Hand {
     this.charge = 0; this.charging = false
     this.clock = 0
     o.state = HELD
+    o.stand(false)
     if (this.slots) this.slots[this.chosen] = o
   }
   // From the pack, over the shoulder.
@@ -393,6 +459,7 @@ export class Hand {
     while (this.spare >= 1 / 60) {
       this.spare -= 1 / 60
       for (const o of items) {
+        if (o.quiet) continue
         if (o.state === LOOSE) {
           let thud = 0
           for (let k = 0; k < 4 && o.state === LOOSE; k++) thud = Math.max(thud, fly(o, walls))
@@ -436,18 +503,25 @@ export class Hand {
       }
     }
     // A full paw can still put something on the back, and a backpack takes more.
-    best = -1
-    if (!line?.out && !this.fits) for (const o of items) {
-      if (o.worn ? this.pack?.kind === o.kind : this.held && !this.slots) continue
-      const away = o.state === AWAY
-      const top = !away || (o.clock > 0.3 && o.slot === stored(items, o.socket) - 1)
-      if (!(o.state === REST || away) || !top) continue
-      const f = facing(eye, look, o.at, 0.7071)
-      if (f > best && seen(eye, o.at.clone().add(vec(0, 0.03, 0)), walls)) { best = f; this.near = o }
+    if (!line?.out && !this.fits) {
+      const far = []
+      for (const o of items) {
+        const x = o.at.x - eye.x, y = o.at.y - eye.y, z = o.at.z - eye.z
+        if (x * x + y * y + z * z > 2.25) continue
+        if (o.worn ? this.pack?.kind === o.kind : this.held && !this.slots) continue
+        const away = o.state === AWAY
+        const top = !away || (o.clock > 0.3 && o.slot === stored(items, o.socket) - 1)
+        if (!(o.state === REST || away) || !top) continue
+        const f = facing(eye, look, o.at, 0.7071)
+        if (f > -1) far.push([f, o])
+      }
+      // On a full shelf only the few nearest to the middle are worth a second look.
+      far.sort((a, b) => b[0] - a[0])
+      this.near = far.slice(0, 12).find(([, o]) => seen(eye, o.at.clone().add(vec(0, 0.03, 0)), walls))?.[1] ?? null
     }
 
     // Slide in, then stand upright in the basket or on the pile.
-    for (const o of items) if (o.state === AWAY) {
+    for (const o of items) if (!o.quiet && o.state === AWAY) {
       const t = smooth(o.clock / 0.3)
       o.at.copy(o.from).lerp(slot(o.socket, o.slot), t)
       o.turn = o.socket === 0 ? (o.slot - 1) * 0.3 * t : o.slot * 2.1 * t
