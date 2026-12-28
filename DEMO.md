@@ -2,7 +2,7 @@
 
 [Play](https://tonyler.github.io/BigBlood/) · [Source, build and known limits](v3/README.md) · [Original v1 evidence](docs/sunvale/README.md)
 
-**Live:** V3, in JavaScript + Three.js, is the canonical BigBlood. It has the 108 × 108 m valley, hills, trail, groves, crops, ponds, reactive foliage, rock/corn interactions, walk/sprint/jump/crouch, collision, wading, round cartoon paws, binoculars, radio, lighter and a rope to throw, climb and pull back, desktop/touch controls and sound. Phones play in landscape only.
+**Live:** V3, in JavaScript + Three.js, is the canonical BigBlood. Up to 10 players join with a name and hear each other nearby. It has the original valley with a snowy mountain, a lake to swim in, a village with 15 houses to enter, a steel truck and a plane, hills, trail, groves, crops, ponds, reactive foliage, rock/corn interactions, walk/sprint/jump/crouch, collision, wading, round cartoon paws, binoculars, radio, lighter and a rope to throw, climb and pull back, desktop/touch controls and sound. Phones play in landscape only.
 
 **History:** the original Blood/WASM + WebGL2 demo stays playable at [`/v1/`](https://tonyler.github.io/BigBlood/v1/). V2 Ink & Wash was only concept art.
 
@@ -11,9 +11,9 @@
 ## Working on it
 
 - Edit `v3/`, run `npm test` and `npm run build` there, and commit the source with its output in `site/v3/` and `site/index.html`. Do not run or modify the legacy Blood `build.sh` for this.
-- Pin Three.js and any reviewed dependencies. Keep the output self-contained with relative asset paths. No backend, cloud AI generator or proprietary asset dependency for this slice.
+- Pin Three.js and any reviewed dependencies. Keep the output self-contained with relative asset paths. No backend of our own, cloud AI generator or proprietary asset dependency for this slice.
 - Use a real local browser/GPU for screenshots and profiling where available. Do not present software drawing or phone emulation as real device performance. Test the original [control and item behaviors](docs/sunvale/README.md).
-- Do not start roadmap biomes, MCP or multiplayer without an assignment.
+- Do not start further roadmap biomes, MCP or a game server without an assignment.
 
 ## Acceptance:
 1. One Three.js renderer draws the complete main scene, with no permanent second renderer.
@@ -24,4 +24,4 @@
 
 [Graphics](graphics.md) · [Renderer](docs/renderer.md) · [Roadmap](docs/milestones.md)
 
-Multiplayer/proximity chat (and with it a second player on the rope or radio), night and caves, further items, puzzles, vehicles, mini-games, creative plots and JSON/MCP remain in the roadmap, not part of this demo.
+A game server, climbing another player's rope, night and caves, further items, puzzles, more vehicles, mini-games, creative plots and JSON/MCP remain in the roadmap, not part of this demo.
