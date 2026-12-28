@@ -133,9 +133,44 @@ void main(){
   base*=1.+.12*(paint(vec2(x*2.6,(row+y/.155)*7.))-.5)*fine;
   base=mix(base,base*.52,max(seam(min(y,.155-y),.004,px),seam(1.15-end,.003,px)));
  }else if(is(GRAIN)){
-  float g=volume(rest*vec3(3.,30.,30.)+dab*2.);
-  base*=.92+.17*g*mix(.5,1.,fine);
-  base*=1.-.20*smoothstep(.66,.74,volume(rest*vec3(2.,17.,17.)))*fine;
+  // Fine lines along the wood: up and down on what stands, sideways on what lies.
+  vec2 q=level?p:p.yx;
+  float wave=q.y+.012*sin(q.x*3.+dab*6.);
+  base*=.93+.15*paint(vec2(q.x*1.7,wave*21.))*mix(.5,1.,fine);
+  base*=1.-.16*smoothstep(.62,.80,paint(vec2(q.x*.9+4.,wave*46.)))*fine;
+ }else if(is(PAPER)){
+  // Paper and tiles on the walls of rooms: 0 stripes, 1 diamonds, 2 sprigs of flowers, 3 white tiles, 4 little stars.
+  float calm=1.-smoothstep(.012,.05,px);
+  base*=1.+.05*(paint(p*1.7)-.5);
+  if(at.x<.5){
+   float u=abs(fract(p.x/.26)-.5)*.26;
+   base*=mix(1.,.91+.09*smoothstep(.062-px,.062+px,u),calm);
+   base=mix(base,base*.80,max(seam(abs(u-.074),.003,px),seam(u,.003,px)*.6)*calm);
+  }else if(at.x<1.5){
+   vec2 q=vec2(p.x+p.y*.62,p.x-p.y*.62)/.30,g=fract(q)-.5;
+   base=mix(base,base*.80,seam(.5-max(abs(g.x),abs(g.y)),.012,px*3.5)*calm);
+   base=mix(base,mix(base*.72,vec3(.95,.75,.40),.45),max(disc(g,.085,px*3.5),disc(abs(g)-vec2(.13),.035,px*3.5))*calm);
+  }else if(at.x<2.5){
+   float row=floor(p.y/.30);vec2 q=vec2(fract(p.x/.34+.5*mod(row,2.))-.5,fract(p.y/.30)-.5)*vec2(.34,.30),b=q-vec2(0.,.035);
+   float r=length(b),petals=.030*(1.+.38*cos(5.*atan(b.x,b.y)));
+   float stem=smoothstep(.004+px,.004,abs(q.x+.12*q.y))*step(q.y,.02)*step(-.085,q.y);
+   vec2 l=vec2(abs(q.x)-.026,q.y+.045);l=mat2(.72,.69,-.69,.72)*l;
+   float leaves=smoothstep(1.+30.*px,1.-30.*px,length(l/vec2(.026,.011)));
+   base=mix(base,mix(base*.78,vec3(.44,.60,.42),.5),max(stem,leaves)*calm*.85);
+   base=mix(base,mix(base*.80,vec3(.86,.44,.42),.45),smoothstep(petals+px,petals-px,r)*calm);
+   base=mix(base,vec3(.98,.86,.52),disc(b,.010,px)*calm);
+  }else if(at.x<3.5){
+   vec2 q=p/.17,g=abs(fract(q)-.5);float each=hash(floor(q));
+   base*=.95+.08*each;
+   base=mix(base,base*.74,seam((.5-max(g.x,g.y))*.17,.004,px));
+   vec2 e=fract(q)-vec2(.22,.76);
+   base+=.10*smoothstep(.10,.02,length(e*vec2(1.,2.2)))*calm*fine;
+   shine=.10*smoothstep(-.2,.6,reflect(ray,n).y);
+  }else{
+   vec2 q=p/.36,c=floor(q),e=(fract(q)-.5-.5*(vec2(hash(c),hash(c+7.))-.5))*.36;
+   float a=atan(e.x,e.y),r=length(e),s=.026*(.62+.38*cos(5.*a))*(.6+.7*hash(c+3.));
+   base=mix(base,vec3(.98,.80,.46),smoothstep(s+px,s-px,r)*calm*.9);
+  }
  }else if(is(BRICK)){
   float row=floor(p.y/.105),x=p.x/.26+.5*mod(row,2.),u=fract(x)*.26,w=fract(p.y/.105)*.105,each=hash(vec2(floor(x),row));
   base*=.86+.26*each;

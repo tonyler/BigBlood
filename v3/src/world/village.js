@@ -2,6 +2,8 @@ import { Matrix4 } from 'three'
 import { HOUSES, CROSS, STRIP } from './plan.js'
 import { Kit, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
+import { FLAT, GOLD, INK, barrel, basket, bike, bottled, brackets, bulbs, bunting, cart, casing, ceiling, chimney, column, cooler, cornice, crown, curtains, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, lantern, lintel, locker, logs, notice, paw, pegs, porch, quoins, radiator, ropes, sack, sconce, shade, shutter, sink, skylight, stairs, tank, tiled, truss, vane, vent, wainscot, wheelchair } from './craft.js'
+import { DETAILS } from './details.js'
 import { LAKE, ground, road } from './terrain.js'
 import { OASIS, SITES } from './lands.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO, ROCK, ROPE } from '../game/kinds.js'
@@ -20,7 +22,7 @@ const { PI, sin, cos, abs } = Math
 const door = (x = 0, w = 1.5, high = 1.75, more) => ({ x, w, low: 0, high, door: true, ...more })
 const pane = (x, w = 1.5, low = 0.62, high = 2.0, more) => ({ x, w, low, high, ...more })
 // One wall along x, looking to +z, its outer face at z = 0. `h` tall, cut open by `holes`.
-function wall(shell, inside, blind, length, h, holes, { out, base, inner, dado, trim, sash = trim, deep = 0.5 }) {
+function wall(shell, inside, blind, length, h, holes, { out, base, inner, dado, trim, sash = trim, deep = 0.5, over = 'stone', drapes, crest = true, lamp, frames = trim, moulds = trim }) {
   const cuts = [...holes].sort((a, b) => a.x - b.x), half = T / 2
   const slab = (x0, x1, low, high) => {
     if (x1 - x0 < 0.005 || high - low < 0.005) return
@@ -29,10 +31,15 @@ function wall(shell, inside, blind, length, h, holes, { out, base, inner, dado, 
     inside.box(x, low, -half * 1.5, w, high - low, half, inner, { bevel: 0 })
     if (low <= 0) {
       if (base) shell.box(x, -deep, 0, w, deep + Math.min(0.42, high), 0.06, base, { bevel: 0.012 })
-      if (dado) inside.box(x, 0, -T, w, Math.min(high, 0.75), 0.03, dado, { bevel: 0.006 })
-      else inside.box(x, 0, -T, w, 0.1, 0.03, trim, { bevel: 0.006 })
+      if (base && high > 0.42) shell.box(x, 0.4, 0.015, w, 0.05, 0.1, shade(base, 1.08), { bevel: 0.012 })
+      if (dado) { inside.box(x, 0, -T, w, Math.min(high, 0.75), 0.03, dado, { bevel: 0.006 }); if (high > 0.75) indoors(k => wainscot(k, -x, w, dado, moulds)) }
+      else inside.box(x, 0, -T, w, 0.12, 0.05, moulds, { bevel: 0.012 })
     }
   }
+  // The inner face, seen from the room.
+  const indoors = make => inside.within(0, 0, -T, 180, make), mirror = c => ({ ...c, x: -c.x })
+  indoors(k => crown(k, length, h - 0.1, moulds))
+  if (crest) cornice(shell, length, h, trim)
   let from = -length / 2
   for (const c of [...cuts, null]) {
     const to = c ? c.x - c.w / 2 : length / 2
@@ -48,24 +55,36 @@ function wall(shell, inside, blind, length, h, holes, { out, base, inner, dado, 
     for (const k of [shell]) {
       for (const s of [-1, 1]) k.box(c.x + s * (c.w / 2), y, -half, f, tall, wide, trim)
       k.box(c.x, c.high - f / 2, -half, c.w + f * 1.6, f * 1.2, wide + 0.02, trim)
-      if (c.door) continue
+      if (c.door) { if (c.w < 2.4) porch(k, c, frames, { lamp }); indoors(k => casing(k, mirror(c), moulds)); if (c.w < 2.4) inside.box(c.x, 0, -T - 0.42, c.w * 0.72, 0.014, 0.5, 'cloth 6a5a4a', { bevel: 0.004 }).box(c.x, 0.004, -T - 0.42, c.w * 0.72 - 0.1, 0.014, 0.4, 'cloth 8a7660', { bevel: 0.004 }); continue }
+      indoors(k => { casing(k, mirror(c), moulds); if (drapes) curtains(k, mirror(c), drapes) })
+      lintel(k, c.x, c.high + 0.005, c.w, over, frames, out); if (!c.box) brackets(k, c.x, y, c.w, frames)
       k.box(c.x, y - 0.05, -half + 0.02, c.w + 0.2, 0.07, wide + 0.12, trim)
       for (let i = 1, n = c.bars ?? Math.max(1, Math.round(c.w / 0.75) - 1); i <= n; i++) k.box(c.x - c.w / 2 + c.w * i / (n + 1), y, -half, 0.035, tall, 0.05, sash, { bevel: 0.006 })
       k.box(c.x, y + tall * 0.6, -half, c.w, 0.035, 0.05, sash, { bevel: 0.006 })
     }
-    if (c.shut) for (const s of [-1, 1]) shell.box(c.x + s * (c.w / 2 + 0.24), y - 0.02, 0.035, 0.4, tall + 0.04, 0.05, c.shut).box(c.x + s * (c.w / 2 + 0.24), y + tall * 0.45, 0.066, 0.4, 0.06, 0.02, trim)
+    if (c.shut) for (const s of [-1, 1]) shutter(shell, c.x + s * (c.w / 2 + 0.27), y - 0.02, tall + 0.04, c.shut)
     if (c.box) flowers(shell, c.x, y - 0.13, 0.14, c.w * 0.9)
     if (c.awning) awning(shell, c.x, c.high + 0.42, 0, c.w + 0.5, 0.75, c.awning)
-    if (c.leaf) shell.within(c.x - c.w / 2 + 0.05, 0.02, -T, 98, k => leaf(k, c.w * 0.94, c.high - 0.08, c.leaf))
+    if (c.leaf) shell.within(c.x - c.w / 2 + 0.05, 0.02, -T, 98, k => leaf(k, c.w * 0.94, c.high - 0.08, c.leaf, true))
     if (c.pair) for (const s of [-1, 1]) shell.within(c.x + s * (c.w / 2 - 0.04), 0.02, -T, s < 0 ? 100 : -100, k => leaf(k, c.w * 0.47 * -s, c.high - 0.08, c.pair))
     // Far away nobody can look in: dark glass, so nothing has to be drawn behind it.
     blind.box(c.x, Math.max(y, 0), -half, c.w, c.high - Math.max(y, 0), 0.03, c.leaf ?? c.pair ?? 'glass 5b6f86', { bevel: 0 })
   }
 }
-function leaf(k, w, h, colour) {
-  k.box(w / 2, 0, 0, abs(w), h, 0.05, colour)
-  for (const y of [0.12, h * 0.55]) k.box(w / 2, y, 0, abs(w) * 0.7, h * 0.34, 0.065, colour, { bevel: 0.015 })
-  k.ball(w * 0.9, h * 0.48, 0, 0.035, 'metal e8c060', { sides: 8, flat: 2.2 })
+// A door with its panels, seen from both sides. `light` gives it a window, `w` below zero hangs it the other way round.
+function leaf(k, w, h, colour, light = false) {
+  const wide = abs(w), x = w / 2, dark = shade(colour, 0.86), pale = shade(colour, 1.1)
+  k.box(x, 0, 0, wide, h, 0.05, colour)
+  for (const [y, tall] of [[0.2, h * 0.27], [0.2 + h * 0.33, light ? h * 0.12 : h * 0.44]]) k.box(x, y, 0, wide * 0.74, tall, 0.062, dark, { bevel: 0.012 }).box(x, y + 0.045, 0, wide * 0.74 - 0.1, tall - 0.09, 0.078, pale, { bevel: 0.014 })
+  if (light) {
+    const y = 0.2 + h * 0.5, tall = h * 0.36 - 0.06
+    k.box(x, y, 0, wide * 0.74, tall, 0.066, dark).box(x, y + 0.045, 0, wide * 0.74 - 0.1, tall - 0.09, 0.074, 'glass 9fc0cc', FLAT).box(x, y, 0, 0.035, tall, 0.082, colour, FLAT).box(x, y + tall / 2, 0, wide * 0.74, 0.035, 0.082, colour, FLAT)
+  }
+  k.box(x, 0.02, 0, wide * 0.92, 0.13, 0.06, 'metal c8b080', { bevel: 0.006 })
+  // A handle on its plate, hinges, and a bone to knock with.
+  k.box(w * 0.9, h * 0.4, 0, 0.06, 0.2, 0.064, GOLD, { bevel: 0.008 }); for (const s of [-1, 1]) k.bar([w * 0.9, h * 0.46, s * 0.03], [w * 0.9, h * 0.46, s * 0.075], 0.012, GOLD, 6).bar([w * 0.92, h * 0.46, s * 0.075], [w * 0.92 - Math.sign(w) * 0.12, h * 0.46, s * 0.075], 0.013, GOLD, 6)
+  for (const t of [0.1, 0.5, 0.86]) k.box(Math.sign(w) * 0.07, h * t, 0, 0.14, 0.035, 0.064, INK, { bevel: 0.004 })
+  if (!light) for (const s of [-1, 1]) bone(k, x, h * 0.74, s * 0.05, 0.13, GOLD)
 }
 function awning(k, x, y, z, w, d, [a, b]) {
   const n = Math.max(3, Math.round(w / 0.32)), each = w / n
@@ -74,7 +93,7 @@ function awning(k, x, y, z, w, d, [a, b]) {
   }, { tip: 20 })
 }
 // A roof with two slopes. The ridge runs along z, or along x when `across`.
-function gable(k, w, d, y, rise, colour, fill, trim, { over = 0.4, across = false } = {}) {
+function gable(k, w, d, y, rise, colour, fill, trim, { over = 0.4, across = false, attic, gutter } = {}) {
   k.within(0, y, -d / 2, across ? 90 : 0, k => {
     if (across) [w, d] = [d, w]
     const s = rise / (w / 2), low = -over * s, t = 0.13
@@ -82,7 +101,7 @@ function gable(k, w, d, y, rise, colour, fill, trim, { over = 0.4, across = fals
     k.board([[-w / 2 - over, low], [0, rise], [0, rise + t], [-w / 2 - over, low + t]], -d / 2 - over, d / 2 + over, colour)
     k.board([[0, rise], [w / 2 + over, low], [w / 2 + over, low + t], [0, rise + t]], -d / 2 - over, d / 2 + over, colour)
     k.box(0, rise + t - 0.05, 0, 0.16, 0.1, d + over * 2 + 0.04, trim)
-    for (const e of [-1, 1]) for (const g of [-1, 1]) k.bar([e * (w / 2 + over), low + 0.03, g * (d / 2 + over)], [0, rise + 0.03, g * (d / 2 + over)], 0.055, trim, 6)
+    tiled(k, w, d, y, rise, over, t, colour, fill, trim, { attic, gutter })
     k.roof(-d / 2 - over, d / 2 + over, -0.05, [[-w / 2 - over, low + t], [0, rise + t], [w / 2 + over, low + t]])
   })
 }
@@ -90,6 +109,9 @@ function flatRoof(k, w, d, y, colour, trim, high = 0.4) {
   k.box(0, y, -d / 2, w + 0.3, 0.16, d + 0.3, trim).box(0, y + 0.14, -d / 2, w + 0.02, 0.06, d + 0.02, 'slabs b9b0a0', { bevel: 0 })
   for (const [x, z, a, b] of [[0, 0.02, w + 0.14, 0.2], [0, -d - 0.02, w + 0.14, 0.2], [-w / 2, -d / 2, 0.2, d - 0.1], [w / 2, -d / 2, 0.2, d - 0.1]]) k.box(x, y + 0.14, z, a, high, b, colour, { solid: true }).box(x, y + 0.14 + high, z, a + 0.08, 0.06, b + 0.08, trim)
   k.solid(-w / 2, -d, w / 2, 0, y, y + 0.2)
+  // Posts on the corners and along the edge, and spouts for the rain.
+  for (const a of [-1, 1]) for (const b of [0, -d]) k.box(a * (w / 2 - 0.02), y + 0.14, b + (b ? -0.02 : 0.02), 0.34, high + 0.12, 0.34, colour).box(a * (w / 2 - 0.02), y + 0.26 + high, b + (b ? -0.02 : 0.02), 0.42, 0.07, 0.42, trim)
+  for (const s of [-1, 1]) for (const t of [0.28, 0.72]) { const x = s * (w / 2 + 0.12), z = -d * t; k.box(x, y + 0.02, z, 0.24, 0.12, 0.18, STEEL).bar([x + s * 0.03, y + 0.04, z], [x + s * 0.03, 0.12, z], 0.04, STEEL, 7).bar([x + s * 0.03, 0.14, z], [x + s * 0.14, -0.02, z], 0.042, STEEL, 7); for (let h = 0.6; h < y - 0.2; h += 0.85) k.box(x - s * 0.02, h, z, 0.16, 0.03, 0.1, STEEL, { bevel: 0.004 }) }
 }
 // A wall inside: from one point to another along x or z, seen from both sides.
 function part(k, x0, z0, x1, z1, h, holes, colour, trim, dado) {
@@ -101,7 +123,10 @@ function part(k, x0, z0, x1, z1, h, holes, colour, trim, dado) {
       k.box((a + b) / 2, low, 0, b - a, high - low, 0.14, colour, { bevel: 0 })
       if (!low) k.box((a + b) / 2, 0, 0, b - a, dado ? 0.75 : 0.1, 0.18, dado ?? trim, { bevel: 0.006 })
       k.solid(a, -0.07, b, 0.07, low, high)
+      // Both sides are finished like the outer walls.
+      if (!low) for (const s of [0, 180]) k.within(0, 0, 0, s, k => { const x = (s ? -1 : 1) * (a + b) / 2; if (dado) k.within(0, 0, 0.088, 0, k => wainscot(k, x, b - a, dado, trim)); else k.box(x, 0, 0.08, b - a, 0.12, 0.04, trim, { bevel: 0.01 }) })
     }
+    for (const s of [0, 180]) k.within(0, 0, 0, s, k => crown(k, l, h, trim, 0.07))
     for (const c of [...holes.sort((a, b) => a.x - b.x), null]) {
       const to = c ? c.x - c.w / 2 : l / 2
       slab(from, to, 0, h)
@@ -110,6 +135,7 @@ function part(k, x0, z0, x1, z1, h, holes, colour, trim, dado) {
       slab(to, from, c.high, h); slab(to, from, 0, c.low)
       for (const s of [-1, 1]) k.box(c.x + s * c.w / 2, c.low, 0, 0.07, c.high - c.low, 0.2, trim)
       k.box(c.x, c.high - 0.035, 0, c.w + 0.14, 0.08, 0.21, trim)
+      for (const s of [0, 180]) k.within(0, 0, 0, s, k => k.within(0, 0, 0.075, 0, k => casing(k, { ...c, x: s ? -c.x : c.x, door: !c.low }, trim)))
     }
   })
 }
@@ -162,7 +188,8 @@ const S = { // furniture that several rooms want
 const BUILD = {
   school: {
     wall: 'plaster f2dca6', base: 'brick b5583f', inner: 'plaster f6ecd2', dado: 'planks b98a55', trim: 'fbf3e0', floor: 'planks c99a62', height: 2.9,
-    front: [door(0, 1.7, 1.85, { pair: 'planks 3f7a86' }), pane(-4.1, 2.2, 0.62, 2.05), pane(4.1, 2.2, 0.62, 2.05)], left: [pane(1.9, 2.4), pane(-2.4, 2.4)], right: [pane(-3.2, 1.6), pane(2.4, 2.4)], back: [pane(4.2, 1.8)],
+    front: [door(0, 1.7, 1.85, { pair: 'planks 3f7a86' }), pane(-4.1, 2.2, 0.62, 2.05), pane(4.1, 2.2, 0.62, 2.05)], left: [pane(3.6, 2.2), pane(-2.2, 2.8)], right: [pane(-3.2, 1.6), pane(2.4, 2.4)], back: [pane(4.2, 1.8)],
+    beams: ['grid', 'fbf6ea'], drapes: 'cloth 6fa8b0',
     top(k, h) {
       gable(k, h.w, h.d, 3.0, 2.3, 'tiles b2503c', 'plaster f2dca6', 'fbf3e0', { across: true })
       k.solid(-0.75, -h.d / 2 - 0.75, 0.75, -h.d / 2 + 0.75, 4.4, 5.75).solid(-0.7, -h.d / 2 - 0.7, 0.7, -h.d / 2 + 0.7, 6.6, 7.2)
@@ -200,7 +227,7 @@ const BUILD = {
         k.ware('Pencil', x - 0.12, 0.45, z + 0.03, { tip: 90, turn: i * 31 % 90 + 140, hue: HUES[i % 5] }); if (i % 4 === 1) k.ware('Apple', x - 0.28, 0.45, z - 0.12, { hue: i % 8 > 3 ? 'd9483f' : '9fc24a' })
       }
       for (const x of [-4, 0.6]) for (const z of [-6.2, -9.2]) strip(k, x, z)
-      k.within(-6.2, 0, -8, 90, k => { picture(k, 0, 2.3, 0.03, 2.6, 0.32, 'A  B  C  D  E  F  G', { paper: '#fff6dc', ink: '#c7584a' }) })
+      k.within(-6.2, 0, -8, 90, k => { picture(k, 0, 2.44, 0.0, 2.6, 0.28, 'A  B  C  D  E  F  G', { paper: '#fff6dc', ink: '#c7584a' }) })
       // The art room.
       S.easel(k, 3.8, -6.2, 30, 'bone'); S.easel(k, 5.4, -6.4, -20, 'sun'); S.easel(k, 4.6, -8.0, 0, 'cat')
       table(k, 5.3, -10.2, 0, { w: 1.4, d: 0.8, colour: PALE }); shelf(k, 3.55, -11.55, 0, { w: 1.3, h: 1.4, of: ['paints', 'boxes', 'books'] })
@@ -214,7 +241,7 @@ const BUILD = {
   },
   diner: {
     wall: 'metal e9e4da', base: 'checks d9483f 4', inner: 'plaster fff0dc', dado: 'd9483f', trim: 'metal d5dbe0', floor: 'checks f7f3ea 2.5',
-    front: [door(0, 1.5, 1.75, { leaf: 'd9483f' }), pane(-3.2, 2.6, 0.62, 1.95), pane(3.2, 2.6, 0.62, 1.95)], left: [pane(1.6, 3.2)], right: [pane(1.6, 3.2)],
+    front: [door(0, 1.5, 1.75, { leaf: 'd9483f' }), pane(-3.2, 2.6, 0.62, 1.95), pane(3.2, 2.6, 0.62, 1.95)], left: [pane(1.6, 3.2)], right: [pane(1.6, 3.2)], over: 'metal', corner: 'round', drapes: 'cloth d9483f', moulds: 'metal d5dbe0',
     top(k, h) {
       flatRoof(k, h.w, h.d, 2.9, 'd9483f', 'metal e8ecef', 0.3)
       k.solid(-0.95, -0.62, 0.95, -0.38, 3.2, 4.55)
@@ -246,7 +273,7 @@ const BUILD = {
     }
   },
   club: {
-    wall: 'plaster 4a3a6a', base: '2c2440', inner: 'plaster 3a2f58', trim: '2c2440', floor: 'slabs 3a3450', indoor: 0.4, height: 3.1,
+    wall: 'plaster 4a3a6a', base: '2c2440', inner: 'paper 3a2f58 1', trim: '2c2440', moulds: '5a4690', ceiling: 'paper 241c3a 4', floor: 'slabs 3a3450', indoor: 0.4, height: 3.1, over: 'metal',
     front: [door(0, 1.7, 1.85), pane(-4, 1.6, 1.3, 1.9), pane(4, 1.6, 1.3, 1.9)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.2, 'plaster 4a3a6a', '2c2440', 0.6)
@@ -284,7 +311,7 @@ const BUILD = {
     }
   },
   cabaret: {
-    wall: 'plaster 8a2f48', base: 'grain 4a2030', inner: 'plaster 7a2c44', dado: 'planks 4f2430', trim: 'metal e2b85a', floor: 'planks 7a4a35', indoor: 0.62, height: 3.1,
+    wall: 'plaster 8a2f48', base: 'grain 4a2030', inner: 'paper 7a2c44 1', dado: 'planks 4f2430', trim: 'metal e2b85a', ceiling: 'plaster 5a2438', beams: ['boxes', 'planks 4f2430'], drapes: 'cloth b2304a', floor: 'planks 7a4a35', indoor: 0.62, height: 3.1,
     front: [door(0, 1.7, 1.85, { pair: 'planks 5a2434' }), pane(-3.9, 1.5, 0.8, 2.0), pane(3.9, 1.5, 0.8, 2.0)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.2, 'plaster 8a2f48', 'metal e2b85a', 0.45)
@@ -323,7 +350,7 @@ const BUILD = {
     }
   },
   fire: {
-    wall: 'brick b8462f', base: 'slabs b9b0a0', inner: 'plaster f0e4d0', trim: 'fbf3e0', floor: 'slabs a8a29a', height: 2.9,
+    wall: 'brick b8462f', base: 'slabs b9b0a0', inner: 'plaster f0e4d0', trim: 'fbf3e0', floor: 'slabs a8a29a', height: 2.9, over: 'brick',
     front: [door(-1.1, 4.0, 2.35), pane(3.2, 1.3, 0.62, 1.9)], right: [pane(0, 1.6)], left: [pane(-1.5, 1.6)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.0, 'brick b8462f', 'fbf3e0', 0.45)
@@ -357,14 +384,14 @@ const BUILD = {
     }
   },
   hospital: {
-    wall: 'plaster f4f3ec', base: 'slabs a8c4c8', inner: 'plaster eef4f0', dado: '9fcfc8', trim: 'ffffff', floor: 'checks dfeeea 2', height: 2.9,
+    wall: 'plaster f4f3ec', base: 'slabs a8c4c8', inner: 'plaster eef4f0', dado: '9fcfc8', trim: 'ffffff', floor: 'checks dfeeea 2', height: 2.9, beams: ['grid', 'ffffff'], drapes: 'cloth 9fcfc8',
     front: [door(0, 1.8, 1.85), pane(-4.5, 2.4), pane(4.5, 2.4)], left: [pane(-3.2, 2.4), pane(1.6, 2.2)], right: [pane(-2.2, 2.4), pane(3.2, 2.4)], back: [pane(-4.4, 2), pane(4.4, 2)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.0, 'plaster f4f3ec', '9fcfc8', 0.4)
       k.solid(-1.9, -2.7, 1.9, -0.3, 3.1, 4.9)
-      k.box(0, 3.1, -1.5, 3.6, 1.7, 2.2, 'plaster f4f3ec').box(0, 4.8, -1.5, 3.8, 0.1, 2.4, '9fcfc8').box(0, 3.45, -0.37, 0.32, 1.0, 0.08, 'glow e8483f').box(0, 3.79, -0.37, 1.0, 0.32, 0.08, 'glow e8483f')
+      k.box(0, 3.1, -1.5, 3.6, 1.7, 2.2, 'plaster f4f3ec').box(0, 4.8, -1.5, 3.8, 0.1, 2.4, '9fcfc8').box(0, 3.74, -0.37, 0.3, 0.94, 0.08, 'glow e8483f').box(0, 4.06, -0.37, 0.94, 0.3, 0.08, 'glow e8483f')
     },
-    out(k) { k.box(0, 2.1, 0.55, 3.4, 0.14, 1.2, '9fcfc8').sign(0, 2.5, 0.03, 4.4, 0.46, 'VALE HOSPITAL', { paper: '#f4f3ec', ink: '#3f8a88' }); for (const s of [-1, 1]) k.bar([s * 1.5, -0.05, 1.0], [s * 1.5, 2.1, 1.0], 0.045, 'ffffff').solid(s * 1.5 - 0.05, 0.95, s * 1.5 + 0.05, 1.05, 0, 2.1); bench(k, 3.3, 0.7, 0); plant(k, -2.4, 0.6, 0) },
+    out(k) { k.box(0, 2.1, 0.55, 3.4, 0.14, 1.2, '9fcfc8').box(0, 2.24, 1.1, 3.3, 0.5, 0.08, '9fcfc8').sign(0, 2.49, 1.145, 3.2, 0.42, 'VALE HOSPITAL', { paper: '#f4f3ec', ink: '#3f8a88' }); for (const s of [-1, 1]) k.bar([s * 1.5, -0.05, 1.0], [s * 1.5, 2.1, 1.0], 0.045, 'ffffff').solid(s * 1.5 - 0.05, 0.95, s * 1.5 + 0.05, 1.05, 0, 2.1); bench(k, 3.3, 0.7, 0); plant(k, -2.4, 0.6, 0) },
     fill(k, h, inner, trim) {
       const d = '9fcfc8'
       part(k, -7.26, -5, 7.26, -5, 2.9, [door(-3.6, 1.5, 1.8), door(3.6, 1.5, 1.8)], inner, trim, d); part(k, 0.6, -12.76, 0.6, -5.07, 2.9, [], inner, trim, d)
@@ -387,7 +414,7 @@ const BUILD = {
     }
   },
   grocer: {
-    wall: 'planks 7fae7a', base: 'slabs b9b0a0', inner: 'plaster fbf0d6', trim: 'fbf3e0', floor: 'planks d2a870',
+    wall: 'planks 7fae7a', base: 'slabs b9b0a0', inner: 'plaster fbf0d6', trim: 'fbf3e0', floor: 'planks d2a870', over: 'wood', beams: ['beams', 'planks b98a55'],
     front: [door(0, 1.5, 1.75, { leaf: 'planks 3f7a4a' }), pane(-3, 2.4, 0.62, 1.95, { awning: ['cloth e8f0dc', 'cloth 4f9a57'] }), pane(3, 2.4, 0.62, 1.95, { awning: ['cloth e8f0dc', 'cloth 4f9a57'] })], left: [pane(2.6, 1.6)], right: [pane(2.6, 1.6)],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles 6a7f5a', 'planks 7fae7a', 'fbf3e0') },
     out(k) {
@@ -409,13 +436,19 @@ const BUILD = {
     }
   },
   cinema: {
-    wall: 'plaster 3f4f7a', base: '2a3050', inner: 'plaster 5a3a4a', dado: 'planks 4a2a38', trim: 'metal e2b85a', floor: 'cloth 8a3040', indoor: 0.6, height: 3.2,
+    wall: 'plaster 3f4f7a', base: '2a3050', inner: 'paper 5a3a4a 0', dado: 'planks 4a2a38', trim: 'metal e2b85a', ceiling: 'paper 26223c 4', drapes: 'cloth 9a2a3c', floor: 'cloth 8a3040', indoor: 0.6, height: 3.2,
     front: [door(0, 2.0, 1.85), pane(-4.1, 1.6, 0.7, 1.9), pane(4.1, 1.6, 0.7, 1.9)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.3, 'plaster 3f4f7a', 'metal e2b85a', 0.6)
       k.solid(-0.8, -0.8, 0.8, -0.4, 4.1, 5.25).solid(-5.15, 0.1, -4.65, 0.6, 2.2, 5.8)
       k.box(-4.9, 2.2, 0.35, 0.5, 3.6, 0.5, 'c7352a').sign(-4.9, 4.0, 0.61, 0.44, 3.4, 'C\nI\nN\nE\nM\nA', { paper: '#c7352a', ink: '#ffe9a0', glow: true })
-      k.lathe(0, 4.1, -0.6, [[0, 0], [0.7, 0], [0.85, 0.5], [0.7, 1.0], [0, 1.2]], 'glow fff0b8', { sides: 24, tip: 0, smooth: true, flat: 0.3 }).lathe(0.3, 4.2, -0.38, [[0, 0], [0.55, 0], [0.66, 0.4], [0.5, 0.85], [0, 0.95]], 'plaster 3f4f7a', { sides: 24, smooth: true, flat: 0.2 })
+      // A crescent moon cut from a board: the outer edge one circle, the inner edge another through the same tips.
+      const rim = (t, z) => { const a = PI * (50 + 260 * t) / 180, b = PI * (75 + 210 * t) / 180; return [[cos(a) * 0.8, 4.75 + sin(a) * 0.8, z], [0.35 + cos(b) * 0.634, 4.75 + sin(b) * 0.634, z]] }
+      for (let i = 0; i < 22; i++) {
+        const [a, b] = rim(i / 22, -0.42), [c, d] = rim((i + 1) / 22, -0.42), [e, f] = rim(i / 22, -0.62), [g, l] = rim((i + 1) / 22, -0.62)
+        k.face(b, a, c, d, 'glow fff0b8').face(e, f, l, g, 'glow fff0b8').face(a, e, g, c, 'ffd97a').face(f, b, d, l, 'ffd97a')
+      }
+      for (const x of [-0.35, 0.1]) k.bar([x, 3.4, -0.52], [x, 4.1, -0.52], 0.03, STEEL, 6)
     },
     out(k) {
       k.box(0.4, 2.15, 0.7, 5.2, 0.8, 1.4, '2a3050').sign(0.4, 2.55, 1.41, 5.0, 0.68, 'MOONLIGHT CINEMA\nTonight: The Bone Identity', { paper: '#fff6dc', ink: '#2a3050', glow: true })
@@ -444,7 +477,7 @@ const BUILD = {
     }
   },
   gym: {
-    wall: 'brick c98a5a', base: 'slabs 8a8a90', inner: 'plaster e8eef0', dado: 'e6b23a', trim: '3a4650', floor: 'slabs 5f6a72', height: 2.9,
+    wall: 'brick c98a5a', base: 'slabs 8a8a90', inner: 'plaster e8eef0', dado: 'e6b23a', trim: '3a4650', floor: 'slabs 5f6a72', height: 2.9, over: 'brick',
     front: [door(0, 1.6, 1.8, { leaf: 'e6b23a' }), pane(-3, 2.6, 0.5, 2.1), pane(3, 2.6, 0.5, 2.1)], left: [pane(2, 2)], right: [pane(2, 2)],
     top(k, h) { flatRoof(k, h.w, h.d, 3.0, 'brick c98a5a', '3a4650', 0.4); k.solid(-1.4, -0.75, 1.4, -0.25, 3.1, 4.55); k.bar([-1.1, 4.1, -0.5], [1.1, 4.1, -0.5], 0.07, STEEL); for (const s of [-1, 1]) k.drum(s * 1.1 - 0.12, 4.1, -0.5, 0.52, 0.24, '3a4650', { roll: -90, sides: 20 }).drum(s * 1.36 - 0.1, 4.1, -0.5, 0.36, 0.2, 'e6b23a', { roll: -90, sides: 20 }); for (const s of [-1, 1]) k.bar([s * 0.5, 3.1, -0.5], [s * 0.5, 4.1, -0.5], 0.04, STEEL) },
     out(k) { k.box(0, 2.3, 0.06, 4.6, 0.55, 0.08, '3a4650').sign(0, 2.575, 0.11, 4.4, 0.46, 'ZOOMIES GYM', { paper: '#3a4650', ink: '#ffd84a' }) },
@@ -468,7 +501,7 @@ const BUILD = {
     }
   },
   library: {
-    wall: 'brick a8674a', base: 'slabs c8bfae', inner: 'plaster efe2c4', dado: 'planks 7a4f33', trim: 'f4ead2', floor: 'planks 9a6a42', height: 3.1,
+    wall: 'brick a8674a', base: 'slabs c8bfae', inner: 'paper dfe0c0 0', dado: 'planks 7a4f33', trim: 'f4ead2', moulds: 'planks 6a4228', floor: 'planks 9a6a42', height: 3.1, over: 'brick', beams: ['boxes', 'planks 7a4f33'], drapes: 'cloth 4f7a5a',
     front: [door(0, 1.6, 1.85, { pair: 'planks 5a3a28' }), pane(-3.2, 1.3, 0.7, 2.3), pane(3.2, 1.3, 0.7, 2.3)], left: [pane(2.6, 1.3, 0.7, 2.3)], right: [pane(2.6, 1.3, 0.7, 2.3)],
     top(k, h) { gable(k, h.w, h.d, 3.2, 1.9, 'tiles 5a6a78', 'plaster f4ead2', 'f4ead2') },
     out(k) {
@@ -496,7 +529,7 @@ const BUILD = {
     }
   },
   cafe: {
-    wall: 'plaster e8b89a', base: 'slabs c8a890', inner: 'plaster fbecd8', dado: 'planks c78f62', trim: 'fff6e6', floor: 'planks d8b080',
+    wall: 'plaster e8b89a', base: 'slabs c8a890', inner: 'paper fbe6d4 2', dado: 'planks c78f62', trim: 'fff6e6', floor: 'planks d8b080', over: 'wood', beams: ['beams', 'planks a8703f'], drapes: 'cloth fff3e0',
     front: [door(0, 1.4, 1.75, { leaf: 'planks 5a8a86' }), pane(-2.8, 2, 0.62, 1.95, { awning: ['cloth fff3e0', 'cloth d8707f'] }), pane(2.8, 2, 0.62, 1.95, { awning: ['cloth fff3e0', 'cloth d8707f'] })], left: [pane(0, 1.7, 0.62, 1.95, { box: true })], right: [pane(0, 1.7, 0.62, 1.95, { box: true })],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles c86a4a', 'plaster e8b89a', 'fff6e6', { across: true }); k.solid(2.68, -6.72, 3.32, -6.08, 3.6, 5.5); k.box(3, 4.0, -6.4, 0.6, 1.4, 0.6, 'brick b5583f').box(3, 5.4, -6.4, 0.7, 0.1, 0.7, 'slabs c8bfae'); k.smoke(3, 5.55, -6.4) },
     out(k) {
@@ -522,10 +555,10 @@ const BUILD = {
     }
   },
   tailor: {
-    wall: 'plaster 9fb4cf', base: 'slabs 8a93a8', inner: 'plaster f4eae0', dado: 'planks a88fae', trim: 'fff8ec', floor: 'planks c49a78',
+    wall: 'plaster 9fb4cf', base: 'slabs 8a93a8', inner: 'paper f0e4ec 0', dado: 'planks a88fae', trim: 'fff8ec', floor: 'planks c49a78', beams: ['boxes', 'fff8ec'], drapes: 'cloth b08fd0',
     front: [door(0, 1.4, 1.75, { leaf: 'planks 8a5fb0' }), pane(-2.8, 2.3, 0.3, 2.05, { bars: 1 }), pane(2.8, 2.3, 0.3, 2.05, { bars: 1 })], left: [pane(0.5, 1.6)], right: [pane(0.5, 1.6)],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.1, 'tiles 7a5f8a', 'plaster 9fb4cf', 'fff8ec', { across: true }) },
-    out(k) { k.box(0, 2.3, 0.06, 3.4, 0.5, 0.08, 'planks 8a5fb0').sign(0, 2.55, 0.11, 3.2, 0.42, 'Fur & Thread', { paper: '#8a5fb0', ink: '#fff3d8', font: 'script' }); k.bar([1.4, 2.0, 0], [1.4, 2.0, 0.7], 0.02, DARK).drum(1.4, 1.5, 0.5, 0.13, 0.36, 'cloth d9483f', { sides: 12 }).drum(1.4, 1.46, 0.5, 0.17, 0.05, OAK, { sides: 12 }).drum(1.4, 1.85, 0.5, 0.17, 0.05, OAK, { sides: 12 }) },
+    out(k) { k.box(0, 2.18, 0.06, 3.2, 0.42, 0.08, 'planks 8a5fb0').sign(0, 2.39, 0.11, 3.0, 0.36, 'Fur & Thread', { paper: '#8a5fb0', ink: '#fff3d8', font: 'script' }); k.bar([1.4, 2.0, 0], [1.4, 2.0, 0.7], 0.02, DARK).drum(1.4, 1.5, 0.5, 0.13, 0.36, 'cloth d9483f', { sides: 12 }).drum(1.4, 1.46, 0.5, 0.17, 0.05, OAK, { sides: 12 }).drum(1.4, 1.85, 0.5, 0.17, 0.05, OAK, { sides: 12 }) },
     fill(k) {
       const form = (x, z, turn, c, s) => k.within(x, 0, z, turn, k => { k.drum(0, 0, 0, 0.15, 0.03, DARK).bar([0, 0, 0], [0, 0.32, 0], 0.018, DARK).lathe(0, 0.3, 0, [[0, 0], [0.13, 0.02], [0.155, 0.12], [0.12, 0.3], [0.05, 0.38], [0.05, 0.44], [0, 0.45]], c, { smooth: true, sides: 14 }); if (s) k.lathe(0, 0.2, 0, [[0.21, 0], [0.135, 0.18], [0.13, 0.18]], s, { sides: 14 }).lathe(0, 0.2, 0, [[0.13, 0.18], [0.205, 0]], s, { sides: 14 }); k.solid(-0.13, -0.13, 0.13, 0.13, 0, 0.75) })
       k.box(-2.8, 0, -0.75, 2.4, 0.2, 0.8, 'planks a88fae', { solid: true }).box(2.8, 0, -0.75, 2.4, 0.2, 0.8, 'planks a88fae', { solid: true })
@@ -543,9 +576,9 @@ const BUILD = {
     }
   },
   cottage: {
-    wall: 'plaster f3e8cc', base: 'slabs a89c88', inner: 'plaster f6e8c8', dado: 'planks a8784a', trim: 'grain 7a4a2c', floor: 'planks a8743f',
+    wall: 'plaster f3e8cc', base: 'slabs a89c88', inner: 'paper f8ebcc 2', dado: 'planks a8784a', trim: 'grain 7a4a2c', floor: 'planks a8743f', over: 'wood', corner: 'plain', crest: false, beams: ['beams', 'grain 7a4a2c'], drapes: 'cloth e8a0a8',
     front: [door(0.9, 1.3, 1.7, { leaf: 'planks 4f8a5a' }), pane(-2.4, 1.6, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })], left: [pane(-2.2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' }), pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], right: [pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], back: [pane(-2, 1.5, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })],
-    top(k, h) { gable(k, h.w, h.d, 2.9, 2.9, 'tiles c9a050', 'plaster f3e8cc', 'grain 7a4a2c', { over: 0.55 }); k.solid(2.68, -4.92, 3.52, -4.08, 3.0, 5.8); k.box(3.1, 2.4, -4.5, 0.8, 3.3, 0.8, 'brick a8674a').box(3.1, 5.7, -4.5, 0.92, 0.1, 0.92, 'slabs c8bfae').drum(3.1, 5.8, -4.5, 0.15, 0.25, 'c8683f'); k.smoke(3.1, 6.1, -4.5); k.box(0, 3.7, 0.02, 0.8, 0.8, 0.06, 'grain 7a4a2c').box(0, 3.76, 0.04, 0.66, 0.66, 0.05, 'glass 5b6f86') },
+    top(k, h) { gable(k, h.w, h.d, 2.9, 2.9, 'tiles c9a050', 'plaster f3e8cc', 'grain 7a4a2c', { over: 0.55, attic: 'back' }); k.solid(2.68, -4.92, 3.52, -4.08, 3.0, 5.8); k.box(3.1, 2.4, -4.5, 0.8, 3.3, 0.8, 'brick a8674a').box(3.1, 5.7, -4.5, 0.92, 0.1, 0.92, 'slabs c8bfae').drum(3.1, 5.8, -4.5, 0.15, 0.25, 'c8683f'); k.smoke(3.1, 6.1, -4.5); k.box(0, 3.7, 0.02, 0.8, 0.8, 0.06, 'grain 7a4a2c').box(0, 3.76, 0.04, 0.66, 0.66, 0.05, 'glass 5b6f86') },
     out(k) {
       flowers(k, -2.4, -0.05, 0.5, 1.8); flowers(k, 3.2, -0.05, 0.5, 1.8, ['f6c945', 'ffffff', '9f7fd0'])
       for (let i = 0; i < 9; i++) for (const s of [-1, 1]) if (i !== 4) k.box(-4 + i, -0.05, 2.35, 0.09, 0.5, 0.05, 'fff8ec', { bevel: 0.012 })
@@ -553,7 +586,7 @@ const BUILD = {
       k.box(1.3, -0.05, 2.7, 0.06, 0.55, 0.06, OAK).box(1.3, 0.48, 2.7, 0.24, 0.2, 0.36, 'c7352a').ball(1.3, 0.68, 2.7, 0.12, 'c7352a', { flat: 1.5, tall: 0.6 })
     },
     fill(k, h, inner, trim) {
-      part(k, -4.26, -5.4, 4.26, -5.4, 2.9, [door(-1.6, 1.2, 1.7)], inner, trim, 'planks a8784a'); part(k, 1.2, -8.76, 1.2, -5.47, 2.9, [], inner, trim, 'planks a8784a')
+      part(k, -4.26, -5.4, 4.26, -5.4, 2.9, [door(-1.6, 1.2, 1.7)], inner, trim, 'planks a8784a'); part(k, 1.2, -8.76, 1.2, -5.47, 2.9, [door(0.7, 1.1, 1.7)], inner, trim, 'planks a8784a')
       // The hearth.
       k.box(3.9, 0, -3.1, 0.55, 1.2, 1.7, 'brick a8674a', { solid: true }).box(3.75, 1.2, -3.1, 0.9, 0.08, 1.95, 'grain 7a4a2c').box(3.95, 1.28, -3.1, 0.45, 1.6, 1.2, 'brick a8674a').box(3.6, 0.1, -3.1, 0.06, 0.62, 0.95, '2a1c1c', { bevel: 0 }); for (const z of [-3.35, -3.1, -2.85]) k.ball(3.56, 0.28, z, 0.13, `neon ff9a30 ${z * 9}`, { tall: 1.7, sides: 8 }); k.bar([3.5, 0.13, -3.5], [3.5, 0.17, -2.7], 0.05, DARK).bar([3.52, 0.2, -3.4], [3.5, 0.13, -2.75], 0.045, DARK)
       picture(k, 0, 1.5, -5.32, 1.0, 0.75, 'bone', { draw: 'child' }); mug(k, 3.6, 1.28, -2.5, 'd8707f'); k.ware('Vase', 3.55, 1.28, -3.75, { hue: HUES[6] }); k.ware('Flowers', 3.55, 1.33, -3.75); k.ware('Candle', 3.55, 1.28, -3.3); k.ware('Book', 3.6, 1.28, -2.85, { turn: -80, hue: '8a5fb0' })
@@ -562,14 +595,14 @@ const BUILD = {
       counter(k, -3.9, -2.4, 90, { w: 3.2, colour: 'planks 5f9a8a', top: PALE }); k.box(-3.9, 0.565, -3.4, 0.44, 0.02, 0.5, '3a3a40'); k.ware('Teapot', -3.9, 0.585, -3.52, { hue: 'd9483f', turn: 60 }); k.ware('Pan', -3.88, 0.585, -3.2, { turn: 100 }); plate(k, -3.85, 0.56, -1.6, 'Cookie'); k.ware('Loaf', -3.9, 0.56, -2.3, { turn: 80 }); mug(k, -3.85, 0.56, -2.75, '5f9a8a'); k.within(-4.2, 0, -2.4, 90, k => shelf(k, 0, 0, 0, { w: 2.4, h: 0.5, d: 0.16, y: 1.95, rows: 1, of: ['jars'], back: false }))
       table(k, -1.9, -1.6, 0, { w: 1.1, d: 0.8 }); chair(k, -1.9, -0.95, 180); chair(k, -1.9, -2.25, 0); k.ware('Bowl', -1.9, 0.48, -1.6, { hue: '5fa0c8', size: 1.5 }); for (let i = 0; i < 3; i++) k.ware(['Apple', 'Pear', 'Orange'][i], -1.9 + 0.05 * sin(i * 2.1), 0.505, -1.6 + 0.05 * cos(i * 2.1), { turn: i * 80 }); plate(k, -1.62, 0.48, -1.42, 'Loaf'); mug(k, -2.2, 0.48, -1.7, 'd8708f')
       bed(k, -3.4, -8.0, 0, { quilt: 'cloth d8708f' }); k.box(-2.5, 0, -8.5, 0.4, 0.42, 0.35, OAK, { solid: true }).drum(-2.5, 0.42, -8.5, 0.06, 0.03, 'metal c8a050').lathe(-2.5, 0.55, -8.5, [[0.13, 0], [0.08, 0.15], [0, 0.16]], 'fff3d0').bar([-2.5, 0.44, -8.5], [-2.5, 0.6, -8.5], 0.012, 'metal c8a050'); rug(k, -1.8, -7.2, 1.6, 1.4, 'cloth 7fae7a'); shelf(k, -0.2, -8.6, 0, { w: 1.6, h: 1.2, of: ['books', 'cloths'], rows: 3 })
-      // The bath, through the bedroom's own idea of a door: there is none.
+      // The bath, next to the bedroom.
       k.within(2.9, 0, -7.2, 0, k => { k.box(0, 0.08, 0, 1.0, 0.42, 1.9, 'ffffff', { bevel: 0.07 }).box(0, 0.44, 0, 0.8, 0.05, 1.7, 'wet 8fd0e0').solid(-0.5, -0.95, 0.5, 0.95, 0, 0.5); for (let i = 0; i < 14; i++) k.ball(-0.3 + (i * 37 % 60) / 100, 0.52, -0.7 + i * 0.1, 0.09, 'ffffff', { sides: 8 }) })
       for (const [x, z] of [[1.4, -3], [-1.9, -1.6], [-2, -7.4], [2.9, -7.2]]) pendant(k, x, z, { colour: 'cloth e6b23a' })
       k.dog(0.24, -3.45, 90, { name: 'Granny Woolf', look: LOOKS.granny, doing: { sit: 1, loop: 'talk' }, lines: ['What big ears you have!', 'Warm your paws, dear. The kettle is always on.', 'In my day we WALKED up that mountain. In snow. Both ways.'] }, 0.3)
     }
   },
   garage: {
-    wall: 'brick 9a5a44', base: 'slabs 8a8a90', inner: 'plaster d8d4c8', trim: '4a5a68', floor: 'slabs 8f8d8a', height: 3.3,
+    wall: 'brick 9a5a44', base: 'slabs 8a8a90', inner: 'plaster d8d4c8', trim: '4a5a68', floor: 'slabs 8f8d8a', height: 3.3, over: 'brick', crest: false,
     front: [door(-0.9, 5.6, 2.75), pane(3.7, 1.4, 0.7, 1.9)], right: [pane(0, 2)],
     top(k, h) { flatRoof(k, h.w, h.d, 3.4, 'brick 9a5a44', '4a5a68', 0.4); k.solid(-0.62, -0.55, 0.62, -0.25, 3.68, 4.92); k.within(0, 4.3, -0.4, 0, k => { k.lathe(0, 0, 0, [[0.42, -0.14], [0.62, -0.1], [0.66, 0], [0.62, 0.1], [0.42, 0.14], [0.38, 0]], '2b2830', { tip: 90, sides: 22 }).lathe(0, 0, 0, [[0, -0.05], [0.4, -0.06], [0.4, 0.06], [0, 0.05]], STEEL, { tip: 90, sides: 14 }) }) },
     out(k) {
@@ -595,7 +628,7 @@ const BUILD = {
     }
   },
   hangar: {
-    wall: 'metal b8c4c0', base: 'slabs a8a29a', inner: 'metal c8d0cc', trim: 'd8803a', floor: 'slabs a8a49c', height: 4.2,
+    wall: 'metal b8c4c0', base: 'slabs a8a29a', inner: 'metal c8d0cc', trim: 'd8803a', floor: 'slabs a8a49c', height: 4.2, over: 'metal', corner: 'plain', crest: false, ceiling: 'metal c8d0cc',
     front: [door(0, 13, 3.7)], left: [pane(0, 3, 1, 2.4)], right: [pane(0, 3, 1, 2.4)],
     top(k, h) {
       // A barrel of a roof.
@@ -690,17 +723,24 @@ export function village() {
     inside.indoor = b.indoor ?? 1
     // The three pictures of a house move together.
     const kits = [shell, inside, blind], home = new Matrix4().makeRotationY(h.turn * PI / 2).setPosition(h.x, FLOOR, h.z)
-    const paints = { out: b.wall, base: b.base, inner: b.inner, dado: b.dado, trim: b.trim }
+    const paints = { out: b.wall, base: b.base, inner: b.inner, dado: b.dado, trim: b.trim, over: b.over, drapes: b.drapes, crest: b.crest, lamp: b.lamp, frames: b.frames, moulds: b.moulds }
     for (const [name, x, z, turn, length] of [['front', 0, 0, 0, h.w], ['back', 0, -h.d, 180, h.w], ['left', -h.w / 2, -h.d / 2, -90, h.d - 2 * T], ['right', h.w / 2, -h.d / 2, 90, h.d - 2 * T]]) {
       const side = home.clone().multiply(new Matrix4().makeRotationY(turn * PI / 180).setPosition(x, 0, z))
       for (const k of kits) k.matrix = side.clone()
       wall(shell, inside, blind, length, high + 0.1, b[name] ?? [], paints)
     }
     for (const k of kits) k.matrix = home.clone()
-    for (const [x, z] of [[-1, 0], [1, 0], [-1, -1], [1, -1]]) shell.box(x * (h.w / 2 - 0.05), -0.5, z * h.d + (z ? 0.05 : -0.05), 0.2, high + 0.6, 0.2, b.trim)
-    inside.box(0, -0.12, -h.d / 2, h.w - T, 0.12, h.d - T, b.floor, { bevel: 0 }).box(0, high, -h.d / 2, h.w - T, 0.08, h.d - T, b.ceiling ?? b.inner, { bevel: 0 })
+    for (const [x, z] of [[-1, 0], [1, 0], [-1, -1], [1, -1]]) {
+      if (b.corner === 'round') shell.drum(x * (h.w / 2 - 0.05), -0.5, z * h.d + (z ? 0.05 : -0.05), 0.17, high + 0.6, b.trim, { sides: 14 })
+      else if (b.corner === 'plain') shell.box(x * (h.w / 2 - 0.05), -0.5, z * h.d + (z ? 0.05 : -0.05), 0.2, high + 0.6, 0.2, b.trim)
+      else quoins(shell, x * h.w / 2, z * h.d, x, z ? -1 : 1, high + 0.1, b.stones ?? b.trim)
+    }
+    inside.box(0, -0.12, -h.d / 2, h.w - T, 0.12, h.d - T, b.floor, { bevel: 0 }).box(0, high, -h.d / 2, h.w - T, 0.08, h.d - T, b.ceiling ?? 'plaster fbf4e4', { bevel: 0 })
+    if (b.beams) inside.within(0, 0, -T, 0, k => ceiling(k, h.w - 2 * T, h.d - 2 * T, high, ...b.beams))
     inside.solid(-h.w / 2, -h.d, h.w / 2, 0.06, -0.5, 0)
     b.top?.(shell, h); b.out?.(shell, h); b.fill(inside, h, b.inner, b.trim)
+    const more = DETAILS[h.key]
+    more.top?.(shell, h, S); more.out?.(shell, h, S); more.fill?.(inside, h, S)
     return { h, high, dim: b.indoor ?? 1, shell, inside, blind }
   })
   const street = kit(null)

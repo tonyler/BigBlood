@@ -9,21 +9,24 @@ export const chair = turned((k, { colour = OAK, pad, sit = true }) => {
   k.box(0, 0.24, 0, 0.38, 0.045, 0.38, colour).solid(-0.17, -0.17, 0.17, 0.17, 0, 0.28)
   if (pad) k.box(0, 0.28, 0.01, 0.33, 0.035, 0.33, pad)
   for (const a of [-1, 1]) k.box(a * 0.155, 0.28, -0.165, 0.045, 0.36, 0.045, colour)
-  k.box(0, 0.50, -0.165, 0.34, 0.12, 0.035, colour, { tip: -3 }).box(0, 0.36, -0.165, 0.30, 0.05, 0.03, colour)
+  k.box(0, 0.53, -0.165, 0.36, 0.11, 0.035, colour, { tip: -3, bevel: 0.016 }).box(0, 0.33, -0.165, 0.30, 0.035, 0.03, colour)
+  for (const x of [-0.08, 0, 0.08]) k.box(x, 0.35, -0.165, 0.028, 0.19, 0.018, colour, { bevel: 0.006 })
+  for (const a of [-1, 1]) k.box(a * 0.143, 0.1, 0, 0.022, 0.028, 0.26, colour, { bevel: 0.006 }); k.box(0, 0.115, 0, 0.27, 0.026, 0.022, colour, { bevel: 0.006 })
   if (sit) k.seat(0, 0.28, 0.02)
 })
 export const stool = turned((k, { colour = STEEL, pad = 'd9483f', h = 0.36 }) => {
-  k.drum(0, 0, 0, 0.13, 0.03, colour).drum(0, 0.03, 0, 0.022, h - 0.06, colour, { sides: 8 }).drum(0, h - 0.04, 0, 0.15, 0.05, pad, { bevel: 0.02 })
+  k.lathe(0, 0, 0, [[0, 0], [0.13, 0], [0.13, 0.015], [0.05, 0.035], [0.024, 0.06], [0.022, h - 0.05], [0, h - 0.05]], colour).lathe(0, h * 0.36, 0, [[0.09, 0], [0.1, 0.007], [0.09, 0.014]], colour).bar([-0.09, h * 0.36 + 0.007, 0], [0.09, h * 0.36 + 0.007, 0], 0.008, colour, 5).drum(0, h - 0.055, 0, 0.152, 0.022, STEEL, { bevel: 0.006 }).drum(0, h - 0.035, 0, 0.145, 0.045, pad, { bevel: 0.02 })
   k.solid(-0.12, -0.12, 0.12, 0.12, 0, h).seat(0, h + 0.01, 0)
 })
 export const table = turned((k, { w = 0.9, d = 0.7, h = 0.48, colour = OAK, cloth, round }) => {
   if (round) {
-    k.drum(0, 0, 0, 0.2, 0.03, colour).drum(0, 0.03, 0, 0.035, h - 0.06, colour).drum(0, h - 0.04, 0, w / 2, 0.045, cloth ?? colour, { sides: 20 })
+    k.lathe(0, 0, 0, [[0, 0], [0.21, 0], [0.21, 0.02], [0.08, 0.05], [0.04, 0.09], [0.055, 0.17], [0.035, 0.24], [0.04, h - 0.09], [0.1, h - 0.04], [0, h - 0.04]], colour).drum(0, h - 0.04, 0, w / 2, 0.045, cloth ?? colour, { sides: 20 })
     if (cloth) k.drum(0, h - 0.2, 0, w / 2 + 0.012, 0.18, cloth, { top: w / 2 - 0.005, sides: 20 })
     k.solid(-w * 0.36, -w * 0.36, w * 0.36, w * 0.36, 0, h)
   } else {
     legs(k, w, d, h - 0.04, colour, 0.026)
-    k.box(0, h - 0.045, 0, w, 0.05, d, colour).box(0, h - 0.12, 0, w - 0.1, 0.08, d - 0.1, colour).solid(-w / 2, -d / 2, w / 2, d / 2, 0, h)
+    k.box(0, h - 0.045, 0, w, 0.05, d, colour, { bevel: 0.014 }).box(0, h - 0.12, 0, w - 0.1, 0.08, d - 0.1, colour)
+    for (const a of [-1, 1]) k.box(a * (w / 2 - 0.045), 0.1, 0, 0.026, 0.035, d - 0.1, colour, { bevel: 0.007 }); k.box(0, 0.105, 0, w - 0.1, 0.026, 0.035, colour, { bevel: 0.007 }).solid(-w / 2, -d / 2, w / 2, d / 2, 0, h)
     if (cloth) k.box(0, h - 0.14, 0, w + 0.02, 0.15, d + 0.02, cloth)
   }
 })
@@ -33,6 +36,9 @@ export const sofa = turned((k, { w = 1.3, colour = 'cloth c7584a', cushions = 'c
   for (const a of [-1, 1]) k.box(a * (w / 2 - 0.07), 0.05, 0, 0.16, 0.36, 0.62, colour, { bevel: 0.05 }).box(a * (w / 2 - 0.1), 0, 0.22, 0.05, 0.06, 0.05, DARK).box(a * (w / 2 - 0.1), 0, -0.22, 0.05, 0.06, 0.05, DARK)
   const n = w > 1.5 ? 3 : 2, each = (w - 0.3) / n
   for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * each; k.box(x, 0.21, 0.04, each - 0.015, 0.09, 0.5, cushions, { bevel: 0.03 }).seat(x, 0.3, 0.04) }
+  // Cushions against the back, a seam along the front.
+  for (let i = 0; i < n; i++) k.box((i - (n - 1) / 2) * each, 0.3, -0.13, each - 0.03, 0.25, 0.09, cushions, { bevel: 0.035, tip: -10 }).ball((i - (n - 1) / 2) * each, 0.43, -0.09, 0.014, colour, { sides: 6 })
+  k.box(0, 0.075, 0.314, w - 0.34, 0.014, 0.008, cushions, { bevel: 0.003 })
   k.solid(-w / 2, -0.31, w / 2, 0.31, 0, 0.3).solid(-w / 2, -0.33, w / 2, -0.17, 0, 0.6)
 })
 export const bench = turned((k, { w = 1.3, colour = 'planks a8703f', iron = 'metal 3f4a52' }) => {
@@ -44,6 +50,14 @@ export const bench = turned((k, { w = 1.3, colour = 'planks a8703f', iron = 'met
 // A counter with a top, and what stands on it: a till if asked.
 export const counter = turned((k, { w = 2.4, d = 0.5, h = 0.56, colour = 'planks b0793f', top = 'grain e8c890', till, kick = '4b3a34' }) => {
   k.box(0, 0, -0.02, w - 0.04, 0.07, d - 0.06, kick).box(0, 0.06, 0, w - 0.02, h - 0.1, d - 0.04, colour).box(0, h - 0.045, 0, w + 0.05, 0.05, d + 0.06, top, { bevel: 0.015 })
+  // Panels in front, drawers and doors behind, a rail under the top.
+  const n = Math.max(1, Math.round(w / 0.62)), each = (w - 0.06) / n, y = 0.1, tall = h - 0.2
+  k.box(0, h - 0.075, 0, w + 0.015, 0.03, d + 0.02, top, { bevel: 0.008 })
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * each, z = d / 2 - 0.02
+    for (const s of [-1, 1]) k.box(x + s * (each / 2 - 0.03), y, z, 0.05, tall, 0.026, colour, { bevel: 0.007 }).box(x, s < 0 ? y : y + tall - 0.045, z, each - 0.05, 0.045, 0.024, colour, { bevel: 0.007 })
+    k.box(x, y + 0.09, z, each - 0.2, tall - 0.18, 0.022, colour, { bevel: 0.009 }).box(x, y, -z, each - 0.03, tall * 0.62, 0.02, colour, { bevel: 0.008 }).box(x, y + tall * 0.67, -z, each - 0.03, tall * 0.31, 0.02, colour, { bevel: 0.008 }).box(x, y + tall * 0.8, -z - 0.018, 0.1, 0.014, 0.016, STEEL, { bevel: 0.004 }).box(x + each * 0.32, y + tall * 0.36, -z - 0.018, 0.014, 0.08, 0.016, STEEL, { bevel: 0.004 })
+  }
   k.solid(-w / 2, -d / 2, w / 2, d / 2, 0, h)
   if (till !== undefined) k.within(till, h, 0, 180, k => k.box(0, 0, 0, 0.24, 0.07, 0.24, 'd8d2c4').box(0, 0.06, -0.05, 0.2, 0.13, 0.06, '4a4f57', { tip: -20 }).box(0, 0.09, -0.015, 0.16, 0.07, 0.01, 'glow 9fe8a0', { tip: -20 }))
 })
@@ -117,7 +131,7 @@ export const pendant = (k, x, z, { from = 2.76, h = 0.62, colour = 'e8b23a', lit
   k.bar([x, from - h, z], [x, from, z], 0.007, '4a4048', 5).lathe(x, from - h - 0.13, z, [[r, 0], [r * 0.82, 0.06], [0.05, 0.14], [0, 0.15]], colour, { sides: 16 }).ball(x, from - h - 0.1, z, 0.062, lit, { sides: 10 })
   k.lathe(x, from - h - 0.128, z, [[0, 0.1], [r * 0.8, 0.05], [r * 0.985, 0]], 'glow ffe9b0', { sides: 16 })
 }
-export const strip = (k, x, z, w = 1.2, turn = 0) => k.within(x, 2.7, z, turn, k => k.box(0, 0, 0, w, 0.05, 0.16, 'e6e6e2').box(0, -0.012, 0, w - 0.06, 0.02, 0.1, 'glow f4fbff'))
+export const strip = (k, x, z, w = 1.2, turn = 0) => k.within(x, 2.7, z, turn, k => k.box(0, 0, 0, w, 0.05, 0.16, 'e6e6e2').box(-w / 2, -0.012, 0, 0.03, 0.07, 0.18, STEEL, { bevel: 0.008 }).box(w / 2, -0.012, 0, 0.03, 0.07, 0.18, STEEL, { bevel: 0.008 }).box(0, 0.05, 0, 0.18, 0.05, 0.1, STEEL, { bevel: 0.008 }).box(0, -0.012, 0, w - 0.06, 0.02, 0.1, 'glow f4fbff'))
 export const rug = (k, x, z, w, d, colour, edge = 'cloth f3e6cc') => k.box(x, 0, z, w, 0.012, d, edge, { bevel: 0.005 }).box(x, 0.004, z, w - 0.16, 0.012, d - 0.16, colour, { bevel: 0.004 })
 export const ring = (k, x, z, r, colour, edge) => k.drum(x, 0, z, r, 0.012, edge ?? colour, { sides: 26, bevel: 0.004 }).drum(x, 0.004, z, r - 0.1, 0.012, colour, { sides: 26, bevel: 0.004 })
 // Something on a wall: a frame and what is in it. z is where the wall is.
