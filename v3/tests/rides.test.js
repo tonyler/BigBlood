@@ -6,7 +6,7 @@ import { village } from '../src/world/village.js'
 import { ground, pool, shore } from '../src/world/terrain.js'
 import { Blocks } from '../src/world/blocks.js'
 import { Walker } from '../src/game/walker.js'
-import { CEILING, Rides } from '../src/game/rides.js'
+import { CEILING, LINE, Rides } from '../src/game/rides.js'
 
 const walls = new Float32Array(0)
 walls.blocks = new Blocks(village().solids)
@@ -269,7 +269,7 @@ test('buggies and the second truck wait in the new lands, drive, and let both se
   const { walker, rides, go, board } = garage()
   go(3)
   const more = rides.list.slice(2).filter(r => r.family === 'car')
-  assert.equal(more.length, 3)
+  assert.equal(more.length, 6)
   for (const r of more) {
     assert.ok(Math.hypot(r.x - r.home[0], r.z - r.home[1]) < 0.3, `${r.name} stays where it stands`)
     assert.ok(Math.abs(r.pitch) + Math.abs(r.roll) < 0.25, `${r.name} stands level`)
@@ -281,6 +281,23 @@ test('buggies and the second truck wait in the new lands, drive, and let both se
       assert.equal(walker.ride, null, `${r.name} lets go of seat ${seat}`)
       assert.ok(Math.abs(walker.foot - ground(walker.x, walker.z)) < 0.4, 'on the ground beside it')
     }
+  }
+})
+test('six planes stand at the airfield, clear of the runway and of each other, and each takes off', () => {
+  const { rides, go } = garage()
+  go(4)
+  const planes = rides.list.filter(r => r.family === 'plane')
+  assert.equal(planes.length, 6)
+  assert.equal(new Set(planes.map(p => p.coat)).size, 6, 'each in its own colour')
+  for (const p of planes) assert.ok(Math.hypot(p.x - p.home[0], p.z - p.home[1]) < 0.3 && !p.dents, `${p.name} stays where it stands`)
+  for (const p of planes.slice(1)) for (const s of [-3.4, 3.4]) assert.ok(p.spot(s, 2, -0.5)[2] > 166.2, `${p.name} leaves the runway free`)
+  for (const [i] of LINE.entries()) {
+    const { walker, rides, go, board } = garage(), p = rides.list.filter(r => r.family === 'plane')[i + 1]
+    ;[walker.x, walker.foot, walker.z] = p.spot(1.2, 0, 0.7)
+    assert.ok(board(p), p.name)
+    // Out onto the runway, along it, and up.
+    for (let n = 0; n < 60 * 14 && !(p.flying && p.y > 14); n++) { walker.yaw = p.z > 163 ? 0.95 : Math.PI / 2; walker.pitch = p.z < 163 && p.speed > 9 ? 0.3 : 0; go(1 / 60, { gas: 1 }) }
+    assert.ok(p.flying && p.y > 14 && !p.dents, `${p.name} is up: ${p.x} ${p.y} ${p.z}`)
   }
 })
 test('the wings and the tail of the plane stop whoever walks into them, and carry who jumps on', () => {

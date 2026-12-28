@@ -121,6 +121,40 @@ test('the red plane lands on the strip from both ends and takes off again', () =
     assert.ok(plane.flying && plane.y > SY - 6 && !plane.dents, `off again: ${plane.y - SY}`)
   }
 })
+// The plane with a dog in it, somewhere in the sky, and a pilot who looks at a place.
+function pilot(x, y, z, yaw) {
+  const { w, walls } = dog(0, 0, 0), rides = new Rides(walls), plane = rides.get('plane'), me = { w, rides, plane, heard: [], loose: 0 }
+  me.go = (keys = {}) => { rides.update(DT, w, { gas: 0, steer: 0, ...keys }); w.update(DT, 0, 0); if (plane.loose) me.loose++; for (const e of plane.events.splice(0)) me.heard.push(e[0]) }
+  Object.assign(w, { x: plane.x - 1.2, z: plane.z, foot: plane.y }); rides.board(w, plane, 0); for (let n = 0; n < 70; n++) me.go()
+  Object.assign(plane, { x: SX + x, z: SZ + z, y: SY + y, yaw, roll: 0, path: 0, s: 15, power: 0.5, flying: true }); w.yaw = yaw; w.pitch = 0
+  me.looks = (x, y, z) => { w.yaw = Math.atan2(SX + x - plane.x, plane.z - SZ - z); w.pitch = Math.atan2(SY + y - plane.y, Math.hypot(SX + x - plane.x, SZ + z - plane.z)) }
+  return me
+}
+test('whoever just looks at the runway lands on it, stops by itself and steps out beside the plane', () => {
+  for (const way of [1, -1]) for (const [aside, up, gas] of [[0, 8, 0], [22, 16, 0], [-22, -3, 0], [8, 12, -1]]) {
+    const me = pilot(STRIP.x + aside, STRIP.y + up, STRIP.z + way * 130, way > 0 ? 0 : Math.PI), { plane, w } = me
+    for (let n = 0; n < 60 * 30 && (plane.flying || plane.loose || Math.abs(plane.s) > 0.05); n++) { if ((plane.z - SZ - STRIP.z) * way > 26) me.looks(STRIP.x + 1, STRIP.y + 1, STRIP.z + way * 22); else w.yaw += 0.004; me.go({ gas }) }
+    const at = `${(plane.x - SX).toFixed(1)} ${(plane.y - SY).toFixed(1)} ${(plane.z - SZ).toFixed(1)} ${me.heard}`
+    assert.ok(!plane.dents && !me.loose && Math.abs(plane.y - SY - STRIP.y) < 0.6, `down from ${way} ${aside}: ${at}`)
+    me.rides.leave(w); for (let n = 0; n < 200; n++) me.go()
+    assert.ok(!w.ride && !w.dive && Math.abs(w.foot - SY - STRIP.y - 0.07) < 0.1 && Math.hypot(w.x - plane.x, w.z - plane.z) > 0.7, `out: ${(w.foot - SY).toFixed(2)}`)
+    me.rides.board(w, plane, 0); for (let n = 0; n < 120; n++) me.go(); assert.ok(w.ride && !w.ride.way, 'in again')
+  }
+})
+test('gas all the way in goes over the planks and on, in one piece', () => {
+  const me = pilot(STRIP.x + 10, STRIP.y + 9, STRIP.z + 130, 0), { plane } = me
+  for (let n = 0; n < 60 * 14; n++) { if (plane.z - SZ - STRIP.z > 26) me.looks(STRIP.x, STRIP.y + 1, STRIP.z + 22); else me.w.pitch = 0.05; me.go({ gas: 1 }) }
+  assert.ok(plane.flying && !me.loose && !plane.dents && plane.y > SY - 6, `${me.heard}`)
+})
+test('a plane that flies into an island finds its balance again and flies on', () => {
+  for (const [x, z, yaw] of [[60, 0, -Math.PI / 2], [0, 70, 0], [-110, 4, Math.PI / 2], [12, -80, Math.PI]]) {
+    const me = pilot(x, -1.6, z, yaw), { plane } = me
+    let low = 99
+    for (let n = 0; n < 60 * 12; n++) { if (me.heard.includes('crash')) me.w.pitch = 0.1; me.go(); if (plane.loose) low = Math.min(low, plane.y - SY) }
+    assert.ok(!me.heard.includes('crash') || plane.flying && low > -45 || Math.abs(plane.y - SY) < 4, `${x} ${z}: ${(plane.y - SY).toFixed(1)} ${me.heard}`)
+    assert.ok(plane.y > SY - 60, `${x} ${z}: fell to ${(plane.y - SY).toFixed(1)}, ${me.heard}`)
+  }
+})
 test('parachutes lie ready, and with one a dog floats down', () => {
   const wares = town.wares.filter(v => v[0] === PARACHUTE && v[2] > SY - 5)
   assert.ok(wares.length >= 5, `${wares.length}`)

@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three'
 import { clamp, ground, keep, pool, shore, slope, smooth } from '../world/terrain.js'
+import { DECK } from '../world/lands.js'
 import { terra } from '../world/plan.js'
 import { AFLOAT, along } from './walker.js'
 import { mounting, sample } from './mount.js'
@@ -28,9 +29,9 @@ const SITS = 0.7                       // how deep it lies in water
 const SCRAPE = 1, HARD = 5.5, BRUTAL = 14 // how fast it may hit something: nothing, a knock, a crash
 export const DENTS = 3                 // so many crashes and it is a wreck
 export class Plane extends Ride {
-  constructor(walls, home) {
-    super('plane', 'Red biplane', walls, home, [[0, 0.84, 0.62], [0, 0.84, -0.42]])
-    this.family = 'plane'; this.word = 'Fly'; this.half = 0.62; this.long = 2.6; this.tall = 2.1; this.roof = 1.35
+  constructor(walls, home, name = 'Red biplane', coat = 'c93a2e') {
+    super('plane', name, walls, home, [[0, 0.84, 0.62], [0, 0.84, -0.42]])
+    this.coat = coat; this.family = 'plane'; this.word = 'Fly'; this.half = 0.62; this.long = 2.6; this.tall = 2.1; this.roof = 1.35
     this.entries = [[-1, 0.7], [1, 0.7], [-1.1, -0.4], [1.1, -0.4]]
     this.view = { far: 8.2, high: 1.9 }
     // What sticks out of it, for whoever walks into it: the middle of its top, half its length, how
@@ -76,8 +77,11 @@ export class Plane extends Ride {
   roam(h, off, gas, steer, brake, aim) {
     const { x, z } = this, what = terra(x, z), bed = this.rests(x, z), land = this.carries(x, z, this.y, 0.5), flat = bed > ground(x, z) + 0.1, [u, w] = flat ? [0, 0] : slope(x, z), s = sin(this.yaw), c = cos(this.yaw), up = u * s - w * c
     this.afloat = bed > land + 0.02 ? 1 : 0
+    // On the planks in the sky it brakes by itself and keeps to the middle, or it would roll off.
+    const deck = this.decked, held = deck && gas <= 0 && !this.wreck
+    if (held && aim && this.s > 1) { const way = c > 0 ? -1 : 1; off = near((way < 0 ? 0 : PI) + clamp((this.x - DECK.x) / 12, -0.5, 0.5) * way - this.yaw) }
     this.s += (this.pull * 9 - (0.012 + 0.3 * this.afloat) * this.s * abs(this.s) - G * up / hypot(1, up) * 0.8) * h
-    const stop = (0.3 + (this.afloat ? 0.5 : (DRAG[what] ?? 1) * 0.5) + (gas < 0 || brake || !aim ? this.afloat ? 1 : 4 : 0) * (this.power < 0.05 ? 1 : 0)) * h
+    const stop = (0.3 + (this.afloat ? 0.5 : (deck ? DRAG.road : DRAG[what] ?? 1) * 0.5) + (gas < 0 || brake || !aim ? this.afloat ? 1 : 4 : 0) * (this.power < 0.05 ? 1 : 0) + (held ? 3 : 0)) * h
     this.s = abs(this.s) < stop ? 0 : this.s - sign(this.s) * stop
     this.spin += (clamp(off * 1.3 + steer * 0.6, -1, 1) * min(1, abs(this.s) / 2.5) * 1.1 - this.spin) * min(1, h * 6)
     this.yaw = near(this.yaw + this.spin * h)
@@ -99,7 +103,7 @@ export class Plane extends Ride {
     this.calm = this.y - at < 0.005 && abs(at - this.y) < 0.005 && !this.s && !this.slips && abs(this.roll - tilt + bend) < 0.01 ? this.calm + h : 0
     if (this.y - at > 0.9) { this.flying = true; this.path = atan2(this.vy, max(1, this.s)); return }
     if (this.afloat || this.wreck) return
-    if (this.s > LIFTS && (this.s > 15 || !aim || aim.pitch > -0.02)) { this.flying = true; this.path = max(0.06, this.path); this.happen('lift') }
+    if (!held && this.s > LIFTS && (this.s > 15 || !aim || aim.pitch > -0.02)) { this.flying = true; this.path = max(0.06, this.path); this.happen('lift') }
   }
   fly(h, off, aim, gas) {
     const floor = this.under(this.x, this.z), high = this.y - floor, edge = max(abs(this.x), abs(this.z)), quick = this.shaken ? 0.45 : 1
@@ -110,6 +114,8 @@ export class Plane extends Ride {
     if (this.y > CEILING) want = min(want, (CEILING - this.y) * 0.06)
     // Close to the ground it levels out, so landing is a matter of less power.
     if (high < 6 && want < 0) want = max(want, -0.05 - high * 0.07)
+    const guide = this.edge ? null : this.guide(aim)
+    if (guide) { turn = mix(turn, guide.turn, guide.much); want = mix(want, guide.want, guide.much) }
     // Round it goes, as quickly as one looks; faster means wider.
     const most = clamp(24 / max(this.s, 12), 0.8, 1.7)
     this.spin += (clamp(turn * 2.6, -most, most) * quick - this.spin) * min(1, h * 6)
@@ -121,7 +127,7 @@ export class Plane extends Ride {
     const lift = clamp((want - this.path) * 4, -1.7, 1.6) * quick
     this.path += lift * h
     // Every throttle has its speed. Up is a little slower, down faster, and a landing slower still.
-    const goal = (mix(SLOW, FAST, this.power) * (1 - 0.09 * this.dents) + BOOST * this.boost) * (1 - 0.22 * sin(this.path)) - (gas < 0 && high < 5 ? 1.5 : 0)
+    const goal = (mix(SLOW, FAST, this.power * (1 - (guide?.much ?? 0) * (gas > 0 ? 0.6 : 1))) * (1 - 0.09 * this.dents) + BOOST * this.boost) * (1 - 0.22 * sin(this.path)) - (gas < 0 && high < 5 ? 1.5 : 0)
     this.s = max(4, this.s + (goal - this.s) * (this.boost > 0.3 ? 1.5 : 0.8) * h)
     // Leaves and twigs hold it back.
     if (this.brushes()) { this.s = max(4, this.s - this.s * 1.1 * h); this.roll += sin(this.x * 5 + this.z * 7) * 1.6 * h; if ((this.rustle = (this.rustle ?? 0) - h) < 0) { this.rustle = 0.12; this.happen('leaves', min(1, this.s / 16), this.spot(0, 1, -1)) } }
@@ -130,6 +136,17 @@ export class Plane extends Ride {
     const flat = this.s * cos(this.path), aside = this.dodge * 9 * sin(min(PI, this.flip / 2)) * h
     this.x += flat * sin(this.yaw) * h + aside * cos(this.yaw); this.z += aside * sin(this.yaw) - flat * cos(this.yaw) * h; this.y += this.s * sin(this.path) * h
   }
+  // Before the runway in the sky the wind helps whoever comes in for it: how much, the height and
+  // the way to go. Boost, or a look up or aside, and one is on one's own again.
+  guide(aim) {
+    if (!aim || this.boost > 0.3 || aim.pitch > 0.3 || this.y < DECK.y - 14) return null
+    const way = cos(this.yaw) > 0 ? -1 : 1, before = (DECK.z - this.z) * way - DECK.long / 2, side = this.x - DECK.x
+    if (before > 110 || before < -DECK.long * 0.6 || abs(side) > 7 + max(0, before) * 0.4 || this.y > DECK.y + 9 + max(0, before) * 0.5) return null
+    const along = way < 0 ? 0 : PI, line = near(along + clamp(side / 22, -0.6, 0.6) * way), off = abs(near(aim.yaw - this.yaw))
+    if (abs(near(this.yaw - along)) > 0.8 || off > (before < 0 ? 1.2 : 0.7)) return null
+    return { much: smooth((110 - before) / 60), before, turn: near(line - this.yaw), want: before < -3 ? -0.14 : clamp(atan2(DECK.y + 0.9 - this.y, max(12, before + 5)), -0.7, 0.6) }
+  }
+  get decked() { return abs(this.x - DECK.x) < DECK.wide / 2 && abs(this.z - DECK.z) < DECK.long / 2 && abs(this.y - DECK.y) < 1.5 }
   brushes() { const { crowns } = this.walls; return !!crowns && (crowns.has(...this.spot(0, 1, -1.6)) || crowns.has(...this.spot(-2.6, 1.4, -0.5)) || crowns.has(...this.spot(2.6, 1.4, -0.5))) }
   under(x, z) { return max(this.carries(x, z, this.y, 0.5), shore(x, z) < 1 ? pool(x, z) : -99) }
   // Where its wheels come to rest: in the water it swims.
@@ -247,6 +264,16 @@ export class Plane extends Ride {
     this.pose()
     if (this.loose) this.bump()
     this.clear(SITS)
+    if (this.loose && !this.rested) this.catches(h)
+  }
+  // Knocked off an island, with a pilot and much air below: it finds its balance and flies on.
+  catches(h) {
+    if (this.wreck || this.who[0] === null || this.fallen < 0.5 || this.y - this.under(this.x, this.z) < 14) return
+    const k = min(1, h * 5)
+    this.whirls = this.whirls.map(w => w * (1 - 5 * h)); this.pitch = near(this.pitch - near(this.pitch + 0.3) * k); this.roll = near(this.roll - this.roll * k)
+    if (abs(near(this.pitch + 0.3)) > 0.12 || abs(this.roll) > 0.15) return
+    const { vx, vy, vz } = this
+    this.stands(); this.flying = true; this.power = 0.5; this.path = -0.3; this.vx = vx; this.vz = vz; this.s = clamp(hypot(vx, vy, vz), 9, 16)
   }
   stands() { this.loose = false; this.vx = this.vz = this.vy = this.s = this.spin = this.calm = 0; this.path = this.prop = 0; this.whirls = [0, 0, 0] }
   // Rolling along, its nose or a wing may meet a bank or a wall of rock.
@@ -303,7 +330,10 @@ export class Plane extends Ride {
 // The first two wait in the village, the next where a way out ends: in the desert, at the sea, behind the rope bridge.
 // The boats lie at the jetty on the beach, on the lake, and on the river in the jungle.
 export const HOMES = { truck: [49, 107.2, -PI / 2], plane: [-50, 161, PI / 2], desert: [50.5, 531, PI], beach: [402, 105.5, -PI / 2], temple: [-641, -24.5, -1.45],
-  boat: [435, 114.75, PI / 2], jet: [431, 109.7, PI / 2], jet2: [436, 109.7, PI / 2], lake: [-63.4, 88, PI / 2], river: [-577, 8, 0.1] }
+  boat: [435, 114.75, PI / 2], jet: [431, 109.7, PI / 2], jet2: [436, 109.7, PI / 2], lake: [-63.4, 88, PI / 2], river: [-577, 8, 0.1],
+  square: [-19, 107.3, PI / 2], corner: [23.5, 107.4, PI / 2], field: [-24, 154.2, PI / 2] }
+// The flight line: more planes side by side south of the runway, slantwise, so each has a free way out onto it.
+export const LINE = [['Blue biplane', '3578c4'], ['Yellow biplane', 'f0b429'], ['Green biplane', '3f9a5a'], ['Purple biplane', '8a4fc0'], ['Orange biplane', 'ee7a2b']].map(([name, coat], i) => ({ name, coat, home: [-46 + 12 * i, 169.8, 0.95] }))
 const JUMP = 4                         // faster than this one does not step out, one jumps
 const HIGH = 3                            // metres of air below: enough to lie on the wind
 const stand = (x, z) => max(ground(x, z), shore(x, z) < 1.25 ? pool(x, z) - AFLOAT : -99)
@@ -311,7 +341,8 @@ export class Rides {
   constructor(walls) {
     // Everybody in a valley has the same list in the same order: friends name a ride by its place in it.
     this.list = [new Truck(walls, HOMES.truck), new Plane(walls, HOMES.plane), new Buggy(walls, HOMES.desert), new Buggy(walls, HOMES.beach, 'Beach buggy', '3fa7b8', true), new Truck(walls, HOMES.temple, 'Jungle truck', '6f8455'),
-      new Launch(walls, HOMES.boat), new Jet(walls, HOMES.jet), new Jet(walls, HOMES.jet2, 'Jet ski', 'f2b632'), new Jet(walls, HOMES.lake, 'Jet ski', '3f8fd0'), new Jet(walls, HOMES.river, 'Jet ski', '4fa35c')]
+      new Launch(walls, HOMES.boat), new Jet(walls, HOMES.jet), new Jet(walls, HOMES.jet2, 'Jet ski', 'f2b632'), new Jet(walls, HOMES.lake, 'Jet ski', '3f8fd0'), new Jet(walls, HOMES.river, 'Jet ski', '4fa35c'),
+      ...LINE.map(p => new Plane(walls, p.home, p.name, p.coat)), new Truck(walls, HOMES.square, 'Red truck', 'b8483a'), new Buggy(walls, HOMES.corner, 'Village buggy', '58a64c'), new Buggy(walls, HOMES.field, 'Airfield buggy', 'f0b429')]
     for (const r of this.list) r.others = this.list
     this.still = { yaw: 0, pitch: 0 }
     this.knocked = 0
@@ -351,11 +382,11 @@ export class Rides {
     const up = car.flying ? this.climbs(car) + 1.5 : max(0, car.vy) + 2.6
     // With air enough below it dives; else it goes over and over at once.
     const v = [car.vx + (ax - car.x) * 2.4, up, car.vz + (az - car.z) * 2.4]
-    if (y - ground(x, w) > HIGH) walker.dives(v, fast > JUMP); else walker.thrown(v, fast > JUMP)
+    if (y - car.carries(x, w, y, 0.5) > HIGH) walker.dives(v, fast > JUMP); else walker.thrown(v, fast > JUMP)
     car.happen('door', 0.8)
   }
-  // A boat may also lie at a jetty.
-  footing(car, x, z) { return car.family === 'boat' ? max(stand(x, z), car.carries(x, z, car.y, 1.3)) : stand(x, z) }
+  // A boat may also lie at a jetty, and the plane stand on an island in the sky.
+  footing(car, x, z) { return car.family === 'boat' ? max(stand(x, z), car.carries(x, z, car.y, 1.3)) : car.aloft ? car.carries(x, z, car.y, 0.5) : stand(x, z) }
   climbs(car) { return car.s * sin(car.path) }
   path(ride, from, out = false) {
     const { car, seat } = ride
@@ -418,7 +449,7 @@ export class Rides {
       // Left behind somewhere, it is brought home when nobody looks.
       const alone = r.who.every(w => w === null), astray = hypot(r.x - r.home[0], r.z - r.home[1]) > 6
       r.left = alone && (astray || r.wreck) ? r.left + dt : 0
-      if (r.left > (r.wreck ? r.waits / 3 : r.waits) && !r.theirs && !this.eyes.some(e => hypot(e.x - r.x, e.z - r.z) < r.sight) && hypot(walker.x - r.x, walker.z - r.z) > r.sight) { r.reset(); r.left = 0 }
+      if (r.left > (r.wreck ? r.waits / 3 : r.decked ? r.waits * 4 : r.waits) && !r.theirs && !this.eyes.some(e => hypot(e.x - r.x, e.z - r.z) < r.sight) && hypot(walker.x - r.x, walker.z - r.z) > r.sight) { r.reset(); r.left = 0 }
     }
     if (ride?.car) {
       const turn = near(mine.yaw - ride.was)

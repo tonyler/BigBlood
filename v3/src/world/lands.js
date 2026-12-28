@@ -26,6 +26,8 @@ export const SITES = [[60, 640, 84, 5], [-110, 790, 58, 6], [215, 800, 50, 6], [
 export const SUNK = [[800, 105, 78, -15], [598, -168, 44, -11]]
 // What floats in the sky: x, z, how wide, how high.
 export const SKY = [-40, 330, 70, 96]
+// The runway up there, along z: its middle, how high its planks are, how wide and how long.
+export const DECK = { x: SKY[0] - 53, z: SKY[1] + 4, y: SKY[3] - 0.93, wide: 9, long: 58 }
 // How far a place is from the clearing in the woods below it, with the balloon and the path to it.
 export const lift = (x, z) => min(hypot(x - SKY[0] - 27, z - SKY[1]) - 3.3, hypot(x + 4, z - 322) - 2.2, hypot(x - max(-10, min(12, x)), z - SKY[1]) - 1.2, hypot(x + 4, z - max(322, min(330, z))) - 0.8)
 // Where the rope bridge stands: nothing may grow there.

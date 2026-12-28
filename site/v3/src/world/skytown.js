@@ -1,4 +1,4 @@
-import { SKY } from './lands.js'
+import { DECK, SKY } from './lands.js'
 import { ground } from './terrain.js'
 import { GROUND } from './course.js'
 import { planks } from './jungle.js'
@@ -18,7 +18,7 @@ const RAINBOW = ['f0584a', 'ff9a3c', 'ffd83e', '6ccb58', '48b4e8', '8f74e0']
 
 // ---- The islands and where they touch ----------------------------------------------------------
 export const MAIN = { x: 0, y: 0, z: 0, r: 21, seed: 1.2, wavy: 0.55, deep: 19, hole: 6.2 }
-export const STRIP = { x: -45, y: -1, z: 4, r: 7.4, long: 2.6, seed: 4, wavy: 0.5, deep: 9 }
+export const STRIP = { x: DECK.x - SX, y: -1, z: DECK.z - SZ, r: 11, long: 2.9, seed: 4, wavy: 0.5, deep: 9 }
 export const HOP = { x: 6, y: 0, z: -38, r: 5.6, seed: 2.2, wavy: 0.4, deep: 7 }
 export const MILL = { x: -16, y: 3, z: -35, r: 7.5, seed: 5.1, deep: 9.5 }
 export const LOOK = { x: 40, y: 7, z: 16, r: 5.6, seed: 0.4, deep: 7.5 }
@@ -282,18 +282,18 @@ function around(shell, inside) {
 
   on(STRIP, k => {
     // Planks to land on, along z: the red plane fits, wings and all.
-    const l = 34, w = 6
-    k.box(0, -0.2, 0, w + 0.3, 0.24, l + 0.3, DARK, { bevel: 0 }); for (let i = 0; i < 34; i++) k.box(0, 0, -l / 2 + 0.5 + i, w, 0.07, 0.96, i % 2 ? 'planks d8a468' : 'planks cc9658', { bevel: 0 })
+    const l = DECK.long, w = DECK.wide
+    k.box(0, -0.2, 0, w + 0.3, 0.24, l + 0.3, DARK, { bevel: 0 }); for (let i = 0; i < l; i++) k.box(0, 0, -l / 2 + 0.5 + i, w, 0.07, 0.96, i % 2 ? 'planks d8a468' : 'planks cc9658', { bevel: 0 })
     k.solid(-w / 2, -l / 2, w / 2, l / 2, -0.2, 0.07)
-    for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) k.box(-2 + i, 0.075, s * 14.6, 0.5, 0.012, 2.4, CREAM, { bevel: 0 }); for (let i = 0; i < 12; i++) k.ball(s * 3.4, 0.1, -16 + i * 2.9, 0.16, RAINBOW[i % 6], { sides: 8 }) }
-    for (let i = 0; i < 5; i++) k.box(0, 0.075, -8 + i * 4, 0.35, 0.012, 1.8, CREAM, { bevel: 0 })
+    for (const s of [-1, 1]) { for (let i = 0; i < 7; i++) k.box(-3.3 + i * 1.1, 0.075, s * (l / 2 - 2.4), 0.55, 0.012, 2.8, CREAM, { bevel: 0 }); for (let i = 0; i < 20; i++) k.ball(s * (w / 2 + 0.4), 0.1, (i - 9.5) * 3, 0.16, RAINBOW[i % 6], { sides: 8 }) }
+    for (let i = 0; i < 11; i++) k.box(0, 0.075, -20 + i * 4, 0.35, 0.012, 1.8, CREAM, { bevel: 0 })
     // A windsock, crates and barrels.
-    k.bar([-5.2, 0, -12], [-5.2, 3.6, -12], 0.06, CREAM).solid(-5.3, -12.1, -5.1, -11.9, 0, 3.6)
-    for (let i = 0; i < 5; i++) k.within(-5.2, 3.4, -12, 60, k => k.lathe(0, 0, 0.1 + i * 0.42, [[0.3 - i * 0.045, 0], [0.265 - i * 0.045, 0.42]], i % 2 ? CREAM : RED, { sides: 10, tip: 90 + i * 4 }))
-    for (const [x, z, y] of [[5.1, 7.6, 0], [5.9, 7.3, 0], [5.4, 8.3, 0]]) k.drum(x, y, z, 0.32, 0.8, 'planks e0604a', { sides: 12 }).drum(x, y + 0.2, z, 0.335, 0.07, 'metal c9d2d8', { sides: 12, bevel: 0 }).solid(x - 0.28, z - 0.28, x + 0.28, z + 0.28, y, y + 0.8)
-    k.box(5.4, 0, -6.4, 1.5, 0.42, 0.7, OAK, { solid: true }).ware(PARACHUTE, 5, 0.44, -6.4).ware(PARACHUTE, 5.6, 0.44, -6.4)
-    k.dog(4.6, -4.4, -90, { name: 'Propello', look: tidy({ coat: 'ginger', hat: 'cap', hatColour: 'coral', glasses: 'shades', top: 'vest', topColour: 'sun' }), doing: { wave: 1 }, lines: ['Red plane? Come in from the north or the south, slow down, and mind my barrels.', 'To take off just roll off the end. The falling part turns into flying. Mostly.', 'I have landed here forty times. Once on purpose.'] })
-    bench(k, -5, 3, 90); fir(k, -5.4, 11, 1.1, '4aa870'); tree(k, 5, 13.6, 0.9, ['f2b84a', 'f7c862']); fir(k, 4.8, -13, 0.8, '3f9a68'); rock(k, -5.6, -4, 0.45)
+    k.bar([-8.6, 0, -12], [-8.6, 3.6, -12], 0.06, CREAM).solid(-8.7, -12.1, -8.5, -11.9, 0, 3.6)
+    for (let i = 0; i < 5; i++) k.within(-8.6, 3.4, -12, 60, k => k.lathe(0, 0, 0.1 + i * 0.42, [[0.3 - i * 0.045, 0], [0.265 - i * 0.045, 0.42]], i % 2 ? CREAM : RED, { sides: 10, tip: 90 + i * 4 }))
+    for (const [x, z, y] of [[8.5, 10.6, 0], [9.3, 10.3, 0], [8.8, 11.3, 0]]) k.drum(x, y, z, 0.32, 0.8, 'planks e0604a', { sides: 12 }).drum(x, y + 0.2, z, 0.335, 0.07, 'metal c9d2d8', { sides: 12, bevel: 0 }).solid(x - 0.28, z - 0.28, x + 0.28, z + 0.28, y, y + 0.8)
+    k.box(9, 0, -6.4, 1.5, 0.42, 0.7, OAK, { solid: true }).ware(PARACHUTE, 8.6, 0.44, -6.4).ware(PARACHUTE, 9.2, 0.44, -6.4)
+    k.dog(8.2, -4.4, -90, { name: 'Propello', look: tidy({ coat: 'ginger', hat: 'cap', hatColour: 'coral', glasses: 'shades', top: 'vest', topColour: 'sun' }), doing: { wave: 1 }, lines: ['Red plane? Come in from the north or the south and let go of the gas. The wind up here does the rest.', 'To take off just roll off the end. The falling part turns into flying. Mostly.', 'I have landed here forty times. Once on purpose.'] })
+    bench(k, -8.6, 3, 90); fir(k, -8.9, 11, 1.1, '4aa870'); tree(k, 8.9, 16, 0.9, ['f2b84a', 'f7c862']); fir(k, 8.8, -15, 0.8, '3f9a68'); rock(k, -8.8, -4, 0.45)
   })
   on(HOP, k => { tree(k, 2.4, -2.6, 1.15, ['f7a3c4', 'fbbad2']); rock(k, -3.2, 1.2, 0.45); fir(k, -2.6, -2.4, 1, '3f9a68'); bench(k, -0.6, -3.6, 0) })
   on(MILL, k => {
@@ -385,7 +385,7 @@ function meadow(shell, inside, walls) {
   const heads = ['fff3df', 'ffd24a', 'f58ab0', '8f9cf0', 'f0705a']
   for (const s of ISLES) for (let i = 0, n = round(s.r * s.r * (s === MAIN ? 0.8 : 1.1) * (s.long ?? 1)); i < n; i++) {
     const t = i * 2.39996, q = s.r * 1.1 * Math.sqrt((i + 0.5) / n), x = q * sin(t), z = q * cos(t) * (s.long ?? 1)
-    if (!holds(s, x, z, 0.5) || s === MAIN && hypot(x, z) < 9.2 || s === STRIP && Math.abs(x) < 3.5) continue
+    if (!holds(s, x, z, 0.5) || s === MAIN && hypot(x, z) < 9.2 || s === STRIP && Math.abs(x) < DECK.wide / 2 + 0.5) continue
     const [a, , b] = shell.spot(x + s.x, 0, z + s.z), y = s.y + SY
     if (walls.some(w => a > w[0] - 0.3 && a < w[2] + 0.3 && b > w[1] - 0.3 && b < w[3] + 0.3 && w[5] > y + 0.03 && w[4] < y + 1)) continue
     inside.within(x + s.x, s.y, z + s.z, i * 77, k => {

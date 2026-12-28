@@ -15,7 +15,8 @@ const { sin, cos, abs, min, max, hypot, random, floor, PI, atan2 } = Math
 const made = (draw, turn = 180) => { const kit = new Kit(); kit.within(0, 0, 0, turn, () => draw(kit)); return geometry(kit) }
 
 // ---- The plane --------------------------------------------------------------------
-const RED = 'dirty c93a2e', CREAM = 'f8e8c4', WOOD = 'grain b9793f', WIRE = '3b3540'
+let RED = 'dirty c93a2e'                 // the coat; every plane has its own
+const CREAM = 'f8e8c4', WOOD = 'grain b9793f', WIRE = '3b3540'
 const wing = (chord, thick) => [[0.5, 0], [0.42, 0.55], [0.22, 0.95], [-0.05, 0.9], [-0.5, 0.08], [-0.5, -0.05], [0.1, -0.12], [0.45, -0.1]].map(([a, b]) => [a * chord, b * thick])
 // A wing from x0 to x1: its outline is cut from a board, and the board lies across.
 function plane(k) {
@@ -60,6 +61,8 @@ function plane(k) {
   k.bar([0, 0.86, -2.5], [0, 0.60, -2.72], 0.02, WIRE, 6)
   k.within(0, 0.60, -2.74, 0, () => k.drum(0, -0.02, 0, 0.075, 0.04, '2c2a31', { sides: 12 }), { roll: 90 })
 }
+const tint = r => [0, 2, 4].map(i => parseInt((r.coat || 'c93a2e').slice(i, i + 2), 16) / 255)
+const flown = (coat, draw) => k => { const was = RED; RED = 'dirty ' + coat; draw(k); RED = was }
 const rudder = k => k.within(0, 0, 0, -90, () => k.board([[0, 0.05], [0, 0.72], [-0.16, 0.74], [-0.3, 0.6], [-0.32, 0.2], [-0.2, 0.05]].reverse(), -0.02, 0.02, RED))
 const flap = k => k.box(0, -0.018, -0.13, 2.3, 0.036, 0.26, CREAM)
 const aileron = k => k.box(0, -0.018, -0.11, 1.2, 0.036, 0.22, CREAM)
@@ -119,13 +122,13 @@ export class Machines {
         const m = new Mesh(made(screen), glass(valley.uniforms.eye)); m.renderOrder = 9; body.add(m); valley.lowly.push(m)
         set.loose = loose([[aerial, PENNANT, 150, 2.2, 0.4]])
       } else {
-        add(made(plane))
-        set.blade = add(made(propeller)); set.blade.position.set(0, 0.95, -1.97)
+        add(made(flown(ride.coat, plane)))
+        set.blade = add(of(propeller)); set.blade.position.set(0, 0.95, -1.97)
         set.blur = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: blurVert, fragmentShader: blurFrag, ...soft, uniforms: { weight: { value: 0 } } }))
         set.blur.position.set(0, 0.95, -1.99); set.blur.renderOrder = 11; body.add(set.blur)
-        set.rudder = add(made(rudder)); set.rudder.position.set(0, 0.95, 2.62)
-        set.lift = add(made(flap)); set.lift.position.set(0, 1.03, 2.55)
-        set.lean = [-1, 1].map(s => { const m = add(made(aileron)); m.position.set(s * 2.62, 1.985, -0.04); return m })
+        set.rudder = add(made(flown(ride.coat, rudder))); set.rudder.position.set(0, 0.95, 2.62)
+        set.lift = add(of(flap)); set.lift.position.set(0, 1.03, 2.55)
+        set.lean = [-1, 1].map(s => { const m = add(of(aileron)); m.position.set(s * 2.62, 1.985, -0.04); return m })
       }
       return set
     })
@@ -284,8 +287,8 @@ export class Machines {
   event(traces, r, [name, x, y, z, hard]) {
     if (name === 'splash') { const top = pool(x, z); if (r.family === 'boat') { traces.spray('water', x, top, z, floor(14 + 40 * hard), 2 + 3.4 * hard, { v: [r.vx * 0.5, 0, r.vz * 0.5], size: 0.05, wide: r.half + 0.2, floor: top - 0.1 }); traces.cloud('water', x, top, z, floor(4 + 8 * hard), { v: [r.vx * 0.4, 0, r.vz * 0.4], wide: r.half + 0.2, size: 0.2 + 0.18 * hard, rise: 1.4, life: 0.9 }) }
       else { traces.spray('water', x, top, z, 60, 6, { size: 0.06, wide: 0.8, floor: top - 0.1 }); traces.cloud('water', x, top, z, 14, { wide: 0.9, size: 0.45, rise: 2, life: 1.1 }) } }
-    if (name === 'wreck') { traces.cloud('smoke', x, y, z, 14, { wide: 0.6, size: 0.4, rise: 2, life: 1.6 }); traces.cloud('fire', x, y, z, 6, { wide: 0.4, size: 0.3, rise: 1.8, life: 0.5 }); traces.spray([0.79, 0.23, 0.18], x, y, z, 22, 5, { kind: CLOD, size: 0.07, wide: 0.5, floor: y - 1 }) }
-    if (name === 'crash' && r.family === 'plane' && hard > 0.8) { traces.spray([0.79, 0.23, 0.18], x, y, z, 14, 4, { kind: CLOD, size: 0.06, wide: 0.4, floor: y - 1 }); traces.cloud('dust', x, y, z, 8, { wide: 0.8, size: 0.32, rise: 1, life: 1 }) }
+    if (name === 'wreck') { traces.cloud('smoke', x, y, z, 14, { wide: 0.6, size: 0.4, rise: 2, life: 1.6 }); traces.cloud('fire', x, y, z, 6, { wide: 0.4, size: 0.3, rise: 1.8, life: 0.5 }); traces.spray(tint(r), x, y, z, 22, 5, { kind: CLOD, size: 0.07, wide: 0.5, floor: y - 1 }) }
+    if (name === 'crash' && r.family === 'plane' && hard > 0.8) { traces.spray(tint(r), x, y, z, 14, 4, { kind: CLOD, size: 0.06, wide: 0.4, floor: y - 1 }); traces.cloud('dust', x, y, z, 8, { wide: 0.8, size: 0.32, rise: 1, life: 1 }) }
     if (name === 'leaves') traces.spray('grass', x, y, z, floor(3 + hard * 6), 2.5, { kind: CLOD, size: 0.05, wide: 1.4, floor: y - 6 })
     if (name === 'crash') traces.spray([0.95, 0.85, 0.5], x, y, z, floor(5 + hard * 8), 2 + hard * 2, { size: 0.02, floor: y - 0.7 })
     if (name === 'land' || name === 'touch') traces.cloud(ground(x, z) > 26 ? 'snow' : 'dust', x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.9, size: 0.2, rise: 0.8, life: 0.8 })

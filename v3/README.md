@@ -93,7 +93,7 @@ Two cities lie at the bottom of the bay, east of the beach. One has a tower that
 great bubble where it is dry. Columns of bubbles give breath back, and some rooms kept their air.
 
 Over the woods south of the village float the islands of a village in the sky. A balloon goes up and down by itself, clouds
-are stairs for those who jump, and the red plane can land on the strip. Parachutes for the way down lie in a crate. Whoever
+are stairs for those who jump, and every plane can land on the long runway: come in along it, look at it, let go of the gas, and the wind helps with the rest. Parachutes for the way down lie in a crate. Whoever
 misses a jump lands softly.
 
 | Key | On foot | Driving | Flying |
@@ -248,7 +248,7 @@ Something no other item does needs code as well: rules in `items.js`, and moveme
 - A player whose browser crashes stands asleep for a while before leaving.
 - You cannot see or climb a rope another player has thrown.
 - The truck pulls up slopes of about 40 degrees, often up to 50; cliffs and mountain sides still stop it (`climbs` and `bite` in `cars.js`). Whoever sits in front lays the ears back under the roof. Plants under it are pressed flat (grass gets up again, corn hardly) and nothing that grows is drawn inside its walls. `ROOF` in `cars.js` is the line of the roof for the drawing, the ears and the plants alike.
-- Everybody in a valley shares ten rides (`HOMES` in `rides.js`): a truck and a plane in the village, a buggy in the desert and one on the beach, a truck behind the rope bridge, a motorboat and two jet skis at the jetty on the beach, a jet ski on the lake and one on the river. The plane takes crashes: each one dents it, the third wrecks it, a very hard one counts double. A dented plane still flies, weaker; standing at the airfield mends it. A wreck stays where it lies until nobody has been near it for a while, then a new one waits at the airfield.
+- Everybody in a valley shares eighteen rides (`HOMES` and `LINE` in `rides.js`; new ones go at the end of the list, friends name a ride by its place in it): six planes in six colours at the airfield, two trucks and a buggy in the village, a buggy at the airfield, a buggy in the desert and one on the beach, a truck behind the rope bridge, a motorboat and two jet skis at the jetty on the beach, a jet ski on the lake and one on the river. The plane takes crashes: each one dents it, the third wrecks it, a very hard one counts double. A dented plane still flies, weaker; standing at the airfield mends it. A wreck stays where it lies until nobody has been near it for a while, then a new one waits at the airfield.
 - The drawn water is flat: boats rock and jump by numbers, there are no real waves. Nobody can swing on a hanging rope. Grass out there does not bend away from the feet as it does in the valley, and distant woods are painted on the ground.
 - Night is not built. The lighter shows best in the shade and in the caves.
 

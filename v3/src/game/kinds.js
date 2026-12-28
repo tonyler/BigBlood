@@ -47,9 +47,9 @@ export const KINDS = [
   {
     name: 'Binoculars', places: [[-0.6, 0.1]],
     shape: binoculars, radius: 0.04, lies: 0, paws: 2,
-    hold: { at: [0.133, -0.185, -0.45], toes: [-0.34, 0.42, -0.84], back: [0.86, 0.5, 0.12], elbow: [0.32, -0.5, -0.2], bend: 0.75, fan: 0.03 },
+    hold: { at: [0.13, -0.15, -0.52], toes: [-0.8, 0.5, 0.3], back: [0.45, 0.8, 0.4], elbow: [0.34, -0.5, -0.18], bend: 0.5, fan: 0.16 },
     seat: [0, -0.165, -0.475], turn: [0.16, 0, 0], size: 1.05,
-    use: { does: 'toggle', word: 'Look', stop: 'Lower', sound: 'pickup', pose: { at: [0.118, 0.005, -0.27], toes: [-0.3, 0.32, -0.9], back: [0.86, 0.5, 0.12], elbow: [0.36, -0.38, -0.14], bend: 0.75, fan: 0.03 } },
+    use: { does: 'toggle', word: 'Look', stop: 'Lower', sound: 'pickup', pose: { at: [0.115, 0.04, -0.34], toes: [-0.8, 0.5, 0.3], back: [0.45, 0.8, 0.4], elbow: [0.38, -0.36, -0.12], bend: 0.5, fan: 0.16 } },
     zoom: 3.4
   },
   {

@@ -41,6 +41,8 @@ export class Ride {
   // How it leans, without which way it looks.
   leaning(q) { return q.copy(this.turn).multiply(one.setFromAxisAngle(Y, this.yaw)) }
   get speed() { return this.vx * sin(this.yaw) - this.vz * cos(this.yaw) }
+  // Whether it stands on something high over the ground.
+  get aloft() { return this.y - ground(this.x, this.z) > 3 }
   get mine() { return this.who[0] === 'me' }
   happen(name, hard = 1, at = [this.x, this.y + 0.6, this.z]) { this.events.push([name, ...at, hard]) }
   // Doors: walk up from any side, the first free seat is offered.
@@ -59,9 +61,8 @@ export class Ride {
     for (const most of [1.2, 2.4]) for (const [x, z] of places) {
       const [px, , pz] = this.spot(x, 0, z), at = keep(px, pz)
       if (inside && (at[0] !== px || at[1] !== pz)) continue
-      let foot = ground(px, pz)
-      // Out of a boat one steps onto a jetty, if there is one on any side.
-      if (this.family === 'boat') foot = this.carries(px, pz, this.y, 1.3)
+      // Out of a boat one steps onto a jetty, if there is one on any side; high up, onto the island.
+      let foot = this.family === 'boat' ? this.carries(px, pz, this.y, 1.3) : this.aloft ? this.carries(px, pz, this.y, 0.5) : ground(px, pz)
       const swims = shore(px, pz) < 1.25 && pool(px, pz) - AFLOAT > foot
       if (swims) foot = pool(px, pz) - AFLOAT
       let free = abs(foot - this.y) < most
