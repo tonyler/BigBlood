@@ -667,7 +667,7 @@ function streets(k) {
   // In the jungle: before the rope bridge.
   { const x = 408.5, z = 109.4; post(k, x, ground(x, z), z, [['BOATS', 436, 112], ['VILLAGE', 260, 112]]) }
   { const x = -524.5, z = -14.6; post(k, x, ground(x, z), z, [['TEMPLE', -634, -20], ['TREE CAMP', SITES[4][0], SITES[4][1]], ['VILLAGE', -300, 132]]) }
-  k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at the jetty. South, pyramids. West, a camp in the trees and an old temple. Follow the posts.'] }, 1)
+  k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at a jetty. South, pyramids.', 'West, a camp in the trees and an old temple. Follow the posts.'] }, 1)
 }
 
 // ---- All of it ---------------------------------------------------------------------------
