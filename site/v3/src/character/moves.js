@@ -7,6 +7,7 @@ import { Pose, SIDES, Skeleton, chase, clamp, ease, girth, mix, turned } from '.
 import { STROKE } from './paws.js'
 import { slope } from '../world/terrain.js'
 import { limply } from '../game/ragdoll.js'
+import { airily } from '../game/sky.js'
 
 // How a Huahua moves. `Doing` puts what a walker does into plain numbers and words; `Body`
 // acts them out. Nothing here knows who the walker is, so a friend's dog can be sent as a
@@ -37,13 +38,14 @@ const swell = (t, rise, hold, out) => ease(t / rise) * (1 - ease((t - hold) / ou
 // swim, under 0..1 afloat, and with the head below; slide 0..1 down the snow on its belly, tip
 //             how the ground falls away ahead of it, in radians; sit 0..1, wheel -1..1 or null:
 //             how far the wheel in its paws is turned to the left
+// sky: 1 on the wind with all fours out, 2 hanging from its straps, see sky.js
 // down: it lies about limp or is getting up, see ragdoll.js; limp 0..1 how far its limbs are where
 //             the fall left them, `limbs` says where: both paws, then both feet, from the feet
 // wave, dance 0..1; calm: hardly any swinging and bobbing
 const STILL = {
   nod: 0, look: 0, gaze: [0, 0], pace: 0, way: 0, low: 0, wet: 0, aloft: false, high: 0, rise: 0, climb: 0, rope: [0, 0], lean: [0, 0], span: 1, top: 1, up: 0,
   held: -1, on: false, bites: 0, charge: 0, out: false, hauled: 0, act: '', acts: 0, goal: [0, 0, 0], pack: false, talk: 0, listen: 0, hear: [0, 0], wave: 0, dance: 0, calm: false, hop: 0, loop: '',
-  swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, down: false, limp: 0, limbs: null
+  swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, sky: 0, down: false, limp: 0, limbs: null
 }
 
 export class Doing {
@@ -67,6 +69,7 @@ export class Doing {
     const pace = hypot(...this.go), kind = KINDS[held?.kind]
     this.watch(walker, hand, from)
     if (walker.tumble) { this.go[0] = this.go[1] = 0; return { ...limply(walker.tumble), yaw: walker.yaw, wet: walker.immersion, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack, talk: this.talk } }
+    if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack, talk: this.talk } }
     const { ride, swimming, sliding } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
       swim: swimming ? 1 : 0, under: walker.under, slide: sliding ? 1 : 0, tip: sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null,
@@ -161,6 +164,8 @@ const EDGE = pair({ at: [0.15, 0.36, 0.2], toes: [-0.3, 0.1, 0.95], palm: [0, -1
 const TREAD = pair({ at: [0.25, 0.43, 0.13], toes: [0.75, 0.05, 0.65], palm: [0, -1, 0.1], elbow: [0.7, 0.2, -0.7], curl: 0.05 })
 const LAP = pair({ at: [0.115, 0.335, 0.185], toes: [-0.25, -0.35, 0.9], palm: [-0.1, -0.93, -0.35], elbow: [0.85, -0.2, -0.5], curl: 0.3 })
 const GLIDE = pair({ at: [0.20, 0.74, 0.10], toes: [0.30, 0.95, 0.05], palm: [0.05, 0, 1], elbow: [0.9, 0, -0.3], curl: 0 })
+const SOAR = pair({ at: [0.33, 0.70, -0.03], toes: [0.65, 0.7, -0.2], palm: [0, -0.1, 1], elbow: [0.6, -0.8, -0.1], curl: -0.05 })
+const STRAPS = pair({ at: [0.33, 0.84, 0.08], toes: [-0.15, 0.95, 0.15], palm: [-0.35, -0.2, 0.9], elbow: [0.9, -0.3, 0.1], curl: 1 })
 const GRIP = pair({ at: [0.12, 0.44, 0.27], toes: [-0.35, 0.75, 0.55], palm: [-0.55, -0.5, 0.65], elbow: [0.75, -0.75, -0.1], curl: 1.05 })
 
 const EYES = [0, 0.80, 0.25], MOUTH = [0, 0.655, 0.25], SHIN = 0.075
@@ -208,7 +213,7 @@ export class Body {
     this.oar = new Pose(); this.crawl = new Pose()
     this.slack = new Pose()
     this.act = { name: '', t: 9, goal: new Vector3() }; this.acts = null; this.held = this.kept = -1; this.bites = 0; this.wasUp = null; this.wasHauled = null
-    this.swim = this.paddle = this.under = this.slide = this.sit = this.flat = this.stroke = this.wheel = 0
+    this.soar = this.dangle = this.swim = this.paddle = this.under = this.slide = this.sit = this.flat = this.stroke = this.wheel = 0
     this.item = { kind: -1, on: false, bites: 0, frame: new Matrix4() }
     this.hop = 0
   }
@@ -248,6 +253,7 @@ export class Body {
     }
     const speed = this.speed = hypot(...this.go), grounded = !d.aloft && !d.climb && !d.swim && !d.slide && !d.sit
     toward('swim', d.swim, 5); toward('paddle', d.swim * ease(speed / 1.2), 5); toward('under', d.under, 6); toward('slide', d.slide, 8); toward('sit', d.sit, 9)
+    toward('soar', d.sky === 1 ? 1 : 0, d.down ? 30 : 7); toward('dangle', d.sky === 2 ? 1 : 0, d.down ? 30 : 6)
     toward('wheel', d.wheel ?? 0, 14)
     this.flat = max(this.swim, this.slide, this.sit)
     this.stroke += h * (2.6 + 3.6 * min(speed, 2.2))
@@ -426,6 +432,13 @@ export class Body {
         } else if (this.wet > 0.25) {
           const t = this.clock * 5 + k * PI
           x = nx; y = 0.06 + 0.035 * cos(t); z = nz + 0.08 * sin(t); tilt = 0.5
+        } else if (d.sky === 1) {
+          // Out to the sides, and the wind shakes them.
+          const u = this.clock * 13 + k * 2.2
+          x = f.s * (0.165 + 0.012 * sin(u)); z = -0.07 + 0.02 * sin(u * 1.3 + 1); y = 0.125 + 0.012 * cos(u * 0.9); tilt = 0.95
+        } else if (d.sky === 2) {
+          const u = this.clock * 1.9 + k * 0.9
+          x = nx * 1.05; z = 0.02 + 0.05 * sin(u); y = 0.012 + 0.01 * k; tilt = 0.5 + 0.15 * sin(u + 0.5)
         } else {
           // Legs trail on the way up and reach for the ground on the way down.
           const up = clamp(this.rise / 3, -1, 1), tuck = 1 - min(1, abs(this.rise + 0.4) / 4.4), split = (part(this.phase + 0.1) < 0.5 ? f.s : -f.s) * 0.12 * ease(speed / 3.4)
@@ -516,7 +529,7 @@ export class Body {
     turned(b.turn[0], bow, hipYaw, hipTilt * up + roll)
     // The shoulders counter the hips and look where the head looks.
     const chestYaw = this.chestYaw = mix(this.facing, 0, mix(0.3, 0.6, max(climb, walk))) + 0.22 * clamp(face[0], -1, 1) + mix(0.13, 0.32, run) * cos(turn - 0.25) * step * lively + this.whip[0] - 0.06 * shift - 0.12 * shudder + 0.45 * aside - groove * 0.12 * sin(beatD) + 0.13 * this.pull
-    b.own('chest', (0.05 * walk + 0.16 * run + lean) * back + 0.24 * low + 0.012 * breath + 0.03 * wave * run - 0.15 * yawn + 0.24 * down + 0.24 * help - 0.06 * climb - 0.08 * this.tug + 0.03 * this.listening - 0.10 * this.charge + clamp(this.whip[0], 0, 0.6) * 0.45 - 0.05 * this.raise + 1.6 * sunk + lying.arch * flat,
+    b.own('chest', (0.05 * walk + 0.16 * run + lean) * back + 0.24 * low + 0.012 * breath + 0.03 * wave * run - 0.15 * yawn + 0.24 * down + 0.24 * help - 0.06 * climb - 0.08 * this.tug + 0.03 * this.listening - 0.10 * this.charge + clamp(this.whip[0], 0, 0.6) * 0.45 - 0.05 * this.raise + 1.6 * sunk - 0.22 * this.soar + lying.arch * flat,
       (chestYaw - hipYaw) * (1 - 0.6 * max(this.paddle, this.slide)), chestTilt * up + 0.6 * roll)
     // The head holds itself still against the world, more or less.
     const talk = this.talking * lively, { eyes = 0, bite = 0 } = this.close(d), shake = act.name === 'refuse' ? sin(act.t * 19) * 0.32 * (1 - ease(act.t / 0.6)) : 0
@@ -595,6 +608,8 @@ export class Body {
         } else this.gesture(p, k, d)
         const c = ease(this.charge)
         if (c > 0) p.mix(holds ? WIND[k] : AIM[k], c * (holds ? 1 : 0.8))
+        if (this.soar > 0.001) { const u = this.clock * 14 + k * 2.6, o = this.oar.copy(SOAR[k]); o.at.x += 0.012 * sin(u); o.at.y += 0.014 * cos(u * 0.8); o.at.z += 0.022 * sin(u * 1.2 + 1); o.toes.z += 0.25 * sin(u + 0.6); p.mix(o, this.soar) }
+        if (this.dangle > 0.001) p.mix(STRAPS[k], this.dangle)
       }
       this.perform(p, k, act, holds, grip)
       if (on !== 'climb' && on !== 'line') this.clear(p, k)

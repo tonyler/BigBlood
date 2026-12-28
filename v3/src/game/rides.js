@@ -297,6 +297,7 @@ export class Plane extends Ride {
 // ---- All of them, and who sits in them -----------------------------------------------
 export const HOMES = { truck: [49, 107.2, -PI / 2], plane: [-50, 161, PI / 2] }
 const JUMP = 4                         // faster than this one does not step out, one jumps
+const HIGH = 3                            // metres of air below: enough to lie on the wind
 const AWAY = 150                       // seconds alone and out of sight before a ride goes home
 const stand = (x, z) => max(ground(x, z), shore(x, z) < 1.25 ? pool(x, z) - AFLOAT : -99)
 export class Rides {
@@ -330,7 +331,7 @@ export class Rides {
     this.path(ride, at, true)
     ride.goal = at; ride.grips = null
   }
-  // Out of the door as it is, with all the speed of the ride, and limp.
+  // Out of the door as it is, with all the speed of the ride.
   jump(walker, fast) {
     const { car, seat } = walker.ride, [sx, sy, sz] = car.seats[seat], side = sx > 0 ? 1 : -1, z = car.kind === 'plane' ? 1.3 : sz
     const [x, y, w] = car.kind !== 'plane' && car.tipped ? [car.x, car.y + 1, car.z] : car.spot(side * (car.half + 0.45), sy + 0.35, z), [ax, , az] = car.spot(side, 0, 0)
@@ -339,7 +340,9 @@ export class Rides {
     Object.assign(walker, { x, foot: max(y, ground(x, w) + 0.1), z: w, rise: 0, jerk: 0, lift: 1 })
     walker.pitch = clamp(walker.pitch, -0.3, 0.2)
     const up = car.flying ? this.climbs(car) + 1.5 : max(0, car.vy) + 2.6
-    walker.thrown([car.vx + (ax - car.x) * 2.4, up, car.vz + (az - car.z) * 2.4], fast > JUMP && !(car.flying && y - ground(x, w) > 6))
+    // With air enough below it dives; else it goes over and over at once.
+    const v = [car.vx + (ax - car.x) * 2.4, up, car.vz + (az - car.z) * 2.4]
+    if (y - ground(x, w) > HIGH) walker.dives(v, fast > JUMP); else walker.thrown(v, fast > JUMP)
     car.happen('door', 0.8)
   }
   climbs(car) { return car.s * sin(car.path) }
@@ -442,7 +445,7 @@ export class Rides {
     for (const r of this.list) if (r !== mine && !r.gone && !r.flying && !r.loose) {
       const c = r.long - r.half, u = sin(r.yaw) * c, w = -cos(r.yaw) * c
       list.push(r.x, r.z, u, w, r.half, r.y + (r.kind === 'truck' ? 1.3 : 1.35), 0)
-      if (walker.ride || walker.tumble) continue
+      if (walker.ride || walker.tumble || walker.dive) continue
       const dx = walker.x - r.x, dz = walker.z - r.z, t = along(dx, dz, u, w), a = dx - u * t, b = dz - w * t, d = hypot(a, b) || 1, fast = hypot(r.vx, r.vz)
       if (fast > 3 && d < r.half + 0.34 && walker.foot < r.y + 1.2 && walker.foot > r.y - 0.6 && a * r.vx + b * r.vz > -0.2 && walker.grounded) {
         // Run over? No: up in the air, and nobody is hurt.

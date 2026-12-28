@@ -8,6 +8,7 @@ import { topAt, wayOut } from '../world/blocks.js'
 const { abs, min, max, hypot, PI } = Math
 const G = 12, STEP = 1 / 240, UP = new Vector3(0, 1, 0)
 const REST = [[0.074, 0.27, 0], [-0.074, 0.27, 0], [0.088, 0.54, 0], [-0.088, 0.54, 0], [0, 0.8, 0.02], [0.27, 0.32, 0.04], [-0.27, 0.32, 0.04], [0.09, 0.08, 0], [-0.09, 0.08, 0]]
+const OUT = [...REST.slice(0, 5), [0.33, 0.66, -0.02], [-0.33, 0.66, -0.02], [0.17, 0.12, -0.06], [-0.17, 0.12, -0.06]]
 const ROUND = [0.13, 0.13, 0.12, 0.12, 0.22, 0.06, 0.06, 0.06, 0.06], HEAVY = [1, 1, 1, 1, 0.8, 0.25, 0.25, 0.3, 0.3]
 const far = (a, b) => hypot(...REST[a].map((n, i) => n - REST[b][i]))
 // From, to, shortest, longest, how stiff.
@@ -19,14 +20,15 @@ const TIES = [
 ]
 const RISES = 0.75                      // how long getting up takes
 const m = new Matrix4(), a = new Vector3(), b = new Vector3(), c = new Vector3(), q = new Quaternion(), wild = () => Math.random() - 0.5
-export const KO = { swear: 1, stars: 2 }
+export const KO = { swear: 1, stars: 2, splat: 3 }
 
 export class Ragdoll {
   // `v` is how it flies off, in metres a second; `swears` when that was its own idea.
-  constructor(walker, v, swears = false) {
+  // It stood until now, or lay on the wind the way `turn` says, all fours out.
+  constructor(walker, v, swears = false, turn = null) {
     this.walls = walker.walls; this.swears = swears
-    this.turn = new Quaternion().setFromAxisAngle(UP, PI - walker.yaw)
-    this.p = REST.map(r => { a.fromArray(r).applyQuaternion(this.turn); return [walker.x + a.x, walker.foot + a.y, walker.z + a.z] })
+    this.turn = turn?.clone() ?? new Quaternion().setFromAxisAngle(UP, PI - walker.yaw)
+    this.p = (turn ? OUT : REST).map(r => { a.fromArray(r); a.y -= 0.27; a.applyQuaternion(this.turn); return [walker.x + a.x, walker.foot + 0.27 + a.y, walker.z + a.z] })
     // The head goes ahead: it tips over the way it flies, and a little askew.
     const fast = hypot(v[0], v[2]), spin = min(5, 1.2 + fast * 0.35), askew = [wild() * 2.4, wild() * 3, wild() * 2.4], along = fast > 0.5 ? [v[0] / fast, v[2] / fast] : [-Math.sin(walker.yaw) * 0.4, Math.cos(walker.yaw) * 0.4], mid = this.middle()
     this.o = this.p.map(p => {
@@ -139,6 +141,6 @@ export class Ragdoll {
   // Where its feet would be, if it stood the way it lies.
   get at() { return this.stood ?? this.base(...this.lowest()) }
 }
-const base = (x, foot, z, turn) => { a.set(0, -0.27, 0).applyQuaternion(turn); return [x + a.x, foot + 0.13 + a.y, z + a.z] }
+export const base = (x, foot, z, turn) => { a.set(0, -0.27, 0).applyQuaternion(turn); return [x + a.x, foot + 0.13 + a.y, z + a.z] }
 // What a limp body does: nothing by itself.
 export const limply = t => ({ down: true, limp: t.limp, limbs: t.limbs, nod: t.head * t.limp, aloft: t.limp > 0.5, spot: true, hear: [0, 0], goal: [0, 0, 0] })

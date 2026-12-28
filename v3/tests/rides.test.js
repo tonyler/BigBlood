@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { KO } from '../src/game/ragdoll.js'
 import assert from 'node:assert/strict'
 import { village } from '../src/world/village.js'
 import { ground, pool, shore } from '../src/world/terrain.js'
@@ -215,7 +216,7 @@ test('nobody is run over: a push up in the air', () => {
 
 test('jumping out in motion: limp over the ground, and up again', () => {
   const { walker, rides, truck, plane, go, put, board } = garage()
-  const falls = () => { const hits = []; let n = 0; for (; n < 60 * 25 && (walker.tumble || !walker.grounded); n++) { walker.update(1 / 60, 0, 0); hits.push(...walker.hits.splice(0)) } return [n / 60, hits] }
+  const falls = () => { const hits = []; let n = 0; for (; n < 60 * 25 && (walker.tumble || walker.dive || !walker.grounded); n++) { walker.update(1 / 60, 0, 0); hits.push(...walker.hits.splice(0)) } return [n / 60, hits] }
   board(truck); go(2, { gas: 1 })
   const fast = truck.speed, x = walker.x
   rides.leave(walker)
@@ -231,10 +232,12 @@ test('jumping out in motion: limp over the ground, and up again', () => {
   board(plane)
   Object.assign(plane, { x: -10, z: 20, y: ground(-10, 20) + 40, yaw: 0, path: 0, s: 15, power: 0.6, flying: true }); go(0.1)
   rides.leave(walker)
-  assert.ok(walker.tumble && !walker.tumble.swears && !walker.ride)
+  assert.ok(walker.dive && !walker.tumble && !walker.ride, 'on the wind, not limp')
+  const oofs = walker.oofs; walker.update(1, 0, 0); assert.ok(walker.dive && !walker.tumble && walker.oofs === oofs)
   const [, hard] = falls()
   assert.ok(Math.max(...hard.map(h => h[1])) > 10, 'a hard landing')
-  assert.ok(!walker.tumble && plane.who[0] === null)
+  assert.ok(!walker.tumble && !walker.dive && plane.who[0] === null)
+  assert.equal(walker.oofs, oofs + 1); assert.equal(walker.oof, KO.splat)
 })
 
 test('a car on its roof comes back onto its wheels', () => {

@@ -1,5 +1,6 @@
 import { clamp, ground, smooth } from '../world/terrain.js'
 import { along } from './walker.js'
+import { KO } from './ragdoll.js'
 import { topAt, wayOut } from '../world/blocks.js'
 
 // Where the picture is taken from: the walker's own eyes, a few steps behind the Huahua,
@@ -62,16 +63,21 @@ export class Watch {
     // Climbing in, the view goes over from the dog to the ride, and back again climbing out.
     const car = walker.ride?.car, a = car ? walker.ride.sat ?? 1 : 0, to = (p, q) => p + (q - p) * a
     if (car) this.rode = 0.2; else this.rode = max(0, (this.rode ?? 0) - step)
-    this.wide = walker.tumble && this.rode ? 1 : go(this.wide, walker.tumble, 0.4)
+    const adrift = walker.tumble || walker.dive
+    // Falling, one looks down on the dog and the ground that comes.
+    this.above = go(this.above ?? 0, walker.dive, walker.dive ? 0.7 : 0.45)
+    this.wide = adrift && this.rode ? 1 : go(this.wide, adrift, 0.4)
+    if (walker.oofs !== this.oofs) { this.quake = walker.oof === KO.splat && !this.calm ? 1 : 0; this.oofs = walker.oofs }
+    this.quake = max(0, (this.quake ?? 0) - step / 0.4)
     if (o > 0) {
       // A ride is followed from farther off, right behind.
-      const tilt = clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low, car ? car.y + car.view.high : 0), side = to(0.24, 0)
+      const tilt = max(-1.35, clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1) - 0.42 * smooth(this.above)), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low, car ? car.y + car.view.high : 0), side = to(0.24, 0)
       const mx = to(x, car?.x ?? 0), mz = to(z, car?.z ?? 0), { mid, wide } = this, soon = 1 - Math.exp(-step * 13)
-      ;[mx, walker.tumble ? walker.foot + 0.75 : top, mz].forEach((v, i) => mid[i] += (v - mid[i]) * (wide ? soon : 1))
+      ;[mx, adrift ? walker.foot + 0.75 : top, mz].forEach((v, i) => mid[i] += (v - mid[i]) * (wide ? soon : 1))
       const at = (v, i) => v + (mid[i] - v) * smooth(wide), ox = at(mx, 0), oy = at(top, 1), oz = at(mz, 2), aside = side * (1 - smooth(wide))
       const cx = ox + aside * cos(yaw), cz = oz + aside * sin(yaw), clear = room(this.walls, ox, oy, oz, -dx, -dy, -dz, to(2.3 + 1.9 * smooth(wide), car?.view.far ?? 0))
       this.back += (clear - this.back) * (clear < this.back ? 0.6 : min(1, step * 4))
-      x += (cx - dx * this.back - x) * o; z += (cz - dz * this.back - z) * o; y += (oy - dy * this.back - y) * o
+      x += (cx - dx * this.back - x) * o; z += (cz - dz * this.back - z) * o; y += (oy - dy * this.back + 0.10 * this.quake * this.quake * sin(this.quake * 23) - y) * o
       pitch += (tilt - pitch) * o
     }
     if (f > 0) {
@@ -94,6 +100,7 @@ export class Watch {
   // turns, and sink when it lands. Seen from outside nothing shakes, and hardly anything
   // does through binoculars; `calm` is for players who asked their device for less motion.
   jolt(walker, paws, dt, calm = false) {
+    this.calm = calm
     const h = clamp(dt, 0.0001, 0.1), ease = k => 1 - Math.exp(-h * k), { go, yaw, rise, climb } = walker
     const s = sin(yaw), c = cos(yaw), ahead = (go[0] * s - go[1] * c) * 60, side = (go[0] * c + go[1] * s) * 60
     const was = this.was ?? { yaw, x: walker.x, z: walker.z }

@@ -170,7 +170,7 @@ export class View {
     const { me } = this
     if (watch.shown && paws.gone.item && !paws.gone.clock) me.leave(paws)
     const pen = Math.max(1.1, Math.min(this.width, this.height) / 560), { ride } = walker
-    if (walker.tumble) lie(me, walker)
+    if (walker.tumble || walker.dive) lie(me, walker)
     else me.stand(walker.x, walker.foot, walker.z, (ride ? ride.yaw : walker.yaw) + watch.swivel, walker.foot - walker.lift, ride?.lean)
     me.update(dt, doing, pen, camera.position)
     this.folk?.update(dt, camera, watch.yaw, walker, pen)

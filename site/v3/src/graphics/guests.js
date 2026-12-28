@@ -9,7 +9,7 @@ const { hypot } = Math
 const FAR = 110
 
 // Limp, it lies any which way over the ground below.
-export const lie = (dog, { tumble: { at: [x, y, z], turn } }) => dog.stand(x, y, z, Math.PI, Math.min(y, ground(x, z)), turn)
+export const lie = (dog, { tumble, dive }, { at: [x, y, z], turn } = tumble ?? dive) => dog.stand(x, y, z, Math.PI, Math.min(y, ground(x, z)), turn)
 
 export class Guests {
   constructor(scene, valley) {
@@ -38,7 +38,7 @@ export class Guests {
       if (g.dog.shown !== on) g.dog.show(on)
       if (!on) continue
       const { ride } = f
-      if (f.tumble) lie(g.dog, f)
+      if (f.tumble || f.dive) lie(g.dog, f)
       else g.dog.stand(f.x, f.foot, f.z, ride ? ride.yaw : f.yaw, f.foot - f.lift, ride?.lean)
       g.dog.update(dt, attend(f, f.doing, this.talkers), pen, eye)
       traces.dog(f.id, f, dt)

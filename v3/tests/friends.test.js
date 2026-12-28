@@ -114,6 +114,20 @@ test('two in one seat: the smaller id stays', () => {
   b.fleet.seats([z], b.walker, () => assert.fail()); assert.equal(truck.who[1], 'me')
 })
 
+test('friends see a dive, and it turns into a tumble', () => {
+  const a = player('a'), b = new Friend('a')
+  a.walker.foot += 60; a.walker.dives([12, 0, 0])
+  let t = 1, dived = 0, limp = 0
+  for (let n = 0; n < 60 * 20 && (a.walker.dive || a.walker.tumble || b.tumble); n++) {
+    t += 1 / 60; a.walker.update(1 / 60, 0.5, 1)
+    if (n % 5 === 0) b.reel.add(read(a.picture(t).buffer))
+    b.update(1 / 60, a.rides)
+    if (b.dive) { dived++; assert.ok(!limp && b.doing.sky === 1 && Math.abs(b.dive.turn.length() - 1) < 1e-6 && Math.hypot(b.x - a.walker.x, b.z - a.walker.z) < 6) }
+    if (b.tumble) limp++
+  }
+  assert.ok(dived > 60 && limp > 30, dived + ' ' + limp)
+  assert.equal(b.oof, KO.splat); assert.equal(b.dive, null)
+})
 test('friends see a tumble: how it lies, and what it says', () => {
   const a = player('a'), b = new Friend('a')
   a.walker.thrown([9, 3, 0], true)

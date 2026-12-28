@@ -58,7 +58,7 @@ view.dress(closet.look)
 warm()
 watch.outside = closet.behind
 function dressing(on) {
-  if (!inside || on === watch.dressing || on && (walker.ride || walker.tumble)) return
+  if (!inside || on === watch.dressing || on && (walker.ride || walker.tumble || walker.dive)) return
   letGo(true)
   if (on) { watch.open(walker); document.exitPointerLock?.() } else watch.dressing = false
   closet.open(on)
@@ -279,6 +279,7 @@ function happenings() {
 const ouch = new WeakMap()
 function cry({ x, z, oof }) {
   if (oof === KO.stars) playAt('crash', x, z, 0.8, 1.25)
+  else if (oof === KO.splat) { playAt('land', x, z, 1.3, 0.7); playAt('wade', x, z, 1, 0.6) }
   for (let i = 0; i < (oof === KO.swear ? 7 : 1); i++) setTimeout(() => playAt('yap', x, z, 1.3, oof === KO.swear ? 0.75 + Math.random() * 0.5 : 0.55), 90 + i * 105)
 }
 let puff = 0
@@ -315,11 +316,13 @@ function action() {
 }
 // Without touch buttons a key has to be named: only for what is in reach, and once in each kind of ride.
 const KEYS = { truck: 'W S drive · Mouse steers · Space brake · R keep going · F horn · E jump out', plane: 'W S power · Mouse steers · Shift boost · Space roll · R keep going · E jump out' }
+KEYS.sky = 'Mouse turns · W dives ahead · S slows · A D drift'
 const shown = {}
 function guide(t) {
   if (!fine) return ''
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
   if (ride?.car && !ride.seat && !ride.way) { const kind = ride.car.kind; return t < (shown[kind] ??= t + 6000) ? KEYS[kind] : '' }
+  if (walker.dive) return t < (shown.sky ??= t + 5000) ? KEYS.sky : ''
   if (ride || walker.tumble || walker.climb || charging) return ''
   return spot ? spot.help : near ? near.slots ? 'E put on' : 'E pick up' : fits === 1 ? 'E put in' : hand.held?.line?.climbable(walker) ? 'E climb' : ''
 }
@@ -347,7 +350,7 @@ function words(t) {
   gauge.parentNode.hidden = !charging && !gasping
   gauge.className = charging ? charge >= 1 ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
-  act.hidden = !!walker.tumble || !held && !near && !met() && !walker.ride && !stage()
+  act.hidden = !!walker.tumble || !!walker.dive || !held && !near && !met() && !walker.ride && !stage()
   toss.hidden = !held || !!line?.out
   const horn = walker.ride?.seat === 0 && car?.kind === 'truck'
   document.body.classList.toggle('riding', !!car)
@@ -411,13 +414,13 @@ function frame(t) {
   if (own) walker.jump = false
   if (rode && !walker.ride) watch.outside = closet.behind
   walker.update(dt, side, ahead, dx, dy)
-  // Falling over is seen from outside.
-  if (walker.tumble) watch.outside = tumbled = true
+  // Falling, down or over, is seen from outside.
+  if (walker.tumble || walker.dive) watch.outside = tumbled = true
   else if (tumbled) { tumbled = false; watch.outside = closet.behind }
   company.settle()
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car?.kind === 'truck') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
-  if (walker.tumble) press = { up: press.up, lost: press.lost }
+  if (walker.tumble || walker.dive) press = { up: press.up, lost: press.lost }
   else if (!watch.dressing) meet(t)
   hand.update(walker, aspect, dt, press)
   press = {}

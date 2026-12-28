@@ -45,7 +45,7 @@ Edit `v3/`, run the build, and commit both.
 ## Where things are
 
 - `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `crowns.js` the tree tops a plane can hit
-- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `rides.js` the plane and who sits where, `ragdoll.js` the tumbling dog, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
@@ -82,7 +82,14 @@ Sprint or Cruise does the same.
 The screen shows no speeds or item names. With a mouse, a short line at the bottom says what E does, and names the keys the first time in a vehicle.
 
 Leaving a moving vehicle, or being hit by one, sends the dog tumbling with loose limbs. Nobody dies: it swears in comic
-signs, or sees stars after a fall from high up, then gets up.
+signs, or sees stars, then gets up. Out of a plane it lies on the wind first and steers: the mouse turns, W dives, S
+slows, A and D drift. It goes limp only when it hits the ground, with a splat.
+
+### A parachute, later
+
+How a dog comes down is one row of numbers in `src/game/sky.js` (`WAYS`). The row `chute` is there, with a pose hanging
+from the straps, a landing on its feet, and what friends see of it: `walker.dive.open('chute')` switches it on. Not in the
+game yet: the item, a key and button to open it, and the drawing of the canopy.
 
 ### A new vehicle
 

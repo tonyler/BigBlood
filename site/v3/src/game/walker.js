@@ -1,6 +1,7 @@
 import { BOUND, clamp, ground, keep, pool, shore, slope, snow } from '../world/terrain.js'
 import { topAt, wayOut } from '../world/blocks.js'
 import { KO, Ragdoll } from './ragdoll.js'
+import { Dive, HARD } from './sky.js'
 
 const TICK = 1 / 60, BODY = 0.27, STEP_UP = 0.045
 // How much of the way to the wanted speed is made in a tick: setting off, stopping, in the air.
@@ -10,8 +11,7 @@ const TALL = 0.95             // a Huahua, ears down
 const STAIR = 0.34            // how high a step it takes in its stride, in houses
 // Afloat: how deep the paws hang, how fast it paddles and dives, how long one breath lasts.
 export const AFLOAT = 0.6
-const HARD = 10.5                 // into the ground, metres a second: about five metres down
-const FALLS = -12              // falling faster than this it goes limp: about six metres down
+const FALLS = -12              // falling faster than this it lies on the wind: about six metres down
 const PADDLE = 0.027, BREATH = 26
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
 
@@ -37,6 +37,7 @@ export class Walker {
     this.climb = null         // the rope being climbed, see rope.js
     this.ride = null          // the seat it sits in, see rides.js
     this.tumble = null        // while it is limp, see ragdoll.js
+    this.dive = null          // while it falls from high up, see sky.js
     this.hits = []            // what it ran into meanwhile, for eyes and ears
     this.oofs = 0; this.oof = 0 // how often it hurt so much that it shows, and how, see KO
     this.movers = new Float32Array(0) // walls that move: cars and planes
@@ -79,16 +80,23 @@ export class Walker {
       this.slide += ((this.sliding ? 1 : 0) - this.slide) * 0.15
       this.jerk *= 0.82
       this.spare -= TICK
-      if (this.rise < FALLS && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb) this.thrown([this.go[0] * 60, this.rise, this.go[1] * 60])
+      if (this.rise < FALLS && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb && !this.dive) this.dives([this.go[0] * 60, this.rise, this.go[1] * 60])
     }
     this.eye = this.foot + (this.ride ? 0.82 - 0.17 * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
   }
 
-  // Off it flies, limp. `swears`: out of a moving car, that is.
-  thrown(v, swears = false) {
-    if (this.tumble) return
+  // From high up it lies on the wind, and goes limp when it lands.
+  dives(v, swears = false) {
+    if (this.tumble || this.dive) return
     this.climb = null; this.rise = v[1]; this.grounded = false; this.swimming = this.sliding = this.crouching = false; this.immersion = this.under = 0
-    this.tumble = new Ragdoll(this, v, swears)
+    this.dive = new Dive(this, v, swears)
+  }
+
+  // Off it flies, limp. `swears`: out of a moving car, that is.
+  thrown(v, swears = false, turn = null) {
+    if (this.tumble) return
+    this.climb = this.dive = null; this.rise = v[1]; this.grounded = false; this.swimming = this.sliding = this.crouching = false; this.immersion = this.under = 0
+    this.tumble = new Ragdoll(this, v, swears, turn)
   }
 
   // Legs need a moment to push off and to brake, and in the air there is nothing to push on.
@@ -167,6 +175,7 @@ export class Walker {
   tick(side, forward) {
     if (this.ride) { this.grounded = true; this.crouching = this.swimming = this.sliding = false; this.immersion = this.rise = this.lift = this.sunk = 0; this.jump = false; return }
     if (this.climb) { this.haul(forward); return }
+    if (this.dive) { this.jump = false; this.lift = 1; this.dive.tick(this, TICK, side, forward); return }
     const oldX = this.x, oldZ = this.z
     if (this.momentum) {
       this.snowed = this.support > -50 ? 0 : snow(oldX, oldZ)

@@ -31,6 +31,15 @@ function build({ ctx, out }, kind) {
 export function engines(rides, walker, dt) {
   const d = desk()
   if (!d) return
+  // The wind in its ears, all the way down.
+  const { dive } = walker
+  let sky = sets.get('sky')
+  if (dive && (!sky || sky.ctx !== d.ctx)) sets.set('sky', sky = build(d, 'plane'))
+  if (sky?.ctx === d.ctx) {
+    const now = d.ctx.currentTime, fast = dive ? Math.hypot(...dive.v) : 0
+    sky.volume.gain.setTargetAtTime(dive ? 1 : 0, now, 0.05); sky.hum.gain.value = 0
+    sky.wind.gain.setTargetAtTime(min(0.26, fast * 0.011), now, 0.1); sky.air.frequency.setTargetAtTime(300 + fast * 32, now, 0.1)
+  }
   for (const r of rides.list) {
     const { distance, pan } = d.at(r.x, r.z), far = FAR[r.kind], inside = walker.ride?.car === r, near = inside ? 1 : max(0, 1 - Math.hypot(distance, r.y - walker.foot) / far) ** 2
     let s = sets.get(r.kind)

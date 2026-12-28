@@ -74,6 +74,7 @@ in vec2 at;
 in vec3 world;
 in float kind,age,strong,white;
 out vec4 color;
+float limb(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return 1.-smoothstep(.09,.13,length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.)));}
 float dot2(vec2 p,vec2 c,vec2 r){return 1.-smoothstep(.75,1.05,length((p-c)/r));}
 void main(){
  float a;
@@ -82,6 +83,10 @@ void main(){
   // A tyre: a dark band with a tread across it.
   float side=1.-smoothstep(.72,.95,abs(at.x)),tread=smoothstep(.25,.4,abs(fract(at.y*2.5+abs(at.x)*.6)-.5)*2.);
   a=side*(.6+.4*tread)*(1.-smoothstep(.93,1.,abs(at.y)))*(.7+.4*paint(world.xz*5.));
+ }else if(kind>2.5){
+  // A whole dog, flat: head and ears, body, all fours, a tail.
+  a=max(max(dot2(at,vec2(0.,.42),vec2(.27,.24)),dot2(at,vec2(0.,-.12),vec2(.2,.42))),max(dot2(at,vec2(-.27,.72),vec2(.13,.24)),dot2(at,vec2(.27,.72),vec2(.13,.24))));
+  a=max(a,max(max(limb(at,vec2(.1,.12),vec2(.62,.3)),limb(at,vec2(-.1,.12),vec2(-.62,.36))),max(limb(at,vec2(.1,-.42),vec2(.34,-.86)),limb(at,vec2(-.1,-.42),vec2(-.38,-.8)))));
  }else a=(1.-smoothstep(.55,1.,abs(at.x)))*(1.-smoothstep(.9,1.,abs(at.y)))*(.7+.3*paint(world.xz*7.));
  a*=strong*(1.-smoothstep(.7,1.,age))*(1.-smoothstep(28.,60.,distance(world,eye)));
  if(a<.02)discard;
@@ -127,7 +132,7 @@ export class Traces {
   bubble(x, y, z, n, wide = 0.1) {
     for (let i = 0; i < n; i++) this.add(BUBBLE, 'water', x + some(-wide, wide), y + some(-wide, wide), z + some(-wide, wide), { v: [some(-0.1, 0.1), some(0.4, 0.9), some(-0.1, 0.1)], size: some(0.012, 0.035), life: some(1, 2.2), drag: 0.1 })
   }
-  // A mark on the ground: `kind` 0 a paw, 1 a tyre, 2 a groove.
+  // A mark on the ground: `kind` 0 a paw, 1 a tyre, 2 a groove, 3 a whole dog.
   mark(kind, x, z, yaw, wide, long, strong, high = null) {
     const [u, w] = high === null ? slope(x, z) : [0, 0], white = snow(x, z)
     this.marks[this.next] = { kind, x, y: (high ?? ground(x, z)) + 0.012, z, u, w, yaw, wide, long, strong, white: white > 0.15 ? 1 : 0, t: 0 }
@@ -143,7 +148,7 @@ export class Traces {
     w.x = x; w.z = z
     if (went > 2 || hypot(x - this.eye.x, z - this.eye.z) > 45) { w.wet = who.immersion; w.air = false; return }
     const level = pool(x, z), wet = who.immersion ?? 0, white = who.ride ? 0 : snow(x, z), lively = this.calm ? 0.4 : 1
-    if (who.ride || who.tumble) { w.air = false; w.wet = who.tumble ? wet : 0; return }
+    if (who.ride || who.tumble || who.dive) { w.air = false; w.wet = who.tumble ? wet : 0; return }
     // Into the water, and out of it again.
     if (wet > 0.2 && w.wet <= 0.2 && w.rise < -1.6) {
       const f = min(3.4, 1 + -w.rise * 0.42)
