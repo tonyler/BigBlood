@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Mat
 import { BONE, BONES, EAR, EYE, chin } from '../character/huahua.js'
 import { Body } from '../character/moves.js'
 import { CHOICES, POT, POTS, colours, tidy } from '../character/looks.js'
-import { STRANDS, dress } from '../character/wardrobe.js'
+import { STRANDS, dressing } from '../character/wardrobe.js'
 import { FLAME, partOf } from '../character/paws.js'
 import { AWAY } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
@@ -213,6 +213,17 @@ function jawed(d) {
 }
 const X = new Vector3(1, 0, 0), lean = new Quaternion(), spin = new Quaternion(), size = new Vector3(), tilted = new Matrix4()
 
+// How finely it is made: up close, a few steps away, and far off. Each up to a distance in metres
+// as the usual lens shows it. Every other frame is enough for those far away, or even fewer.
+const CELLS = [0, 0.018, 0.045], UPTO = [9, 26, Infinity]
+export const rest = d => d < 14 ? 1 : d < 40 ? 2 : d < 90 ? 3 : 5
+const sized = d => {
+  const g = new BufferGeometry()
+  for (const [name, from, size] of [['position', d.position, 3], ['rest', d.rest, 3], ['normal', d.normal, 3], ['info', d.info, 4], ['carry', d.bones, 4], ['share', d.share, 4]]) g.setAttribute(name, new BufferAttribute(from, size))
+  g.setIndex(new BufferAttribute(d.index, 1))
+  return g
+}
+
 // One Huahua standing in the valley.
 export class Dog {
   constructor(scene, valley) {
@@ -236,6 +247,7 @@ export class Dog {
       scene.add(m)
       return m
     }
+    this.levels = []; this.old = this.wish = this.making = null
     const g = new BufferGeometry()
     this.skin = make(g, { vertexShader: vert, fragmentShader: frag, side: DoubleSide, uniforms: { ...this.uniforms, hull: { value: 0 } } })
     this.ink = make(g, { vertexShader: vert, fragmentShader: frag, side: DoubleSide, uniforms: { ...this.uniforms, hull: this.line } })
@@ -247,8 +259,15 @@ export class Dog {
     this.show(false)
   }
   show(on) { this.shown = this.skin.visible = this.ink.visible = this.disc.visible = on }
-  // Put on a look. Only a new shape needs a new mesh.
-  wear(wish, pack = '') {
+  // Out of the way for a moment, and back just as it was.
+  hide(away) {
+    const all = [this.skin, this.ink, this.disc]
+    if (away) { this.was = all.map(m => m.visible); for (const m of all) m.visible = false } else if (this.was) { all.forEach((m, k) => { m.visible = this.was[k] }); this.was = null }
+  }
+  // Nobody's body: the next one to wear it starts without a shape.
+  clear() { this.show(false); for (const g of [...this.levels, ...this.old ?? []]) g?.dispose(); this.levels = []; this.old = this.place = this.wish = this.making = null; this.shape = '' }
+  // Put on a look. Only a new shape needs a new mesh. `later`: `sharpen` makes it, bit by bit.
+  wear(wish, pack = '', later = false) {
     const look = this.look = tidy(wish), u = this.uniforms, flags = CHOICES.marks.options[look.marks][1]
     const { lit, dim } = colours(look), vecs = l => l.map(c => new Vector3(...c))
     u.lit.value = vecs(lit); u.dim.value = vecs(dim)
@@ -259,38 +278,66 @@ export class Dog {
     const shape = Object.entries(CHOICES).filter(([, c]) => !c.colours).map(([k]) => look[k]).join() + pack
     if (shape === this.shape) return
     this.shape = shape
-    const d = jawed(dress({ ...look, pack })), g = new BufferGeometry()
-    for (const [name, from, size] of [['position', d.position, 3], ['rest', d.rest, 3], ['normal', d.normal, 3], ['info', d.info, 4], ['carry', d.bones, 4], ['share', d.share, 4]]) g.setAttribute(name, new BufferAttribute(from, size))
-    g.setIndex(new BufferAttribute(d.index, 1))
-    this.skin.geometry.dispose()
-    this.skin.geometry = this.ink.geometry = g
-    this.pieces = d.pieces
+    this.old = [...this.old ?? [], ...this.levels]; this.levels = []
+    this.making = null; this.wish = { ...look, pack }
+    if (!later) { while (!this.make(0)); this.put(0) }
+  }
+  // One bit of work on the mesh of a level; true once it is there.
+  make(level) {
+    if (this.levels[level]) return true
+    if (this.making?.level !== level) this.making = { level, work: dressing(this.wish, CELLS[level]) }
+    const { done, value } = this.making.work.next()
+    if (!done) return false
+    this.levels[level] = sized(jawed(value)); this.making = null
+    return true
+  }
+  put(level) {
+    this.skin.geometry = this.ink.geometry = this.levels[level]
+    this.old?.forEach(g => g?.dispose()); this.old = null
+  }
+  get ready() { return !!this.wish && (this.levels.some(Boolean) || !!this.old?.some(Boolean)) }
+  // The right mesh for how large it is seen, `d` being its distance; the next finer one is made
+  // ahead of time, until the clock says `until`.
+  sharpen(d, until) {
+    const { levels } = this, best = UPTO.findIndex(far => d < far), soon = UPTO.findIndex(far => d < far * 1.5)
+    for (const level of [...levels.some(Boolean) ? [] : [2], best, soon]) while (!levels[level] && performance.now() < until) this.make(level)
+    // The finest is large: it goes once the dog is well out of reach.
+    if (levels[0] && d > 60 && levels[2]) { levels[0].dispose(); levels[0] = null }
+    const use = levels[best] ? best : [0, 1, 2].filter(k => levels[k]).sort((a, b) => Math.abs(a - best) - Math.abs(b - best))[0]
+    if (use !== undefined && this.skin.geometry !== levels[use]) this.put(use)
   }
   // Stand at a place looking along the walker's yaw, on ground `floor`.
   // `tilt` leans it, for instance with the car it sits in; `borne` is how far it was carried.
-  stand(x, y, z, yaw, floor = y, tilt = null, [bx, bz] = [0, 0]) {
+  stand(x, y, z, yaw, floor = y, tilt = null, [bx, bz] = [0, 0], tall = 1) {
     const { place } = this
     // How far it has gone is what its feet must keep up with.
     const a = x - bx, b = z - bz
-    this.moved = place && Math.hypot(a - place.a, b - place.b) < 1 ? [a - place.a, b - place.b] : [0, 0]
+    this.moved = place && Math.hypot(a - place.a, b - place.b) < 1 ? [this.moved[0] + a - place.a, this.moved[1] + b - place.b] : [0, 0]
     this.place = { x, y, z, floor, a, b }
     this.frame.makeRotationY(Math.PI - yaw)
     if (tilt) this.frame.premultiply(tilted.makeRotationFromQuaternion(tilt))
+    if (tall !== 1) this.frame.scale(size.setScalar(tall))
     this.frame.setPosition(x, y, z)
+  }
+  // Go along with where it stands, the limbs as they were.
+  follow() {
+    const { place } = this, e = this.frame.elements
+    e[13] = place.y + this.body.hop
+    const high = Math.max(0, e[13] - place.floor), r = 0.30 * (1 + 0.25 * Math.max(0, this.look.weight)) * (1 + 0.5 * high)
+    this.under.stand.value.makeScale(r, 1, r).setPosition(place.x, place.floor + 0.012, place.z)
+    this.under.weight.value = 0.5 / (1 + 2.5 * high)
   }
   update(dt, doing, pen, eye) {
     const { body, uniforms: u, place, moved: [a, b] } = this, e = this.frame.elements
     body.update(dt, doing, doing.spot ? null : [a * e[0] + b * e[2], a * e[8] + b * e[10]])
     this.moved = [0, 0]
-    e[13] = place.y + body.hop
-    const high = Math.max(0, e[13] - place.floor), r = 0.30 * (1 + 0.25 * Math.max(0, this.look.weight)) * (1 + 0.5 * high)
-    this.under.stand.value.makeScale(r, 1, r).setPosition(place.x, place.floor + 0.012, place.z)
-    this.under.weight.value = 0.5 / (1 + 2.5 * high)
+    this.follow()
     const away = Math.hypot(e[12] - eye.x, e[13] + 0.5 - eye.y, e[14] - eye.z)
     u.blink.value = body.blink; u.open.value = body.open; u.wide.value = body.wide
     u.gaze.value.set(...body.gaze); u.room.value.set(...mood(place.x, place.z, place.y))
     this.line.value = Math.min(1.5, 3.4 / Math.max(away, 0.1)) * pen
     this.ink.visible = this.shown && away < 40
+    this.disc.visible = this.shown && away < 60
     this.carry()
   }
   // What it holds, listed the way Small draws things in the valley, and a flame with its light.

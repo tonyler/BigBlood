@@ -107,10 +107,8 @@ void main(){
  color=vec4(c+.027*(paper-.5),1);
 }`
 
-export const QUALITY = {
-  high: { shadow: 2048, reach: 42, taps: 7, mirror: 768, samples: 4, pixels: 3.6e6, least: 1.25, sharp: 8, blades: 9, grass: 1.25, folk: 9, split: 1.6, plants: 290 },
-  low: { shadow: 1024, reach: 30, taps: 4, mirror: 480, samples: 2, pixels: 1.1e6, least: 1, sharp: 2, blades: 6.5, grass: 0.95, folk: 5, split: 1.1, plants: 180 }
-}
+// The usual lens, to tell how much larger binoculars show things.
+const LENS = 1 / Math.tan(0.47)
 
 export class View {
   constructor(canvas, records, shade, quality, steady, dusk, village, rides, course) {
@@ -214,8 +212,8 @@ export class View {
     if (walker.tumble || walker.dive) lie(me, walker)
     else me.stand(walker.x, walker.foot, walker.z, (ride ? ride.yaw : walker.yaw) + watch.swivel, walker.foot - walker.lift, ride?.lean, walker.borne)
     me.update(dt, doing, pen, camera.position)
-    this.folk?.update(dt, camera, watch.yaw, walker, pen)
-    this.guests.update(dt, pen, camera.position, this.traces)
+    this.folk?.update(dt, camera, walker, pen, camera.projectionMatrix.elements[5] / LENS)
+    this.guests.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
     this.chutes?.update([walker, ...this.guests.list.keys()], dt, watch.shown ? 0 : 1)
     const others = [...this.folk?.busy ?? [], ...this.guests.busy]
     if (watch.shown) {

@@ -284,6 +284,34 @@ function piece(part, name, hat) {
   return out
 }
 
+// The same piece with fewer corners, for dogs further off: those of one small cell become one.
+// Never across two bones, two paints or the two sides of something thin.
+const thinned = new Map()
+function plainer(part, name, hat, cell) {
+  const key = keyOf(part, name, hat) + cell, full = piece(part, name, hat)
+  if (thinned.has(key)) return thinned.get(key)
+  const { v, bones } = full, seat = new Uint32Array(full.n), cells = new Map(), pick = [], sum = [], many = []
+  for (let i = 0; i < full.n; i++) {
+    const o = i * 10, kind = v[o + 6], c = kind === EYEBALL ? cell * 0.4 : cell, q = [0, 1, 2].map(a => Math.round(v[o + a] / c) + 128)
+    const id = (((q[0] * 512 + q[1]) * 512 + q[2]) * 32 + bones[i * 4]) * 512 + ((v[o + 5] > 0 ? 1 : 0) * 16 + kind) * 16 + v[o + 7]
+    let k = cells.get(id)
+    if (k === undefined) { cells.set(id, k = pick.length); pick.push(i); many.push(0); for (let a = 0; a < 10; a++) sum.push(0) }
+    seat[i] = k; many[k]++
+    for (let a = 0; a < 10; a++) sum[k * 10 + a] += v[o + a]
+  }
+  const out = { n: pick.length, v: new Float32Array(sum.length), e: [], bones: new Uint8Array(pick.length * 4), share: new Float32Array(pick.length * 4), pick }
+  pick.forEach((i, k) => {
+    const o = k * 10
+    for (let a = 0; a < 10; a++) out.v[o + a] = a === 6 || a === 7 ? v[i * 10 + a] : sum[o + a] / many[k]
+    const l = hypot(out.v[o + 3], out.v[o + 4], out.v[o + 5]) > 0.05, from = l ? out.v : v, at = l ? o : i * 10, d = hypot(from[at + 3], from[at + 4], from[at + 5])
+    for (let a = 3; a < 6; a++) out.v[o + a] = from[at + a] / d
+    out.bones.set(bones.subarray(i * 4, i * 4 + 4), k * 4); out.share.set(full.share.subarray(i * 4, i * 4 + 4), k * 4)
+  })
+  for (let c = 0; c < full.e.length; c += 3) { const a = seat[full.e[c]], b = seat[full.e[c + 1]], d = seat[full.e[c + 2]]; if (a !== b && b !== d && a !== d) out.e.push(a, b, d) }
+  thinned.set(key, out)
+  return out
+}
+
 // The whole dog of a look as one mesh, already as fat or thin as it should be.
 function outfit(look) {
   const wear = [['body', 'skin'], ['eyes', 'all'], ['nose', 'all']]
@@ -297,8 +325,11 @@ export function sewn(look) {
   if (next) piece(...next, look.hat)
   return !next
 }
-export function dress(look) {
-  const wear = outfit(look), all = wear.map(([part, name]) => piece(part, name, look.hat))
+export function dress(look, cell) { let step; const work = dressing(look, cell); do step = work.next(); while (!step.done); return step.value }
+// The same bit by bit, so that a frame need not wait for it. `cell`, in metres, asks for a plainer one.
+export function* dressing(look, cell = 0) {
+  const wear = outfit(look), all = []
+  for (const [part, name] of wear) { all.push(cell ? plainer(part, name, look.hat, cell) : piece(part, name, look.hat)); yield }
   const n = all.reduce((s, p) => s + p.n, 0), m = all.reduce((s, p) => s + p.e.length, 0)
   const out = { position: new Float32Array(n * 3), rest: new Float32Array(n * 3), normal: new Float32Array(n * 3), info: new Float32Array(n * 4), bones: new Uint8Array(n * 4), share: new Float32Array(n * 4), index: new Uint32Array(m), pieces: wear.map(([p, k]) => p + ':' + k) }
   const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), tmp = vec(0, 0, 0), e = 0.002, bag = look.pack && all.at(-1)
@@ -306,7 +337,7 @@ export function dress(look) {
   // Skin well under the clothes is left out, and drawn in a little towards their hems, so it
   // cannot come through.
   const over = wear.map(([, name]) => covers(name)).filter(Boolean), deep = new Float32Array(all[0].n)
-  for (const c of over) for (let i = 0; i < c.length; i++) deep[i] = max(deep[i], c[i])
+  for (const c of over) for (let i = 0; i < deep.length; i++) deep[i] = max(deep[i], c[all[0].pick?.[i] ?? i])
   // A bag keeps its shape on a round back: only its straps swell, it moves out as one.
   const back = swell(0, 0.5, -0.14, look.weight, [[BONE.chest, 1]], vec(0, 0, 0)).z + 0.14
   const move = (x, y, z, carry, to, stiff) => {
@@ -317,6 +348,7 @@ export function dress(look) {
   for (const p of all) {
     const stiff = p === bag, bare = p === all[0]
     for (let i = 0; i < p.n; i++, o++) {
+      if (i % 1000 === 999) yield
       const v = p.v, k = i * 10, nx = v[k + 3], ny = v[k + 4], nz = v[k + 5], d = bare ? deep[i] * 0.012 : 0, x = v[k] - nx * d, y = v[k + 1] - ny * d, z = v[k + 2] - nz * d
       const carry = []
       for (let c = 0; c < 4; c++) if (p.share[i * 4 + c]) carry.push([p.bones[i * 4 + c], p.share[i * 4 + c]])

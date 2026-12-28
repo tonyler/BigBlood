@@ -1,60 +1,73 @@
-import { Dog } from './dogs.js'
+import { Frustum, Matrix4, Sphere } from 'three'
+import { Dog, rest } from './dogs.js'
 import { sewn } from '../character/wardrobe.js'
 import { tidy } from '../character/looks.js'
 import { houseAt } from '../world/plan.js'
 
-// The dogs who live in the village. Only the few nearest are on stage: they get a body when
-// somebody comes near, and keep it for the next visit.
+// The dogs who live in the village. Everybody within sight is there: far away as a plain body
+// that costs little, up close as a fine one. Nobody appears or goes where it could be noticed:
+// bodies are made before they are needed, and at the very end of sight, a few dots tall, they
+// shrink to nothing. What lies outside the picture is not drawn.
 const { hypot, atan2, max, min, sin, cos, abs } = Math
-const FAR = 42, NEXT = 15            // on the street, and in a house one looks into
+const INDOORS = 0.3                  // people in a house are seen through its windows only, so less far
+const frustum = new Frustum(), lens = new Matrix4(), ball = new Sphere()
 
 export class Folk {
-  constructor(scene, valley, village, most) {
-    this.scene = scene; this.valley = valley; this.most = most
-    this.people = village.folk.map(who => ({ ...who, wears: who.look, house: who.house?.key ?? who.house ?? null, dog: null, on: false, look: 0, nod: 0, says: 0, face: 0 }))
-    this.wait = 0
+  // `far`: metres at which they are no more than dots with the usual lens.
+  constructor(scene, valley, village, far) {
+    this.scene = scene; this.valley = valley; this.far = far
+    this.people = village.folk.map((who, turn) => ({ ...who, wears: who.look, house: who.house?.key ?? who.house ?? null, dog: null, on: false, d: Infinity, late: 0, turn, look: 0, nod: 0, says: 0, face: 0 }))
+    this.near = []; this.wait = 0
   }
   // Say something: the mouth moves for this many seconds.
   speak(who, seconds) { const p = this.people.find(p => p.name === who.name); if (p) p.says = seconds }
-  choose(eye, yaw) {
-    const here = houseAt(eye.x, eye.z, eye.y - 0.6)?.key ?? null, s = sin(yaw), c = -cos(yaw), list = []
-    for (const p of this.people) {
-      const dx = p.at[0] - eye.x, dz = p.at[2] - eye.z, d = hypot(dx, dz)
-      p.on = false
-      if (d > (p.house === here ? FAR : p.house && here ? 6 : p.house ? NEXT : FAR)) continue
-      if (d > 3 && dx * s + dz * c < -0.1 * d) continue
-      list.push([d, p])
+  end(p, here) { return p.house && p.house !== here ? this.far * INDOORS : this.far }
+  // Whoever may soon be in sight needs a body: the nearest first, whichever way one looks.
+  prepare(eye, zoom, here) {
+    this.wait--
+    if (this.wait <= 0) {
+      this.wait = 12
+      this.near = this.people.filter(p => p.d < this.end(p, here) * 1.4 + 20).sort((a, b) => a.d - b.d)
     }
-    list.sort((a, b) => a[0] - b[0])
-    for (const [, p] of list.slice(0, this.most)) p.on = true
-  }
-  // The mirror of the lake does without them.
-  hide(away) { for (const p of this.people) if (p.dog && p.on) p.dog.show(!away) }
-  // Those who hold something, for Small to draw.
-  get busy() { return this.people.filter(p => p.on && p.dog?.things.length).map(p => p.dog) }
-  update(dt, camera, yaw, walker, pen) {
-    const eye = camera.position
-    this.wait -= dt
-    if (this.wait <= 0) { this.wait = 0.2; this.choose(eye, yaw) }
-    let made = false
-    for (const p of this.people) {
-      p.says = max(0, p.says - dt)
-      if (p.on && !p.dog) {
-        // One piece of clothing in a frame, then the body, so nothing stutters.
-        if (made) continue
-        made = true
-        if (!sewn(p.wears = tidy(p.wears))) continue
-        p.dog = new Dog(this.scene, this.valley); p.dog.wear(p.wears)
+    const until = performance.now() + 3
+    for (const p of this.near) {
+      if (!p.dog) {
+        // One piece of clothing at a time, then the body, so nothing stutters.
+        if (!sewn(p.wears = tidy(p.wears))) return
+        p.dog = new Dog(this.scene, this.valley); p.dog.wear(p.wears, '', true)
         if (p.statue) p.dog.uniforms.lit.value.forEach((v, i) => { if (i !== 1) v.set(0.93, 0.76, 0.36) })
       }
+      p.dog.sharpen(p.d, until)
+      if (performance.now() > until) return
+    }
+  }
+  // The mirror of the lake does without them.
+  hide(away) { for (const p of this.people) if (p.dog && p.on) p.dog.hide(away) }
+  // Those who hold something, for Small to draw.
+  get busy() { return this.people.filter(p => p.on && p.d < 45 && p.dog.things.length).map(p => p.dog) }
+  update(dt, camera, walker, pen, zoom = 1) {
+    const eye = camera.position, here = houseAt(eye.x, eye.z, eye.y - 0.6)?.key ?? null
+    frustum.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    for (const p of this.people) p.d = hypot(p.at[0] - eye.x, p.at[1] - eye.y, p.at[2] - eye.z) / zoom
+    this.prepare(eye, zoom, here)
+    for (const p of this.people) {
+      p.says = max(0, p.says - dt)
       if (!p.dog) continue
+      const [x, y, z] = p.at, end = this.end(p, here), before = p.on
+      ball.center.set(x, y + 0.5, z); ball.radius = 1.4
+      p.on = p.d < end && p.dog.ready && frustum.intersectsSphere(ball)
       if (p.dog.shown !== p.on) p.dog.show(p.on)
-      if (!p.on) continue
-      const [x, y, z] = p.at, dx = walker.x - x, dz = walker.z - z, d = hypot(dx, dz), s = sin(p.yaw), c = cos(p.yaw), doing = { ...p.doing, yaw: p.yaw }
-      if (p.statue) { p.dog.stand(x, y, z, p.yaw); if (!p.posed || p.posed < 60) { p.posed = (p.posed ?? 0) + 1; p.dog.update(1 / 30, { ...doing, calm: true }, pen, eye) } else p.dog.update(0, { ...doing, calm: true }, pen, eye); continue }
+      p.late += dt
+      // Far away it moves in fewer steps, each dog in a frame of its own.
+      if (!p.on || before && ++p.turn % rest(p.d)) continue
+      const step = min(p.late, 0.1), tall = max(0.01, min(1, (end - p.d) / (end * 0.12)))
+      p.late = 0
+      const dx = walker.x - x, dz = walker.z - z, d = hypot(dx, dz), s = sin(p.yaw), c = cos(p.yaw), doing = { ...p.doing, yaw: p.yaw }
+      p.dog.stand(x, y, z, p.yaw, y, null, [0, 0], tall)
+      if (p.statue) { p.posed = (p.posed ?? 0) + 1; p.dog.update(p.posed < 60 ? 1 / 30 : 0, { ...doing, calm: true }, pen, eye); continue }
       // Whoever comes close is looked at; the busy ones stay with what they do.
       const side = atan2(-(dx * c + dz * s), dx * s - dz * c), sees = d < 3.2 && abs(side) < 1.9 && !p.doing.spot && !(p.doing.dance > 0.9)
-      const k = 1 - Math.exp(-dt * 7)
+      const k = 1 - Math.exp(-step * 7)
       p.face += ((sees ? 1 : 0) - p.face) * k
       if (sees) { p.look += (max(-1.05, min(1.05, side)) - p.look) * k; p.nod += (max(-0.5, min(0.6, atan2((y + 0.8) - walker.eye, max(0.4, d)))) - p.nod) * k }
       if (p.face > 0.02) {
@@ -63,8 +76,7 @@ export class Folk {
         if (p.doing.wave) doing.wave = d < 3.2 ? 0 : 1
       }
       if (p.says) doing.talk = 0.35 + 0.65 * abs(sin(p.says * 5.3) * cos(p.says * 1.9))
-      p.dog.stand(x, y, z, p.yaw)
-      p.dog.update(dt, doing, pen, eye)
+      p.dog.update(step, doing, pen, eye)
     }
   }
 }
