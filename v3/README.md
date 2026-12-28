@@ -102,7 +102,7 @@ misses a jump lands softly.
 | W twice | run | | |
 | R | keep going until W or S | keep driving until W or S | keep the power until W or S |
 | Mouse | look | steers when no key does | steer up, down and sideways |
-| Space | jump, again in the air to dive or open the parachute; swim up | handbrake, for slides | barrel roll, with A or D |
+| Space | jump, again in the air to dive or open the parachute; swim up | handbrake, for slides | |
 | Shift | sprint | | boost |
 | C | crouch: held, or a tap to stay down; dive; slide on snow | | |
 | E | pick up, sit, talk, get in | get out, also at speed | get out, also in the air |
@@ -116,7 +116,7 @@ A click takes the mouse, Esc gives it back and opens the menu. The valley goes o
 | --- | --- | --- | --- |
 | Left stick, pressed | walk, sprint | steer | turn, power |
 | Right stick | look | look round | steer |
-| A | jump, dive, open the parachute | handbrake | barrel roll |
+| A | jump, dive, open the parachute | handbrake | |
 | B | crouch | | |
 | X | pick up, sit, talk, get in | get out | get out |
 | Y | dance | horn | |

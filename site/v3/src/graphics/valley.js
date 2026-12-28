@@ -84,8 +84,16 @@ function ribbons() {
 }
 // The land comes in squares, so that those out of sight cost nothing.
 const PATCH = 50
+function blurred(from, n) {
+  const row = new Float32Array(n * n), out = new Float32Array(n * n), w = [0.06, 0.24, 0.4, 0.24, 0.06], c = i => clamp(i, 0, n - 1)
+  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { let s = 0; for (let k = -2; k <= 2; k++) s += w[k + 2] * from[a * n + c(b + k)]; row[a * n + b] = s }
+  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { let s = 0; for (let k = -2; k <= 2; k++) s += w[k + 2] * row[c(a + k) * n + b]; out[a * n + b] = s }
+  return out
+}
 function terrain() {
   const n = SIZE, h = (a, b) => heights[clamp(a, 0, n - 1) * n + clamp(b, 0, n - 1)], v = new Vector3(), side = PATCH + 1, patches = []
+  // Mountains are lit by their shape at large: the light of every single triangle would show as teeth.
+  const broad = blurred(heights, n), wide = (a, b) => broad[clamp(a, 0, n - 1) * n + clamp(b, 0, n - 1)]
   const e = new Uint16Array(PATCH * PATCH * 6)
   for (let a = 0, k = 0; a < PATCH; a++) for (let b = 0; b < PATCH; b++) for (const o of [0, 1, side, side, 1, side + 1]) e[k++] = a * side + b + o
   const index = new BufferAttribute(e, 1)
@@ -94,7 +102,8 @@ function terrain() {
     for (let c = 0, i = 0; c < side; c++) for (let d = 0; d < side; d++, i += 3) {
       const a = u + c, b = w + d
       p[i] = a - HALF; p[i + 1] = h(a, b); p[i + 2] = b - HALF
-      v.set(h(a - 1, b) - h(a + 1, b), 2, h(a, b - 1) - h(a, b + 1)).normalize().toArray(up, i)
+      const x = Math.abs(a - HALF), z = b - HALF, k = clamp((Math.max(x, Math.abs(z)) - 58) / 6, 0, 1) * clamp((Math.max(x - 70, 40 - z, z - 173) + 4) / 6, 0, 1), s = 1 - k
+      v.set((h(a - 1, b) - h(a + 1, b)) * s + (wide(a - 1, b) - wide(a + 1, b)) * k, 2, (h(a, b - 1) - h(a, b + 1)) * s + (wide(a, b - 1) - wide(a, b + 1)) * k).normalize().toArray(up, i)
     }
     // What it is made of changes slowly: asked every ten metres.
     const lay = new Uint8Array(side * side * 4), few = PATCH / 10 + 1, some = []

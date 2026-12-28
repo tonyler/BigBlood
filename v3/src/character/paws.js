@@ -81,13 +81,18 @@ function creep(s) {
   return pose({ at: [0.15 - 0.012 * s, -0.175 + 0.055 * s, -0.49 - 0.055 * s], toes: [-0.2, 0.34 - 0.5 * s, -0.92], back: [0.12, 0.9, 0.42 + 0.1 * s], elbow: [0.3, -0.5, -0.18], bend: 0.3 + 0.55 * s, fan: 0.07 - 0.05 * s })
 }
 // Both paws on a rope: G is the point of the rope in the fist, `along` its direction.
+const SLANT = 0.6
 const ROUND = wrap(0.2), FIST = ROUND.middle, ROUNDS = [0.74, 0.12, -0.66]   // ROUNDS: where the back of a paw on a rope looks, so that its toes are seen
 function clasp(G, along, elbow, off, toes = [0.42, -0.55, -0.7]) {
   const up = along.clone().normalize()
   // The rope lies across the palm, which looks at the eye; the toes close over it.
   const y = vec(...toes), x = up.clone().negate()
   y.addScaledVector(up, -y.dot(up)).normalize()
-  const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, x.clone().cross(y)))
+  const z = x.clone().cross(y), arm = elbow.clone().sub(G)
+  const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z))
+  // Nobody holds a rope square to the arm: the fist turns over it towards the elbow, as far as the
+  // rope still runs through it. So the arm goes on straight from the paw, without a hump at the wrist.
+  q.multiply(spin(Y, clamp(Math.atan2(arm.dot(x), arm.dot(z)), -SLANT, SLANT)))
   return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend: 0.25 * off, fan: 0.1, clasp: ROUND.clasp.clone().multiplyScalar(1 - off), thumb: ROUND.thumb.clone().lerp(THUMB, off) }
 }
 // Hand over hand: t is one paw's own turn, 0 to 1 holding on, 1 to 2 reaching out again.
@@ -285,7 +290,9 @@ export class Paws {
         const down = max(0, top - eye.y - high) / (top - floor)
         const at = vec(rope.x + rope.lean.x * down - eye.x, high, rope.z + rope.lean.z * down - eye.z).applyQuaternion(unview).add(vec(0.035 * off * side, 0, 0.05 * off))
         if (side < 0) at.x *= -1
-        return clasp(at, side < 0 ? vec(-upright.x, upright.y, upright.z) : upright, vec(0.34, -0.46 + 0.35 * max(0, high), -0.08), off, ROUNDS)
+        // The elbow hangs beside and below each paw and comes along with it.
+        const up = side < 0 ? vec(-upright.x, upright.y, upright.z) : upright
+        return clasp(at, up, at.clone().addScaledVector(up, -0.2).add(vec(0.23, -0.02, 0.2)), off, ROUNDS)
       }
       this.climbing = [grab(u, 1), grab(u + 1, -1)]
     }

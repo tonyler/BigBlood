@@ -55,13 +55,65 @@ float frosted(vec3 p,float up,float grain){return smoothstep(16.6,18.2,p.y+grain
 const cold = /* glsl */`
 float cold(vec2 p){return smoothstep(0.,58.,-p.y-max(0.,abs(p.x)-90.));}
 `
-// Rock, and how snow and grass end on it. The borders are ragged like the edge of a dry brush. They
-// never follow the cracks of the painted stone or the triangles of the ground.
+// Rock, and how snow and grass end on it. The borders are ragged like the edge of a dry brush, and
+// nothing follows the triangles of the ground.
 const alpine = /* glsl */`
 float ragged(vec2 p){return .46*(paint(p*.29)-.5)+.34*(paint(p*1.17+3.)-.5)+.20*(paint(p*4.7)-.5);}
-float craggy(vec2 q,float d){
- float broad=.55*(paint(q*.44)-.5)+.50*(paint(q*.085+5.)-.5),close=1.-smoothstep(26.,90.,d);
- return broad+(close>0.?close*(.62*(texture(surface,q*.21).a-.5)+.45*(texture(surface,mat2(.8,-.6,.6,.8)*q*.53).a-.5)):0.);
+// How far stone stands out at a place on a steep side; q runs along the slope and up. Gullies come
+// down it, and here and there a bed of harder stone runs across.
+float carved(vec2 q){
+ float lie=q.y+3.4*paint(q*vec2(.07,.05)+7.)+.30*q.x*(paint(vec2(q.x*.03,2.))-.5);
+ float gully=1.-abs(2.*paint(vec2(q.x*.115+.06*q.y,q.y*.05)+11.)-1.);
+ float bed=fract(lie*.21),much=smoothstep(.46,.66,paint(q*vec2(.045,.11)+21.));
+ return 1.05*(1.-gully*gully)+.26*much*smoothstep(0.,.14,bed)*(1.-.8*bed);
+}
+// Stone breaks in blocks. x: how a block leans to the light, y: how far its edge is.
+vec2 blocks(vec2 q){
+ vec2 i=floor(q-.5),best=vec2(0);float one=9.,two=9.;
+ for(int a=0;a<4;a++){
+  vec2 c=i+vec2(a&1,a>>1),o=c+.5+.62*(vec2(hash(c),hash(c+41.3))-.5)-q;
+  float l=dot(o,o);
+  if(l<one){two=one;one=l;best=c;}else if(l<two)two=l;
+ }
+ vec2 lean=vec2(hash(best+7.7),hash(best+19.1))-.5;
+ return vec2(lean.x+.7*dot(lean,q-best-.5),sqrt(two)-sqrt(one));
+}
+// Stone in the light. n: which way the slope looks, warm: the colour of the land it lies in.
+// Hands back in ledge how much of a shelf the place is, where earth stays and grass takes hold.
+vec3 stony(vec3 w,vec3 n,vec3 warm,float d,out float ledge){
+ float close=1.-smoothstep(40.,130.,d),fine=1.-smoothstep(14.,60.,d),turn_=smoothstep(.38,.62,abs(n.z)/max(.001,abs(n.x)+abs(n.z)));
+ float h=0.,lit=0.,skin=0.,rift=0.;
+ // Two views from the side, laid over each other where the slope turns the corner.
+ for(int i=0;i<2;i++){
+  float much=i==0?turn_:1.-turn_;
+  if(much<=0.)continue;
+  vec2 q=i==0?w.xy:w.zy,to=normalize(i==0?sun.xy:sun.zy)*(.34+.004*d);
+  float a=carved(q);
+  h+=much*a;lit+=much*(a-carved(q+to));
+  // The edges of the blocks wander, so that none of them is ruled.
+  vec2 bent=q+1.5*vec2(paint(q*.31),paint(q*.31+5.))+vec2(.25*q.y,0.),big=blocks(bent*vec2(.27,.105));
+  float open_=smoothstep(.54,.76,paint(q*vec2(.13,.09)+31.));
+  lit+=much*.80*big.x;rift+=much*.42*open_*smoothstep(.25,-.35,big.x)*(1.-smoothstep(.0,.07,big.y));
+  if(close>0.){
+   vec2 small=blocks(bent*vec2(.95,.38)+3.);
+   lit+=much*close*.55*small.x;rift+=much*close*.36*open_*smoothstep(.25,-.35,small.x)*(1.-smoothstep(.0,.09,small.y));
+  }
+  skin+=much*(.6*texture(surface,q*.16).a+.4*texture(surface,q.yx*.57+.3).a);
+ }
+ ledge=h;
+ float l=dot(n,sun)+1.15*lit*(1.-.35*smoothstep(60.,240.,d))+.42*(skin-.5)-.22*rift;
+ // Beds of different stone: ochre, grey and a rosy one, stained where water runs down.
+ float bed=paint(vec2(w.y*.31+1.4*paint(w.xz*.05),paint(w.xz*.012)*4.)),patch_=paint(w.xz*.045+w.y*.03);
+ vec3 base=mix(warm,mix(vec3(.665,.640,.625),vec3(.790,.625,.520),smoothstep(.35,.75,patch_)),.30+.45*smoothstep(.30,.70,bed));
+ base*=.90+.16*bed+.22*(skin-.5);
+ vec3 c=mix(base*vec3(.47,.49,.66),base*vec3(.70,.69,.78),smoothstep(-.34,.10,l));
+ c=mix(c,base*vec3(.93,.88,.86),smoothstep(.04,.40,l));
+ c=mix(c,base*vec3(1.17,1.09,.96),smoothstep(.42,.86,l));
+ // Dark in the depth of a gully, paler on worn edges.
+ c*=mix(vec3(.70,.70,.79),vec3(1.05),smoothstep(.05,.85,h))*(1.-.26*rift);
+ // Lichen, close by.
+ float lichen=smoothstep(.60,.74,paint(w.xz*1.3+w.y*.9)*.6+paint(w.xz*4.1-w.y*2.7)*.4)*fine;
+ return mix(c,mix(vec3(.62,.64,.45),vec3(.80,.70,.38),patch_)*(.62+.48*smoothstep(0.,.6,l)),.45*lichen);
 }
 // Snow: drifts the wind has combed, blue in their lee, warm where the sun lies on them. worn: a trodden way.
 vec3 snowy(vec3 w,vec3 soft,float worn,float d){
@@ -100,13 +152,11 @@ vec3 snowy(vec3 w,vec3 soft,float worn,float d){
 `
 const outland = /* glsl */`
 ${alpine}
-vec3 outland(vec3 w,vec3 soft,vec3 cut,vec4 lay,vec4 fine,vec4 broad,float d){
+vec3 outland(vec3 w,vec3 soft,vec4 lay,vec4 fine,vec4 broad,float d){
  vec2 p=w.xz;
  float edge=.5*(paint(p*.0065)-.5)*smoothstep(40.,260.,d),far=smoothstep(30.,160.,d),grass=mix(fine.r,broad.r,.35),soil=mix(fine.g,broad.g,.22);
  float field=meadowField(p),drift=paint(p*.021)*.6+paint(p*.06)*.4;
- // Earth and rock keep cut faces; sand and grass roll.
- vec3 n=normalize(mix(soft,cut,.75*(1.-lay.r)*smoothstep(.93,.75,soft.y)*(1.-far*.6)));
- float light=dot(n,sun);
+ float light=dot(soft,sun);
  vec3 meadow=meadowColor(field);
  vec3 lawn=mix(meadow*vec3(.50,.62,.46),meadow*vec3(1.10,1.09,.90),smoothstep(.16,.50,grass));
  lawn=mix(lawn,mix(vec3(.72,.80,.31),vec3(1.,.839,.373),smoothstep(.39,.76,field)),.55*smoothstep(.55,.82,grass));
@@ -137,15 +187,15 @@ vec3 outland(vec3 w,vec3 soft,vec3 cut,vec4 lay,vec4 fine,vec4 broad,float d){
   c=mix(c,dune,sandy);
  }
  // Stone where it is too steep for anything else.
- vec2 rock=p+w.y*vec2(.38,.17);
- float grain=craggy(rock,d),rag=ragged(p);
- float hard=smoothstep(.80,.71,soft.y+.14*rag+.02*lay.r)*(1.-.75*sandy);
- vec3 warm=mix(vec3(.74,.62,.50),vec3(.80,.58,.40),clamp(lay.r*1.4,0.,1.));
- float l=light+.42*grain,plane=.68*smoothstep(.03,.16,l)+.32*smoothstep(.56,.66,l);
- vec3 stone=mix(vec3(.278,.252,.36),warm,plane)+grain*.15;
- // Moss and creepers hang over the cliffs of the jungle.
- stone=mix(stone,lush*(.7+.5*light),wild_*smoothstep(-.18,.12,grain+.1));
- c=mix(c,stone,hard);
+ float rag=ragged(p);
+ if(soft.y<.94){
+  float ledge;
+  vec3 stone=stony(w,soft,mix(vec3(.765,.665,.545),vec3(.83,.61,.43),clamp(lay.r*1.4,0.,1.)),d,ledge);
+  float hard=smoothstep(.86,.74,soft.y+.16*rag+.10*(ledge-.7)+.02*lay.r)*(1.-.75*sandy);
+  // Moss and creepers hang over the cliffs of the jungle.
+  stone=mix(stone,lush*(.7+.5*light),wild_*smoothstep(.45,.95,ledge+.5*rag));
+  c=mix(c,stone,hard);
+ }
  float white=frosted(w,soft.y,rag)*cold(p),trod=smoothstep(.44,.56,lay.a+.10*(soil-.5));
  if(white>0.)c=mix(c,snowy(w,soft,trod,d),white*smoothstep(.56,.66,soft.y+.16*rag));
  // The ways out: trodden earth, or a firm track in the sand.
@@ -177,10 +227,8 @@ ${cold}
 ${outland}
 void main(){
  vec2 p=world.xz;
- vec3 cut=normalize(cross(dFdx(world),dFdy(world)));
- if(cut.y<0.)cut=-cut;
  float d=distance(world,eye);
- vec3 c=outland(world,normalize(vNormal),cut,vLay,texture(surface,p*.42),texture(surface,mat2(.8,-.6,.6,.8)*p*.137),d);
+ vec3 c=outland(world,normalize(vNormal),vLay,texture(surface,p*.42),texture(surface,mat2(.8,-.6,.6,.8)*p*.137),d);
  c*=mix(vec3(1),vec3(.45,.484,.653),d<90.?hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)*.94:0.);
  color=vec4(air(c,d),0.);
 }`
@@ -891,12 +939,8 @@ void main(){
  vec2 p=world.xz;
  // The vale of the village is as soft as the meadow.
  float rim=max(p.y<0.?max(abs(p.x),-p.y):min(max(abs(p.x),p.y),61.+max(max(abs(p.x)-70.,40.-p.y),p.y-173.)),0.);
- vec3 face=normalize(cross(dFdx(world),dFdy(world)));
- if(face.y<0.)face=-face;
- // Rolling meadow, but mountains keep their cut faces.
- vec3 n=normalize(mix(normalize(vNormal),face,smoothstep(58.,63.,rim)));
- // Only stone has cut faces; grass and snow roll over it.
- float hewn=dot(n,sun),light=dot(normalize(vNormal),sun);
+ vec3 n=normalize(vNormal);
+ float light=dot(n,sun);
  float field=meadowField(p);
  vec3 meadow=meadowColor(field);
  // Painted grass and trodden earth, each at two sizes so the pattern never shows.
@@ -950,21 +994,19 @@ void main(){
  }
  float high=p.y<0.?smoothstep(58.,70.,-p.y):0.;
  if(rim>61.){
-  vec2 rock=p+world.y*vec2(.38,.17);
-  float grain=craggy(rock,d),rag=ragged(p),up=normalize(vNormal).y;
-  float l=hewn+.48*grain;
-  float plane=.68*smoothstep(.03,.16,l)+.32*smoothstep(.56,.66,l);
-  vec3 stone=mix(vec3(.278,.252,.36),vec3(.729,.611,.49),plane)+grain*.19;
-  // Grass still climbs the gentler slopes below the snow.
-  stone=mix(stone,c,high*smoothstep(.80,.88,up+.22*rag));
+  float rag=ragged(p),up=n.y,ledge;
+  vec3 stone=stony(world,n,vec3(.765,.665,.545),d,ledge);
+  float pale=smoothstep(.0,.55,light+.5*(ledge-.7));
+  // Grass climbs the gentler slopes and sits on the shelves of the steep ones.
+  stone=mix(stone,c,smoothstep(.76,.87,up+.20*rag+.12*(ledge-.7)));
   float frost=frosted(world,up,rag)*mix(1.,cold(p),smoothstep(110.,165.,rim)),trod=smoothstep(.44,.56,made.b+.10*(soil-.5));
   vec3 powder=high>0.?snowy(world,vNormal,trod,d):vec3(0);
-  vec3 crest=mix(vec3(.565,.543,.72),vec3(1.,.891,.759),plane);
+  vec3 crest=mix(vec3(.565,.543,.72),vec3(1.,.891,.759),pale);
   c=mix(c,mix(stone,mix(crest,powder,high),frost),smoothstep(62.,78.,rim)*(1.-high)+high);
   c=mix(c,vec3(.90,.725,.50)*(.44+1.02*soil)*(.80+.34*light),trod*(1.-smoothstep(.2,.7,frost)*high));
  }
  float out_=smoothstep(105.,190.,max(abs(p.x),abs(p.y)));
- if(out_>0.)c=mix(c,outland(world,normalize(vNormal),face,vec4(vLay.rgb,made.b),fine,broad,d),out_);
+ if(out_>0.)c=mix(c,outland(world,n,vec4(vLay.rgb,made.b),fine,broad,d),out_);
  c*=mix(vec3(1),mix(vec3(.45,.484,.653),vec3(.60,.65,.86),high*smoothstep(8.,14.,world.y)),dusk(world,hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)));
  color=vec4(air(c,d),0.);
 }`

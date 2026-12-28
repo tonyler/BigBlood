@@ -17,8 +17,8 @@ const level = new Quaternion(), mix = (a, b, t) => a + (b - a) * t
 
 // ---- The plane ----------------------------------------------------------------------
 // It flies where one looks: the nose follows the eyes at once, the wings lean by themselves. It
-// always glides on and never stalls; more gas is only faster. Boost, and a barrel roll to dodge.
-const LIFTS = 8.5, SLOW = 10, FAST = 20, BOOST = 9, ROLLS = 7.4
+// always glides on and never stalls; more gas is only faster. Boost for a dash.
+const LIFTS = 8.5, SLOW = 10, FAST = 20, BOOST = 9
 export const CEILING = 240, RIM = 1880
 // What of it can touch something: x, y, z, how round, and whether it may (wheels, belly, tail).
 const PARTS = [
@@ -39,13 +39,13 @@ export class Plane extends Ride {
     this.wings = [[-1.6, 0.8, -0.35, 0.9, 0.42], [1.6, 0.8, -0.35, 0.9, 0.42], [0, 1.05, 2.32, 0.95, 0.2]]
   }
   reset() {
-    Object.assign(this, { power: 0, blades: 0, flying: false, loose: false, path: 0, s: 0, dents: 0, sore: 0, mending: 0, afloat: 0, slips: 0, gone: false, flaps: [0, 0, 0], whirls: [0, 0, 0], shaken: 0, prop: 0, ache: 0, boost: 0, flip: 0, dodge: 0 })
+    Object.assign(this, { power: 0, blades: 0, flying: false, loose: false, path: 0, s: 0, dents: 0, sore: 0, mending: 0, afloat: 0, slips: 0, gone: false, flaps: [0, 0, 0], whirls: [0, 0, 0], shaken: 0, prop: 0, ache: 0, boost: 0 })
     super.reset()
     this.pitch = 0.15; this.y -= 0.95 * sin(0.15); this.pose()
   }
   get speed() { return this.s }
   get wreck() { return this.dents >= DENTS ? 1 : 0 }
-  tick(h, { gas = 0, steer = 0, aim = null, brake = 0, boost = 0, roll = 0 } = {}) {
+  tick(h, { gas = 0, steer = 0, aim = null, brake = 0, boost = 0 } = {}) {
     if (this.wreck) aim = null
     if (!this.loose) this.ache = max(0, this.ache - h)
     this.sore = max(0, this.sore - (this.loose ? 0 : h)); this.shaken = max(0, this.shaken - h)
@@ -55,8 +55,6 @@ export class Plane extends Ride {
     this.power += clamp(power - this.power, -h * (this.flying ? 0.9 : 1.6), h * 1.8)
     this.boost += ((this.flying && aim && boost && !this.shaken ? 1 : 0) - this.boost) * min(1, h * 3)
     this.blades += (max(this.power, aim ? 0.16 : 0) + this.boost * 0.45 - this.blades) * min(1, h * 2.4)
-    // A barrel roll: once round, and a good way aside. Not close to the ground.
-    if (roll && !this.dodge && this.flying && !this.shaken && this.y - this.under(this.x, this.z) > 4) { this.dodge = sign(roll); this.flip = 0; this.happen('lift') }
     if (!this.flying && !this.power && abs(this.s) < 0.01 && !aim && !this.vy && !this.slips && this.calm > 1) { this.s = 0; this.mend(h); return }
     this.look(this.x, this.z)
     const off = aim ? near(aim.yaw - this.yaw) : 0
@@ -120,10 +118,9 @@ export class Plane extends Ride {
     const most = clamp(24 / max(this.s, 12), 0.8, 1.7)
     this.spin += (clamp(turn * 2.6, -most, most) * quick - this.spin) * min(1, h * 6)
     this.yaw = near(this.yaw + this.spin * h)
-    const spun = this.flip * this.dodge, bank = clamp(this.spin * 0.62 + turn * 0.25, -1.1, 1.1) * smooth(high / 2.5), lean = near(this.roll - spun)
+    const bank = clamp(this.spin * 0.62 + turn * 0.25, -1.1, 1.1) * smooth(high / 2.5), lean = near(this.roll)
     this.rolling = (bank - lean) * 5 * quick
-    if (this.dodge) { this.flip += ROLLS * h; if (this.flip >= 2 * PI) { this.dodge = 0; this.flip = 0 } }
-    this.roll = near(lean + this.rolling * h + this.flip * this.dodge)
+    this.roll = near(lean + this.rolling * h)
     const lift = clamp((want - this.path) * 4, -1.7, 1.6) * quick
     this.path += lift * h
     // Every throttle has its speed. Up is a little slower, down faster, and a landing slower still.
@@ -132,9 +129,9 @@ export class Plane extends Ride {
     // Leaves and twigs hold it back.
     if (this.brushes()) { this.s = max(4, this.s - this.s * 1.1 * h); this.roll += sin(this.x * 5 + this.z * 7) * 1.6 * h; if ((this.rustle = (this.rustle ?? 0) - h) < 0) { this.rustle = 0.12; this.happen('leaves', min(1, this.s / 16), this.spot(0, 1, -1)) } }
     this.pitch = this.path + 0.03 + 0.05 * lift + 0.02 * this.dents * sin(this.x + this.z)
-    this.flaps = [clamp(this.rolling * 0.3 + this.dodge * 0.5, -0.5, 0.5), clamp(lift * 0.35, -0.5, 0.5), clamp(this.spin * 0.4, -0.5, 0.5)]
-    const flat = this.s * cos(this.path), aside = this.dodge * 9 * sin(min(PI, this.flip / 2)) * h
-    this.x += flat * sin(this.yaw) * h + aside * cos(this.yaw); this.z += aside * sin(this.yaw) - flat * cos(this.yaw) * h; this.y += this.s * sin(this.path) * h
+    this.flaps = [clamp(this.rolling * 0.3, -0.5, 0.5), clamp(lift * 0.35, -0.5, 0.5), clamp(this.spin * 0.4, -0.5, 0.5)]
+    const flat = this.s * cos(this.path)
+    this.x += flat * sin(this.yaw) * h; this.z -= flat * cos(this.yaw) * h; this.y += this.s * sin(this.path) * h
   }
   // Before the runway in the sky the wind helps whoever comes in for it: how much, the height and
   // the way to go. Boost, or a look up or aside, and one is on one's own again.
@@ -225,7 +222,7 @@ export class Plane extends Ride {
   // Off balance: from here on it falls like any other thing.
   thrown(v, hard, part) {
     ;[this.vx, this.vy, this.vz] = v
-    this.boost = this.dodge = this.flip = 0
+    this.boost = 0
     this.loose = true; this.flying = false; this.power = 0; this.s = 0; this.spin = 0; this.fallen = this.rested = 0
     const much = clamp(hard / 9, 0.1, 1.2), side = part[0] ? sign(part[0]) : random() < 0.5 ? -1 : 1
     this.whirls = [side * much * 2.4, -much * (1.5 + random()), -side * much * (2.5 + 2 * random())]
@@ -432,13 +429,13 @@ export class Rides {
     if (!out && ride.still) { const k = 1 - exp(-dt * 4.5); walker.yaw += near(car.yaw - walker.yaw) * k; walker.pitch += ((car.family === 'plane' ? 0.02 : -0.12) - walker.pitch) * k }
   }
   // `ask` is what the player wants: gas, steer, brake, and whether the view was turned by hand.
-  update(dt, walker, { gas = 0, steer = 0, brake = 0, boost = 0, roll = 0, turned = false } = {}) {
+  update(dt, walker, { gas = 0, steer = 0, brake = 0, boost = 0, turned = false } = {}) {
     const { ride } = walker, mine = ride?.car
     for (const r of this.list) {
       if (r.remote) { r.remote(dt); continue }
       let input = {}
       if (r.mine && mine === r && ride.seat === 0 && !ride.way) {
-        if (r.family === 'plane') { if (!r.dodge) walker.yaw += steer * dt * 1.4; input = { gas, brake, steer: 0, boost, roll, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
+        if (r.family === 'plane') { walker.yaw += steer * dt * 1.4; input = { gas, brake, steer: 0, boost, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
         else {
           // Let go of the keys, it first runs out of its turn; only then the eyes lead again.
           ride.hand = steer ? 0.7 : turned || abs(r.spin) < 0.04 ? 0 : max(0, ride.hand - dt)

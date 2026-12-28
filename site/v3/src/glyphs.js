@@ -14,7 +14,6 @@ export const GLYPHS = {
   dive: line('M9 17q10-9 22 1l8 7M29 28l10-3 0-10M8 28h11M6 36h9'),
   chute: both(CHUTE),
   brake: both('<circle cx="24" cy="24" r="10"/><path d="M24 18v7M24 29.5v.1M10 11a19 19 0 0 0 0 26M38 11a19 19 0 0 1 0 26"/>'),
-  roll: line('M38 25a14 14 0 1 1-5-11.5M34 5v10H24'),
   low: line('M12 11l12 12 12-12M24 23V6M12 32h24M12 40h24'),
   boost: line('M12 25 24 13l12 12M12 38l12-12 12 12'),
   use: both('<path d="M15 25V12a3 3 0 0 1 6 0v10V8a3 3 0 0 1 6 0v14V11a3 3 0 0 1 6 0v15q0 14-11 14-6 0-10-7l-5-8q3-3 8 0z"/>'),

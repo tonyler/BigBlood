@@ -4,12 +4,14 @@ import { desk, playAt } from './sound.js'
 // engine rattles, the jet skis buzz, the motorboat gurgles, the plane's beats and the wind sings in its wires. One small set of tones for each ride.
 const { min, max, abs } = Math
 // How far one hears it, how dull it is, and its tones: kind of wave, times the lowest one, how loud.
-const VOICES = {
-  truck: { far: 45, soft: 900, tones: [['sine', 1, 0.5], ['triangle', 2.01, 0.22], ['sine', 5.98, 0.10]] },
-  buggy: { far: 70, soft: 1100, tones: [['sawtooth', 1, 0.34], ['square', 0.5, 0.3], ['triangle', 2.02, 0.3]] },
-  jet: { far: 110, soft: 1500, tones: [['sawtooth', 1, 0.36], ['square', 2.01, 0.12], ['sawtooth', 0.5, 0.3]] },
-  boat: { far: 100, soft: 620, tones: [['sawtooth', 1, 0.45], ['square', 0.5, 0.4], ['triangle', 2.02, 0.25]] },
-  plane: { far: 130, soft: 700, tones: [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 1.503, 0.25]] }
+// Rides stay behind the birds and the talk: everything below is scaled by QUIET, and once more for whoever sits inside.
+export const QUIET = 0.24, INSIDE = 0.75
+export const VOICES = {
+  truck: { far: 30, soft: 700, tones: [['sine', 1, 0.5], ['triangle', 2.01, 0.22], ['sine', 5.98, 0.10]] },
+  buggy: { far: 42, soft: 750, tones: [['sawtooth', 1, 0.34], ['square', 0.5, 0.3], ['triangle', 2.02, 0.3]] },
+  jet: { far: 60, soft: 1000, tones: [['sawtooth', 1, 0.36], ['square', 2.01, 0.12], ['sawtooth', 0.5, 0.3]] },
+  boat: { far: 55, soft: 520, tones: [['sawtooth', 1, 0.45], ['square', 0.5, 0.4], ['triangle', 2.02, 0.25]] },
+  plane: { far: 80, soft: 560, tones: [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 1.503, 0.25]] }
 }
 let noise
 function hiss(ctx) {
@@ -45,15 +47,15 @@ export function engines(rides, walker, dt) {
   if (sky?.ctx === d.ctx) {
     const now = d.ctx.currentTime, fast = dive ? Math.hypot(...dive.v) : 0
     sky.volume.gain.setTargetAtTime(dive ? 1 : 0, now, 0.05); sky.hum.gain.value = 0
-    sky.wind.gain.setTargetAtTime(min(0.26, fast * 0.011), now, 0.1); sky.air.frequency.setTargetAtTime(300 + fast * 32, now, 0.1)
+    sky.wind.gain.setTargetAtTime(min(0.13, fast * 0.0055), now, 0.1); sky.air.frequency.setTargetAtTime(300 + fast * 32, now, 0.1)
   }
   for (const r of rides.list) {
-    const { distance, pan } = d.at(r.x, r.z), { far } = VOICES[r.kind], inside = walker.ride?.car === r, near = inside ? 1 : max(0, 1 - Math.hypot(distance, r.y - walker.foot) / far) ** 2
+    const { distance, pan } = d.at(r.x, r.z), { far } = VOICES[r.kind], inside = walker.ride?.car === r, near = inside ? INSIDE : max(0, 1 - Math.hypot(distance, r.y - walker.foot) / far) ** 2
     let s = sets.get(r)
     const busy = r.family === 'plane' ? r.blades > 0.02 : r.whirl > 0.05 || r.who[0] !== null
     if (!s || s.ctx !== d.ctx) { if (!busy || !near) continue; sets.set(r, s = build(d, r.kind)) }
     const now = d.ctx.currentTime, to = (p, v, t = 0.08) => p.setTargetAtTime(v, now, t)
-    to(s.volume.gain, busy ? near : 0, 0.15); to(s.side.pan, inside ? 0 : max(-1, min(1, pan)))
+    to(s.volume.gain, busy ? near * QUIET : 0, 0.15); to(s.side.pan, inside ? 0 : max(-1, min(1, pan)))
     if (r.family === 'car') {
       const base = r.kind === 'truck' ? 46 + r.whirl * 21 : 38 + 14 * abs(r.gas) + r.whirl % 7.5 * 7 + r.whirl * 2
       for (const [o, k] of s.tones) to(o.frequency, base * k)
@@ -62,17 +64,17 @@ export function engines(rides, walker, dt) {
       to(s.wind.gain, min(0.16, abs(r.speed) * 0.006 * (soft ? 1.7 : 1) + r.slip * (soft ? 0.08 : 0))); to(s.air.frequency, soft ? 330 : 700 + abs(r.speed) * 30)
       s.skid -= dt
       const slides = !soft && (r.slip > 0.5 && r.whirl > 3 || (r.drift ?? 0) > 2.2)
-      if (slides && s.skid <= 0) { s.skid = 0.32; playAt('skid', r.x, r.z, min(1, 0.3 + (r.drift ?? 0) * 0.12)) }
+      if (slides && s.skid <= 0) { s.skid = 0.32; playAt('skid', r.x, r.z, min(0.5, 0.15 + (r.drift ?? 0) * 0.06)) }
     } else if (r.family === 'boat') {
       // The engine, and the water that rushes past; in the air only the engine, and it howls.
       const jet = r.kind === 'jet', base = jet ? 62 + 105 * r.whirl : 30 + 52 * r.whirl
       for (const [o, k] of s.tones) to(o.frequency, base * k)
-      to(s.hum.gain, r.who[0] === null ? 0 : 0.035 + 0.11 * r.whirl); to(s.soft.frequency, (jet ? 500 : 300) + 1100 * r.whirl)
+      to(s.hum.gain, r.who[0] === null ? 0 : 0.035 + 0.11 * r.whirl); to(s.soft.frequency, (jet ? 400 : 260) + 700 * r.whirl)
       to(s.wind.gain, r.air ? 0.02 : min(0.2, abs(r.speed) * 0.0085 + r.drift * 0.012)); to(s.air.frequency, 650 + abs(r.speed) * 45)
     } else {
       const base = 26 + r.blades * 62 + max(0, r.s - 12) * 0.9
       for (const [o, k] of s.tones) to(o.frequency, base * k)
-      to(s.hum.gain, r.blades < 0.02 ? 0 : 0.10 + 0.17 * r.blades); to(s.soft.frequency, 380 + 900 * r.power)
+      to(s.hum.gain, r.blades < 0.02 ? 0 : 0.10 + 0.17 * r.blades); to(s.soft.frequency, 320 + 560 * r.power)
       to(s.wind.gain, min(0.2, max(0, r.s - 3) * 0.010)); to(s.air.frequency, 380 + r.s * 38)
     }
   }

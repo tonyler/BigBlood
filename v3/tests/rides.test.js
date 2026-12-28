@@ -251,15 +251,12 @@ test('a car on its roof comes back onto its wheels', () => {
   }
 })
 
-test('the plane dodges with a barrel roll, and boosts', () => {
+test('the plane boosts, and never rolls over', () => {
   const { walker, plane, go, board } = garage()
   board(plane)
   Object.assign(plane, { x: 0, z: 60, y: ground(0, 60) + 45, yaw: 0, path: 0, s: 15, power: 0.5, flying: true }); walker.yaw = 0; walker.pitch = 0
-  go(0.3); const x = plane.x
-  go(1 / 60, { roll: 1 }); let turned = 0, was = plane.roll
-  for (let n = 0; n < 70; n++) { go(1 / 60); turned += ((plane.roll - was + 9.4248) % 6.2832) - 3.1416; was = plane.roll }
-  assert.ok(turned > 5.8, `all the way round: ${turned}`)
-  assert.ok(plane.x > x + 3, 'and aside')
+  walker.jump = true; go(1.2, { roll: 1 }); walker.jump = false
+  assert.ok(Math.abs(plane.roll) < 0.2 && Math.abs(plane.x) < 1, `it flies straight on: ${plane.roll} ${plane.x}`)
   const calm = plane.speed; go(1.5, { gas: 1, boost: 1 })
   assert.ok(plane.speed > calm + 6, `${calm} ${plane.speed}`)
   walker.pitch = 0.9; go(2); assert.ok(plane.flying && plane.speed > 8, 'it does not stall')

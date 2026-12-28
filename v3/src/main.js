@@ -361,7 +361,7 @@ let raced = false
 const at = n => { const { at: [x, y, z] } = FLAGS[n]; return [x, y + 1, z] }
 const lap = $('#lap')
 // What happened to the rides, for eyes and ears.
-const LOUD = { horn: ['horn', 1], crash: ['crash', 0.8], land: ['land', 1], splash: ['splash', 1.2], wreck: ['crash', 1.3], touch: ['land', 0.7], fresh: ['stow', 1], leaves: ['grass', 1], door: ['door', 1] }
+const LOUD = { horn: ['horn', 0.4], crash: ['crash', 0.4], land: ['land', 0.5], splash: ['splash', 0.6], wreck: ['crash', 0.6], touch: ['land', 0.35], fresh: ['stow', 0.7], leaves: ['grass', 0.6], door: ['door', 0.5] }
 const NOISES = { open: 'open', fold: 'flap', bounce: 'bounce', leap: 'whoosh', flop: 'land', grab: 'stow', hit: 'bounce' }
 const SHAKES = { splash: 0.5, bounce: 0.35, flop: 0.6, hit: 0.9, thud: 1, open: 0.7, grab: 0.2 }
 const feel = hard => { if (device.by === 'pad' && menu.set.shake) pad.shake(hard) }
@@ -434,7 +434,7 @@ const KEYS = {
   car: [['gas', 'drive'], ['look', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   wheel: [['gas', 'drive'], ['move', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   boat: [['gas', 'sail'], ['look', 'steer'], ['jump', 'slow down'], ['horn', 'horn'], ['interact', 'jump off']],
-  plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['jump', 'roll'], ['interact', 'jump out']],
+  plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['interact', 'jump out']],
   sky: [['look', 'turn'], ['move', 'dive, slow down, drift']], pull: [['jump', 'open the parachute']], chute: [['look', 'turn'], ['move', 'faster, brake, drift']]
 }
 const shown = {}, NONE = [], E = word => [['interact', word]]
@@ -477,11 +477,12 @@ function words(t) {
   const horn = walker.ride?.seat === 0 && car && car.family !== 'plane'
   document.body.classList.toggle('riding', !!car)
   document.body.classList.toggle('steering', walker.ride?.seat === 0)
+  jumpButton.hidden = !!car?.flying                    // nothing to brake with up there
   boost.hidden = car?.family !== 'plane' || walker.ride.seat !== 0
   useButton.hidden = horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
   if (device.by !== 'touch') return
   // In the air the same button does what comes next.
-  const [does, drawn] = car ? car.flying ? ['Roll', 'roll'] : ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
+  const [does, drawn] = car ? ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
   paint(jumpButton, does, drawn)
   if (lowButton.stays !== low.stays) { lowButton.stays = low.stays; lowButton.setAttribute('aria-pressed', low.stays) }
   const [word] = action(), [badge, what] = word === 'Drop' ? ['drop', held] : ['Pick up', 'Put on'].includes(word) ? ['take', hand.near] : []
@@ -603,7 +604,7 @@ function frame(t) {
   company.before(dt)
   thicket.update(walker.x, walker.z)
   spots.update(walker, dt)
-  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, roll: own?.flying && walker.jump ? side < 0 ? -1 : 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
+  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, turned: Math.abs(dx) + Math.abs(dy) > 0 })
   if (own) walker.jump = false
   if (rode && !walker.ride) watch.outside = outside()
   course.update(Date.now() / 1000, walker, dt)
@@ -639,7 +640,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, course, hand, items, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, course, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

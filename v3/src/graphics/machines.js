@@ -10,23 +10,49 @@ import { FLAG as PENNANT, MOTOR, bars, boat, jet, motor, screen } from './boats.
 
 // Everything one can ride in: the cars (drawn in truck.js and buggy.js), the boats (boats.js) and the red biplane, made
 // from bricks and boards like the village. They are built looking along z with their left at x, then turned round to look the way a ride does.
-const { sin, cos, abs, min, max, hypot, random, floor, PI, atan2 } = Math
+const { sin, cos, abs, min, max, hypot, random, floor, sqrt, PI, atan2 } = Math
 
 const made = (draw, turn = 180) => { const kit = new Kit(); kit.within(0, 0, 0, turn, () => draw(kit)); return geometry(kit) }
 
 // ---- The plane --------------------------------------------------------------------
 let RED = 'dirty c93a2e'                 // the coat; every plane has its own
-const CREAM = 'f8e8c4', WOOD = 'grain b9793f', WIRE = '3b3540'
+const CREAM = 'f8e8c4', WOOD = 'grain b9793f', WIRE = '3b3540', STEEL = 'metal b9b6b4', BRASS = 'metal d9b45a', PIPE = 'metal 8c6a58', HIDE = 'cloth 7a4a2c'
+let SEAM = 'dirty a42f25', NUMBER = 1    // the coat where it is sewn and folded, and what is painted on the side
+// How thick the body is so many metres from its tail.
+const HULL = [[0.05, 0], [0.12, 0.15], [0.24, 1], [0.38, 2], [0.45, 2.9], [0.46, 3.8]]
+const stout = l => { const i = max(1, HULL.findIndex(q => q[1] >= l)), [a, u] = HULL[i - 1], [b, w] = HULL[i]; return a + (b - a) * (l - u) / (w - u) }
+// Digits of seven strokes: top, top right, bottom right, bottom, bottom left, top left, middle.
+const DIGITS = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011']
+function digit(k, n, w, h, z, colour) {
+  const t = 0.024, u = w / 2, m = h / 2
+  ;[[-u, m, u, m], [u, m, u, 0], [u, 0, u, -m], [-u, -m, u, -m], [-u, -m, -u, 0], [-u, 0, -u, m], [-u, 0, u, 0]].forEach(([a, b, c, d], i) => {
+    if (DIGITS[n][i] === '1') k.board([[min(a, c) - t, min(b, d) - t], [max(a, c) + t, min(b, d) - t], [max(a, c) + t, max(b, d) + t], [min(a, c) - t, max(b, d) + t]], -0.03, z, colour)
+  })
+}
 const wing = (chord, thick) => [[0.5, 0], [0.42, 0.55], [0.22, 0.95], [-0.05, 0.9], [-0.5, 0.08], [-0.5, -0.05], [0.1, -0.12], [0.45, -0.1]].map(([a, b]) => [a * chord, b * thick])
 // A wing from x0 to x1: its outline is cut from a board, and the board lies across.
-function plane(k) {
+export function plane(k) {
   const span = (x0, x1, y, z, chord, colour, thick = 0.085) => k.within(0, y, z, 90, () => k.board(wing(chord, thick).map(([a, b]) => [-a, b]).reverse(), x0, x1, colour))
   // The body is turned on a lathe and lies down; its nose is short and round.
   k.within(0, 0.95, -2.75, 0, () => {
-    k.lathe(0, 0, 0, [[0.05, 0], [0.12, 0.15], [0.24, 1], [0.38, 2], [0.45, 2.9], [0.46, 3.8]], RED, { sides: 20, smooth: true })
+    k.lathe(0, 0, 0, HULL, RED, { sides: 20, smooth: true })
+    // Cloth over ribs: each one shows.
+    for (const l of [0.55, 0.95, 1.95, 2.35, 3.35]) k.lathe(0, 0, 0, [[stout(l - 0.03) - 0.002, l - 0.03], [stout(l) + 0.007, l - 0.012], [stout(l) + 0.007, l + 0.012], [stout(l + 0.03) - 0.002, l + 0.03]], SEAM, { sides: 20 })
     k.lathe(0, 0, 0, [[0.465, 3.78], [0.465, 3.9]], CREAM, { sides: 20 })
     k.lathe(0, 0, 0, [[0.46, 3.9], [0.455, 4.35], [0.40, 4.55], [0.26, 4.66], [0.1, 4.68]], 'metal d9b45a', { sides: 20, smooth: true })
     for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * PI + 0.2; k.drum(0.3 * sin(a), 4.5, 0.3 * cos(a), 0.075, 0.16, '4a4550', { sides: 8 }) }
+    // The engine: a ring round the opening, fins and a rod for each cylinder, bolts, and the housing of the shaft.
+    k.lathe(0, 0, 0, [[0.395, 4.53], [0.425, 4.555], [0.41, 4.60], [0.355, 4.625], [0.335, 4.60]], STEEL, { sides: 20, smooth: true })
+    k.lathe(0, 0, 0, [[0.462, 4.02], [0.470, 4.03], [0.470, 4.07], [0.462, 4.08]], STEEL, { sides: 20 })
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * 2 * PI + 0.2, x = sin(a), z = cos(a)
+      for (const y of [4.665, 4.685]) k.drum(0.3 * x, y, 0.3 * z, 0.058, 0.010, STEEL, { sides: 8, bevel: 0 })
+      k.bar([0.09 * x, 4.70, 0.09 * z], [0.29 * x, 4.67, 0.29 * z], 0.012, BRASS, 5)
+    }
+    k.drum(0, 4.6, 0, 0.115, 0.115, STEEL, { sides: 14 })
+    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * 2 * PI; k.ball(0.462 * sin(a), 4.2, 0.462 * cos(a), 0.013, STEEL, { sides: 6 }) }
+    // Slits that let the heat out.
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = s * (0.75 + i * 0.17); k.within(0.452 * sin(a), 4.28, 0.452 * cos(a), a * 180 / PI, () => k.box(0, 0, 0, 0.022, 0.16, 0.022, WIRE, { bevel: 0.006 })) }
   }, { tip: 90 })
   // Two holes to sit in, each with a rim of leather and a little windscreen.
   for (const [z, y] of [[0.42, 1.395], [-0.62, 1.352]]) {
@@ -36,9 +62,55 @@ function plane(k) {
     }, { tip: z > 0 ? 0 : -5 })
     for (const s of [-1, 1]) k.bar([s * 0.2, y + 0.02, z + 0.33], [s * 0.15, y + 0.23, z + 0.27], 0.011, WIRE, 5)
     k.bar([-0.15, y + 0.23, z + 0.27], [0.15, y + 0.23, z + 0.27], 0.011, WIRE, 5)
+    // What the pilot looks at: a board with three dials, two switches and a belt over the rim.
+    k.within(0, y + 0.015, z + 0.262, 180, () => {
+      k.box(0, 0, 0, 0.34, 0.115, 0.03, WOOD, { bevel: 0.008 })
+      for (const [x, c] of [[-0.105, 'f8e8c4'], [0, 'e9f0e6'], [0.105, 'f8e8c4']]) k.within(x, 0.066, 0.012, 0, () => {
+        k.drum(0, 0, 0, 0.044, 0.012, BRASS, { sides: 14, bevel: 0 }); k.drum(0, 0.012, 0, 0.036, 0.003, c, { sides: 14, bevel: 0 })
+        k.within(0, 0.0155, 0, x * 500 + 30, () => k.box(0, 0, -0.012, 0.006, 0.003, 0.03, 'c93a2e', { bevel: 0 }))
+      }, { tip: 90 })
+      for (const x of [-0.052, 0.052]) k.bar([x, 0.028, 0.012], [x, 0.036, 0.03], 0.005, STEEL, 5)
+    }, { tip: -8 })
+    for (const s of [-1, 1]) { k.bar([s * 0.27, y + 0.02, z - 0.10], [s * 0.315, y - 0.10, z - 0.12], 0.016, 'cloth d8c08a', 5); k.ball(s * 0.2, y + 0.03, z + 0.33, 0.016, BRASS, { sides: 6 }) }
+  }
+  // Behind the rear seat the back runs on to the tail, with a cushion for the head.
+  k.within(0, 0, 0, -90, () => k.board([[-0.97, 1.2], [-0.97, 1.47], [-1.03, 1.50], [-1.12, 1.49], [-2.0, 1.20], [-2.0, 1.1]].reverse(), -0.055, 0.055, RED))
+  k.box(0, 1.385, -0.955, 0.15, 0.1, 0.05, HIDE, { bevel: 0.016 })
+  // The cap of the tank, with its little gauge.
+  k.drum(0, 1.395, 0.98, 0.055, 0.035, BRASS, { sides: 12 }); k.bar([0, 1.42, 0.98], [0, 1.49, 0.98], 0.006, STEEL, 5); k.ball(0, 1.495, 0.98, 0.012, 'c93a2e', { sides: 6 })
+  for (const s of [-1, 1]) {
+    // A line along the side, a number, the pipe that carries the smoke past the seats, a stirrup to climb in.
+    const line = [[0.45, 0.09], [0.95, 0.10], [1.95, 0.06], [2.9, 0.04], [3.76, 0.04]].map(([l, up]) => [s * sqrt(stout(l) ** 2 - up * up), 0.95 + up, l - 2.75])
+    for (let i = 0; i + 1 < line.length; i++) k.bar(line[i], line[i + 1], 0.013, CREAM, 6)
+    k.within(s * 0.405, 0.86, -0.66, s * 90, () => digit(k, NUMBER, 0.085, 0.17, 0.02, CREAM))
+    k.bar([s * 0.36, 0.66, 1.36], [s * 0.45, 0.65, 1.18], 0.034, PIPE, 8); k.bar([s * 0.45, 0.65, 1.19], [s * 0.455, 0.63, 0.02], 0.036, PIPE, 8); k.bar([s * 0.455, 0.63, 0.03], [s * 0.50, 0.60, -0.12], 0.030, PIPE, 8)
+    k.bar([s * 0.499, 0.601, -0.115], [s * 0.503, 0.598, -0.128], 0.022, '1f1b22', 8)
+    for (const z of [0.95, 0.25]) k.bar([s * 0.452, 0.645, z - 0.012], [s * 0.452, 0.645, z + 0.012], 0.045, STEEL, 8)
+    for (const z of [-0.36, -0.50]) k.bar([s * 0.26, 0.62, z], [s * 0.34, 0.44, z], 0.010, WIRE, 5)
+    k.box(s * 0.345, 0.428, -0.43, 0.06, 0.018, 0.18, STEEL, { bevel: 0.005 })
   }
   // Wings, struts and wires.
   span(-3.3, 3.3, 1.98, 0.55, 1.05, RED); span(-2.8, -0.3, 0.72, 0.35, 0.95, RED); span(0.3, 2.8, 0.72, 0.35, 0.95, RED)
+  // The ribs under the cloth of the wings, and mats to step on.
+  for (const x of [0, 0.36, 0.72, 1.08, 1.44, 1.78, 2.44, 2.72, 3.0]) for (const s of x ? [-1, 1] : [1]) {
+    span(s * x - 0.011, s * x + 0.011, 1.98, 0.55, 1.056, SEAM, 0.112)
+    if (x > 0.3 && x < 2.6) span(s * x + s * 0.32 - 0.011, s * x + s * 0.32 + 0.011, 0.72, 0.35, 0.956, SEAM, 0.112)
+  }
+  for (const s of [-1, 1]) {
+    span(s > 0 ? 0.36 : -0.64, s > 0 ? 0.64 : -0.36, 0.732, 0.30, 0.62, 'cloth 4a3b34', 0.100)
+    // Shoes of the struts, wires crossing between them, a lamp at each tip: red on the left, green on the right.
+    for (const z of [0.85, 0.2]) { k.drum(s * 2.35, 0.765, z - 0.12, 0.05, 0.04, STEEL, { sides: 10, top: 0.034 }); k.drum(s * 2.45, 1.935, z, 0.034, 0.04, STEEL, { sides: 10, top: 0.05 }) }
+    k.bar([s * 2.36, 0.82, 0.72], [s * 2.44, 1.94, 0.22], 0.006, WIRE, 4); k.bar([s * 2.36, 0.82, 0.10], [s * 2.44, 1.94, 0.83], 0.006, WIRE, 4)
+    k.bar([s * 0.45, 1.96, 0.84], [s * 2.35, 0.80, 0.74], 0.006, WIRE, 4)
+    k.ball(s * 3.43, 2.0, 0.72, 0.036, s > 0 ? 'glow ff5a4a' : 'glow 6fe07a', { sides: 10 })
+    // Wires that hold the tail.
+    k.bar([s * 0.02, 1.52, -2.42], [s * 0.92, 1.045, -2.34], 0.005, WIRE, 4); k.bar([s * 0.08, 0.86, -2.36], [s * 0.92, 1.015, -2.34], 0.005, WIRE, 4)
+    for (const x of [0.4, 0.72, 1.04]) span(s * x - 0.009, s * x + 0.009, 1.02, -2.32, 0.504, SEAM, 0.074)
+    // Rubber cords on the axle, and a hub on the wheel.
+    k.bar([s * 0.46, 0.27, 0.95], [s * 0.53, 0.27, 0.95], 0.04, 'cloth d8c08a', 8)
+  }
+  // It tells how fast the air goes by.
+  k.bar([-2.1, 1.95, 1.0], [-2.1, 1.95, 1.28], 0.011, STEEL, 6); k.bar([-2.1, 1.99, 1.02], [-2.1, 1.95, 1.02], 0.009, STEEL, 5)
   for (const s of [-1, 1]) {
     span(s > 0 ? 3.28 : -3.42, s > 0 ? 3.42 : -3.28, 1.985, 0.55, 0.86, CREAM, 0.075); span(s > 0 ? 2.78 : -2.92, s > 0 ? 2.92 : -2.78, 0.725, 0.35, 0.78, CREAM, 0.075)
     span(s > 0 ? 1.95 : -2.2, s > 0 ? 2.2 : -1.95, 1.982, 0.55, 1.07, CREAM, 0.09)
@@ -46,7 +118,7 @@ function plane(k) {
     k.bar([s * 0.45, 1.98, 0.5], [s * 2.36, 0.77, 0.4], 0.006, WIRE, 4); k.bar([s * 0.4, 0.80, 0.42], [s * 2.44, 1.98, 0.52], 0.006, WIRE, 4)
     // Legs with wheels.
     for (const z of [1.22, 0.7]) k.bar([s * 0.28, 0.6, z], [s * 0.6, 0.27, 0.95], 0.026, WIRE, 6)
-    k.within(s * 0.62, 0.26, 0.95, 0, () => { k.lathe(0, 0, 0, [[0, -0.06], [0.2, -0.06], [0.26, -0.03], [0.26, 0.03], [0.2, 0.06], [0, 0.06]], '2c2a31', { sides: 16 }); k.drum(0, s * 0.055 - 0.01, 0, 0.13, 0.02, CREAM, { sides: 14 }) }, { roll: 90 })
+    k.within(s * 0.62, 0.26, 0.95, 0, () => { k.lathe(0, 0, 0, [[0, -0.06], [0.2, -0.06], [0.26, -0.03], [0.26, 0.03], [0.2, 0.06], [0, 0.06]], '2c2a31', { sides: 16 }); k.drum(0, s * 0.055 - 0.01, 0, 0.15, 0.02, CREAM, { sides: 16 }); k.drum(0, s * 0.067 - 0.008, 0, 0.085, 0.016, RED, { sides: 14 }); k.drum(0, s * 0.082 - 0.012, 0, 0.035, 0.024, STEEL, { sides: 8 }) }, { roll: 90 })
     // A round mark with a paw on either side.
     k.within(s * 0.335, 0.98, -1.25, s * 90, () => {
       k.drum(0, 0, 0, 0.2, 0.03, CREAM, { sides: 20, bevel: 0 })
@@ -57,18 +129,26 @@ function plane(k) {
   k.bar([-0.62, 0.27, 0.95], [0.62, 0.27, 0.95], 0.02, WIRE, 6)
   // The tail: fixed planes, a fin, a small wheel.
   span(-1.15, 1.15, 1.02, -2.32, 0.5, RED, 0.06)
-  k.within(0, 0, 0, -90, () => k.board([[-2.05, 1.08], [-2.35, 1.55], [-2.55, 1.66], [-2.62, 1.66], [-2.62, 1.0]].reverse(), -0.022, 0.022, CREAM))
+  k.within(0, 0, 0, -90, () => { k.board([[-2.05, 1.08], [-2.35, 1.55], [-2.55, 1.66], [-2.62, 1.66], [-2.62, 1.0]].reverse(), -0.022, 0.022, CREAM); k.board([[-2.195, 1.30], [-2.262, 1.41], [-2.615, 1.41], [-2.615, 1.30]].reverse(), -0.026, 0.026, RED) })
   k.bar([0, 0.86, -2.5], [0, 0.60, -2.72], 0.02, WIRE, 6)
   k.within(0, 0.60, -2.74, 0, () => k.drum(0, -0.02, 0, 0.075, 0.04, '2c2a31', { sides: 12 }), { roll: 90 })
 }
 const tint = r => [0, 2, 4].map(i => parseInt((r.coat || 'c93a2e').slice(i, i + 2), 16) / 255)
-const flown = (coat, draw) => k => { const was = RED; RED = 'dirty ' + coat; draw(k); RED = was }
-const rudder = k => k.within(0, 0, 0, -90, () => k.board([[0, 0.05], [0, 0.72], [-0.16, 0.74], [-0.3, 0.6], [-0.32, 0.2], [-0.2, 0.05]].reverse(), -0.02, 0.02, RED))
-const flap = k => k.box(0, -0.018, -0.13, 2.3, 0.036, 0.26, CREAM)
-const aileron = k => k.box(0, -0.018, -0.11, 1.2, 0.036, 0.22, CREAM)
-function propeller(k) {
+export const flown = (coat, draw, number = 1) => k => { const was = RED; RED = 'dirty ' + coat; SEAM = 'dirty ' + [0, 2, 4].map(i => Math.round(parseInt(coat.slice(i, i + 2), 16) * 0.8).toString(16).padStart(2, '0')).join(''); NUMBER = number; draw(k); RED = was }
+// The glass before both seats.
+const panes = k => { for (const [z, y] of [[0.42, 1.395], [-0.62, 1.352]]) k.face([-0.2, y + 0.03, z + 0.33], [0.2, y + 0.03, z + 0.33], [0.15, y + 0.23, z + 0.27], [-0.15, y + 0.23, z + 0.27], 'ffffff') }
+export const rudder = k => k.within(0, 0, 0, -90, () => { k.board([[0, 0.05], [0, 0.72], [-0.16, 0.74], [-0.3, 0.6], [-0.32, 0.2], [-0.2, 0.05]].reverse(), -0.02, 0.02, RED); k.board([[-0.004, 0.30], [-0.004, 0.42], [-0.300, 0.42], [-0.306, 0.30]].reverse(), -0.024, 0.024, CREAM); for (const y of [0.16, 0.56]) k.board([[0.05, y], [0.05, y + 0.03], [-0.07, y + 0.022], [-0.07, y + 0.008]].reverse(), -0.028, 0.028, STEEL) })
+// What moves: cream cloth with its ribs, hinges and the horn that a wire pulls.
+const hinged = (w, d, ribs) => k => {
+  k.box(0, -0.018, -d / 2, w, 0.036, d, CREAM)
+  for (let i = 0; i < ribs; i++) k.box((i + 0.5 - ribs / 2) * w / ribs, -0.021, -d / 2 - 0.01, 0.016, 0.042, d - 0.03, 'e2cc9c', { bevel: 0.004 })
+  for (const s of [-1, 1]) { k.box(s * w * 0.36, -0.024, 0, 0.05, 0.048, 0.07, STEEL, { bevel: 0.006 }); k.bar([s * w * 0.2, -0.09, -0.04], [s * w * 0.2, 0.09, -0.04], 0.008, STEEL, 5) }
+}
+export const flap = hinged(2.3, 0.26, 7), aileron = hinged(1.2, 0.22, 4)
+export function propeller(k) {
   k.within(0, 0, 0, 0, () => k.lathe(0, 0, 0, [[0.13, -0.05], [0.12, 0.06], [0.07, 0.17], [0, 0.21]], CREAM, { sides: 14, smooth: true }), { tip: 90 })
-  for (const s of [0, 180]) k.within(0, 0, 0.02, 0, () => { k.board([[-0.045, 0.05], [0.045, 0.05], [0.085, 0.35], [0.075, 0.72], [0.03, 0.86], [-0.03, 0.86], [-0.075, 0.72], [-0.07, 0.35]], -0.014, 0.014, WOOD); k.board([[-0.066, 0.74], [0.066, 0.74], [0.03, 0.865], [-0.03, 0.865]], -0.016, 0.016, 'f2b632') }, { roll: s })
+  k.within(0, 0, 0, 0, () => { k.drum(0, -0.055, 0, 0.142, 0.035, 'metal d9b45a', { sides: 14 }); for (let i = 0; i < 6; i++) k.ball(0.115 * sin(i / 3 * PI + 0.5), 0.065, 0.115 * cos(i / 3 * PI + 0.5), 0.011, STEEL, { sides: 6 }) }, { tip: 90 })
+  for (const s of [0, 180]) k.within(0, 0, 0.02, 0, () => { k.board([[-0.045, 0.05], [0.045, 0.05], [0.085, 0.35], [0.075, 0.72], [0.03, 0.86], [-0.03, 0.86], [-0.075, 0.72], [-0.07, 0.35]], -0.014, 0.014, WOOD); k.board([[-0.012, 0.16], [0.012, 0.16], [0.02, 0.70], [-0.02, 0.70]], -0.0165, 0.0165, 'grain 8f5426'); k.board([[-0.066, 0.74], [0.066, 0.74], [0.03, 0.865], [-0.03, 0.865]], -0.016, 0.016, 'f2b632') }, { roll: s })
 }
 
 // The soft shadow underneath; every corner of its net lies on the ground.
@@ -122,7 +202,8 @@ export class Machines {
         const m = new Mesh(made(screen), glass(valley.uniforms.eye)); m.renderOrder = 9; body.add(m); valley.lowly.push(m)
         set.loose = loose([[aerial, PENNANT, 150, 2.2, 0.4]])
       } else {
-        add(made(flown(ride.coat, plane)))
+        add(made(flown(ride.coat, plane, rides.list.filter(r => r.family === 'plane').indexOf(ride) + 1)))
+        const clear = new Mesh(of(panes), glass(valley.uniforms.eye)); clear.renderOrder = 9; body.add(clear); valley.lowly.push(clear)
         set.blade = add(of(propeller)); set.blade.position.set(0, 0.95, -1.97)
         set.blur = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: blurVert, fragmentShader: blurFrag, ...soft, uniforms: { weight: { value: 0 } } }))
         set.blur.position.set(0, 0.95, -1.99); set.blur.renderOrder = 11; body.add(set.blur)
