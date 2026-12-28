@@ -59,6 +59,31 @@ body.dressing>nav,body.dressing>#dog,body.dressing>aside,body.dressing>#mute,bod
 #moves{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));right:calc(min(47vw,440px) + 14px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #moves button{height:34px;padding:0 11px;font-size:13px}
 @media(max-height:430px){#closet .foot{grid-template-columns:repeat(4,auto)}#closet .foot button{padding:0 3px;font-size:12px}#moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#moves button{flex:0 0 auto;touch-action:pan-x}}
+/* The way in: a name, and who else is here. */
+#name{position:fixed;z-index:3;top:50%;right:max(5%,env(safe-area-inset-right));transform:translateY(-50%);width:min(44vw,380px);max-height:100dvh;overflow-y:auto;box-sizing:border-box;padding:20px 24px;border:3px solid #2e1e1a;border-radius:24px;background:#fff6dff2;color:#3a2a22;display:flex;flex-direction:column;gap:12px}
+#name h1{margin:0;font-size:27px;line-height:1.1;color:#a5561d}
+#name p{margin:0;font-size:13px;line-height:1.4;color:#6b5040}
+#name label{font-weight:700}
+#name input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px 13px;border:2px solid #2e1e1a;border-radius:14px;background:#fffdf5;color:#3a2a22;font:600 18px system-ui}
+#name .check{display:flex;gap:9px;align-items:center;font-size:15px;cursor:pointer}
+#name .check input{width:20px;height:20px;accent-color:#e79a1c;margin:0}
+#name button{padding:12px;border:2px solid #2e1e1a;background:#3d8a4e;font-size:17px;cursor:pointer;touch-action:manipulation}
+#name :focus-visible{outline:3px solid #2f78b8;outline-offset:2px}
+body.naming>nav,body.naming>#dog,body.naming>aside,body.naming>#mute,body.naming>#bag,body.naming>#hud{display:none!important}
+#crowd{position:fixed;z-index:1;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));max-width:min(230px,30vw);background:#182f2bb8;border-radius:16px;padding:7px 13px;font-size:13px}
+#crowd summary{cursor:pointer;font-weight:700;touch-action:manipulation}
+#crowd ul{list-style:none;margin:5px 0 2px;padding:0;max-height:46vh;overflow-y:auto}
+#crowd li{padding:2px 0;overflow-wrap:anywhere}
+#crowd .note{color:#ffe1a3}
+#crowd button{padding:2px 0;border:0;border-radius:4px;background:none;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+#crowd [aria-pressed=true]{opacity:.6;text-decoration:line-through}
+#mic{position:fixed;top:calc(54px + env(safe-area-inset-top));right:calc(max(2.5%,env(safe-area-inset-right)) + 60px);width:52px;height:52px;padding:12px;border-radius:50%;touch-action:manipulation}
+#mic svg{display:block;width:100%;height:100%}
+#mic[aria-pressed=true]{background:#3d8a4e}#mic[aria-pressed=true] .cross{display:none}#mic.failed{background:#8a3d3d}
+#tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.tag{position:absolute;left:0;top:0;padding:3px 11px;border-radius:13px;background:#182f2bb0;font-weight:700;font-size:15px;white-space:nowrap;transform-origin:50% 100%}
+body.dressing>#crowd,body.dressing>#mic{display:none}
+@media(max-height:430px){#name{padding:12px 20px;gap:8px}#name h1{font-size:21px}#name p{font-size:12px}#name button{padding:9px}}
 /* Touch buttons: two columns at the right edge. The left one is for the paws and what they hold. */
 @media(pointer:coarse),(max-width:500px){
 nav{display:grid;position:fixed;right:max(2.5%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));grid-template:repeat(3,48px)/repeat(2,74px);gap:9px;pointer-events:none}
@@ -78,13 +103,17 @@ nav button{padding:0;font-size:13px;pointer-events:auto}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
 #turn em{display:none;font-style:normal}#turn.able em{display:inline}
-body>nav,#hud,aside,body>button,#closet,#moves,#bag{display:none!important}
+body>nav,#hud,aside,body>button,#closet,#moves,#bag,#name,#crowd,#tags{display:none!important}
 }
 @keyframes turn{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
 @media(prefers-reduced-motion:reduce){#turn svg g{animation:none;transform:rotate(-90deg)}}
 </style>
-<body>
+<body class="naming">
 <canvas aria-label="Sunvale walking demo"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<form id="name" autocomplete="off"><h1>Welcome to Sunvale</h1><label>What are you called?<input type="text" maxlength="16" placeholder="Any name you like" enterkeyhint="go" autocomplete="off" autocapitalize="words" spellcheck="false"></label><label class="check"><input type="checkbox">Talk with my microphone</label><button>Enter the valley</button><p>Up to 10 play together. Anyone may walk in, and whoever stands near you hears you. Browsers connect directly, so players could find out each other's internet address.</p></form>
+<details id="crowd" hidden><summary>1 of 10</summary><ul></ul></details>
+<button id="mic" hidden aria-pressed="false" aria-label="Your voice is off (N)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="cross" d="M4 3l16 18" stroke="#ff8a6a" stroke-width="3"/></svg></button>
 <div id="hud" role="status" hidden><div id="title"></div><div id="bar" hidden><div id="gauge"></div></div><div id="help"></div></div>
 <div id="chat" role="status" hidden><strong></strong><div></div></div>
 <nav><button id="act" hidden>Pick up</button><button id="throw" hidden>Throw</button><button id="use" hidden>Use</button><button id="crouch">Crouch</button><button id="sprint">Sprint</button><button id="jump">Jump</button></nav>
@@ -92,19 +121,20 @@ body>nav,#hud,aside,body>button,#closet,#moves,#bag{display:none!important}
 <button id="dog" aria-label="Dress your Huahua" title="Dress your Huahua (H)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 26 3 5q9 0 15 8zM39 26 45 5q-9 0-15 8z" fill="#fed62e" stroke="#f0a841" stroke-width="2"/><path d="M10 20 7 9q5 1 8 5zM38 20l3-11q-5 1-8 5z" fill="#fff"/><ellipse cx="24" cy="27" rx="18" ry="16.5" fill="#fed62e"/><path d="M24 15q3 10 8 17 3 10-8 11-11-1-8-11 5-7 8-17z" fill="#fff"/><g fill="#373636"><circle cx="14" cy="27" r="5"/><circle cx="34" cy="27" r="5"/><ellipse cx="24" cy="35" rx="3.4" ry="2.2"/></g><circle cx="15.6" cy="25" r="1.5" fill="#fff"/><circle cx="35.6" cy="25" r="1.5" fill="#fff"/></svg></button>
 <div id="moves" role="group" aria-label="Try a move" hidden></div>
 <section id="closet" aria-label="Your Huahua" hidden></section>
-<aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift to sprint · Space to jump · C to crouch · E to pick up · H your Huahua · V look from behind</b><span>Drag left to walk　·　Drag right to look</span></aside>
+<aside><small>VALLEY 05 · UNDERGROWTH</small><b>WASD · Shift sprint · Space jump · C crouch, or slide on snow · E pick up, sit, talk, drive · G dance · H your Huahua · V view · N voice</b><span>Drag left to walk　·　Drag right to look</span></aside>
 <div id="turn" role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><g><rect x="38" y="16" width="44" height="88" rx="9" fill="#193329"/><rect x="43" y="24" width="34" height="68" rx="3" fill="#cfe8c0"/><path d="M43 74q9-13 17-5t17-9v32H43z" fill="#7f9a45"/><circle cx="66" cy="40" r="6" fill="#ffd36b"/><circle cx="60" cy="98" r="2.6" fill="#cfe8c0"/></g></svg><strong>Turn your phone sideways</strong><p>Sunvale plays in landscape.<em> Or tap here to turn it.</em></p></div>
 <script>
 const hint=document.querySelector('aside')
 const upright=matchMedia('(pointer:coarse) and (orientation:portrait)')
 function hide(){if(!upright.matches)hint.style.opacity=0}
-onpointerdown=hide
-addEventListener('keydown',hide)
-function fail(){document.querySelector('#turn').remove();hint.textContent='Could not load Sunvale. Check WebGL2 and reload.';hint.style.cssText='opacity:1;display:block!important;white-space:normal'}
+addEventListener('pointerdown',()=>{if(!document.body.classList.contains('naming'))hide()})
+addEventListener('keydown',a=>{if(!document.body.classList.contains('naming'))hide()})
+// Once the valley stands, trouble on the way to other players must not end it.
+function fail(){if(window.sunvale)return;document.querySelector('#turn').remove();hint.textContent='Could not load Sunvale. Check WebGL2 and reload.';hint.style.cssText='opacity:1;display:block!important;white-space:normal'}
 onunhandledrejection=fail
 onerror=fail
 </script>
-<script type="importmap">{"imports":{"three":"./v3/vendor/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./v3/vendor/three.module.js","@trystero-p2p/core":"./v3/vendor/trystero/core/index.mjs","@trystero-p2p/nostr":"./v3/vendor/trystero/nostr/index.mjs","@noble/secp256k1":"./v3/vendor/trystero/secp256k1.js"}}</script>
 <script type="module" src="./v3/src/main.js"></script>
 </body>
 </html>

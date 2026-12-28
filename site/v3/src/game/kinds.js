@@ -55,7 +55,7 @@ export const KINDS = [
     shape: radio, radius: 0.032, lies: -Math.PI / 2, lands: 'thud',
     hold: { at: [0.205, -0.135, -0.5], toes: [-0.8, 0.52, 0.02], back: [0.3, 0.06, -0.95], elbow: [0.37, -0.5, -0.24], bend: 0.9, fan: 0.02 },
     seat: [-0.35, -1.28, -0.35], turn: [0, Math.PI, Math.PI / 2], size: 0.98,
-    use: { does: 'hold', word: 'Talk', sound: 'hiss', ends: 'beep', note: 'Only static. Nobody else is on the air yet', pose: { at: [0.125, -0.12, -0.36], toes: [-0.75, 0.62, 0.05], back: [0.36, 0.0, -0.93], elbow: [0.33, -0.46, -0.18], bend: 0.9, fan: 0.02 } }
+    use: { does: 'hold', word: 'Talk', sound: 'hiss', ends: 'beep', note: 'Only static. Nobody else is on the air', pose: { at: [0.125, -0.12, -0.36], toes: [-0.75, 0.62, 0.05], back: [0.36, 0.0, -0.93], elbow: [0.33, -0.46, -0.18], bend: 0.9, fan: 0.02 } }
   },
   {
     name: 'Lighter', places: [[-3.3, 0.35]],

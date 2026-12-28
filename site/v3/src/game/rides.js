@@ -204,6 +204,18 @@ export class Truck extends Ride {
       if (hit < -1.6) this.happen('crash', min(1.4, -hit / 9), [this.x + rx - nx, this.y + 0.7, this.z + rz - nz])
     }
   }
+  // A friend drives it: what follows from where it is, for eyes and ears.
+  ghost(dt) {
+    const s = sin(this.yaw), c = cos(this.yaw), fore = this.speed
+    this.rolled[0] += fore * dt / TYRE; this.rolled[1] += (fore + sign(this.gas) * this.slip * 9) * dt / TYRE
+    this.drift = abs(this.vx * c + this.vz * s); this.on = 0
+    WHEELS.forEach(([a, b], i) => {
+      const x = this.x + a * c - b * s, z = this.z + a * s + b * c, high = this.y - b * sin(this.pitch) - a * sin(this.roll) - ground(x, z)
+      this.floor[i] = terra(x, z)
+      this.sag[i] = clamp(-high, -0.16, 0.12)
+      if (high < 0.13) this.on++
+    })
+  }
   // For friends: everything that shows.
   pack() { return [this.x, this.y, this.z, this.yaw, this.pitch, this.roll, this.vx, this.vz, this.wheel, this.whirl, this.mud, this.slip, this.gas, this.lit] }
   unpack(a) { [this.x, this.y, this.z, this.yaw, this.pitch, this.roll, this.vx, this.vz, this.wheel, this.whirl, this.mud, this.slip, this.gas, this.lit] = a }
@@ -329,6 +341,7 @@ export class Rides {
     for (const r of this.list) r.others = this.list
     this.still = { yaw: 0, pitch: 0 }
     this.knocked = 0
+    this.eyes = []                          // friends who may see what goes home
   }
   get(kind) { return this.list.find(r => r.kind === kind) }
   board(walker, ride, seat) {
@@ -379,7 +392,7 @@ export class Rides {
       // Left behind somewhere, it is brought home when nobody looks.
       const alone = r.who.every(w => w === null), astray = hypot(r.x - r.home[0], r.z - r.home[1]) > 6
       r.left = alone && astray && !(r.wreck > 0) ? r.left + dt : 0
-      if (r.left > AWAY && hypot(walker.x - r.x, walker.z - r.z) > 45) { r.reset(); r.left = 0 }
+      if (r.left > AWAY && !r.theirs && !this.eyes.some(e => hypot(e.x - r.x, e.z - r.z) < 45) && hypot(walker.x - r.x, walker.z - r.z) > 45) { r.reset(); r.left = 0 }
     }
     if (ride?.car) {
       const turn = near(mine.yaw - ride.was)

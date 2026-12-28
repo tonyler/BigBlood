@@ -204,6 +204,14 @@ export class Hand {
     if (this.pack) this.slots[this.chosen] = null
     this.held = null
   }
+  // A friend was quicker: whatever this was to the walker, it is no longer.
+  yield(o) {
+    if (this.pack === o) { if (this.held) this.rest(this.held); this.pack = null; this.held = null }
+    else if (this.held === o) { this.rest(o); this.empty() }
+    else if (this.pack) this.pack.slots = this.slots.map(s => s === o ? null : s)
+    else return
+    this.charge = 0; this.charging = false
+  }
   // Take a thing into the paw. `start` says where it comes from, in eye space.
   grasp(o) {
     this.held = o

@@ -320,7 +320,7 @@ export class Dog {
   // own to climb in the wardrobe.
   cord(line) {
     const { doing } = this.body, world = p => p.applyMatrix4(this.frame)
-    if (!line || !doing.out) return doing.loop === 'climb' ? [0, 1, 2, 3].map(k => world(new Vector3(doing.rope[0], doing.top - doing.span * (1 - k / 3), doing.rope[1]))) : null
+    if (!line || !doing.out) return doing.loop === 'climb' || doing.apart && doing.climb ? [0, 1, 2, 3].map(k => world(new Vector3(doing.rope[0], doing.top - doing.span * (1 - k / 3), doing.rope[1]))) : null
     if (line.climb) return null
     const fists = [0, 1].map(k => this.body.grasp(k, new Vector3())).sort((a, b) => b.z - a.z), [front, rear] = fists
     const tail = [[-0.10, -0.30, -0.10], [-0.07, -0.15, -0.09], [-0.02, -0.04, -0.05]].map(([x, y, z]) => new Vector3(rear.x + x, rear.y + y, rear.z + z))

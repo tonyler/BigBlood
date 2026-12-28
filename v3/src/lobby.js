@@ -1,0 +1,85 @@
+import { MOST, plain } from './game/friends.js'
+import { houseAt } from './world/plan.js'
+import { room } from './game/watch.js'
+
+// What tells players apart: the screen that asks for a name, the list of who is here, and the
+// name above every head. Names come from strangers, so they are only ever set as plain text.
+const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
+const recall = key => { try { return localStorage.getItem(key) } catch { return null } }
+const save = (key, value) => { try { localStorage.setItem(key, value) } catch { /* private windows may refuse */ } }
+const FAR = 38
+
+export class Lobby {
+  // `enter(name, talk)` starts the game, `mic()` switches the microphone.
+  constructor({ enter, mic }) {
+    const $ = id => document.querySelector(id)
+    Object.assign(this, { form: $('#name'), crowd: $('#crowd'), micro: $('#mic'), tags: $('#tags') })
+    this.input = this.form.querySelector('input[type=text]'); this.talk = this.form.querySelector('input[type=checkbox]')
+    this.input.value = recall('sunvale.name') ?? ''
+    this.talk.checked = recall('sunvale.talk') === '1'
+    this.form.onsubmit = a => {
+      a.preventDefault()
+      this.input.blur()
+      if (this.input.value.trim()) save('sunvale.name', plain(this.input.value))
+      save('sunvale.talk', this.talk.checked ? '1' : '0')
+      enter(this.input.value, this.talk.checked)
+    }
+    this.micro.onclick = () => { mic(); this.micro.blur() }
+    this.sum = this.crowd.querySelector('summary'); this.list = this.crowd.querySelector('ul')
+    this.crowd.open = matchMedia('(pointer:fine)').matches
+    this.state = 'looking'; this.shown = ''; this.name = ''
+    this.marks = new Map()              // friend -> its name in the valley
+  }
+  close(name) { this.name = name; this.form.hidden = true; this.crowd.hidden = this.micro.hidden = false }
+  microphone(on, failed = false) {
+    this.micro.setAttribute('aria-pressed', on)
+    this.micro.title = failed ? 'The browser gave no microphone' : on ? 'Your voice is on (N)' : 'Your voice is off (N)'
+    this.micro.setAttribute('aria-label', this.micro.title)
+    this.micro.classList.toggle('failed', failed)
+  }
+  // Who is here. Built again only when something changed.
+  people(friends, net) {
+    const here = friends.length + 1
+    const note = { looking: 'Looking for others…', alone: 'You are the first one here', offline: 'Playing alone: no connection', full: 'This valley is full: playing alone', together: '' }[net.state]
+    const key = JSON.stringify([net.state, net.valley, friends.map(f => [f.id, f.name, f.muted, f.talk > 0.06, f.wake])])
+    if (key === this.shown) return
+    this.shown = key
+    this.sum.textContent = here + ' of ' + MOST + (net.valley > 1 ? ' · valley ' + net.valley : '')
+    this.list.replaceChildren(el('li', '', this.name + ' (you)'), ...friends.map(f => {
+      const li = el('li'), b = el('button', '', (f.muted ? '🔇 ' : f.talk > 0.06 ? '🔊 ' : '') + (f.name || 'Somebody') + (f.name && f.wake === false ? ' 💤' : ''))
+      b.title = f.muted ? 'Hear this player again' : 'Do not hear this player'
+      b.setAttribute('aria-pressed', !!f.muted)
+      b.onclick = () => { f.muted = !f.muted; b.blur() }
+      li.append(b)
+      return li
+    }), ...note ? [el('li', 'note', note)] : [])
+  }
+  // Names float above the heads of whoever can be seen.
+  above(friends, camera, walls, dt, hidden) {
+    for (const [f, tag] of this.marks) if (!friends.includes(f)) { tag.remove(); this.marks.delete(f) }
+    const eye = camera.position, home = houseAt(eye.x, eye.z)?.key
+    for (const f of friends) {
+      let tag = this.marks.get(f)
+      if (!tag) { this.marks.set(f, tag = el('div', 'tag')); tag.hidden = true; this.tags.append(tag) }
+      const y = f.foot + (f.ride ? 1.12 : f.swimming ? 1.0 : f.crouching ? 1.05 : 1.3), dx = f.x - eye.x, dy = y - eye.y, dz = f.z - eye.z, d = Math.hypot(dx, dy, dz)
+      let show = !hidden && f.here && !!f.look && d < FAR && d > 0.3 && houseAt(f.x, f.z)?.key === home
+      if (show) {
+        // Not through walls. Looking that up now and then is enough.
+        if ((f.peek = (f.peek ?? 0) - dt) <= 0) { f.peek = 0.3; f.behind = d > 1.2 && !f.car && room(walls, eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, d - 0.6) < d - 0.9 }
+        show = !f.behind
+      }
+      if (show) {
+        const p = camera.position.clone().set(f.x, y, f.z).project(camera)
+        show = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1
+        if (show) {
+          const size = Math.max(0.62, Math.min(1.1, 4.5 / d))
+          tag.style.transform = `translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${size.toFixed(2)})`
+          tag.style.opacity = Math.min(1, (FAR - d) / 8).toFixed(2)
+          const text = (f.talk > 0.06 ? '🔊 ' : '') + f.name + (f.wake ? '' : ' 💤')
+          if (tag.textContent !== text) tag.textContent = text
+        }
+      }
+      tag.hidden = !show
+    }
+  }
+}

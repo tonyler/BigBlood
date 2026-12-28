@@ -242,8 +242,9 @@ export class Small {
     this.pool = []; this.echoes = []
     this.place = new Matrix4()
     this.hands = [0, 1].map(() => this.thing())
-    this.rope = this.thing()
-    this.rope.shape = this.ribbon()
+    // One for the walker, the others for friends who climb.
+    this.ropes = [0, 1, 2].map(() => { const t = this.thing(); t.shape = this.ribbon(); return t })
+    this.rope = this.ropes[0]
   }
   thing(scene = this.scene) {
     const uniforms = {
@@ -273,8 +274,8 @@ export class Small {
     g.setIndex(index)
     return g
   }
-  string(points, pen, eye) {
-    const t = this.rope, g = t.shape, { position, normal, info } = g.attributes, origin = points[Math.min(3, points.length - 1)]
+  string(points, pen, eye, t = this.rope) {
+    const g = t.shape, { position, normal, info } = g.attributes, origin = points[Math.min(3, points.length - 1)]
     // Even steps along a smooth line through the points.
     const curve = new CatmullRomCurve3(points.map(p => p.clone().sub(origin)), false, 'centripetal')
     const list = Array.from({ length: RINGS }, (_, i) => curve.getPoint(i / (RINGS - 1)))
@@ -322,9 +323,10 @@ export class Small {
     const pen = Math.max(1.1, Math.min(w, h) / 560)
     for (const t of this.pool) t.body.visible = t.ink.visible = false
     const free = { flat: 0, solid: 0 }
-    this.rope.body.visible = this.rope.ink.visible = false
+    for (const t of this.ropes) t.body.visible = t.ink.visible = false
     const rope = dog?.cord(paws.held?.line) ?? paws.cord
     if (rope) this.string(rope, pen, eye)
+    others.filter(o => o.body.doing.apart && o.body.doing.climb).slice(0, 2).forEach((o, k) => this.string(o.cord(null), pen, eye, this.ropes[k + 1]))
     for (const e of [...dog ? [...paws.things.filter(e => !e.held), ...dog.things] : paws.things, ...others.flatMap(o => o.things)]) {
       const flat = e.shape === PART.shadow, wanted = free[flat ? 'flat' : 'solid']++
       let t = this.pool.filter(o => !!o.flat === flat)[wanted]

@@ -6,6 +6,7 @@ import { Dog } from './dogs.js'
 import { Traces } from './traces.js'
 import { Built } from './built.js'
 import { Folk } from './folk.js'
+import { Guests } from './guests.js'
 import { Machines } from './machines.js'
 import { pool, shore, smooth } from '../world/terrain.js'
 import { CHOICES, colours } from '../character/looks.js'
@@ -95,6 +96,7 @@ export class View {
     this.traces = new Traces(this.valley)
     this.built = village && new Built(this.valley, village)
     this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
+    this.guests = new Guests(this.valley.scene, this.valley)
     this.machines = rides && new Machines(this.valley, this.built.signs, rides)
     this.icons = new Icons(this.renderer, this.small)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
@@ -170,7 +172,8 @@ export class View {
     me.stand(walker.x, walker.foot, walker.z, (ride ? ride.yaw : walker.yaw) + watch.swivel, walker.foot - walker.lift, ride?.lean)
     me.update(dt, doing, pen, camera.position)
     this.folk?.update(dt, camera, watch.yaw, walker, pen)
-    const others = this.folk?.busy ?? []
+    this.guests.update(dt, pen, camera.position, this.traces)
+    const others = [...this.folk?.busy ?? [], ...this.guests.busy]
     if (watch.shown) {
       const at = me.flame.clone().applyMatrix4(camera.matrixWorldInverse)
       // Weaker than in one's own eyes: the dog stands right beside it, in the middle of the picture.
@@ -182,11 +185,11 @@ export class View {
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false
-    this.folk?.hide(true)
+    this.folk?.hide(true); this.guests.hide(true)
     this.small.echo(me.things, this.valley.uniforms.waterY.value)
     this.valley.update(renderer, camera, watch, clock, dt, paws.zoom, walker, watch.front > 0.5)
     this.hide(false)
-    this.folk?.hide(false)
+    this.folk?.hide(false); this.guests.hide(false)
     this.small.echo([])
     me.show(watch.shown)
     renderer.setRenderTarget(this.target)
@@ -196,7 +199,7 @@ export class View {
   }
   // Paws and items stay out of the pond's mirror, as before.
   hide(away) {
-    const all = [...this.small.pool, ...this.small.hands, this.small.rope].flatMap(t => [t.body, t.ink])
+    const all = [...this.small.pool, ...this.small.hands, ...this.small.ropes].flatMap(t => [t.body, t.ink])
     if (away) { this.hidden = all.filter(m => m.visible); for (const m of this.hidden) m.visible = false }
     else for (const m of this.hidden) m.visible = true
   }

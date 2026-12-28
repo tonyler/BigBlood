@@ -1,0 +1,251 @@
+import { clamp, smooth } from '../world/terrain.js'
+import { AWAY, HELD, LOOSE, REST, STOWED, WORN } from './items.js'
+import { KINDS } from './kinds.js'
+import { near } from './rides.js'
+
+// What players tell each other, and how it is played back smoothly. Nothing here knows how the
+// words travel (see net.js), and nothing that arrives is trusted: every number has its limits.
+const { floor, hypot, min, max, abs } = Math
+export const MOST = 10                  // players in one valley
+export const OFTEN = 1 / 12             // seconds between two pictures of a moving dog
+const LATE = 0.16                       // friends are shown this long ago, so there is always a next picture
+const ACTS = ['', 'strap', 'swap', 'take', 'store', 'throw', 'drop', 'bite', 'stow', 'refuse']
+
+// Everything that shows of a dog: [name, least, most, how it goes from one picture to the next].
+const JUMP = 0, GLIDE = 1, ROUND = 2
+const FIELDS = [
+  ['t', 0, 1e7], ['x', -260, 260, GLIDE], ['foot', -60, 220, GLIDE], ['z', -260, 260, GLIDE], ['yaw', -1e4, 1e4, ROUND], ['lift', 0, 200, GLIDE],
+  ['nod', -1.6, 1.6, GLIDE], ['look', -1.6, 1.6, GLIDE], ['pace', 0, 12, GLIDE], ['way', -4, 4, ROUND], ['low', 0, 1, GLIDE], ['wet', 0, 1, GLIDE], ['rise', -60, 20, GLIDE], ['high', 0, 200, GLIDE],
+  ['aloft', 0, 1], ['climb', 0, 2], ['ropeX', -3, 3, GLIDE], ['ropeZ', -3, 3, GLIDE], ['leanX', -3, 3, GLIDE], ['leanZ', -3, 3, GLIDE], ['span', 0, 12, GLIDE], ['top', -12, 12, GLIDE], ['up', 0, 12, GLIDE],
+  ['held', -1, KINDS.length - 1], ['on', 0, 1], ['bites', 0, 9], ['charge', 0, 1, GLIDE], ['act', 0, ACTS.length - 1], ['acts', 0, 1e6], ['goalX', -2, 2], ['goalY', -2, 2], ['goalZ', -2, 2],
+  ['pack', 0, 1], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 9], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 200]
+]
+const WHOLE = new Set(['held', 'bites', 'act', 'acts', 'car', 'seat', 'climb'])
+
+// One picture of the walker's own dog, small enough to send twelve times a second.
+export function picture(t, walker, doing, rides) {
+  const { ride } = walker, [ropeX, ropeZ] = doing.rope ?? [0, 0], [leanX, leanZ] = Array.isArray(doing.lean) ? doing.lean : [0, 0], [goalX, goalY, goalZ] = doing.goal
+  const all = {
+    ...doing, t, x: walker.x, foot: walker.foot, z: walker.z, lift: walker.lift, ropeX, ropeZ, leanX, leanZ, goalX, goalY, goalZ,
+    act: max(0, ACTS.indexOf(doing.act)), acts: doing.acts % 1e6, car: ride?.car ? rides.list.indexOf(ride.car) + 1 : 0, seat: ride?.car ? ride.seat : 0, chair: ride?.chair ? 1 : 0, chairYaw: ride?.chair ? near(ride.yaw) : 0, support: walker.support
+  }
+  return Float32Array.from(FIELDS, ([name, least, most]) => clamp(+(all[name] ?? 0) || 0, least, most))
+}
+// Bytes from a friend: a picture, or null when it is none.
+export function read(data) {
+  const list = numbers(data)
+  if (!list || list.length !== FIELDS.length || !list.every(Number.isFinite)) return null
+  return Object.fromEntries(FIELDS.map(([name, least, most], i) => [name, clamp(WHOLE.has(name) ? Math.round(list[i]) : list[i], least, most)]))
+}
+export function numbers(data) {
+  const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : null
+  return !bytes || bytes.length % 4 || bytes.length > 400 ? null : new Float32Array(bytes.slice().buffer)
+}
+// Names are shown, never read as anything else.
+export const plain = name => [...String(name ?? '').normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ')].slice(0, 16).join('').trim() || 'Huahua'
+
+// Plays pictures back a moment later, on a clock that follows the sender's.
+export class Reel {
+  constructor(late = LATE) { this.late = late; this.list = []; this.clock = 0; this.silent = 0 }
+  add(picture) {
+    const last = this.list.at(-1)
+    if (last && picture.t <= last.t && last.t - picture.t < 5) return false
+    if (last && picture.t < last.t || last && picture.t - last.t > 5) this.list = []
+    if (!this.list.length) this.clock = picture.t - this.late
+    this.list.push(picture)
+    if (this.list.length > 40) this.list.shift()
+    this.silent = 0
+    return true
+  }
+  // The two pictures around now and how far it is between them.
+  tick(dt) {
+    const { list } = this
+    if (!list.length) return null
+    this.silent += dt; this.clock += dt
+    const off = list.at(-1).t + min(this.silent, 0.3) - this.late - this.clock
+    this.clock = abs(off) > 0.8 ? this.clock + off : this.clock + off * min(1, dt * 2)
+    while (list.length > 2 && list[1].t <= this.clock) list.shift()
+    const [a, b = a] = list
+    return [a, b, b === a ? 1 : clamp((this.clock - a.t) / (b.t - a.t), 0, 1)]
+  }
+}
+
+export class Friend {
+  constructor(id) {
+    this.id = id; this.name = ''; this.look = null
+    this.reel = new Reel()
+    this.ride = null; this.radio = false; this.here = false
+    this.seat = { lean: null, yaw: 0, car: null, seat: 0 }
+    Object.assign(this, { x: 0, foot: 0, z: 0, yaw: 0, lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, swimming: false, sliding: false, crouching: false })
+    this.doing = {}
+  }
+  // Where it is now and what it does, in the words the dogs and their traces understand.
+  update(dt, rides) {
+    const now = this.reel.tick(dt)
+    this.here = !!now
+    if (!now) return
+    const [a, b, k] = now, n = {}
+    // Farther than one can run: it was put somewhere else, so there is nothing in between.
+    const far = hypot(b.x - a.x, b.z - a.z) > 4 + 60 * (b.t - a.t)
+    for (const [name, , , how] of FIELDS) n[name] = far || !how ? b[name] : how === GLIDE ? a[name] + (b[name] - a[name]) * k : a[name] + near(b[name] - a[name]) * k
+    const quiet = this.reel.silent > 1.2
+    if (quiet) { n.pace = n.talk = 0; this.wake = false } else this.wake = true
+    const car = rides?.list[n.car - 1] ?? null, sits = !!car || !!n.chair
+    this.car = car; this.at = n.seat
+    Object.assign(this, { x: n.x, foot: n.foot, z: n.z, yaw: n.yaw, lift: n.lift, rise: n.rise, under: n.under, immersion: n.wet, support: n.support, grounded: !n.aloft && !n.swim && !n.climb, swimming: !!n.swim, sliding: !!n.slide, crouching: n.low > 0.5, pack: !!n.pack, radio: !!n.on && KINDS[n.held]?.name === 'Radio', talk: n.talk })
+    this.ride = sits ? this.seat : null
+    if (sits) { this.seat.car = car; this.seat.seat = n.seat; this.seat.yaw = car ? car.yaw : n.chairYaw }
+    this.doing = {
+      yaw: sits ? this.seat.yaw : n.yaw, nod: n.nod, look: n.look, gaze: [0, 0], pace: n.pace < 0.05 ? 0 : n.pace, way: n.way, low: n.low, wet: n.wet, aloft: !!n.aloft, high: n.high, rise: n.rise,
+      climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, on: !!n.on, bites: n.bites, charge: n.charge, out: false, hauled: 0,
+      act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: !!n.pack, talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
+      swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits ? 1 : 0, wheel: car && n.seat === 0 ? -(car.wheel ?? 0) : null, spot: sits, apart: true
+    }
+  }
+  // In a car it sits where the car is seen, not where it was when the picture was taken.
+  settle() {
+    if (this.car?.seats[this.at]) [this.x, this.foot, this.z] = this.car.spot(...this.car.seats[this.at])
+  }
+}
+
+// Heads turn to whoever talks nearby.
+export function attend(who, doing, talkers) {
+  let best = 7, to = null
+  for (const t of talkers) { const d = hypot(t.x - who.x, t.z - who.z); if (t !== who && t.talk > 0.06 && d < best && d > 0.2) { best = d; to = t } }
+  if (!to || doing.pace > 0.5 || doing.talk > 0.06 || doing.climb || doing.swim) return doing
+  const s = Math.sin(doing.yaw), c = Math.cos(doing.yaw), dx = to.x - who.x, dz = to.z - who.z
+  const side = Math.atan2(-(dx * c + dz * s), dx * s - dz * c)
+  if (abs(side) > 2) return doing
+  return { ...doing, listen: 0.7, hear: [clamp(side, -1, 1) * 1.2, clamp((who.foot - to.foot) / max(1, best), -0.4, 0.4)] }
+}
+
+// ---- Things everybody shares --------------------------------------------------------------
+// Whoever touched a thing last tells the others about it. A higher count is newer; of two
+// equal ones the smaller id wins, so every player comes to the same end.
+const MINE = 'me', APART = 'away', FLIES = 'flies', LIES = 'lies', PUT = 'put'
+const round = v => Math.round(v * 1000) / 1000
+export class Shared {
+  constructor(items, hand) {
+    this.items = items; this.hand = hand; this.id = ''
+    this.facts = items.map(o => ({ count: 0, by: null, was: this.sign(o) }))
+  }
+  kind(o) { return o.state === HELD || o.state === WORN ? MINE : o.state === STOWED ? this.hand.slots?.includes(o) ? MINE : APART : o.state === LOOSE ? FLIES : o.state === REST ? LIES : PUT }
+  sign(o) { return this.kind(o) + ':' + o.bites + (o.slots ? ':' + o.slots.map(s => s ? this.items.indexOf(s) : -1) : '') }
+  tell(i) {
+    const o = this.items[i], kind = this.kind(o)
+    return { i, n: this.facts[i].count, k: kind === MINE ? APART : kind, b: o.bites, p: o.at.toArray().map(round), v: o.speed.toArray().map(round), s: [o.socket, o.slot], ...o.slots && { c: o.slots.map(s => s ? this.items.indexOf(s) : -1) } }
+  }
+  // What this player changed since last time.
+  changes() {
+    const list = []
+    this.items.forEach((o, i) => {
+      const fact = this.facts[i], now = this.sign(o)
+      if (now === fact.was) return
+      const kind = now.split(':')[0], was = fact.was.split(':')[0]
+      fact.was = now
+      if (kind === MINE || was === MINE && kind !== APART || was === FLIES && kind === LIES && fact.by === MINE) { fact.count++; fact.by = MINE; list.push(i) }
+    })
+    // A backpack comes after the things in it.
+    return list.sort((a, b) => !!this.items[a].slots - !!this.items[b].slots).map(i => this.tell(i))
+  }
+  // Everything this player answers for, for someone new.
+  all() { return this.items.map((o, i) => i).filter(i => this.facts[i].by === MINE).sort((a, b) => !!this.items[a].slots - !!this.items[b].slots).map(i => this.tell(i)) }
+  told(id, m) {
+    const o = this.items[m?.i], fact = this.facts[m?.i], nums = (l, n) => Array.isArray(l) && l.length === n && l.every(Number.isFinite)
+    if (!o || !Number.isInteger(m.n) || m.n < 1 || m.n > 1e9 || ![APART, FLIES, LIES, PUT].includes(m.k) || !nums(m.p, 3) || !nums(m.v, 3) || !nums(m.s, 2)) return false
+    const own = fact.by === MINE ? this.id : fact.by
+    if (m.n < fact.count || m.n === fact.count && own !== null && id > own) return false
+    this.hand.yield(o)
+    for (const pack of this.items) if (pack.slots && pack !== o) pack.slots = pack.slots.map(s => s === o ? null : s)
+    fact.count = m.n; fact.by = id
+    o.line?.coil(); o.on = false
+    o.bites = clamp(floor(+m.b || 0), 0, 9)
+    o.at.set(clamp(m.p[0], -260, 260), clamp(m.p[1], -60, 220), clamp(m.p[2], -260, 260))
+    o.speed.set(...m.v.map(v => clamp(v, -20, 20)))
+    o.clock = 0
+    if (o.slots && nums(m.c, o.slots.length)) {
+      const inside = m.c.map(i => this.items[i] ?? null).map((s, i, all) => s && !s.slots && all.indexOf(s) === i ? s : null)
+      for (const s of inside) if (s) { this.hand.yield(s); s.state = STOWED; this.facts[this.items.indexOf(s)].was = this.sign(s) }
+      o.slots = inside
+    }
+    if (m.k === PUT) { o.state = AWAY; o.socket = clamp(floor(m.s[0]), 0, 1); o.slot = clamp(floor(m.s[1]), 0, 2); o.from.copy(o.at) }
+    else o.state = { [APART]: STOWED, [FLIES]: LOOSE, [LIES]: REST }[m.k]
+    fact.was = this.sign(o)
+    return true
+  }
+  // Somebody left: what they carried falls where they stood, and their heir answers for it.
+  left(id, at, heir) {
+    const packed = new Set(this.items.flatMap(o => o.slots ?? []).filter(Boolean))
+    this.items.forEach((o, i) => {
+      const fact = this.facts[i]
+      if (fact.by !== id) return
+      if (this.kind(o) === APART && !packed.has(o)) { o.at.set(at.x, at.foot + 0.5, at.z); o.speed.set(0, 0, 0); o.clock = 0; o.state = LOOSE }
+      fact.count++; fact.by = heir === this.id ? MINE : heir; fact.was = this.sign(o)
+    })
+  }
+}
+
+// ---- Shared rides ---------------------------------------------------------------------------
+// The driver works out how a ride moves, and the last one goes on doing so until it stands.
+const TELL = 3
+export class Fleet {
+  constructor(rides) {
+    this.rides = rides; this.id = ''
+    this.facts = rides.list.map(r => ({ count: 0, by: null, reel: new Reel(), sent: null, next: 0, size: r.pack().length }))
+  }
+  owns(r) { return this.facts[this.rides.list.indexOf(r)].by === MINE }
+  // Pictures of the rides this player answers for, when it is time: [Float32Array].
+  tell(t, all = false) {
+    const list = []
+    this.rides.list.forEach((r, i) => {
+      const fact = this.facts[i]
+      if (r.mine && fact.by !== MINE) { fact.by = MINE; fact.count++; r.remote = null; r.theirs = false }
+      if (fact.by !== MINE || !all && t < fact.next) return
+      const now = r.pack(), moved = !fact.sent || now.some((v, k) => abs(v - fact.sent[k]) > 0.004)
+      if (!all && !moved && fact.calm > 8) return            // it stands, and everybody has heard so
+      fact.calm = moved ? 0 : (fact.calm ?? 0) + 1
+      fact.sent = now; fact.next = t + OFTEN
+      list.push(Float32Array.from([i, fact.count, t, ...now]))
+    })
+    return list
+  }
+  told(id, data) {
+    const list = numbers(data), i = list?.[0], r = this.rides.list[i], fact = this.facts[i]
+    if (!r || list.length !== TELL + fact.size || !list.every(Number.isFinite)) return false
+    const [, count, t] = list, own = fact.by === MINE ? this.id : fact.by
+    if (count < fact.count || count === fact.count && own !== null && id > own) return false
+    if (fact.by !== id) { fact.reel = new Reel(); fact.by = id; r.theirs = true }
+    fact.count = count
+    const a = [...list.subarray(TELL)].map(v => clamp(v, -300, 300))
+    fact.reel.add({ t, a })
+    r.remote ??= dt => this.play(r, fact, dt)
+    return true
+  }
+  play(r, fact, dt) {
+    const now = fact.reel.tick(dt)
+    if (!now) return
+    const [a, b, k] = now, jump = hypot(b.a[0] - a.a[0], b.a[2] - a.a[2]) > 12
+    r.unpack(b.a.map((v, i) => jump || i > 10 ? v : i > 2 && i < 6 ? a.a[i] + near(v - a.a[i]) * k : a.a[i] + (v - a.a[i]) * k))
+    r.ghost?.(dt)
+    r.pose()
+    // Long nothing: it stands where it is, and anybody may take it from here.
+    if (fact.reel.silent > 4) r.remote = null
+  }
+  // Friends take seats. Two in one seat: the smaller id stays.
+  seats(friends, walker, moved) {
+    for (const r of this.rides.list) r.who = r.who.map((who, seat) => {
+      const guests = friends.filter(f => f.here && f.car === r && f.at === seat).map(f => f.id).sort()
+      if (who === 'me' && !(guests.length && guests[0] < this.id)) return 'me'
+      if (who === 'me') moved(r, seat)
+      return guests[0] ?? null
+    })
+  }
+  left(id, heir) {
+    this.facts.forEach((fact, i) => {
+      if (fact.by !== id) return
+      const mine = heir === this.id, r = this.rides.list[i]
+      Object.assign(fact, { by: mine ? MINE : heir, count: fact.count + 1, sent: null, calm: 0 })
+      if (mine) { r.remote = null; r.theirs = false }
+    })
+  }
+}

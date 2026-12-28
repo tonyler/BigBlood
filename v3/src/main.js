@@ -16,9 +16,13 @@ import { engines } from './audio/engines.js'
 import { Rides } from './game/rides.js'
 import { Watch } from './game/watch.js'
 import { Doing } from './character/moves.js'
-import { warm } from './character/wardrobe.js'
+import { sewn, warm } from './character/wardrobe.js'
+import { tidy } from './character/looks.js'
 import { Closet } from './closet.js'
 import { Bag } from './bag.js'
+import { Company } from './company.js'
+import { Lobby } from './lobby.js'
+import { plain } from './game/friends.js'
 
 const $ = id => document.querySelector(id), canvas = $('canvas')
 const ask = new URLSearchParams(location.search)
@@ -42,18 +46,50 @@ const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality')
 
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing()
-const closet = new Closet($('#closet'), $('#moves'), { wear: look => view.dress(look, !!hand.pack), close: () => dressing(false), behind: on => { watch.outside = on } })
+let inside = false                 // whether the player gave a name and is in
+const closet = new Closet($('#closet'), $('#moves'), { wear: look => { view.dress(look, !!hand.pack); if (inside) company.net.tell({ name: lobby.name, look }) }, close: () => dressing(false), behind: on => { watch.outside = on } })
 view.dress(closet.look)
 warm()
 watch.outside = closet.behind
 function dressing(on) {
-  if (on === watch.dressing || on && walker.ride) return
+  if (!inside || on === watch.dressing || on && walker.ride) return
   letGo(true)
   if (on) { watch.open(walker); document.exitPointerLock?.() } else watch.dressing = false
   closet.open(on)
   document.body.classList.toggle('dressing', on)
   if (!on && fine) canvas.requestPointerLock?.()?.catch(() => {})
 }
+
+// ---- Everybody else -------------------------------------------------------------------
+// The valley waits behind a name: whoever gives one, any one, is in. ?valley=word is a
+// valley of one's own, for whoever knows the word.
+const company = new Company({ walker, hand, items, rides, spots, guests: view.guests, room: (ask.get('valley') ?? '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 24), status() {}, floorAt: f => surface(f) ?? (Math.abs(f.z) < 54 ? 'grass' : 'dirt') })
+const lobby = new Lobby({ enter, mic: () => speak(!company.mic.on) })
+async function speak(on) {
+  const { mic, net } = company, fresh = on && !mic.stream
+  if (on) { if (!await mic.start()) { lobby.microphone(false, true); return } } else mic.toggle(false)
+  if (fresh) net.speak(mic.stream)
+  lobby.microphone(mic.on)
+}
+function enter(name, talk = false) {
+  if (inside) return
+  inside = true
+  watch.dressing = false
+  document.body.classList.remove('naming')
+  lobby.close(plain(name))
+  // Not all on one spot.
+  const turn = Math.random() * 6.28, far = 0.4 + Math.random() * 1.4; walker.x += Math.cos(turn) * far; walker.z += Math.sin(turn) * far; walker.foot = ground(walker.x, walker.z)
+  company.net.open({ name: lobby.name, look: closet.look })
+  lobby.microphone(false)
+  if (talk) speak(true)
+  if (fine) canvas.requestPointerLock?.()?.catch(() => {})
+}
+watch.open(walker); watch.front = 1
+// Who closes the page says goodbye; who comes back to it is in again.
+onpagehide = () => { if (inside) company.net.leave() }
+onpageshow = a => { if (a.persisted && inside) company.net.open(company.net.card) }
+// While the player thinks of a name, the clothes of the villagers are sewn, piece by piece.
+const sewing = town.folk.map(f => tidy(f.look))
 
 // ---- The backpack's bar ------------------------------------------------------------
 // One square for each thing it carries; the chosen one is in the paw.
@@ -72,11 +108,14 @@ const act = $('#act'), toss = $('#throw'), useButton = $('#use')
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
 // What is held falls, except when the player only stops to dress.
 const lost = () => { if (!watch.dressing) press.lost = true }
+const typing = a => !inside || a.target?.matches?.('input[type=text]')
 
 onkeydown = a => {
+  if (typing(a)) return
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
     if (a.code === 'KeyH' || a.code === 'Escape' && watch.dressing) { dressing(!watch.dressing); return }
     if (a.code === 'KeyV' && !watch.dressing) { if (walker.ride?.car) watch.outside = !watch.outside; else closet.view.click() }
+    if (a.code === 'KeyN') speak(!company.mic.on)
   }
   if (watch.dressing) return
   if (a.code === 'Space' && a.target === document.body) a.preventDefault()
@@ -201,12 +240,13 @@ function yap({ name, at }, line) {
   for (let i = 0; i < Math.min(9, line.length / 6); i++) setTimeout(() => playAt('yap', at[0], at[2], 0.8, pitch * (0.9 + Math.random() * 0.25)), i * 130 + Math.random() * 50)
 }
 // What happened to the rides, for eyes and ears.
-const LOUD = { crash: ['crash', 0.8], land: ['land', 1], splash: ['splash', 1.2], wreck: ['crash', 1.3], touch: ['land', 0.7], fresh: ['stow', 1] }
+const LOUD = { horn: ['horn', 1], crash: ['crash', 0.8], land: ['land', 1], splash: ['splash', 1.2], wreck: ['crash', 1.3], touch: ['land', 0.7], fresh: ['stow', 1] }
 function happenings() {
   for (const r of rides.list) for (const e of r.events.splice(0)) {
+    company.bang(r, e)
     view.machines.event(view.traces, r, e)
     const [name, gain] = LOUD[e[0]] ?? []
-    if (name) playAt(name, e[1], e[3], gain * Math.min(1, 0.3 + e[4] * 0.6))
+    if (name) playAt(name, e[1], e[3], gain * Math.min(1, 0.4 + e[4] * 0.6))
   }
   if (rides.knocked) play('thud')
 }
@@ -285,7 +325,7 @@ function words(t) {
   // What works while the key is down keeps sounding.
   if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
   const car = walker.ride?.car
-  say(title, t < refusing ? refused : t < until ? note : car ? car.wreck > 0 ? 'Oops!' : car.edge && car.flying ? 'The mountains turn you round' : car.stall > 0.5 && car.flying ? 'Too slow! Hold W' : walker.ride.since < 3 ? car.name : car.flying ? Math.max(0, Math.round((car.y - ground(car.x, car.z)) * 1)) + ' m high · ' + Math.round(car.s * 3.6) + ' km/h' : Math.round(Math.abs(car.speed) * 3.6) + ' km/h' : held?.on && use.note ? use.note : held && !met()?.title ? nameOf(held) : met() ? met().title : near ? nameOf(near) : '')
+  say(title, t < refusing ? refused : t < until ? note : car ? car.wreck > 0 ? 'Oops!' : car.edge && car.flying ? 'The mountains turn you round' : car.stall > 0.5 && car.flying ? 'Too slow! Hold W' : walker.ride.since < 3 ? car.name : car.flying ? Math.max(0, Math.round((car.y - ground(car.x, car.z)) * 1)) + ' m high · ' + Math.round(car.s * 3.6) + ' km/h' : Math.round(Math.abs(car.speed) * 3.6) + ' km/h' : held?.on && use.note ? company.friends.length ? 'On the air: whoever carries a radio hears you' : use.note : held && !met()?.title ? nameOf(held) : met() ? met().title : near ? nameOf(near) : '')
   say(help, guide())
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
@@ -308,10 +348,10 @@ function words(t) {
 }
 // The sound code reads the walker from numbered places, as the first Sunvale laid them out.
 const FLOORS = { road: 'rock', paving: 'rock', snow: 'snow', sand: 'dirt', earth: 'dirt' }
-function underfoot() {
-  if (walker.immersion > 0.06) return walker.swimming ? walker.under > 0.5 ? 'bubble' : 'stroke' : null
-  if (walker.support > -50) return walls.blocks?.near(walker.x, walker.z).length ? 'wood' : null
-  return Math.abs(walker.z) < 54 ? null : FLOORS[terra(walker.x, walker.z)] ?? null
+function surface(who) {
+  if (who.immersion > 0.06) return who.swimming ? who.under > 0.5 ? 'bubble' : 'stroke' : who === walker ? null : 'wade'
+  if (who.support > -50) return walls.blocks?.near(who.x, who.z).length ? 'wood' : null
+  return Math.abs(who.z) < 54 ? null : FLOORS[terra(who.x, who.z)] ?? null
 }
 const state = new Float32Array(68)
 function listen(dt) {
@@ -322,7 +362,7 @@ function listen(dt) {
   const { body } = view.me
   state[60] = watch.shown ? 2 * (body.steps + body.phase) + 0.5 : paws.stride
   sink(walker.under)
-  hear(state, () => records, dt, underfoot())
+  hear(state, () => records, dt, surface(walker))
 }
 
 // ---- One frame ---------------------------------------------------------------
@@ -343,11 +383,13 @@ function frame(t) {
   const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown')
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
+  company.before(dt)
   spots.update(walker, dt)
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
   walker.update(dt, side, ahead, dx, dy)
+  company.settle()
   dx = dy = 0
-  if (walker.ride?.seat === 0 && walker.ride.car?.kind === 'truck') { if (press.use) playAt('horn', walker.x, walker.z); press.use = false } else press.using = down(...USE) > 0
+  if (walker.ride?.seat === 0 && walker.ride.car?.kind === 'truck') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
   if (!watch.dressing) meet(t)
   hand.update(walker, aspect, dt, press)
   press = {}
@@ -356,11 +398,14 @@ function frame(t) {
   listen(dt)
   watch.update(walker, dt, paws.zoom > 1.01)
   watch.jolt(walker, paws, dt, calm.matches)
-  const doing = acting.read(walker, hand, dt)
+  company.mic.hear()
+  acting.talk = company.mic.loud
+  const doing = company.after(dt, { ...acting.read(walker, hand, dt), dance: dancing ? 1 : 0, calm: calm.matches })
   bands(town.songs, walker); engines(rides, walker, dt)
   happenings()
   smoke(dt)
-  view.draw(walker, paws, t / 1000, dt, watch, { ...doing, dance: dancing ? 1 : 0, calm: calm.matches, ...watch.dressing && { nod: 0, ...closet.doing, gaze } })
+  view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...!inside && { wave: 1 }, gaze } })
+  if (inside) { lobby.people(company.friends, company.net); lobby.above(company.friends, view.camera, walls, dt, watch.dressing) } else if (sewing.length && sewn(sewing[0])) sewing.shift()
   words(t)
   if (times.length >= 600) times.shift()
   times.push(dt * 1000)
@@ -370,7 +415,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, hand, items, paws, view, rides, times, grade, watch, closet,
+  walker, hand, items, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

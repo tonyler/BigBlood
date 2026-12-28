@@ -198,6 +198,7 @@ button.onmousedown = a => a.preventDefault() // Space must keep meaning jump.
 button.onclick = () => { mute(); button.blur() }
 document.body.append(button)
 addEventListener('keydown', a => {
+  if (a.target?.matches?.('input[type=text]')) return
   if (a.code === 'KeyM' && !a.repeat && !a.ctrlKey && !a.metaKey && !a.altKey) mute()
   else if (a.code !== 'Escape') start()
 })
@@ -225,7 +226,8 @@ function follow() {
   let talking = false
   for (const t of talkers.values()) {
     const where = t.position && at(...t.position)
-    const near = where ? voiceGain(where.distance) : 0
+    // Over the radio somebody is close wherever they are.
+    const near = Math.max(where ? voiceGain(where.distance) : 0, t.radio ? .75 : 0)
     t.gain.gain.setTargetAtTime(near * t.volume, now, .08)
     t.pan.pan.setTargetAtTime(where ? Math.max(-1, Math.min(1, where.pan)) : 0, now, .08)
     t.meter.getFloatTimeDomainData(t.data)
@@ -243,7 +245,7 @@ function follow() {
 // Add one remote player. Call .at(x, z) as they move and .stop() when they leave.
 export function voice(id, stream) {
   talkers.get(id)?.stop()
-  const entry = {volume: 1, position: null, speaking: false}
+  const entry = {volume: 1, position: null, speaking: false, radio: false}
   talkers.set(id, entry)
   start()
   if (!ctx) { talkers.delete(id); return null }

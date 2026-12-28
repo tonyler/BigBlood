@@ -8,9 +8,9 @@ The original Blood game is kept at https://tonyler.github.io/BigBlood/v1/.
 
 ```sh
 cd v3
-npm install      # Three.js, the only dependency
+npm install      # Three.js, and Trystero for playing together
 npm test         # compares the port with the original walk.wasm
-npm run build    # copies the game and Three.js into ../site/v3, and the page to ../site/index.html
+npm run build    # copies the game and what it needs into ../site/v3, and the page to ../site/index.html
 npm run dev      # serves ../site; open http://localhost:8000/
 ```
 
@@ -33,23 +33,55 @@ Edit `v3/`, run the build, and commit both.
 | Binoculars, radio, lighter, rope | new in v3, drawn by code |
 | Leaves, needles, ferns, grass, bark, stone, earth and moss | new in v3, drawn by code when the page starts, no downloaded art |
 | Crowns, bushes, trunks, boulders, tufts, flowers | new shapes in the original places and sizes |
+| Snowy mountain, lake, swimming, sliding, falling snow and footprints | new in v3 |
+| Village with 15 houses to walk into, its dogs, seats and music | new in v3, drawn and played by code |
+| Steel truck and biplane | new in v3, drawn by code, engine sounds too |
+| Playing together, up to 10, with names and nearby voices | new in v3; Trystero (MIT) finds the others |
 | Phones and tablets: sideways only, upright shows how to turn | new in v3 |
 | Drawing: scenes, instancing, pond mirror, outlines, paper pass | rebuilt on Three.js |
 | Real sun shadows, smooth ground light, sun in the sky, smoother edges, automatic resolution | new in v3 |
 
 ## Where things are
 
-- `src/world/`: noise, land, planting
-- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `watch.js` where the camera stands and how the running body shakes it
+- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `rides.js` truck and plane, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
-- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
+- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `traces.js` tracks, mud, spray and snow, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
+- `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
+- `src/net.js`: the connection and the microphone; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
 
 Add `?quality=high` or `?quality=low` to the address to fix the picture quality. Without it, desktops
 start on high and touch screens on low, and the picture gets less sharp when frames arrive late.
 In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(x, z, yaw, pitch)` moves you.
+
+## The valley and its keys
+
+The trail north leads to the snowy mountain, the trail south to the village and the airfield. The lake lies beside the village.
+
+| Key | On foot | Driving | Flying |
+| --- | --- | --- | --- |
+| W A S D | walk, swim | gas, brake and reverse, steer | W power, S less, A and D turn |
+| Mouse | look | look round | steer up, down and sideways |
+| Space | jump; swim up | handbrake | |
+| C | crouch; dive; slide on snow | | |
+| E | pick up, sit, talk, get in | get out | get out |
+| F | use the item | horn | horn |
+| G, H, V, N | dance, wardrobe, view, voice | view, voice | view, voice |
+
+## Playing together
+
+Everybody types a name, any name, and walks in. Up to 10 share one valley; the 11th gets the next one.
+`?valley=word` in the address opens a valley of its own for whoever has the same address. There are no accounts and no passwords.
+
+- There is no game server. Browsers find each other through public Nostr relays with Trystero, then talk directly over WebRTC.
+  Each browser moves its own dog and tells the others about it, 12 times a second or so. What lies in the valley, and who drives, is agreed between them.
+- The microphone stays off until the player asks for it. Voices fade with distance; the radio carries them further.
+  A tap on a name in the list silences that player for you.
+- Players see names, looks and movements. Nothing is stored anywhere, but a direct connection lets players find out each other's internet address, and the name screen says so.
+- All that comes from others is checked and bounded in `friends.js` before the game uses it.
 
 ## Items and keys
 
@@ -80,7 +112,7 @@ Every choice is one line in `CHOICES` in `src/character/looks.js`; buttons, savi
 A colour needs no more than that. A new shape, for example a hat called `fez`, also needs a drawing under the same
 word in `PIECES.hat` in `src/character/wardrobe.js`. `npm test` fails when one is missing.
 
-A look is a small plain object of words and one number, ready to send to other players later.
+A look is a small plain object of words and one number, and what the other players receive.
 `new Dog(scene, valley)`, `dog.wear(look)`, `dog.stand(...)` and `dog.update(...)` put any Huahua anywhere.
 
 ## Add an item
@@ -111,10 +143,12 @@ Something no other item does needs code as well: rules in `items.js`, and moveme
 
 ## Limits
 
-- Nobody else sees your Huahua yet, because there is no second player. You throw, climb and pull the rope alone, and the radio gives only static.
-  `line.climbable()` in `rope.js` returns the rope's place as plain numbers, ready to send to another player later.
-- There is no voice chat. The Huahua can already move its mouth (`acting.talk`), listen (`acting.listen`) and turn an ear
-  to a voice (`acting.hear = [left, down]`), and waits for a voice to be connected.
+- Some strict networks (offices, some mobile providers) do not allow direct connections. Players behind them do not see each other, because there is no relay server.
+- Finding each other depends on free public relays. When none answers, the game goes on alone.
+- Trust is mutual: each browser decides about its own dog, so a changed game could cheat. There is no moderation beyond silencing somebody for yourself.
+- A player whose browser crashes stands asleep for a while before leaving.
+- You cannot see or climb a rope another player has thrown.
+- There is one truck and one plane for everybody in a valley. A crash puts the plane back at the airfield.
 - Night and caves are not built. The lighter shows best in the shade.
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.
