@@ -1,12 +1,12 @@
 import { Quaternion, Vector3 } from 'three'
-import { ground, keep, pool, shore } from '../world/terrain.js'
+import { clamp, ground, keep, pool, shore, smooth } from '../world/terrain.js'
 import { topAt, wayOut } from '../world/blocks.js'
 import { AFLOAT, along } from './walker.js'
 
 // What every ride has in common: where it is, its seats and doors, and what it runs into.
 // A ride's own square looks along -z, with x to the right, just as a walker does.
 // Each one is worked out in small ticks, by whoever drives it.
-const { sin, cos, abs, min, max, hypot, ceil, PI } = Math
+const { sin, cos, abs, min, max, hypot, ceil, exp, tanh, PI } = Math
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), one = new Quaternion(), v = new Vector3()
 export const G = 9.8
 export const near = a => { a %= 2 * PI; return a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a }
@@ -24,6 +24,7 @@ export class Ride {
     this.events = []                        // what happened, for eyes and ears: [name, x, y, z, how hard]
     this.beside = []; this.asked = [1e9, 0] // walls near by, looked up again every few metres
     this.left = 0           // time since somebody last sat in it
+    this.waits = 150; this.sight = 45      // alone so many seconds, with nobody so near, it goes home
     this.reset()
   }
   reset() {
@@ -52,26 +53,49 @@ export class Ride {
   // with no room at all one climbs onto the roof.
   exit(seat) {
     // Behind the plane's wings, not with the nose in them.
-    const [sx, , z0] = this.seats[seat], sz = this.kind === 'plane' ? max(z0, 1.2) : z0, w = this.half + 0.42, [hx, hz] = keep(this.x, this.z), inside = hypot(hx - this.x, hz - this.z) < 2
+    const [sx, , z0] = this.seats[seat], sz = this.family === 'plane' ? max(z0, 1.2) : z0, w = this.half + 0.42, [hx, hz] = keep(this.x, this.z), inside = hypot(hx - this.x, hz - this.z) < 2
     const places = [[sx < 0 ? -w : w, sz], [sx < 0 ? w : -w, sz], [-w, 1.2], [w, 1.2], [-w, -1.2], [w, -1.2], [0, this.long + 0.5], [0, -this.long - 0.5]]
+    let wet = null
     for (const most of [1.2, 2.4]) for (const [x, z] of places) {
       const [px, , pz] = this.spot(x, 0, z), at = keep(px, pz)
       if (inside && (at[0] !== px || at[1] !== pz)) continue
       let foot = ground(px, pz)
-      if (shore(px, pz) < 1.25) foot = max(foot, pool(px, pz) - AFLOAT)
+      // Out of a boat one steps onto a jetty, if there is one on any side.
+      if (this.family === 'boat') foot = this.carries(px, pz, this.y, 1.3)
+      const swims = shore(px, pz) < 1.25 && pool(px, pz) - AFLOAT > foot
+      if (swims) foot = pool(px, pz) - AFLOAT
       let free = abs(foot - this.y) < most
       this.look(px, pz)
       for (const b of this.walls.blocks?.near(px, pz) ?? []) if (wayOut(b, px, pz, 0.28) && b[4] < foot + 0.95) { const top = topAt(b, px, pz); if (top < foot + 0.34) foot = max(foot, top); else free = false }
       for (const w of this.beside) { const dx = px - w[0], dz = pz - w[1], t = along(dx, dz, w[2], w[3]); if (hypot(dx - w[2] * t, dz - w[3] * t) < abs(w[4]) + 0.28 && w[5] + t * w[6] > foot + 0.1) free = false }
-      if (free) return [px, foot, pz]
+      if (!free) continue
+      if (!swims || this.family !== 'boat') return [px, foot, pz]
+      wet ??= [px, foot, pz]
     }
-    return [this.x, this.y + this.roof + 0.05, this.z]
+    return wet ?? [this.x, this.y + this.roof + 0.05, this.z]
+  }
+  // Where the driver's paws go, seen from the ride: on a wheel that leans towards the seat.
+  grip(s) {
+    const [x, y, z] = this.seats[0], a = (this.wheel ?? 0) * 1.2, r = this.family === 'plane' ? 0.05 : 0.125
+    return [x + s * r * cos(a), y + 0.44 - s * r * sin(a) * 0.85, z - 0.285]
   }
   look(x, z) {
     if (hypot(x - this.asked[0], z - this.asked[1]) < 2.5) return
     this.asked = [x, z]; this.beside = []
     const w = this.walls
     for (let a = 0; a < w.length; a += 7) if (w[a + 4] > 0 && abs(w[a] - x) < 9 && abs(w[a + 1] - z) < 9) this.beside.push(w.slice(a, a + 7))
+  }
+  // The wheel turns to where the driver looks; the keys turn it by hand. A key is all or
+  // nothing, so paws take a moment to turn the wheel, and let it run back a little quicker.
+  steers(h, gas, steer, aim, fore) {
+    let want = steer || clamp(this.spin * -0.3 * tanh(fore), -1, 1), soon = abs(steer) > abs(this.wish) ? 9 : 14
+    if (!steer && aim) {
+      const off = near(aim.yaw - this.yaw), back = clamp((gas < 0 ? 1 - fore : -fore) - 0.3, 0, 1), rolls = gas ? 1 : smooth(abs(fore) - 0.8)
+      want = clamp(off * 2.1 - this.spin * 0.42, -1, 1) * (1 - 2 * back) * rolls; soon = 22
+    }
+    this.wish += (want - this.wish) * (1 - exp(-h * soon))
+    const lock = this.wish * this.make.steer / (1 + max(0, abs(fore) - 6) * 0.055)
+    this.wheel += (lock - this.wheel) * (1 - exp(-h * 18))
   }
   // How high something carries a wheel at a place: the ground, a floor, a low stone or log.
   carries(x, z, y, step = 0.36) {

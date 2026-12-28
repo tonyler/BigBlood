@@ -8,7 +8,7 @@ const { sin, cos, abs, sign, PI } = Math
 const A = new Vector3(), B = new Vector3(), N = new Vector3()
 
 // A flat sheet with any number of corners. `out` tells which side of it is the outside.
-function slab(kit, points, thick, colour, out) {
+export function slab(kit, points, thick, colour, out) {
   const p = paint(colour), n = points.length
   N.set(0, 0, 0)
   for (let i = 0; i < n; i++) { A.set(...points[i]); B.set(...points[(i + 1) % n]); N.add(A.cross(B)) }
@@ -27,23 +27,26 @@ function slab(kit, points, thick, colour, out) {
   }
 }
 
-const STEEL = 'dirty c3c9ce', EDGE = 'dirty d9dee2', DARK = 'dirty 34343c', INSIDE = 'cloth 4a4652', BLACK = '26262d', SEAM = '6d737b', IRON = 'metal 8a8f98'
+let STEEL = 'dirty c3c9ce', EDGE = 'dirty d9dee2'
+const DARK = 'dirty 34343c', INSIDE = 'cloth 4a4652', BLACK = '26262d', SEAM = '6d737b', IRON = 'metal 8a8f98'
 const SEAT = 'cloth e4ddd2', ORANGE = 'f28a2e', YELLOW = 'f2b632', RED = 'c93a2e', CREAM = 'f8e8c4'
 const F = 1.38, R = -1.38, PEAK = -ROOF.at     // the axles, and the highest line of the roof
 const belt = z => 1.01 - 0.05 * z, wide = y => y < 1 ? 0.9 + 0.08 * (y - 0.42) : 0.946 - 0.36 * (y - 1)
 const high = z => ROOF.peak - (z > PEAK ? (z - PEAK) * ROOF.fall : (PEAK - z) * ROOF.rise)
 const top = z => [z, belt(z)], roof = z => [z, high(z)]
-const both = make => { make(1); make(-1) }
+export const both = make => { make(1); make(-1) }
 // One side, as pairs of z and y; the other is its mirror image.
 const side = (k, list, thick = 0.035, colour = STEEL) => both(s => slab(k, list.map(([z, y]) => [s * wide(y), y, z]), thick, colour, [s, 0, 0]))
 const over = (k, z0, z1, thick = 0.035, colour = STEEL, cut = 0, under = 0) => slab(k, [z0, z1].flatMap((z, i) => (i ? [-1, 1] : [1, -1]).map(s => [s * (wide(high(z)) - cut), high(z) - under, z])), thick, colour, [0, 1, 0])
 // A paw, our own badge: it lies on the plane it is put on.
-const paw = (k, r, disc, mark) => {
+export const paw = (k, r, disc, mark) => {
   k.drum(0, 0, 0, r, 0.016, disc, { sides: 20, bevel: 0 })
   k.drum(0, 0.016, r * 0.24, r * 0.40, 0.007, mark, { sides: 12, bevel: 0 })
   for (const [u, w] of [[-0.52, -0.1], [-0.2, -0.47], [0.2, -0.47], [0.52, -0.1]]) k.drum(u * r, 0.016, w * r, r * 0.17, 0.007, mark, { sides: 9, bevel: 0 })
 }
 
+// The same drawing in another colour than bare steel.
+export const dyed = (coat, draw) => k => { const was = [STEEL, EDGE]; STEEL = EDGE = 'dirty ' + coat; draw(k); [STEEL, EDGE] = was }
 export function truck(k) { shell(k); trim(k); lamps(k); bed(k); cabin(k) }
 
 function shell(k) {

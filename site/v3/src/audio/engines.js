@@ -1,9 +1,14 @@
 import { desk, playAt } from './sound.js'
 
-// What the rides sound like: the truck hums and hisses as electric cars do, the plane's
-// engine beats and the wind sings in its wires. One small set of tones for each ride.
+// What the rides sound like: the truck hums and hisses as electric cars do, the buggy's little
+// engine rattles, the plane's beats and the wind sings in its wires. One small set of tones for each ride.
 const { min, max, abs } = Math
-const FAR = { truck: 45, plane: 130 }
+// How far one hears it, how dull it is, and its tones: kind of wave, times the lowest one, how loud.
+const VOICES = {
+  truck: { far: 45, soft: 900, tones: [['sine', 1, 0.5], ['triangle', 2.01, 0.22], ['sine', 5.98, 0.10]] },
+  buggy: { far: 70, soft: 1100, tones: [['sawtooth', 1, 0.34], ['square', 0.5, 0.3], ['triangle', 2.02, 0.3]] },
+  plane: { far: 130, soft: 700, tones: [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 1.503, 0.25]] }
+}
 let noise
 function hiss(ctx) {
   if (noise?.ctx === ctx) return noise.buffer
@@ -16,8 +21,8 @@ const sets = new Map()
 function build({ ctx, out }, kind) {
   const volume = ctx.createGain(), side = ctx.createStereoPanner(), hum = ctx.createGain(), wind = ctx.createGain(), soft = ctx.createBiquadFilter(), air = ctx.createBiquadFilter()
   volume.gain.value = hum.gain.value = wind.gain.value = 0
-  soft.type = 'lowpass'; soft.frequency.value = kind === 'truck' ? 900 : 700; air.type = 'bandpass'; air.Q.value = 0.6; air.frequency.value = 500
-  const tones = (kind === 'truck' ? [['sine', 1, 0.5], ['triangle', 2.01, 0.22], ['sine', 5.98, 0.10]] : [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 1.503, 0.25]]).map(([type, times, loud]) => {
+  soft.type = 'lowpass'; soft.frequency.value = VOICES[kind].soft; air.type = 'bandpass'; air.Q.value = 0.6; air.frequency.value = 500
+  const tones = VOICES[kind].tones.map(([type, times, loud]) => {
     const o = ctx.createOscillator(), g = ctx.createGain()
     o.type = type; o.frequency.value = 40 * times; g.gain.value = loud
     o.connect(g).connect(hum); o.start()
@@ -41,14 +46,14 @@ export function engines(rides, walker, dt) {
     sky.wind.gain.setTargetAtTime(min(0.26, fast * 0.011), now, 0.1); sky.air.frequency.setTargetAtTime(300 + fast * 32, now, 0.1)
   }
   for (const r of rides.list) {
-    const { distance, pan } = d.at(r.x, r.z), far = FAR[r.kind], inside = walker.ride?.car === r, near = inside ? 1 : max(0, 1 - Math.hypot(distance, r.y - walker.foot) / far) ** 2
-    let s = sets.get(r.kind)
-    const busy = r.kind === 'plane' ? r.blades > 0.02 : r.whirl > 0.05 || r.who[0] !== null
-    if (!s || s.ctx !== d.ctx) { if (!busy || !near) continue; sets.set(r.kind, s = build(d, r.kind)) }
+    const { distance, pan } = d.at(r.x, r.z), { far } = VOICES[r.kind], inside = walker.ride?.car === r, near = inside ? 1 : max(0, 1 - Math.hypot(distance, r.y - walker.foot) / far) ** 2
+    let s = sets.get(r)
+    const busy = r.family === 'plane' ? r.blades > 0.02 : r.whirl > 0.05 || r.who[0] !== null
+    if (!s || s.ctx !== d.ctx) { if (!busy || !near) continue; sets.set(r, s = build(d, r.kind)) }
     const now = d.ctx.currentTime, to = (p, v, t = 0.08) => p.setTargetAtTime(v, now, t)
     to(s.volume.gain, busy ? near : 0, 0.15); to(s.side.pan, inside ? 0 : max(-1, min(1, pan)))
-    if (r.kind === 'truck') {
-      const base = 46 + r.whirl * 21
+    if (r.family === 'car') {
+      const base = r.kind === 'truck' ? 46 + r.whirl * 21 : 38 + 14 * abs(r.gas) + r.whirl % 7.5 * 7 + r.whirl * 2
       for (const [o, k] of s.tones) to(o.frequency, base * k)
       to(s.hum.gain, r.who[0] === null ? 0 : 0.05 + 0.10 * abs(r.gas) + 0.004 * r.whirl)
       const soft = r.floor.every(f => f !== 'road' && f !== 'paving')

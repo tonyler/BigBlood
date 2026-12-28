@@ -1,11 +1,11 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { clamp, ground, keep, pool, shore, slope, smooth } from '../world/terrain.js'
 import { terra } from '../world/plan.js'
-import { DRAG, GRIP, Ride, SOFT, near } from './ride.js'
+import { DRAG, GRIP, Ride, SOFT } from './ride.js'
 
 // Cars: a stiff body on four long, soft springs. It slides wide, jumps far, may roll over, and
 // comes back onto its wheels by itself. All of that is one `Car`; a new vehicle is a new `MAKE`.
-const { sin, cos, tanh, atan, abs, min, max, hypot, atan2, asin, sign, sqrt, exp } = Math
+const { sin, cos, tanh, atan, abs, min, max, hypot, atan2, asin, sign, sqrt } = Math
 export const TYRE = 0.4
 export const MAKE = {
   wheels: [[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.38], [0.8, 1.38]], // front two, rear two
@@ -30,7 +30,7 @@ export const ROOF = { peak: 1.66, at: -0.15, fall: 0.372, rise: 0.168 }
 export class Car extends Ride {
   constructor(kind, name, walls, home, seats, make = {}) {
     super(kind, name, walls, home, seats)
-    this.make = { ...MAKE, ...make }
+    this.make = { ...MAKE, ...make }; this.family = 'car'
     this.reset()
   }
   reset() {
@@ -39,18 +39,6 @@ export class Car extends Ride {
   }
   // Lying on its side or its roof.
   get tipped() { return cos(this.pitch) * cos(this.roll) < 0.35 }
-  // The front wheels turn to where the driver looks; the keys turn them by hand. A key is all or
-  // nothing, so paws take a moment to turn the wheel, and let it run back a little quicker.
-  steers(h, gas, steer, aim, fore) {
-    let want = steer || clamp(this.spin * -0.3 * tanh(fore), -1, 1), soon = abs(steer) > abs(this.wish) ? 9 : 14
-    if (!steer && aim) {
-      const off = near(aim.yaw - this.yaw), back = clamp((gas < 0 ? 1 - fore : -fore) - 0.3, 0, 1), rolls = gas ? 1 : smooth(abs(fore) - 0.8)
-      want = clamp(off * 2.1 - this.spin * 0.42, -1, 1) * (1 - 2 * back) * rolls; soon = 22
-    }
-    this.wish += (want - this.wish) * (1 - exp(-h * soon))
-    const lock = this.wish * this.make.steer / (1 + max(0, abs(fore) - 6) * 0.055)
-    this.wheel += (lock - this.wheel) * (1 - exp(-h * 18))
-  }
   tick(h, { gas = 0, steer = 0, brake = 0, aim = null } = {}) {
     const k = this.make, w = this.w
     if (gas || hypot(this.vx, this.vy, this.vz) + hypot(...w) > 0.03 || this.tipped) this.calm = 0
@@ -226,11 +214,27 @@ export class Car extends Ride {
 }
 
 export class Truck extends Car {
-  constructor(walls, home) {
-    super('truck', 'Steel truck', walls, home, [[-0.39, 0.53, 0.15], [0.39, 0.53, 0.15], [-0.42, 0.72, 1.45], [0.42, 0.72, 1.45]])
-    this.word = 'Drive'; this.half = 0.95; this.long = 2.25; this.tall = 1.6; this.roof = 1.3
+  // `coat`: another colour than bare steel.
+  constructor(walls, home, name = 'Steel truck', coat = '') {
+    super('truck', name, walls, home, [[-0.39, 0.53, 0.15], [0.39, 0.53, 0.15], [-0.42, 0.72, 1.45], [0.42, 0.72, 1.45]])
+    this.word = 'Drive'; this.half = 0.95; this.long = 2.25; this.tall = 1.6; this.roof = 1.3; this.coat = coat
     this.entries = [[-1.25, 0.1], [1.25, 0.1], [-1.25, 1.5], [1.25, 1.5], [0, 2.6]]
     this.view = { far: 6, high: 1.9 }
     this.cab = 2                          // so many seats, from the first on, are under a low roof
+  }
+}
+// Four wheels, two seats and some pipes: light, quick and at home on sand.
+const PIPES = {
+  wheels: [[-0.84, -1.22], [0.84, -1.22], [-0.84, 1.14], [0.84, 1.14]], middle: 0.5, turns: [1.5, 1.35, 0.85],
+  droop: 0.33, bump: 0.27, damp: 0.9, top: 24, reverse: 10, pull: 13, grip: 1.42, steer: 0.66, rear: 0.2,
+  hull: [[-0.55, 0.34, -1.6], [0.55, 0.34, -1.6], [-0.6, 0.34, 1.6], [0.6, 0.34, 1.6], [-0.4, 0.8, -1.55], [0.4, 0.8, -1.55], [-0.5, 1.05, 1.5], [0.5, 1.05, 1.5], [-0.5, 1.62, -0.05], [0.5, 1.62, -0.05], [-0.5, 1.62, 0.6], [0.5, 1.62, 0.6]]
+}
+export class Buggy extends Car {
+  constructor(walls, home, name = 'Dune buggy', coat = 'f28a2e', board = false) {
+    super('buggy', name, walls, home, [[-0.31, 0.46, 0.22], [0.31, 0.46, 0.22]], PIPES)
+    this.word = 'Drive'; this.half = 0.98; this.long = 1.75; this.tall = 1.65; this.roof = 1.6; this.coat = coat; this.board = board
+    this.entries = [[-1.25, 0.2], [1.25, 0.2], [0, 2.1]]
+    this.view = { far: 5.4, high: 1.75 }
+    this.sill = [0.68, 0.72]              // the edge one climbs over: how far out, how high
   }
 }

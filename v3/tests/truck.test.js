@@ -8,6 +8,7 @@ import { Rides } from '../src/game/rides.js'
 import { Walker } from '../src/game/walker.js'
 import { Valley } from '../src/graphics/valley.js'
 import { door, pillars, truck, wheel } from '../src/graphics/truck.js'
+import { buggy, tyre } from '../src/graphics/buggy.js'
 import { KIND } from '../src/world/plants.js'
 import { ground, keep, shore, slope } from '../src/world/terrain.js'
 import { fights } from './sheets.js'
@@ -63,7 +64,7 @@ test('it climbs steep hills, and mountains still stop it', () => {
 })
 
 test('plants lie down under it and get up again, corn hardly', () => {
-  const car = { x: 0, z: 0, yaw: 0.7, y: ground(0, 0) }, right = [cos(0.7), sin(0.7)]
+  const car = { x: 0, z: 0, yaw: 0.7, y: ground(0, 0), half: 0.92, long: 2.2 }, right = [cos(0.7), sin(0.7)]
   const at = (kind, side) => [right[0] * side, ground(right[0] * side, right[1] * side), right[1] * side, 0.3, 1, 0.3, kind, 0]
   const v = new Float32Array([...at(KIND.grass, 0.3), ...at(KIND.corn, -0.5), ...at(KIND.grass, 1.35), ...at(KIND.corn, 4)])
   const field = { v, flat: new Float32Array(4), springs: new Float32Array(16), heavy: [car], crushed: [] }
@@ -80,4 +81,5 @@ test('plants lie down under it and get up again, corn hardly', () => {
 test('no two sheets of the truck lie in the same plane, that would flicker', () => {
   assert.deepEqual(fights(k => { truck(k); pillars(k); for (const s of [1, -1]) door(s)(k) }), [])
   assert.deepEqual(fights(wheel), [])
+  for (const draw of [buggy('f28a2e'), buggy('3fa7b8', true), tyre]) assert.deepEqual(fights(draw), [])
 })

@@ -356,7 +356,7 @@ export class Valley {
     for (const car of this.heavy) {
       const x = v[at] - car.x, z = v[at + 2] - car.z
       if (x * x + z * z > 13 || car.y > ground(v[at], v[at + 2]) + 0.7) continue
-      const s = Math.sin(car.yaw), c = Math.cos(car.yaw), side = x * c + z * s, ahead = x * s - z * c, gap = Math.max(Math.abs(side) - 0.92, Math.abs(ahead) - 2.2)
+      const s = Math.sin(car.yaw), c = Math.cos(car.yaw), side = x * c + z * s, ahead = x * s - z * c, gap = Math.max(Math.abs(side) - car.half, Math.abs(ahead) - car.long)
       const wide = woody ? 0.75 * v[at + 3] : 0.24, out = Math.max(0.05, gap - wide + 0.12) * (side < 0 ? -1 : 1)
       if (gap < wide) under = true
       else if (gap < wide + 0.7) { near = true; flex(springs, at / 2, kind, c * out, s * out, dt, 0) }

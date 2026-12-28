@@ -4,11 +4,11 @@ import { terra } from '../world/plan.js'
 import { AFLOAT, along } from './walker.js'
 import { mounting, sample } from './mount.js'
 import { DRAG, G, Ride, near } from './ride.js'
-import { Truck } from './cars.js'
+import { Buggy, Truck } from './cars.js'
 
 // The plane, and all the rides together: who sits where, how one gets in and out.
 export { DRAG, GRIP, near } from './ride.js'
-export { Car, TYRE, Truck } from './cars.js'
+export { Buggy, Car, TYRE, Truck } from './cars.js'
 const { sin, cos, tan, abs, min, max, hypot, atan2, sign, exp, random, PI } = Math
 const level = new Quaternion(), mix = (a, b, t) => a + (b - a) * t
 
@@ -28,7 +28,7 @@ export const DENTS = 3                 // so many crashes and it is a wreck
 export class Plane extends Ride {
   constructor(walls, home) {
     super('plane', 'Red biplane', walls, home, [[0, 0.84, 0.62], [0, 0.84, -0.42]])
-    this.word = 'Fly'; this.half = 0.62; this.long = 2.6; this.tall = 2.1; this.roof = 1.35
+    this.family = 'plane'; this.word = 'Fly'; this.half = 0.62; this.long = 2.6; this.tall = 2.1; this.roof = 1.35
     this.entries = [[-1, 0.7], [1, 0.7], [-1.1, -0.4], [1.1, -0.4]]
     this.view = { far: 8.2, high: 1.9 }
   }
@@ -295,14 +295,15 @@ export class Plane extends Ride {
 }
 
 // ---- All of them, and who sits in them -----------------------------------------------
-export const HOMES = { truck: [49, 107.2, -PI / 2], plane: [-50, 161, PI / 2] }
+// The first two wait in the village, the others where a way out ends: in the desert, at the sea, behind the rope bridge.
+export const HOMES = { truck: [49, 107.2, -PI / 2], plane: [-50, 161, PI / 2], desert: [50.5, 531, PI], beach: [402, 105.5, -PI / 2], temple: [-641, -24.5, -1.45] }
 const JUMP = 4                         // faster than this one does not step out, one jumps
 const HIGH = 3                            // metres of air below: enough to lie on the wind
-const AWAY = 150                       // seconds alone and out of sight before a ride goes home
 const stand = (x, z) => max(ground(x, z), shore(x, z) < 1.25 ? pool(x, z) - AFLOAT : -99)
 export class Rides {
   constructor(walls) {
-    this.list = [new Truck(walls, HOMES.truck), new Plane(walls, HOMES.plane)]
+    // Everybody in a valley has the same list in the same order: friends name a ride by its place in it.
+    this.list = [new Truck(walls, HOMES.truck), new Plane(walls, HOMES.plane), new Buggy(walls, HOMES.desert), new Buggy(walls, HOMES.beach, 'Beach buggy', '3fa7b8', true), new Truck(walls, HOMES.temple, 'Jungle truck', '6f8455')]
     for (const r of this.list) r.others = this.list
     this.still = { yaw: 0, pitch: 0 }
     this.knocked = 0
@@ -333,8 +334,8 @@ export class Rides {
   }
   // Out of the door as it is, with all the speed of the ride.
   jump(walker, fast) {
-    const { car, seat } = walker.ride, [sx, sy, sz] = car.seats[seat], side = sx > 0 ? 1 : -1, z = car.kind === 'plane' ? 1.3 : sz
-    const [x, y, w] = car.kind !== 'plane' && car.tipped ? [car.x, car.y + 1, car.z] : car.spot(side * (car.half + 0.45), sy + 0.35, z), [ax, , az] = car.spot(side, 0, 0)
+    const { car, seat } = walker.ride, [sx, sy, sz] = car.seats[seat], side = sx > 0 ? 1 : -1, z = car.family === 'plane' ? 1.3 : sz
+    const [x, y, w] = car.family !== 'plane' && car.tipped ? [car.x, car.y + 1, car.z] : car.spot(side * (car.half + 0.45), sy + 0.35, z), [ax, , az] = car.spot(side, 0, 0)
     if (car.who[seat] === 'me') car.who[seat] = null
     walker.ride = null
     Object.assign(walker, { x, foot: max(y, ground(x, w) + 0.1), z: w, rise: 0, jerk: 0, lift: 1 })
@@ -371,11 +372,7 @@ export class Rides {
     ride.yaw = car.yaw
     car.leaning(ride.lean)
     // Where the paws hold the wheel or the stick.
-    const [x, y, z] = car.seats[seat]
-    ride.grips = seat ? null : [-1, 1].map(s => {
-      const a = (car.wheel ?? 0) * 1.2, r = car.kind === 'truck' ? 0.125 : 0.05
-      return new Vector3(...car.spot(x + s * r * cos(a), y + 0.44 - s * r * sin(a) * 0.85, z - 0.285))
-    })
+    ride.grips = seat ? null : [-1, 1].map(s => new Vector3(...car.spot(...car.grip(s))))
   }
   // On the way in or out: where the dog is now, which way it looks, and what its body does.
   move(walker, dt) {
@@ -391,7 +388,7 @@ export class Rides {
     ride.move = { sit: now.sits ? 1 : 0, pace: now.how === 'walk' ? now.pace : 0, climb: now.how === 'climb' ? 2 : 0, aloft: now.how === 'drop' || now.how === 'climb', rise: now.rise }
     if (way.open.some(k => was < k && ride.clock >= k)) car.happen('door', 0.8)
     if (now.grip && ride.gripped !== now.grip) { ride.gripped = now.grip; ride.reach = car.spot(...now.grip) }
-    if (!out && ride.still) { const k = 1 - exp(-dt * 4.5); walker.yaw += near(car.yaw - walker.yaw) * k; walker.pitch += ((car.kind === 'plane' ? 0.02 : -0.12) - walker.pitch) * k }
+    if (!out && ride.still) { const k = 1 - exp(-dt * 4.5); walker.yaw += near(car.yaw - walker.yaw) * k; walker.pitch += ((car.family === 'plane' ? 0.02 : -0.12) - walker.pitch) * k }
   }
   // `ask` is what the player wants: gas, steer, brake, and whether the view was turned by hand.
   update(dt, walker, { gas = 0, steer = 0, brake = 0, boost = 0, roll = 0, turned = false } = {}) {
@@ -400,7 +397,7 @@ export class Rides {
       if (r.remote) { r.remote(dt); continue }
       let input = {}
       if (r.mine && mine === r && ride.seat === 0 && !ride.way) {
-        if (r.kind === 'plane') { if (!r.dodge) walker.yaw += steer * dt * 1.4; input = { gas, brake, steer: 0, boost, roll, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
+        if (r.family === 'plane') { if (!r.dodge) walker.yaw += steer * dt * 1.4; input = { gas, brake, steer: 0, boost, roll, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
         else {
           // Let go of the keys, it first runs out of its turn; only then the eyes lead again.
           ride.hand = steer ? 0.7 : turned || abs(r.spin) < 0.04 ? 0 : max(0, ride.hand - dt)
@@ -411,13 +408,13 @@ export class Rides {
       // Left behind somewhere, it is brought home when nobody looks.
       const alone = r.who.every(w => w === null), astray = hypot(r.x - r.home[0], r.z - r.home[1]) > 6
       r.left = alone && (astray || r.wreck) ? r.left + dt : 0
-      if (r.left > (r.wreck ? AWAY / 3 : AWAY) && !r.theirs && !this.eyes.some(e => hypot(e.x - r.x, e.z - r.z) < 45) && hypot(walker.x - r.x, walker.z - r.z) > 45) { r.reset(); r.left = 0 }
+      if (r.left > (r.wreck ? r.waits / 3 : r.waits) && !r.theirs && !this.eyes.some(e => hypot(e.x - r.x, e.z - r.z) < r.sight) && hypot(walker.x - r.x, walker.z - r.z) > r.sight) { r.reset(); r.left = 0 }
     }
     if (ride?.car) {
       const turn = near(mine.yaw - ride.was)
       ride.was = mine.yaw; ride.since += dt
       ride.still = turned ? 0 : ride.still + dt
-      const pilot = mine.kind === 'plane' && ride.seat === 0 && !mine.loose, driver = mine.kind !== 'plane' && ride.seat === 0
+      const pilot = mine.family === 'plane' && ride.seat === 0 && !mine.loose, driver = mine.family !== 'plane' && ride.seat === 0
       if (ride.way) walker.yaw += turn
       else if (driver) {
         // It goes where the driver looks. Steered by keys, the eyes turn along and look ahead again.
@@ -448,7 +445,7 @@ export class Rides {
     this.knocked = 0
     for (const r of this.list) if (r !== mine && !r.gone && !r.flying && !r.loose) {
       const c = r.long - r.half, u = sin(r.yaw) * c, w = -cos(r.yaw) * c
-      list.push(r.x, r.z, u, w, r.half, r.y + (r.kind === 'truck' ? 1.3 : 1.35), 0)
+      list.push(r.x, r.z, u, w, r.half, r.y + r.roof, 0)
       if (walker.ride || walker.tumble || walker.dive) continue
       const dx = walker.x - r.x, dz = walker.z - r.z, t = along(dx, dz, u, w), a = dx - u * t, b = dz - w * t, d = hypot(a, b) || 1, fast = hypot(r.vx, r.vz)
       if (fast > 3 && d < r.half + 0.34 && walker.foot < r.y + 1.2 && walker.foot > r.y - 0.6 && a * r.vx + b * r.vz > -0.2 && walker.grounded) {

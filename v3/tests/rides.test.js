@@ -264,3 +264,22 @@ test('the plane dodges with a barrel roll, and boosts', () => {
   assert.ok(plane.speed > calm + 6, `${calm} ${plane.speed}`)
   walker.pitch = 0.9; go(2); assert.ok(plane.flying && plane.speed > 8, 'it does not stall')
 })
+
+test('buggies and the second truck wait in the new lands, drive, and let both seats in and out', () => {
+  const { walker, rides, go, board } = garage()
+  go(3)
+  const more = rides.list.slice(2).filter(r => r.family === 'car')
+  assert.equal(more.length, 3)
+  for (const r of more) {
+    assert.ok(Math.hypot(r.x - r.home[0], r.z - r.home[1]) < 0.3, `${r.name} stays where it stands`)
+    assert.ok(Math.abs(r.pitch) + Math.abs(r.roll) < 0.25, `${r.name} stands level`)
+    for (const seat of [1, 0]) {
+      ;[walker.x, walker.foot, walker.z] = r.spot(r.half + 0.6, 0, 0.2)
+      assert.ok(board(r, seat), `${r.name}, seat ${seat}`)
+      if (!seat) { const { x, z } = r, top = go(3, { gas: 1 }); assert.ok(top > 8, `${r.name} does ${top}`); assert.ok(Math.hypot(r.x - x, r.z - z) > 14); assert.ok(!r.tipped); go(5, { brake: 1 }) }
+      rides.leave(walker); go(3)
+      assert.equal(walker.ride, null, `${r.name} lets go of seat ${seat}`)
+      assert.ok(Math.abs(walker.foot - ground(walker.x, walker.z)) < 0.4, 'on the ground beside it')
+    }
+  }
+})

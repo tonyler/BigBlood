@@ -4,10 +4,11 @@ import { ground, pool, shore } from '../world/terrain.js'
 import { TYRE } from '../game/rides.js'
 import { geometry, none, painted } from './built.js'
 import { CLOD } from './traces.js'
-import { AERIAL, DICE, HINGE, NOD, aerial, backing, braking, dice, door, doorglass, glass, nod, pillars, soft, steering, truck, wheel, windows } from './truck.js'
+import { AERIAL, DICE, HINGE, NOD, aerial, backing, braking, dice, door, doorglass, dyed, glass, nod, pillars, soft, steering, truck, wheel, windows } from './truck.js'
+import { FLAG, buggy, stopping, tyre } from './buggy.js'
 
-// The steel truck (drawn in truck.js) and the red biplane: made from bricks and boards, like the
-// village. They are built looking along z with their left at x, then turned round to look the way a ride does.
+// Everything one can ride in: the cars (drawn in truck.js and buggy.js) and the red biplane, made
+// from bricks and boards like the village. They are built looking along z with their left at x, then turned round to look the way a ride does.
 const { sin, cos, abs, min, max, hypot, random, floor, PI, atan2 } = Math
 
 const made = (draw, turn = 180) => { const kit = new Kit(); kit.within(0, 0, 0, turn, () => draw(kit)); return geometry(kit) }
@@ -69,7 +70,7 @@ function propeller(k) {
 // The soft shadow underneath; every corner of its net lies on the ground.
 const shadeVert = 'out vec2 at;void main(){at=uv*2.-1.;vec4 p=viewMatrix*vec4(position,1.);p.xyz*=.985;gl_Position=projectionMatrix*p;}'
 const shadeFrag = `uniform float weight,square;in vec2 at;out vec4 color;void main(){vec2 q=abs(at);float d=mix(length(at),max(q.x,q.y)*.7+.3*length(at),square);color=vec4(.13,.10,.18,weight*(1.-smoothstep(.45,1.,d)));}`
-const NET = 8
+const NET = 8, FAR = 700                 // so many metres away it is a dot
 const blurFrag = `uniform float weight;in vec2 at;out vec4 color;void main(){float r=length(at);color=vec4(mix(vec3(.80,.62,.40),vec3(.98,.80,.3),smoothstep(.86,.9,r)),weight*(1.-smoothstep(.95,1.,r))*smoothstep(.1,.25,r));}`
 const blurVert = 'out vec2 at;void main(){at=position.xy;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position*.87,1.);}'
 
@@ -79,6 +80,8 @@ const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z) < 1 ? pool
 export class Machines {
   constructor(valley, signs, rides) {
     this.rides = rides; this.valley = valley
+    // The same thing twice is drawn once.
+    const drawn = new Map(), of = (draw, turn = 180, key = draw) => { if (!drawn.has(key)) drawn.set(key, made(draw, turn)); return drawn.get(key) }
     this.sets = rides.list.map(ride => {
       const body = new Group(), own = { ...none(), stands: { value: body.matrixWorld }, size: { value: [ride.half * 0.8, ride.long * 0.8] } }, skin = painted(valley, signs, own, true), add = (g, parent = body) => { const m = new Mesh(g, skin); parent.add(m); return m }
       body.matrixAutoUpdate = true
@@ -86,20 +89,24 @@ export class Machines {
       const shade = new Mesh(new PlaneGeometry(2, 2, NET, NET), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: shadeVert, fragmentShader: shadeFrag, ...soft, uniforms: { weight: { value: 0.5 }, square: { value: 0 } } }))
       shade.frustumCulled = false; shade.renderOrder = 5
       valley.scene.add(shade); valley.lowly.push(shade)
-      const set = { ride, own, body, shade, marks: 0, throws: 0, turn: 0 }
-      if (ride.kind === 'truck') {
-        add(made(truck))
-        const g = made(wheel), s = made(steering, 0)
-        set.doors = [1, -1].map(s => add(made(door(s)))); set.ajar = [0, 0]
-        set.wheels = [0, 1, 2, 3].map(() => { const m = add(g); m.rotation.order = 'YXZ'; return m })
-        set.helm = add(s); set.helm.position.set(-0.39, 0.97, -0.135)
-        add(made(pillars))
-        const clear = glass(valley.uniforms.eye), see = (draw, parent) => { const m = new Mesh(made(draw), clear); m.renderOrder = 9; parent.add(m); valley.lowly.push(m) }
-        see(windows, body); set.doors.forEach((d, i) => see(doorglass(i ? -1 : 1), d))
-        set.brakes = add(made(braking)); set.backs = add(made(backing))
+      const set = { ride, own, body, shade, marks: 0, throws: 0, turn: 0 }, [x, y, z] = ride.seats[0]
+      const loose = list => list.map(([draw, [x, y, z], pull, rub, far]) => { const m = add(of(draw)); m.position.set(-x, y, -z); return { m, pull, rub, far, a: 0, b: 0, va: 0, vb: 0 } })
+      if (ride.family === 'car') {
+        const steel = ride.kind === 'truck', dye = draw => steel && ride.coat ? dyed(ride.coat, draw) : draw
+        add(made(steel ? dye(truck) : buggy(ride.coat, ride.board)))
+        set.wheels = ride.make.wheels.map(() => { const m = add(of(steel ? wheel : tyre)); m.rotation.order = 'YXZ'; return m })
+        set.helm = add(of(steering, 0)); set.helm.position.set(x, y + 0.44, z - 0.285)
+        set.brakes = add(of(steel ? braking : stopping))
+        valley.heavy.push(ride)
         // Loose things: they swing after every bump. Each is where it hangs, and how it moves.
-        set.loose = [[nod, NOD, 330, 5, 0.5], [dice, DICE, 60, 1.6, 1], [aerial, AERIAL, 150, 2.2, 0.35]].map(([draw, [x, y, z], pull, rub, far]) => { const m = add(made(draw)); m.position.set(-x, y, -z); return { m, pull, rub, far, a: 0, b: 0, va: 0, vb: 0 } })
-        valley.heavy.push(ride); valley.uniforms.cabs.value = 1
+        if (steel) {
+          set.doors = [1, -1].map(s => add(made(dye(door(s))))); set.ajar = [0, 0]
+          add(of(pillars))
+          const clear = glass(valley.uniforms.eye), see = (draw, parent) => { const m = new Mesh(made(draw), clear); m.renderOrder = 9; parent.add(m); valley.lowly.push(m) }
+          see(windows, body); set.doors.forEach((d, i) => see(doorglass(i ? -1 : 1), d))
+          set.backs = add(of(backing))
+          set.loose = loose([[nod, NOD, 330, 5, 0.5], [dice, DICE, 60, 1.6, 1], [aerial, AERIAL, 150, 2.2, 0.35]])
+        } else set.loose = loose([[aerial, FLAG, 150, 2.2, 0.5]])
       } else {
         add(made(plane))
         set.blade = add(made(propeller)); set.blade.position.set(0, 0.95, -1.97)
@@ -113,16 +120,24 @@ export class Machines {
     })
   }
   update(dt, traces, clock) {
+    const { eye, cab, cabs } = this.valley.uniforms
+    let roofed = null, least = 80
     for (const set of this.sets) {
-      const { ride: r, body, shade, own } = set, u = shade.material.uniforms
+      const { ride: r, body, shade, own } = set, u = shade.material.uniforms, away = hypot(r.x - eye.value.x, r.z - eye.value.z)
       body.position.set(r.x, r.y, r.z); body.quaternion.copy(r.turn)
+      body.visible = away < FAR
       own.mud.value = r.mud ?? [0, 0.56, 0.67, 0.78][r.dents]
-      const under = below(r, r.x, r.z), high = max(0, r.y - under), [w, l] = r.kind === 'truck' ? [1.22, 2.6] : [2.4, 2.1]
+      if (r.cab && away < least) { least = away; roofed = body }
+      const under = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]
       this.lay(set, w * (1 + high * 0.02), l * (1 + high * 0.02))
-      u.weight.value = (r.kind === 'truck' ? 0.62 : 0.42) / (1 + high * 0.05); u.square.value = r.kind === 'truck' ? 1 : 0
-      if (r.kind === 'truck') this.truck(set, dt, traces); else this.plane(set, dt, traces, clock)
+      u.weight.value = (plane ? 0.42 : 0.62) / (1 + high * 0.05); u.square.value = plane ? 0 : 1
+      if (plane) this.plane(set, dt, traces, clock); else this.car(set, dt, traces)
       body.updateMatrixWorld(true)            // the valley's scene leaves this to whoever moves
     }
+    // Nothing that grows shows inside a roofed car. There is one such room at a time: the nearest.
+    cabs.value = roofed ? 1 : 0
+    if (roofed) cab.value.copy(roofed.matrixWorld).invert()
+    for (const [x, y, z] of this.valley.crushed.splice(0)) traces.spray('grass', x, y + 0.25, z, 3, 1.6, { v: [0, 0.8, 0], kind: CLOD, size: 0.035, wide: 0.25, floor: y })
   }
   // The shadow stays on the ground, or on the water, and grows pale when the plane climbs.
   lay(set, w, l) {
@@ -136,41 +151,39 @@ export class Machines {
     }
     p.needsUpdate = true
   }
-  truck({ ride: r, body, wheels, helm, doors, brakes, backs, loose }, dt, traces) {
-    // Nothing that grows shows inside its walls, and what it rolled over flies up in bits.
-    body.updateMatrix(); this.valley.uniforms.cab.value.copy(body.matrix).invert()
-    for (const [x, y, z] of this.valley.crushed.splice(0)) traces.spray('grass', x, y + 0.25, z, 3, 1.6, { v: [r.vx * 0.3, 0.8, r.vz * 0.3], kind: CLOD, size: 0.035, wide: 0.25, floor: y })
-    brakes.visible = r.lit === 1; backs.visible = r.speed < -0.4 && r.gas < 0
-    this.swing(r, loose, dt)
-    const s = sin(r.yaw), c = cos(r.yaw), speed = r.speed, lively = traces.calm ? 0.4 : 1, own = this.sets[0]
+  car(set, dt, traces) {
+    const { ride: r, wheels, helm, doors, brakes, backs, loose } = set, { droop, bump, wheels: axles } = r.make
+    brakes.visible = r.lit === 1; if (backs) backs.visible = r.speed < -0.4 && r.gas < 0
+    this.swing(set, dt)
+    const s = sin(r.yaw), c = cos(r.yaw), speed = r.speed, lively = traces.calm ? 0.4 : 1
     // It swings open for whoever climbs in or out: the left one first, its hinge in front.
-    doors.forEach((m, i) => {
-      const k = own.ajar[i] += ((r.ajar?.[i] ?? 0) - own.ajar[i]) * (1 - Math.exp(-dt * 11)), side = i ? 1 : -1, a = side * k * 1.32, x = side * HINGE[0], z = -HINGE[1]
+    doors?.forEach((m, i) => {
+      const k = set.ajar[i] += ((r.ajar?.[i] ?? 0) - set.ajar[i]) * (1 - Math.exp(-dt * 11)), side = i ? 1 : -1, a = side * k * 1.32, x = side * HINGE[0], z = -HINGE[1]
       m.rotation.y = a; m.position.set(x - x * cos(a) - z * sin(a), 0, z + x * sin(a) - z * cos(a))
     })
     helm.rotation.set(-0.35, 0, -(r.wheel ?? 0) * 1.2)
-    ;[[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.38], [0.8, 1.38]].forEach(([a, b], i) => {
+    axles.forEach(([a, b], i) => {
       const w = wheels[i]
-      w.position.set(a, TYRE + max(-0.28, min(0.26, r.sag[i])), b)
+      w.position.set(a, TYRE + max(-droop, min(bump, r.sag[i])), b)
       w.rotation.set(-r.rolled[i < 2 ? 0 : 1], i < 2 ? -r.wheel : -(r.aft ?? 0), 0)
     })
     if (hypot(r.x - traces.eye.x, r.z - traces.eye.z) > 70) return
     const went = hypot(r.vx, r.vz) * dt, spun = r.slip * r.whirl * dt, drift = max(0, (r.drift ?? 0) - 1.2)
-    own.marks += went; own.throws += (spun * 5 + abs(speed) * dt * 0.8 + drift * dt * 9) * lively
-    const press = own.marks > 0.34, n = min(7, floor(own.throws))
-    if (press) own.marks = 0
-    own.throws -= floor(own.throws)
+    set.marks += went; set.throws += (spun * 5 + abs(speed) * dt * 0.8 + drift * dt * 9) * lively
+    const press = set.marks > 0.34, n = min(7, floor(set.throws))
+    if (press) set.marks = 0
+    set.throws -= floor(set.throws)
     for (let i = 0; i < 4; i++) {
-      const [a, b] = [[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.38], [0.8, 1.38]][i], what = r.floor[i], [x, y, z] = r.spot(a, 0.04, b)
-      if (r.sag[i] <= -0.27) continue
+      const [a, b] = axles[i], what = r.floor[i], [x, y, z] = r.spot(a, 0.04, b)
+      if (r.sag[i] <= -droop + 0.01) continue
       const hard = what === 'road' || what === 'paving' || what === 'rock'
       // Tyres press into soft ground, and paint the road when they slide.
       if (press && (!hard || r.slip > 0.4 || drift > 0.4) && what !== 'water' && abs(y - ground(x, z)) < 0.3) this.mark(traces, what, x, z, r, hard)
       for (let j = 0; j < n; j++) if (i > 1 || random() < 0.35) this.throw(traces, what, x, y, z, r, s, c, hard, drift)
     }
   }
-  swing(r, loose, dt) {
-    const w = this.sets[0], s = sin(r.yaw), c = cos(r.yaw), vx = r.vx - (w.vx ?? r.vx), vy = r.vy - (w.vy ?? r.vy), vz = r.vz - (w.vz ?? r.vz), top = v => max(-1.2, min(1.2, v))
+  swing(w, dt) {
+    const { ride: r, loose } = w, s = sin(r.yaw), c = cos(r.yaw), vx = r.vx - (w.vx ?? r.vx), vy = r.vy - (w.vy ?? r.vy), vz = r.vz - (w.vz ?? r.vz), top = v => max(-1.2, min(1.2, v))
     w.vx = r.vx; w.vy = r.vy; w.vz = r.vz
     const side = top(vx * c + vz * s), ahead = top(vx * s - vz * c), up = top(vy)
     for (const q of loose) for (let i = 0; i < 2; i++) {
@@ -198,8 +211,8 @@ export class Machines {
       if (random() < 0.3) traces.cloud(what === 'sand' ? 'sand' : 'dust', x, y, z, 1, { v: [v[0] * 0.25, 0.4, v[2] * 0.25], wide: 0.12, size: 0.15, rise: 0.5, life: 0.9 })
     }
   }
-  plane({ ride: r, blade, blur, rudder, lift, lean }, dt, traces, clock) {
-    const set = this.sets.find(q => q.ride === r)
+  plane(set, dt, traces, clock) {
+    const { ride: r, blade, blur, rudder, lift, lean } = set
     set.turn += r.blades * dt * 55
     blade.rotation.z = set.turn; blade.visible = r.blades < 0.55
     blur.visible = r.blades > 0.2; blur.material.uniforms.weight.value = 0.42 * min(1, (r.blades - 0.2) * 2) * (0.85 + 0.15 * sin(clock * 47))
@@ -224,7 +237,7 @@ export class Machines {
   event(traces, r, [name, x, y, z, hard]) {
     if (name === 'splash') { const top = pool(x, z); traces.spray('water', x, top, z, 60, 6, { size: 0.06, wide: 0.8, floor: top - 0.1 }); traces.cloud('water', x, top, z, 14, { wide: 0.9, size: 0.45, rise: 2, life: 1.1 }) }
     if (name === 'wreck') { traces.cloud('smoke', x, y, z, 14, { wide: 0.6, size: 0.4, rise: 2, life: 1.6 }); traces.cloud('fire', x, y, z, 6, { wide: 0.4, size: 0.3, rise: 1.8, life: 0.5 }); traces.spray([0.79, 0.23, 0.18], x, y, z, 22, 5, { kind: CLOD, size: 0.07, wide: 0.5, floor: y - 1 }) }
-    if (name === 'crash' && r.kind === 'plane' && hard > 0.8) { traces.spray([0.79, 0.23, 0.18], x, y, z, 14, 4, { kind: CLOD, size: 0.06, wide: 0.4, floor: y - 1 }); traces.cloud('dust', x, y, z, 8, { wide: 0.8, size: 0.32, rise: 1, life: 1 }) }
+    if (name === 'crash' && r.family === 'plane' && hard > 0.8) { traces.spray([0.79, 0.23, 0.18], x, y, z, 14, 4, { kind: CLOD, size: 0.06, wide: 0.4, floor: y - 1 }); traces.cloud('dust', x, y, z, 8, { wide: 0.8, size: 0.32, rise: 1, life: 1 }) }
     if (name === 'leaves') traces.spray('grass', x, y, z, floor(3 + hard * 6), 2.5, { kind: CLOD, size: 0.05, wide: 1.4, floor: y - 6 })
     if (name === 'crash') traces.spray([0.95, 0.85, 0.5], x, y, z, floor(5 + hard * 8), 2 + hard * 2, { size: 0.02, floor: y - 0.7 })
     if (name === 'land' || name === 'touch') traces.cloud(ground(x, z) > 26 ? 'snow' : 'dust', x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.9, size: 0.2, rise: 0.8, life: 0.8 })

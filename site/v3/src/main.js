@@ -431,7 +431,7 @@ function action() {
 const opens = () => walker.chute && (walker.dive ? walker.dive.kind === 1 : !walker.grounded && !walker.ride && !walker.climb && !walker.tumble && !walker.swimming && walker.lift > 2)
 // Without touch buttons a key has to be named: only for what is in reach, and once in each kind of ride.
 const KEYS = {
-  truck: [['gas', 'drive'], ['look', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
+  car: [['gas', 'drive'], ['look', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   wheel: [['gas', 'drive'], ['move', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['jump', 'roll'], ['interact', 'jump out']],
   sky: [['look', 'turn'], ['move', 'dive, slow down, drift']], pull: [['jump', 'open the parachute']], chute: [['look', 'turn'], ['move', 'faster, brake, drift']]
@@ -441,7 +441,7 @@ function guide(t) {
   if (device.by === 'touch' || !inside || menu.open || watch.dressing) return NONE
   if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly) return [['take', 'Click to look around']]
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
-  if (ride?.car && !ride.seat && !ride.way) { const kind = ride.car.kind; return t < (shown[kind] ??= t + 6000) ? device.by === 'pad' && kind === 'truck' ? KEYS.wheel : KEYS[kind] : NONE }
+  if (ride?.car && !ride.seat && !ride.way) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family === 'car' ? KEYS.wheel : KEYS[family] : NONE }
   if (walker.dive) { const what = walker.dive.kind === 2 ? 'chute' : walker.chute ? 'pull' : 'sky'; return what === 'pull' || t < (shown[what] ??= t + 5000) ? KEYS[what] : NONE }
   if (ride || walker.tumble || walker.climb || charging) return NONE
   return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.climbable(walker) ? E('climb') : NONE
@@ -473,10 +473,10 @@ function words(t) {
   pack()
   act.hidden = !!walker.tumble || !!walker.dive || !held && !near && !met() && !walker.ride && !walker.climb && !stage() && !course.fallen
   toss.hidden = !held || !!rope?.out || !!car
-  const horn = walker.ride?.seat === 0 && car?.kind === 'truck'
+  const horn = walker.ride?.seat === 0 && car && car.family !== 'plane'
   document.body.classList.toggle('riding', !!car)
   document.body.classList.toggle('steering', walker.ride?.seat === 0)
-  boost.hidden = car?.kind !== 'plane' || walker.ride.seat !== 0
+  boost.hidden = car?.family !== 'plane' || walker.ride.seat !== 0
   useButton.hidden = horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
   if (device.by !== 'touch') return
   // In the air the same button does what comes next.
@@ -610,7 +610,7 @@ function frame(t) {
   else if (tumbled) { tumbled = false; watch.outside = outside() }
   company.settle(course.floats, dt)
   dx = dy = 0
-  if (walker.ride?.seat === 0 && walker.ride.car?.kind === 'truck') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
+  if (walker.ride?.seat === 0 && walker.ride.car && walker.ride.car.family !== 'plane') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
   if (walker.tumble || walker.dive) press = { up: press.up, calm: press.calm }
   else if (!watch.dressing) meet(t)
   hand.update(walker, aspect, dt, press)

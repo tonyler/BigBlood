@@ -17,6 +17,11 @@ export function mounting(car, seat, from, out = false, floor = () => 0) {
     // Beside the handle, where the door swings past.
     door = [side * 1.46, 0, 0.88]; over = [[side * 0.84, 0.5, 0.36]]; grip = [side * 1, 0.95, 0.86]
     if (side * sx < 0) over.push([side * 0.3, 0.64, 0.14])
+  } else if (car.sill) {
+    // Open on all sides: over the edge beside the seat, and across to the other one if need be.
+    const [far, high] = car.sill
+    door = [side * (car.half + 0.42), 0, sz]; over = [[side * far, high, sz]]; grip = [side * far, high + 0.05, sz]
+    if (side * sx < -0.1) over.push([0, sy + 0.12, sz])
   } else {
     // The lower wing is the step, then one leg over the rim.
     door = [side * 0.86, 0, 0.52]; over = [[side * 0.56, 0.8, 0.04], [side * 0.27, 1.36, sz - 0.02]]; grip = [side * 0.32, 1.38, sz]
@@ -28,7 +33,7 @@ export function mounting(car, seat, from, out = false, floor = () => 0) {
   if (out) {
     knots[0].at = [sx, sy, sz]
     for (const at of [...over].reverse()) go(at, 'slip', 0.3)
-    if (over.length > 1 && car.kind === 'plane') { knots.at(-1).how = 'drop'; knots.at(-1).t -= 0.04; t -= 0.04 }
+    if (over.length > 1 && car.family === 'plane') { knots.at(-1).how = 'drop'; knots.at(-1).t -= 0.04; t -= 0.04 }
     go(from, 'drop', 0.3 + max(0, over[0][1] - from[1]) * 0.09)
   } else {
     // Round the corner of the ride, if the door is on the other side of it.
@@ -36,7 +41,7 @@ export function mounting(car, seat, from, out = false, floor = () => 0) {
     if (abs(from[0]) < car.half + 0.2 && abs(from[2] - door[2]) > 1.2) { const z = Math.sign(from[2]) * (car.long + 0.2); walk([side * w, floor(side * w, z), z]) }
     walk(door)
     go(door, 'stand', 0.24)
-    for (const at of over) go(at, at === over[0] || car.kind === 'plane' ? 'climb' : 'slip', at === over[0] ? 0.4 : 0.3)
+    for (const at of over) go(at, at === over[0] || car.family === 'plane' ? 'climb' : 'slip', at === over[0] ? 0.4 : 0.3)
     go([sx, sy, sz], 'slip', 0.32)
   }
   knots.out = out; knots.side = side; knots.grip = grip
