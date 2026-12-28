@@ -1,3 +1,4 @@
+import { Quaternion } from 'three'
 import { clamp, smooth } from '../world/terrain.js'
 import { AWAY, HELD, LOOSE, REST, STOWED, WORN } from './items.js'
 import { KINDS } from './kinds.js'
@@ -18,7 +19,7 @@ const FIELDS = [
   ['nod', -1.6, 1.6, GLIDE], ['look', -1.6, 1.6, GLIDE], ['pace', 0, 12, GLIDE], ['way', -4, 4, ROUND], ['low', 0, 1, GLIDE], ['wet', 0, 1, GLIDE], ['rise', -60, 20, GLIDE], ['high', 0, 200, GLIDE],
   ['aloft', 0, 1], ['climb', 0, 2], ['ropeX', -3, 3, GLIDE], ['ropeZ', -3, 3, GLIDE], ['leanX', -3, 3, GLIDE], ['leanZ', -3, 3, GLIDE], ['span', 0, 12, GLIDE], ['top', -12, 12, GLIDE], ['up', 0, 12, GLIDE],
   ['held', -1, KINDS.length - 1], ['on', 0, 1], ['bites', 0, 9], ['charge', 0, 1, GLIDE], ['act', 0, ACTS.length - 1], ['acts', 0, 1e6], ['goalX', -2, 2], ['goalY', -2, 2], ['goalZ', -2, 2],
-  ['pack', 0, 1], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 9], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 200]
+  ['pack', 0, 1], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 9], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 200], ['sit', 0, 1]
 ]
 const WHOLE = new Set(['held', 'bites', 'act', 'acts', 'car', 'seat', 'climb'])
 
@@ -75,6 +76,7 @@ export class Friend {
     this.id = id; this.name = ''; this.look = null
     this.reel = new Reel()
     this.ride = null; this.radio = false; this.here = false
+    this.lean = new Quaternion()
     this.seat = { lean: null, yaw: 0, car: null, seat: 0 }
     Object.assign(this, { x: 0, foot: 0, z: 0, yaw: 0, lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, swimming: false, sliding: false, crouching: false })
     this.doing = {}
@@ -90,21 +92,22 @@ export class Friend {
     for (const [name, , , how] of FIELDS) n[name] = far || !how ? b[name] : how === GLIDE ? a[name] + (b[name] - a[name]) * k : a[name] + near(b[name] - a[name]) * k
     const quiet = this.reel.silent > 1.2
     if (quiet) { n.pace = n.talk = 0; this.wake = false } else this.wake = true
-    const car = rides?.list[n.car - 1] ?? null, sits = !!car || !!n.chair
-    this.car = car; this.at = n.seat
+    const car = rides?.list[n.car - 1] ?? null, sits = !!car && !!n.sit || !!n.chair
+    // On its way in or out of a ride it is seen where it says it is.
+    this.car = car; this.at = n.seat; this.mounts = !!car && !sits
     Object.assign(this, { x: n.x, foot: n.foot, z: n.z, yaw: n.yaw, lift: n.lift, rise: n.rise, under: n.under, immersion: n.wet, support: n.support, grounded: !n.aloft && !n.swim && !n.climb, swimming: !!n.swim, sliding: !!n.slide, crouching: n.low > 0.5, pack: !!n.pack, radio: !!n.on && KINDS[n.held]?.name === 'Radio', talk: n.talk })
     this.ride = sits ? this.seat : null
-    if (sits) { this.seat.car = car; this.seat.seat = n.seat; this.seat.yaw = car ? car.yaw : n.chairYaw }
+    if (sits) { this.seat.car = car; this.seat.seat = n.seat; this.seat.yaw = car ? car.yaw : n.chairYaw; this.seat.lean = car ? car.leaning(this.lean) : null }
     this.doing = {
       yaw: sits ? this.seat.yaw : n.yaw, nod: n.nod, look: n.look, gaze: [0, 0], pace: n.pace < 0.05 ? 0 : n.pace, way: n.way, low: n.low, wet: n.wet, aloft: !!n.aloft, high: n.high, rise: n.rise,
       climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, on: !!n.on, bites: n.bites, charge: n.charge, out: false, hauled: 0,
       act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: !!n.pack, talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
-      swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits ? 1 : 0, wheel: car && n.seat === 0 ? -(car.wheel ?? 0) : null, spot: sits, apart: true
+      swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, spot: sits, apart: true
     }
   }
   // In a car it sits where the car is seen, not where it was when the picture was taken.
   settle() {
-    if (this.car?.seats[this.at]) [this.x, this.foot, this.z] = this.car.spot(...this.car.seats[this.at])
+    if (this.car?.seats[this.at] && !this.mounts) [this.x, this.foot, this.z] = this.car.spot(...this.car.seats[this.at])
   }
 }
 

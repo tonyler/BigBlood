@@ -196,7 +196,7 @@ const BAG = ['pack', 'flap', 'leather', 'straw'].map(name => POT[name])
 function jawed(d) {
   for (let i = 0; i < d.info.length; i += 4) {
     const kind = Math.round(d.info[i]), at = i / 4 * 3
-    if (d.bones[i] === BONE.chest && d.share[i] > 0.999 && BAG.includes(Math.round(d.info[i + 1]))) {
+    if (d.pieces.at(-1).startsWith('pack') && d.bones[i] === BONE.chest && d.share[i] > 0.999 && BAG.includes(Math.round(d.info[i + 1]))) {
       const w = Math.min(1, Math.max(0, (-0.07 - d.rest[at + 2]) / 0.05))
       d.bones[i + 1] = BONE.pack; d.share[i] = 1 - w; d.share[i + 1] = w
       continue

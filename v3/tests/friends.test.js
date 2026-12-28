@@ -82,6 +82,7 @@ test('things are shared: taken, thrown, and only one can have them', () => {
 test('a friend drives and everybody sees the truck go', () => {
   const a = player('a'), b = player('b'), truck = b.rides.get('truck'), f = new Friend('a')
   assert.ok(a.rides.board(a.walker, a.rides.get('truck'), 0))
+  for (let n = 0; n < 180; n++) a.rides.update(1 / 60, a.walker)
   let t = 0
   for (let n = 0; n < 240; n++, t += 1 / 60) {
     a.rides.update(1 / 60, a.walker, { gas: 1 }); a.walker.update(1 / 60, 0, 0, 0, 0)

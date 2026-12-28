@@ -6,7 +6,7 @@ import { playAt, voice } from './audio/sound.js'
 
 // Playing together: hands what the net brings to the game, and tells the net what this player does.
 const { abs, floor, hypot, min } = Math
-const BANGS = ['crash', 'land', 'splash', 'wreck', 'touch', 'fresh', 'lift', 'horn']
+const BANGS = ['crash', 'land', 'splash', 'wreck', 'touch', 'fresh', 'lift', 'horn', 'leaves', 'door']
 
 export class Company {
   // `floorAt` names the ground under a friend, for the sound of its steps.
@@ -65,7 +65,7 @@ export class Company {
     if (!bumped || walker.ride?.car !== bumped) return
     // Two wanted the same seat. There may be another one.
     const seat = bumped.who.indexOf(null), at = seat < 0 && (bumped.exit(walker.ride.seat) ?? [walker.x, walker.foot + 1, walker.z])
-    if (at) { walker.ride = null; Object.assign(walker, { x: at[0], foot: at[1], z: at[2], rise: 0, jerk: 0 }) } else { bumped.who[seat] = 'me'; walker.ride.seat = seat }
+    if (at) { walker.ride = null; Object.assign(walker, { x: at[0], foot: at[1], z: at[2], rise: 0, jerk: 0 }) } else { bumped.who[seat] = 'me'; walker.ride.seat = seat; walker.ride.way = null }
   }
   // After them: who sits in a car is where the car now is.
   settle() { for (const f of this.friends) f.settle() }

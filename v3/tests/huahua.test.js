@@ -4,6 +4,7 @@ import { CHOICES, LOGO, POTS, TABS, colours, surprise, tidy } from '../src/chara
 import { dress, shapeless } from '../src/character/wardrobe.js'
 import { BONES } from '../src/character/huahua.js'
 import { Body, Doing, MOVES } from '../src/character/moves.js'
+import { Vector3 } from 'three'
 import { Watch, room } from '../src/game/watch.js'
 import { ground } from '../src/world/terrain.js'
 
@@ -50,6 +51,35 @@ test('every move keeps the dog in one piece at every weight', () => {
     for (const m of body.matrices) assert.ok(fine(m.elements ?? [...m]), name)
   }
   assert.ok(new Doing())
+})
+
+test('clothes stay over the skin and off the ground in every move', () => {
+  const p = new Vector3(), sum = new Vector3()
+  const moved = (d, i, m) => {
+    sum.set(0, 0, 0)
+    for (let k = 0; k < 4; k++) if (d.share[i * 4 + k]) sum.addScaledVector(p.fromArray(d.position, i * 3).applyMatrix4(m[d.bones[i * 4 + k]]), d.share[i * 4 + k])
+    return sum.clone()
+  }
+  const poses = [{}, { low: 1 }, { pace: 4.5, spot: true }, { sit: 1, spot: true }, { aloft: true, rise: -4, high: 1, hop: 0.5 }]
+  for (const weight of [-1, 0, 1]) for (const [top, bottom] of [['tee', 'shorts'], ['hoodie', 'trousers'], ['vest', 'skirt']]) {
+    const d = wear({ top, bottom, weight, neck: 'none', shoes: 'none', hat: 'none' }), skin = d.deep.length, used = new Set(d.index), pairs = []
+    // What is left of the covered skin, each with the nearest corner of cloth over it.
+    for (let i = 0; i < skin; i += 5) if (used.has(i) && d.deep[i] > 0.5) {
+      let best = 9, over = 0
+      for (let j = skin; j < d.rest.length / 3; j++) { const far = Math.hypot(d.rest[j * 3] - d.rest[i * 3], d.rest[j * 3 + 1] - d.rest[i * 3 + 1], d.rest[j * 3 + 2] - d.rest[i * 3 + 2]); if (far < best) { best = far; over = j } }
+      // The crease under the arm folds: no cloth can follow it there, and none of it is seen.
+      const crease = Math.abs(d.rest[i * 3]) > 0.1 && d.rest[i * 3 + 1] > 0.4 && d.rest[i * 3 + 1] < 0.49
+      // Between the legs the two sides go two ways: compare within one side.
+      if (best < 0.03 && !crease && d.rest[i * 3] * d.rest[over * 3] > 0) pairs.push([i, over])
+    }
+    assert.ok(pairs.length > 20 || top === 'vest', top + ' covers nothing')
+    for (const doing of poses) {
+      const body = new Body(0.3); body.fit(weight, [0, 0])
+      for (let i = 0; i < 60; i++) body.update(1 / 60, doing)
+      for (const [i, j] of pairs) { const far = moved(d, i, body.matrices).distanceTo(moved(d, j, body.matrices)); const near = Math.hypot(...[0, 1, 2].map(k => d.position[i * 3 + k] - d.position[j * 3 + k])); assert.ok(far - near < 0.045, `${top} leaves the skin by ${far.toFixed(3)} at ${JSON.stringify(doing)}, weight ${weight}, ${[0, 1, 2].map(k => d.rest[i * 3 + k].toFixed(3))} under ${[0, 1, 2].map(k => d.rest[j * 3 + k].toFixed(3))}`) }
+      if (bottom === 'skirt' && !doing.aloft) for (let j = skin; j < d.rest.length / 3; j += 3) if (d.bones[j * 4 + 1] >= BONES.findIndex(b => b[0] === 'hemF')) assert.ok(moved(d, j, body.matrices).y > -0.02, 'the skirt is in the ground at ' + JSON.stringify(doing) + ' ' + weight + ' ' + moved(d, j, body.matrices).y)
+    }
+  }
 })
 
 test('the camera behind the dog stays out of walls and the ground', () => {

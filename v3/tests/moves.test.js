@@ -137,7 +137,7 @@ test('a sprinter swings bent arms from the shoulder, against the legs', () => {
 // Every joint, and how fast it goes from one frame to the next.
 const joints = body => body.skeleton.at.flatMap(p => [p.x, p.y, p.z])
 // Paws, soles and tips are quick; what they hang from is not. The first word that fits counts.
-const LIMIT = { foot: 0.23, shin: 0.23, hand: 0.19, toes: 0.21, tips: 0.23, fore: 0.19, arm: 0.12, ear: 0.16, tailEnd: 0.21, tailTip: 0.13, tail: 0.10, tip: 0.20, head: 0.13, jaw: 0.13, pack: 0.13 }
+const LIMIT = { foot: 0.23, shin: 0.23, hand: 0.19, toes: 0.21, tips: 0.23, fore: 0.19, arm: 0.12, ear: 0.16, tailEnd: 0.21, tailTip: 0.13, tail: 0.10, tip: 0.20, head: 0.13, jaw: 0.13, pack: 0.13, hem: 0.13, bib: 0.13, knot: 0.13 }
 const limit = name => Object.entries(LIMIT).find(([word]) => name.startsWith(word))?.[1] ?? 0.09
 
 test('whatever comes next, no joint jumps and nothing breaks', t => {
@@ -348,4 +348,25 @@ test('what a walker does can be sent as plain data', () => {
   assert.deepEqual(joints(body), joints(twin))
   for (const act of ['take', 'swap', 'bite', 'drop']) assert.ok(acts.has(act), act)
   assert.ok(JSON.stringify(doing.read(walker, hand, DT)).length < 900)
+})
+
+test('a stop runs on a little and then stands: no wobbling like jelly', t => {
+  for (const pace of [WALK, RUN]) {
+    const b = dog(), at = []
+    let v = pace
+    for (let i = 0; i < 150; i++) b.update(DT, { pace, yaw: 0 }, [0, pace * DT])
+    for (let i = 0; i < 100; i++) { v = v < 0.05 ? 0 : v * 0.8; b.update(DT, { pace: v, yaw: 0 }, [0, v * DT]); at.push(spot(b, 'chest', 0, 0.2, 0).z) }
+    // Swings of more than a centimetre, one way or the other, once it stands.
+    let low = at[12], high = at[12], dir = 0, swings = 0
+    for (const z of at.slice(12)) {
+      if (dir >= 0 && z < high - 0.01) { if (dir) swings++; dir = -1; low = z }
+      if (dir <= 0 && z > low + 0.01) { if (dir) swings++; dir = 1; high = z }
+      low = min(low, z); high = max(high, z)
+    }
+    const on = max(...at) - at.at(-1)
+    t.diagnostic(`pace ${pace}: runs on ${(on * 100).toFixed(1)} cm, ${swings} swings back`)
+    assert.ok(on > 0.015 && on < 0.09, 'it still gives a little: ' + on)
+    assert.ok(swings <= 1, 'it comes back once: ' + swings)
+    assert.ok(max(...at.slice(45).map(z => abs(z - at.at(-1)))) < 0.03, 'after three quarters of a second it stands')
+  }
 })

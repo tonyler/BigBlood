@@ -9,6 +9,7 @@ import { QUALITY, View } from './graphics/view.js'
 import { hear, hush, play, playAt, sink } from './audio/sound.js'
 import { houseAt, terra } from './world/plan.js'
 import { village } from './world/village.js'
+import { Crowns } from './world/crowns.js'
 import { Blocks } from './world/blocks.js'
 import { Spots } from './game/spots.js'
 import { bands } from './audio/bands.js'
@@ -22,6 +23,7 @@ import { Closet } from './closet.js'
 import { Bag } from './bag.js'
 import { Company } from './company.js'
 import { Lobby } from './lobby.js'
+import { page } from './sideways.js'
 import { plain } from './game/friends.js'
 
 const $ = id => document.querySelector(id), canvas = $('canvas')
@@ -36,6 +38,7 @@ const items = stock(), walls = new Float32Array([...timber, ...socketWalls()])
 // Whoever stands about is in the way as well.
 const posts = town.folk.filter(f => !f.doing?.sit).map(({ at: [x, y, z] }) => [x - 0.12, z - 0.12, x + 0.12, z + 0.12, y, y + 0.9, 0, 0])
 walls.blocks = new Blocks([...town.solids, ...posts])
+walls.crowns = new Crowns(records)
 const spots = new Spots(town), rides = new Rides(walls)
 spots.rides = rides.list
 for (const [kind, x, y, z] of town.wares) { const o = new Item(kind); o.at.set(x, y + o.radius, z); items.push(o) }
@@ -166,43 +169,48 @@ canvas.oncontextmenu = a => a.preventDefault()
 canvas.onpointerdown = a => {
   if (a.isTrusted && !document.pointerLockElement) canvas.setPointerCapture(a.pointerId)
   if (a.pointerType === 'mouse' && !document.pointerLockElement && !watch.dressing) canvas.requestPointerLock?.()?.catch(() => {})
-  pointers.set(a.pointerId, { x: a.clientX, y: a.clientY, move: !watch.dressing && a.pointerType !== 'mouse' && a.clientX < innerWidth * 0.45 })
+  const [px, py] = page.at(a)
+  pointers.set(a.pointerId, { x: px, y: py, move: !watch.dressing && a.pointerType !== 'mouse' && px < page.wide * 0.45 })
 }
 canvas.onpointermove = a => {
-  const p = pointers.get(a.pointerId)
+  const p = pointers.get(a.pointerId), [px, py] = page.at(a)
   if (watch.dressing) {
     // Drag turns the dog; its eyes follow the pointer.
-    if (p) { watch.turn -= (a.clientX - p.x) * 0.009; p.x = a.clientX }
-    gaze = [Math.max(-1, Math.min(1, a.clientX / innerWidth * 3.2 - 1)), Math.max(-1, Math.min(1, 1 - a.clientY / innerHeight * 2.2))]
+    if (p) { watch.turn -= (px - p.x) * 0.009; p.x = px }
+    gaze = [Math.max(-1, Math.min(1, px / page.wide * 3.2 - 1)), Math.max(-1, Math.min(1, 1 - py / page.high * 2.2))]
     return
   }
   if (document.pointerLockElement) { dx += a.movementX * 0.0025; dy += a.movementY * 0.0025 }
-  else if (p?.move) { x = (a.clientX - p.x) / 52; y = (p.y - a.clientY) / 52 }
-  else if (p) { dx += (a.clientX - p.x) * 0.004; dy += (a.clientY - p.y) * 0.004; p.x = a.clientX; p.y = a.clientY }
+  else if (p?.move) { x = (px - p.x) / 52; y = (p.y - py) / 52 }
+  else if (p) { dx += (px - p.x) * 0.004; dy += (py - p.y) * 0.004; p.x = px; p.y = py }
 }
 canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = a => {
   if (pointers.get(a.pointerId)?.move) x = y = 0
   pointers.delete(a.pointerId)
 }
-canvas.addEventListener('webglcontextlost', a => a.preventDefault())
+// A phone short of memory may take the picture away, and some never give it back.
+canvas.addEventListener('webglcontextlost', a => {
+  a.preventDefault()
+  setTimeout(() => { if (!document.hidden && performance.now() > 15000 && view.renderer.getContext().isContextLost()) location.reload() }, 3000)
+})
 canvas.addEventListener('webglcontextrestored', () => location.reload())
 
 // ---- Sideways only on phones and tablets --------------------------------------
 // Held upright, the page shows how to turn and the valley waits, unseen and silent.
-const upright = matchMedia('(pointer:coarse) and (orientation:portrait)')
-const turned = () => { letGo(); hush(upright.matches) }
-upright.onchange = turned
+const turned = () => { letGo(); hush(page.waits) }
+page.turned(turned)
 turned()
-// Where a page may, it fills the screen and keeps it sideways. iPhones do not allow that.
+// Where a page may, it fills the screen and keeps it sideways. iPhones do not allow that, nor
+// do browsers inside other apps: there a tap lays the page itself on its side.
 const canTurn = !!(document.fullscreenEnabled && screen.orientation?.lock)
-$('#turn').classList.toggle('able', canTurn)
 let asked = false
+const lay = () => { page.lay(); turned() }
 const sideways = () => {
   asked = true
-  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {})
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => { if (page.waits) lay() })
 }
+$('#turn').onclick = canTurn ? sideways : lay
 if (canTurn) {
-  $('#turn').onclick = sideways
   canvas.addEventListener('pointerup', a => { if (a.pointerType === 'touch' && !asked) sideways() })
 }
 
@@ -219,10 +227,10 @@ function meet(t) {
   if (!press.interact) return
   const spot = met()
   if (walker.ride?.car) {
-    const { car } = walker.ride, no = rides.leave(walker)
-    if (no) { refused = no; refusing = t + 1500 } else { watch.outside = closet.behind; playAt('door', car.x, car.z) }
+    const no = rides.leave(walker)
+    if (no) { refused = no; refusing = t + 1500 }
   } else if (walker.ride?.chair) spots.rise(walker)
-  else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) { watch.outside = true; playAt('door', walker.x, walker.z) } }
+  else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) watch.outside = true }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
   else if (spot?.use) { press.interact = false; dressing(true); return }
   else if (spot?.folk) {
@@ -240,7 +248,7 @@ function yap({ name, at }, line) {
   for (let i = 0; i < Math.min(9, line.length / 6); i++) setTimeout(() => playAt('yap', at[0], at[2], 0.8, pitch * (0.9 + Math.random() * 0.25)), i * 130 + Math.random() * 50)
 }
 // What happened to the rides, for eyes and ears.
-const LOUD = { horn: ['horn', 1], crash: ['crash', 0.8], land: ['land', 1], splash: ['splash', 1.2], wreck: ['crash', 1.3], touch: ['land', 0.7], fresh: ['stow', 1] }
+const LOUD = { horn: ['horn', 1], crash: ['crash', 0.8], land: ['land', 1], splash: ['splash', 1.2], wreck: ['crash', 1.3], touch: ['land', 0.7], fresh: ['stow', 1], leaves: ['grass', 1], door: ['door', 1] }
 function happenings() {
   for (const r of rides.list) for (const e of r.events.splice(0)) {
     company.bang(r, e)
@@ -286,10 +294,13 @@ function guide() {
   const { held, near, charging, fits } = hand
   if (charging) return 'Release to throw · Q cancel'
   if (walker.ride?.car) {
-    const { car, seat } = walker.ride
+    const { car, seat, way } = walker.ride
+    if (way || car.loose) return ''
+    if (car.wreck) return 'E get out'
     if (seat) return 'E get out · V view'
     if (car.kind === 'truck') return 'W S drive · A D steer · Space brake · F horn · E get out · V view'
-    return car.wreck > 0 ? '' : car.flying ? car.y - ground(car.x, car.z) < 14 && car.power < 0.4 ? 'Hold S and look just below the strip to land' : 'It flies where you look · W S power · A D turn' : car.s > 1 && car.power > 0.2 ? 'Fast enough? Look up to take off' : 'Hold W for power · E get out · V view'
+    if (car.afloat) return 'It swims · W paddle to the shore · E get out and swim'
+    return car.flying ? car.y - ground(car.x, car.z) < 14 && car.power < 0.4 ? 'Hold S and look just below the strip to land' : 'It flies where you look · W S power · A D turn' : car.s > 1 && car.power > 0.2 ? 'Fast enough? Look up to take off' : 'Hold W for power · E get out · V view'
   }
   if (walker.ride) return 'E get up'
   const spot = met()
@@ -325,7 +336,7 @@ function words(t) {
   // What works while the key is down keeps sounding.
   if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
   const car = walker.ride?.car
-  say(title, t < refusing ? refused : t < until ? note : car ? car.wreck > 0 ? 'Oops!' : car.edge && car.flying ? 'The mountains turn you round' : car.stall > 0.5 && car.flying ? 'Too slow! Hold W' : walker.ride.since < 3 ? car.name : car.flying ? Math.max(0, Math.round((car.y - ground(car.x, car.z)) * 1)) + ' m high · ' + Math.round(car.s * 3.6) + ' km/h' : Math.round(Math.abs(car.speed) * 3.6) + ' km/h' : held?.on && use.note ? company.friends.length ? 'On the air: whoever carries a radio hears you' : use.note : held && !met()?.title ? nameOf(held) : met() ? met().title : near ? nameOf(near) : '')
+  say(title, t < refusing ? refused : t < until ? note : car ? car.loose ? 'Oops!' : car.wreck ? 'Wrecked!' : car.edge && car.flying ? 'The mountains turn you round' : car.stall > 0.5 && car.flying ? 'Too slow! Hold W' : walker.ride.since < 3 ? car.name : car.ache > 0 ? car.dents > 1 ? 'One more crash and it is a wreck' : 'Dented, but it still flies' : car.flying ? Math.max(0, Math.round((car.y - ground(car.x, car.z)) * 1)) + ' m high · ' + Math.round(car.s * 3.6) + ' km/h' : Math.round(Math.abs(car.speed) * 3.6) + ' km/h' : held?.on && use.note ? company.friends.length ? 'On the air: whoever carries a radio hears you' : use.note : held && !met()?.title ? nameOf(held) : met() ? met().title : near ? nameOf(near) : '')
   say(help, guide())
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
@@ -367,12 +378,16 @@ function listen(dt) {
 
 // ---- One frame ---------------------------------------------------------------
 const times = [], down = (...any) => any.some(k => keys.has(k)) ? 1 : 0
-let last = 0
+let last = 0, drawn = 0
 function frame(t) {
-  if (upright.matches) { last = 0; requestAnimationFrame(frame); return }
+  // The next one first: trouble in one frame must not stop the valley.
+  requestAnimationFrame(frame)
+  // Two pictures are drawn behind the page that says to turn, so the valley is ready after it.
+  if (page.waits && drawn > 1 || !(page.wide > 0 && page.high > 0)) { last = 0; return }
+  drawn++
   const dt = last ? (t - last) / 1000 : 0
   last = t
-  const aspect = innerWidth / innerHeight
+  const aspect = page.wide / page.high
   watch.aspect = aspect
   watch.near += ((['Face', 'Hair'].includes(closet.tab) && watch.dressing ? 1 : 0) - watch.near) * Math.min(1, dt * 6)
   walker.sprint = down('ShiftLeft', 'ShiftRight', 'run')
@@ -380,12 +395,14 @@ function frame(t) {
   walker.up = down('Space', 'up') > 0
   // Through binoculars the same turn of the hand moves the view less.
   dx /= paws.zoom; dy /= paws.zoom
+  const rode = !!walker.ride?.car
   const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown')
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
   company.before(dt)
   spots.update(walker, dt)
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
+  if (rode && !walker.ride) watch.outside = closet.behind
   walker.update(dt, side, ahead, dx, dy)
   company.settle()
   dx = dy = 0
@@ -394,7 +411,7 @@ function frame(t) {
   hand.update(walker, aspect, dt, press)
   press = {}
   const box = nav.getBoundingClientRect(), shown = box.width > 0
-  paws.update(walker, hand, aspect, dt, { calm: calm.matches, edge: shown ? box.left / innerWidth * 2 - 1 : 1 })
+  paws.update(walker, hand, aspect, dt, { calm: calm.matches, edge: shown ? page.left(box) / page.wide * 2 - 1 : 1 })
   listen(dt)
   watch.update(walker, dt, paws.zoom > 1.01)
   watch.jolt(walker, paws, dt, calm.matches)
@@ -409,7 +426,6 @@ function frame(t) {
   words(t)
   if (times.length >= 600) times.shift()
   times.push(dt * 1000)
-  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 
@@ -422,3 +438,4 @@ window.sunvale = {
     return { calls: render.calls, triangles: render.triangles, programs: programs.length, geometries: memory.geometries, textures: memory.textures, size: [view.width, view.height], median: s[s.length >> 1], slow: s[Math.floor(s.length * 0.95)] }
   }
 }
+document.body.classList.remove('failed')

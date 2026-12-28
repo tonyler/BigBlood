@@ -178,7 +178,7 @@ export class Paws {
     this.sway[1] += (-nod * lively - this.sway[1]) * ease(9)
     for (let left = h; left > 1e-7; left -= 0.008) {
       const s = min(left, 0.008), goal = walker.climb ? 0 : clamp(-walker.rise * 0.011, -0.045, 0.045) * lively
-      this.springing += s * ((goal - this.spring) * 190 - this.springing * 15)
+      this.springing += s * ((goal - this.spring) * 190 - this.springing * 21)
       this.spring += s * this.springing
     }
 

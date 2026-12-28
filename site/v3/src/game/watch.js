@@ -58,11 +58,12 @@ export class Watch {
     this.front = go(this.front, this.dressing, 0.45)
     const o = smooth(this.out), f = smooth(this.front), look = (yaw, pitch) => [sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)]
     let x = walker.x, y = walker.eye, z = walker.z, yaw = walker.yaw, pitch = walker.pitch
-    const car = walker.ride?.car
+    // Climbing in, the view goes over from the dog to the ride, and back again climbing out.
+    const car = walker.ride?.car, a = car ? walker.ride.sat ?? 1 : 0, to = (p, q) => p + (q - p) * a
     if (o > 0) {
       // A ride is followed from farther off, right behind.
-      const tilt = clamp(pitch, -1.2, car ? 0.35 : 0.5) - (car ? 0.1 : 0.06), [dx, dy, dz] = look(yaw, tilt), top = car ? car.y + car.view.high : walker.foot + 0.98 - 0.22 * walker.low, side = car ? 0 : 0.24
-      const mx = car ? car.x : x, mz = car ? car.z : z, cx = mx + side * cos(yaw), cz = mz + side * sin(yaw), clear = room(this.walls, mx, top, mz, -dx, -dy, -dz, car ? car.view.far : 2.3)
+      const tilt = clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low, car ? car.y + car.view.high : 0), side = to(0.24, 0)
+      const mx = to(x, car?.x ?? 0), mz = to(z, car?.z ?? 0), cx = mx + side * cos(yaw), cz = mz + side * sin(yaw), clear = room(this.walls, mx, top, mz, -dx, -dy, -dz, to(2.3, car?.view.far ?? 0))
       this.back += (clear - this.back) * (clear < this.back ? 0.6 : min(1, step * 4))
       x += (cx - dx * this.back - x) * o; z += (cz - dz * this.back - z) * o; y += (top - dy * this.back - y) * o
       pitch += (tilt - pitch) * o
@@ -80,7 +81,7 @@ export class Watch {
     if (swivel > PI) swivel -= 2 * PI; else if (swivel < -PI) swivel += 2 * PI
     this.swivel = swivel * f
     // In a ride the view leans along with it; from outside only a little.
-    this.bank = car ? (-car.roll * cos(yaw - car.yaw) + car.pitch * sin(yaw - car.yaw) * 0.8) * (0.9 - 0.65 * o) * (1 - f) : 0
+    this.bank = car ? (-car.roll * cos(yaw - car.yaw) + car.pitch * sin(yaw - car.yaw) * 0.8) * (0.9 - 0.65 * o) * (1 - f) * a : 0
     Object.assign(this, { x, z, yaw, pitch, eye: max(y, ground(x, z) + 0.12) })
   }
   // Eyes sit on a body: they dip with every footfall, sway over the standing leg, lean into
@@ -108,7 +109,7 @@ export class Watch {
     }
     for (let left = h; left > 1e-7; left -= 0.008) {
       const t = min(left, 0.008)
-      this.dipping += t * (-this.dip * 230 - this.dipping * 19)
+      this.dipping += t * (-this.dip * 230 - this.dipping * 24)
       this.dip += t * this.dipping
     }
 

@@ -10,7 +10,7 @@ import { slope } from '../world/terrain.js'
 // How a Huahua moves. `Doing` puts what a walker does into plain numbers and words; `Body`
 // acts them out. Nothing here knows who the walker is, so a friend's dog can be sent as a
 // small list and drawn the same way.
-const { sin, cos, abs, max, min, exp, sqrt, hypot, floor, round, atan2, sign, PI } = Math
+const { sin, cos, abs, max, min, exp, sqrt, hypot, floor, round, atan2, acos, sign, PI } = Math
 const TAU = PI * 2
 const hash = n => { const v = sin(n * 127.1 + 3.7) * 43758.5453; return v - floor(v) }
 const part = v => v - floor(v)
@@ -52,7 +52,9 @@ export class Doing {
     this.talk = 0; this.listen = 0; this.hear = [0, 0]
   }
   read(walker, hand, dt) {
-    const h = max(dt, 0.001), s = sin(walker.yaw), c = cos(walker.yaw), { climb } = walker, { held } = hand
+    // Climbing into a ride or out of it, `move` says what the body does, see mount.js.
+    const move = walker.ride?.way ? walker.ride.move : null, facing = move ? walker.ride.yaw : walker.yaw
+    const h = max(dt, 0.001), s = sin(facing), c = cos(facing), { climb } = walker, { held } = hand
     // From the valley to the dog's own frame.
     const seen = (x, z) => [-(x * c + z * s), x * s - z * c], from = (x, y, z) => { const [a, b] = seen(x - walker.x, z - walker.z); return [a, y - walker.foot, b] }
     // The game moves in steps of its own, so speed is evened out.
@@ -63,14 +65,14 @@ export class Doing {
     this.watch(walker, hand, from)
     const { ride, swimming, sliding } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
-      swim: swimming ? 1 : 0, under: walker.under, slide: sliding ? 1 : 0, tip: sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: ride ? 1 : 0, wheel: ride?.seat === 0 ? -(ride.car.wheel ?? 0) : null,
-      yaw: ride ? ride.yaw : walker.yaw, nod: ride ? clamp(-walker.pitch, -0.7, 0.7) : -walker.pitch, look: ride ? clamp(near(ride.yaw - walker.yaw), -1.25, 1.25) : 0, gaze: [0, 0], pace: pace < 0.05 ? 0 : pace, way: pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),
-      low: walker.crouching ? 1 : 0, wet: walker.immersion, aloft: !walker.grounded && walker.lift > 0.06 && !swimming, high: walker.climb || swimming || ride ? 0 : walker.lift, rise: walker.rise,
-      climb: climb ? climb.mount > 0 ? 2 : 1 : 0,
+      swim: swimming ? 1 : 0, under: walker.under, slide: sliding ? 1 : 0, tip: sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null,
+      yaw: ride ? ride.yaw : walker.yaw, nod: ride ? clamp(-walker.pitch, -0.7, 0.7) : -walker.pitch, look: ride ? clamp(near(ride.yaw - walker.yaw), -1.25, 1.25) : 0, gaze: [0, 0], pace: move ? move.pace : pace < 0.05 ? 0 : pace, way: move || pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),
+      low: walker.crouching ? 1 : 0, wet: walker.immersion, aloft: move ? move.aloft : !walker.grounded && walker.lift > 0.06 && !swimming, high: move?.aloft ? 0.3 : walker.climb || swimming || ride ? 0 : walker.lift, rise: move ? move.rise : walker.rise,
+      climb: move ? move.climb : climb ? climb.mount > 0 ? 2 : 1 : 0,
       ...climb && { rope: seen(climb.rope.x - walker.x, climb.rope.z - walker.z), lean: seen(climb.rope.lean.x, climb.rope.lean.z), span: climb.top - climb.floor, top: climb.top - walker.foot, up: walker.foot - climb.floor },
       held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, charge: hand.charge, out: !!held?.line?.out, hauled: held?.line?.hauled ?? 0,
       act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack,
-      talk: max(this.talk, held?.on && held.kind === RADIO ? 1 : 0), listen: this.listen, hear: this.hear, wave: 0, dance: 0, spot: !!ride
+      talk: max(this.talk, held?.on && held.kind === RADIO ? 1 : 0), listen: this.listen, hear: this.hear, wave: 0, dance: 0, spot: !!ride && !move
     }
   }
   // What the paw did since last time, told from what changed.
@@ -92,6 +94,8 @@ export class Doing {
     else if (now?.line?.out && !this.out) act('throw')
     else if (told === CUE.take) act('stow', [0.1, 0.2, 0.4])
     else if ([CUE.refuse, CUE.dull, CUE.full, CUE.busy].includes(told)) act('refuse')
+    else if (walker.ride?.reach && !now) act('take', from(...walker.ride.reach))
+    if (walker.ride) walker.ride.reach = null
     this.held = now; this.pack = hand.pack; this.cues = hand.cues; this.bites = now?.bites ?? 0; this.out = !!now?.line?.out
   }
 }
@@ -165,9 +169,11 @@ const AHEAD = 0.43, BACKING = 0.55
 // it wags, how stiff and how slow it is, and how it is held in a run, a sneak and under a
 // backpack; `float` is how far it lifts in a fall, straightening.
 const TAILED = ['tail', 'tailTip', 'tailEnd'], TAILS = [
-  { stay: 0.75, wag: 0.42, stiff: 190, slow: 10.5, trail: -0.05, sneak: -1.0, carry: -0.98, float: 0.45 },
-  { stay: 0.45, wag: 0.40, stiff: 130, slow: 7.5, trail: -0.55, sneak: -0.45, carry: 0.42, float: -0.22 },
-  { stay: 0.40, wag: 0.46, stiff: 95, slow: 5.6, trail: -0.65, sneak: 0.10, carry: 0.35, float: -0.30 }]
+  { stay: 0.75, wag: 0.50, stiff: 190, slow: 17, trail: -0.05, sneak: -1.0, carry: -0.98, float: 0.45 },
+  { stay: 0.45, wag: 0.50, stiff: 130, slow: 13, trail: -0.55, sneak: -0.45, carry: 0.42, float: -0.22 },
+  { stay: 0.40, wag: 0.60, stiff: 95, slow: 10.5, trail: -0.65, sneak: 0.10, carry: 0.35, float: -0.30 }]
+// The four sides of a skirt and where each looks.
+const HEMS = [['hemF', 0, 1], ['hemB', 0, -1], ['hemL', 1, 0], ['hemR', -1, 0]]
 const jolt = [0, 0, 0], q = new Quaternion(), v = new Vector3(), w = new Vector3(), knee = new Vector3()
 
 export class Body {
@@ -186,6 +192,7 @@ export class Body {
     this.flaps = SIDES.map(() => [[0, 0], [0, 0], [0, 0], [0, 0]])
     this.headAt = new Vector3(0, 0.62, 0.01); this.handAt = new Vector3(-0.2, 0.3, 0); this.headYaw = this.spunHead = 0; this.drift = [0, 0, 0]
     this.hipsAt = new Vector3(0, 0.3, 0); this.drag = [0, 0]; this.hipYaw = this.hipNod = this.wasYaw = this.wasNod = 0
+    this.hems = [0, 1, 2, 3, 4].map(() => [0, 0])
     this.bag = [[0, 0], [0, 0], [0, 0]]; this.tilt = this.wasTilt = this.chestYaw = this.wasChest = 0
     this.phase = 0; this.pacing = false; this.steps = 0; this.duty = 0.5; this.cadence = 1; this.hang = [0, 0]
     // Standing about: which leg bears the weight, for how long, and what it does meanwhile.
@@ -228,10 +235,11 @@ export class Body {
       this.go[i] += (go[i] - was) * soft(18)
       const gain = this.go[i] - was
       this.push[i] += ((h ? clamp(gain / h, -14, 14) : this.push[i]) - this.push[i]) * soft(9)
-      // The body stays behind at a start, runs on a little at a stop, and swings back.
-      this.trail[i][1] -= 0.3 * gain * this.lively
-      chase(this.trail[i], 0, 130, 15, h)
-      chase(this.lean[i], clamp(this.push[i] * 0.028, -0.24, 0.24), 190, 13, h)
+      // The body stays behind at a start and runs on a little at a stop. Muscles catch it:
+      // it comes back once and stands, it does not swing.
+      this.trail[i][1] -= 0.17 * gain * this.lively
+      chase(this.trail[i], 0, 170, 25, h)
+      chase(this.lean[i], clamp(this.push[i] * 0.015, -0.15, 0.15), 210, 26, h)
     }
     const speed = this.speed = hypot(...this.go), grounded = !d.aloft && !d.climb && !d.swim && !d.slide && !d.sit
     toward('swim', d.swim, 5); toward('paddle', d.swim * ease(speed / 1.2), 5); toward('under', d.under, 6); toward('slide', d.slide, 8); toward('sit', d.sit, 9)
@@ -251,17 +259,17 @@ export class Body {
       if (this.fell < -0.8) {
         // The harder it lands, the deeper its knees give way; a small hop is taken lightly.
         const hard = clamp(-this.fell, 0, 6.5), deep = hard * hard * (1 - 0.35 * this.run) * mix(0.5, 1, this.lively)
-        this.squash[1] -= 0.4 * hard * this.lively; this.dip[1] += 0.185 * deep
+        this.squash[1] -= 0.4 * hard * this.lively; this.dip[1] += 0.225 * deep
         // The tail whips down and the ears slap after it.
         for (const [i, [, lift]] of this.tail.entries()) lift[1] -= (1.15 - 0.2 * i) * min(deep, 24) * this.lively
       }
       this.fell = 0; this.rise *= 1 - soft(14)
     }
-    chase(this.squash, 1 + (clamp(this.rise * 0.018, -0.05, 0.09) * this.air + 0.035 * this.bob * this.run - 0.07 * this.coil) * this.lively, 330, 20, h)
+    chase(this.squash, 1 + (clamp(this.rise * 0.018, -0.05, 0.09) * this.air + 0.035 * this.bob * this.run - 0.07 * this.coil) * this.lively, 330, 29, h)
     this.squash[0] = mix(clamp(this.squash[0], 0.74, 1.24), 1, this.climbing)
-    chase(this.dip, 0, 200, 14.5, h); this.dip[0] = clamp(this.dip[0], -0.03, 0.17)
+    chase(this.dip, 0, 200, 22, h); this.dip[0] = clamp(this.dip[0], -0.03, 0.17)
     // The head goes on down when the hips are already coming up.
-    chase(this.heavy, this.dip[0], 150, 13, h)
+    chase(this.heavy, this.dip[0], 170, 21, h)
 
     this.deed(h, d)
     this.rest(h, d, soft)
@@ -750,9 +758,45 @@ export class Body {
     const [roll, spin, hop] = this.bag
     if (h) { roll[0] -= 0.7 * (this.tilt - this.wasTilt) * free; spin[0] -= 0.5 * (near(this.chestYaw - this.wasChest) + this.dyaw) * free }
     this.wasTilt = this.tilt; this.wasChest = this.chestYaw
-    chase(roll, -0.10 * drag[0] * free, 150, 9, h); chase(spin, 0, 170, 11, h); chase(hop, clamp(-0.022 * drag[1], -0.02, 0.05) * free, 210, 11, h)
+    chase(roll, -0.10 * drag[0] * free, 150, 17, h); chase(spin, 0, 170, 18, h); chase(hop, clamp(-0.022 * drag[1], -0.02, 0.05) * free, 210, 20, h)
     b.own('pack', -2.2 * max(0, hop[0]), clamp(spin[0], -0.16, 0.16), clamp(roll[0], -0.16, 0.16))
     b.at[BONE.pack].y += hop[0]
+    this.cloth(h, free)
+  }
+
+  // ---- What hangs: a skirt, the end of a scarf, a knot. It stays behind for a moment, lifts in
+  // a fall and comes to rest without swinging on.
+  cloth(h, free) {
+    const { skeleton: b, drag, push, run, air, weight } = this, [aside, ahead, flare, bib, knot] = this.hems, hips = b.turn[0]
+    chase(aside, clamp(-0.022 * push[0] - 0.10 * drag[0], -0.3, 0.3) * free, 120, 16, h); chase(ahead, clamp(-0.022 * push[1], -0.3, 0.3) * free - 0.14 * run, 120, 16, h)
+    chase(flare, clamp(-0.20 * drag[1] * max(air, 0.4), -0.08, 0.55) * free + min(0.25, 0.04 * abs(this.spun)), 110, 16, h)
+    // The legs push it out before them, seen from the hips.
+    q.copy(hips).conjugate()
+    let front = 0, back = 0
+    const sides = SIDES.map((side, k) => {
+      v.copy(b.at[BONE['shin' + side]]).sub(b.at[BONE['thigh' + side]]).applyQuaternion(q)
+      const room = 0.45 - 0.12 * max(0, weight), down = max(0.001, -v.y), swing = atan2(v.z, down)
+      front = max(front, 0.85 * (swing - room)); back = max(back, 0.7 * (-swing - room))
+      return max(0, atan2(v.x * (k ? -1 : 1), down) - room)
+    })
+    const outs = HEMS.map(([name, x, z], i) => {
+      const out = max([front, back, ...sides][i], flare[0] + ahead[0] * z + aside[0] * x, -0.05)
+      if (air > 0.5 || this.swim > 0.5) return out
+      // Near the ground it spreads instead of dipping in: the hem is 0.19 m from the waist.
+      const waist = b.at[0].y + w.copy(b.joints[BONE[name]]).sub(b.joints[0]).applyQuaternion(hips).y, down = -v.set(0, 1, 0).applyQuaternion(hips).y, wide = w.set(x, 0, z).applyQuaternion(hips).y
+      const turn = (atan2(wide, down) + TAU) % TAU - acos(clamp((0.025 - waist) / (0.19 * hypot(down, wide)), -1, 1)) - 0.63
+      return max(out, min(1.2, turn))
+    })
+    // One cloth all round: where one side goes up, its neighbours follow.
+    HEMS.forEach(([name, x, z], i) => {
+      const beside = i < 2 ? max(outs[2], outs[3]) : max(outs[0], outs[1]), out = max(outs[i], 0.5 * beside)
+      b.own(name, -z * out, 0, x * out)
+    })
+    // From the neck it hangs straight down, but never into the chest.
+    v.set(0, -1, 0).applyQuaternion(q.copy(b.turn[BONE.chest]).conjugate())
+    const plumb = atan2(v.z, max(0.2, -v.y)), lift = clamp(-0.16 * drag[1] * air, 0, 0.8) * free
+    chase(bib, max(0, plumb * 0.8 + ahead[0] + lift), 130, 17, h); chase(knot, max(0, -plumb * 0.8 - ahead[0] + lift), 130, 17, h)
+    b.own('bib', -max(0, bib[0]), 0, 0.6 * aside[0]); b.own('knot', max(0, knot[0]), 0, 0.6 * aside[0])
   }
 
   // ---- What follows by itself: ears, tail and backpack.
@@ -771,7 +815,7 @@ export class Body {
       // A head that starts up leaves its ears below, one that drops leaves them above.
       flap[0][1] -= 0.8 * jolt[1] * free; flap[2][1] -= 1.6 * jolt[1] * free * loose; flap[1][1] -= 1.5 * jolt[1] * free; flap[3][1] -= 2.6 * jolt[1] * free * loose
       const nodded = clamp(-0.06 * wind - 0.05 * vy - 0.05 * low, -0.55, 0.4) * free, wide = clamp(-0.10 * vy, -0.45, 0.4) * free * loose - 0.10 * run - 0.12 * low - 0.10 * abs(this.charge) + perk + hear
-      const p = chase(flap[0], nodded, 170, 9, h), r = chase(flap[1], wide + 0.07 * turn * s * free, 150, 8.5, h), p2 = chase(flap[2], nodded * 1.7 * loose, 95, 6.5, h), r2 = chase(flap[3], wide * 1.9 + 0.12 * turn * s * free, 90, 6, h)
+      const p = chase(flap[0], nodded, 170, 16, h), r = chase(flap[1], wide + 0.07 * turn * s * free, 150, 15, h), p2 = chase(flap[2], nodded * 1.7 * loose, 95, 11.5, h), r2 = chase(flap[3], wide * 1.9 + 0.12 * turn * s * free, 90, 11, h)
       // In a run they beat with every bound, the tips behind the roots.
       const flop = 0.13 * bounce * sin(beat - 0.6 - 0.4 * k), flop2 = 0.30 * bounce * sin(beat - 2.1 - 0.4 * k)
       b.own('ear' + SIDES[k], clamp(p, -0.8, 0.5) + 0.35 * fold + 0.6 * flop, 0.12 * hear * s, s * (flick + clamp(r, -0.75, 0.4) + flop - 0.18 * fold))
@@ -780,7 +824,7 @@ export class Body {
     this.follows(h, free)
     // What hangs from a paw stays behind when the paw moves.
     const hand = b.at[BONE.handR], move = this.handAt, ax = h ? clamp((hand.z - move.z) / h, -3, 3) : 0, az = h ? clamp((hand.x - move.x) / h, -3, 3) : 0
-    chase(this.sway[0], (0.16 * ax + 0.03 * this.push[1] + 0.05 * this.speed * run) * lively, 70, 5, h); chase(this.sway[1], (-0.16 * az - 0.05 * this.spun) * lively, 70, 5, h)
+    chase(this.sway[0], (0.16 * ax + 0.03 * this.push[1] + 0.05 * this.speed * run) * lively, 70, 10, h); chase(this.sway[1], (-0.16 * az - 0.05 * this.spun) * lively, 70, 10, h)
     move.copy(hand)
   }
 

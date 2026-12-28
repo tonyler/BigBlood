@@ -16,7 +16,7 @@ export class Spots {
   // The nearest of them in reach and in front of the walker: { word, title, ... } or null.
   look(walker) {
     this.near = null
-    if (walker.ride || walker.climb || walker.swimming) return null
+    if (walker.ride || walker.climb) return null
     const s = sin(walker.yaw), c = -cos(walker.yaw), y = walker.foot
     let best = 1e9
     const offer = (at, reach, cone, weight, make, tall = 1.1) => {
@@ -24,10 +24,12 @@ export class Spots {
       if (d > reach || abs(at[1] - y) > tall || d > 0.35 && dx * s + dz * c < cone * d) return
       if (d * weight < best) { best = d * weight; this.near = make() }
     }
-    for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: 'Talk', title: f.name, help: 'E talk' }))
-    for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: 'E ' + u.word.toLowerCase() }))
-    for (const q of this.seats) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'E sit down' }), 0.85)
-    if (this.near?.chair && this.taken(this.near.chair)) this.near = null
+    if (!walker.swimming) {
+      for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: 'Talk', title: f.name, help: 'E talk' }))
+      for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: 'E ' + u.word.toLowerCase() }))
+      for (const q of this.seats) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'E sit down' }), 0.85)
+      if (this.near?.chair && this.taken(this.near.chair)) this.near = null
+    }
     for (const r of this.rides) for (const door of r.doors()) offer(door.at, door.reach, 0.2, 0.5, () => ({ ride: r, seat: door.seat, word: door.word, title: r.name, help: 'E ' + door.word.toLowerCase() }), 1.6)
     return this.near
   }

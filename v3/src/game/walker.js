@@ -4,10 +4,12 @@ import { topAt, wayOut } from '../world/blocks.js'
 const TICK = 1 / 60, BODY = 0.27, STEP_UP = 0.045
 // How much of the way to the wanted speed is made in a tick: setting off, stopping, in the air.
 const PUSH = 0.15, BRAKE = 0.2, FLY = 0.03
+const EDGE = 192              // beyond the hills there is nothing more to stand on
 const TALL = 0.95             // a Huahua, ears down
 const STAIR = 0.34            // how high a step it takes in its stride, in houses
 // Afloat: how deep the paws hang, how fast it paddles and dives, how long one breath lasts.
-const AFLOAT = 0.6, PADDLE = 0.027, BREATH = 26
+export const AFLOAT = 0.6
+const PADDLE = 0.027, BREATH = 26
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
 
 // Where along a wall segment a point sits: -1 at one end, 1 at the other.
@@ -60,7 +62,7 @@ export class Walker {
       this.jerk *= 0.82
       this.spare -= TICK
     }
-    this.eye = this.foot + (this.ride ? 0.65 : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
+    this.eye = this.foot + (this.ride ? 0.82 - 0.17 * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
   }
 
   // Legs need a moment to push off and to brake, and in the air there is nothing to push on.
@@ -95,7 +97,13 @@ export class Walker {
     this.x += go[0]; this.z += go[1]
     this.fence()
   }
-  fence() { [this.x, this.z] = this.momentum ? keep(this.x, this.z) : [clamp(this.x, -BOUND, BOUND), clamp(this.z, -BOUND, BOUND)] }
+  // The valley has an edge. Who came down behind it with the plane may walk back in.
+  fence() {
+    const [x, z] = keep(this.x, this.z), far = hypot(x - this.x, z - this.z)
+    this.stray = this.momentum && (this.stray || far > 3) && far > 0
+    if (this.stray) { this.x = clamp(this.x, -EDGE, EDGE); this.z = clamp(this.z, -EDGE, EDGE); return }
+    [this.x, this.z] = this.momentum ? [x, z] : [clamp(this.x, -BOUND, BOUND), clamp(this.z, -BOUND, BOUND)]
+  }
 
   // Down the snow on its belly: the slope pulls, the snow hardly brakes, and leaning steers.
   glide(side) {

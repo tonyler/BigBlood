@@ -37,14 +37,14 @@ Edit `v3/`, run the build, and commit both.
 | Village with 15 houses to walk into, its dogs, seats and music | new in v3, drawn and played by code |
 | Steel truck and biplane | new in v3, drawn by code, engine sounds too |
 | Playing together, up to 10, with names and nearby voices | new in v3; Trystero (MIT) finds the others |
-| Phones and tablets: sideways only, upright shows how to turn | new in v3 |
+| Phones and tablets: sideways only; where the screen will not turn, a tap turns the page | new in v3 |
 | Drawing: scenes, instancing, pond mirror, outlines, paper pass | rebuilt on Three.js |
 | Real sun shadows, smooth ground light, sun in the sky, smoother edges, automatic resolution | new in v3 |
 
 ## Where things are
 
-- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from
-- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `rides.js` truck and plane, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
+- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `crowns.js` the tree tops a plane can hit
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `rides.js` truck and plane, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `traces.js` tracks, mud, spray and snow, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
@@ -67,7 +67,7 @@ The trail north leads to the snowy mountain, the trail south to the village and 
 | Mouse | look | look round | steer up, down and sideways |
 | Space | jump; swim up | handbrake | |
 | C | crouch; dive; slide on snow | | |
-| E | pick up, sit, talk, get in | get out | get out |
+| E | pick up, sit, talk, get in | get out, in the water too | get out, in the water too |
 | F | use the item | horn | horn |
 | G, H, V, N | dance, wardrobe, view, voice | view, voice | view, voice |
 
@@ -148,9 +148,9 @@ Something no other item does needs code as well: rules in `items.js`, and moveme
 - Trust is mutual: each browser decides about its own dog, so a changed game could cheat. There is no moderation beyond silencing somebody for yourself.
 - A player whose browser crashes stands asleep for a while before leaving.
 - You cannot see or climb a rope another player has thrown.
-- There is one truck and one plane for everybody in a valley. A crash puts the plane back at the airfield.
+- There is one truck and one plane for everybody in a valley. The plane takes crashes: each one dents it, the third wrecks it, a very hard one counts double. A dented plane still flies, weaker; standing at the airfield mends it. A wreck stays where it lies until nobody has been near it for a while, then a new one waits at the airfield.
 - Night and caves are not built. The lighter shows best in the shade.
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.
-- A page can turn the screen by itself only where the browser allows it (Android). iPhones show the request to turn.
+- A page can turn the screen by itself only where the browser allows it (Android). iPhones, and browsers inside other apps, do not: turn the phone, or tap the screen that asks for it, and the page itself lies down on its side (`src/sideways.js`). iPhones need iOS 16.4 or later. Not tried on a real iPhone yet.
 - Checked in Chrome with software drawing. Speed on real graphics cards and phones is not measured yet.

@@ -90,7 +90,8 @@ export function skin(x, y, z) {
 // ---- Bones ----------------------------------------------------------------------------
 // Name, parent and the joint it turns about. `L` is the side of +x; `R` mirrors it.
 // The last ones are small: the chin, on each side the wrist, two joints of the toes
-// and the ankle, then the end of the tail, and a backpack on its straps.
+// and the ankle, then the end of the tail, a backpack on its straps, and what hangs: the four
+// sides of a skirt, the end of a scarf in front and a knot behind.
 export const BONES = [
   ['hips', -1, [0, 0.30, 0]], ['chest', 0, [0, 0.42, 0]], ['head', 1, [0, 0.62, 0.01]],
   ...[1, -1].flatMap((s, k) => {
@@ -106,17 +107,32 @@ export const BONES = [
     const n = 18 + k * 4, far = d => PALM.map((c, i) => (c + ALONG[i] * d) * (i ? 1 : s)), at = p => [p[0] * s, p[1], p[2]]
     return [['hand', 6 + k * 6, at(WRIST)], ['toes', n, far(0.018)], ['tips', n + 1, far(0.046)], ['foot', 8 + k * 6, at(ANKLE)]].map(([name, up, joint]) => [name + (k ? 'R' : 'L'), up, joint])
   }),
-  ['tailEnd', 16, TAIL[2]], ['pack', 1, [0, 0.66, -0.12]]
+  ['tailEnd', 16, TAIL[2]], ['pack', 1, [0, 0.66, -0.12]],
+  ['hemF', 0, [0, 0.345, 0.12]], ['hemB', 0, [0, 0.345, -0.11]], ['hemL', 0, [0.12, 0.345, 0]], ['hemR', 0, [-0.12, 0.345, 0]],
+  ['bib', 1, [0.03, 0.57, 0.1]], ['knot', 1, [0, 0.585, -0.115]]
 ]
 export const BONE = Object.fromEntries(BONES.map(([name], i) => [name, i]))
 
 // How much of a point of the face goes with the chin. Beards ask as well.
 export const chin = (x, y, z) => ease((0.656 - y) / 0.03) * ease((z - 0.04) / 0.07) * ease((0.135 - abs(x)) / 0.04)
 
-// Which bones carry a point: up to four, and how much each.
-export function carriers(px, y, z) {
+// The nearest place on the skin of the trunk and limbs, for what is worn over it.
+const trunk = (x, y, z) => { x = abs(x); return blend(blend(torso(x, y, z), blend(leg(x, y, z), foot(x, y, z), 0.03), 0.045), blend(arm(x, y, z), hand(x, y, z), 0.02), 0.035) }
+export function beneath(x, y, z) {
+  const e = 0.002
+  for (let i = 0; i < 4; i++) {
+    const d = trunk(x, y, z), a = trunk(x + e, y, z) - trunk(x - e, y, z), b = trunk(x, y + e, z) - trunk(x, y - e, z), c = trunk(x, y, z + e) - trunk(x, y, z - e), l = hypot(a, b, c)
+    if (abs(d) < 0.0005 || l < 1e-6) break
+    x -= a / l * d; y -= b / l * d; z -= c / l * d
+  }
+  return [x, y, z]
+}
+// Which bones carry a point: up to four, and how much each. Cloth does not turn with the
+// head or wag with the tail.
+export function carriers(px, y, z, cloth = false) {
   const x = abs(px), side = px < 0 ? 6 : 0, small = px < 0 ? 22 : 18
   const parts = [torso(x, y, z), head(x, y, z), ear(x, y, z), min(arm(x, y, z), hand(x, y, z)), min(leg(x, y, z), foot(x, y, z)), tail(x, y, z)]
+  if (cloth) parts[1] = parts[2] = parts[5] = 9
   // An ear grows out of the head, so inside the head it holds still.
   const near = min(...parts), share = parts.map(d => max(0, 1 - (d - near) / 0.045) ** 2), all = new Map()
   const give = (bone, w) => { if (w > 0.004) all.set(bone, (all.get(bone) ?? 0) + w) }
@@ -148,7 +164,7 @@ export function swell(px, y, z, w, bones, out) {
   let ox = 0, oy = 0, oz = 0
   for (const [bone, share] of bones) {
     let nx = x, ny = y, nz = z
-    const kind = bone < 3 ? bone : bone === BONE.pack ? 1 : bone < 15 ? (bone - 3) % 6 + 3 : bone < 17 || bone === BONE.tailEnd ? 15 : bone === 17 ? 2 : (bone - 18) % 4 === 3 ? 8 : 6
+    const kind = bone < 3 ? bone : bone >= BONE.pack ? 1 : bone < 15 ? (bone - 3) % 6 + 3 : bone < 17 || bone === BONE.tailEnd ? 15 : bone === 17 ? 2 : (bone - 18) % 4 === 3 ? 8 : 6
     if (kind < 2) {
       const k = 1 + fat * (0.86 * hill(y, 0.365, 0.12) + 0.34 * hill(y, 0.52, 0.09))
       nx = x * k; nz = z * k + 0.022 * fat * hill(y, 0.36, 0.1)

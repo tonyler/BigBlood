@@ -44,7 +44,6 @@ function truck(k) {
   side([F[0], [2.16, 0.42], top(2.2), top(1.76), F[1]].reverse())
   side([F[1], top(1.76), top(1.0), F[2]].reverse())
   side([F[3], F[2], top(1.0), top(0.15), [0.15, 0.42]])
-  side([[0.13, 0.42], top(0.13), top(-1.0), R[1], R[0]])
   side([R[1], top(-1.0), top(-1.76), R[2]].reverse())
   side([R[3], R[2], top(-1.76), top(-2.2), [-2.16, 0.42]])
   // Dark plastic round the wheels, and a sill.
@@ -63,7 +62,6 @@ function truck(k) {
   for (const s of [-1, 1]) {
     k.bar([s * wide(high(1.45)) * 0.985, high(1.45) - 0.015, 1.45], [s * wide(1.62) * 0.985, 1.605, 0.15], 0.026, STEEL, 6)
     k.bar([s * wide(1.62) * 0.985, 1.605, 0.15], [s * wide(high(-0.8)) * 0.985, high(-0.8) - 0.015, -0.8], 0.026, STEEL, 6)
-    k.box(s * 0.955, 0.955, 0.12, 0.02, 0.022, 0.15, DARK)              // door handles
     k.box(s * 1.02, 1.05, 0.98, 0.16, 0.10, 0.05, BLACK); k.box(s * 1.02, 1.06, 0.95, 0.13, 0.08, 0.012, 'glass a9cbd6')
   }
   // Nose and tail, each with one long light.
@@ -88,6 +86,14 @@ function truck(k) {
   for (let i = -4; i < 5; i++) k.box(i * 0.17, 0.615, -1.5, 0.05, 0.015, 1.28, BLACK)
   for (const s of [-1, 1]) { k.box(s * 0.78, 0.6, -1.38, 0.24, 0.29, 0.92, DARK); k.box(s * 0.42, 0.6, -1.45, 0.4, 0.1, 0.36, 'planks b98a55') }
 }
+// A door hangs on its front edge and has its handle at the back.
+const HINGE = [0.95, 0.13]
+const door = s => k => {
+  const list = [[0.13, 0.42], [0.13, belt(0.13)], [-1.0, belt(-1.0)], [-1.0, 0.87], [-0.82, 0.42]].map(([z, y]) => [s * wide(y), y, z])
+  slab(k, s > 0 ? list : list.reverse(), 0.035, STEEL)
+  slab(k, list.map(([x, y, z]) => [x - s * 0.036, y, z]), 0.02, INSIDE)
+  k.box(s * 0.955, 0.955, -0.84, 0.02, 0.022, 0.15, DARK)
+}
 function wheel(k) {
   k.within(0, 0, 0, 0, () => {
     k.lathe(0, 0, 0, [[0.1, -0.13], [0.33, -0.14], [0.385, -0.1], [0.385, 0.1], [0.33, 0.14], [0.1, 0.13]], 'dirty 2b2b31', { sides: 20 })
@@ -106,7 +112,7 @@ function steering(k) {
 }
 
 // ---- The plane --------------------------------------------------------------------
-const RED = 'c93a2e', CREAM = 'f8e8c4', WOOD = 'grain b9793f', WIRE = '3b3540'
+const RED = 'dirty c93a2e', CREAM = 'f8e8c4', WOOD = 'grain b9793f', WIRE = '3b3540'
 const wing = (chord, thick) => [[0.5, 0], [0.42, 0.55], [0.22, 0.95], [-0.05, 0.9], [-0.5, 0.08], [-0.5, -0.05], [0.1, -0.12], [0.45, -0.1]].map(([a, b]) => [a * chord, b * thick])
 // A wing from x0 to x1: its outline is cut from a board, and the board lies across.
 function plane(k) {
@@ -180,6 +186,7 @@ export class Machines {
       if (ride.kind === 'truck') {
         add(made(truck))
         const g = made(wheel), s = made(steering, 0)
+        set.doors = [1, -1].map(s => add(made(door(s)))); set.ajar = [0, 0]
         set.wheels = [0, 1, 2, 3].map(() => { const m = add(g); m.rotation.order = 'YXZ'; return m })
         set.helm = add(s); set.helm.position.set(-0.42, 1.06, -0.135)
       } else {
@@ -198,7 +205,7 @@ export class Machines {
     for (const set of this.sets) {
       const { ride: r, body, shade, own } = set, u = shade.material.uniforms
       body.position.set(r.x, r.y, r.z); body.quaternion.copy(r.turn)
-      own.mud.value = r.mud ?? 0
+      own.mud.value = r.mud ?? [0, 0.56, 0.67, 0.78][r.dents]
       // The shadow stays on the ground, or on the water, and grows pale when the plane climbs.
       const under = max(ground(r.x, r.z), shore(r.x, r.z) < 1 ? pool(r.x, r.z) : -99), high = max(0, r.y - under), [a, b] = high < 0.5 || r.kind === 'plane' ? slope(r.x, r.z) : [0, 0]
       u.spot.value.set(r.x, under + 0.03, r.z); u.lean.value = shore(r.x, r.z) < 1 ? [0, 0] : [a, b]
@@ -209,8 +216,13 @@ export class Machines {
       body.updateMatrixWorld(true)            // the valley's scene leaves this to whoever moves
     }
   }
-  truck({ ride: r, wheels, helm, ...set }, dt, traces) {
+  truck({ ride: r, wheels, helm, doors }, dt, traces) {
     const s = sin(r.yaw), c = cos(r.yaw), speed = r.speed, lively = traces.calm ? 0.4 : 1, own = this.sets[0]
+    // It swings open for whoever climbs in or out: the left one first, its hinge in front.
+    doors.forEach((m, i) => {
+      const k = own.ajar[i] += ((r.ajar?.[i] ?? 0) - own.ajar[i]) * (1 - Math.exp(-dt * 11)), side = i ? 1 : -1, a = side * k * 1.32, x = side * HINGE[0], z = -HINGE[1]
+      m.rotation.y = a; m.position.set(x - x * cos(a) - z * sin(a), 0, z + x * sin(a) - z * cos(a))
+    })
     helm.rotation.set(-0.35, 0, -(r.wheel ?? 0) * 1.2)
     ;[[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.38], [0.8, 1.38]].forEach(([a, b], i) => {
       const w = wheels[i]
@@ -255,9 +267,15 @@ export class Machines {
     blur.visible = r.blades > 0.2; blur.material.uniforms.weight.value = 0.42 * min(1, (r.blades - 0.2) * 2) * (0.85 + 0.15 * sin(clock * 47))
     const [roll, up, yaw] = r.flaps
     rudder.rotation.y = -yaw; lift.rotation.x = -up; lean[0].rotation.x = -roll; lean[1].rotation.x = roll
+    // Every crash leaves something hanging: a flap, the rudder, then a blade.
+    lean[1].rotation.z = r.dents > 0 ? -0.16 : 0; rudder.rotation.z = r.dents > 1 ? 0.22 : 0; if (r.dents > 1) lift.rotation.x += 0.5
+    blade.rotation.x = r.wreck ? 0.3 : 0
+    set.burnt = r.wreck ? (set.burnt ?? 0) + dt : 0
     if (hypot(r.x - traces.eye.x, r.z - traces.eye.z) > 110) return
     set.throws += dt
-    if (r.wreck > 0) { if (set.throws > 0.07) { set.throws = 0; const at = r.spot(0, 1, -1.6); traces.cloud('smoke', ...at, 1, { wide: 0.25, size: 0.34, rise: 1.5, life: 1.8 }); if (random() < 0.5) traces.cloud('fire', ...at, 1, { wide: 0.2, size: 0.16, rise: 1.2, life: 0.5 }) } return }
+    if (r.wreck) { if (set.throws > (set.burnt < 12 ? 0.07 : 0.22)) { set.throws = 0; const at = r.spot(0, 1, -1.6); traces.cloud('smoke', ...at, 1, { wide: 0.25, size: 0.34, rise: 1.5, life: 1.8 }); if (set.burnt < 12 && random() < 0.5) traces.cloud('fire', ...at, 1, { wide: 0.2, size: 0.16, rise: 1.2, life: 0.5 }) } return }
+    // A dented engine smokes, more after the second crash.
+    if (r.dents && r.blades > 0.1 && set.throws > (r.dents > 1 ? 0.06 : 0.12)) { set.throws = 0; traces.cloud(r.dents > 1 ? 'smoke' : 'pale', ...r.spot(0.1, 1.2, -1.5), 1, { v: [-r.vx * 0.05, 0.3, -r.vz * 0.05], wide: 0.12, size: r.dents > 1 ? 0.24 : 0.16, rise: 0.8, life: 1.3 }) }
     const low = r.y - ground(r.x, r.z)
     if (r.blades > 0.5 && low < 0.2 && set.throws > 0.09) { set.throws = 0; if (random() < abs(r.speed) / 9 + 0.15) traces.cloud('dust', ...r.spot((random() - 0.5) * 1.2, 0.1, 1), 1, { v: [-r.vx * 0.1, 0.2, -r.vz * 0.1], wide: 0.25, size: 0.16, rise: 0.5, life: 0.9 }) }
     // Engine starting coughs a little smoke; in a tight turn the tips draw lines in the air.
@@ -268,6 +286,8 @@ export class Machines {
   event(traces, r, [name, x, y, z, hard]) {
     if (name === 'splash') { const top = pool(x, z); traces.spray('water', x, top, z, 60, 6, { size: 0.06, wide: 0.8, floor: top - 0.1 }); traces.cloud('water', x, top, z, 14, { wide: 0.9, size: 0.45, rise: 2, life: 1.1 }) }
     if (name === 'wreck') { traces.cloud('smoke', x, y, z, 14, { wide: 0.6, size: 0.4, rise: 2, life: 1.6 }); traces.cloud('fire', x, y, z, 6, { wide: 0.4, size: 0.3, rise: 1.8, life: 0.5 }); traces.spray([0.79, 0.23, 0.18], x, y, z, 22, 5, { kind: CLOD, size: 0.07, wide: 0.5, floor: y - 1 }) }
+    if (name === 'crash' && r.kind === 'plane' && hard > 0.8) { traces.spray([0.79, 0.23, 0.18], x, y, z, 14, 4, { kind: CLOD, size: 0.06, wide: 0.4, floor: y - 1 }); traces.cloud('dust', x, y, z, 8, { wide: 0.8, size: 0.32, rise: 1, life: 1 }) }
+    if (name === 'leaves') traces.spray('grass', x, y, z, floor(3 + hard * 6), 2.5, { kind: CLOD, size: 0.05, wide: 1.4, floor: y - 6 })
     if (name === 'crash') traces.spray([0.95, 0.85, 0.5], x, y, z, floor(5 + hard * 8), 2 + hard * 2, { size: 0.02, floor: y - 0.7 })
     if (name === 'land' || name === 'touch') traces.cloud(ground(x, z) > 26 ? 'snow' : 'dust', x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.9, size: 0.2, rise: 0.8, life: 0.8 })
     if (name === 'fresh') traces.cloud('pale', x, y, z, 12, { wide: 1.2, size: 0.4, rise: 0.9, life: 0.9 })

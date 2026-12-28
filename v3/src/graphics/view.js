@@ -9,6 +9,7 @@ import { Folk } from './folk.js'
 import { Guests } from './guests.js'
 import { Machines } from './machines.js'
 import { pool, shore, smooth } from '../world/terrain.js'
+import { page as sheet } from '../sideways.js'
 import { CHOICES, colours } from '../character/looks.js'
 
 // Pen and paper over the finished picture.
@@ -149,10 +150,10 @@ export class View {
   draw(walker, paws, clock, dt, watch, doing) {
     const { renderer, camera } = this
     this.pace(dt)
-    this.resize(innerWidth, innerHeight)
+    this.resize(sheet.wide, sheet.high)
     // Binoculars bring the view closer; the paws keep their own lens.
     // Tall screens see wider.
-    const wide = Math.tan(innerWidth < innerHeight ? 0.74 : 0.47) / paws.zoom
+    const wide = Math.tan(sheet.wide < sheet.high ? 0.74 : 0.47) / paws.zoom
     camera.fov = Math.atan(wide) * 360 / Math.PI
     camera.updateProjectionMatrix()
     const { lamp, lens, glass } = paws, p = this.paper

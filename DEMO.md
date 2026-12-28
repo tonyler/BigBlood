@@ -2,7 +2,7 @@
 
 [Play](https://tonyler.github.io/BigBlood/) · [Source, build and known limits](v3/README.md) · [Original v1 evidence](docs/sunvale/README.md)
 
-**Live:** V3, in JavaScript + Three.js, is the canonical BigBlood. Up to 10 players join with a name and hear each other nearby. It has the original valley with a snowy mountain, a lake to swim in, a village with 15 houses to enter, a steel truck and a plane, hills, trail, groves, crops, ponds, reactive foliage, rock/corn interactions, walk/sprint/jump/crouch, collision, wading, round cartoon paws, binoculars, radio, lighter and a rope to throw, climb and pull back, desktop/touch controls and sound. Phones play in landscape only.
+**Live:** V3, in JavaScript + Three.js, is the canonical BigBlood. Up to 10 players join with a name and hear each other nearby. It has the original valley with a snowy mountain, a lake to swim in, a village with 15 houses to enter, a steel truck and a plane to climb into, the plane with crash damage, hills, trail, groves, crops, ponds, reactive foliage, rock/corn interactions, walk/sprint/jump/crouch, collision, wading, round cartoon paws, binoculars, radio, lighter and a rope to throw, climb and pull back, desktop/touch controls and sound. Phones play in landscape only; where the screen will not turn, a tap turns the page.
 
 **History:** the original Blood/WASM + WebGL2 demo stays playable at [`/v1/`](https://tonyler.github.io/BigBlood/v1/). V2 Ink & Wash was only concept art.
 

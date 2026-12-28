@@ -21,16 +21,18 @@ function garage() {
     }
     return top
   }
+  // Climbing in and out takes a moment.
+  const board = (r, seat = 0) => { const ok = rides.board(walker, r, seat); if (ok) go(3); return ok }
   const put = (r, x, z, yaw = 0) => { Object.assign(r, { x, z, yaw, vx: 0, vz: 0, vy: 0, spin: 0, y: ground(x, z) }); r.asked[0] = 1e9 }
-  return { walker, rides, truck, plane, heard, go, put }
+  return { walker, rides, truck, plane, heard, go, put, board }
 }
 const GRASS = [20, 66, Math.PI / 2]
 
 test('the truck drives, brakes and lets its driver out on free ground', () => {
-  const { walker, rides, truck, go } = garage()
+  const { walker, rides, truck, go, board } = garage()
   go(0.5)
   assert.equal(truck.doors().length > 0, true)
-  assert.ok(rides.board(walker, truck, 0))
+  assert.ok(board(truck))
   assert.equal(rides.board(walker, truck, 0), false)
   const x = truck.x, top = go(4, { gas: 1 })
   assert.ok(top > 9 && top < 18, `top speed ${top}`)
@@ -39,14 +41,17 @@ test('the truck drives, brakes and lets its driver out on free ground', () => {
   go(4, { brake: 1 })
   assert.ok(Math.abs(truck.speed) < 0.2)
   assert.equal(rides.leave(walker), '')
+  assert.equal(rides.leave(walker), null, 'one is on the way already')
+  go(2)
+  assert.equal(walker.ride, null)
   const away = Math.hypot(walker.x - truck.x, walker.z - truck.z)
   assert.ok(away > 0.9 && away < 4, `beside it, ${away} m`)
   assert.equal(truck.who[0], null)
 })
 
 test('on grass it spins its wheels, slides and gets dirty; the lake washes it', () => {
-  const { walker, rides, truck, go, put } = garage()
-  rides.board(walker, truck, 0)
+  const { walker, rides, truck, go, put, board } = garage()
+  board(truck)
   const road = go(2.5, { gas: 1 })
   put(truck, ...GRASS); truck.mud = 0
   go(0.8, { gas: 1 }); const slip = truck.slip, meadow = go(1.7, { gas: 1 })
@@ -65,8 +70,8 @@ test('on grass it spins its wheels, slides and gets dirty; the lake washes it', 
 })
 
 test('it turns where it is steered, and houses stop it', () => {
-  const { walker, rides, truck, go, put, heard } = garage()
-  rides.board(walker, truck, 0)
+  const { walker, rides, truck, go, put, heard, board } = garage()
+  board(truck)
   put(truck, ...GRASS)
   go(1.5, { gas: 0.6 }); const yaw = truck.yaw
   go(0.8, { gas: 0.5, steer: 1 })
@@ -79,8 +84,8 @@ test('it turns where it is steered, and houses stop it', () => {
 })
 
 test('the plane takes off, turns, comes down on the strip and lets its pilot out', () => {
-  const { walker, rides, plane, go, heard } = garage()
-  rides.board(walker, plane, 0)
+  const { walker, rides, plane, go, heard, board } = garage()
+  board(plane)
   go(3, { gas: 1 }); walker.pitch = 0.3; go(3, { gas: 1 })
   assert.ok(plane.flying && heard.includes('lift'), 'in the air')
   assert.ok(plane.y - ground(plane.x, plane.z) > 5)
@@ -88,9 +93,9 @@ test('the plane takes off, turns, comes down on the strip and lets its pilot out
   const yaw = plane.yaw
   walker.yaw -= 1.2; go(2.5)
   assert.ok(plane.yaw < yaw - 0.7, `it goes where one looks: ${plane.yaw}`)
-  // Lined up before the strip, a little too high.
-  Object.assign(plane, { x: -95, z: 161, y: ground(-50, 161) + 7, yaw: Math.PI / 2, roll: 0, path: 0, s: 12.5, power: 0.25, flying: true, wreck: 0 })
-  walker.yaw = Math.PI / 2; walker.pitch = -0.12
+  // Over the hill and down to the strip.
+  Object.assign(plane, { x: -110, z: 161, y: 28, yaw: Math.PI / 2, roll: 0, path: 0, s: 12.5, power: 0.25, flying: true })
+  walker.yaw = Math.PI / 2; walker.pitch = -0.4
   go(14, { gas: -1 })
   assert.ok(!plane.flying && !heard.includes('wreck'), `down: ${heard} ${plane.y}`)
   assert.ok(Math.abs(plane.z - 161) < 9, `on the strip ${plane.z}`)
@@ -98,24 +103,102 @@ test('the plane takes off, turns, comes down on the strip and lets its pilot out
   assert.equal(rides.leave(walker), '')
 })
 
-test('it never leaves the valley, and a crash gives a new plane', () => {
-  const { walker, rides, plane, go, heard } = garage()
-  rides.board(walker, plane, 0)
-  go(3, { gas: 1 }); walker.pitch = 0.5
-  let far = 0, high = 0
-  for (let n = 0; n < 60 && !heard.includes('wreck'); n++) { go(1, { gas: 1 }); if (plane.y > 60) walker.pitch = 0.1; far = Math.max(far, Math.abs(plane.x), Math.abs(plane.z)); high = Math.max(high, plane.y) }
-  assert.ok(far < 215 && high < CEILING + 12, `far ${far}, high ${high}`)
-  if (!heard.includes('wreck')) plane.crash()
-  go(5)
-  assert.ok(heard.includes('wreck') && heard.includes('fresh'))
-  assert.ok(Math.hypot(plane.x - plane.home[0], plane.z - plane.home[1]) < 1)
-  assert.equal(walker.ride.car, plane)
+test('the plane never leaves the valley and never goes into the ground', () => {
+  const { walker, rides, plane, go, board, heard } = garage()
+  board(plane)
+  // Off it goes from all over the valley, at whatever is there.
+  let seed = 7
+  const any = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  for (let n = 0; n < 60; n++) {
+    plane.reset(); plane.dents = n % 3
+    const x = any() * 300 - 150, z = any() * 300 - 150, yaw = any() * 6.28, up = 3 + any() * 30
+    Object.assign(plane, { x, z, y: Math.max(ground(x, z), pool(x, z)) + up, yaw, path: 0, s: 14, power: 0.9, flying: true })
+    walker.yaw = yaw; walker.pitch = 0.3 - any() * 1.2
+    let deepest = 0
+    for (let k = 0; k < 60 * 9; k++) {
+      go(1 / 60, { gas: 1 }); plane.pose()
+      for (const [a, b, c] of [[0, 0.95, -2.3], [0, 0.62, 2.7], [-2.85, 0.8, -0.35], [2.85, 0.8, -0.35], [-3.3, 1.95, -0.55], [3.3, 1.95, -0.55], [0, 0.95, 0]]) { const [px, py, pz] = plane.spot(a, b, c); deepest = Math.max(deepest, ground(px, pz) - py) }
+      assert.ok(Math.abs(plane.x) < 215 && Math.abs(plane.z) < 215 && plane.y < CEILING + 12, `${[plane.x, plane.y, plane.z]}`)
+    }
+    assert.ok(deepest < 0.35, `flight ${n} from ${[x, z, yaw].map(Math.round)}: ${deepest} m in the ground, ${heard.slice(-6)}`)
+  }
+})
+
+test('a first crash dents it, the third wrecks it, and nobody is taken home', () => {
+  const { walker, rides, plane, go, board, heard } = garage()
+  board(plane)
+  for (let n = 1; n <= 3; n++) {
+    Object.assign(plane, { x: -10, z: 20, y: ground(-10, 20) + 12, yaw: 0, path: -0.9, s: 13, power: 0.6, flying: true, loose: false, sore: 0 }); walker.yaw = 0; walker.pitch = -1.2
+    plane.crash()
+    go(12)
+    assert.equal(plane.dents, n)
+    assert.equal(plane.loose, false, 'it comes to rest')
+    assert.ok(Math.abs(plane.roll) < 0.6 && Math.abs(plane.pitch) < 0.6, 'the right way up')
+    assert.ok(Math.hypot(plane.x + 10, plane.z - 20) < 30, 'where it fell')
+    assert.equal(walker.ride.car, plane)
+    assert.equal(!!plane.wreck, n === 3)
+  }
+  assert.ok(heard.includes('wreck') && !heard.includes('fresh'))
+  assert.equal(rides.leave(walker), ''); go(2)
+  assert.equal(walker.ride, null)
+  assert.equal(plane.doors().length, 0)
+  // Far away and alone for a while, the wreck is cleared away.
+  walker.x = 40; walker.z = 120; go(55)
+  assert.equal(plane.dents, 0)
+})
+
+test('in the lake one can get out of both, and swims', () => {
+  for (const kind of ['truck', 'plane']) {
+    const { walker, rides, put, go, board } = garage(), r = rides.get(kind)
+    board(r)
+    let spot, deep = 0
+    for (let x = -150; x < 150; x += 2) for (let z = -150; z < 150; z += 2) { const d = shore(x, z) < 0.9 ? pool(x, z) - ground(x, z) : 0; if (d > deep) { deep = d; spot = [x, z] } }
+    put(r, ...spot); r.y = pool(...spot) - 0.6
+    go(3)
+    assert.equal(rides.leave(walker), '')
+    go(2)
+    assert.equal(walker.ride, null, kind)
+    for (let n = 0; n < 60; n++) walker.update(1 / 60, 0, 0)
+    assert.ok(walker.swimming, `${kind}: swims at ${walker.foot}, ${deep} m deep`)
+  }
+})
+
+test('climbing in and out is one smooth way, from any side', () => {
+  for (const [kind, seats] of [['truck', 4], ['plane', 2]]) for (let seat = 0; seat < seats; seat++) for (let turn = 0; turn < 8; turn++) {
+    const { walker, rides, go } = garage(), r = rides.get(kind), a = turn * Math.PI / 4
+    const at = r.spot(Math.sin(a) * 1.5, 0, Math.cos(a) * 3)
+    walker.x = at[0]; walker.z = at[2]; walker.foot = ground(at[0], at[2]); walker.yaw = 1
+    assert.ok(rides.board(walker, r, seat))
+    const step = () => { const was = [walker.x, walker.foot, walker.z]; go(1 / 60); return Math.hypot(walker.x - was[0], walker.foot - was[1], walker.z - was[2]) }
+    let far = 0, long = 0
+    while (walker.ride.way) { far = Math.max(far, step()); long++; assert.ok(long < 240) }
+    assert.ok(far < 0.24, `${kind} ${seat} from ${turn}: a jump of ${far} m`)
+    assert.ok(long > 50, `${long} frames`)
+    assert.equal(rides.leave(walker), '')
+    far = 0; long = 0
+    while (walker.ride) { far = Math.max(far, step()); long++; assert.ok(long < 240) }
+    assert.ok(far < 0.24, `${kind} ${seat} out: a jump of ${far} m`)
+    assert.ok(long > 25)
+  }
+})
+
+test('a cliff stops the truck', () => {
+  const { truck, put, go, board } = garage()
+  board(truck)
+  let seed = 3
+  const any = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  for (let n = 0; n < 50; n++) {
+    put(truck, any() * 90 - 48, any() * -56 - 55, any() * 6.28); truck.pitch = truck.roll = 0
+    go(1.5); let deepest = 0
+    for (let k = 0; k < 200; k++) { go(1 / 60, { gas: 1 }); for (const [a, b] of [[-0.7, -2.1], [0.7, -2.1], [-0.7, 2.1], [0.7, 2.1]]) { const [x, y, z] = truck.spot(a, 0.8, b); deepest = Math.max(deepest, ground(x, z) - y) } }
+    assert.ok(deepest < 0.25, `run ${n}: ${deepest} m in the rock`)
+  }
 })
 
 test('friends see the same ride: it packs into a few numbers', () => {
   const a = garage(), b = garage()
   for (const kind of ['truck', 'plane']) {
-    a.rides.board(a.walker, a.rides.get(kind), 0); a.go(2.5, { gas: 1, steer: 0.3 })
+    a.board(a.rides.get(kind)); a.go(2.5, { gas: 1, steer: 0.3 })
     const one = a.rides.get(kind), two = b.rides.get(kind)
     two.unpack(one.pack())
     assert.deepEqual(two.pack(), one.pack())

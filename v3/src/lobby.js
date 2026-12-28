@@ -1,5 +1,6 @@
 import { MOST, plain } from './game/friends.js'
 import { houseAt } from './world/plan.js'
+import { page } from './sideways.js'
 import { room } from './game/watch.js'
 
 // What tells players apart: the screen that asks for a name, the list of who is here, and the
@@ -17,6 +18,7 @@ export class Lobby {
     this.input = this.form.querySelector('input[type=text]'); this.talk = this.form.querySelector('input[type=checkbox]')
     this.input.value = recall('sunvale.name') ?? ''
     this.talk.checked = recall('sunvale.talk') === '1'
+    this.input.addEventListener('focus', () => this.form.classList.add('typed'))
     this.form.onsubmit = a => {
       a.preventDefault()
       this.input.blur()
@@ -73,7 +75,7 @@ export class Lobby {
         show = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1
         if (show) {
           const size = Math.max(0.62, Math.min(1.1, 4.5 / d))
-          tag.style.transform = `translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${size.toFixed(2)})`
+          tag.style.transform = `translate(${((p.x + 1) / 2 * page.wide).toFixed(1)}px,${((1 - p.y) / 2 * page.high).toFixed(1)}px) translate(-50%,-100%) scale(${size.toFixed(2)})`
           tag.style.opacity = Math.min(1, (FAR - d) / 8).toFixed(2)
           const text = (f.talk > 0.06 ? '🔊 ' : '') + f.name + (f.wake ? '' : ' 💤')
           if (tag.textContent !== text) tag.textContent = text
