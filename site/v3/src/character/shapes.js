@@ -14,6 +14,8 @@ const TOES = [-1, 0, 1].map(s => ({ a: vec(s * 0.48, 0.14, -0.3), b: vec(s * 0.6
 TOES.push({ a: vec(-0.55, -0.16, 0.12), b: vec(-0.98, -0.3, -0.4), r: 0.33, s: 0.35 })
 // The thumb at rest, root to tip.
 export const THUMB = TOES[3].b.clone().sub(TOES[3].a)
+// The toes and the thumb as the painter needs them, to tell where two of them touch.
+export const CAPS = TOES
 // The joint and bending axis of each toe, in the order the shader wants them.
 export const TOE = TOES.map(t => t.b.clone().sub(t.a).normalize())
 export const RIG = TOES.flatMap(t => [lerp(t.a, t.b, 0.1), t.b.clone().sub(t.a).cross(vec(0, -1, 0)).normalize()])
@@ -26,9 +28,10 @@ function cone(p, a, b, r, s) {
 }
 const offToe = (i, p) => cone(p, TOES[i].a, TOES[i].b, TOES[i].r, TOES[i].s)
 const ELBOW = [vec(0, 0, 0.3), vec(0, 0, 5.6)]
-// Distance to the skin of the paw and its arm, or of the rock.
-function field(rock, p) {
-  if (rock) {
+// Distance to the skin of the paw and its arm with one of its toes, without any (-1), or of the rock.
+const ROCK = 9
+function field(which, p) {
+  if (which === ROCK) {
     let d = -9
     for (let j = 0; j < 11; j++) {
       const a = j * 2.39996 + 0.5, y = 1 - (j + 0.5) / 5.5, l = sqrt(1 - y * y), far = 0.86 + 0.13 * sin(j * 4.7 + 1)
@@ -38,11 +41,12 @@ function field(rock, p) {
   }
   const a = hypot(p.x / 1.08, p.y / 0.94, p.z / 1.02), b = hypot(p.x / 1.1664, p.y / 0.8836, p.z / 1.0404)
   let d = a * (a - 1) / max(0.0001, b)
-  for (let i = 0; i < 4; i++) d = blend(d, offToe(i, p), 0.22)
+  if (which >= 0) d = blend(d, offToe(which, p), 0.22)
   return blend(d, cone(p, ELBOW[0], ELBOW[1], 0.72, 0.95), 0.34)
 }
-function uphill(rock, p) {
-  const e = 0.004, f = (x, y, z) => field(rock, vec(p.x + x, p.y + y, p.z + z))
+const probe = vec(0, 0, 0)
+function uphill(which, p) {
+  const e = 0.004, f = (x, y, z) => field(which, probe.set(p.x + x, p.y + y, p.z + z))
   return vec(f(e, 0, 0) - f(-e, 0, 0), f(0, e, 0) - f(0, -e, 0), f(0, 0, e) - f(0, 0, -e)).multiplyScalar(0.5 / e)
 }
 
@@ -55,31 +59,38 @@ class Mesh {
 }
 
 // Skin a shape: one corner per crossed cell, pulled onto the surface, one patch per
-// crossed edge.
-function skin(rock, mesh) {
-  const nx = rock ? 27 : 38, ny = rock ? 27 : 20, nz = rock ? 27 : 60, f = new Float32Array(nx * ny * nz), name = new Uint16Array(nx * ny * nz)
-  // Finest along the toes, which stretch and curl; coarse for the plain forearm.
+// crossed edge. Every toe has a skin of its own that runs out into the palm, so toes can curl and
+// spread without tearing at what lies between them.
+const REACH = 0.31                            // how far from a toe its bending is still felt
+function skin(which, mesh) {
+  const rock = which === ROCK, toe = !rock && which >= 0
+  // The palm and the plain forearm are coarse, the toes, which stretch and curl, are fine.
+  const lo = toe ? TOES[which].a.clone().min(TOES[which].b).subScalar(0.96) : null, hi = toe ? TOES[which].a.clone().max(TOES[which].b).addScalar(0.96) : null
+  const step = toe ? [0.078, 0.078, 0.056] : null
+  const [nx, ny, nz] = rock ? [27, 27, 27] : toe ? [0, 1, 2].map(k => Math.ceil((hi.getComponent(k) - lo.getComponent(k)) / step[k]) + 1) : [38, 20, 60]
+  const f = new Float32Array(nx * ny * nz), name = new Uint16Array(nx * ny * nz)
   const spot = rock
     ? (x, y, z) => vec(x * 0.1 - 1.3, y * 0.1 - 1.3, z * 0.1 - 1.3)
-    : (x, y, z) => vec(x * 0.088 - 1.6, y * 0.14 - 1.33, z < 22 ? z * 0.07 - 1.8 : z < 55 ? (z - 11) * 0.14 - 1.8 : 4.22 + (z - 54) * 0.36)
-  for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) f[(x * ny + y) * nz + z] = field(rock, spot(x, y, z))
+    : toe ? (x, y, z) => vec(lo.x + x * step[0], lo.y + y * step[1], lo.z + z * step[2])
+      : (x, y, z) => vec(x * 0.088 - 1.6, y * 0.14 - 1.33, z < 22 ? z * 0.07 - 1.8 : z < 55 ? (z - 11) * 0.14 - 1.8 : 4.22 + (z - 54) * 0.36)
+  const apart = []                            // from each corner to the toe, or to the nearest one
+  for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) f[(x * ny + y) * nz + z] = field(which, spot(x, y, z))
   for (let x = 0; x < nx - 1; x++) for (let y = 0; y < ny - 1; y++) for (let z = 0; z < nz - 1; z++) {
     const a = (x * ny + y) * nz + z
     let inside = 0
     for (let c = 0; c < 8; c++) if (f[a + (c & 1) + (c >> 1 & 1) * nz + (c >> 2) * ny * nz] < 0) inside++
     if (inside === 0 || inside === 8) continue
     const p = lerp(spot(x, y, z), spot(x + 1, y + 1, z + 1), 0.5)
-    for (let k = 0; k < 5; k++) { const g = uphill(rock, p); p.addScaledVector(g, -field(rock, p) / max(0.05, g.dot(g))) }
+    if (toe && offToe(which, p) > REACH + 0.2) { apart[a] = 9; continue }
+    for (let k = 0; k < (rock ? 5 : 2); k++) { const g = uphill(which, p); p.addScaledVector(g, -field(which, p) / max(0.05, g.dot(g))) }
     name[a] = mesh.corners
-    const q = uphill(rock, p).normalize()
+    const q = uphill(which, p).normalize()
     if (rock) mesh.corner(vec(p.x * 0.07, p.y * 0.058, p.z * 0.062), vec(q.x / 0.07, q.y / 0.058, q.z / 0.062).normalize(), 3, 0, 0, 0)
+    else if (!toe) { apart[a] = min(...TOES.map((_, i) => offToe(i, p))); mesh.corner(p, q, 0, 0, 0, 0) }
     else {
-      // Which toe carries this skin, and how much of its bend.
-      let best = 0, near = 9
-      for (let i = 0; i < 4; i++) { const d = offToe(i, p); if (d < near) { near = d; best = i } }
-      const t = TOES[best], d = t.b.clone().sub(t.a), along = p.clone().sub(t.a).dot(d) / d.dot(d)
-      const toe = smooth(1.25 - near * 4)
-      mesh.corner(p, q, 0, best, toe * smooth((along + 0.18) / 0.8), toe)
+      // How much of the toe's bend this skin takes.
+      const t = TOES[which], d = t.b.clone().sub(t.a), along = p.clone().sub(t.a).dot(d) / d.dot(d), near = apart[a] = offToe(which, p), w = smooth(1.25 - near * 4)
+      mesh.corner(p, q, 0, which, w * smooth((along + 0.18) / 0.8), w)
     }
   }
   const steps = [ny * nz, nz, 1]
@@ -88,6 +99,8 @@ function skin(rock, mesh) {
     for (let d = 0; d < 3; d++) {
       if (f[a] < 0 === f[a + steps[d]] < 0) continue
       const s = steps[(d + 1) % 3], t = steps[(d + 2) % 3], ring = [a - s - t, a - t, a, a - s]
+      // The palm ends where a toe takes over, and a toe where the palm lies bare.
+      if (toe ? ring.some(c => apart[c] > REACH + 0.08) : !rock && ring.every(c => apart[c] < REACH - 0.02)) continue
       for (const c of f[a] < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) mesh.e.push(name[ring[c]])
     }
   }
@@ -164,8 +177,8 @@ function revolve(basket, mesh) {
 // `more` are drawing functions for further parts, such as those in gear.js.
 export function shapes(more = []) {
   const mesh = new Mesh()
-  mesh.part(m => skin(false, m))
-  mesh.part(m => skin(true, m))
+  mesh.part(m => { for (let i = -1; i < 4; i++) skin(i, m) })
+  mesh.part(m => skin(ROCK, m))
   mesh.part(corn)
   mesh.part(m => revolve(true, m))
   mesh.part(m => revolve(false, m))

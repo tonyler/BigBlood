@@ -125,3 +125,9 @@ test('the eyes ride on a body: they shake in a run, dip on landing and rest othe
   assert.equal(Math.max(...film(300, { pace: 4.5, run: 1, outside: true })), 0)
   assert.ok(film(300, { pace: 2.5, zoom: 6 })[2] < 0.001)
 })
+test('no pattern of the coat is worked out only at some places, that draws a dotted line there', async () => {
+  const text = await (await import('node:fs/promises')).readFile(new URL('../src/graphics/dogs.js', import.meta.url), 'utf8')
+  const coat = text.slice(text.indexOf('if(kind==${0})'), text.indexOf('else if(kind==${1})')), asks = [...coat.matchAll(/\bif\(([^)]*)\)/g)].slice(1).map(m => m[1])
+  assert.ok(asks.length > 6)
+  for (const ask of asks) assert.match(ask, /^(patched|spots|blaze|belly|socks|cheeks==\d|mouth==\d|open>\.02)$/, `'if (${ask})' depends on the place`)
+})

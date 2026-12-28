@@ -1,4 +1,5 @@
 import { FIELD, FINISH, FISTS, FLAGS, FLOATS, GROUND, START, SWEEPER, SWINGS } from '../world/course.js'
+import { MOVERS } from '../world/skytown.js'
 
 // The Zoomie Run as a game: its platforms go to and fro, its bars, balls and fists knock dogs
 // over, and it keeps the time. Everything moves by the clock on the wall, so that all players
@@ -12,11 +13,13 @@ const on = ([a, b, c, d], w, r = 0.15) => w.x > a - r && w.x < c + r && w.z > b 
 export class Course {
   constructor(walls) {
     this.t = 0
-    this.floats = FLOATS.map((f, i) => {
-      const [x, y, z] = f.at, [w, d] = f.size, top = y + GROUND, b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2, top - THICK, top, 0, 0]
+    // What moves in the village in the sky goes along; it comes after the floats of the run.
+    this.floats = [...FLOATS, ...MOVERS].map((f, i) => {
+      const [x, y, z] = f.at, [w, d] = f.size, top = y + GROUND, thick = f.thick ?? THICK, b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2, top - thick, top, 0, 0]
+      if (f.bounce) b.bounce = f.bounce
       b.went = [0, 0, 0]; b.speed = [0, 0, 0]; b.off = [0, 0, 0]; b.float = i + 1
       walls.blocks.add(b, f.reach)
-      return { ...f, b, thick: THICK, off: [0, 0, 0] }
+      return { ...f, b, thick, off: [0, 0, 0] }
     })
     this.running = this.ready = this.fallen = false
     this.flag = 0; this.time = 0
@@ -29,8 +32,8 @@ export class Course {
     this.t = t; this.safe = max(0, this.safe - dt)
     for (const f of this.floats) {
       const { b, off } = f, now = f.path(t)
-      // After a pause it is simply somewhere else; it does not fling whoever stands on it.
-      const jump = abs(now[0] - off[0]) + abs(now[1] - off[1]) + abs(now[2] - off[2]) > 1.2
+      // After a pause it is simply somewhere else; it does not fling whoever stands on it. (`most`: the lift never leaves anybody behind in the air.)
+      const jump = abs(now[0] - off[0]) + abs(now[1] - off[1]) + abs(now[2] - off[2]) > (f.most ?? 1.2)
       for (let i = 0; i < 3; i++) b.went[i] = jump ? 0 : now[i] - off[i]
       const [dx, dy, dz] = now.map((v, i) => v - off[i])
       b[0] += dx; b[2] += dx; b[4] += dy; b[5] += dy; b[1] += dz; b[3] += dz

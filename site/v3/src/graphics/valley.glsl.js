@@ -50,12 +50,56 @@ bool inCab(vec3 p){
 const frosty = /* glsl */`
 float frosted(vec3 p,float up,float grain){return smoothstep(16.6,18.2,p.y+grain*6.+up*5.+clamp((-p.z-58.)*.35,0.,12.));}
 `
-// What lies outside the valley. `lay`: how much sand, jungle, mountain, and how near a way is.
+// What lies outside the valley. `lay`: how much sand, jungle, woods (a half: green, all: autumn), and how near a way is.
 // The valley's rim is painted with the same brush, so there is no line between the two.
 const cold = /* glsl */`
 float cold(vec2 p){return smoothstep(0.,58.,-p.y-max(0.,abs(p.x)-90.));}
 `
+// Rock, and how snow and grass end on it. The borders are ragged like the edge of a dry brush. They
+// never follow the cracks of the painted stone or the triangles of the ground.
+const alpine = /* glsl */`
+float ragged(vec2 p){return .46*(paint(p*.29)-.5)+.34*(paint(p*1.17+3.)-.5)+.20*(paint(p*4.7)-.5);}
+float craggy(vec2 q,float d){
+ float broad=.55*(paint(q*.44)-.5)+.50*(paint(q*.085+5.)-.5),close=1.-smoothstep(26.,90.,d);
+ return broad+(close>0.?close*(.62*(texture(surface,q*.21).a-.5)+.45*(texture(surface,mat2(.8,-.6,.6,.8)*q*.53).a-.5)):0.);
+}
+// Snow: drifts the wind has combed, blue in their lee, warm where the sun lies on them. worn: a trodden way.
+vec3 snowy(vec3 w,vec3 soft,float worn,float d){
+ vec2 p=w.xz,q=vec2(dot(p,vec2(.83,.56)),dot(p,vec2(-.56,.83))),to=vec2(.42,-.90);
+ q.x+=1.6*paint(p*.11);
+ // Each relief is one look at a height and one a step towards the sun.
+ vec2 a=q*vec2(.10,.23);
+ float big=paint(a)-paint(a+to*.34),near_=1.-smoothstep(30.,95.,d),fine=1.-smoothstep(9.,30.,d),comb=0.,crust=0.;
+ if(near_>0.){
+  vec2 b=q*vec2(.36,1.45)+vec2(0.,.8*paint(q*.7));
+  comb=(paint(b)-paint(b+to*.30))*near_*(1.-.75*worn);
+ }
+ if(fine>0.){
+  vec2 e=worn>.5?p*3.1:p*5.5;
+  crust=(paint(e)-paint(e+vec2(.33,-.20)))*fine*smoothstep(0.,.3,abs(worn-.5));
+ }
+ float l=dot(normalize(soft),sun)-1.05*big-.95*comb-mix(.20,.62,worn)*crust;
+ // Tones laid over each other, with soft but visible edges; the shade has two of its own.
+ vec3 c=mix(vec3(.42,.485,.755),vec3(.575,.625,.845),smoothstep(-.38,-.06,l));
+ c=mix(c,vec3(.735,.765,.905),smoothstep(.06,.30,l));
+ c=mix(c,vec3(.925,.905,.93),smoothstep(.34,.50,l));
+ c=mix(c,vec3(1.,.965,.895),smoothstep(.56,.74,l));
+ // Glazed patches where the wind has swept the powder off.
+ float ice=smoothstep(.62,.72,paint(q*vec2(.17,.42)+9.)+.10*(paint(p*2.3)-.5));
+ c=mix(c,c*vec3(.86,.95,1.02),.75*ice*(1.-worn));
+ // A trodden way is pressed, greyer, with a little earth carried in.
+ if(worn>0.){
+  float dirt=smoothstep(.60,.80,paint(p*1.9+4.)*.6+paint(p*7.)*.4);
+  c=mix(c,c*vec3(.86,.89,.96),worn);
+  c=mix(c,vec3(.60,.52,.50),.34*worn*dirt);
+ }
+ vec2 glint=floor(p*70.);
+ if(d<15.)c+=.5*step(.9965,hash(glint))*(1.-smoothstep(.12,.42,length(fract(p*70.)-.5)))*(1.-smoothstep(5.,15.,d))*(.5+.5*sin(hash(glint+7.)*40.+d*4.));
+ return c;
+}
+`
 const outland = /* glsl */`
+${alpine}
 vec3 outland(vec3 w,vec3 soft,vec3 cut,vec4 lay,vec4 fine,vec4 broad,float d){
  vec2 p=w.xz;
  float edge=.5*(paint(p*.0065)-.5)*smoothstep(40.,260.,d),far=smoothstep(30.,160.,d),grass=mix(fine.r,broad.r,.35),soil=mix(fine.g,broad.g,.22);
@@ -71,6 +115,15 @@ vec3 outland(vec3 w,vec3 soft,vec3 cut,vec4 lay,vec4 fine,vec4 broad,float d){
  float tops=paint(p*.19)*.6+paint(p*.47+7.)*.4;
  lush=mix(lush,mix(vec3(.10,.21,.12),vec3(.42,.57,.19),smoothstep(.30,.68,tops+.25*(light-.4))),smoothstep(90.,230.,d));
  float wild_=smoothstep(.30,.62,lay.g+.22*(drift-.5)+edge);
+ // The floor of the woods: moss in cushions between fallen leaves; far away the treetops here too.
+ float wood_=smoothstep(.10,.36,lay.b+.16*(drift-.5)),fall=smoothstep(.58,.86,lay.b+.14*(drift-.5));
+ if(wood_>0.){
+  float cushion=smoothstep(.42,.60,paint(p*.34)*.6+paint(p*1.3)*.25+.5*(grass-.4)),bits=smoothstep(.40,.74,soil);
+  vec3 moss=mix(vec3(.135,.225,.085),vec3(.47,.56,.17),smoothstep(.16,.74,grass)),litter=mix(vec3(.235,.165,.105),mix(vec3(.60,.42,.22),vec3(.86,.45,.15),fall),bits);
+  vec3 under=mix(litter,moss,cushion*(1.-.55*fall));
+  vec3 crown=mix(mix(vec3(.12,.21,.13),vec3(.27,.12,.08),fall),mix(vec3(.46,.55,.20),vec3(.84,.46,.16),fall),smoothstep(.30,.68,tops+.25*(light-.4)));
+  lawn=mix(lawn,mix(under,crown,smoothstep(90.,230.,d)),wood_);
+ }
  vec3 c=mix(lawn,lush,wild_)*(.74+.42*light);
  // Sand: ripples of the wind close by, mauve shade on the lee of the dunes.
  float sandy=smoothstep(.36,.60,lay.r+.24*(drift-.5)+edge+.16*(grass-.45)*(1.-far));
@@ -85,22 +138,18 @@ vec3 outland(vec3 w,vec3 soft,vec3 cut,vec4 lay,vec4 fine,vec4 broad,float d){
  }
  // Stone where it is too steep for anything else.
  vec2 rock=p+w.y*vec2(.38,.17);
- float grain=.55*(paint(rock*.44)-.5)+1.3*(texture(surface,rock*.052).a-.5)+.7*(texture(surface,rock*.19).a-.5);
- float hard=smoothstep(.80,.71,soft.y+.08*grain+.02*lay.r)*(1.-.75*sandy);
+ float grain=craggy(rock,d),rag=ragged(p);
+ float hard=smoothstep(.80,.71,soft.y+.14*rag+.02*lay.r)*(1.-.75*sandy);
  vec3 warm=mix(vec3(.74,.62,.50),vec3(.80,.58,.40),clamp(lay.r*1.4,0.,1.));
  float l=light+.42*grain,plane=.68*smoothstep(.03,.16,l)+.32*smoothstep(.56,.66,l);
  vec3 stone=mix(vec3(.278,.252,.36),warm,plane)+grain*.15;
  // Moss and creepers hang over the cliffs of the jungle.
  stone=mix(stone,lush*(.7+.5*light),wild_*smoothstep(-.18,.12,grain+.1));
  c=mix(c,stone,hard);
- float white=frosted(w,soft.y,grain)*cold(p);
- if(white>0.){
-  vec3 powder=mix(vec3(.60,.615,.80),vec3(1.,.955,.90),smoothstep(-.05,.62,dot(normalize(mix(soft,cut,.35)),sun)+.10*grain));
-  c=mix(c,powder,white*mix(1.,.0,smoothstep(.66,.56,soft.y+.10*grain)));
- }
+ float white=frosted(w,soft.y,rag)*cold(p),trod=smoothstep(.44,.56,lay.a+.10*(soil-.5));
+ if(white>0.)c=mix(c,snowy(w,soft,trod,d),white*smoothstep(.56,.66,soft.y+.16*rag));
  // The ways out: trodden earth, or a firm track in the sand.
- float trod=smoothstep(.44,.56,lay.a+.10*(soil-.5));
- if(trod>0.)c=mix(c,mix(vec3(.90,.725,.50),vec3(.93,.76,.55),sandy)*(.44+1.02*soil)*(.80+.34*light)*(1.-.10*(1.-smoothstep(.03,.07,abs(lay.a-.60)))),trod*(1.-.55*white));
+ if(trod>0.)c=mix(c,mix(vec3(.90,.725,.50),vec3(.93,.76,.55),sandy)*(.44+1.02*soil)*(.80+.34*light)*(1.-.10*(1.-smoothstep(.03,.07,abs(lay.a-.60)))),trod*(1.-white));
  return c;
 }
 `
@@ -226,11 +275,12 @@ void main(){
  anchor*=1.+.115*sin(dot(axis,vec3(7,8,2))+tint*31.);
  if(fir)anchor.xz*=.84-.5*axis.y;
  // Poplars are smooth spindles.
- bool poplar=tint>1.3;
+ bool poplar=tint>1.3&&tint<3.;
  if(poplar)anchor=axis*vec3(1.02-.25*axis.y,1.,1.02-.25*axis.y);
  vec3 local=anchor*radii*(core?(fir?.62:.78):fir?.80:.84);
  deep=core?1.:0.;
- cell=core?7.:bush?3.:fir?2.:tint>1.3?1.:0.;
+ // From 4 on: birch, from 6: pine, from 8: maple, from 10: the broad leaves of the jungle.
+ cell=core?7.:bush||tint>=10.?3.:fir?2.:tint>1.3&&tint<8.?1.:0.;
 #ifdef CAST
  vec3 look=sunward;
 #else
@@ -320,7 +370,7 @@ void main(){
  if(kind==2.){
   // The foot swells towards each root.
   float flare=1.-smoothstep(-.80,-.22,along);
-  r*=1.+flare*(tint>1.9?.30:.52+.26*cos(4.*(atan(round.x,round.z)-tint*9.)));
+  r*=1.+flare*(tint>1.9&&tint<10.?.30:.52+.26*cos(4.*(atan(round.x,round.z)-tint*9.)));
  }
  cap=position.z;
  if(cap<1.)r=0.;
@@ -329,8 +379,10 @@ void main(){
  if(kind==15.)local.y-=shape.x*.55*sin(t*3.14159);
  if(kind==6.)local+=(side*sin(tint*33.+base.x)+top*cos(tint*21.))*.16*size*sin(t*3.14159);
  if(kind==2.){
-  local.x+=local.y*.105*sin(33.*tint);
-  local.x+=.12*shape.x*sin(tint*17.)*(along*along-.3);
+  // The tall trees of the woods and the jungle stand straighter.
+  float lean=tint>3.5?.4:1.;
+  local.x+=lean*local.y*.105*sin(33.*tint);
+  local.x+=lean*.12*shape.x*sin(tint*17.)*(along*along-.3);
  }
  vNormal=cap<2.?a*sign(position.y):round;
  float laps=max(1.,floor(wide*6.+.5));
@@ -568,6 +620,8 @@ void main(){
  local.x+=.045*gust*sway;
  world=base.xyz+local*vec3(base.w,shape.x,shape.y);
  vNormal=normalize(n);vTone=tone*(.90+.20*fract(shape.w*13.));thin=sway;
+ // Ferns turn to copper in autumn.
+ if(shape.z==40.&&shape.w>1.)vTone=vec3(vTone.g*1.18,vTone.r*.95+.10*vTone.g,vTone.b*.6);
 ${finish}
 }`
 export const plantFrag = /* glsl */`
@@ -633,7 +687,14 @@ void main(){
  vec3 bright=mix(vec3(.36,.52,.15),vec3(.74,.74,.24),clamp(tint+.42*(hue-.5),0.,1.));
  vec3 deepest=vec3(.075,.135,.115);
  if(cell==2.||(deep>0.&&tint<0.)){bright=mix(vec3(.22,.44,.27),vec3(.40,.60,.32),hue);deepest=vec3(.055,.125,.135);}
- if(tint>1.3){bright=mix(vec3(.97,.56,.12),vec3(1.,.80,.24),hue);deepest=vec3(.47,.215,.085);}
+ if(tint>1.3){
+  float some=fract(tint);
+  if(tint<3.){bright=mix(vec3(.97,.56,.12),vec3(1.,.80,.24),hue);deepest=vec3(.47,.215,.085);}
+  else if(tint<6.){bright=mix(vec3(.56,.68,.20),vec3(.86,.84,.34),hue);deepest=vec3(.15,.235,.11);if(some>.72){bright=mix(vec3(.93,.70,.16),vec3(1.,.86,.34),hue);deepest=vec3(.40,.26,.08);}}
+  else if(tint<8.){bright=mix(vec3(.25,.44,.22),vec3(.50,.62,.28),hue);deepest=vec3(.065,.14,.125);}
+  else if(tint<10.){bright=mix(mix(vec3(.78,.17,.10),vec3(.97,.45,.10),some),mix(vec3(.95,.34,.14),vec3(1.,.70,.22),some),hue);deepest=mix(vec3(.27,.065,.10),vec3(.40,.15,.08),some);}
+  else{bright=mix(vec3(.25,.50,.14),mix(vec3(.46,.70,.22),vec3(.66,.74,.24),some),hue);deepest=vec3(.05,.135,.105);}
+ }
  if(cell==6.)bright=mix(vec3(.42,.60,.17),vec3(.66,.76,.26),hue);
  // Three clean tones: each leaf is painted, the crown decides how much light it gets.
  float value=.60*l+.16*n.y+1.05*(tone-.44)-.52*dark-.55*deep;
@@ -715,15 +776,24 @@ void main(){
  bool wood=kind==10.||kind==11.;
  vec3 c=wood?mix(vec3(.27,.175,.15),vec3(.70,.50,.31),lit)*(.52+.95*grain):mix(vec3(.21,.135,.15),vec3(.60,.385,.25),lit)*(.30+1.42*grain);
  // A palm: pale, with the scars of old leaves around it.
- bool palm=kind==2.&&tint>1.9;
+ bool palm=kind==2.&&tint>1.9&&tint<3.5;
  if(palm){float scar=fract(rise*3.1+.12*grain);c=mix(vec3(.36,.27,.27),vec3(.83,.67,.47),lit)*(.60+.34*grain+.30*smoothstep(0.,.8,scar)-.30*smoothstep(.86,1.,scar));}
+ // Birch: white paper with black dashes across. Pine: grey plates below, orange skin above.
+ bool birch=(kind==2.||kind==6.)&&tint>=4.&&tint<6.;
+ if(birch){
+  float up=world.y*5.5,row=floor(up),dash=smoothstep(.62,.70,hash(vec2(row,floor(at.x*2.+hash(vec2(row,3.))*2.)+tint)))*smoothstep(.0,.12,fract(up))*smoothstep(.42,.28,fract(up));
+  c=mix(vec3(.47,.47,.60),vec3(.98,.94,.86),lit)*(.84+.24*grain);
+  c=mix(c,vec3(.16,.13,.16),max(dash,kind==2.?smoothstep(.75,.25,rise+.5*(grain-.5)):0.)*.88);
+ }
+ if((kind==2.||kind==6.)&&tint>=6.&&tint<8.)c=mix(c,mix(vec3(.40,.19,.15),vec3(.93,.52,.27),lit)*(.60+.62*grain),kind==6.?1.:smoothstep(2.2,5.,rise+1.2*(grain-.5)));
+ if(kind!=8.&&tint>=10.)c=mix(c,mix(vec3(.24,.22,.23),vec3(.70,.62,.48),lit)*(.45+1.1*grain),.75);
  // Low sun catches the rim.
  c+=vec3(.22,.13,.05)*lit*pow(1.-abs(dot(n,ray)),3.);
  if(cap>1.99){
   float fuzz=texture(surface,world.xz*.8+world.y*vec2(.5,.8)).r;
   float moss=kind==8.?n.y*1.1:wood?-1.:.62-rise*1.1+.35*dot(n,vec3(-.8,0,.6));
   if(kind==15.)moss=.25+.5*n.y;
-  moss=palm?0.:smoothstep(.50,.62,moss+.75*(fuzz-.40));
+  moss=palm||birch?0.:smoothstep(.50,.62,moss+.75*(fuzz-.40));
   c=mix(c,mix(vec3(.13,.20,.07),vec3(.52,.62,.17),.25+.75*lit)*(.45+1.1*fuzz),moss);
  }else{
   // The sawn end: rings, a few splits and the bark's edge.
@@ -745,9 +815,12 @@ uniform sampler2D surface;
 out vec4 color;
 ${brush}
 ${shadow}
+${cold}
 void main(){
  if(mirrored&&world.y<waterY)discard;
  vec3 n=normalize(vNormal),dx=dFdx(world),dy=dFdy(world),flat_=abs(cross(dx,dy));
+ // From 2 on they lie in a wood: moss all over.
+ bool shady=tint>1.9;float some=fract(tint);
  // Look at the painted stone from the side this face turns to.
  vec2 p=world.xz,u=dx.xz,w=dy.xz;
  if(flat_.x>flat_.y&&flat_.x>flat_.z){p=world.zy;u=dx.zy;w=dy.zy;}
@@ -757,14 +830,19 @@ void main(){
  float l=mix(dot(n,sun),min(dot(n,sun),-.05),dark);
  float value=l+.16*(grain-.5);
  float lit=.45*smoothstep(-.16,-.06,value)+.35*smoothstep(.22,.30,value)+.20*smoothstep(.66,.74,value);
- vec3 c=mix(vec3(.30,.275,.355),mix(vec3(.80,.70,.575),vec3(.74,.70,.66),tint),lit)*(.52+.98*grain);
+ vec3 c=mix(vec3(.30,.275,.355),mix(vec3(.80,.70,.575),vec3(.74,.70,.66),some),lit)*(.52+.98*grain);
  c+=vec3(.17,.145,.11)*smoothstep(.35,.95,edge)*(.25+.75*lit);
  float fuzz=texture(surface,world.xz*.75).r,patch_=paint(world.xz*1.7+tint*9.)*.7+paint(world.xz*5.)*.3;
  // Cushions of moss gather in patches on top, with ragged edges.
- float moss=smoothstep(.0,.07,n.y*.55+patch_-.98+.55*(fuzz-.42)+.12*tint);
+ float moss=smoothstep(.0,.07,n.y*.55+patch_-(shady?.62:.98)+.55*(fuzz-.42)+.12*some);
  // None where it is dry.
- moss*=1.-smoothstep(205.,330.,max(world.z,world.x));
+ if(!shady)moss*=1.-smoothstep(205.,330.,max(world.z,world.x));
  c=mix(c,mix(vec3(.17,.25,.09),vec3(.58,.67,.20),lit)*(.45+1.15*fuzz),moss);
+ if(world.z<-58.){
+  // A cap of snow, thicker on what lies flat.
+  float white=cold(world.xz)*smoothstep(12.,17.,world.y+clamp((-world.z-58.)*.35,0.,12.))*smoothstep(.40,.52,n.y+.5*(patch_-.5)+.25*(grain-.5));
+  c=mix(c,mix(vec3(.52,.57,.80),vec3(1.,.965,.895),smoothstep(.0,.55,l+.3*(patch_-.5))),white);
+ }
  c*=.62+.38*smoothstep(-.35,.30,tip);
  c*=mix(vec3(1),vec3(.80,.82,.92),dark*.7);
  color=vec4(air(c,distance(world,eye)),.61);
@@ -817,7 +895,8 @@ void main(){
  if(face.y<0.)face=-face;
  // Rolling meadow, but mountains keep their cut faces.
  vec3 n=normalize(mix(normalize(vNormal),face,smoothstep(58.,63.,rim)));
- float light=dot(n,sun);
+ // Only stone has cut faces; grass and snow roll over it.
+ float hewn=dot(n,sun),light=dot(normalize(vNormal),sun);
  float field=meadowField(p);
  vec3 meadow=meadowColor(field);
  // Painted grass and trodden earth, each at two sizes so the pattern never shows.
@@ -872,19 +951,14 @@ void main(){
  float high=p.y<0.?smoothstep(58.,70.,-p.y):0.;
  if(rim>61.){
   vec2 rock=p+world.y*vec2(.38,.17);
-  float grain=.55*(paint(rock*.44)-.5)+1.3*(texture(surface,rock*.052).a-.5)+.7*(texture(surface,rock*.19).a-.5);
-  float l=light+.48*grain;
+  float grain=craggy(rock,d),rag=ragged(p),up=normalize(vNormal).y;
+  float l=hewn+.48*grain;
   float plane=.68*smoothstep(.03,.16,l)+.32*smoothstep(.56,.66,l);
   vec3 stone=mix(vec3(.278,.252,.36),vec3(.729,.611,.49),plane)+grain*.19;
   // Grass still climbs the gentler slopes below the snow.
-  stone=mix(stone,c,high*smoothstep(.80,.90,face.y+.1*grain));
-  float frost=frosted(world,face.y,grain)*mix(1.,cold(p),smoothstep(110.,165.,rim)),bare=smoothstep(.80,.88,face.y+.25*grain+(1.-frost));
-  // Snow lies smooth: long soft tones, blue shade, a sparkle here and there.
-  vec3 powder=mix(vec3(.60,.615,.80),vec3(1.,.955,.90),smoothstep(-.05,.62,dot(normalize(mix(vNormal,face,.35)),sun)+.10*grain));
-  powder=mix(powder,vec3(1.,.97,.90),.5*smoothstep(.55,.8,texture(surface,p*.09).a));
-  vec2 glint=floor(p*70.);powder+=.5*step(.9965,hash(glint))*(1.-smoothstep(.12,.42,length(fract(p*70.)-.5)))*(1.-smoothstep(5.,15.,d))*(.5+.5*sin(hash(glint+7.)*40.+d*4.));
-  float trod=smoothstep(.44,.56,made.b+.10*(soil-.5));
-  powder*=mix(vec3(1),vec3(.80,.825,.91)*(.86+.28*soil),.75*trod);
+  stone=mix(stone,c,high*smoothstep(.80,.88,up+.22*rag));
+  float frost=frosted(world,up,rag)*mix(1.,cold(p),smoothstep(110.,165.,rim)),trod=smoothstep(.44,.56,made.b+.10*(soil-.5));
+  vec3 powder=high>0.?snowy(world,vNormal,trod,d):vec3(0);
   vec3 crest=mix(vec3(.565,.543,.72),vec3(1.,.891,.759),plane);
   c=mix(c,mix(stone,mix(crest,powder,high),frost),smoothstep(62.,78.,rim)*(1.-high)+high);
   c=mix(c,vec3(.90,.725,.50)*(.44+1.02*soil)*(.80+.34*light),trod*(1.-smoothstep(.2,.7,frost)*high));

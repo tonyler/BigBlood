@@ -15,18 +15,22 @@ export function mounting(car, seat, from, out = false, floor = () => 0) {
     grip = tail ? [sx, 1.1, 2.2] : [side * 0.85, 1.35, sz]
   } else if (car.kind === 'truck') {
     // Beside the handle, where the door swings past.
-    door = [side * 1.46, 0, 0.88]; over = [[side * 0.84, 0.5, 0.36]]; grip = [side * 1, 0.95, 0.86]
-    if (side * sx < 0) over.push([side * 0.3, 0.64, 0.14])
+    door = [side * 1.46, 0, 0.88]; over = [[side * 0.84, 0.5, 0.3]]; grip = [side * 1, 0.95, 0.86]
+    // From the wrong side it slides over the other seat, with its head down.
+    if (side * sx < 0) over.push([side * 0.36, 0.53, 0.18])
   } else if (car.sill) {
     // Open on all sides: over the edge beside the seat, and across to the other one if need be.
     const [far, high] = car.sill
     door = [side * (car.half + 0.42), 0, sz]; over = [[side * far, high, sz]]; grip = [side * far, high + 0.05, sz]
     if (side * sx < -0.1) over.push([0, sy + 0.12, sz])
   } else {
-    // The lower wing is the step, then one leg over the rim.
-    door = [side * 0.86, 0, 0.52]; over = [[side * 0.56, 0.8, 0.04], [side * 0.27, 1.36, sz - 0.02]]; grip = [side * 0.32, 1.38, sz]
+    // The lower wing is the step, from behind it or from ahead, then one leg over the rim.
+    const ahead = !out && from[2] < -0.3
+    door = [side * 0.86, 0, ahead ? -1.14 : 0.52]; over = [[side * (ahead ? 0.7 : 0.56), 0.8, ahead ? -0.36 : 0.04], [side * 0.27, 1.36, sz - 0.02]]; grip = [side * 0.32, 1.38, ahead ? -0.1 : sz]
   }
   door[1] = floor(door[0], door[2])
+  // It stands on the wing already.
+  if (car.family === 'plane' && !out && from[1] > 0.6) { door = [side * 0.6, 0.8, 0]; over.shift() }
   const knots = [{ at: from, t: 0, how: 'walk' }]
   let t = 0
   const go = (at, how, time) => { knots.push({ at, how, t: t += time }) }
@@ -44,7 +48,7 @@ export function mounting(car, seat, from, out = false, floor = () => 0) {
     for (const at of over) go(at, at === over[0] || car.family === 'plane' ? 'climb' : 'slip', at === over[0] ? 0.4 : 0.3)
     go([sx, sy, sz], 'slip', 0.32)
   }
-  knots.out = out; knots.side = side; knots.grip = grip
+  knots.out = out; knots.side = side; knots.grip = grip; knots.low = car.cab > seat
   // The door opens before the dog passes it and falls shut behind it.
   knots.open = out ? [0.02, t + 0.01] : [knots.find(k => k.how === 'stand').t - 0.16, t - 0.06]
   if (out) knots.open[1] = t - 0.01
@@ -59,9 +63,10 @@ export function sample(knots, clock) {
   let rise = 0
   // Up in one push, over the edge and down; or a hop to the ground.
   if (how === 'climb') { at[1] = a.at[1] + (b.at[1] - a.at[1]) * Math.sin(min(1, k * 1.15) * PI / 2) + 0.1 * Math.sin(k * PI); rise = 2.6 * (1 - k) }
-  if (how === 'drop') { const h = 0.12 + 0.05 * far; at[1] = a.at[1] + (b.at[1] - a.at[1]) * k * k + h * 4 * k * (1 - k); rise = (h * 4 * (1 - 2 * k) + (b.at[1] - a.at[1]) * 2 * k) / max(long, 0.1) }
-  const sits = knots.out ? i === 1 && k < 0.15 : last && k > 0.35
+  if (how === 'drop') { const h = knots.low ? 0.01 : 0.12 + 0.05 * far; at[1] = a.at[1] + (b.at[1] - a.at[1]) * k * k + h * 4 * k * (1 - k); rise = (h * 4 * (1 - 2 * k) + (b.at[1] - a.at[1]) * 2 * k) / max(long, 0.1) }
+  // Under a low roof it ducks at the door, stays down all the way over the seats, and stands up outside.
+  const sits = knots.low ? how === 'slip' || how === 'climb' && k > 0.45 || how === 'drop' && k < 0.55 : knots.out ? i === 1 && k < 0.15 : last && k > 0.35
   // Which way it looks, seen from the ride: where it walks, then to the ride, at last ahead.
-  const face = knots.out ? last ? null : knots.side * PI / 2 : how === 'walk' && far > 0.25 ? atan2(b.at[0] - a.at[0], -(b.at[2] - a.at[2])) : last && k > 0.1 ? 0 : -knots.side * PI / 2
-  return { at, how, rise, sits, face, pace: far / max(long, 0.05), grip: how === 'stand' ? knots.grip : null }
+  const face = knots.out ? last ? null : knots.side * PI / 2 : how === 'walk' && far > 0.25 ? atan2(b.at[0] - a.at[0], -(b.at[2] - a.at[2])) : last && k > 0.1 || knots.low && how === 'slip' ? 0 : -knots.side * PI / 2
+  return { at, how, rise, sits, low: knots.low && (sits || how === 'climb' && k > 0.1), face, pace: far / max(long, 0.05), grip: how === 'stand' ? knots.grip : null }
 }

@@ -118,7 +118,7 @@ export function flower() {
 
 // What grows outside the valley comes as whole shapes with a colour at each corner (`tone`)
 // and how far the wind moves it (`sway`; 0 is wood, flesh or fruit).
-class Shape {
+export class Shape {
   constructor() { this.position = []; this.tone = []; this.sway = []; this.index = [] }
   dot(p, c, sway) { this.position.push(p.x, p.y, p.z); this.tone.push(...c); this.sway.push(sway); return this.sway.length - 1 }
   // A bent tube through `path`, `wide` and `colour` told by how far along and around one is.
@@ -143,7 +143,7 @@ class Shape {
     return g
   }
 }
-const mixed = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t)
+export const mixed = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t)
 
 // The head of a palm, one wide and one high: arching fronds, dead ones hanging below, nuts between.
 export function palm(fine) {

@@ -5,6 +5,10 @@ import { trampoline } from './course.js'
 import { GOLD, PALE, SAND, TORCH, WARM, crown, fallen, gate, heap, jar, needle, torch, watcher } from './relics.js'
 import { HARBOUR } from './harbour.js'
 import { JUNGLE } from './jungle.js'
+import { HAMLETS } from './hamlets.js'
+import { CAVES } from './caves.js'
+import { SUNKEN } from './sunken.js'
+import { SKYTOWN } from './skytown.js'
 import { tidy } from '../character/looks.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, ROPE } from '../game/kinds.js'
 
@@ -117,18 +121,18 @@ const PLANS = [
   { name: 'great', site: ONE, build: great, rooms: HALL, lamps: [[-2, 5.3, -5.6, 9.5, TORCH], [2, 5.3, -5.4, 9.5, TORCH], [0, 5.6, 4.4, 9, [0.95, 0.66, 0.36]], [0, 4.6, -17, 13, TORCH]] },
   { name: 'labyrinth', site: TWO, build: labyrinth, rooms: MAZE, lamps: [[0, 3.8, -1, 7, TORCH], [-6, 3.5, -5, 8, TORCH], [6, 3.5, -5, 8, TORCH], [0, 3.5, 7, 9, TORCH]] },
   { name: 'small', site: THREE, build: small, rooms: [], lamps: [] },
-  ...JUNGLE, ...HARBOUR
+  ...JUNGLE, ...HARBOUR, ...HAMLETS, ...CAVES, ...SUNKEN, ...SKYTOWN
 ]
 // Whether a place lies in a room of the ruins, where no daylight comes.
 export const vault = (x, z, y) => PLANS.some(({ site: [a, b, r, high], rooms }) => abs(x - a) < r && abs(z - b) < r && rooms.some(v => x - a > v[0] && x - a < v[2] && z - b > v[1] && z - b < v[3] && y - high > v[4] - 0.3 && y - high < v[5]))
 // `kit` makes an empty kit for the pictures; walls, wares and signs go where it says.
 export function ruins(kit = () => new Kit()) {
-  return PLANS.map(({ name, site: [x, z, , y], build, lamps, wide }) => {
+  return PLANS.map(({ name, site: [x, z, , y], build, lamps, wide, deep }) => {
     const kits = [kit(), kit(), kit()]
     kits[1].indoor = 0.27
     for (const k of kits) k.matrix.makeTranslation(x, y, z)
     build(...kits)
     const [shell, inside, blind] = kits
-    return { name, at: [x, z, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide], shell, inside, blind, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) }
+    return { name, at: [x, z, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) }
   })
 }

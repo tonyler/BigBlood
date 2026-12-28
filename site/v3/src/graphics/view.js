@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three'
+import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Matrix3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three'
 import { Valley } from './valley.js'
 import { Small } from './small.js'
 import { Icons } from './icons.js'
@@ -9,8 +9,10 @@ import { Folk } from './folk.js'
 import { Guests, lie } from './guests.js'
 import { Chutes } from './chute.js'
 import { Bouncy } from './course.js'
+import { Skyward } from './skytown.js'
 import { Machines } from './machines.js'
-import { pool, shore, smooth } from '../world/terrain.js'
+import { HALF, pool, shore, smooth } from '../world/terrain.js'
+import { DOMES } from '../world/air.js'
 import { page as sheet } from '../sideways.js'
 import { CHOICES, colours } from '../character/looks.js'
 
@@ -21,7 +23,10 @@ uniform highp sampler2D depthMap;
 uniform vec4 lamp;
 uniform vec3 lampColour,sight;
 uniform vec2 near;
-uniform float glass,reach,deep,clock,dim;
+uniform float glass,reach,deep,clock,dim,sunk,salt;
+uniform vec3 eye;
+uniform mat3 turn;
+uniform vec4 dome;
 in vec2 at;
 out vec4 color;
 float depth(vec2 p){return 1.-texture(depthMap,p).r;}
@@ -60,11 +65,35 @@ void main(){
   c=min(c,mix(c,vec3(1.,.95,.82),.5));
  }
  c=mix(c,vec3(.09,.061,.123),sampleColor.a*weight*edge*(.75+.25*paper));
- if(deep>0.){
-  // Under water: far things drown in green, light plays from above.
-  float far=spot(1.-z).z*-1.,ray=pow(.5+.5*sin(at.x*14.+at.y*6.+clock*.6+2.*sin(at.x*5.-clock*.4)),5.)*smoothstep(.1,1.,at.y);
-  vec3 sea=mix(vec3(.035,.20,.25),vec3(.16,.50,.52),clamp(at.y*.75+.2-dim*.12,0.,1.));
-  c=mix(c,mix(c*vec3(.68,.84,.90)+vec3(0.,.02,.04),sea,1.-exp(-far*.13)),deep)+deep*.07*ray*vec3(.6,1.,.95);
+ if(sunk>0.){
+  // Under water: far things drown in green, light plays from above. The sea is clearer than the
+  // lake, and in it stand great bubbles of air, where nothing drowns.
+  vec3 p=turn*spot(1.-z),h=eye+p;
+  float far=length(p),dry=0.,skin=0.,thick=mix(.13,.048,salt);
+  p/=far;
+  if(dome.w>0.){
+   vec3 o=eye-dome.xyz;
+   float b=dot(o,p),d=b*b-dot(o,o)+dome.w*dome.w;
+   if(d>0.){
+    d=sqrt(d);
+    vec2 t=vec2(-b-d,d-b);
+    dry=max(0.,min(far,t.y)-max(0.,t.x));
+    // Its skin shimmers, most where one looks along it.
+    for(int i=0;i<2;i++)if(t[i]>0.&&t[i]<far){
+     vec3 q=eye+p*t[i],n=(q-dome.xyz)/dome.w;
+     float run=sin(q.y*1.9+sin(q.x*1.1+clock*.9)*1.4+sin(q.z*1.3-clock*.7)*1.4-clock*1.1);
+     skin+=(.05+.85*pow(1.-abs(dot(n,p)),3.)+.16*smoothstep(.80,1.,run))*exp(-max(0.,t.x)*thick);
+    }
+   }
+  }
+  float wet=max(0.,far-dry),ray=pow(.5+.5*sin(at.x*14.+at.y*6.+clock*.6+2.*sin(at.x*5.-clock*.4)),5.)*smoothstep(.1,1.,at.y);
+  vec3 sea=mix(mix(vec3(.035,.20,.25),vec3(.03,.22,.36),salt),mix(vec3(.16,.50,.52),vec3(.24,.68,.70),salt),clamp(.56+p.y*.75-dim*.12,0.,1.));
+  // Light runs over the ground in nets.
+  vec2 q=h.xz*1.15+h.y*.35;
+  float net=pow(1.-.5*abs(sin(q.x+1.3*sin(q.y*.8+clock*.8))+sin(q.y+1.3*sin(q.x*.7-clock*.7))),7.);
+  c+=c*net*.55*salt*exp(-far*.05)*step(h.y,-.4);
+  c=mix(c,mix(c*vec3(.68,.84,.90)+vec3(0.,.02,.04),sea,1.-exp(-wet*thick)),max(deep,1.-exp(-wet*.5)))+deep*.07*ray*vec3(.6,1.,.95);
+  c=mix(c,vec3(.78,.98,1.),min(.9,skin));
  }
  if(glass>0.){
   // Two round eyepieces that widen as they reach the eyes.
@@ -103,12 +132,14 @@ export class View {
     this.machines = rides && new Machines(this.valley, this.built.signs, rides)
     this.chutes = this.built && new Chutes(this.valley, this.built.signs)
     this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
+    this.skyward = course && new Skyward(this.valley, this.built.signs, course)
     this.icons = new Icons(this.renderer, this.small)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
     this.paper = {
       pigment: { value: this.target.texture }, depthMap: { value: this.target.depthTexture }, lamp: { value: new Vector4() }, lampColour: { value: new Vector3() },
-      reach: { value: 1 }, sight: { value: new Vector3() }, near: { value: new Vector2(0.035, 1600) }, glass: { value: 0 }, deep: { value: 0 }, clock: { value: 0 }, dim: { value: 0 }
+      reach: { value: 1 }, sight: { value: new Vector3() }, near: { value: new Vector2(0.035, 1600) }, glass: { value: 0 }, deep: { value: 0 }, clock: { value: 0 }, dim: { value: 0 },
+      sunk: { value: 0 }, salt: { value: 0 }, eye: { value: this.camera.position }, turn: { value: new Matrix3() }, dome: { value: new Vector4() }
     }
     const full = new BufferGeometry()
     full.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
@@ -168,8 +199,14 @@ export class View {
     camera.position.set(watch.x, watch.eye, watch.z)
     camera.rotation.set(watch.pitch, -watch.yaw, watch.roll)
     camera.updateMatrixWorld()
-    const down = shore(watch.x, watch.z) < 1.25 ? pool(watch.x, watch.z) - watch.eye : 0
-    p.deep.value = smooth(down / 0.05); p.clock.value = clock % 1000; p.dim.value = Math.max(0, down)
+    // In the air at the bottom of the sea the eye is dry, but what lies beyond is not.
+    const wet = shore(watch.x, watch.z) < 1.25, level = pool(watch.x, watch.z, watch.eye), down = wet ? level - watch.eye : 0, salt = Math.max(Math.abs(watch.x), Math.abs(watch.z)) > HALF
+    p.deep.value = smooth(down / 0.05); p.clock.value = clock % 1000
+    p.sunk.value = wet && level < -50 ? 1 : p.deep.value; p.salt.value = salt ? 1 : 0
+    p.dim.value = Math.max(0, salt ? Math.min(0, watch.eye) * -0.16 : down)
+    p.turn.value.setFromMatrix4(camera.matrixWorld)
+    const dome = DOMES.find(([x, y, z, r]) => Math.hypot(watch.x - x, watch.eye - y, watch.z - z) < r + 90)
+    if (dome) p.dome.value.set(...dome); else p.dome.value.w = 0
     // The Huahua first: seen from outside, it holds the things, the rope and the light.
     const { me } = this
     if (watch.shown && paws.gone.item && !paws.gone.clock) me.leave(paws)
@@ -188,7 +225,7 @@ export class View {
     }
     this.traces.dog('me', walker, dt); this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
-    this.built?.update(camera.position, clock); this.bouncy?.update(camera.position, dt)
+    this.built?.update(camera.position, clock); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false

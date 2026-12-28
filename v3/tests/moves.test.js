@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { deepEqual } from 'node:assert'
 import { Vector3 } from 'three'
 import { CARRY } from '../src/character/carry.js'
-import { ANKLE, BONE, BONES, TAIL } from '../src/character/huahua.js'
+import { ANKLE, BONE, BONES, PAW as HAND, TAIL, head } from '../src/character/huahua.js'
 import { Body, Doing, MOVES, strides } from '../src/character/moves.js'
 import { STROKE } from '../src/character/paws.js'
 import { Hand, socketWalls, stock } from '../src/game/items.js'
 import { CORN, KINDS, LIGHTER, ROCK, ROPE } from '../src/game/kinds.js'
-import { Walker } from '../src/game/walker.js'
+import { HEAVE, Walker } from '../src/game/walker.js'
 import { PAW } from '../src/game/sky.js'
 
 const { sin, cos, abs, max, min, hypot, PI } = Math
@@ -392,5 +392,50 @@ test('in a sprint no elbow comes up behind the back', () => {
       }
     }
     assert.ok(back < -0.05 && ahead > 0.02, `the arms still pump, ${back.toFixed(2)} to ${ahead.toFixed(2)}`)
+  }
+})
+// How far the wrist is bent, and how much higher the elbow is than the shoulder.
+function arm(b, k) {
+  const { at, turn } = b.skeleton, s = 'LR'[k], [a, f, h] = ['arm', 'fore', 'hand'].map(n => at[BONE[n + s]])
+  const toes = new Vector3(HAND.toes[0] * (k ? -1 : 1), HAND.toes[1], HAND.toes[2]).applyQuaternion(turn[BONE['hand' + s]])
+  return { bent: h.clone().sub(f).angleTo(toes) * 180 / PI, raised: f.y - a.y, shoulder: a }
+}
+// How far a point is from the head, negative inside it.
+const clear = (b, p) => { const h = b.skeleton.in(BONE.head, p.clone()); return head(abs(h.x), h.y, h.z) }
+test('swimming, no wrist looks broken, no elbow is above the shoulder and no paw behind the back', () => {
+  for (const weight of [-1, 0, 1]) for (const pace of [0, 1.2, 1.7, 2.7]) {
+    const b = dog(weight), p = new Vector3(), way = [9, -9]
+    for (let i = 0; i < 240; i++) {
+      b.update(DT, { swim: 1, wet: 1, pace })
+      if (i < 90) continue
+      for (const k of [0, 1]) {
+        const { bent, raised, shoulder } = arm(b, k), at = `at ${pace} m/s and weight ${weight}`
+        b.grasp(k, p)
+        assert.ok(bent < 50, `the wrist is bent ${bent.toFixed(0)} degrees ${at}`)
+        assert.ok(raised < 0.01, `the elbow is ${raised.toFixed(3)} above the shoulder ${at}`)
+        assert.ok(p.z > shoulder.z - 0.08, `a paw is ${(shoulder.z - p.z).toFixed(3)} behind the shoulder ${at}`)
+        assert.ok(clear(b, p) > 0.02, `a paw is in the head ${at}`)
+        if (!k) { way[0] = min(way[0], p.z - shoulder.z); way[1] = max(way[1], p.z - shoulder.z) }
+      }
+    }
+    if (pace > 1.5) assert.ok(way[1] - way[0] > 0.1, 'the paws pull through the water')
+  }
+})
+test('up a rope the legs draw up and push, and up on an edge nothing goes through the head', () => {
+  const b = dog(), p = new Vector3(), hips = [9, -9], d = { climb: 1, rope: [0, 0.44], lean: [0, 0], span: 9, top: 7, up: 2 }
+  for (let i = 0; i < 180; i++) {
+    d.up += 1.05 * DT; d.top = d.span - d.up; b.update(DT, d)
+    if (i < 60) continue
+    const y = b.skeleton.at[0].y - min(...b.feet.map(f => f.y)); hips[0] = min(hips[0], y); hips[1] = max(hips[1], y)
+    for (const k of [0, 1]) { b.grasp(k, p); assert.ok(clear(b, p) > 0.02 && arm(b, k).bent < 50, 'a paw at the rope') }
+  }
+  assert.ok(hips[1] - hips[0] > 0.08, `the knees come up ${hips}`)
+  for (const high of [0.4, 0.7, 1, 1.15]) {
+    const b = dog(), soft = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t) }
+    for (let i = 0; i < 30; i++) b.update(DT, { aloft: true, high: 0.3 })
+    for (let t = 0; t < 1; t += DT / HEAVE) {
+      b.update(DT, { climb: 3, aloft: true, top: high * (1 - soft(t / 0.75)) })
+      for (const k of [0, 1]) { b.grasp(k, p); assert.ok(clear(b, p) > 0.02 && arm(b, k).bent < 65, `a paw on an edge of ${high} m`) }
+    }
   }
 })

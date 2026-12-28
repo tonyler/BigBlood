@@ -41,16 +41,18 @@ Edit `v3/`, run the build, and commit both.
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
 | Playing together, up to 10, with names and nearby voices | new in v3; Trystero (MIT) finds the others |
 | Phones and tablets: sideways only; where the screen will not turn, a tap turns the page | new in v3 |
+| Woods and jungle with many kinds of trees and low plants, four hamlets, three caves, two sunken cities, a village in the sky | new in v3, all drawn by code |
+| Snow with drifts, wind marks, ice and trodden trails; ragged borders between grass, earth, rock and snow | new in v3 |
 | Drawing: scenes, instancing, pond mirror, outlines, paper pass | rebuilt on Three.js |
 | Real sun shadows, smooth ground light, sun in the sky, smoother edges, automatic resolution | new in v3 |
 
 ## Where things are
 
-- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `lands.js` the four kilometres around it as one formula (sea and islands, desert, jungle, mountains, the ways there), `flora.js` what grows there, square by square, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `mounds.js` stepped stone hills with rooms inside, `ruins.js` the three pyramids, `jungle.js` the tree camp, the rope bridge and the temple, `relics.js` the statues, torches and gates they share, `crowns.js` the tree tops a plane can hit
+- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `lands.js` the four kilometres around it as one formula (sea and islands, woods, a small desert, jungle, mountains, the ways there), `flora.js` what grows there, square by square, `thickets.js` how dense the woods and the jungle are and the small trails in them, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `mounds.js` stepped stone hills with rooms inside, `ruins.js` the three pyramids, `jungle.js` the tree camp, the rope bridge and the temple, `relics.js` the statues, torches and gates they share, `crowns.js` the tree tops a plane can hit; `hamlets.js` the four small villages and `cottage.js` what they are built from, `caves.js` the three hollow hills and `rock.js` the stone, `sunken.js` the lost cities with `sealife.js` and `air.js` (bubbles and dry rooms), `skytown.js` the village in the sky and `skyland.js` its islands and clouds
 - `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `boats.js` how the jet skis and the motorboat float, lean and jump, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `course.js` the Zoomie Run, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
-- `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` cars, boats and plane, `boats.js` the drawings of the boats, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
+- `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `greenery.js` whole trees and plants of the woods and the jungle, `skytown.js` what moves in the sky village, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` cars, boats and plane, `boats.js` the drawings of the boats, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/menu.js`: the menu and its settings; `src/glyphs.js`: the drawings on the touch buttons
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
 - `src/net.js`: the connection and the microphone; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
@@ -65,7 +67,7 @@ In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(
 
 The trail north leads to the snowy mountain, the trail south to the village and the airfield. The lake lies beside the village.
 
-Three more ways leave the village: east to the beach, the sea and its islands, south into the desert with its oasis,
+Three more ways leave the village: east to the beach, the sea and its islands, south through the woods to a small desert with its oasis,
 west into the jungle with its river. North lie the high mountains. The world is four kilometres across and has no loading
 screens: `src/world/lands.js` tells the height of any place, tiles of land are built a few milliseconds a frame, small near
 the eye and larger further out, and every 50 m square always grows the same plants for everybody. At the edge of the world
@@ -79,6 +81,20 @@ The way west ends at a hanging bridge over the jungle river, for paws only: the 
 in the trees, with three floors, two small bridges and hanging ropes. Beyond the river stands an overgrown temple with
 stairs outside and a crypt inside, from which a rope leads up a shaft into the house on top. E takes hold of a hanging
 rope and lets go of it; W and S climb. `k.vine(...)` in `kit.js` hangs one anywhere.
+
+Four hamlets lie further out, each with two dogs, open houses and something to climb: Barkwood in the woods, Saltpaw by the
+sea with a pier and a lighthouse, Howlhorn high in the snow, and Bongo Bend on stilts at the jungle river. Ways lead there.
+
+Three hills are hollow: glowing mushrooms in the woods, an old shrine in the jungle, and a hermit's ice cave with a slide in
+the mountains. Each has more than one way out. `src/world/caves.js` names the chambers; what is seen and what is bumped into
+come from the same grid in `rock.js`.
+
+Two cities lie at the bottom of the bay, east of the beach. One has a tower that still looks out of the water, and a temple in a
+great bubble where it is dry. Columns of bubbles give breath back, and some rooms kept their air.
+
+Over the woods south of the village float the islands of a village in the sky. A balloon goes up and down by itself, clouds
+are stairs for those who jump, and the red plane can land on the strip. Parachutes for the way down lie in a crate. Whoever
+misses a jump lands softly.
 
 | Key | On foot | Driving | Flying |
 | --- | --- | --- | --- |
@@ -137,7 +153,8 @@ It lands on its feet and the canopy folds itself. Numbers are in `src/game/sky.j
 
 Every roof can be walked on, flat or sloped. Trampolines in the alleys lead up, and from house to house it is a jump.
 A jump asked for a moment too early or too late still counts; paws catch an edge up to about a metre above the feet and
-pull up; a second Space in the air is a dive onto the belly that goes further.
+pull up; a second Space in the air is a dive onto the belly that goes further. After a dive there is a short rest, and the
+next one needs a new jump.
 
 ### The Zoomie Run
 
@@ -233,7 +250,7 @@ Something no other item does needs code as well: rules in `items.js`, and moveme
 - The truck pulls up slopes of about 40 degrees, often up to 50; cliffs and mountain sides still stop it (`climbs` and `bite` in `cars.js`). Whoever sits in front lays the ears back under the roof. Plants under it are pressed flat (grass gets up again, corn hardly) and nothing that grows is drawn inside its walls. `ROOF` in `cars.js` is the line of the roof for the drawing, the ears and the plants alike.
 - Everybody in a valley shares ten rides (`HOMES` in `rides.js`): a truck and a plane in the village, a buggy in the desert and one on the beach, a truck behind the rope bridge, a motorboat and two jet skis at the jetty on the beach, a jet ski on the lake and one on the river. The plane takes crashes: each one dents it, the third wrecks it, a very hard one counts double. A dented plane still flies, weaker; standing at the airfield mends it. A wreck stays where it lies until nobody has been near it for a while, then a new one waits at the airfield.
 - The drawn water is flat: boats rock and jump by numbers, there are no real waves. Nobody can swing on a hanging rope. Grass out there does not bend away from the feet as it does in the valley, and distant woods are painted on the ground.
-- Night and caves are not built. The lighter shows best in the shade.
+- Night is not built. The lighter shows best in the shade and in the caves.
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.
 - A page can turn the screen by itself only where the browser allows it (Android). iPhones, and browsers inside other apps, do not: turn the phone, or tap the screen that asks for it, and the page itself lies down on its side (`src/sideways.js`). iPhones need iOS 16.4 or later. Not tried on a real iPhone yet.

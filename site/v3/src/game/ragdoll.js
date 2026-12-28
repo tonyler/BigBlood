@@ -52,11 +52,11 @@ export class Ragdoll {
     this.spare += min(dt, 0.1)
     while (this.spare >= STEP) { this.spare -= STEP; this.step(walker) }
     this.read()
-    const [x, y, z] = this.middle(), swims = shore(x, z) < 1.2 && pool(x, z) - ground(x, z) > 0.5
+    const [x, y, z] = this.middle(), level = pool(x, z, y), swims = shore(x, z) < 1.2 && level - ground(x, z) > 0.5
     ;[walker.x, , walker.z] = [x, 0, z]; walker.foot = y - 0.13
     walker.rise = this.rise; walker.go[0] = walker.go[1] = 0; walker.grounded = this.touch
     // In deep water it wakes at once, and swims.
-    if (swims && y < pool(x, z) - 0.05) { this.ends(walker, max(ground(x, z), walker.foot)); walker.rise = max(-4, this.rise * 0.4); this.hits.push(['splash', min(1, abs(this.rise) / 9)]); return }
+    if (swims && y < level - 0.05) { this.ends(walker, max(ground(x, z), walker.foot)); walker.rise = max(-4, this.rise * 0.4); this.hits.push(['splash', min(1, abs(this.rise) / 9)]); return }
     this.lies = this.touch && this.speed < 0.9 ? this.lies + dt : max(0, this.lies - dt)
     if (this.lies > 0.9 || this.age > 9 && this.touch || this.age > 20) { this.up = 1e-4; this.from = this.turn.clone(); this.low = [...this.base(x, walker.foot, z)] }
   }

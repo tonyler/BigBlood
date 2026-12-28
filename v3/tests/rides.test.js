@@ -283,3 +283,37 @@ test('buggies and the second truck wait in the new lands, drive, and let both se
     }
   }
 })
+test('the wings and the tail of the plane stop whoever walks into them, and carry who jumps on', () => {
+  const start = (x, z, yaw, y) => {
+    const { walker, rides, plane } = garage(), at = plane.spot(x, 0, z)
+    Object.assign(walker, { x: at[0], z: at[2], foot: y ?? ground(at[0], at[2]), yaw: plane.yaw + yaw })
+    let near = 9
+    const go = (n, ahead, each) => { for (let i = 0; i < n; i++) { rides.update(1 / 60, walker); walker.update(1 / 60, 0, ahead); each?.(plane.local(walker.x, walker.foot, walker.z)) } return plane.local(walker.x, walker.foot, walker.z) }
+    return { walker, rides, plane, go, near }
+  }
+  for (const s of [-1, 1]) for (const x of [1, 1.7, 2.3]) {
+    // Straight on it slides along the wing or stands still before it; never through.
+    for (const [z, yaw, name] of [[-1.7, Math.PI, 'ahead'], [1.3, 0, 'behind']]) {
+      let inside = 9
+      start(s * x, z, yaw).go(70, 1, ([a, y, c]) => { if (Math.abs(a) < 2.4 && Math.abs(a) > 0.8 && y < 0.5) inside = Math.min(inside, Math.abs(c + 0.35)) })
+      assert.ok(inside > 0.5, `from ${name} at ${s * x}: ${inside}`)
+    }
+  }
+  const tail = start(0.6, 3.4, 0).go(60, 1); assert.ok(tail[2] > 2.5, `through the tail: ${tail}`)
+  // On the wing one stands, and climbs in from there.
+  const up = start(1.7, 0.75, 0); up.go(4, 0); up.walker.jump = true
+  up.go(60, 1, () => { if (up.plane.local(up.walker.x, up.walker.foot, up.walker.z)[2] < -0.2) up.walker.sprint = 0 })
+  const on = start(1.5, -0.35, 0, 0); on.walker.foot = on.plane.spot(1.5, 0.9, -0.35)[1]; on.walker.rise = 0
+  const [, y] = on.go(30, 0); assert.ok(on.walker.grounded && y > 0.6 && y < 1, `on the wing: ${y}`)
+  for (const [x, z, high] of [[1.5, -0.35, 1], [1.7, -1.6], [1.7, 1.2], [-1.7, -1.6], [0.9, 2.9]]) {
+    const { walker, rides, plane } = garage(), at = plane.spot(x, high ?? 0, z)
+    Object.assign(walker, { x: at[0], z: at[2], foot: high ? at[1] : ground(at[0], at[2]) })
+    assert.ok(rides.board(walker, plane, 0), `aboard from ${x}, ${z}`)
+    let least = 9
+    for (let i = 0; i < 300 && walker.ride.way; i++) { rides.update(1 / 60, walker); const [a, h, c] = plane.local(walker.x, walker.foot, walker.z); if (h < 0.4 && Math.abs(a) > 0.75 && Math.abs(a) < 2.4) least = Math.min(least, Math.abs(c + 0.35)) }
+    assert.ok(!walker.ride.way && least > 0.5, `through the wing on the way in from ${x}, ${z}: ${least}`)
+    rides.leave(walker); for (let i = 0; i < 300 && walker.ride; i++) rides.update(1 / 60, walker)
+    const was = [walker.x, walker.z]; for (let i = 0; i < 20; i++) { rides.update(1 / 60, walker); walker.update(1 / 60, 0, 0) }
+    assert.ok(Math.hypot(walker.x - was[0], walker.z - was[1]) < 0.15, 'gets out beside the wing, not in it')
+  }
+})

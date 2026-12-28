@@ -37,7 +37,7 @@ export class Bouncy {
   constructor(valley, signs, course) {
     this.course = course; this.group = new Group()
     const paint = painted(valley, signs), add = draw => { const m = new Mesh(made(draw), paint); this.group.add(m); return m }
-    this.floats = course.floats.map(f => add(float(f)))
+    this.floats = course.floats.filter(f => !f.kind).map(f => add(float(f)))
     this.bar = add(sweeper); this.bar.position.set(SWEEPER.at[0], GROUND + SWEEPER.at[1] + SWEEPER.high, SWEEPER.at[2])
     this.swings = SWINGS.map(s => { const m = add(swing(s)); m.position.set(s.at[0], GROUND + s.at[1], s.at[2]); return m })
     this.fists = FISTS.map(f => { const m = add(fist); m.rotation.y = f.side > 0 ? PI : 0; return m })
@@ -48,7 +48,7 @@ export class Bouncy {
     const { course, group } = this, { t } = course
     group.visible = hypot(eye.x - 42, eye.z - 138) < FAR
     if (!group.visible) return
-    course.floats.forEach((f, i) => this.floats[i].position.set(f.at[0] + f.off[0], GROUND + f.at[1] + f.off[1], f.at[2] + f.off[2]))
+    this.floats.forEach((m, i) => { const f = course.floats[i]; m.position.set(f.at[0] + f.off[0], GROUND + f.at[1] + f.off[1], f.at[2] + f.off[2]) })
     this.bar.rotation.y = SWEEPER.turn(t)
     SWINGS.forEach((s, i) => { this.swings[i].rotation.x = -s.angle(t) })
     FISTS.forEach((f, i) => this.fists[i].position.set(f.x, GROUND + f.high + 0.45, f.z + f.side * (f.from + 0.12 - f.far * f.out(t))))

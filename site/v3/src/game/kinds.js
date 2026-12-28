@@ -41,7 +41,7 @@ export const KINDS = [
   {
     name: 'Corn', empty: 'Corn cob', places: [[-1.4, 0.45], [-3.9, -0.4], [-6.5, 0.45], [-12.5, -0.4]],
     shape: 'corn', radius: 0.045, lies: Math.PI / 2, even: true, floats: true, stores: 0, lands: 'grass',
-    hold: { at: [0.23, -0.15, -0.51], ...fist, thick: 0.6 }, seat: [-0.5, 0, 0], turn: [0, 1.2, Math.PI / 2], size: 1.02,
+    hold: { at: [0.23, -0.15, -0.51], ...fist, thick: 0.66 }, seat: [-0.5, 0, 0], turn: [0, 1.2, Math.PI / 2], size: 1.02,
     use: { does: 'eat', word: 'Eat', bites: 3, sound: 'bite', done: 'All eaten', pose: { at: [0.1, -0.12, -0.36], ...fist, elbow: [0.32, -0.45, -0.16], thick: 0.6 } }
   },
   {

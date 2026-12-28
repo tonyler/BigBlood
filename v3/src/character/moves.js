@@ -8,6 +8,7 @@ import { STROKE } from './paws.js'
 import { slope } from '../world/terrain.js'
 import { limply } from '../game/ragdoll.js'
 import { airily } from '../game/sky.js'
+import { HEAVE } from '../game/walker.js'
 
 // How a Huahua moves. `Doing` puts what a walker does into plain numbers and words; `Body`
 // acts them out. Nothing here knows who the walker is, so a friend's dog can be sent as a
@@ -74,7 +75,7 @@ export class Doing {
     if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
     const { ride, swimming, sliding, vault, leap } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
-      swim: swimming ? 1 : 0, under: walker.under, slide: sliding || leap ? 1 : 0, tip: leap ? walker.grounded ? 0 : clamp(-walker.rise * 0.1, -0.3, 0.4) : sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: ride?.car && !move && ride.seat < ride.car.cab ? 1 : 0, astride: ride?.car?.astride && !move ? 1 : 0, bars: ride?.car?.make?.bars ?? null,
+      swim: swimming ? 1 : 0, under: walker.under, slide: sliding || leap ? 1 : 0, tip: leap ? walker.grounded ? 0 : clamp(-walker.rise * 0.1, -0.3, 0.4) : sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: move ? move.cab : ride?.car && ride.seat < ride.car.cab ? 1 : 0, astride: ride?.car?.astride && !move ? 1 : 0, bars: ride?.car?.make?.bars ?? null,
       yaw: ride ? ride.yaw : walker.yaw, nod: ride ? clamp(-walker.pitch, -0.7, 0.7) : -walker.pitch, look: ride ? clamp(near(ride.yaw - walker.yaw), -1.25, 1.25) : 0, gaze: [0, 0], pace: move ? move.pace : pace < 0.05 ? 0 : pace, way: move || pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),
       low: walker.crouching ? 1 : 0, wet: walker.immersion, aloft: move ? move.aloft : !walker.grounded && walker.lift > 0.06 && !swimming, high: move?.aloft ? 0.3 : walker.climb || swimming || ride ? 0 : walker.lift, rise: move ? move.rise : walker.rise,
       climb: move ? move.climb : climb ? climb.mount > 0 ? 2 : 1 : vault ? 3 : 0,
@@ -161,16 +162,18 @@ const OFFER = pair({ at: [0.225, 0.47, 0.19], toes: [0.35, 0.25, 0.9], palm: [-0
 const POINT = pair({ at: [0.19, 0.59, 0.22], toes: [0.15, 0.95, 0.35], palm: [-0.5, -0.1, 0.85], elbow: [0.7, -0.7, -0.2], curl: 0.15 })
 const SCRATCH = pair({ at: [0.185, 0.74, 0.03], toes: [-0.45, 0.85, 0.1], palm: [-0.95, -0.2, 0.1], elbow: [0.9, -0.3, 0.2], curl: 0.5 })
 const YAWN = pair({ at: [0.31, 0.68, -0.02], toes: [0.55, 0.8, -0.1], palm: [0.1, 0.2, 1], elbow: [0.6, -0.7, -0.3], curl: 0.7 })
-const EDGE = pair({ at: [0.15, 0.36, 0.2], toes: [-0.3, 0.1, 0.95], palm: [0, -1, 0.1], elbow: [0.7, 0.3, -0.6], curl: 0 })
+const EDGE = pair({ at: [0.15, 0.36, 0.2], toes: [-0.3, 0.1, 0.95], palm: [0, -1, 0.1], elbow: [0.8, -0.2, -0.6], curl: 0 })
 
 // Afloat, and sitting: paws that paddle, tread water, lie in the lap.
-const TREAD = pair({ at: [0.25, 0.43, 0.13], toes: [0.75, 0.05, 0.65], palm: [0, -1, 0.1], elbow: [0.7, 0.2, -0.7], curl: 0.05 })
+const TREAD = pair({ at: [0.25, 0.43, 0.15], toes: [0.8, 0.05, 0.6], palm: [0, -1, 0.1], elbow: [0.5, -0.6, -0.6], curl: 0.05 })
 const LAP = pair({ at: [0.115, 0.335, 0.185], toes: [-0.25, -0.35, 0.9], palm: [-0.1, -0.93, -0.35], elbow: [0.85, -0.2, -0.5], curl: 0.3 })
 const GLIDE = pair({ at: [0.20, 0.74, 0.10], toes: [0.30, 0.95, 0.05], palm: [0.05, 0, 1], elbow: [0.9, 0, -0.3], curl: 0 })
 const SOAR = pair({ at: [0.33, 0.70, -0.03], toes: [0.65, 0.7, -0.2], palm: [0, -0.1, 1], elbow: [0.6, -0.8, -0.1], curl: -0.05 })
 const STRAPS = pair({ at: [0.33, 0.84, 0.08], toes: [-0.15, 0.95, 0.15], palm: [-0.35, -0.2, 0.9], elbow: [0.9, -0.3, 0.1], curl: 1 })
 const GRIP = pair({ at: [0.12, 0.44, 0.27], toes: [-0.35, 0.75, 0.55], palm: [-0.55, -0.5, 0.65], elbow: [0.75, -0.75, -0.1], curl: 1.05 })
 
+// The skull and the snout, see huahua.js: the middle of each and half its size.
+const FACE = [[[0, 0.845, 0], [0.25, 0.2375, 0.215]], [[0, 0.678, 0.155], [0.102, 0.078, 0.108]]]
 const EYES = [0, 0.80, 0.25], MOUTH = [0, 0.655, 0.25], SHIN = 0.075
 // Full strides a second at a speed: who goes faster takes longer steps, hardly quicker ones.
 // The walker's own paws and footsteps keep the same beat.
@@ -211,12 +214,13 @@ export class Body {
     this.still = 0; this.side = 0; this.shift = 0; this.settled = 0; this.turns = 0; this.fidget = { name: '', t: 0, on: 0 }
     this.breathing = 0; this.breath = 0; this.wagged = 0; this.voice = 0; this.beat = 0
     this.load = 0; this.gap = 0; this.bob = 0; this.rose = false
-    this.feet = [1, -1].map(s => ({ s, x: s * 0.089, y: 0, z: 0, yaw: 0, tilt: 0, swing: false, ready: true, u: 0, u0: 0, time: 0, from: [0, 0, 0, 0], lift: 0, out: 0, on: 0, turn: 0 }))
+    this.feet = [1, -1].map(s => ({ s, x: s * 0.089, y: 0, z: 0, yaw: 0, tilt: 0, roll: 0, swing: false, ready: true, u: 0, u0: 0, time: 0, from: [0, 0, 0, 0], lift: 0, out: 0, on: 0, turn: 0 }))
     this.arms = SIDES.map(() => ({ key: 'free', t: 9, time: 0.2, want: new Pose(), last: new Pose(), off: new Pose(), use: new Pose(), set: false, swing: [0, 0], bend: [0.3, 0], flop: 0 }))
     this.oar = new Pose(); this.crawl = new Pose()
     this.slack = new Pose()
     this.act = { name: '', t: 9, goal: new Vector3() }; this.acts = null; this.held = this.kept = -1; this.bites = 0; this.wasUp = null; this.wasHauled = null
     this.soar = this.dangle = this.swim = this.paddle = this.under = this.slide = this.sit = this.astride = this.cab = this.flat = this.stroke = this.wheel = 0
+    this.heave = 0; this.heaving = 0; this.higher = 0; this.onUp = 0
     this.item = { kind: -1, on: false, bites: 0, frame: new Matrix4() }
     this.hop = 0
   }
@@ -255,7 +259,7 @@ export class Body {
       chase(this.lean[i], clamp(this.push[i] * 0.015, -0.15, 0.15), 210, 26, h)
     }
     const speed = this.speed = hypot(...this.go), grounded = !d.aloft && !d.climb && !d.swim && !d.slide && !d.sit
-    toward('swim', d.swim, 5); toward('paddle', d.swim * ease(speed / 1.2), 5); toward('under', d.under, 6); toward('slide', d.slide, 8); toward('sit', d.sit, 9); toward('astride', d.astride ?? 0, 9); toward('cab', d.cab ?? 0, 5)
+    toward('swim', d.swim, 5); toward('paddle', d.swim * ease(speed / 1.2), 5); toward('under', d.under, 6); toward('slide', d.slide, 8); toward('sit', d.sit, 9); toward('astride', d.astride ?? 0, 9); toward('cab', d.cab ?? 0, d.cab ? 14 : 5)
     toward('soar', d.sky === 1 ? 1 : 0, d.down ? 30 : 7); toward('dangle', d.sky === 2 ? 1 : 0, d.down ? 30 : 6)
     toward('wheel', d.wheel ?? 0, 14)
     this.flat = max(this.swim, this.slide, this.sit)
@@ -266,8 +270,11 @@ export class Body {
     toward('talking', d.talk > 0.04 ? 1 : 0, 7); toward('listening', d.listen, 6); toward('hearing', clamp(d.hear[0] * 3, -1, 1), 7)
     toward('waving', d.wave, 9); toward('dancing', d.dance, 7)
     toward('charge', d.charge, 14)
-    // On a rope the body works from side to side with the paws; pulling one in, it leans back.
-    toward('pull', d.climb === 1 ? sin(d.up / STROKE * PI) : d.out ? sin(d.hauled / STROKE * PI) * this.hauling : 0, 18); toward('tug', d.out ? 0.3 + 0.7 * this.hauling : 0, 7)
+    // Climbing, the shoulder of the higher paw goes up: 1 is the left one. Pulling a rope in, it leans back.
+    toward('higher', d.climb === 1 ? cos(d.up / STROKE * PI) : 0, 18)
+    // How far it is with pulling itself up on an edge, 0..1.
+    this.heave = d.climb !== 3 ? this.heave : this.heaving < 0.02 ? 0.01 : min(1, this.heave + h / HEAVE); toward('heaving', d.climb === 3 ? 1 : 0, d.climb === 3 ? 26 : 13)
+    toward('pull', d.out ? sin(d.hauled / STROKE * PI) * this.hauling : 0, 18); toward('tug', d.out ? 0.3 + 0.7 * this.hauling : 0, 7)
     toward('walk', ease(speed / 1.1), 20); toward('run', ease((speed - 1.2) / 3) * (1 - this.low), 14)
     if (d.aloft) { this.rise = d.rise; this.fell = min(this.fell, d.rise) } else {
       if (this.fell < -0.8) {
@@ -415,11 +422,17 @@ export class Body {
       const wide = f.s * (width + f.out), nx = cos(yaw) * wide + sin(yaw) * f.on, nz = -sin(yaw) * wide + cos(yaw) * f.on - 0.012, u = part(this.phase + k * 0.5), toe = yaw + f.s * (0.07 + f.turn)
       if (!grounded) {
         f.swing = false; f.ready = true
-        let x, y, z, turn = toe, tilt, rate = 20
+        let x, y, z, turn = toe, tilt, roll = 0, rate = 20
         if (d.climb === 1) {
-          // Soles on both sides of the rope, pushing in turns.
-          const t = part(d.up / 0.17 + k * 0.5), up = 0.185 - 0.15 * (t < 0.7 ? t / 0.7 : 1 - ease((t - 0.7) / 0.3)), [ax, az] = this.rope(d, up), away = 0.062 + 0.03 * (t > 0.7 ? sin((t - 0.7) / 0.3 * PI) : 0) * this.climbed
-          x = ax + cos(yaw) * f.s * away - sin(yaw) * 0.045; z = az - sin(yaw) * f.s * away - cos(yaw) * 0.045; y = up; tilt = 0.25; turn = yaw + f.s * 0.5; rate = mix(9, 26, this.climbing)
+          // The rope between both soles: they stay on it while the legs push, then the knees come up.
+          const tuck = this.tuck(d), loose = sin(PI * min(1, part(d.up / STROKE) / 0.45)) * this.climbed, up = 0.05 + 0.16 * tuck + 0.012 * k, [ax, az] = this.rope(d, up), away = 0.05 + 0.03 * loose
+          x = ax + cos(yaw) * f.s * away - sin(yaw) * 0.05; z = az - sin(yaw) * f.s * away - cos(yaw) * 0.05; y = up; tilt = 0.35 - 0.5 * tuck; roll = -0.8 * f.s; turn = yaw + f.s * 0.12; rate = mix(9, 45, this.climbing)
+        } else if (d.climb === 3) {
+          // Up on an edge: one foot on the wall, then its knee over the edge and it stands there; the other hangs, and follows.
+          const t = this.heave, [edge, high] = this.brink(d), lead = !k, over = ease((t - (lead ? 0.42 : 0.6)) / 0.3), hop = sin(PI * over) * 0.07
+          x = nx * 1.1 + f.s * 0.13 * sin(PI * over)
+          y = mix(lead ? 0.10 : 0.01, lead ? high : 0, over) + hop; z = mix(lead ? min(0.15, edge - 0.08) : -0.02 - 0.07 * ease(t / 0.5), lead ? max(edge + 0.09, -0.1) : 0, over)
+          tilt = mix(lead ? -0.6 : 0.6, 0, over) + 0.5 * sin(PI * over); rate = 30
         } else if (d.swim || d.slide || d.sit) {
           // Behind a body that lies flat, kicking; or ahead of one that sits.
           const flutter = sin(this.stroke * 2.1 + k * PI) * (0.03 + 0.055 * this.paddle), round = this.stroke * 0.9 + k * PI, [hip] = this.skeleton.at, bow = this.hipNod
@@ -451,10 +464,11 @@ export class Body {
           const ahead = split - 0.05 * up
           x = nx * 1.05 + ux * ahead * (speed > 0.5 ? 1 : 0); z = nz + (speed > 0.5 ? uz : 1) * ahead; y = 0.015 + 0.12 * tuck + (split < 0 ? 0.04 * tuck : 0); tilt = 0.25 + 0.55 * up + (split < 0 ? 0.35 : 0)
         }
-        f.x += (x - f.x) * soft(rate); f.y += (y - f.y) * soft(rate); f.z += (z - f.z) * soft(rate); f.yaw += near(turn - f.yaw) * soft(rate); f.tilt += (tilt - f.tilt) * soft(rate)
+        f.x += (x - f.x) * soft(rate); f.y += (y - f.y) * soft(rate); f.z += (z - f.z) * soft(rate); f.yaw += near(turn - f.yaw) * soft(rate); f.tilt += (tilt - f.tilt) * soft(rate); f.roll += (roll - f.roll) * soft(rate)
         f.lift = 0
         continue
       }
+      f.roll *= 1 - soft(30)
       if (!f.swing) {
         // The ground goes by underneath.
         const { x, z } = f
@@ -508,6 +522,12 @@ export class Body {
   // Where the rope is at a height above the feet: [left, ahead].
   rope(d, y) { const down = (d.top - y) / d.span; return [d.rope[0] + d.lean[0] * down, d.rope[1] + d.lean[1] * down] }
 
+  // How far the knees are drawn up on a rope: once for every pull of a paw, 0 is stretched.
+  tuck(d) { const u = part(d.up / STROKE); return mix(0.55, u < 0.45 ? ease(u / 0.45) : (1 - u) / 0.55, this.climbed) }
+  // The edge it pulls itself up on: how far ahead, and how high above the feet. The walker goes
+  // up first and over it later, see `heave` there.
+  brink(d) { return [0.27 - 0.49 * ease((this.heave - 0.4) / 0.6), max(0, d.top)] }
+
   // ---- Hips, chest and head, from the bottom up.
   torso(d) {
     const { skeleton: b, clock: t, air, lively, phase, duty, act, face, flat } = this, up = 1 - flat, walk = this.walk * up, run = this.run * up, low = this.low * up, still = (1 - walk) * (1 - air) * (1 - this.climbing), step = walk * (1 - air) * (1 - this.climbing)
@@ -520,28 +540,35 @@ export class Body {
     const c = cos(this.facing), s = sin(this.facing), lean = this.lean[1][0] * c + this.lean[0][0] * s, aslant = this.lean[1][0] * s - this.lean[0][0] * c, bank = clamp(-this.spun * this.speed * 0.016, -0.22, 0.22), climb = this.climbing
     // Look far down and the back bends too; far up and it arches.
     const nod = clamp(face[1], -1.45, 1.45), help = sign(nod) * max(0, abs(nod) - 0.25)
-    const y = 0.30 - 0.088 * low - 0.014 * walk * (1 - low) - sunk - 0.085 * down + bob + 0.003 * breath - 0.006 * abs(shift) + 0.022 * yawn - 0.012 * groove * (1 - cos(beatD * 2)) - 0.012 * this.waving * still + climb * 0.016 * (abs(this.pull) - 0.5)
+    // On a rope the body rises when the legs push, hips to the rope, and folds when the knees come up.
+    const rise = climb * cos(TAU * (part(d.up / STROKE) + 0.05)) * this.climbed, { higher, heave } = this
+    // On an edge it hangs, bows over it as that comes down to its chest, and stands up.
+    const above = ease((0.8 - this.brink(d)[1]) / 0.7), heap = above * (1 - ease((heave - 0.55) / 0.4)), hung = 1 - above
+    const y = 0.30 - 0.088 * low - 0.014 * walk * (1 - low) - sunk - 0.085 * down + bob + 0.003 * breath - 0.006 * abs(shift) + 0.022 * yawn - 0.012 * groove * (1 - cos(beatD * 2)) - 0.012 * this.waving * still + climb * 0.03 * rise - this.heaving * 0.05 * heap
     b.at[0].copy(b.joints[0]); b.at[0].y += y - 0.30
-    const sway = 0.024 * shift + groove * 0.03 * sin(beatD) + mix(0.022, 0.010, run) * over + 0.03 * itch + 0.014 * this.pull, ahead = 0.018 * run - 0.02 * low - 0.05 * down - 0.02 * this.tug - 0.28 * sunk
+    const sway = 0.024 * shift + groove * 0.03 * sin(beatD) + mix(0.022, 0.010, run) * over + 0.03 * itch + 0.014 * this.pull - 0.012 * higher, ahead = 0.018 * run - 0.02 * low - 0.05 * down - 0.02 * this.tug - 0.28 * sunk + 0.018 * rise + (0.03 * heap - 0.03 * hung) * this.heaving
     b.at[0].x += this.hang[0] + c * sway + s * ahead + this.trail[0][0]; b.at[0].z += this.hang[1] - s * sway + c * ahead + this.trail[1][0]
     const hipYaw = this.facing - mix(0.19, 0.24, run) * cos(turn) * step * lively + 0.10 * shift + groove * 0.22 * sin(beatD)
-    const hipNod = (0.03 * walk + 0.17 * run + lean) * back + 0.30 * low + 0.42 * down + 0.10 * help - 0.25 * climb - 0.13 * this.tug - 0.10 * air * clamp(this.rise / 3, -1, 1) + 1.9 * sunk
+    const hipNod = (0.03 * walk + 0.17 * run + lean) * back + 0.30 * low + 0.42 * down + 0.10 * help - 0.22 * climb - 0.05 * rise + (1.0 * heap - 0.12 * hung) * this.heaving - 0.13 * this.tug - 0.10 * air * clamp(this.rise / 3, -1, 1) + 1.9 * sunk
     // The hip of the lifted leg drops; the shoulders tip the other way.
     const hipTilt = 0.075 * shift + bank * 0.6 + aslant * 0.7 + mix(0.19, 0.11, run) * (1 - 0.4 * low) * over + groove * 0.10 * sin(beatD)
-    const chestTilt = -0.11 * shift - 0.05 * this.waving - bank * 0.25 - mix(0.30, 0.17, run) * (1 - 0.4 * low) * trails + 0.07 * this.pull - groove * 0.12 * sin(beatD)
+    const chestTilt = -0.11 * shift - 0.05 * this.waving - bank * 0.25 - mix(0.30, 0.17, run) * (1 - 0.4 * low) * trails + 0.07 * this.pull + 0.15 * higher - groove * 0.12 * sin(beatD)
     const lying = this.lying(d), bow = mix(hipNod, lying.nod, flat), roll = lying.roll * flat
     if (flat > 0.001) { b.at[0].y += (lying.y - b.at[0].y) * flat; b.at[0].z += (lying.z * c - b.at[0].z) * flat; b.at[0].x += (lying.z * s - b.at[0].x) * flat }
     this.hipYaw = hipYaw; this.hipNod = bow; this.tilt = hipTilt + chestTilt + roll
     turned(b.turn[0], bow, hipYaw, hipTilt * up + roll)
+    // Afloat it rolls about its own length as well.
+    if (this.swim > 0.001) b.turn[0].multiply(turned(q, 0, lying.long))
     // The shoulders counter the hips and look where the head looks.
-    const chestYaw = this.chestYaw = mix(this.facing, 0, mix(0.3, 0.6, max(climb, walk))) + 0.22 * clamp(face[0], -1, 1) + mix(0.13, 0.22, run) * cos(turn - 0.25) * step * lively + this.whip[0] - 0.06 * shift - 0.12 * shudder + 0.45 * aside - groove * 0.12 * sin(beatD) + 0.13 * this.pull
-    b.own('chest', (0.05 * walk + 0.16 * run + lean) * back + 0.24 * low + 0.012 * breath + 0.03 * wave * run - 0.15 * yawn + 0.24 * down + 0.24 * help - 0.06 * climb - 0.08 * this.tug + 0.03 * this.listening - 0.10 * this.charge + clamp(this.whip[0], 0, 0.6) * 0.45 - 0.05 * this.raise + 1.6 * sunk - 0.22 * this.soar + lying.arch * flat,
+    const chestYaw = this.chestYaw = mix(this.facing, 0, mix(0.3, 0.6, max(climb, walk))) + 0.22 * clamp(face[0], -1, 1) + mix(0.13, 0.22, run) * cos(turn - 0.25) * step * lively + this.whip[0] - 0.06 * shift - 0.12 * shudder + 0.45 * aside - groove * 0.12 * sin(beatD) + 0.13 * this.pull - 0.2 * higher
+    b.own('chest', (0.05 * walk + 0.16 * run + lean) * back + 0.24 * low + 0.012 * breath + 0.03 * wave * run - 0.15 * yawn + 0.24 * down + 0.24 * help - 0.06 * climb - 0.07 * rise + 0.2 * heap * this.heaving - 0.08 * this.tug + 0.03 * this.listening - 0.10 * this.charge + clamp(this.whip[0], 0, 0.6) * 0.45 - 0.05 * this.raise + 1.6 * sunk - 0.22 * this.soar + lying.arch * flat,
       (chestYaw - hipYaw) * (1 - 0.6 * max(this.paddle, this.slide)), chestTilt * up + 0.6 * roll)
     // The head holds itself still against the world, more or less.
     const talk = this.talking * lively, { eyes = 0, bite = 0 } = this.close(d), shake = act.name === 'refuse' ? sin(act.t * 19) * 0.32 * (1 - ease(act.t / 0.6)) : 0
     // It comes behind a little, up and down as well as sideways.
-    const headYaw = clamp(face[0] + this.lag + 0.45 * aside + 0.10 * talk * sin(t * 1.9) * (0.5 + 0.5 * sin(t * 0.83)) + groove * 0.12 * sin(beatD) + shake + this.whip[0] * 0.25 + 0.34 * shudder + 0.16 * sniff * sin(fidget.t * 2.6), chestYaw - 1.1, chestYaw + 1.1)
+    const headYaw = clamp(face[0] + this.lag + 0.45 * aside + 0.10 * talk * sin(t * 1.9) * (0.5 + 0.5 * sin(t * 0.83)) + groove * 0.12 * sin(beatD) + shake + this.whip[0] * 0.25 + 0.34 * shudder + 0.16 * sniff * sin(fidget.t * 2.6), chestYaw - 1.1, chestYaw + 1.1) - 0.3 * climb * max(0, -this.onUp)
     const headNod = clamp(nod, -1.05, 1.0) * 0.72 + 0.035 * sin(beat - 0.5) * step * lively - 0.5 * lean + 0.05 * run + 0.10 * talk * this.beat - sniff * (0.17 - 0.05 * sin(fidget.t * 23)) - 0.30 * yawn + 0.35 * down + 0.06 * eyes + 0.05 * bite + 0.10 * groove * cos(beatD * 2) + 0.05 * this.listening * max(0, sin(t * 2.3)) * lively + 3.2 * (this.heavy[0] - 0.55 * sunk)
+      + climb * (-0.2 - 0.18 * max(0, this.onUp) - 0.05 * rise) + this.heaving * (0.2 * heap - 0.35 * hung)
     const tilt = (0.03 * sin(t * 0.9) + 0.02 * sin(t * 0.37)) * still * lively + 0.035 * shift - 0.03 * over - 0.3 * aslant - 0.14 * shudder + 0.22 * itch - 0.09 * this.waving - bank * 0.4 + 0.16 * this.listening * this.hearing + 0.06 * talk * sin(t * 2.7) - groove * 0.10 * sin(beatD) - 0.04 * this.lag
     const head = b.set('head', turned(q, headNod, headYaw, tilt)), at = b.at[head]
     // The neck brings the head forward to look down, so the chin clears the chest.
@@ -554,12 +581,12 @@ export class Body {
   // A body that floats, slides or sits: its hips' place and how far it leans over.
   lying(d) {
     const { swim, paddle, under, slide, sit, face, stroke, lively } = this, sum = max(0.001, swim + slide + sit), w = [swim / sum, slide / sum, sit / sum]
-    const dive = under * clamp(face[1], -1.2, 1.2) * 0.9, bob = 0.012 * sin(stroke * 2) * paddle, rock = sin(stroke) * paddle * (0.10 + 0.16 * this.dash) * lively
+    const dive = under * clamp(face[1], -1.2, 1.2) * 0.9, bob = 0.012 * sin(stroke * 2) * paddle, reach = cos(stroke) * paddle * lively, bend = clamp(this.spun * 0.12, -0.4, 0.4)
     return {
       y: w[0] * (mix(0.285, 0.43, paddle) + bob) + w[1] * 0.17 + w[2] * 0.125,
       z: w[0] * mix(0, -0.17, paddle) + w[1] * -0.16 + w[2] * -0.02,
       nod: w[0] * (mix(0.16, 1.12, paddle) + dive * (0.4 + 0.6 * paddle)) + w[1] * (1.36 + d.tip) + w[2] * -0.10,
-      arch: w[0] * -0.16 * paddle + w[1] * -0.34 + w[2] * 0.10, roll: w[0] * rock - w[1] * clamp(this.spun * 0.12 + d.way * 0.2 * (this.speed > 1 ? 1 : 0), -0.35, 0.35)
+      arch: w[0] * -0.16 * paddle + w[1] * -0.34 + w[2] * 0.10, long: w[0] * (bend * paddle - reach * (0.07 + 0.2 * this.dash)), roll: w[0] * (0.4 * bend * paddle + reach * (0.08 + 0.10 * this.dash)) - w[1] * clamp(this.spun * 0.12 + d.way * 0.2 * (this.speed > 1 ? 1 : 0), -0.35, 0.35)
     }
   }
   get dash() { return ease((this.speed - 1.9) / 0.6) * this.swim }
@@ -574,11 +601,11 @@ export class Body {
     const { skeleton: b, low } = this
     for (const [k, f] of this.feet.entries()) {
       const hop = this.dancing * max(0, sin(this.clock * TAU * 1.05 + (k ? PI : 0))) * 0.05
-      turned(q, f.tilt, f.yaw)
+      turned(q, f.tilt, f.yaw, f.roll)
       // Up on the toes it turns about them, up on the heel about that.
       const py = 0.034, pz = f.tilt > 0 ? 0.10 : -0.01
       v.set(f.x + pz * sin(f.yaw), f.y + hop + py, f.z + pz * cos(f.yaw)).add(w.set(0, SHIN - py, -pz).applyQuaternion(q))
-      const out = 0.16 + 0.3 * low + 0.7 * this.climbing, limp = this.doing.limp
+      const out = 0.16 + 0.3 * low + 1.1 * this.climbing, limp = this.doing.limp
       if (limp) {
         // Limp, the foot goes on where the leg points.
         w.fromArray(this.doing.limbs, 6 + 3 * k)
@@ -595,9 +622,9 @@ export class Body {
   // ---- Arms: hanging and swinging, holding, using, reaching, on a rope.
   reach(h, d, soft) {
     const { skeleton: b, act, arms, held } = this, grip = CARRY[held] ?? null, up = d.climb === 1
-    const speed = up && h ? abs(d.up - (this.wasUp ?? d.up)) / h : 0, pulled = h ? abs(d.hauled - (this.wasHauled ?? d.hauled)) / h : 0
+    const climbs = up && h ? (d.up - (this.wasUp ?? d.up)) / h : 0, speed = abs(climbs), pulled = h ? abs(d.hauled - (this.wasHauled ?? d.hauled)) / h : 0
     this.wasUp = d.up; this.wasHauled = d.hauled
-    this.climbed += (min(1, speed / 0.5) - this.climbed) * soft(10); this.hauling += (min(1, pulled / 0.3) - this.hauling) * soft(10)
+    this.climbed += (min(1, speed / 0.5) - this.climbed) * soft(10); this.onUp += (clamp(climbs / 0.5, -1, 1) - this.onUp) * soft(8); this.hauling += (min(1, pulled / 0.3) - this.hauling) * soft(10)
     const bite = this.close(d).bite
     for (const [k, arm] of arms.entries()) {
       const p = arm.want, holds = grip && (k || grip.pair), on = up ? 'climb' : d.out ? 'line' : holds ? 'hold' + held : 'free'
@@ -660,19 +687,48 @@ export class Body {
     // shoulder since the chest leans ahead as well; a loose fist goes from the hip up to the chest.
     p.hang(this.skeleton, k, arm.swing[0], off, max(0.05, mix(arm.bend[0], 1.5 + 0.45 * arm.swing[0], runs)), 0.25 + 0.10 * runs + 0.35 * low - 0.35 * this.dancing, 0.35 + 0.75 * runs - 0.25 * falling, arm.flop * (1 - 0.8 * runs))
   }
+  // Toes go on where the forearm points, give or take `most` radians: a wrist bent further looks broken.
+  wrist(p, k, most) {
+    const { i, a, b } = this.skeleton.limbs['arm' + SIDES[k]], root = this.skeleton.joints[i], palm = 0.044
+    for (const [long, off] of [[b + palm, 0], [b, palm]]) {
+      // The elbow, as `Skeleton.reach` will find it.
+      v.copy(p.at).addScaledVector(p.toes, -off / max(0.01, p.toes.length())).sub(root)
+      const far = v.length(), d = clamp(far, abs(a - long) + 0.02, a + long), near = clamp((a * a + d * d - long * long) / (2 * a * d), -1, 1)
+      v.divideScalar(far); w.copy(p.elbow).addScaledVector(v, -p.elbow.dot(v)).normalize()
+      knee.copy(v).multiplyScalar(d - a * near).addScaledVector(w, -a * sqrt(1 - near * near)).normalize()
+      const bent = knee.angleTo(p.toes.normalize())
+      if (bent > most) p.toes.copy(v.copy(knee).applyAxisAngle(w.crossVectors(knee, p.toes).normalize(), most))
+    }
+  }
+  // Paws go round the head, however it is held.
+  dodge(p) {
+    const { skeleton: b } = this
+    b.in(BONE.head, b.out(BONE.chest, v.copy(p.at)))
+    for (const [at, size] of FACE) {
+      const [x, y, z] = [0, 1, 2].map(i => (v.getComponent(i) - at[i]) / (size[i] + 0.055)), far = hypot(x, y, z)
+      if (far < 1) v.set(at[0], at[1], at[2]).add(w.set(x * (size[0] + 0.055), y * (size[1] + 0.055), z * (size[2] + 0.055)).divideScalar(max(far, 0.1)))
+    }
+    p.at.copy(b.in(BONE.chest, b.out(BONE.head, v)))
+  }
   // Paws in the water, on the snow, in the lap or on a wheel.
   float(p, k, d) {
     const { swim, paddle, slide, sit, stroke, dash, wheel, lively } = this, s = k ? -1 : 1
     if (swim > 0.001) {
-      const turn = stroke + k * PI, a = sin(turn), b = cos(turn), slow = stroke * 0.9 + k * 0.6, o = this.oar
-      o.copy(TREAD[k]); o.at.x += s * 0.035 * sin(slow); o.at.z += 0.055 * cos(slow); o.toes.z += 0.5 * cos(slow)
+      const slow = stroke * 0.8 + k * 0.5, sweep = sin(slow), o = this.oar
+      // Treading water: forearms out to the sides, to and fro like flat blades.
+      o.copy(TREAD[k]); o.at.x += s * 0.04 * sweep; o.at.y += 0.015 * cos(slow * 2); o.at.z -= 0.05 * sweep; o.palm.x = s * 0.45 * cos(slow)
       if (paddle > 0) {
-        // A dog's paddle: out ahead, down and back under the chest. In a hurry the arms go over.
-        const c = this.crawl
-        c.at.set(s * mix(0.12, 0.17, dash), mix(0.60 + 0.13 * b, 0.56 + 0.22 * b, dash), mix(0.17 + 0.10 * a, 0.03 + 0.21 * a, dash))
-        c.toes.set(0, 0.35 + 0.55 * b, mix(0.9, 0.25 + 0.9 * a, dash)); c.palm.set(-0.15 * s, -0.9, 0.35 + 0.4 * b); c.elbow.set(s * 0.85, 0.35, -0.6); c.curl = 0.05
+        // A dog's paddle: out ahead under the chin, down and back under the chest, and close to the
+        // body ahead again. In a hurry it reaches further.
+        const turn = stroke + k * PI, a = sin(turn), b = cos(turn), c = this.crawl
+        c.at.set(s * (0.125 + 0.02 * b), mix(0.55 + 0.14 * b, 0.57 + 0.165 * b, dash), 0.195 + mix(0.07, 0.085, dash) * a)
+        c.toes.set(0, b, a + 0.6); c.elbow.set(s * 0.8, -0.6, -0.15); c.curl = 0.15 - 0.15 * a
+        this.wrist(c, k, 0.3)
+        // The palm looks where the paw pushes: down when it is ahead, back when it is below.
+        c.palm.set(-0.15 * s, -c.toes.z, c.toes.y)
         o.mix(c, paddle)
       }
+      this.dodge(o); this.wrist(o, k, 0.4)
       p.mix(o, swim)
     }
     p.mix(GLIDE[k], slide)
@@ -743,8 +799,13 @@ export class Body {
     if (name === 'refuse' && holds) p.at.z += 0.05 * swell(t, 0.1, 0.25, 0.3)
     if (name === 'throw' && k && t < 0.6) { p.mix(SWEEP[1], 1 - ease((t - 0.07) / 0.13)); p.mix(FOLLOW[1], ease((t - 0.06) / 0.13) * (1 - ease((t - 0.24) / 0.32))) }
     if (this.air > 0.01 && this.doing.climb === 2) p.mix(EDGE[k], this.air)
-    // Paws on the edge, wherever that is by now, while the body comes up past it.
-    if (this.doing.climb === 3) { p.mix(EDGE[k], this.air); p.at.y = mix(p.at.y, clamp(this.doing.top, 0.12, 0.95) + 0.03, this.air) }
+    // Paws on the edge, wherever that is by now: it hangs from them, then pushes itself up on them.
+    if (this.heaving > 0.01) {
+      const [edge, high] = this.brink(this.doing), s = k ? -1 : 1, o = this.oar.copy(EDGE[k]), much = this.heaving * (1 - ease((this.heave - 0.72) / 0.28))
+      b.in(BONE.chest, o.at.set(s * (0.15 + 0.03 * ease(this.heave / 0.5)), min(high + 0.045, 0.80), max(edge, -0.05) + 0.05))
+      q.copy(b.turn[BONE.chest]).conjugate(); o.toes.set(-0.25 * s, 0.1, 1).applyQuaternion(q); o.palm.set(0, -1, 0.1).applyQuaternion(q); o.elbow.set(0.8 * s, -0.1, -0.6).applyQuaternion(q)
+      this.dodge(o); this.wrist(o, k, 1); p.mix(o, much)
+    }
   }
   // Paws stay outside a round belly.
   clear(p, k) {
@@ -763,11 +824,11 @@ export class Body {
     b.in(BONE.chest, p.at)
     q.copy(b.turn[BONE.chest]).conjugate()
     p.palm.applyQuaternion(q); p.toes.applyQuaternion(q)
-    p.elbow.set(k ? -0.75 : 0.75, -0.75, -0.25); p.curl = 1.25 - 1.1 * off
+    p.elbow.set(k ? -0.75 : 0.75, -0.85, -0.25); p.curl = 1.25 - 1.1 * off
   }
   // Hand over hand: 0 to 1 a paw holds on, 1 to 2 it reaches out again.
   climb(p, k, d) {
-    const t = ((d.up / STROKE + k) % 2 + 2) % 2, free = t < 1 ? 0 : sin((t - 1) * PI) * this.climbed, y = min(d.top - 0.05, 0.53 + STROKE * (t < 1 ? 1 - t : ease(t - 1))), [x, z] = this.rope(d, y)
+    const t = ((d.up / STROKE + k) % 2 + 2) % 2, free = t < 1 ? 0 : sin((t - 1) * PI) * this.climbed, y = min(d.top - 0.05, 0.48 + STROKE * (t < 1 ? 1 - t : ease(t - 1))), [x, z] = this.rope(d, y)
     const s = k ? -1 : 1, c = cos(this.facing), n = sin(this.facing)
     // From the right the right palm looks left, a little towards the dog.
     this.fist(p, w.set(x, y, z), knee.set(-s * c - 0.35 * n, 0, s * n - 0.35 * c), v.set(n - 0.35 * s * c, 0.25, c + 0.35 * s * n), k, free)
@@ -799,7 +860,7 @@ export class Body {
     for (const [i, [side, lift]] of tail.entries()) {
       const { stay, wag, stiff, slow, trail, sneak, carry, float } = TAILS[i]
       side[0] = clamp(side[0] - turned * stay * free, -1.2, 1.2); lift[0] = clamp(lift[0] - tipped * stay * free, -1.4, 1.3)
-      const over = wag * this.glad * lively * sin(this.wagged - i * 1.05) * (1 - 0.6 * pack) + (0.30 * drag[0] + 0.13 * this.spun) * free - (0.45 + 0.1 * i) * this.pull * this.climbing * lively
+      const over = wag * this.glad * lively * sin(this.wagged - i * 1.05) * (1 - 0.6 * pack) + (0.30 * drag[0] + 0.13 * this.spun) * free - (0.45 + 0.1 * i) * this.higher * this.climbing * lively
       const up = trail * stream + 0.4 * trail * walk * (1 - run) * (1 - low) + sneak * low * (1 - stream) - float * clamp(drag[1] / 3, -1.2, 1) * free
       chase(side, over, stiff, slow * quick, h); chase(lift, mix(up, carry, pack), stiff, slow * quick, h)
       // Every step throws it to and fro, every bound up and down, and the wave runs on to its tip.

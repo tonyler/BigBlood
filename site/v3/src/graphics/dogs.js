@@ -45,6 +45,8 @@ void main(){
   vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*viewport;
   gl_Position.xy+=d/max(length(d),.0001)*hull*(1.+.18*sin(rest.x*17.+rest.y*23.))*2./viewport*gl_Position.w;
   gl_Position.z+=.0004*gl_Position.w;
+  // Eyes lie flat on the face: their line only shows where they stand out against the open.
+  if(int(info.x+.5)==${1}){vec4 back=projectionMatrix*(viewMatrix*vec4(p,1)-vec4(0,0,.05,0));gl_Position.z=back.z/back.w*gl_Position.w;}
  }
 }`
 const n = v => '(' + v.toFixed(5) + ')'
@@ -62,6 +64,9 @@ uniform int eyes,mouth,cheeks;
 uniform bool blaze,belly,socks,patched,spots;
 out vec4 color;
 ${brush}
+// How far a pixel lies inside an outline. It compares with the pixels beside it, and those must
+// have worked it out too: inside an 'if' about where on the coat we are, graphics cards guess at
+// the border and leave a line of dark dots. So such places are masks to multiply with instead.
 float in_(float d){float w=max(fwidth(d),.00001);return 1.-smoothstep(-w*.7,w*.7,d);}
 // Half the width of the white blaze at a height of the face, traced from the logo.
 float blazing(float y){
@@ -87,48 +92,44 @@ void main(){
  if(kind==${0}){
   c=coat;
   vec2 h=vec2(X,p.y-.845)/.25;
-  bool face=p.z>(p.y>.65?.0:.085)&&p.y>.585;
+  float face=float(p.z>(p.y>.65?.0:.085)&&p.y>.585);
   // The ear: its own colour at the edge, white in the bowl.
   vec2 e=vec2(X-${n(EAR.root[0])},p.y-${n(EAR.root[1])}),axis=vec2(${n(EAR.tip[0] - EAR.root[0])},${n(EAR.tip[1] - EAR.root[1])});
   float along=clamp(dot(e,axis)/dot(axis,axis),0.,1.),r=mix(${n(EAR.r)},${n(EAR.s)},along)+${n(EAR.full * 4)}*along*(1.-along);
   float up=dot(e,axis)/length(axis),off=length(e-axis*along);
-  if(p.y>.90&&up>.0){
-   float hole=off-r*.70,skull=1.-length(vec2(p.x/.25,(p.y-.845)/.2375));
-   float front=step(${n(EAR.root[2])}-${n(EAR.flat * 0.62)}*sqrt(max(0.,r*r-off*off)),p.z)*in_(skull+.02);
-   c=mix(c,rim,in_(hole-.020)*front);
-   c=mix(c,mix(lit[1],dim[1],.55*smoothstep(.10,-.02,up)),in_(hole)*front);
-  }
-  if(patched&&face)c=mix(c,rim,in_(length((p.xy-vec2(${n(EYE.at[0])},.822))/vec2(.125,.135))-1.));
+  float hole=off-r*.70,skull=1.-length(vec2(p.x/.25,(p.y-.845)/.2375));
+  float front=float(p.y>.90&&up>.0)*step(${n(EAR.root[2])}-${n(EAR.flat * 0.62)}*sqrt(max(0.,r*r-off*off)),p.z)*in_(skull+.02);
+  c=mix(c,rim,in_(hole-.020)*front);
+  c=mix(c,mix(lit[1],dim[1],.55*smoothstep(.10,-.02,up)),in_(hole)*front);
+  if(patched)c=mix(c,rim,face*in_(length((p.xy-vec2(${n(EYE.at[0])},.822))/vec2(.125,.135))-1.));
   if(spots){
    vec3 q=p*vec3(8.,7.,8.)+4.;
    c=mix(c,rim,in_(.66-volume(q)-.02*step(.62,p.y)));
   }
-  if(blaze&&face)c=mix(c,pale,in_(h.x-blazing(h.y)));
-  if(cheeks==1&&face)c=mix(c,mix(c,vec3(1.,.42,.42),.7),in_(length((vec2(X,p.y)-vec2(.160,.690))/vec2(.034,.021))-1.));
-  if(cheeks==2&&face)for(int i=0;i<3;i++)c=mix(c,lit[2]*.72,in_(length(vec2(X,p.y)-vec2(.128+.024*float(i),.690+.015*float(i%2)))-.0058));
-  if(belly&&p.y<.60&&p.z>0.&&X<.16)c=mix(c,pale,in_(length(vec2(p.x,p.y-.415)/vec2(.098,p.y>.415?.150:.120))-1.));
+  if(blaze)c=mix(c,pale,face*in_(h.x-blazing(h.y)));
+  if(cheeks==1)c=mix(c,mix(c,vec3(1.,.42,.42),.7),face*in_(length((vec2(X,p.y)-vec2(.160,.690))/vec2(.034,.021))-1.));
+  if(cheeks==2)for(int i=0;i<3;i++)c=mix(c,lit[2]*.72,face*in_(length(vec2(X,p.y)-vec2(.128+.024*float(i),.690+.015*float(i%2)))-.0058));
+  if(belly)c=mix(c,pale,float(p.y<.60&&p.z>0.&&X<.16)*in_(length(vec2(p.x,p.y-.415)/vec2(.098,p.y>.415?.150:.120))-1.));
   if(socks){
    float hand=dot(vec2(X,p.y)-vec2(.243,.366),vec2(.55,-.835));
-   if(X>.2&&p.y<.46)c=mix(c,pale,in_(-hand));
-   if(X<.2)c=mix(c,pale,in_(p.y-.098-.012*sin(p.x*60.+p.z*50.)));
-   if(p.z<-.17&&p.y<.60)c=mix(c,pale,in_(.475-p.y));
+   c=mix(c,pale,float(X>.2&&p.y<.46)*in_(-hand));
+   c=mix(c,pale,float(X<.2)*in_(p.y-.098-.012*sin(p.x*60.+p.z*50.)));
+   c=mix(c,pale,float(p.z<-.17&&p.y<.60)*in_(.475-p.y));
   }
   // The muzzle: a stroke down from the nose and the mouth.
-  if(face&&p.z>.12){
-   float d;
-   vec2 q=vec2(X,p.y);
-   if(mouth==3)d=q.y>.640?abs(length(q-vec2(0,.628))-.044):length(q-vec2(.0423,.640));
-   else d=q.y<.680?abs(length(q-vec2(.034,.680))-.034):min(length(q-vec2(0,.680)),length(q-vec2(.068,.680)));
-   d=min(d,max(X,abs(p.y-.697)-.017));
-   d-=.0042;
-   c=mix(c,ink,in_(d));
-   if(open>.02){
-    // The skin between lip and chin stretches as the jaw drops: that is the mouth.
-    float m=X/(1.+.22*wide),lip=mouth==3?.628+sqrt(max(0.,.0019-m*m)):.680-sqrt(max(0.,.00116-(m-.034)*(m-.034)));
-    float low=mix(lip,.621+12.*m*m,smoothstep(0.,.3,open)),hole=max(max(p.y-lip,low-p.y),m-.062);
-    c=mix(c,vec3(.30,.09,.13),in_(hole));
-    c=mix(c,ink,in_(abs(hole)-.0032));
-   }
+  float d,muzzle=face*step(.12,p.z);
+  vec2 q=vec2(X,p.y);
+  if(mouth==3)d=q.y>.640?abs(length(q-vec2(0,.628))-.044):length(q-vec2(.0423,.640));
+  else d=q.y<.680?abs(length(q-vec2(.034,.680))-.034):min(length(q-vec2(0,.680)),length(q-vec2(.068,.680)));
+  d=min(d,max(X,abs(p.y-.697)-.017));
+  d-=.0042;
+  c=mix(c,ink,muzzle*in_(d));
+  if(open>.02){
+   // The skin between lip and chin stretches as the jaw drops: that is the mouth.
+   float m=X/(1.+.22*wide),lip=mouth==3?.628+sqrt(max(0.,.0019-m*m)):.680-sqrt(max(0.,.00116-(m-.034)*(m-.034)));
+   float low=mix(lip,.621+12.*m*m,smoothstep(0.,.3,open)),gape=max(max(p.y-lip,low-p.y),m-.062);
+   c=mix(c,vec3(.30,.09,.13),muzzle*in_(gape));
+   c=mix(c,ink,muzzle*in_(abs(gape)-.0032));
   }
   c*=1.-.28*mark.w;
  }else if(kind==${1}){
@@ -159,7 +160,7 @@ void main(){
   }else{
    float d=edge-.10*(1.-q.x*q.x)*sign(edge)-q.y;
    c=mix(c,coat,in_(d));
-   if(edge<1.1)c=mix(c,ink,in_(abs(d)-.045));
+   c=mix(c,ink,step(edge,1.1)*in_(abs(d)-.045));
   }
  }else{
   a=lit[pot];b=dim[pot];

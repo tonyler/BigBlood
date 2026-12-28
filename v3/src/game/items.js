@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { clamp, ground, keep, pool, shore, smooth, trail } from '../world/terrain.js'
+import { HALF, clamp, ground, keep, pool, shore, smooth, trail } from '../world/terrain.js'
 import { along } from './walker.js'
 import { topAt, wayOut } from '../world/blocks.js'
 import { KINDS, ROCK } from './kinds.js'
@@ -87,7 +87,7 @@ function facing(eye, look, p, cone) {
 export function fly(o, walls) {
   const h = 1 / 240, r = o.radius, was = o.at.y - r, p = o.at, v = o.speed, { floats } = KINDS[o.kind]
   let thud = 0, touching = false, gravity = 12
-  const level = pool(p.x < 8 ? -1 : 1, p.z)
+  const level = pool(Math.abs(p.x) > HALF ? p.x : p.x < 8 ? -1 : 1, p.z, p.y)
   if (shore(p.x, p.z) < 1.25 && was < level) {
     const sunk = clamp((level - was) / (2 * r), 0, 1)
     // Corn floats, the rest sinks slowly.

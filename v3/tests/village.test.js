@@ -7,6 +7,7 @@ import { Blocks } from '../src/world/blocks.js'
 import { Walker } from '../src/game/walker.js'
 import { Spots } from '../src/game/spots.js'
 import { KINDS } from '../src/game/kinds.js'
+import { level } from '../src/world/air.js'
 
 const town = village(), walls = new Float32Array(0)
 walls.blocks = new Blocks(town.solids)
@@ -56,13 +57,15 @@ test('every seat can be sat on and left again', () => {
   }
 })
 
+// At the bottom of the sea it is dry where the lost cities kept their air.
+const dry = (x, y, z) => shore(x, z) > 1.2 || y < 0 && level(x, z, y) < y
 test('everyone in the village is on dry land and has something to say', () => {
   assert.ok(town.folk.length >= 30)
   for (const f of town.folk) {
     assert.ok(f.name && f.lines.length && f.lines.every(l => l.length < 120), f.name)
-    assert.ok(shore(f.at[0], f.at[2]) > 1.2, `${f.name} stands in water`)
+    assert.ok(dry(...f.at), `${f.name} stands in water`)
   }
-  for (const [kind, x, y, z] of town.wares) assert.ok(KINDS[kind] && y > ground(x, z) + 0.05 && shore(x, z) > 1.2, `${kind} at ${x} ${z}`)
+  for (const [kind, x, y, z] of town.wares) assert.ok(KINDS[kind] && y > ground(x, z) + 0.05 && dry(x, y, z), `${kind} at ${x} ${z}`)
 })
 
 test('streets, runway and wild ground are told apart', () => {

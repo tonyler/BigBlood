@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from 'three'
 import { HALF, clamp, hill, soil } from '../world/terrain.js'
-import { ISLANDS, SEA, lands, way } from '../world/lands.js'
+import { ISLANDS, SEA, SUNK, lands, way } from '../world/lands.js'
+import { thick, track } from '../world/thickets.js'
 
 // The lands outside the valley, drawn in square tiles: small ones around the viewer, each ring
 // further out twice as wide with the same number of corners. They are made a few rows a frame,
@@ -23,12 +24,13 @@ const index = (() => {
   return new BufferAttribute(new Uint16Array(e), 1)
 })()
 
-// What the land is made of at a place, for the shader: sand, jungle, mountain, and how near a way is.
+// What the land is made of at a place, for the shader: sand, jungle, woods (more where it is autumn), and how near a way or a trail is.
 // `step`: metres between corners; a way must be as wide as that to be drawn whole, 0 leaves it out.
 export function made(x, z, high, out, k, step = 0) {
-  const { sand, jungle } = soil(x, z, high)
-  out[k] = 255 * sand; out[k + 1] = 255 * jungle; out[k + 2] = 255 * lands(x, z).alps
-  out[k + 3] = step ? 255 * clamp(0.5 - (way(x, z)[0] - max(1.7, 0.55 * step)) / max(12, 3 * step), 0, 1) : 0
+  const { sand, jungle } = soil(x, z, high), { woods, autumn } = thick(x, z)
+  out[k] = 255 * sand; out[k + 1] = 255 * jungle; out[k + 2] = 127 * woods * (1 + autumn)
+  const trod = min(way(x, z)[0], step && step < 5 && (woods > 0.3 || jungle > 0.6) ? track(x, z) + 0.7 : 99)
+  out[k + 3] = step ? 255 * clamp(0.5 - (trod - max(1.7, 0.55 * step)) / max(12, 3 * step), 0, 1) : 0
 }
 
 class Tile {
@@ -38,6 +40,8 @@ class Tile {
     // Whether the valley's own square is in it.
     this.home = x < HALF && z < HALF && x + size > -HALF && z + size > -HALF
     this.isles = ISLANDS.some(([a, b, r]) => a + r + 30 > x && a - r - 30 < x + size && b + r + 30 > z && b - r - 30 < z + size)
+    // Whether a city lies in it, at the bottom of the bay.
+    this.sunk = SUNK.some(([a, b, r]) => a + r > x && a - r < x + size && b + r > z && b - r < z + size)
   }
   // Metres from a place to its nearest corner or side.
   from(x, z) { return hypot(max(this.x - x, 0, x - this.x - this.size), max(this.z - z, 0, z - this.z - this.size)) }
@@ -102,18 +106,20 @@ export class Lands {
     const shown = this.shown = []
     this.wish.length = 0
     const wish = (t, rank) => { t.rank = rank; this.wish.push(t) }
+    const under = y < SEA && max(abs(x), abs(z)) > HALF
     const show = t => {
       t.seen = this.frame
       shown.push(t)
       if (!seen(t.ball)) return
-      if (t.high > -14) t.body.visible = true
+      // The deep ground only shows to whoever is under water, and then nothing far off does.
+      if (under ? t.from(x, z) < 170 : t.high > -14) t.body.visible = true
       if (t.sea) t.sea.visible = true
     }
     const visit = t => {
       const { size } = t, d = t.from(x, z)
       t.seen = this.frame
       if (t.home && size === 200) { if (d < NEAR) { this.fine.push(t); return } } else if (t.home && size < 200) return
-      const land = !t.ready || t.high > -3 || t.isles
+      const land = !t.ready || t.high > -3 || t.isles || t.sunk && y < 4
       const cut = t.home ? size > 200 : size > FINE && land && hypot(d, 0.5 * max(0, y - t.high)) < this.split * size
       if (cut) {
         const h = size / 2

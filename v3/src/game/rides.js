@@ -33,6 +33,9 @@ export class Plane extends Ride {
     this.family = 'plane'; this.word = 'Fly'; this.half = 0.62; this.long = 2.6; this.tall = 2.1; this.roof = 1.35
     this.entries = [[-1, 0.7], [1, 0.7], [-1.1, -0.4], [1.1, -0.4]]
     this.view = { far: 8.2, high: 1.9 }
+    // What sticks out of it, for whoever walks into it: the middle of its top, half its length, how
+    // round. Two lower wings, high enough to climb on, and the tail; the upper wing is overhead.
+    this.wings = [[-1.6, 0.8, -0.35, 0.9, 0.42], [1.6, 0.8, -0.35, 0.9, 0.42], [0, 1.05, 2.32, 0.95, 0.2]]
   }
   reset() {
     Object.assign(this, { power: 0, blades: 0, flying: false, loose: false, path: 0, s: 0, dents: 0, sore: 0, mending: 0, afloat: 0, slips: 0, gone: false, flaps: [0, 0, 0], whirls: [0, 0, 0], shaken: 0, prop: 0, ache: 0, boost: 0, flip: 0, dodge: 0 })
@@ -392,7 +395,7 @@ export class Rides {
     const face = now.face === null ? walker.yaw : car.yaw + now.face, turn = 1 - exp(-dt * 13)
     ride.yaw = near(ride.yaw + near(face - ride.yaw) * turn)
     car.leaning(ride.lean).slerp(level, 1 - ride.sat)
-    ride.move = { sit: now.sits ? 1 : 0, pace: now.how === 'walk' ? now.pace : 0, climb: now.how === 'climb' ? 2 : 0, aloft: now.how === 'drop' || now.how === 'climb', rise: now.rise }
+    ride.move = { sit: now.sits ? 1 : 0, cab: now.low ? 1 : 0, pace: now.how === 'walk' ? now.pace : 0, climb: now.how === 'climb' ? 2 : 0, aloft: now.how === 'drop' || now.how === 'climb', rise: now.rise }
     if (way.open.some(k => was < k && ride.clock >= k)) car.happen('door', 0.8)
     if (now.grip && ride.gripped !== now.grip) { ride.gripped = now.grip; ride.reach = car.spot(...now.grip) }
     if (!out && ride.still) { const k = 1 - exp(-dt * 4.5); walker.yaw += near(car.yaw - walker.yaw) * k; walker.pitch += ((car.family === 'plane' ? 0.02 : -0.12) - walker.pitch) * k }
@@ -453,6 +456,10 @@ export class Rides {
     for (const r of this.list) if (r !== mine && !r.gone && !r.flying && !r.loose) {
       const c = r.long - r.half, u = sin(r.yaw) * c, w = -cos(r.yaw) * c
       list.push(r.x, r.z, u, w, r.half, r.y + r.roof, 0)
+      for (const [x, y, z, half, round] of r.wings ?? []) {
+        const a = r.spot(x - half, y, z), b = r.spot(x + half, y, z)
+        list.push((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, (b[0] - a[0]) / 2, (b[2] - a[2]) / 2, round, (a[1] + b[1]) / 2, (b[1] - a[1]) / 2)
+      }
       if (walker.ride || walker.tumble || walker.dive) continue
       const dx = walker.x - r.x, dz = walker.z - r.z, t = along(dx, dz, u, w), a = dx - u * t, b = dz - w * t, d = hypot(a, b) || 1, fast = hypot(r.vx, r.vz)
       if (fast > 3 && d < r.half + 0.34 && walker.foot < r.y + 1.2 && walker.foot > r.y - 0.6 && a * r.vx + b * r.vz > -0.2 && walker.grounded) {

@@ -4,7 +4,25 @@ import { FIELDS, POOLS, crops, clamp, ground, pool, shore, trail } from './terra
 export const KIND = {
   cell: -1, sky: 1, trunk: 2, crown: 3, rock: 4, grass: 5, limb: 6, water: 7, log: 8, corn: 9, rail: 10,
   post: 11, pad: 12, petal: 13, ear: 14, root: 15, spray: 16, shrub: 17, shrubSpray: 18,
-  palm: 19, cactus: 20, leafy: 21
+  palm: 19, cactus: 20, leafy: 21,
+  // Only out in the lands. `tree` heads a tree that is drawn in two ways: height, how many records of
+  // the few big lobes for far away (`bulk`) follow, and how many of the whole crown after them.
+  tree: 22, bulk: 23,
+  // Whole shapes of graphics/greenery.js, sized one by default.
+  willow: 30, snag: 31, kapok: 32, fig: 33, fernTree: 34, banana: 35, bamboo: 36,
+  fern: 40, taro: 41, torch: 42, bells: 43, toads: 44, berries: 45, vines: 46, liana: 47
+}
+// Where one bumps into such a shape: around its middle [how thick, how high], and from one place
+// to another [x, z, height there, x, z, height there, how thick], before it is turned.
+const ring = (r, from, parts, step, high) => Array.from({ length: parts }, (_, k) => [r * Math.cos(from + k * step), r * Math.sin(from + k * step), high, r * Math.cos(from + (k + 1) * step), r * Math.sin(from + (k + 1) * step), high, 0.13])
+export const FINS = [0.3, 1.62, 2.75, 4.1, 5.3]      // which way a kapok's root walls run
+export const PROPS = [[1.9, 0.5], [-1.2, 1.7], [-1.5, -1.5], [1.1, -1.9]]   // where a fig has let roots down
+const SOLID = {
+  // A hollow trunk with a gate towards x: one can step inside.
+  [KIND.snag]: { walls: ring(0.87, Math.PI / 4, 6, Math.PI / 4, 4.6) },
+  [KIND.kapok]: { post: [1.02, 12], walls: FINS.map(a => [0.8 * Math.cos(a), 0.8 * Math.sin(a), 3.1, 2.35 * Math.cos(a), 2.35 * Math.sin(a), 0.45, 0.12]) },
+  [KIND.fig]: { post: [0.95, 7], walls: PROPS.map(([x, z]) => [x, z, 5, x, z, 5, 0.1]) },
+  [KIND.fernTree]: { post: [0.2, 3] }, [KIND.banana]: { post: [0.2, 2] }, [KIND.bamboo]: { post: [0.62, 6] }
 }
 const { sin, cos, abs, fround } = Math
 export const SHADE = 1024
@@ -210,14 +228,26 @@ export function barriers(v, far = 57) {
   for (let a = 0; a < v.length; a += 8) {
     const k = v[a + 6]
     if (k === KIND.cell) break
+    if (SOLID[k]) {
+      // Turned the way plantVert turns it.
+      const { post, walls: parts = [] } = SOLID[k], [x, y, z, s, h] = v.subarray(a, a + 5), turn = v[a + 7] * 47 + x, c = cos(turn), e = sin(turn)
+      if (post) walls.push(x, z, 0, 0, post[0] * s, y + post[1] * h, 0)
+      for (const [ax, az, ah, bx, bz, bh, r] of parts) {
+        const mx = (ax + bx) / 2 * s, mz = (az + bz) / 2 * s, dx = (bx - ax) / 2 * s, dz = (bz - az) / 2 * s
+        walls.push(x + c * mx + e * mz, z - e * mx + c * mz, c * dx + e * dz, c * dz - e * dx, r * s, y + (ah + bh) / 2 * h, (bh - ah) / 2 * h)
+      }
+      continue
+    }
     if (k !== KIND.trunk && k !== KIND.rock && k !== KIND.log && k !== KIND.rail && k !== KIND.post) continue
     const x = v[a], z = v[a + 2], r = v[a + 3], h = v[a + 4], l = v[a + 5], t = v[a + 7]
     if (abs(x) > far || abs(z) > far) continue
     if (k === KIND.rock && h < 0.2) continue
     if (k === KIND.rail && v[a + 1] - ground(x, z) < 0.54) continue
     const log = k === KIND.log
+    // Out in the lands one bumps into a trunk where it leans to, near the ground.
+    const lean = k === KIND.trunk && far > 1e8 ? (t > 3.5 ? 0.4 : 1) * h * (0.023 * sin(17 * t) - 0.074 * sin(33 * t)) : 0
     walls.push(
-      x, z, log ? l * sin(h) : 0, log ? l * cos(h) : k === KIND.rail ? l : 0,
+      x + lean, z, log ? l * sin(h) : 0, log ? l * cos(h) : k === KIND.rail ? l : 0,
       k === KIND.trunk ? r * 1.41 : k === KIND.rock ? r * 1.02 : r,
       v[a + 1] + (log ? r : k === KIND.rock ? h * 0.78 : h),
       log || k === KIND.rail ? t : 0)

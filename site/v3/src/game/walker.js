@@ -1,6 +1,7 @@
 import { REACH } from '../world/lands.js'
 import { BOUND, clamp, ground, keep, pool, shore, slope, snow } from '../world/terrain.js'
 import { tilt, topAt, wayOut } from '../world/blocks.js'
+import { vented } from '../world/air.js'
 import { KO, Ragdoll } from './ragdoll.js'
 import { Dive, HARD } from './sky.js'
 
@@ -18,8 +19,10 @@ const PADDLE = 0.027, BREATH = 26
 // still counts, and one a little after running off an edge too.
 const EARLY = 8, LATE = 7
 // Edges it can pull itself up on, seen from its feet; and how long that takes, in seconds.
-const PULL = [STAIR, 1.15], HEAVE = 0.34
+const PULL = [STAIR, 1.15]
+export const HEAVE = 0.45
 const HELP = 0.18             // seconds against an edge before it climbs up by itself
+const REST = 0.5              // seconds on its feet before the next dive
 const HIGH = 2                // metres of air below it before a parachute opens
 const FLAT = [0, 0]
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
@@ -51,7 +54,8 @@ export class Walker {
     this.dive = null          // while it falls from high up, see sky.js
     this.vault = null         // the edge it pulls itself up on
     this.leap = 0             // a dive onto the belly: 1 in the air, then down to 0 along the ground
-    this.leapt = false        // one leap to a jump
+    this.leapt = false        // one leap to a jump: only the next one gives another
+    this.rest = 0             // and not at once after the last
     this.wish = this.late = 0 // ticks left of a jump asked for early, or late
     this.chute = false        // is there a parachute on its back
     this.deck = null          // the block it stands on
@@ -152,12 +156,13 @@ export class Walker {
     if (this.grounded || this.swimming) { if (!this.deck?.speed) { go[0] += drift[0]; go[1] += drift[1] } drift[0] = drift[1] = 0; return }
     this.bears(drift[0], drift[1])
   }
+  get fresh() { return !this.leapt && this.rest <= 0 }
   // Another jump while in the air: the parachute if there is one and room for it, or else once a
-  // jump a dive forward, onto the belly. True when the parachute takes over from here.
+  // jump a dive forward, onto the belly, if it has got its breath back from the last. True when the parachute takes over from here.
   midair(side, forward, above) {
     const { go } = this
     if (this.chute && above > HIGH) { this.dives(this.speeds()); this.dive.open('chute', this); return true }
-    if (this.leapt || above < 0.35 && this.rise < 0) return false
+    if (!this.fresh || above < 0.35 && this.rise < 0) return false
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = hypot(go[0], go[1])
     let x = side * c + forward * s, z = side * s - forward * c
     if (!side && !forward) { x = v > 0.02 ? go[0] : s; z = v > 0.02 ? go[1] : -c }
@@ -201,7 +206,7 @@ export class Walker {
   // Legs need a moment to push off and to brake, and in the air there is nothing to push on.
   step(side, forward) {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw)
-    if (this.sliding) { this.glide(side); return }
+    if (this.sliding) { this.glide(side, forward); return }
     if (this.leap) {
       // On its belly it goes where it is thrown, and steers with its ears.
       const { go } = this, hold = this.grounded ? 0.93 : 1, u = side * c + forward * s, w = side * s - forward * c
@@ -247,10 +252,14 @@ export class Walker {
     [this.x, this.z] = this.momentum ? [x, z] : [clamp(this.x, -BOUND, BOUND), clamp(this.z, -BOUND, BOUND)]
   }
 
+  // The floor of a cave can be ice: there one lies down and slides, wanted or not.
+  icy() { return this.support > -50 && !!this.deck?.slick }
   // Down the snow on its belly: the slope pulls, the snow hardly brakes, and leaning steers.
-  glide(side) {
-    const { go } = this, [u, w] = slope(this.x, this.z), g = 9.8 * 0.85 * TICK * TICK / (1 + u * u + w * w)
+  glide(side, forward) {
+    const { go } = this, [u, w] = this.icy() ? tilt(this.deck, this.x, this.z) : slope(this.x, this.z), g = 9.8 * 0.85 * TICK * TICK / (1 + u * u + w * w)
     if (this.grounded) { go[0] -= u * g; go[1] -= w * g }
+    // On ice the paws can paddle a little, so that no hollow holds one.
+    if (this.icy()) { go[0] += forward * 0.0006 * Math.sin(this.yaw); go[1] -= forward * 0.0006 * Math.cos(this.yaw) }
     const v = hypot(go[0], go[1]), drag = 0.003 + 0.05 * (1 - Math.min(1, this.snowed * 2)) + v * v * 0.13
     const turn = side * 0.022, c = Math.cos(turn), s = Math.sin(turn), a = go[0] * (1 - drag), b = go[1] * (1 - drag)
     go[0] = a * c - b * s; go[1] = a * s + b * c
@@ -293,11 +302,13 @@ export class Walker {
     this.adrift()
     const oldX = this.x, oldZ = this.z
     if (this.momentum) {
-      this.snowed = this.support > -50 ? 0 : snow(oldX, oldZ)
-      const [u, w] = this.snowed > 0.1 ? slope(oldX, oldZ) : [0, 0], fast = hypot(...this.go) * 60
+      const icy = this.icy()
+      this.snowed = icy ? 1 : this.support > -50 ? 0 : snow(oldX, oldZ)
+      const [u, w] = icy ? tilt(this.deck, oldX, oldZ) : this.snowed > 0.1 ? slope(oldX, oldZ) : [0, 0], fast = hypot(...this.go) * 60
       // It lies down once it is quick enough or the hill steep enough, and gets up when it stands still.
-      this.sliding = this.crouch && !this.swimming && (this.sliding ? this.snowed > 0.02 && (fast > 0.5 || hypot(u, w) > 0.12) || !this.grounded : this.grounded && this.snowed > 0.1 && (fast > 2.2 || hypot(u, w) > 0.22))
+      this.sliding = (this.crouch || icy) && !this.swimming && (this.sliding ? this.snowed > 0.02 && (fast > 0.5 || hypot(u, w) > 0.12) || !this.grounded : this.grounded && this.snowed > 0.1 && (fast > 2.2 || hypot(u, w) > 0.22))
     }
+    this.rest = this.leap ? REST : Math.max(0, this.rest - TICK)
     if (this.sliding || this.swimming) this.leap = 0
     this.crouching = this.crouch && !this.swimming && !this.sliding && !this.leap
     this.step(side, forward)
@@ -317,7 +328,7 @@ export class Walker {
     this.support = support
     if (this.momentum) this.sunk += ((support > -50 ? 0 : 0.16 * snow(this.x, this.z) * (this.sliding ? 0.4 : 1)) - this.sunk) * 0.3
     const floor = Math.max(support, ground(this.x, this.z) - this.sunk), before = this.foot
-    const wet = shore(this.x, this.z) < 1.25, level = pool(this.x, this.z), depth = wet ? Math.max(0, level - this.foot) : 0
+    const wet = shore(this.x, this.z) < 1.25, level = pool(this.x, this.z, this.foot + 0.5), depth = wet ? Math.max(0, level - this.foot) : 0
     if (this.momentum) this.swimming = wet && level - floor > (this.swimming ? 0.62 : 0.7) && depth > (this.swimming ? 0.12 : 0.33)
     this.immersion = Math.min(1, depth * 2)
     const foots = this.foot <= floor + 0.07
@@ -325,7 +336,8 @@ export class Walker {
     else {
       if (foots && this.rise <= 0) this.late = LATE
       if (this.jump) this.wish = EARLY
-      if (this.wish > 0 && (this.late > 0 || depth > 0.32)) { this.rise = 4.6 - 1.6 * this.immersion + Math.max(0, this.grounded && this.deck?.speed?.[1] || 0); this.wish = this.late = this.leap = 0; this.leapt = false }
+      // Lying on its belly it has to get up first.
+      if (this.wish > 0 && !this.leap && (this.late > 0 || depth > 0.32)) { this.rise = 4.6 - 1.6 * this.immersion + Math.max(0, this.grounded && this.deck?.speed?.[1] || 0); this.wish = this.late = 0; this.leapt = false }
       else if (this.jump && this.midair(side, forward, this.foot - floor)) { this.jump = false; return }
       if (this.wish > 0) this.wish--
       if (this.late > 0) this.late--
@@ -336,6 +348,8 @@ export class Walker {
     else {
       this.under = Math.max(0, this.under - TICK * 4); this.air = Math.min(1, this.air + TICK / 3)
       this.rise += (depth * 30 - 12 - this.rise * 6 * this.immersion) * TICK
+      // Within the great bubbles of the sea one sinks softly.
+      if (level < -50) this.rise = Math.max(this.rise, -3.5)
     }
     this.foot += this.rise * TICK
     if (this.rise > 0) this.bump()
@@ -346,8 +360,7 @@ export class Walker {
       this.rise = 0
       this.grounded = true
       if (springy) { this.rise = springy; this.grounded = false; this.leap = this.late = 0; this.leapt = false; this.hits.push(['bounce', springy / 9]) }
-      else if (this.leap) { this.leap = Math.max(0, this.leap - TICK / 0.42); if (!this.leap) this.leapt = false }
-      else this.leapt = false
+      else if (this.leap) this.leap = Math.max(0, this.leap - TICK / 0.42)
       if (support > -50 && this.momentum) this.jerk += clamp(this.foot - before - 0.06, 0, STAIR)
     } else this.grounded = false
     for (let j = 0; j < 6; j++) this.tracks[j * 4 + 2] += TICK
@@ -360,7 +373,7 @@ export class Walker {
     const sunk = depth - AFLOAT, look = forward > 0 ? Math.sin(this.pitch) : 0
     const dive = this.crouch || forward > 0 && this.pitch < -0.5 && this.under < 0.5
     this.under = clamp(this.under + (sunk > 0.24 ? 1 : -1) * TICK * 5, 0, 1)
-    this.air = clamp(this.air + (sunk > 0.24 ? -TICK / BREATH : TICK / 3), 0, 1)
+    this.air = clamp(this.air + (sunk > 0.24 && !vented(this.x, this.z) ? -TICK / BREATH : TICK / 3), 0, 1)
     // Out of breath it swims up whatever is asked, until it has caught some again.
     if (this.air === 0) this.gasp = true
     if (this.air > 0.35) this.gasp = false
@@ -389,7 +402,7 @@ export class Walker {
     if (Math.abs(this.x - t[0]) < 1e-6 && Math.abs(this.z - t[1]) < 1e-6 && t[3] > 0) return
     t.copyWithin(4, 0, 20)
     t[0] = this.x; t[1] = this.z; t[2] = 0
-    t[3] = shore(this.x, this.z) < 1 ? 1 : 0
+    t[3] = shore(this.x, this.z) < 1 && pool(this.x, this.z, this.foot + 0.5) > this.foot ? 1 : 0
   }
 
   // The height that would carry the feet at a spot, without moving the walker.
@@ -447,7 +460,7 @@ export class Walker {
         const out = wayOut(b, this.x, this.z, BODY)
         if (!out || this.foot + TALL * (1 - 0.35 * this.low) <= b[4]) continue
         const top = topAt(b, this.x, this.z)
-        if (this.foot + STAIR >= top) { if ((this.grounded || this.rise <= 0) && top > support) { support = top; this.deck = b } continue }
+        if (this.foot + STAIR >= top) { if ((this.grounded || this.rise <= Math.max(0, b.speed?.[1] ?? 0)) && top > support) { support = top; this.deck = b } continue }
         if (pass === 4) continue
         moved = true
         this.x += out[0] * (out[2] + 0.00001); this.z += out[1] * (out[2] + 0.00001)

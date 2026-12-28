@@ -59,9 +59,13 @@ test('the crypt of the temple, its shaft and the house on top', () => {
 })
 
 test('a rope can be let go and taken from above', () => {
-  const v = spots.vines[spots.vines.length - 1], w = put(v.over.x, v.over.z, v.ceiling)
-  w.yaw = Math.atan2(v.at[0] - w.x, w.z - v.at[1])
-  spots.grab(w, spots.look(w).vine)
-  for (let n = 0; n < 60 * 15 && w.climb; n++) w.update(1 / 60, 0, -1)
-  assert.ok(Math.abs(w.foot - v.floor) < 0.1); assert.equal(w.climb, null)
+  // Every rope that hangs over an edge, here and in the hamlets; those through a hole in the floor hang too far in.
+  const ropes = spots.vines.filter(v => Math.hypot(v.over.x - v.at[0], v.over.z - v.at[1]) < 1.5); assert.ok(ropes.length >= 6)
+  for (const v of ropes) {
+    const w = put(v.over.x, v.over.z, v.ceiling), where = `the rope at ${v.at}`
+    w.yaw = Math.atan2(v.at[0] - w.x, w.z - v.at[1])
+    const found = spots.look(w)?.vine; assert.ok(found, where); spots.grab(w, found)
+    for (let n = 0; n < 60 * 15 && w.climb; n++) w.update(1 / 60, 0, -1)
+    assert.ok(Math.abs(w.foot - v.floor) < 0.1, where); assert.equal(w.climb, null)
+  }
 })

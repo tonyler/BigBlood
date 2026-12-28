@@ -481,7 +481,7 @@ function words(t) {
   useButton.hidden = horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
   if (device.by !== 'touch') return
   // In the air the same button does what comes next.
-  const [does, drawn] = car ? car.flying ? ['Roll', 'roll'] : ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && !walker.leapt && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
+  const [does, drawn] = car ? car.flying ? ['Roll', 'roll'] : ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
   paint(jumpButton, does, drawn)
   if (lowButton.stays !== low.stays) { lowButton.stays = low.stays; lowButton.setAttribute('aria-pressed', low.stays) }
   const [word] = action(), [badge, what] = word === 'Drop' ? ['drop', held] : ['Pick up', 'Put on'].includes(word) ? ['take', hand.near] : []
@@ -501,6 +501,8 @@ paint(lowButton, 'Crouch', 'low'); paint(boost, 'Boost', 'boost')
 const FLOORS = { road: 'rock', paving: 'rock', snow: 'snow', sand: 'dirt', earth: 'dirt' }
 function surface(who) {
   if (who.immersion > 0.06) return who.swimming ? who.under > 0.5 ? 'bubble' : 'stroke' : who === walker ? null : 'wade'
+  // The dry floor of a city under the sea.
+  if (who.foot < -5) return 'rock'
   // Tiles and tar outside, boards indoors.
   if (who.support > -50) return walls.blocks.near(who.x, who.z).length ? who.foot > 3.6 ? 'rock' : 'wood' : null
   return Math.abs(who.z) < 54 && Math.abs(who.x) < 57 ? null : FLOORS[terra(who.x, who.z)] ?? null

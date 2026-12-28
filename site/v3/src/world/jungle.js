@@ -24,7 +24,7 @@ function giant(k, x, y, z, r, high, salt = 0, roots = 6) {
   for (let i = 0; i < 11; i++) { const a = i * 2.4 + salt, out = i ? 1.6 + 2.5 * ((i * 0.37) % 1) : 0; k.ball(x + out * sin(a), y + high + 2.3 - out * 0.28 + 0.6 * sin(i * 7 + salt), z + out * cos(a), 1.9 + 0.5 * cos(i * 4 + salt), GREENS[i % 3], { sides: 11, tall: 0.58 }) }
 }
 // A bridge of planks on ropes, straight along x or z, from one height to another; it hangs through by `sag`.
-function planks(k, [ax, az, ay], [bx, bz, by], wide, sag, { rails = true } = {}) {
+export function planks(k, [ax, az, ay], [bx, bz, by], wide, sag, { rails = true } = {}) {
   const long = hypot(bx - ax, bz - az), u = (bx - ax) / long, w = (bz - az) / long, high = t => ay + (by - ay) * t - sag * 4 * t * (1 - t)
   const at = (t, side, up) => [ax + (bx - ax) * t - w * side, high(t) + up, az + (bz - az) * t + u * side], turn = u ? 90 : 0
   const many = Math.round(long / 0.46)

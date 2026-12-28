@@ -6,11 +6,13 @@ import { draw } from './signs.js'
 
 // Everything put together from the building kit: houses, furniture, signs, cars. One shader
 // knows every paint of the kit, so a whole house is one or two drawings.
+const kinds = PAINTS.map((name, i) => `const float ${name.toUpperCase()}=${i}.;`).join('')
 const vert = /* glsl */`
 in vec4 tint;
 in vec3 look;
 uniform bool mirrored;
-uniform float waterY;
+uniform float waterY,clock;
+${kinds}
 out vec3 world,rest,facing,flatways;
 out vec4 tone;
 out vec2 at;
@@ -25,6 +27,28 @@ void main(){
  rest=position;flatways=normal;tone=tint;at=look.yz;kind=look.x;
  world=(modelMatrix*vec4(position,1.)).xyz;
  facing=mat3(modelMatrix)*normal;
+ // What lives in the sea moves by itself.
+ if(kind==KELP){
+  // Swaying: at.y is how far above its root.
+  float s=.05*at.y*at.y/(1.+.12*at.y);
+  world.xz+=s*vec2(sin(clock*.8+at.x+at.y*.45),cos(clock*.6+at.x*1.7+at.y*.4));
+ }else if(kind==FISH){
+  // Fish swim round the middle of a cell of four metres, at.x away from it; at.y is where on the way.
+  vec3 mid=floor(world/4.)*4.+2.,d=world-mid;
+  float way=at.x>0.?1.:-1.,r=abs(at.x),a=at.y+way*clock*(.75/(r+.6)+.08),s=sin(a),c=cos(a);
+  d.z+=.09*sin(clock*8.+at.y*9.+d.x*7.)*smoothstep(.12,-.3,d.x);
+  if(way>0.)d.xz=-d.xz;
+  vec3 n=facing;if(way>0.)n.xz=-n.xz;
+  vec2 q=vec2(d.x,d.z-r*(1.+.16*sin(clock*.31+at.y*2.)));
+  world=mid+vec3(q.x*c+q.y*s,d.y+.35*sin(clock*.5+at.y*3.),q.y*c-q.x*s);
+  facing=vec3(n.x*c+n.z*s,n.y,n.z*c-n.x*s);
+ }else if(kind==BUBBLE){
+  // Bubbles rise from where they are: the colour tells how far, how big and how much they stray.
+  float high=tint.x*25.5,t=fract(at.y+clock*1.5/max(high,.6)),big=tint.y*.255*(.55+.45*t)*smoothstep(0.,.05,t)*(1.-smoothstep(.97,1.,t)),a=at.y*40.+clock*(1.+at.y);
+  vec2 e=vec2(mod(at.x,2.),floor(at.x*.5))*2.-1.;
+  world+=vec3(sin(a)*tint.z*2.55,t*high,cos(a*.8)*tint.z*2.55)+big*(e.x*vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x)+e.y*vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y));
+  rest=vec3(e,0.);
+ }
  #ifdef MOVING
  // What drives takes the shade as a whole, a little more in front or behind: hard shadows of
  // leaves that race over bare steel only flicker.
@@ -36,7 +60,6 @@ void main(){
  if(mirrored)p.y=2.*waterY-p.y;
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`
-const kinds = PAINTS.map((name, i) => `const float ${name.toUpperCase()}=${i}.;`).join('')
 const frag = /* glsl */`
 in vec3 world,rest,facing,flatways;
 in vec4 tone;
@@ -193,6 +216,17 @@ void main(){
    float x=fract(p.x*1.7-clock*.55),u=fract(p.x*1.7*2.),y=(fract(rest.y*2.6)-.5)*2.,beat=.7*exp(-pow((u-.5)*18.,2.))*cos((u-.5)*40.);
    base=mix(vec3(.05,.14,.13),vec3(.4,1.,.7),smoothstep(.10,.03,abs(y-beat)))*mix(.5,1.,x);
   }
+ }else if(is(BUBBLE)){
+  float r=length(rest.xy);
+  if(r>1.||r<.74&&length(rest.xy-vec2(-.34,.36))>.24)discard;
+  base=vec3(.86,1.,1.);own=.9;ink=0.;
+ }else if(is(FOAM)){
+  // Where bubbles come up the sea turns white in rings that run outwards; at is the place from the middle.
+  float r=length(at),w=paint(at*2.6+vec2(clock*.11,-clock*.07));
+  if(r>1.||w+.35*sin(r*17.-clock*2.6)<.42+.62*r)discard;
+  base=vec3(.93,1.,.99);own=.75;ink=0.;
+ }else if(is(FISH)){
+  base=mix(base,vec3(1.,.97,.90),smoothstep(-.25,-.7,f.y)*.8)*(1.-.25*smoothstep(.5,.9,f.y));
  }else base*=1.+.04*grit*fine;
  // Dried earth creeps up from the wheels.
  if(is(DIRTY)){
@@ -289,10 +323,10 @@ export class Built {
       return house
     })
     // Ruins: far off nobody can look in, there a dark board stands in the doors.
-    this.ruins = village.ruins.map(({ at, lamps, shell, inside, blind }) => {
-      const g = geometry(shell), own = none(), ruin = { at, lamps, own, shell: add(g, paint), inside: add(geometry(inside), painted(valley, this.signs, own)), blind: add(geometry(blind), paint) }
+    this.ruins = village.ruins.map(({ at, lamps, deep, shell, inside, blind }) => {
+      const g = geometry(shell), own = none(), ruin = { at, lamps, deep, own, shell: add(g, paint), inside: add(geometry(inside), painted(valley, this.signs, own)), blind: add(geometry(blind), paint) }
       lamps.forEach(([x, y, z, r, tint], i) => { own.lamps.value[i].set(x, y, z, r); own.lampTint.value[i].set(...tint) })
-      const shade = new Mesh(g, cast)
+      const shade = ruin.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
       valley.casting.add(shade)
       valley.lowly.push(ruin.shell, ruin.inside, ruin.blind)
@@ -305,9 +339,12 @@ export class Built {
     valley.casting.add(shade)
   }
   update(eye, clock) {
-    for (const { at, lamps, own, inside, blind } of this.ruins) {
-      const near = Math.hypot(eye.x - at[0], eye.z - at[1]) < at[2] + 75
-      inside.visible = near; blind.visible = !near
+    const under = eye.y < 0 && Math.max(Math.abs(eye.x), Math.abs(eye.z)) > 200
+    for (const { at, lamps, deep, own, shell, shade, inside, blind } of this.ruins) {
+      // What lies at the bottom of the sea only shows to whoever is down there, and from there one does not see far.
+      const far = Math.hypot(eye.x - at[0], eye.z - at[1]) - at[2], near = far < (under ? 48 : 75) && (under || !deep) && Math.abs(eye.y - at[3]) < 60
+      // From 1500 metres on everything is haze.
+      shell.visible = shade.visible = deep ? near : far < (under ? 90 : 1500); inside.visible = near; blind.visible = !near && shell.visible
       // Torches flicker, each in its own way.
       if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
     }

@@ -1,13 +1,41 @@
 import { BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
+import { smooth } from '../world/terrain.js'
 import { mood } from '../world/plan.js'
-import { PART, RIG, TOE, shapes } from '../character/shapes.js'
+import { CAPS, PART, RIG, TOE, shapes } from '../character/shapes.js'
 import { ROPE_PAINT, cord, weave } from '../character/gear.js'
 import { FLAME, MORE } from '../character/paws.js'
 import { LOGO, POT, colours } from '../character/looks.js'
 import { brush, shadow } from './paint.js'
 import { sunward } from './valley.js'
 
-// Paws and small things. A paw is one skin whose toes and arm bend here.
+const LINKS = 7, UP = new Vector3(0, 1, 0)
+const at = new Vector3(), off = new Vector3(), axle = new Vector3(), tip = new Vector3()
+// The middle line of every toe as it lies now, and how fat the toe is there: what `curl` in the shader does to it.
+function spine(o, bends, out) {
+  CAPS.forEach((c, j) => {
+    const joint = RIG[j * 2], axis = RIG[j * 2 + 1], way = TOE[j], { x: K, y: straight, z: stretch } = o.clasp
+    for (let i = 0; i < LINKS; i++) {
+      const h = i / (LINKS - 1), w = smooth((h + 0.18) / 0.8), s = at.copy(c.b).sub(c.a).multiplyScalar(h).add(c.a).sub(joint).dot(way)
+      if (j === 3) {
+        const a = o.swing.length() * w, k = o.hook.length() * smooth((s - 0.2) / 0.6) * w
+        at.addScaledVector(way, Math.max(s, 0) * (o.reach - 1) * w)
+        tip.copy(way)
+        if (a > 0.001) { axle.copy(o.swing).normalize(); at.applyAxisAngle(axle, a); tip.applyAxisAngle(axle, a / w) }
+        tip.multiplyScalar(o.reach * 0.3)
+        if (k > 0.001) at.sub(tip).applyAxisAngle(axle.copy(o.hook).normalize(), k).add(tip)
+      } else {
+        if (stretch > 0.001 && s > 0) {
+          const far = Math.min(s, 0.69) * (1 + stretch) + Math.max(s - 0.69, 0), k = Math.max(K, 0.001), t = Math.max(far - straight, 0) * k
+          at.copy(way).multiplyScalar(Math.min(far, straight) + Math.sin(t) / k).addScaledVector(off.copy(axis).cross(way), (1 - Math.cos(t)) / k)
+        }
+        at.applyAxisAngle(axis, bends[j].x * w).applyAxisAngle(UP, bends[j].y * w)
+      }
+      at.add(joint)
+      out[j * LINKS + i].set(at.x, at.y, at.z, (c.r + (c.s - c.r) * h) * (j < 3 ? 1 - 0.17 * Math.min(stretch, 1) : 1))
+    }
+  })
+}
+// Paws and small things. A paw is a palm and four toes, each a skin of its own, that bend here.
 const vert = /* glsl */`
 in vec4 info;
 uniform mat4 lens;
@@ -16,6 +44,7 @@ uniform vec3 rig[8];
 uniform vec2 bends[3];
 uniform vec3 toe[4],clasp,swing,hook;
 uniform float reach;
+uniform vec4 spine[${4 * LINKS}];
 uniform vec3 wrist;
 uniform bool furry;
 uniform float bites,hull;
@@ -24,35 +53,60 @@ uniform vec3 spot;
 ${shadow}
 out vec3 rest,placed,facing;
 out vec4 mark;
+out float gap;
 flat out float dim;
 vec3 turn(vec3 v,vec3 k,float a){return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}
 void bend(inout vec3 p,inout vec3 n,vec3 joint,vec3 axis,float a){
  p=joint+turn(p-joint,axis,a);n=turn(n,axis,a);
 }
+// Where a toe, or the thumb as number 3, takes a place, and which way its skin looks there. The function spine above does the same.
+void curl(int j,inout vec3 p,inout vec3 n){
+ vec3 joint=rig[j*2],axis=rig[j*2+1];
+ if(j==3){
+  // The thumb swings about its root, reaches further and hooks over at its tip.
+  float s=dot(p-joint,toe[3]),a=length(swing),h=length(hook),w=info.z;
+  p+=toe[3]*max(s,0.)*(reach-1.)*w;
+  vec3 k=a>.001?swing/a:axis,tip=joint+turn(toe[3],k,a)*reach*.3;
+  p=joint+turn(p-joint,k,a*w);
+  vec3 l=h>.001?hook/h:axis;h*=smoothstep(.2,.8,s)*w;
+  p=tip+turn(p-tip,l,h);
+  n=turn(turn(n,k,a*w),l,h);
+  return;
+ }
+ // Toes round a thing: they lengthen, run straight past the palm, then follow a circle.
+ float s=dot(p-joint,toe[j]);
+ if(clasp.z>.001&&s>0.){
+  vec3 off=(p-joint-toe[j]*s)*(1.-.17*min(clasp.z,1.));
+  float far=min(s,.69)*(1.+clasp.z)+max(s-.69,0.),k=max(clasp.x,.001),t=max(far-clasp.y,0.)*k;
+  vec3 q=joint+toe[j]*(min(far,clasp.y)+sin(t)/k)+cross(axis,toe[j])*(1.-cos(t))/k+turn(off,axis,t);
+  p=mix(p,q,info.w);
+  n=normalize(mix(n,turn(n,axis,t),info.w));
+ }
+ vec2 b=bends[j]*info.z;
+ p=joint+turn(turn(p-joint,axis,b.x),vec3(0,1,0),b.y);
+ n=turn(turn(n,axis,b.x),vec3(0,1,0),b.y);
+}
+// From a place to the skin of a toe as it lies now, a little fatter where it grows out of the ball of the paw, as in shapes.js.
+float toToe(int k,vec3 p){
+ float t=9.;
+ for(int i=k*${LINKS};i<k*${LINKS}+${LINKS - 1};i++){
+  vec3 d=spine[i+1].xyz-spine[i].xyz,q=p-spine[i].xyz;
+  float h=clamp(dot(q,d)/dot(d,d),0.,1.);
+  t=min(t,length(q-d*h)-mix(spine[i].w,spine[i+1].w,h));
+ }
+ float a=length(p/vec3(1.08,.94,1.02)),ball=a*(a-1.)/length(p/vec3(1.1664,.8836,1.0404)),b=max(0.,.22-abs(t-ball))/.22;
+ return t-b*b*.055;
+}
 void main(){
  vec3 p=position,n=normal;
+ gap=9.;
  rest=position;mark=info;
  if(furry){
   int j=int(info.y);
-  if(j==3){
-   // The thumb swings about its root, reaches further and hooks over at its tip.
-   vec3 joint=rig[6];
-   float s=dot(p-joint,toe[3]),a=length(swing),h=length(hook),w=info.z;
-   p+=toe[3]*max(s,0.)*(reach-1.)*w;
-   if(a>.001)bend(p,n,joint,swing/a,a*w);
-   if(h>.001)bend(p,n,joint+(a>.001?turn(toe[3],swing/a,a):toe[3])*reach*.3,hook/h,h*smoothstep(.2,.8,s)*w);
-  }else{
-  vec2 b=bends[j];
-  // Toes round a thing: they lengthen, run straight past the palm, then follow a circle.
-  float s=dot(p-rig[j*2],toe[j]);
-  if(clasp.z>.001&&s>0.){
-   vec3 joint=rig[j*2],axis=rig[j*2+1],off=(p-joint-toe[j]*s)*(1.-.17*min(clasp.z,1.));
-   float far=min(s,.69)*(1.+clasp.z)+max(s-.69,0.),k=max(clasp.x,.001),t=max(far-clasp.y,0.)*k;
-   vec3 q=joint+toe[j]*(min(far,clasp.y)+sin(t)/k)+cross(axis,toe[j])*(1.-cos(t))/k+turn(off,axis,t);
-   p=mix(p,q,info.w);n=normalize(mix(n,turn(n,axis,t),info.w));
-  }
-  bend(p,n,rig[j*2],rig[j*2+1],b.x*info.z);
-  bend(p,n,rig[j*2],vec3(0,1,0),b.y*info.z);
+  if(info.w>0.){
+   curl(j,p,n);
+   // How far the toes beside it are from here: the painter parts them there.
+   for(int k=0;k<4;k++)if(k!=j&&(k==3||j==3||abs(k-j)==1))gap=min(gap,toToe(k,p));
   }
   float a=length(wrist);
   if(a>.001)bend(p,n,vec3(0),wrist/a,a*smoothstep(-.25,2.1,position.z));
@@ -74,14 +128,17 @@ void main(){
   vec4 q=lens*vec4(placed+facing*.001,1);
   vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*viewport;
   gl_Position.xy+=d/max(length(d),.0001)*hull*(1.+(furry?.18:.42)*sin(position.x*5.+position.z*4.+info.y*3.))*2./viewport*gl_Position.w;
-  gl_Position.z+=.0006*gl_Position.w;
+  gl_Position.z+=(furry?.00012:.0006)*gl_Position.w;
  }
+ // Leaves and corners of what is held stay under the toes round it.
+ if(inHand&&!furry)gl_Position.z+=.0006*gl_Position.w;
  // What the walker holds lives in front of the eye and never touches the scenery.
  if(inHand)gl_Position.z=.02*(gl_Position.z+gl_Position.w)-gl_Position.w;
 }`
 const frag = /* glsl */`
 in vec3 rest,placed,facing;
 in vec4 mark;
+in float gap;
 flat in float dim;
 uniform vec4 room;
 uniform vec3 light,from;
@@ -110,22 +167,30 @@ void main(){
  vec3 n=normalize(facing),ray=normalize(placed-from),c;
  float l=dot(n,light);
  if(kind==0.){
-  // Two flat tones and one clean shadow: the Huahua's coat with light toes.
+  // The Huahua's coat with light toes: flat tones whose edges are combed like short fur.
   vec3 q=rest-rig[6];
-  float toes=rest.z+.40+.12*rest.x*rest.x,thumb=max(.22-dot(q,toe[3]),length(q-toe[3]*.62)-.62),day=smoothstep(-.01,.02,l);
+  float comb=paint(vec2(rest.x*9.+rest.y*7.,rest.z*2.2))-.5,fine=paint(vec2(rest.x*23.-rest.y*19.,rest.z*5.))-.5;
+  float toes=rest.z+.40+.12*rest.x*rest.x+.16*comb+.05*fine,thumb=max(.22-dot(q,toe[3]),length(q-toe[3]*.62)-.62)+.10*comb;
+  float v=l+.10*comb+.05*fine,day=smoothstep(-.02,.03,v);
   float near=max(0.,.35-abs(toes-thumb));
   toes=smoothstep(.01,-.01,min(toes,thumb)-near*near*.7);
-  c=mix(mix(coat[1],coat[0],day),mix(sock[1],sock[0],day),toes);
+  vec3 dark=mix(coat[1],sock[1],toes),fair=mix(coat[0],sock[0],toes);
+  c=mix(dark,fair,day);
+  // Half a tone where it turns away from the sun, light from the ground in the shade, and sun on top.
+  c=mix(c,mix(dark,fair,.62),day*smoothstep(.34,.28,v));
+  c=mix(c,dark*vec3(.86,.85,.93),smoothstep(-.42,-.52,v)*smoothstep(-.6,.1,n.y));
+  c=mix(c,mix(fair,vec3(1.,.97,.86),.26),smoothstep(.74,.80,v));
+  // Single hairs.
+  c*=1.-.07*smoothstep(.17,.30,fine)*smoothstep(-.1,.2,comb);
   // Round pads underneath, painted on.
   float pad=length((rest.xz-vec2(0,.05))/vec2(.50,.40))-1.;
   if(clasp.z>.1)pad=1.;
   else for(float k=-1.;k<2.;k++)pad=min(pad,length((rest.xz-vec2(k*.60,-.98+.14*abs(k)))/vec2(.24,.27))-1.);
   c=mix(mix(vec3(.60,.34,.36),vec3(.93,.60,.55),smoothstep(-.4,-.38,l)),c,max(smoothstep(-.02,.03,pad),step(-.2,rest.y)));
-  // Two short strokes part the three toes; on toes that close round a thing they run all the way.
-  float along=atan(rest.y,-rest.z),taper=1.-pow(abs((along-.45)/.60),4.),closed=min(clasp.z,1.);
-  float part=abs(abs(rest.x)-mix(.34,.24+.13*clamp(-rest.z-.3,0.,.76),closed));
-  float wide=mix(.040*max(taper,0.),min(.024,1.4*fwidth(rest.x))*smoothstep(.75,.95,-rest.z),closed);
-  if(rest.z<0.&&wide>0.)c=mix(vec3(.17,.09,.12),c,smoothstep(0.,.012,part-wide));
+  // Where two toes touch: soft shade in the fold, and one stroke of the pen that runs out on the palm.
+  float fold=smoothstep(.28,.75,mark.z),px=max(fwidth(gap),.0001),w=min(px*1.7+.014,.07)*fold;
+  c*=1.-.20*fold*smoothstep(.17,.02,gap)*smoothstep(-.06,.02,v+.2);
+  if(w>0.)c=mix(vec3(.17,.09,.12),c,smoothstep(w-px,w+px*.4,gap));
   c=mix(c,mix(sleeve[1],sleeve[0],day)*(1.-.25*smoothstep(cuff+.17,cuff+.15,rest.z)),smoothstep(cuff-.01,cuff+.01,rest.z));
   if(rest.z>cuff-.04&&rest.z<cuff)c=vec3(.17,.09,.12);
  }else if(kind==3.){
@@ -249,7 +314,7 @@ export class Small {
   thing(scene = this.scene) {
     const uniforms = {
       ...this.shared, lens: this.worldLens, from: this.worldEye, light: this.worldSun, inHand: { value: false }, furry: { value: false },
-      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, clasp: { value: new Vector3() }, swing: { value: new Vector3() }, hook: { value: new Vector3() }, reach: { value: 1 }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
+      bends: { value: [0, 1, 2].map(() => new Vector2()) }, wrist: { value: new Vector3() }, clasp: { value: new Vector3() }, swing: { value: new Vector3() }, hook: { value: new Vector3() }, reach: { value: 1 }, spine: { value: Array.from({ length: 4 * LINKS }, () => new Vector4()) }, bites: { value: 0 }, on: { value: 0 }, lit: { value: 0 }, hull: { value: 0 }
     }
     const make = (more, extra) => {
       const m = new Mesh(this.geometry[0], new ShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, defines: { TAPS: this.taps }, uniforms: { ...uniforms, ...extra }, ...more }))
@@ -345,6 +410,7 @@ export class Small {
       u.clasp.value.copy(o.clasp)
       u.swing.value.copy(o.swing); u.hook.value.copy(o.hook); u.reach.value = o.reach
       u.bends.value.forEach((b, j) => b.set(o.bend, o.fan * (j - 1)))
+      spine(o, u.bends.value, u.spine.value)
       this.show(t, PART.paw, o.frame, true, 1.7 * pen)
     })
   }

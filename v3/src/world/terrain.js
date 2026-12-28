@@ -1,4 +1,5 @@
 import { perlin2 } from './noise.js'
+import { level } from './air.js'
 import { REACH, SEA, clamp, cold, inland, lands, smooth, way, wild } from './lands.js'
 
 // The land: a 400 m square of metre cells. The meadow in the middle is the first Sunvale's;
@@ -30,7 +31,8 @@ function brim(x, z) {
   const u = dx + 0.58 * Math.sin(dz * 0.86)
   return (u * u * 0.024 + dz * dz * 0.038) * (1 + 0.12 * Math.sin(x * 1.14 + z * 0.44))
 }
-export const pool = (x, z = 0) => outland(x, z) ? SEA : z > 50 ? LAKE.y : x < 0 ? -2.46 : 0.6
+// How high the water stands. Who says how high it is itself, `y`, is told of the air at the bottom of the sea as well.
+export const pool = (x, z = 0, y = SEA + 1) => outland(x, z) ? level(x, z, y) : z > 50 ? LAKE.y : x < 0 ? -2.46 : 0.6
 export const crops = (x, z) =>
   (Math.abs(x - 8) < 6 && Math.abs(z + 20) < 5.5) || (Math.abs(x + 24) < 6 && Math.abs(z - 14) < 5.5)
 

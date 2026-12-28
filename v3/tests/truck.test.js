@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { BONE } from '../src/character/huahua.js'
-import { Body } from '../src/character/moves.js'
+import { Body, Doing } from '../src/character/moves.js'
 import { ROOF } from '../src/game/cars.js'
-import { Rides } from '../src/game/rides.js'
+import { Rides, near } from '../src/game/rides.js'
 import { Walker } from '../src/game/walker.js'
 import { Valley } from '../src/graphics/valley.js'
 import { door, pillars, truck, wheel } from '../src/graphics/truck.js'
@@ -82,4 +82,34 @@ test('no two sheets of the truck lie in the same plane, that would flicker', () 
   assert.deepEqual(fights(k => { truck(k); pillars(k); for (const s of [1, -1]) door(s)(k) }), [])
   assert.deepEqual(fights(wheel), [])
   for (const draw of [buggy('f28a2e'), buggy('3fa7b8', true), tyre]) assert.deepEqual(fights(draw), [])
+})
+
+test('getting in and out by either door, no ear and no head comes through the roof', () => {
+  const p = new Vector3()
+  for (const seat of [0, 1]) for (const side of [-1, 1]) for (const weight of [-1, 1]) {
+    const { walker, rides, truck } = garage(), body = new Body(0.37), doing = new Doing(), hand = { held: null, cues: 0, charge: 0, wears: '', pack: null }
+    body.fit(weight, [0, 0])
+    const at = truck.spot(side * 1.5, 0, 0.8)
+    Object.assign(walker, { x: at[0], foot: at[1], z: at[2] })
+    if (seat) truck.who[0] = 'x'
+    assert.ok(rides.board(walker, truck, seat))
+    let worst = 9, seen = 0
+    const look = until => { for (let i = 0; i < 60 * 5 && !until(); i++) {
+      rides.update(1 / 60, walker); walker.update(1 / 60, 0, 0)
+      const d = doing.read(walker, hand, 1 / 60)
+      body.update(1 / 60, d, null)
+      const a = near((walker.ride?.yaw ?? walker.yaw) - truck.yaw)
+      if (walker.ride) for (const [bone, x, y, z] of [['tipL', 0.30, 1.175, -0.02], ['tipR', -0.30, 1.175, -0.02], ['head', 0, 1.08, 0]]) {
+        p.set(x, y, z).applyMatrix4(body.matrices[BONE[bone]])
+        // The dog looks along its own z; the truck, along minus z.
+        const [ox, oy, oz] = truck.local(walker.x, walker.foot, walker.z), px = ox - p.x * cos(a) + p.z * sin(a), pz = oz - p.z * cos(a) - p.x * sin(a), py = oy + p.y + body.hop
+        if (abs(px) < 0.946 - 0.36 * (py - 1) && pz > -0.6 && pz < 0.7) { seen++; worst = min(worst, roof(pz) - py) }
+      }
+    } }
+    look(() => walker.ride && !walker.ride.way)
+    assert.ok(!walker.ride.way); for (let i = 0; i < 40; i++) rides.update(1 / 60, walker)
+    rides.leave(walker); look(() => !walker.ride)
+    assert.ok(!walker.ride && seen > 60)
+    assert.ok(worst > 0.02, `seat ${seat}, side ${side}, weight ${weight}: ${-worst} m through the roof`)
+  }
 })

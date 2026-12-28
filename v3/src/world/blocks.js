@@ -2,7 +2,7 @@
 // Each is a box [x0, z0, x1, z1, low, top, rise along x, rise along z]. A list of walls
 // carries them as `walls.blocks`, so whoever knows the walls knows these too.
 // A roof has a ninth number, its shape: { along: 0 for x or 1 for z, points: [[metres from that
-// side, height above `top`], …] }. A box may also have
+// side, height above `top`], …] }, or { at: (x, z) => height above `top` } for uneven rock. A box may also have
 //   bounce   how fast it throws up whoever lands on it, metres a second
 //   went     [x, y, z] it moved since the last frame; whoever stands on it goes with it
 //   speed    [x, y, z] how fast it moves, metres a second; whoever jumps off takes that along
@@ -28,7 +28,8 @@ export class Blocks {
 export const topAt = (b, x, z) => b[5]
   + (b[6] ? b[6] * Math.min(1, Math.max(0, (x - b[0]) / (b[2] - b[0]))) : 0) + (b[7] ? b[7] * Math.min(1, Math.max(0, (z - b[1]) / (b[3] - b[1]))) : 0)
   + (b[8] ? shape(b[8], x, z, b) : 0)
-function shape({ along, points }, x, z, b) {
+function shape({ along, points, at }, x, z, b) {
+  if (at) return at(x, z)
   const t = along ? z - b[1] : x - b[0], last = points.length - 1
   if (t <= points[0][0]) return points[0][1]
   for (let i = 0; i < last; i++) { const [a, p] = points[i], [c, q] = points[i + 1]; if (t <= c) return p + (q - p) * (t - a) / (c - a) }
@@ -37,6 +38,7 @@ function shape({ along, points }, x, z, b) {
 // How steep a roof is there, along x and along z.
 export function tilt(b, x, z) {
   const e = 0.12
+  if (b[8]?.at) return [(b[8].at(x + e, z) - b[8].at(x - e, z)) / (2 * e), (b[8].at(x, z + e) - b[8].at(x, z - e)) / (2 * e)]
   return b[8]?.along ? [0, (topAt(b, x, z + e) - topAt(b, x, z - e)) / (2 * e)] : [(topAt(b, x + e, z) - topAt(b, x - e, z)) / (2 * e), 0]
 }
 // The shortest way out of a box for something round: [x, z, how far], or nothing if it does not touch.

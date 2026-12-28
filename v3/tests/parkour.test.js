@@ -30,7 +30,8 @@ test('every roof carries a dog, anywhere on it, and it can walk from end to end'
   }
 })
 test('the trampolines in the alleys reach a roof', () => {
-  const springs = town.solids.filter(b => b.bounce && b[5] < 1.5); assert.ok(springs.length >= 6)
+  // Those of the hamlets are other games, and hamlets.test.js plays them.
+  const springs = town.solids.filter(b => b.bounce && b[5] < 1.5 && Math.hypot(b[0], b[1] - 105) < 60); assert.ok(springs.length >= 6)
   for (const b of springs) {
     const x = (b[0] + b[2]) / 2, z = (b[1] + b[3]) / 2
     const lands = Array.from({ length: 16 }, (_, i) => {
@@ -55,6 +56,21 @@ test('a second jump is a dive that goes further, once a jump', () => {
   const far = twice => { const w = yard(); go(w, 40, 0, 1, 1); const z = w.z; w.jump = true; go(w, 20, 0, 1, 1); if (twice) w.jump = true; let n = 0; do go(w, 1, 0, 1, 1); while (!w.grounded && ++n < 200); return z - w.z }
   const a = far(false), b = far(true)
   assert.ok(b > a + 0.8 && b < a + 4, `${a} against ${b}`)
+})
+test('hammering on jump gives one dive a jump, and a moment of rest after it', () => {
+  // Held down forever: every dive needs a jump of its own, and it lies and gets up in between.
+  const w = yard(), when = []; let jumps = 0
+  for (let n = 0; n < 60 * 8; n++) {
+    if (n % 3 === 0) w.jump = true
+    const rise = w.rise, was = w.leap
+    w.yaw = n < 200 ? 0 : Math.PI; go(w, 1, 0, 1, 1)
+    if (w.leap === 1 && was < 1) when.push([n / 60, jumps]); if (rise < 1 && w.rise > 4 && !w.leap) jumps++
+  }
+  assert.ok(when.length > 1, 'it can dive again')
+  for (let k = 1; k < when.length; k++) { assert.ok(when[k][0] - when[k - 1][0] > 1.2, `dives at ${when.map(d => d[0].toFixed(2))}`); assert.ok(when[k][1] > when[k - 1][1], 'no dive without a new jump') }
+  // Running off an edge after a dive is no jump.
+  const off = yard([39, 108, 43, 112, 0, 2.6]); Object.assign(off, { x: 41, z: 111, foot: 2.6, leapt: true }); go(off, 5)
+  while (off.grounded) go(off, 1, 0, 1, 1); off.jump = true; off.late = 0; go(off, 3, 0, 1, 1); assert.equal(off.leap, 0)
 })
 test('a jump asked for a moment too early or too late still counts', () => {
   const late = yard([39, 111, 43, 114, 0, 2]); late.foot = 2; go(late, 5)

@@ -1,8 +1,8 @@
 import { perlin2 } from './noise.js'
 
 // The lands around the valley, four kilometres across: the coast in the east with its bay and
-// islands, dunes in the south, jungle in the west, snowy mountains in the north. All of it is a
-// formula, so nothing is loaded and everybody walks on the same ground.
+// islands, woods in the south with a small desert in their midst, jungle in the west, snowy
+// mountains in the north. All of it is a formula, so nothing is loaded and everybody walks on the same ground.
 const { abs, hypot, max, min, sqrt } = Math
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v
 export const smooth = t => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x) }
@@ -17,7 +17,17 @@ export const ISLANDS = [
   [880, 240, 88, 11], [1090, 40, 150, 27], [1190, 400, 120, 19], [1250, -330, 96, 14], [1420, 120, 60, 8]
 ]
 // Level places for what is built out there: x, z, how wide, how high.
-export const SITES = [[60, 640, 84, 5], [-110, 790, 58, 6], [215, 800, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10]]
+export const SITES = [[60, 640, 84, 5], [-110, 790, 58, 6], [215, 800, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10],
+  // Hamlets: in the woods, by the sea, in the mountains, on the jungle river.
+  [-262, 420, 34, 10], [340, -228, 32, 2.8], [-250, -330, 32, 24], [-905, 146, 32, 2],
+  // Hills with caves in them: in the woods, in the jungle, in the mountains.
+  [300, 470, 46, 9], [-620, 300, 46, 9], [240, -420, 46, 24]]
+// Level places at the bottom of the bay, where a city went under: x, z, how wide, how high.
+export const SUNK = [[800, 105, 78, -15], [598, -168, 44, -11]]
+// What floats in the sky: x, z, how wide, how high.
+export const SKY = [-40, 330, 70, 96]
+// How far a place is from the clearing in the woods below it, with the balloon and the path to it.
+export const lift = (x, z) => min(hypot(x - SKY[0] - 27, z - SKY[1]) - 3.3, hypot(x + 4, z - 322) - 2.2, hypot(x - max(-10, min(12, x)), z - SKY[1]) - 1.2, hypot(x + 4, z - max(322, min(330, z))) - 0.8)
 // Where the rope bridge stands: nothing may grow there.
 export const cleared = (x, z) => abs(z + 20) < 4.5 && x > -640 && x < -522
 export const OASIS = { x: -120, z: 520, r: 21 }
@@ -28,7 +38,12 @@ const WAYS = [
   [[62, 106, 1], [82, 106, 1], [104, 110, 2.6], [150, 114, 6], [205, 110, 7.5], [262, 122], [330, 108], [398, 112]],
   [[20, 167, 1], [22, 184, 1.6], [16, 206, 4], [6, 262, 7], [14, 330], [44, 440], [56, 540]],
   [[-25, 106, 1], [-36, 114, 1], [-52, 121, 1], [-78, 122, 1.2], [-120, 130, 4], [-205, 124, 7], [-300, 132], [-420, 96], [-470, 24], [-500, -8], [-531, -20]],
-  [[-634, -20], [-672, -52], [-704, -112], [-738, -150]]
+  [[-634, -20], [-672, -52], [-704, -112], [-738, -150]],
+  // To the hamlets: in the woods, by the sea, in the mountains, on the jungle river.
+  [[14, 330], [-60, 336], [-140, 336], [-200, 350], [-236, 400], [-250, 412]],
+  [[330, 108], [342, 40], [342, -40], [344, -120], [356, -190], [363, -224]],
+  [[-445, 60, 11], [-400, 20], [-372, -40], [-372, -140], [-384, -220], [-370, -290], [-320, -318], [-272, -327]],
+  [[-470, 24], [-540, 60], [-600, 110], [-700, 175], [-760, 165], [-860, 150], [-900, 153]]
 ]
 
 // The nearest point of a line through many bends: [how far, how high there].
@@ -44,13 +59,18 @@ function along(line, x, z) {
 const box = (line, pad) => [min(...line.map(p => p[0])) - pad, min(...line.map(p => p[1])) - pad, max(...line.map(p => p[0])) + pad, max(...line.map(p => p[1])) + pad]
 const inside = (b, x, z) => x > b[0] && z > b[1] && x < b[2] && z < b[3]
 
+// The desert lies around the pyramids and the oasis; how far it reaches from its middle.
+const DESERT = { x: 45, z: 690, r: 285 }
 // How much of a place belongs to each land; together 1.
-export const lot = { coast: 0, desert: 0, jungle: 0, alps: 0 }
+export const lot = { coast: 0, desert: 0, woods: 0, jungle: 0, alps: 0 }
 export function lands(x, z) {
   const u = x + 70 * perlin2(41, x * 0.0045, z * 0.0045), w = z + 70 * perlin2(42, x * 0.0045, z * 0.0045)
   const share = (s, a, b, c) => smooth((s - max(a, b, c)) / 220 + 0.5)
   const e = share(u, -u, w, -w), s = share(w, -w, u, -u), j = share(-u, u, w, -w), n = share(-w, w, u, -u), all = e + s + j + n || 1
-  lot.coast = e / all; lot.desert = s / all; lot.jungle = j / all; lot.alps = n / all
+  lot.coast = e / all; lot.jungle = j / all; lot.alps = n / all
+  // The hill with the mushroom cave stands in the woods, whatever the desert does.
+  const dry = s && smooth((DESERT.r - hypot(u - DESERT.x, w - DESERT.z)) / 90 + 0.5) * smooth(hypot(x - SITES[9][0], z - SITES[9][1]) / 60 - 0.9)
+  lot.desert = s / all * dry; lot.woods = s / all * (1 - dry)
   return lot
 }
 
@@ -81,6 +101,8 @@ function peaks(x, z) {
 const hills = (x, z) => 6 + 5 * perlin2(71, x * 0.006, z * 0.006) + 2.2 * perlin2(72, x * 0.019, z * 0.019)
 const wood = (x, z) => 9 + 11 * perlin2(81, x * 0.0048, z * 0.0048) + 5 * perlin2(82, x * 0.014, z * 0.014) + 1.1 * perlin2(83, x * 0.05, z * 0.05)
 
+const groves = (x, z) => 9 + 9 * perlin2(91, x * 0.0052, z * 0.0052) + 3.6 * perlin2(92, x * 0.016, z * 0.016) + 0.7 * perlin2(93, x * 0.06, z * 0.06)
+
 // The height of the land out there, without the ways.
 export function wild(x, z) {
   const far = inland(x, z)
@@ -88,10 +110,11 @@ export function wild(x, z) {
   if (far > -520) {
     if (far < 0) h = max(DEEP, far * 0.052 - 0.5 * smooth(-far / 6))
     else {
-      const { coast, desert, jungle, alps } = lands(x, z)
+      const { coast, desert, woods, jungle, alps } = lands(x, z)
       let land = 0
       if (coast > 0) land += coast * hills(x, z)
       if (desert > 0) land += desert * dunes(x, z)
+      if (woods > 0) land += woods * groves(x, z)
       if (jungle > 0) land += jungle * wood(x, z)
       if (alps > 0) land += alps * peaks(x, z)
       for (const [a, b, r, high] of SITES) { const d = hypot(x - a, z - b); if (d < r + 60) land += (high - land) * (1 - smooth((d - r) / 60)) }
@@ -110,6 +133,7 @@ export function wild(x, z) {
     const rim = r * (1 + 0.24 * perlin2(49, a + u * 0.9 / r * 1.4, b + w * 0.9 / r * 1.4)) - d
     h = max(h, rim < 0 ? rim * 0.13 - 0.4 * smooth(-rim / 4) : min(rim * 0.09, 1.7) + max(0, high - 1.7) * smooth((rim - 8) / (r * 0.8)) * (0.8 + 0.45 * perlin2(50, x * 0.03, z * 0.03)))
   }
+  if (far < 0) for (const [a, b, r, high] of SUNK) { const d = hypot(x - a, z - b); if (d < r + 50) h += (high - h) * (1 - smooth((d - r) / 50)) }
   return h
 }
 

@@ -39,7 +39,9 @@ export function picture(t, walker, doing, rides) {
   const all = {
     float: deck?.float ?? 0, offX, offY, offZ,
     ...doing, t, x: walker.x, foot: walker.foot, z: walker.z, lift: walker.lift, ropeX, ropeZ, leanX, leanZ, goalX, goalY, goalZ,
-    act: max(0, ACTS.indexOf(doing.act)), pack: max(0, WEAR.indexOf(doing.pack)), acts: doing.acts % 1e6, car: ride?.car ? rides.list.indexOf(ride.car) + 1 : 0, seat: ride?.car ? ride.seat : 0, chair: ride?.chair ? 1 : 0, chairYaw: ride?.chair ? near(ride.yaw) : 0, support: walker.support, oofs: walker.oofs % 1e6, oof: walker.oof
+    act: max(0, ACTS.indexOf(doing.act)), pack: max(0, WEAR.indexOf(doing.pack)), acts: doing.acts % 1e6, car: ride?.car ? rides.list.indexOf(ride.car) + 1 : 0, seat: ride?.car ? ride.seat : 0, chair: ride?.chair ? 1 : 0, chairYaw: ride?.chair ? near(ride.yaw) : 0, support: walker.support, oofs: walker.oofs % 1e6, oof: walker.oof,
+    // Half: sitting down, but still on its way to the seat.
+    sit: ride?.way ? doing.sit / 2 : doing.sit
   }
   if (tumble) { const { turn, limbs } = tumble; Object.assign(all, { down: 1, limp: tumble.limp, head: tumble.head, foot: tumble.at[1], tx: turn.x, ty: turn.y, tz: turn.z, tw: turn.w }); limbs.forEach((v, i) => all[LIMBS[i]] = v); all.x = tumble.at[0]; all.z = tumble.at[2] }
   if (dive) { const { turn, at } = dive; Object.assign(all, { sky: dive.kind, x: at[0], foot: at[1], z: at[2], tx: turn.x, ty: turn.y, tz: turn.z, tw: turn.w }) }
@@ -107,7 +109,7 @@ export class Friend {
     this.on = a.float && a.float === b.float && !n.car && !n.down && !n.sky ? { i: n.float - 1, off: [n.offX, n.offY, n.offZ] } : null
     const quiet = this.reel.silent > 1.2
     if (quiet) { n.pace = n.talk = 0; this.wake = false } else this.wake = true
-    const car = rides?.list[n.car - 1] ?? null, sits = !!car && !!n.sit || !!n.chair
+    const car = rides?.list[n.car - 1] ?? null, sits = !!car && n.sit > 0.75 || !!n.chair, half = !!car && !sits && n.sit > 0.25
     // On its way in or out of a ride it is seen where it says it is.
     this.car = car; this.at = n.seat; this.mounts = !!car && !sits
     Object.assign(this, { x: n.x, foot: n.foot, z: n.z, yaw: n.yaw, lift: n.lift, rise: n.rise, under: n.under, immersion: n.wet, support: n.support, grounded: !n.aloft && !n.swim && !n.climb, swimming: !!n.swim, sliding: !!n.slide, crouching: n.low > 0.5, pack: WEAR[n.pack], radio: !!n.on && KINDS[n.held]?.name === 'Radio', talk: n.talk })
@@ -120,7 +122,7 @@ export class Friend {
       yaw: sits ? this.seat.yaw : n.yaw, nod: n.nod, look: n.look, gaze: [0, 0], pace: n.pace < 0.05 ? 0 : n.pace, way: n.way, low: n.low, wet: n.wet, aloft: !!n.aloft, high: n.high, rise: n.rise,
       climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, on: !!n.on, bites: n.bites, charge: n.charge, out: false, hauled: 0,
       act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: WEAR[n.pack], talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
-      swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, cab: car && sits && n.seat < car.cab ? 1 : 0, astride: car && sits && car.astride ? 1 : 0, bars: car && sits ? car.make?.bars : null, spot: sits, apart: true
+      swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits || half ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, cab: car && (sits || half) && n.seat < car.cab ? 1 : 0, astride: car && sits && car.astride ? 1 : 0, bars: car && sits ? car.make?.bars : null, spot: sits, apart: true
     }
     if (this.tumble) Object.assign(this.doing, limply(this.tumble), { acts: n.acts, pace: 0, high: 0, swim: 0, slide: 0, climb: 0 })
     if (this.dive) Object.assign(this.doing, airily(this.dive), { acts: n.acts, pace: 0, swim: 0, slide: 0, climb: 0 })

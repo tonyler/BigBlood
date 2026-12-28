@@ -154,7 +154,7 @@ export class Traces {
     const dx = who.x - bx - w.x, dz = who.z - bz - w.z, went = hypot(dx, dz), speed = went / max(dt, 0.001), { x, z, foot } = who
     w.x = x - bx; w.z = z - bz
     if (went > 2 || hypot(x - this.eye.x, z - this.eye.z) > 45) { w.wet = who.immersion; w.air = false; return }
-    const level = pool(x, z), wet = who.immersion ?? 0, white = who.ride ? 0 : snow(x, z), lively = this.calm ? 0.4 : 1
+    const level = pool(x, z, foot + 0.5), wet = who.immersion ?? 0, white = who.ride ? 0 : snow(x, z), lively = this.calm ? 0.4 : 1
     if (who.ride || who.tumble || who.dive) { w.air = false; w.wet = who.tumble ? wet : 0; return }
     // Into the water, and out of it again.
     if (wet > 0.2 && w.wet <= 0.2 && w.rise < -1.6) {
@@ -202,7 +202,7 @@ export class Traces {
       b.v[0] *= k; b.v[1] = b.v[1] * k + b.pull * h; b.v[2] *= k
       b.x += b.v[0] * h; b.y += b.v[1] * h; b.z += b.v[2] * h
       if (b.floor !== null && b.y < b.floor && b.v[1] < 0) return false
-      if (b.kind === BUBBLE && shore(b.x, b.z) < 1.2 && b.y > pool(b.x, b.z)) return false
+      if (b.kind === BUBBLE && shore(b.x, b.z) < 1.2 && b.y > pool(b.x, b.z, b.y)) return false
       b.size += b.grow * h
       return true
     })

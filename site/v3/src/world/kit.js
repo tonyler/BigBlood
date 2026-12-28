@@ -6,7 +6,7 @@ import { Matrix4, Vector3 } from 'three'
 //
 // A paint is a short text: how the surface looks and its colour, such as 'planks 9a6a42'
 // or just 'f6e3c0'. The names are below; graphics/built.js paints them.
-export const PAINTS = ['matt', 'glow', 'neon', 'planks', 'grain', 'brick', 'tiles', 'sign', 'checks', 'disco', 'screen', 'leaf', 'metal', 'wet', 'cloth', 'plaster', 'glass', 'dirty', 'slabs', 'lamp', 'blocks']
+export const PAINTS = ['matt', 'glow', 'neon', 'planks', 'grain', 'brick', 'tiles', 'sign', 'checks', 'disco', 'screen', 'leaf', 'metal', 'wet', 'cloth', 'plaster', 'glass', 'dirty', 'slabs', 'lamp', 'blocks', 'kelp', 'fish', 'bubble', 'foam']
 const { sin, cos, PI, min, max, hypot, abs } = Math
 const paints = new Map()
 export function paint(text) {
