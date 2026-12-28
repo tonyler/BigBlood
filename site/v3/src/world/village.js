@@ -2,9 +2,11 @@ import { Matrix4 } from 'three'
 import { HOUSES, CROSS, STRIP } from './plan.js'
 import { Kit, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
-import { road } from './terrain.js'
+import { LAKE, road } from './terrain.js'
+import { OASIS } from './lands.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO, ROCK, ROPE } from '../game/kinds.js'
 import { course, trampoline } from './course.js'
+import { ruins } from './ruins.js'
 import { tidy } from '../character/looks.js'
 
 // The village in the round: every house with its walls, its rooms and who lives there.
@@ -618,6 +620,15 @@ const BUILD = {
 // A board on two legs in the street.
 const board = (k, text) => { for (const s of [-1, 1]) k.box(0, 0, s * 0.13, 0.62, 0.85, 0.03, DARK, { tip: -s * 12 }); k.within(0, 0.43, 0.15, 0, k => k.sign(0, 0, 0.018, 0.54, 0.7, text, { paper: '#33303a', ink: '#fff0c8', size: 0.1 }), { tip: -12 }); k.solid(-0.3, -0.2, 0.3, 0.2, 0, 0.8) }
 
+// A post with arms, one below the other, that point at places in the world.
+const post = (k, x, y, z, arms) => k.within(x, y, z, 0, k => {
+  k.bar([0, 0, 0], [0, 1.9, 0], 0.045, OAK).solid(-0.06, -0.06, 0.06, 0.06, 0, 1.9)
+  arms.forEach(([text, a, b], i) => k.within(0, 1.55 - i * 0.27, 0, Math.atan2(z - b, a - x) * 180 / PI, k => {
+    k.box(0.42, 0, 0, 0.8, 0.2, 0.035, 'planks b98a55').board([[0.82, 0], [0.98, 0.1], [0.82, 0.2]], -0.0175, 0.0175, 'b98a55')
+    for (const s of [1, -1]) k.within(0.42, 0.1, s * 0.02, s > 0 ? 0 : 180, k => k.sign(0, 0, 0, 0.74, 0.17, text, { paper: '#b98a55', ink: '#3a2418' }))
+  }))
+})
+
 // ---- Streets ---------------------------------------------------------------------------
 function streets(k) {
   const tub = (x, z) => k.within(x, 1, z, 0, k => { k.lathe(0, 0, 0, [[0, 0], [0.4, 0], [0.5, 0.42], [0.54, 0.42], [0.54, 0.5], [0.44, 0.5], [0.42, 0.42], [0, 0.42]], 'slabs c8bfae', { sides: 8 }).solid(-0.42, -0.42, 0.42, 0.42, 0, 0.5); for (let i = 0; i < 9; i++) k.ball(0.26 * sin(i * 2.4), 0.56 + 0.05 * (i % 3), 0.26 * cos(i * 2.4), 0.17, 'leaf 5c9a45', { sides: 9 }).ball(0.32 * sin(i * 2.4 + 0.5), 0.70 + 0.03 * (i % 3), 0.32 * cos(i * 2.4 + 0.5), 0.05, ['e8574a', 'f6c945', 'ffffff', 'f3a0c0'][i % 4], { sides: 7 }) })
@@ -648,7 +659,11 @@ function streets(k) {
   for (const [x, z, t] of [[0, 97.6, 0], [0, 114.8, 0], [9.2, 106, 1]]) for (let i = 0; i < 6; i++) k.box(x + (t ? 0 : -2.5 + i), 1, z + (t ? -2 + i * 0.8 : 0), t ? 1.6 : 0.5, 0.006, t ? 0.45 : 1.6, 'f4efe2', { bevel: 0 })
   for (let x = -54; x <= 54; x += 9) k.box(x, 1, STRIP.z, 4, 0.006, 0.3, 'f4efe2', { bevel: 0 })
   for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(s * 61, 1, STRIP.z - 3.6 + i * 1.44, 3.4, 0.006, 0.6, 'f4efe2', { bevel: 0 }); for (let x = -60; x <= 60; x += 12) k.drum(x, 1, STRIP.z + s * 5.4, 0.07, 0.14, `lamp ${s > 0 ? 'bfe8ff' : 'ffe0a0'}`, { sides: 8 }) }
-  k.within(3.9, 1, 68.2, 0, k => { k.bar([0, 0, 0], [0, 1.9, 0], 0.045, OAK).solid(-0.06, -0.06, 0.06, 0.06, 0, 1.9); for (const [y, t, text] of [[1.55, 0, 'VILLAGE'], [1.28, 180, 'MOUNTAIN'], [1.01, -90, 'LAKE'], [0.74, 20, 'AIRFIELD']]) k.within(0, y, 0, t + 90, k => k.box(0.42, 0, 0, 0.8, 0.2, 0.035, 'planks b98a55').board([[0.82, 0], [0.98, 0.1], [0.82, 0.2]], -0.0175, 0.0175, 'b98a55').sign(0.42, 0.1, 0.02, 0.74, 0.17, text, { paper: '#b98a55', ink: '#3a2418' }).within(0, 0, 0, 0, k => k.within(0.42, 0.1, -0.02, 180, k => k.sign(0, 0, 0, 0.74, 0.17, text, { paper: '#b98a55', ink: '#3a2418' })))) })
+  post(k, 3.9, 1, 68.2, [['VILLAGE', 0, 106], ['MOUNTAIN', 0, -60], ['LAKE', LAKE.x, LAKE.z], ['AIRFIELD', 0, STRIP.z]])
+  // The ways out: to the sea, into the desert, into the jungle.
+  post(k, 58.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
+  post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
+  post(k, -28.4, 1, 108.6, [['JUNGLE', -300, 132], ['VILLAGE', 0, 106]])
   k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'The club is the purple one. You will hear it.'] }, 1)
 }
 
@@ -682,6 +697,7 @@ export function village() {
   })
   const street = kit(null)
   streets(street)
+  const old = ruins(() => kit(null))
   const used = sheet(shared.signs)
-  return { houses, street, used, ...shared }
+  return { houses, street, ruins: old, used, ...shared }
 }

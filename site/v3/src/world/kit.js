@@ -6,7 +6,7 @@ import { Matrix4, Vector3 } from 'three'
 //
 // A paint is a short text: how the surface looks and its colour, such as 'planks 9a6a42'
 // or just 'f6e3c0'. The names are below; graphics/built.js paints them.
-export const PAINTS = ['matt', 'glow', 'neon', 'planks', 'grain', 'brick', 'tiles', 'sign', 'checks', 'disco', 'screen', 'leaf', 'metal', 'wet', 'cloth', 'plaster', 'glass', 'dirty', 'slabs', 'lamp']
+export const PAINTS = ['matt', 'glow', 'neon', 'planks', 'grain', 'brick', 'tiles', 'sign', 'checks', 'disco', 'screen', 'leaf', 'metal', 'wet', 'cloth', 'plaster', 'glass', 'dirty', 'slabs', 'lamp', 'blocks']
 const { sin, cos, PI, min, max, hypot, abs } = Math
 const paints = new Map()
 export function paint(text) {
@@ -52,6 +52,13 @@ export class Kit {
     this.normal.push(a / l, b / l, c / l)
     this.tint.push(p.colour[0], p.colour[1], p.colour[2], this.indoor * 255); this.look.push(p.kind, u, v)
     return this.position.length / 3 - 1
+  }
+  // One flat piece of wall; seen from its front, the four corners go round it anticlockwise.
+  face(a, b, c, d, colour) {
+    const p = paint(colour), [ux, uy, uz] = b.map((v, i) => v - a[i]), [vx, vy, vz] = d.map((v, i) => v - a[i])
+    const q = [a, b, c, d].map(([x, y, z]) => this.corner(x, y, z, uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx, p))
+    this.index.push(q[0], q[1], q[2], q[0], q[2], q[3])
+    return this
   }
   // Something to bump into and stand on, from low to top. With a rise it is a flight of stairs: `top` is then where x0 or z0 is.
   solid(x0, z0, x1, z1, low, top, riseX = 0, riseZ = 0) {

@@ -77,6 +77,44 @@ const PICTURES = {
     g.fillStyle = '#4a3420'; g.font = `700 ${h * 0.055}px ${FONTS.serif}`; g.textAlign = 'center'; for (const [t, x, z] of [['Snow!', 0, -125], ['Meadow', 45, 0], ['Sunvale', -40, 110], ['Lake', 60, 84]]) g.fillText(t, ...at(x, z))
     star(g, w * 0.9, h * 0.1, h * 0.05, '#d8503a')
   },
+  // What the old Huahuas carved into their walls: rows of small pictures, and dogs that walk between them.
+  glyphs(g, w, h, what) {
+    g.fillStyle = '#d9b57c'; g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${i % 2 ? '120,80,40' : '255,235,190'},.07)`; g.fillRect(w * (i * 0.618 % 1), h * (i * 0.377 % 1), w * 0.09, h * 0.12) }
+    const RED = '#a8452f', BLUE = '#3f6f88', INK = '#5a3820', OCHRE = '#c98a28', rows = what === 'way' ? 1 : 4, s = h / rows
+    const small = [
+      (x, y, r) => { g.beginPath(); g.arc(x, y, r * 0.5, 0, 7); g.fill() },
+      (x, y, r) => { g.beginPath(); g.moveTo(x - r * 0.8, y); for (let k = 1; k <= 6; k++) g.lineTo(x - r * 0.8 + k * r * 0.27, y + (k % 2 ? -1 : 1) * r * 0.22); g.stroke() },
+      (x, y, r) => bone(g, x, y, r * 1.2, 0.5, g.fillStyle),
+      (x, y, r) => { g.beginPath(); g.ellipse(x, y, r * 0.7, r * 0.36, 0, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * 0.2, 0, 7); g.fill(); g.beginPath(); g.moveTo(x + r * 0.1, y + r * 0.35); g.lineTo(x + r * 0.35, y + r * 0.8); g.stroke() },
+      (x, y, r) => { g.fillRect(x - r * 0.3, y + r * 0.1, r * 0.6, r * 0.5); for (let k = -1; k < 2; k++) { g.beginPath(); g.arc(x + k * r * 0.34, y - r * 0.25, r * 0.17, 0, 7); g.fill() } },
+      (x, y, r) => { g.beginPath(); g.moveTo(x - r * 0.6, y + r * 0.5); g.lineTo(x, y - r * 0.6); g.lineTo(x + r * 0.6, y + r * 0.5); g.closePath(); g.stroke() },
+      (x, y, r) => { for (let k = -1; k < 2; k++) g.fillRect(x + k * r * 0.35 - r * 0.07, y - r * 0.5, r * 0.14, r) },
+      (x, y, r) => { g.beginPath(); g.arc(x, y - r * 0.3, r * 0.27, 0, 7); g.stroke(); g.fillRect(x - r * 0.06, y, r * 0.12, r * 0.65); g.fillRect(x - r * 0.4, y + r * 0.12, r * 0.8, r * 0.12) }
+    ]
+    // A dog from the side, upright, paws ahead: the way one drew them then.
+    const dog = (x, y, r, kilt, holds) => {
+      g.fillStyle = INK
+      g.beginPath(); g.moveTo(x - r * 0.12, y - r * 0.52); g.lineTo(x - r * 0.2, y - r * 1.02); g.lineTo(x + r * 0.04, y - r * 0.7); g.lineTo(x + r * 0.38, y - r * 0.52); g.lineTo(x + r * 0.34, y - r * 0.42); g.lineTo(x + r * 0.08, y - r * 0.38); g.closePath(); g.fill()
+      g.beginPath(); g.moveTo(x - r * 0.2, y - r * 0.38); g.lineTo(x + r * 0.2, y - r * 0.38); g.lineTo(x + r * 0.1, y + r * 0.1); g.lineTo(x - r * 0.12, y + r * 0.1); g.fill()
+      g.lineWidth = r * 0.08; g.strokeStyle = INK
+      for (const [a, b] of [[-0.22, 0.02], [0.24, 0.05]]) { g.beginPath(); g.moveTo(x + b * r, y + r * 0.1); g.lineTo(x + a * r, y + r * 0.8); g.lineTo(x + (a + 0.16) * r, y + r * 0.8); g.stroke() }
+      g.beginPath(); g.moveTo(x + r * 0.12, y - r * 0.28); g.lineTo(x + r * 0.38, y - r * 0.12); g.lineTo(x + r * 0.6, y - r * 0.3); g.stroke(); g.beginPath(); g.arc(x - r * 0.3, y - r * 0.02, r * 0.2, 0.2, 2.6); g.stroke()
+      g.fillStyle = kilt; g.beginPath(); g.moveTo(x - r * 0.14, y + r * 0.04); g.lineTo(x + r * 0.12, y + r * 0.04); g.lineTo(x + r * 0.26, y + r * 0.42); g.lineTo(x - r * 0.18, y + r * 0.42); g.fill()
+      if (holds) bone(g, x + r * 0.68, y - r * 0.4, r * 0.42, -0.7, '#f3e2b8'); else { g.fillStyle = RED; g.beginPath(); g.arc(x + r * 0.7, y - r * 0.38, r * 0.13, 0, 7); g.fill() }
+    }
+    g.lineCap = g.lineJoin = 'round'
+    for (let row = 0; row < rows; row++) {
+      if (rows > 1 && (row === 1 || row === 2)) continue
+      const n = Math.floor(w / (s * 0.95))
+      for (let i = 0; i < n; i++) { g.fillStyle = g.strokeStyle = [INK, RED, BLUE, INK, OCHRE][(i * 3 + row) % 5]; g.lineWidth = s * 0.06; small[(i * 5 + row * 3 + (what === 'sun' ? 2 : 0)) % small.length]((i + 0.5) * w / n, (row + 0.5) * s, s * 0.52) }
+    }
+    if (rows > 1) {
+      g.fillStyle = INK; for (const y of [0.27, 0.73]) g.fillRect(0, h * y - 1, w, h * 0.012)
+      for (let i = 0; i < 8; i++) if (what !== 'sun' || i !== 4) dog(w * (0.07 + i * 0.12), h * 0.51, h * 0.21, [RED, BLUE, OCHRE][i % 3], (i + (what === 'sun')) % 2)
+      if (what === 'sun') { g.strokeStyle = g.fillStyle = OCHRE; g.lineWidth = h * 0.014; for (let i = 0; i < 14; i++) { g.beginPath(); g.moveTo(w * 0.55, h * 0.5); g.lineTo(w * 0.55 + h * 0.2 * cos(i * PI / 7), h * 0.5 + h * 0.2 * sin(i * PI / 7)); g.stroke() } head(g, w * 0.55, h * 0.52, h * 0.085, '#e8b84a', INK) }
+    }
+  },
   poster(g, w, h, what) {
     const [paper, ink] = { show: ['#7a1f3a', '#ffd98a'], stars: ['#26305e', '#ffe6a0'], bone: ['#c8472e', '#fff0c8'], space: ['#141a3c', '#9fe8ff'], cat: ['#3c5a4a', '#ffe0a0'], truck: ['#d89030', '#2a2030'] }[what]
     const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, paper); sky.addColorStop(1, '#120c1c'); g.fillStyle = sky; g.fillRect(0, 0, w, h)

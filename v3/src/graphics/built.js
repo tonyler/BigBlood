@@ -118,6 +118,16 @@ void main(){
   float row=floor(p.y/.5),x=p.x/.72+.37*row,u=fract(x)*.72,w=fract(p.y/.5)*.5;
   base*=.90+.18*hash(vec2(floor(x),row));
   base=mix(base,base*.62,seam(min(min(u,.72-u),min(w,.5-w)),.006,px));
+ }else if(is(BLOCKS)){
+  // Great stones, laid long ago: at.x long and at.y high, worn at their edges.
+  vec2 size=max(at,vec2(.2));
+  float row=floor(p.y/size.y+.002),x=p.x/size.x+.5*mod(row,2.)+.35*hash(vec2(row,7.)),u=fract(x)*size.x,w=fract(p.y/size.y+.002)*size.y;
+  float each=hash(vec2(floor(x),row)),worn=.045*volume(rest*3.7)*fine;
+  base*=.84+.22*each+.16*(paint(p*.55)-.5);
+  base*=1.+.16*(paint(p*vec2(3.,8.)+each*9.)-.5)*fine;
+  float gap=max(0.,min(min(u,size.x-u),min(w,size.y-w))-worn);
+  base=mix(base,base*.50,seam(gap,.012,px)*.85);
+  base*=1.+.10*seam(abs(gap-.05),.02,px)*fine;
  }else if(is(PLASTER)){
   base*=1.+.12*(paint(p*1.3)-.5)+.07*(paint(p*vec2(5.,9.))-.5)*fine;
  }else if(is(CLOTH)){
@@ -174,12 +184,12 @@ void main(){
  }
  vec3 c;
  if(tone.a>.02){
-  // Rooms keep their own light: soft from above, warm patches where the sun comes in.
+  // Rooms keep their own light: soft from above, warm patches where the sun comes in. Below .3 there is no sun at all.
   float inside=smoothstep(.3,1.,tone.a),k=.80+.10*n.y+.11*smoothstep(-.03,.05,dot(n,vec3(.52,.62,.58)))+.06*smoothstep(.5,.6,dot(n,vec3(.52,.62,.58)));
   float low=world.y-1.05;
   k*=.90+.10*smoothstep(0.,.5,low);
   c=base*mix(vec3(.50,.42,.74)*(.55+.7*tone.a),vec3(1.03,1.,.95),inside)*k;
-  float lit=dot(n,sun)>.02&&own<.5?1.-hiddenSoft(world+n*.05,gl_FragCoord.xy):0.;
+  float lit=tone.a>.3&&dot(n,sun)>.02&&own<.5?1.-hiddenSoft(world+n*.05,gl_FragCoord.xy):0.;
   if(beyond((sunMatrix*vec4(world,1.)).xyz)>0.)lit=0.;
   c+=base*vec3(.46,.38,.18)*lit*smoothstep(.02,.2,dot(n,sun));
   if(inside<.95&&own<1.)for(int i=0;i<4;i++){
@@ -254,6 +264,16 @@ export class Built {
       valley.lowly.push(house.inside)
       return house
     })
+    // Ruins: far off nobody can look in, there a dark board stands in the doors.
+    this.ruins = village.ruins.map(({ at, lamps, shell, inside, blind }) => {
+      const g = geometry(shell), own = none(), ruin = { at, lamps, own, shell: add(g, paint), inside: add(geometry(inside), painted(valley, this.signs, own)), blind: add(geometry(blind), paint) }
+      lamps.forEach(([x, y, z, r, tint], i) => { own.lamps.value[i].set(x, y, z, r); own.lampTint.value[i].set(...tint) })
+      const shade = new Mesh(g, cast)
+      shade.matrixAutoUpdate = false
+      valley.casting.add(shade)
+      valley.lowly.push(ruin.shell, ruin.inside, ruin.blind)
+      return ruin
+    })
     const g = geometry(village.street)
     this.street = add(g, paint)
     const shade = new Mesh(g, cast)
@@ -261,6 +281,12 @@ export class Built {
     valley.casting.add(shade)
   }
   update(eye, clock) {
+    for (const { at, lamps, own, inside, blind } of this.ruins) {
+      const near = Math.hypot(eye.x - at[0], eye.z - at[1]) < at[2] + 75
+      inside.visible = near; blind.visible = !near
+      // Torches flicker, each in its own way.
+      if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
+    }
     for (const { h, own, tints, inside, blind, middle } of this.houses) {
       const near = Math.hypot(eye.x - middle[0], eye.z - middle[1]) < NEAR
       inside.visible = near; blind.visible = !near
