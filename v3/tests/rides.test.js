@@ -64,7 +64,7 @@ test('on grass it spins its wheels, slides and gets dirty; the lake washes it', 
   assert.ok(truck.mud > 0.03, `mud ${truck.mud}`)
   // Any place at the water's edge will do.
   let spot
-  for (let x = -150; x < 150 && !spot; x += 2) for (let z = -150; z < 150 && !spot; z += 2) if (shore(x, z) < 0.9 && ground(x, z) < pool(x, z) - 0.4) spot = [x, z]
+  for (let x = -150; x < 150 && !spot; x += 2) for (let z = -150; z < 150 && !spot; z += 2) if (shore(x, z) < 0.9 && ground(x, z) < pool(x, z) - 0.4 && rides.list.every(r => Math.hypot(r.x - x, r.z - z) > 6)) spot = [x, z]
   put(truck, ...spot); const mud = truck.mud = 0.6
   go(3)
   assert.ok(truck.mud < mud - 0.2, 'washed')

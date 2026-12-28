@@ -1,12 +1,14 @@
 import { desk, playAt } from './sound.js'
 
 // What the rides sound like: the truck hums and hisses as electric cars do, the buggy's little
-// engine rattles, the plane's beats and the wind sings in its wires. One small set of tones for each ride.
+// engine rattles, the jet skis buzz, the motorboat gurgles, the plane's beats and the wind sings in its wires. One small set of tones for each ride.
 const { min, max, abs } = Math
 // How far one hears it, how dull it is, and its tones: kind of wave, times the lowest one, how loud.
 const VOICES = {
   truck: { far: 45, soft: 900, tones: [['sine', 1, 0.5], ['triangle', 2.01, 0.22], ['sine', 5.98, 0.10]] },
   buggy: { far: 70, soft: 1100, tones: [['sawtooth', 1, 0.34], ['square', 0.5, 0.3], ['triangle', 2.02, 0.3]] },
+  jet: { far: 110, soft: 1500, tones: [['sawtooth', 1, 0.36], ['square', 2.01, 0.12], ['sawtooth', 0.5, 0.3]] },
+  boat: { far: 100, soft: 620, tones: [['sawtooth', 1, 0.45], ['square', 0.5, 0.4], ['triangle', 2.02, 0.25]] },
   plane: { far: 130, soft: 700, tones: [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 1.503, 0.25]] }
 }
 let noise
@@ -61,6 +63,12 @@ export function engines(rides, walker, dt) {
       s.skid -= dt
       const slides = !soft && (r.slip > 0.5 && r.whirl > 3 || (r.drift ?? 0) > 2.2)
       if (slides && s.skid <= 0) { s.skid = 0.32; playAt('skid', r.x, r.z, min(1, 0.3 + (r.drift ?? 0) * 0.12)) }
+    } else if (r.family === 'boat') {
+      // The engine, and the water that rushes past; in the air only the engine, and it howls.
+      const jet = r.kind === 'jet', base = jet ? 62 + 105 * r.whirl : 30 + 52 * r.whirl
+      for (const [o, k] of s.tones) to(o.frequency, base * k)
+      to(s.hum.gain, r.who[0] === null ? 0 : 0.035 + 0.11 * r.whirl); to(s.soft.frequency, (jet ? 500 : 300) + 1100 * r.whirl)
+      to(s.wind.gain, r.air ? 0.02 : min(0.2, abs(r.speed) * 0.0085 + r.drift * 0.012)); to(s.air.frequency, 650 + abs(r.speed) * 45)
     } else {
       const base = 26 + r.blades * 62 + max(0, r.s - 12) * 0.9
       for (const [o, k] of s.tones) to(o.frequency, base * k)

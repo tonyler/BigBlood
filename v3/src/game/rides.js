@@ -5,10 +5,12 @@ import { AFLOAT, along } from './walker.js'
 import { mounting, sample } from './mount.js'
 import { DRAG, G, Ride, near } from './ride.js'
 import { Buggy, Truck } from './cars.js'
+import { Jet, Launch } from './boats.js'
 
 // The plane, and all the rides together: who sits where, how one gets in and out.
 export { DRAG, GRIP, near } from './ride.js'
 export { Buggy, Car, TYRE, Truck } from './cars.js'
+export { Boat, Jet, Launch } from './boats.js'
 const { sin, cos, tan, abs, min, max, hypot, atan2, sign, exp, random, PI } = Math
 const level = new Quaternion(), mix = (a, b, t) => a + (b - a) * t
 
@@ -295,15 +297,18 @@ export class Plane extends Ride {
 }
 
 // ---- All of them, and who sits in them -----------------------------------------------
-// The first two wait in the village, the others where a way out ends: in the desert, at the sea, behind the rope bridge.
-export const HOMES = { truck: [49, 107.2, -PI / 2], plane: [-50, 161, PI / 2], desert: [50.5, 531, PI], beach: [402, 105.5, -PI / 2], temple: [-641, -24.5, -1.45] }
+// The first two wait in the village, the next where a way out ends: in the desert, at the sea, behind the rope bridge.
+// The boats lie at the jetty on the beach, on the lake, and on the river in the jungle.
+export const HOMES = { truck: [49, 107.2, -PI / 2], plane: [-50, 161, PI / 2], desert: [50.5, 531, PI], beach: [402, 105.5, -PI / 2], temple: [-641, -24.5, -1.45],
+  boat: [435, 114.75, PI / 2], jet: [431, 109.7, PI / 2], jet2: [436, 109.7, PI / 2], lake: [-63.4, 88, PI / 2], river: [-577, 8, 0.1] }
 const JUMP = 4                         // faster than this one does not step out, one jumps
 const HIGH = 3                            // metres of air below: enough to lie on the wind
 const stand = (x, z) => max(ground(x, z), shore(x, z) < 1.25 ? pool(x, z) - AFLOAT : -99)
 export class Rides {
   constructor(walls) {
     // Everybody in a valley has the same list in the same order: friends name a ride by its place in it.
-    this.list = [new Truck(walls, HOMES.truck), new Plane(walls, HOMES.plane), new Buggy(walls, HOMES.desert), new Buggy(walls, HOMES.beach, 'Beach buggy', '3fa7b8', true), new Truck(walls, HOMES.temple, 'Jungle truck', '6f8455')]
+    this.list = [new Truck(walls, HOMES.truck), new Plane(walls, HOMES.plane), new Buggy(walls, HOMES.desert), new Buggy(walls, HOMES.beach, 'Beach buggy', '3fa7b8', true), new Truck(walls, HOMES.temple, 'Jungle truck', '6f8455'),
+      new Launch(walls, HOMES.boat), new Jet(walls, HOMES.jet), new Jet(walls, HOMES.jet2, 'Jet ski', 'f2b632'), new Jet(walls, HOMES.lake, 'Jet ski', '3f8fd0'), new Jet(walls, HOMES.river, 'Jet ski', '4fa35c')]
     for (const r of this.list) r.others = this.list
     this.still = { yaw: 0, pitch: 0 }
     this.knocked = 0
@@ -346,11 +351,13 @@ export class Rides {
     if (y - ground(x, w) > HIGH) walker.dives(v, fast > JUMP); else walker.thrown(v, fast > JUMP)
     car.happen('door', 0.8)
   }
+  // A boat may also lie at a jetty.
+  footing(car, x, z) { return car.family === 'boat' ? max(stand(x, z), car.carries(x, z, car.y, 1.3)) : stand(x, z) }
   climbs(car) { return car.s * sin(car.path) }
   path(ride, from, out = false) {
     const { car, seat } = ride
     // What there is to stand on beside it: ground, or water to swim in.
-    const floor = (x, z) => { const [a, y, b] = car.spot(x, 0, z); return clamp(stand(a, b) - y, -1.6, 1.2) }
+    const floor = (x, z) => { const [a, y, b] = car.spot(x, 0, z); return clamp(this.footing(car, a, b) - y, -1.6, 1.2) }
     ride.way = mounting(car, seat, car.local(...from), out, floor)
     ride.clock = 0; ride.gripped = null
   }
@@ -379,7 +386,7 @@ export class Rides {
     const { ride } = walker, { car, way } = ride, last = way.at(-1).t, was = ride.clock
     ride.clock = min(last, was + dt)
     const now = sample(way, ride.clock), at = car.spot(...now.at), out = way.out
-    if (now.how === 'walk') at[1] = max(at[1], stand(at[0], at[2]))
+    if (now.how === 'walk') at[1] = max(at[1], this.footing(car, at[0], at[2]))
     ;[walker.x, walker.foot, walker.z] = at
     ride.sat = smooth(out ? 1 - ride.clock / last : ride.clock / last)
     const face = now.face === null ? walker.yaw : car.yaw + now.face, turn = 1 - exp(-dt * 13)

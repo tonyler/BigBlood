@@ -433,6 +433,7 @@ const opens = () => walker.chute && (walker.dive ? walker.dive.kind === 1 : !wal
 const KEYS = {
   car: [['gas', 'drive'], ['look', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   wheel: [['gas', 'drive'], ['move', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
+  boat: [['gas', 'sail'], ['look', 'steer'], ['jump', 'slow down'], ['horn', 'horn'], ['interact', 'jump off']],
   plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['jump', 'roll'], ['interact', 'jump out']],
   sky: [['look', 'turn'], ['move', 'dive, slow down, drift']], pull: [['jump', 'open the parachute']], chute: [['look', 'turn'], ['move', 'faster, brake, drift']]
 }
@@ -441,7 +442,7 @@ function guide(t) {
   if (device.by === 'touch' || !inside || menu.open || watch.dressing) return NONE
   if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly) return [['take', 'Click to look around']]
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
-  if (ride?.car && !ride.seat && !ride.way) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family === 'car' ? KEYS.wheel : KEYS[family] : NONE }
+  if (ride?.car && !ride.seat && !ride.way) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family !== 'plane' ? family === 'car' ? KEYS.wheel : KEYS.boat.with(1, KEYS.wheel[1]) : KEYS[family] : NONE }
   if (walker.dive) { const what = walker.dive.kind === 2 ? 'chute' : walker.chute ? 'pull' : 'sky'; return what === 'pull' || t < (shown[what] ??= t + 5000) ? KEYS[what] : NONE }
   if (ride || walker.tumble || walker.climb || charging) return NONE
   return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.climbable(walker) ? E('climb') : NONE

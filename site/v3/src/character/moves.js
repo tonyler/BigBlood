@@ -46,7 +46,7 @@ const swell = (t, rise, hold, out) => ease(t / rise) * (1 - ease((t - hold) / ou
 const STILL = {
   nod: 0, look: 0, gaze: [0, 0], pace: 0, way: 0, low: 0, wet: 0, aloft: false, high: 0, rise: 0, climb: 0, rope: [0, 0], lean: [0, 0], span: 1, top: 1, up: 0,
   held: -1, on: false, bites: 0, charge: 0, out: false, hauled: 0, act: '', acts: 0, goal: [0, 0, 0], pack: '', talk: 0, listen: 0, hear: [0, 0], wave: 0, dance: 0, calm: false, hop: 0, loop: '',
-  swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, cab: 0, sky: 0, down: false, limp: 0, limbs: null
+  swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, cab: 0, astride: 0, bars: null, sky: 0, down: false, limp: 0, limbs: null
 }
 
 export class Doing {
@@ -74,7 +74,7 @@ export class Doing {
     if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
     const { ride, swimming, sliding, vault, leap } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
-      swim: swimming ? 1 : 0, under: walker.under, slide: sliding || leap ? 1 : 0, tip: leap ? walker.grounded ? 0 : clamp(-walker.rise * 0.1, -0.3, 0.4) : sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: ride?.car && !move && ride.seat < ride.car.cab ? 1 : 0,
+      swim: swimming ? 1 : 0, under: walker.under, slide: sliding || leap ? 1 : 0, tip: leap ? walker.grounded ? 0 : clamp(-walker.rise * 0.1, -0.3, 0.4) : sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: ride?.car && !move && ride.seat < ride.car.cab ? 1 : 0, astride: ride?.car?.astride && !move ? 1 : 0, bars: ride?.car?.make?.bars ?? null,
       yaw: ride ? ride.yaw : walker.yaw, nod: ride ? clamp(-walker.pitch, -0.7, 0.7) : -walker.pitch, look: ride ? clamp(near(ride.yaw - walker.yaw), -1.25, 1.25) : 0, gaze: [0, 0], pace: move ? move.pace : pace < 0.05 ? 0 : pace, way: move || pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),
       low: walker.crouching ? 1 : 0, wet: walker.immersion, aloft: move ? move.aloft : !walker.grounded && walker.lift > 0.06 && !swimming, high: move?.aloft ? 0.3 : walker.climb || swimming || ride ? 0 : walker.lift, rise: move ? move.rise : walker.rise,
       climb: move ? move.climb : climb ? climb.mount > 0 ? 2 : 1 : vault ? 3 : 0,
@@ -216,7 +216,7 @@ export class Body {
     this.oar = new Pose(); this.crawl = new Pose()
     this.slack = new Pose()
     this.act = { name: '', t: 9, goal: new Vector3() }; this.acts = null; this.held = this.kept = -1; this.bites = 0; this.wasUp = null; this.wasHauled = null
-    this.soar = this.dangle = this.swim = this.paddle = this.under = this.slide = this.sit = this.cab = this.flat = this.stroke = this.wheel = 0
+    this.soar = this.dangle = this.swim = this.paddle = this.under = this.slide = this.sit = this.astride = this.cab = this.flat = this.stroke = this.wheel = 0
     this.item = { kind: -1, on: false, bites: 0, frame: new Matrix4() }
     this.hop = 0
   }
@@ -255,7 +255,7 @@ export class Body {
       chase(this.lean[i], clamp(this.push[i] * 0.015, -0.15, 0.15), 210, 26, h)
     }
     const speed = this.speed = hypot(...this.go), grounded = !d.aloft && !d.climb && !d.swim && !d.slide && !d.sit
-    toward('swim', d.swim, 5); toward('paddle', d.swim * ease(speed / 1.2), 5); toward('under', d.under, 6); toward('slide', d.slide, 8); toward('sit', d.sit, 9); toward('cab', d.cab ?? 0, 5)
+    toward('swim', d.swim, 5); toward('paddle', d.swim * ease(speed / 1.2), 5); toward('under', d.under, 6); toward('slide', d.slide, 8); toward('sit', d.sit, 9); toward('astride', d.astride ?? 0, 9); toward('cab', d.cab ?? 0, 5)
     toward('soar', d.sky === 1 ? 1 : 0, d.down ? 30 : 7); toward('dangle', d.sky === 2 ? 1 : 0, d.down ? 30 : 6)
     toward('wheel', d.wheel ?? 0, 14)
     this.flat = max(this.swim, this.slide, this.sit)
@@ -424,7 +424,10 @@ export class Body {
           // Behind a body that lies flat, kicking; or ahead of one that sits.
           const flutter = sin(this.stroke * 2.1 + k * PI) * (0.03 + 0.055 * this.paddle), round = this.stroke * 0.9 + k * PI, [hip] = this.skeleton.at, bow = this.hipNod
           let ax = f.s * 0.085, ay, az
-          if (d.sit) { ax = f.s * (0.10 + 0.03 * max(0, fat)); ay = hip.y - 0.015; az = hip.z + 0.225; tilt = -0.25 + 0.05 * sin(this.clock * 1.3 + k * 2) }
+          if (d.sit) { ax = f.s * (0.10 + 0.03 * max(0, fat)); ay = hip.y - 0.015; az = hip.z + 0.225; tilt = -0.25 + 0.05 * sin(this.clock * 1.3 + k * 2)
+            // Over a saddle the knees are out to the sides and the paws stand on the deck.
+            const a = this.astride; ax = mix(ax, f.s * 0.175, a); ay = mix(ay, hip.y - 0.235, a); az = mix(az, hip.z + 0.08, a); tilt = mix(tilt, 0.05, a)
+          }
           else if (d.slide) { const back = 0.225, lift = 0.05 + 0.03 * sin(this.clock * 9 + k * PI); ax *= 1.25; ay = hip.y - cos(bow) * back + sin(bow) * lift; az = hip.z - sin(bow) * back - cos(bow) * lift; tilt = bow + 0.85 }
           else {
             const p = this.paddle, long = mix(0.19 + 0.03 * cos(round), 0.235, p), off = mix(0.05 + 0.07 * sin(round), flutter, p)
@@ -675,9 +678,20 @@ export class Body {
     p.mix(GLIDE[k], slide)
     if (slide > 0.001) p.at.z += 0.02 * sin(this.clock * 8 + k * 2) * slide * lively
     if (sit > 0.001) {
-      if (d.wheel === null) { p.mix(LAP[k], sit); return }
+      if (d.wheel === null) {
+        p.mix(LAP[k], sit)
+        // The second one on a saddle holds on to the first.
+        if (this.astride > 0.001) { const o = this.oar.copy(GRIP[k]); this.skeleton.in(BONE.chest, o.at.set(s * 0.13, 0.27, 0.27)); p.mix(o, sit * this.astride) }
+        return
+      }
       const o = this.oar.copy(GRIP[k]), a = (k ? PI : 0) + wheel * 1.2 * 1
-      o.at.x = 0.125 * cos(a); o.at.y = 0.44 + 0.125 * sin(a) * 0.85; o.at.z = 0.275 - 0.05 * sin(a)
+      if (d.bars) {
+        // Handlebars: straight out to both sides, and they turn flat.
+        const t = -wheel * d.bars.turns, r = d.bars.at[2]
+        o.at.set(s * r * cos(t), 0.42, 0.265 + s * r * sin(t))
+      } else { o.at.x = 0.125 * cos(a); o.at.y = 0.44 + 0.125 * sin(a) * 0.85; o.at.z = 0.275 - 0.05 * sin(a) }
+      // The wheel stays where it is, whatever the chest does.
+      this.skeleton.in(BONE.chest, o.at)
       p.mix(o, sit)
     }
   }

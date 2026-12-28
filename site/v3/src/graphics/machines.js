@@ -6,8 +6,9 @@ import { geometry, none, painted } from './built.js'
 import { CLOD } from './traces.js'
 import { AERIAL, DICE, HINGE, NOD, aerial, backing, braking, dice, door, doorglass, dyed, glass, nod, pillars, soft, steering, truck, wheel, windows } from './truck.js'
 import { FLAG, buggy, stopping, tyre } from './buggy.js'
+import { FLAG as PENNANT, MOTOR, bars, boat, jet, motor, screen } from './boats.js'
 
-// Everything one can ride in: the cars (drawn in truck.js and buggy.js) and the red biplane, made
+// Everything one can ride in: the cars (drawn in truck.js and buggy.js), the boats (boats.js) and the red biplane, made
 // from bricks and boards like the village. They are built looking along z with their left at x, then turned round to look the way a ride does.
 const { sin, cos, abs, min, max, hypot, random, floor, PI, atan2 } = Math
 
@@ -107,6 +108,16 @@ export class Machines {
           set.backs = add(of(backing))
           set.loose = loose([[nod, NOD, 330, 5, 0.5], [dice, DICE, 60, 1.6, 1], [aerial, AERIAL, 150, 2.2, 0.35]])
         } else set.loose = loose([[aerial, FLAG, 150, 2.2, 0.5]])
+      } else if (ride.kind === 'jet') {
+        add(made(jet(ride.coat)))
+        const [y, z] = ride.make.bars.at
+        set.bars = add(of(bars)); set.bars.position.set(0, y, z); set.loose = []
+      } else if (ride.family === 'boat') {
+        add(made(boat(ride.coat)))
+        set.helm = add(of(steering, 0)); set.helm.position.set(x, y + 0.44, z - 0.285)
+        set.motor = add(made(motor(ride.coat))); set.motor.position.set(-MOTOR[0], MOTOR[1], -MOTOR[2])
+        const m = new Mesh(made(screen), glass(valley.uniforms.eye)); m.renderOrder = 9; body.add(m); valley.lowly.push(m)
+        set.loose = loose([[aerial, PENNANT, 150, 2.2, 0.4]])
       } else {
         add(made(plane))
         set.blade = add(made(propeller)); set.blade.position.set(0, 0.95, -1.97)
@@ -131,7 +142,7 @@ export class Machines {
       const under = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]
       this.lay(set, w * (1 + high * 0.02), l * (1 + high * 0.02))
       u.weight.value = (plane ? 0.42 : 0.62) / (1 + high * 0.05); u.square.value = plane ? 0 : 1
-      if (plane) this.plane(set, dt, traces, clock); else this.car(set, dt, traces)
+      if (plane) this.plane(set, dt, traces, clock); else if (r.family === 'boat') this.boat(set, dt, traces, clock); else this.car(set, dt, traces)
       body.updateMatrixWorld(true)            // the valley's scene leaves this to whoever moves
     }
     // Nothing that grows shows inside a roofed car. There is one such room at a time: the nearest.
@@ -180,6 +191,42 @@ export class Machines {
       // Tyres press into soft ground, and paint the road when they slide.
       if (press && (!hard || r.slip > 0.4 || drift > 0.4) && what !== 'water' && abs(y - ground(x, z)) < 0.3) this.mark(traces, what, x, z, r, hard)
       for (let j = 0; j < n; j++) if (i > 1 || random() < 0.35) this.throw(traces, what, x, y, z, r, s, c, hard, drift)
+    }
+  }
+  // Foam where the bow cuts, a wake behind, and spray to the outside of every turn.
+  boat(set, dt, traces, clock) {
+    const { ride: r, body } = set
+    if (set.helm) set.helm.rotation.set(-0.35, 0, -r.wheel * 1.2)
+    if (set.bars) set.bars.rotation.set(0, -r.wheel * r.make.bars.turns, 0)
+    if (set.motor) set.motor.rotation.y = r.wheel * 0.8
+    this.swing(set, dt)
+    // With nobody in it, it rocks a little; only the picture does.
+    const alone = r.who.every(w => w === null) && !r.aground && !r.air
+    set.rocks = (set.rocks ?? 1) + ((alone ? 1 : 0) - (set.rocks ?? 1)) * min(1, dt * 4)
+    if (set.rocks > 0.01) { const t = clock + r.home[0]; body.position.y += 0.022 * sin(t * 1.4) * set.rocks; body.rotateZ(0.03 * sin(t * 1.1) * set.rocks); body.rotateX(0.014 * sin(t * 0.8 + 1) * set.rocks) }
+    if (hypot(r.x - traces.eye.x, r.z - traces.eye.z) > 90 || shore(r.x, r.z) >= 1.25) return
+    const fast = hypot(r.vx, r.vz), level = pool(r.x, r.z), way = fast > 0.5 ? atan2(r.vx, -r.vz) : r.yaw, big = r.kind === 'boat' ? 1.6 : 1
+    if (r.air || r.y > level + 0.1) { set.marks = 1; return }
+    set.marks += fast * dt; set.throws += fast * dt * (traces.calm ? 0.4 : 1)
+    if (fast > 1.2 && set.marks > 0.8 * big) {
+      set.marks = 0
+      const much = min(1, fast / 9), [x, , z] = r.spot(0, 0, r.long * 0.8)
+      if (shore(x, z) < 0.9) traces.mark(4, x, z, way, (0.4 + 0.25 * much) * big, 0.8 * big, 0.35 + 0.5 * much, level + 0.01)
+      // Two lines that run out to the sides.
+      if (fast > 4) for (const s of [-1, 1]) { const [x, , z] = r.spot(s * r.half * 0.9, 0, r.long * 0.3); if (shore(x, z) < 0.9) traces.mark(5, x, z, way, 0.17 * big, 0.8 * big, 0.6 * much, level + 0.012, s * 0.9) }
+    }
+    const throws = min(4, floor(set.throws / 0.55))
+    if (!throws) return
+    set.throws %= 0.55
+    const c = cos(r.yaw), s = sin(r.yaw), side = (r.vx * c + r.vz * s), out = r.gas > 0 && r.whirl > 0.3
+    for (let i = 0; i < throws; i++) {
+      const w = i % 2 ? 1 : -1, cut = r.spot(w * r.half * 0.75, 0, -r.long * (0.15 + 0.35 * random()))
+      if (fast > 5) traces.spray('water', cut[0], level + 0.02, cut[2], 1, 1 + fast * 0.09, { v: [r.vx * 0.55 + c * w * (1 + fast * 0.13), 0.4, r.vz * 0.55 + s * w * (1 + fast * 0.13)], size: 0.032, wide: 0.05, floor: level - 0.05 })
+      if (fast > 6 && random() < 0.4) traces.cloud('water', cut[0], level + 0.05, cut[2], 1, { v: [r.vx * 0.4 + c * w * 1.5, 0.3, r.vz * 0.4 + s * w * 1.5], wide: 0.08, size: 0.1 * big, rise: 0.5, life: 0.55 })
+      // Sliding sideways it throws up a sheet.
+      if (abs(side) > 2) { const u = Math.sign(side), at = r.spot(u * r.half, 0, (random() - 0.2) * r.long * 0.8); traces.spray('water', at[0], level + 0.03, at[2], 3, 1.5 + abs(side) * 0.45, { v: [c * u * abs(side) * 0.7 + r.vx * 0.3, 1.2, s * u * abs(side) * 0.7 + r.vz * 0.3], size: 0.036, wide: 0.12, floor: level - 0.05 }) }
+      // What the jet or the propeller churns up.
+      if (out) { const at = r.spot((random() - 0.5) * 0.2, 0, r.long + 0.1); if (r.kind === 'jet') traces.spray('water', at[0], level + 0.06, at[2], 2, 1.6 + r.whirl * 1.6, { v: [r.vx * 0.35 - s * 2.2, 1 + r.whirl, r.vz * 0.35 + c * 2.2], size: 0.034, wide: 0.07, floor: level - 0.05 }); traces.cloud('water', at[0], level + 0.04, at[2], 1, { v: [r.vx * 0.25 - s, 0.3, r.vz * 0.25 + c], wide: 0.12 * big, size: 0.13 * big, rise: 0.4 + r.whirl * 0.6, life: 0.6 }) }
     }
   }
   swing(w, dt) {
@@ -235,7 +282,8 @@ export class Machines {
   }
   // Something happened: a bump, a splash, a hard landing.
   event(traces, r, [name, x, y, z, hard]) {
-    if (name === 'splash') { const top = pool(x, z); traces.spray('water', x, top, z, 60, 6, { size: 0.06, wide: 0.8, floor: top - 0.1 }); traces.cloud('water', x, top, z, 14, { wide: 0.9, size: 0.45, rise: 2, life: 1.1 }) }
+    if (name === 'splash') { const top = pool(x, z); if (r.family === 'boat') { traces.spray('water', x, top, z, floor(14 + 40 * hard), 2 + 3.4 * hard, { v: [r.vx * 0.5, 0, r.vz * 0.5], size: 0.05, wide: r.half + 0.2, floor: top - 0.1 }); traces.cloud('water', x, top, z, floor(4 + 8 * hard), { v: [r.vx * 0.4, 0, r.vz * 0.4], wide: r.half + 0.2, size: 0.2 + 0.18 * hard, rise: 1.4, life: 0.9 }) }
+      else { traces.spray('water', x, top, z, 60, 6, { size: 0.06, wide: 0.8, floor: top - 0.1 }); traces.cloud('water', x, top, z, 14, { wide: 0.9, size: 0.45, rise: 2, life: 1.1 }) } }
     if (name === 'wreck') { traces.cloud('smoke', x, y, z, 14, { wide: 0.6, size: 0.4, rise: 2, life: 1.6 }); traces.cloud('fire', x, y, z, 6, { wide: 0.4, size: 0.3, rise: 1.8, life: 0.5 }); traces.spray([0.79, 0.23, 0.18], x, y, z, 22, 5, { kind: CLOD, size: 0.07, wide: 0.5, floor: y - 1 }) }
     if (name === 'crash' && r.family === 'plane' && hard > 0.8) { traces.spray([0.79, 0.23, 0.18], x, y, z, 14, 4, { kind: CLOD, size: 0.06, wide: 0.4, floor: y - 1 }); traces.cloud('dust', x, y, z, 8, { wide: 0.8, size: 0.32, rise: 1, life: 1 }) }
     if (name === 'leaves') traces.spray('grass', x, y, z, floor(3 + hard * 6), 2.5, { kind: CLOD, size: 0.05, wide: 1.4, floor: y - 6 })

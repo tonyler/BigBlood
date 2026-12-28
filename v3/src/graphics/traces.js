@@ -83,6 +83,11 @@ void main(){
   // A tyre: a dark band with a tread across it.
   float side=1.-smoothstep(.72,.95,abs(at.x)),tread=smoothstep(.25,.4,abs(fract(at.y*2.5+abs(at.x)*.6)-.5)*2.);
   a=side*(.6+.4*tread)*(1.-smoothstep(.93,1.,abs(at.y)))*(.7+.4*paint(world.xz*5.));
+ }else if(kind>3.5){
+  // Foam: a torn patch that spreads and falls apart.
+  float n=paint(world.xz*2.3+strong)*.6+paint(world.xz*6.)*.4,edge=kind>4.5?1.-smoothstep(.1,.95,abs(at.x)):1.-smoothstep(.45,1.,abs(at.x));
+  // Each one fades into the next, so the row looks like one ribbon.
+  a=edge*(1.-abs(at.y))*smoothstep(age*.8-.12,age*.8+.16,n*.5+.5)*(1.-smoothstep(.35,1.,age));
  }else if(kind>2.5){
   // A whole dog, flat: head and ears, body, all fours, a tail.
   a=max(max(dot2(at,vec2(0.,.42),vec2(.27,.24)),dot2(at,vec2(0.,-.12),vec2(.2,.42))),max(dot2(at,vec2(-.27,.72),vec2(.13,.24)),dot2(at,vec2(.27,.72),vec2(.13,.24))));
@@ -90,7 +95,7 @@ void main(){
  }else a=(1.-smoothstep(.55,1.,abs(at.x)))*(1.-smoothstep(.9,1.,abs(at.y)))*(.7+.3*paint(world.xz*7.));
  a*=strong*(1.-smoothstep(.7,1.,age))*(1.-smoothstep(28.,60.,distance(world,eye)));
  if(a<.02)discard;
- color=vec4(mix(vec3(.23,.17,.11),vec3(.50,.60,.78),white),a);
+ color=vec4(kind>3.5?vec3(.90,.96,.97):mix(vec3(.23,.17,.11),vec3(.50,.60,.78),white),a);
 }`
 
 const soft = { transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor }
@@ -132,10 +137,11 @@ export class Traces {
   bubble(x, y, z, n, wide = 0.1) {
     for (let i = 0; i < n; i++) this.add(BUBBLE, 'water', x + some(-wide, wide), y + some(-wide, wide), z + some(-wide, wide), { v: [some(-0.1, 0.1), some(0.4, 0.9), some(-0.1, 0.1)], size: some(0.012, 0.035), life: some(1, 2.2), drag: 0.1 })
   }
-  // A mark on the ground: `kind` 0 a paw, 1 a tyre, 2 a groove, 3 a whole dog.
-  mark(kind, x, z, yaw, wide, long, strong, high = null) {
+  // A mark on the ground: `kind` 0 a paw, 1 a tyre, 2 a groove, 3 a whole dog; on the water 4 is
+  // foam and 5 a wave that `runs` to the right so many metres a second.
+  mark(kind, x, z, yaw, wide, long, strong, high = null, runs = 0) {
     const [u, w] = high === null ? slope(x, z) : [0, 0], white = snow(x, z)
-    this.marks[this.next] = { kind, x, y: (high ?? ground(x, z)) + 0.012, z, u, w, yaw, wide, long, strong, white: white > 0.15 ? 1 : 0, t: 0 }
+    this.marks[this.next] = { kind, x, y: (high ?? ground(x, z)) + 0.012, z, u, w, yaw, wide, long, strong, white: kind > 3 || white > 0.15 ? 1 : 0, t: 0, life: kind > 3 ? kind > 4 ? 3.2 : 4.5 : 70, runs }
     this.next = (this.next + 1) % MARKS
   }
 
@@ -210,8 +216,10 @@ export class Traces {
     let m = 0
     this.marks.forEach(p => {
       p.t += h
-      if (p.t > 70 || (p.x - e.x) ** 2 + (p.z - e.z) ** 2 > 3600) return
-      f.spot.setXYZW(m, p.x, p.y, p.z, p.wide); f.look.setXYZW(m, p.kind, p.t / 70, p.strong, p.white); f.lean.setXYZW(m++, p.u, p.w, p.yaw, p.long)
+      if (p.t > p.life || (p.x - e.x) ** 2 + (p.z - e.z) ** 2 > 3600) return
+      if (p.runs) { p.x += cos(p.yaw) * p.runs * h; p.z += sin(p.yaw) * p.runs * h }
+      if (p.kind === 4) { p.wide += 0.22 * h; p.long += 0.1 * h }
+      f.spot.setXYZW(m, p.x, p.y, p.z, p.wide); f.look.setXYZW(m, p.kind, p.t / p.life, p.strong, p.white); f.lean.setXYZW(m++, p.u, p.w, p.yaw, p.long)
     })
     this.send(this.floor, m)
     this.comics.update(dt)
