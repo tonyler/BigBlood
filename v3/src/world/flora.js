@@ -26,12 +26,15 @@ function kept(most, grow) {
     return one
   }
   get.has = (i, j) => all.has(i * 4096 + j)
+  get.put = (i, j, one) => { all.set(i * 4096 + j, one) }
   return get
 }
 // Room that nothing may grow into: ways, the places of the ruins, the river, the sea.
 const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && SITES.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5
 
-function plot(i, j) {
+// `trees`: what of it shows from far away, for woods.bin.
+export function plot(i, j, trees = []) {
+  const note = (...tree) => trees.push(tree)
   const v = [], roll = dice(i, j, 77), place = (...record) => v.push(...record)
   const stone = (x, z, r, t = roll()) => place(x, ground(x, z) + 0.1 * r, z, 1.1 * r, r * (0.6 + 0.7 * roll()), r, KIND.rock, t)
   const bush = (x, z, r, t) => {
@@ -40,17 +43,18 @@ function plot(i, j) {
       place(u, ground(u, w) + size * 0.6, w, size, size * 0.87, size * 0.94, KIND.shrub, t)
     }
   }
-  const tree = (x, z, s, t) => { const y = ground(x, z); place(x, y + 1.4 * s, z, 0.33 * s, 2.35 * s, 0.33 * s, KIND.trunk, t); limbs(place, roll, x, y, z, s, t, false, true) }
+  const tree = (x, z, s, t) => { const y = ground(x, z); place(x, y + 1.4 * s, z, 0.33 * s, 2.35 * s, 0.33 * s, KIND.trunk, t); limbs(place, roll, x, y, z, s, t, false, true); note(t < 0.16 ? 'firlet' : t < 0.31 ? 'poplar' : 'oakling', x, y, z, s, t < 0.16 ? t / 0.16 : t < 0.31 ? (t - 0.16) / 0.15 : (t - 0.31) / 0.69) }
   // A bare trunk that leans a little, and a tuft of long leaves where it ends.
   const palm = (x, z, s) => {
     const t = 2 + roll(), y = ground(x, z), half = 2.7 * s, r = 0.165 * s   // from 2 on: the bark of a palm
     place(x, y + half - 0.3, z, r, half, r, KIND.trunk, t)
     place(x + half * 0.105 * sin(33 * t) + 0.084 * half * sin(17 * t), y + 2 * half - 0.42, z, 2.5 * s, 2.1 * s, 2.5 * s, KIND.palm, t)
+    note('palm', x, y, z, s, t - 2)
   }
   const leafy = (x, z, s) => { const t = roll(); place(x, ground(x, z) - 0.05, z, s, s * (0.8 + 0.4 * roll()), s, KIND.leafy, t) }
 
   const x0 = i * TILE, z0 = j * TILE
-  stand(place, roll, free, x0, z0, TILE)
+  stand(place, roll, free, x0, z0, TILE, note)
   for (let n = 0; n < 64; n++) {
     const x = x0 + roll() * TILE, z = z0 + roll() * TILE, luck = roll(), kind = roll(), size = roll()
     if (max(abs(x), abs(z)) < INNER) continue
@@ -64,7 +68,7 @@ function plot(i, j) {
     const { sand } = soil(x, z, high), sea = inland(x, z), wet = hypot(x - OASIS.x, z - OASIS.z) - OASIS.r
     if (wet > 0 && wet < 34 && luck < 0.55) { if (free(x, z, 1)) kind < 0.5 ? palm(x, z, 0.85 + 0.5 * size) : kind < 0.8 ? leafy(x, z, 0.6 + 0.6 * size) : bush(x, z, 0.4 + 0.4 * size, 0.25); continue }
     if (desert > 0.55) {
-      if (luck < 0.035 && free(x, z, 1)) { const t = roll(); place(x, high - 0.05, z, 0.9 + 0.5 * size, 1.7 + 1.7 * size, 0.9 + 0.5 * size, KIND.cactus, t) } else if (luck > 0.965 && free(x, z, 1.5)) stone(x, z, 0.4 + 1.3 * size * size)
+      if (luck < 0.035 && free(x, z, 1)) { const t = roll(); place(x, high - 0.05, z, 0.9 + 0.5 * size, 1.7 + 1.7 * size, 0.9 + 0.5 * size, KIND.cactus, t); note('cactus', x, high, z, size, t) } else if (luck > 0.965 && free(x, z, 1.5)) stone(x, z, 0.4 + 1.3 * size * size)
       continue
     }
     if (sand > 0.4) {
@@ -91,7 +95,7 @@ function plot(i, j) {
   const records = new Float32Array(v)
   return { v: records, walls: barriers(records, 1e9), x: x0 + TILE / 2, z: z0 + TILE / 2, y: ground(x0 + TILE / 2, z0 + TILE / 2) }
 }
-export const flora = kept(260, plot)
+export const flora = kept(420, (i, j) => plot(i, j))
 
 // Grass, in small squares that grow when somebody comes near.
 export const TURF = 7.25

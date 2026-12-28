@@ -20,8 +20,9 @@ uniform vec3 eye;
 out vec2 at;
 out vec3 tone;
 out float kind,age,seed,far;
+out vec3 world;
 void main(){
- at=position.xy;kind=look.x;age=look.y;seed=look.z;tone=colour;
+ at=position.xy;world=spot.xyz;kind=look.x;age=look.y;seed=look.z;tone=colour;
  vec4 p=viewMatrix*vec4(spot.xyz,1.);
  float a=seed*6.28+(kind<.5?age*(seed-.5)*2.:kind>2.5&&kind<3.5?age*9.:0.),s=sin(a),c=cos(a);
  vec2 q=mat2(c,s,-s,c)*position.xy*spot.w;
@@ -34,6 +35,8 @@ ${brush}
 in vec2 at;
 in vec3 tone;
 in float kind,age,seed,far;
+in vec3 world;
+uniform vec3 eye;
 out vec4 color;
 void main(){
  float r=length(at),a;
@@ -49,7 +52,7 @@ void main(){
  else if(kind<3.5){vec2 q=abs(at);a=step(max(q.x,q.y*1.5+q.x*.4),.75)*(1.-smoothstep(.8,1.,age));c*=.8+.4*step(0.,at.y);}
  else{a=pow(max(0.,1.-r),1.6)*(1.-age);}
  if(a<.02)discard;
- color=vec4(air(c,far),a*smoothstep(.12,.5,far));
+ color=vec4(air(c,world,eye),a*smoothstep(.12,.5,far));
 }`
 const markVert = /* glsl */`
 in vec4 spot,look;

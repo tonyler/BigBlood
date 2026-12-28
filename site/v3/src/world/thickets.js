@@ -2,6 +2,7 @@ import { ground, soil } from './terrain.js'
 import { lands, smooth } from './lands.js'
 import { perlin2 } from './noise.js'
 import { KIND, limbs } from './plants.js'
+import { TINT, leafOf, lobes as far, tip } from './afar.js'
 
 // The woods in the south and the jungle in the west: how thick they are at a place, where the
 // small trails run through them, and what stands and creeps there. Trees and whatever else is
@@ -33,15 +34,18 @@ export function track(x, z) {
   return best
 }
 
-// How far the top of a trunk leans over in barkVert, `half` as long as it.
-const tip = (half, t) => 0.4 * half * (0.105 * sin(33 * t) + 0.084 * sin(17 * t))
 // Where a turned shape looks: plantVert turns by tint * 47 + x.
 const facing = (x, angle) => (((angle - x) % (2 * PI) + 2 * PI) % (2 * PI)) / 47
 
 // Every tree is written as: a header, its trunk, the few lobes it has from afar, its whole crown.
-function trees(put, roll) {
+function trees(put, roll, note) {
   let lobes, crown
-  const bulk = (...r) => lobes.push(...r.slice(0, 6), KIND.bulk, r[6]), leaves = (...r) => crown.push(...r.slice(0, 6), KIND.crown, r[6])
+  // The lobes it has from afar, by the table in afar.js; `r` and `h` are what its tints come from.
+  const bulk = (sort, x, y, z, s, r, h = 0) => {
+    note(sort, x, y, z, s, r, h)
+    for (const [a, b, c, u, v, w] of far(sort, r)) lobes.push(x + a * s, y + b * s, z + c * s, u * s, v * s, w * s, KIND.bulk, leafOf(sort, r, h))
+  }
+  const leaves = (...r) => crown.push(...r.slice(0, 6), KIND.crown, r[6])
   const part = (...r) => crown.push(...r)
   // `wide` and `high` are for the eye only: whether any of it is in view.
   const tree = (x, y, z, wide, high, trunk, grow) => {
@@ -59,27 +63,27 @@ function trees(put, roll) {
   }
   return {
     oak(x, y, z, s) {
-      const t = 0.32 + 0.5 * roll(), n = 12 * t
+      const r = roll(), t = TINT.oak(r)
       tree(x, y, z, 4.4 * s, 7.4 * s, [x, y + 1.4 * s, z, 0.33 * s, 2.35 * s, 0.33 * s, KIND.trunk, t], () => {
         limbs(part, roll, x, y, z, s, t, true, true)
-        for (const [a, out, up, r] of [[n, 1.1, 4.4, 2.5], [n + 2.6, 1.2, 4.9, 2.2]]) bulk(x + out * s * sin(a), y + up * s, z + out * s * cos(a), r * s, 1.6 * s, r * s, t)
+        bulk('oak', x, y, z, s, r)
       })
     },
     // Slender white stems, a light crown that hangs a little.
     birch(x, y, z, s) {
-      const t = 4 + roll(), lean = tip(3.9 * s, t)
+      const g = roll(), t = TINT.birch(g), lean = tip(3.9 * s, t)
       tree(x, y, z, 2.2 * s, 9.6 * s, [x, y + 3.6 * s, z, 0.125 * s, 3.9 * s, 0.125 * s, KIND.trunk, t], () => {
         for (let k = 0; k < 3; k++) bough(x, y + (3.6 + 0.9 * k) * s, z, t * 30 + k * 2.2, 0.5 * s, 0.62 * s, t)
         for (let k = 0; k < 7; k++) {
           const a = k * 2.4 + t * 50, out = (k === 6 ? 0 : 0.45 + 0.65 * roll()) * s, r = (k === 6 ? 0.8 : 0.85 + 0.45 * roll()) * s
           leaves(x + lean * k / 6 + out * sin(a), y + (3.9 + 0.82 * k + 0.4 * roll()) * s, z + out * cos(a), r, r * 0.95, r, t)
         }
-        bulk(x, y + 5.2 * s, z, 1.6 * s, 1.75 * s, 1.6 * s, t); bulk(x + lean, y + 7.7 * s, z, 1.15 * s, 1.6 * s, 1.15 * s, t)
+        bulk('birch', x, y, z, s, g)
       })
     },
     // Tall, orange higher up, with flat clouds of needles at the very top.
     pine(x, y, z, s) {
-      const t = 6 + roll(), lean = tip(5.6 * s, t)
+      const g = roll(), t = TINT.pine(g), lean = tip(5.6 * s, t)
       tree(x, y, z, 3.2 * s, 12.6 * s, [x, y + 5.3 * s, z, 0.23 * s, 5.6 * s, 0.23 * s, KIND.trunk, t], () => {
         const u = x + lean
         for (let k = 0; k < 5; k++) bough(u - lean * (0.5 - 0.1 * k), y + (6.2 + 0.9 * k) * s, z, t * 20 + k * 2.4, (0.95 - 0.09 * k) * s, 0.36 * s, t)
@@ -87,20 +91,20 @@ function trees(put, roll) {
           const a = k * 2.4 + t * 20, out = (k > 5 ? 0 : 1.75 - 0.17 * k + 0.4 * roll()) * s, r = (1.15 + 0.5 * roll()) * s
           leaves(u + out * sin(a), y + (7.6 + 0.62 * k) * s, z + out * cos(a), r * 1.15, r * 0.5, r, t)
         }
-        bulk(u, y + 8.6 * s, z, 2.7 * s, 1.1 * s, 2.7 * s, t); bulk(u, y + 10.7 * s, z, 1.9 * s, 0.95 * s, 1.9 * s, t)
+        bulk('pine', x, y, z, s, g)
       })
     },
     // Dark tiers down to the ground.
     fir(x, y, z, s) {
-      const t = 0.15 * roll(), dark = -0.35 - 0.3 * roll()
+      const g = roll(), t = TINT.fir(g), h = roll(), dark = leafOf('fir', g, h)
       tree(x, y, z, 2.6 * s, 11 * s, [x, y + 3.4 * s, z, 0.25 * s, 4 * s, 0.25 * s, KIND.trunk, t], () => {
         for (let k = 0; k < 7; k++) { const r = (2.35 - 0.31 * k) * s; leaves(x + 0.12 * s * sin(k * 2), y + (2.05 + 1.28 * k) * s, z, r, 1.75 * s, r, dark) }
-        for (const [up, r, h] of [[2.5, 2.3, 2.5], [5.6, 1.65, 2.5], [8.6, 0.95, 2.4]]) bulk(x, y + up * s, z, r * s, h * s, r * s, dark)
+        bulk('fir', x, y, z, s, g, h)
       })
     },
     // Round and burning red or gold.
     maple(x, y, z, s) {
-      const t = 8 + roll()
+      const g = roll(), t = TINT.maple(g)
       tree(x, y, z, 3.4 * s, 8.4 * s, [x, y + 1.9 * s, z, 0.25 * s, 2.7 * s, 0.25 * s, KIND.trunk, t], () => {
         roots(x, y, z, 0.8 * s, t)
         for (let k = 0; k < 4; k++) bough(x, y + (2.9 + 0.3 * k) * s, z, t * 30 + k * 1.6, 0.9 * s, 0.95 * s, t)
@@ -108,7 +112,7 @@ function trees(put, roll) {
           const u = 1 - 2 * (k + 0.5) / 10, a = k * 2.4 + t * 60, out = 1.75 * sqrt(1 - u * u) * s, r = (1.1 + 0.4 * roll()) * s
           leaves(x + out * sin(a), y + (5.3 + 1.75 * u) * s, z + out * cos(a), r, r * 0.85, r, t)
         }
-        bulk(x, y + 4.7 * s, z, 2.6 * s, 1.7 * s, 2.6 * s, t); bulk(x, y + 6.5 * s, z, 1.8 * s, 1.5 * s, 1.8 * s, t)
+        bulk('maple', x, y, z, s, g)
       })
     },
     // Its twigs hang down to the grass, all around.
@@ -119,12 +123,12 @@ function trees(put, roll) {
         for (let k = 0; k < 4; k++) bough(x, y + 3.2 * s, z, t * 30 + k * 1.57, 0.95 * s, 1.05 * s, t)
         for (let k = 0; k < 8; k++) { const a = k * 2.4 + t * 40, out = k ? (1.5 + 0.5 * roll()) * s : 0, r = (k ? 1.3 : 1.8) * s; leaves(x + out * sin(a), y + (k ? 5.1 : 5.9) * s, z + out * cos(a), r, r * 0.72, r, pale) }
         part(x, y, z, s, s, s, KIND.willow, t)
-        bulk(x, y + 4.9 * s, z, 3 * s, 1.7 * s, 3 * s, pale); bulk(x, y + 2.9 * s, z, 2.9 * s, 1.9 * s, 2.9 * s, pale)
+        bulk('willow', x, y, z, s, t)
       })
     },
     // The giants of the jungle: a tall trunk, and leaves spread out in storeys.
     giant(x, y, z, s) {
-      const t = 10 + roll(), green = 10 + roll()
+      const g = roll(), t = TINT.giant(g), h = roll(), green = 10 + h
       tree(x, y, z, 4.6 * s, 9.6 * s, [x, y + 3.4 * s, z, 0.42 * s, 4.3 * s, 0.42 * s, KIND.trunk, t], () => {
         roots(x, y, z, 1.35 * s, t)
         for (let k = 0; k < 8; k++) {
@@ -132,31 +136,31 @@ function trees(put, roll) {
           leaves(x + out * sin(a), y + (7.9 - (k > 5 ? 2.6 : 0) - 0.35 * out / s + 0.7 * roll()) * s, z + out * cos(a), r, r * 0.55, r, green)
           if (k > 3) part(x + out * 1.2 * sin(a), y + (k > 5 ? 5.3 : 7) * s, z + out * 1.2 * cos(a), 0.8, (2 + 2.6 * roll()) * s, 0.8, KIND.vines, roll())
         }
-        bulk(x, y + 7.9 * s, z, 3.4 * s, 1.35 * s, 3.4 * s, green); bulk(x + 0.7 * s, y + 5.6 * s, z, 2.3 * s, 0.9 * s, 2.3 * s, green)
+        bulk('giant', x, y, z, s, g, h)
       })
     },
     // Kapok: higher than all others, on root walls taller than a dog.
     kapok(x, y, z, s) {
-      const t = roll(), green = 10 + roll()
+      const t = roll(), h = roll(), green = 10 + h
       tree(x, y, z, 6.4 * s, 16.5 * s, [x, y, z, s, s, s, KIND.kapok, t], () => {
         for (let k = 0; k < 10; k++) {
           const a = k * 2.4 + t * 60, out = (k ? 2.1 + 2.1 * roll() : 0) * s, r = (2.1 + 0.8 * roll()) * s
           leaves(x + out * sin(a), y + (14.4 - 0.3 * out / s + 0.9 * roll()) * s, z + out * cos(a), r, r * 0.52, r, green)
           if (k > 4) part(x + out * 1.1 * sin(a), y + 13 * s, z + out * 1.1 * cos(a), 1, (4 + 5 * roll()) * s, 1, KIND.vines, roll())
         }
-        bulk(x + s, y + 14 * s, z, 4.4 * s, 1.5 * s, 4.2 * s, green); bulk(x - 1.4 * s, y + 15 * s, z + s, 3 * s, 1.3 * s, 3 * s, green)
+        bulk('kapok', x, y, z, s, t, h)
       })
     },
     // A fig that has strangled the tree it once climbed.
     fig(x, y, z, s) {
-      const t = roll(), green = 10 + roll()
+      const t = roll(), h = roll(), green = 10 + h
       tree(x, y, z, 5 * s, 10 * s, [x, y, z, s, s, s, KIND.fig, t], () => {
         for (let k = 0; k < 9; k++) {
           const a = k * 2.4 + t * 60, out = (k ? 1.9 + 1.5 * roll() : 0) * s, r = (1.8 + 0.6 * roll()) * s
           leaves(x + out * sin(a), y + (7.7 - 0.4 * out / s + 0.8 * roll()) * s, z + out * cos(a), r, r * 0.6, r, green)
           if (k > 5) part(x + out * 1.2 * sin(a), y + 6.4 * s, z + out * 1.2 * cos(a), 0.9, (3 + 2 * roll()) * s, 0.9, KIND.vines, roll())
         }
-        bulk(x, y + 7.4 * s, z, 4 * s, 1.6 * s, 4 * s, green); bulk(x, y + 8.6 * s, z, 2.4 * s, 1.2 * s, 2.4 * s, green)
+        bulk('fig', x, y, z, s, t, h)
       })
     }
   }
@@ -180,10 +184,11 @@ const ROOM = {
   kapok: [11, 2.6], giant: [6.2, 0.9], fig: [8, 2.2], palm: [3, 0.3], fernTree: [3, 0.3], banana: [2.7, 0.3], bamboo: [3.6, 0.8]
 }
 
-// Everything solid of one square of flora.js; `free(x, z, room)` tells where nothing may stand.
+// Everything solid of one square of flora.js; `free(x, z, room)` tells where nothing may stand, and
+// `note` hears of every tree that is seen from far away.
 // Between any two there is room for a dog to pass.
-export function stand(put, roll, free, x0, z0, side) {
-  const all = [], grow = trees(put, roll), big = []
+export function stand(put, roll, free, x0, z0, side, note = () => {}) {
+  const all = [], grow = trees(put, roll, note), big = []
   for (let n = 0; n < 150; n++) {
     const u = roll(), w = roll(), luck = roll(), kind = roll(), size = roll()
     // Solid feet stay so far inside the square that those of the next one do not matter.
@@ -215,10 +220,11 @@ export function stand(put, roll, free, x0, z0, side) {
       const s = 0.8 + 0.7 * size, half = 2.7 * s, k = 2 + t
       put(x, y + half - 0.3, z, 0.165 * s, half, 0.165 * s, KIND.trunk, k)
       put(x + half * 0.105 * sin(33 * k) + 0.084 * half * sin(17 * k), y + 2 * half - 0.42, z, 2.5 * s, 2.1 * s, 2.5 * s, KIND.palm, k)
+      note('palm', x, y, z, s, t)
     } else if (grow[what]) {
       grow[what](x, y, z, ({ oak: 0.95, birch: 0.8, pine: 0.85, fir: 0.7, maple: 0.8, willow: 0.9 }[what] ?? 0.85) + (what === 'fir' ? 0.75 : 0.45) * size)
       if (jungle > woods) big.push([x, y, z])
-    } else { const s = 0.8 + 0.45 * size; put(x, y - 0.03, z, s, s * (0.9 + 0.25 * t), s, KIND[what], roll()) }
+    } else { const s = 0.8 + 0.45 * size; const r = roll(); put(x, y - 0.03, z, s, s * (0.9 + 0.25 * t), s, KIND[what], r); if (what === 'bamboo') note(what, x, y, z, s, r) }
   }
   // Lianas swing from one giant to the next.
   for (let a = 1; a < big.length; a++) for (let b = 0; b < a; b++) {

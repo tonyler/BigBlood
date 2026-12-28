@@ -12,6 +12,20 @@ vec4 project(vec3 world){
  return projectionMatrix*viewMatrix*vec4(world,1.);
 }
 `
+// What the far woods and the plants near by share. `grown`: the squares that have been planted, 1 each;
+// `hand`: how far out those are drawn, and where the far woods end. Returns how much of a far tree is
+// there; it goes once the real one, which grows inside it, is as big. FAR: the part of that way it is drawn for.
+const handing = /* glsl */`
+#ifndef FAR
+#define FAR 1.
+#endif
+uniform sampler2D grown;
+uniform vec2 hand;
+float afar(vec2 p){
+ float d=distance(p,eye.xz),live=texelFetch(grown,ivec2(clamp((p+2000.)*.02,0.,79.)),0).r;
+ return (1.-live*(1.-smoothstep(hand.x-44.,hand.x-22.,d)))*(1.-smoothstep(hand.y*FAR*.84,hand.y*FAR,d));
+}
+`
 // Mesh memory runs along z first. Interpolate the actual diagonal.
 const footing = /* glsl */`
 uniform highp sampler2D land;
@@ -230,7 +244,7 @@ void main(){
  float d=distance(world,eye);
  vec3 c=outland(world,normalize(vNormal),vLay,texture(surface,p*.42),texture(surface,mat2(.8,-.6,.6,.8)*p*.137),d);
  c*=mix(vec3(1),vec3(.45,.484,.653),d<90.?hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)*.94:0.);
- color=vec4(air(c,d),0.);
+ color=vec4(air(c,world,eye),0.);
 }`
 export const seaVert = /* glsl */`
 ${place}
@@ -289,7 +303,7 @@ void main(){
  c*=mix(vec3(1),vec3(.62,.68,.80),d<60.?hiddenSoft(world,gl_FragCoord.xy)*.8:0.);
  // Near by one sees the bottom through it.
  float clear=(1.-smoothstep(.0,2.6,depth))*(1.-fresnel)*(1.-smoothstep(60.,300.,d))*.62*(1.-foam);
- color=vec4(air(c,d),level<0.?.86:1.-clear);
+ color=vec4(air(c,world,eye),level<0.?.86:1.-clear);
 }`
 export const skyVert = /* glsl */`
 ${place}
@@ -391,6 +405,9 @@ ${finish}
 export const barkVert = /* glsl */`
 in vec4 base,shape;
 ${place}
+#ifdef FAR
+${handing}
+#endif
 out vec3 world,vNormal;
 out vec2 at;
 out float cap,rise;
@@ -437,7 +454,14 @@ void main(){
  at=vec2(position.x*laps+tint*3.,along*size*laps/(6.28318*max(wide,.04))*(wood?.12:.62)+tint*7.);
  rise=kind==2.?(along+1.)*shape.x:9.;
  world=base.xyz+local;
+#ifdef FAR
+ float much=afar(base.xz);
+ world=vec3(base.x,base.y-shape.x,base.z)+(local+vec3(0,shape.x,0))*vec3(much,1,much);
+#endif
 ${finish}
+#ifdef FAR
+ if(much<.05)gl_Position=vec4(0,0,-2,1);
+#endif
 }`
 
 // Cut boulders. Flat faces take the light in planes; worn edges are paler.
@@ -657,6 +681,9 @@ in vec3 tone;
 in float sway;
 uniform float clock;
 ${place}
+#ifdef FAR
+${handing}
+#endif
 out vec3 world,vNormal,vTone;
 out float thin;
 void main(){
@@ -670,7 +697,14 @@ void main(){
  vNormal=normalize(n);vTone=tone*(.90+.20*fract(shape.w*13.));thin=sway;
  // Ferns turn to copper in autumn.
  if(shape.z==40.&&shape.w>1.)vTone=vec3(vTone.g*1.18,vTone.r*.95+.10*vTone.g,vTone.b*.6);
+#ifdef FAR
+ float much=afar(base.xz);
+ world=mix(base.xyz,world,much);
+#endif
 ${finish}
+#ifdef FAR
+ if(much<.05)gl_Position=vec4(0,0,-2,1);
+#endif
 }`
 export const plantFrag = /* glsl */`
 in vec3 world,vNormal,vTone;
@@ -693,7 +727,7 @@ void main(){
  vec3 c=vTone*mix(vec3(.40,.46,.60),vec3(1.10,1.06,.94),lit);
  // Leaves glow when the sun is behind them.
  if(leaf)c+=vTone*vec3(1.1,1.,.5)*(smoothstep(.0,.5,-dot(n,sun))*.42+.4*pow(max(0.,dot(ray,sun)),3.))*(1.-dark);
- color=vec4(air(c,distance(world,eye)),.45);
+ color=vec4(air(c,world,eye),.45);
 }`
 
 // ---- How they are painted --------------------------------------------------
@@ -714,24 +748,10 @@ float cutOut(float a){
  return a;
 }
 `
-export const leafFrag = /* glsl */`
-in vec3 world,vNormal;
-in vec2 at;
-in float dark;
-flat in float tint,cell,deep;
-uniform vec3 eye;
-out vec4 color;
-${outline}
-${cabin}
-${brush}
-${cold}
-void main(){
- if(inCab(world))discard;
- if(mirrored&&world.y<waterY)discard;
- vec4 leaf=texture(leafMap,at);
- float a=cutOut(leaf.a);
- vec3 ray=normalize(world-eye),n=normalize(vNormal);
- float l=dot(n,sun),tone=leaf.r,hue=leaf.g;
+// The colours of leaves, by the tint of the tree.
+const foliage = /* glsl */`
+vec3 foliage(vec3 n,vec3 ray,float tone,float hue,float dark){
+ float l=dot(n,sun);
  vec3 bright=mix(vec3(.36,.52,.15),vec3(.74,.74,.24),clamp(tint+.42*(hue-.5),0.,1.));
  vec3 deepest=vec3(.075,.135,.115);
  if(cell==2.||(deep>0.&&tint<0.)){bright=mix(vec3(.22,.44,.27),vec3(.40,.60,.32),hue);deepest=vec3(.055,.125,.135);}
@@ -753,8 +773,81 @@ void main(){
   float white=cold(world.xz)*smoothstep(14.,20.,world.y+clamp((-world.z-58.)*.35,0.,12.)+3.*n.y+4.*(tone-.5))*smoothstep(-.25,.35,n.y);
   c=mix(c,mix(vec3(.56,.60,.80),vec3(1.,.97,.93),band)*(.7+.5*tone),white*.9);
  }
- color=vec4(air(c,distance(world,eye)),a);
+ return c;
+}
+`
+export const leafFrag = /* glsl */`
+in vec3 world,vNormal;
+in vec2 at;
+in float dark;
+flat in float tint,cell,deep;
+uniform vec3 eye;
+out vec4 color;
+${outline}
+${cabin}
+${brush}
+${cold}
+${foliage}
+void main(){
+ if(inCab(world))discard;
+ if(mirrored&&world.y<waterY)discard;
+ vec4 leaf=texture(leafMap,at);
+ float a=cutOut(leaf.a);
+ vec3 ray=normalize(world-eye),n=normalize(vNormal);
+ vec3 c=foliage(n,ray,leaf.r,leaf.g,dark);
+ color=vec4(air(c,world,eye),a);
 }`
+// Lobes of far trees: one card each that always faces the eye, painted as the round thing it stands for.
+export const lobeVert = /* glsl */`
+in vec4 base,shape;
+${place}
+${handing}
+out vec3 world;
+out vec2 at;
+flat out vec3 side,top,look,radii;
+flat out float tint,cone,some,cell,deep;
+void main(){
+ tint=shape.w;cell=tint<0.?2.:0.;deep=0.;
+ float much=afar(base.xz);
+ radii=vec3(base.w,shape.xy);
+ // Leaves stand out from what they grow on, as in leafVert.
+ if(tint>=0.)radii=radii*.78+.14*(radii.x+radii.y+radii.z);
+ if(tint>=10.)radii.y*=1.25;
+ look=normalize(eye-base.xyz);
+ side=normalize(cross(vec3(0,1,0),look)+vec3(1e-4,0,0));top=cross(look,side);
+ // Seen from above a fir is as round as any other.
+ cone=tint<0.?top.y:0.;
+ some=fract(sin(dot(base.xz,vec2(12.98,78.23)))*4375.5);
+ at=position.xy*vec2(1.2+.3*cone,1.2);
+ world=base.xyz+(side*at.x*length(radii*side)+top*at.y*length(radii*top))*much;
+ gl_Position=much<.02?vec4(0,0,-2,1):project(world);
+}`
+export const lobeFrag = /* glsl */`
+in vec3 world;
+in vec2 at;
+flat in vec3 side,top,look,radii;
+flat in float tint,cone,some,cell,deep;
+uniform vec3 eye;
+uniform bool mirrored;
+out vec4 color;
+${brush}
+${cold}
+${foliage}
+void main(){
+ if(mirrored)discard;
+ vec2 p=at,s=at+some*37.;
+ p.x/=mix(1.,.90-.52*p.y,cone);
+ // Leaves in clumps, as fine as the screen can show them.
+ float size=max(fwidth(at.x),fwidth(at.y)),big=1.-smoothstep(.10,.34,size),small=1.-smoothstep(.04,.13,size);
+ float clump=(paint(s*3.1)-.5)*big,tuft=(paint(s*8.3+7.)-.5)*small;
+ float r=length(p)+.30*clump+.22*tuft,edge=max(fwidth(r),.001),a=clamp((.97-r)/edge+.5,0.,1.);
+ if(a<.06)discard;
+ vec3 m=side*p.x+top*p.y+look*sqrt(max(.02,1.-dot(p,p)));
+ vec3 n=normalize(m/radii*radii.x+(side*clump+top*tuft)*.9),ray=-look;
+ vec3 c=foliage(n,ray,.46+.42*tuft+.30*clump,.5+.8*(some-.5)+clump,.10+.35*smoothstep(.1,-.8,m.y));
+ color=vec4(air(c,world,eye),a);
+}`
+
 export const tuftFrag = /* glsl */`
 in vec3 world;
 in vec2 at;
@@ -777,7 +870,7 @@ void main(){
  if(blade.g>.88)c=mix(c,vec3(.93,.76,.42),.55)*(.70+.35*tone);
  c*=mix(vec3(1),vec3(.45,.484,.653),dark);
  c+=bright*pow(max(0.,dot(normalize(world-eye),sun)),3.)*(1.-dark)*tip*.3;
- color=vec4(air(c,distance(world,eye)),a);
+ color=vec4(air(c,world,eye),a);
 }`
 export const flowerFrag = /* glsl */`
 in vec3 world,vNormal;
@@ -801,7 +894,7 @@ void main(){
  }
  c*=.80+.24*max(0.,dot(normalize(vNormal),sun));
  c*=mix(vec3(1),vec3(.52,.55,.70),dark);
- color=vec4(air(c,distance(world,eye)),0.);
+ color=vec4(air(c,world,eye),0.);
 }`
 export const barkFrag = /* glsl */`
 in vec3 world,vNormal;
@@ -850,7 +943,7 @@ void main(){
   c=mix(c,vec3(.20,.125,.12),smoothstep(.86,.90,cap));
  }
  c*=mix(vec3(1),vec3(.70,.72,.84),dark*.8);
- color=vec4(air(c,distance(world,eye)),.82);
+ color=vec4(air(c,world,eye),.82);
 }`
 export const rockFrag = /* glsl */`
 in vec3 world,vNormal;
@@ -893,7 +986,7 @@ void main(){
  }
  c*=.62+.38*smoothstep(-.35,.30,tip);
  c*=mix(vec3(1),vec3(.80,.82,.92),dark*.7);
- color=vec4(air(c,distance(world,eye)),.61);
+ color=vec4(air(c,world,eye),.61);
 }`
 
 export const skyFrag = /* glsl */`
@@ -902,7 +995,7 @@ uniform vec3 eye;
 out vec4 color;
 ${brush}
 void main(){
- vec3 ray=normalize(world-eye),haze=vec3(.86,.796,.72);
+ vec3 ray=normalize(world-eye),haze=hazy(ray);
  vec3 c=mix(haze,vec3(.33,.504,.642),sqrt(smoothstep(-.09,.64,ray.y)));
  vec2 uv=ray.xz/max(.04,ray.y);
  float h=ray.y+.02*paint(uv*1.2);
@@ -1008,7 +1101,7 @@ void main(){
  float out_=smoothstep(105.,190.,max(abs(p.x),abs(p.y)));
  if(out_>0.)c=mix(c,outland(world,n,vec4(vLay.rgb,made.b),fine,broad,d),out_);
  c*=mix(vec3(1),mix(vec3(.45,.484,.653),vec3(.60,.65,.86),high*smoothstep(8.,14.,world.y)),dusk(world,hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)));
- color=vec4(air(c,d),0.);
+ color=vec4(air(c,world,eye),0.);
 }`
 
 export const waterFrag = /* glsl */`
@@ -1059,7 +1152,7 @@ void main(){
  c+=vec3(.26,.39,.19)*shallow*smoothstep(.64,.83,paint(p*7.+wave))*(1.-fresnel);
  // Close by one sees a little way down, straight below more than ahead. Alpha is how much the water hides.
  float d=distance(world,eye),clear=(1.-smoothstep(5.,16.,d))*(1.-smoothstep(.15,.75,fresnel))*.42;
- color=vec4(air(c,d),eye.y<world.y?.86:1.-clear);
+ color=vec4(air(c,world,eye),eye.y<world.y?.86:1.-clear);
 }`
 
 export const ribbonFrag = /* glsl */`
@@ -1095,7 +1188,7 @@ void main(){
   c*=mix(vec3(1),vec3(.45,.484,.653),dark);
   c+=bright*through*tip*.30;
  }
- color=vec4(air(c,distance(world,eye)),0.);
+ color=vec4(air(c,world,eye),0.);
 }`
 
 export const solidFrag = /* glsl */`
@@ -1141,5 +1234,5 @@ void main(){
   c=mix(mix(vec3(.30,.44,.10),vec3(.62,.72,.24),rib),c,smoothstep(-.26,-.22,husk))*(.70+.34*lit);
  }
  c*=mix(vec3(1),vec3(.66,.69,.82),dark*.8);
- color=vec4(air(c,distance(world,eye)),0.);
+ color=vec4(air(c,world,eye),0.);
 }`

@@ -13,6 +13,7 @@ import { Skyward } from './skytown.js'
 import { Machines } from './machines.js'
 import { HALF, pool, shore, smooth } from '../world/terrain.js'
 import { DOMES } from '../world/air.js'
+import { Pace } from './pace.js'
 import { page as sheet } from '../sideways.js'
 import { CHOICES, colours } from '../character/looks.js'
 
@@ -151,7 +152,8 @@ export class View {
     this.ink.add(page)
     this.flat = new OrthographicCamera()
     this.ease = 1             // lowered when the computer cannot keep up
-    this.slow = 0
+    this.pace = steady ? null : new Pace()
+    this.valley.woods.load(new URL('../world/woods.bin', import.meta.url)).catch(() => {})     // without them there is only haze
   }
 
   // Put a look, and perhaps the backpack, on the walker's Huahua, and its coat on the paws the walker sees.
@@ -172,17 +174,10 @@ export class View {
     this.camera.aspect = w / h
   }
 
-  // Trade sharpness for smoothness when frames keep arriving late.
-  pace(dt) {
-    if (this.steady || dt > 0.4) return
-    this.slow = dt > 0.026 ? this.slow + 1 : Math.max(0, this.slow - 2)
-    if (this.slow > 45 && this.ease > 0.5) { this.ease *= 0.82; this.slow = 0 }
-  }
-
   // `watch` says where the picture is taken from, `doing` how the walker's Huahua moves.
   draw(walker, paws, clock, dt, watch, doing) {
     const { renderer, camera } = this
-    this.pace(dt)
+    if (this.pace) { this.pace.frame(dt); this.ease = this.pace.ease; this.valley.far = this.quality.plants * this.pace.far }
     this.resize(sheet.wide, sheet.high)
     // Binoculars bring the view closer; the paws keep their own lens.
     // Tall screens see wider.

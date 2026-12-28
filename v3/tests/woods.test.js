@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { plot } from '../src/world/flora.js'
+import { SORTS, TRUNK, blockOf, lobes, pack, unpack } from '../src/world/afar.js'
+import { QUALITY, grade, lower } from '../src/graphics/quality.js'
+import { Pace } from '../src/graphics/pace.js'
+
+const bytes = readFileSync(new URL('../src/world/woods.bin', import.meta.url)), data = new Uint16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)), many = data.length / 5
+
+test('a tree fits in ten bytes and comes back the same', () => {
+  for (const tree of [['oak', -1999.5, 3.25, 1201.75, 1.1, 0.3, 0.9], ['cactus', 1999, 80.5, -3.5, 0.8, 0.999, 0]]) {
+    const back = unpack(pack([tree]), 0)
+    assert.equal(back[0], tree[0])
+    for (let c = 1; c < 7; c++) assert.ok(Math.abs(back[c] - tree[c]) < 0.04, `${tree[0]} ${c}: ${back[c]} and ${tree[c]}`)
+  }
+})
+test('the trees far away are those that grow there (else run scripts/woods.mjs)', () => {
+  const by = new Map()
+  let last = -1
+  for (let n = 0; n < many; n++) {
+    const [sort, x, y, z] = unpack(data, n), key = Math.floor(x / 50) * 100 + Math.floor(z / 50), block = blockOf(x, z)
+    assert.ok(block >= last); last = block
+    if (!by.has(key)) by.set(key, [])
+    by.get(key).push([sort, x, y, z])
+  }
+  let seen = 0
+  for (let i = -39; i < 40; i += 6) for (let j = -38 + (i & 3); j < 40; j += 7) {
+    const trees = []
+    plot(i, j, trees)
+    for (const [sort, x, y, z] of trees) {
+      // A tree close to the border may be noted in the square next to it.
+      const near = [-1, 0, 1].flatMap(a => [-1, 0, 1].flatMap(b => by.get((Math.floor(x / 50) + a) * 100 + Math.floor(z / 50) + b) ?? []))
+      assert.ok(near.some(t => t[0] === sort && Math.abs(t[1] - x) < 0.1 && Math.abs(t[2] - y) < 0.1 && Math.abs(t[3] - z) < 0.1), `${sort} at ${x} ${y} ${z}`)
+      seen++
+    }
+  }
+  assert.ok(seen > 1000, `${seen}`)
+})
+test('every sort of tree has a shape from far away', () => {
+  for (const sort of SORTS) assert.ok(['bamboo', 'cactus'].includes(sort) || TRUNK[sort] && (sort === 'palm' || lobes(sort, 0.5).length > 0), sort)
+})
+test('each computer gets what it can draw', () => {
+  assert.equal(grade({ gpu: 'NVIDIA GeForce RTX 3060', cores: 12 }), 'high')
+  assert.equal(grade({ gpu: 'Apple M2', cores: 8 }), 'high')
+  assert.equal(grade({ gpu: 'Intel(R) UHD Graphics 620', cores: 8 }), 'mid')
+  assert.equal(grade({ gpu: 'Google SwiftShader', cores: 16 }), 'low')
+  assert.equal(grade({ fine: false, gpu: 'Mali-G52', cores: 8, memory: 4 }), 'low')
+  assert.equal(grade({ fine: false, gpu: 'Adreno (TM) 740', cores: 8, memory: 8 }), 'mid')
+  assert.deepEqual(['high', 'mid', 'low'].map(lower), ['mid', 'low', 'low'])
+  for (const q of Object.values(QUALITY)) assert.ok(q.plants < q.woods && q.woods >= 1300)
+})
+const run = (pace, cost, seconds) => { for (let t = 0; t < seconds;) { const dt = cost(pace); pace.frame(dt); t += dt } }
+test('a slow computer gives up the plants far out, then sharpness, and a fast one takes them back', () => {
+  const pace = new Pace()
+  // Costs 30 ms at full, and less with fewer plants.
+  run(pace, p => 0.012 + 0.018 * p.far * p.ease, 40)
+  assert.ok(pace.plants < 1 && !pace.beaten)
+  assert.ok(0.012 + 0.018 * pace.far * pace.ease <= 0.0241)
+  run(pace, () => 0.008, 200)
+  assert.equal(pace.step, 0)
+  const bad = new Pace()
+  run(bad, () => 0.08, 60)
+  assert.ok(bad.beaten)
+})
+test('a phone that holds itself at 30 frames a second is not made ugly for nothing', () => {
+  const pace = new Pace()
+  run(pace, () => 1 / 30, 60)
+  assert.equal(pace.plants, 1)
+  assert.equal(pace.ease, 1)
+})

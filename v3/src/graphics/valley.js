@@ -8,6 +8,7 @@ import { HALF, PONDS, SIZE, TILE, clamp, ground, heights } from '../world/terrai
 import { PLAN, chart } from '../world/plan.js'
 import { KIND, SHADE } from '../world/plants.js'
 import { TURF, brush, flora, turf } from '../world/flora.js'
+import { ask } from '../world/gardener.js'
 import { BRUSH } from '../world/thickets.js'
 import { bends, flex } from '../game/springs.js'
 import { SUN } from './paint.js'
@@ -16,12 +17,13 @@ import { cactus, fan, flower, palm, puff, rock, tube, tuft } from './models.js'
 import { GREENS } from './greenery.js'
 import { Lands, made } from './lands.js'
 import { leaves, surfaces } from './textures.js'
+import { BIG, FIRST, SQUARES, Woods, squares } from './woods.js'
 
 const FLOATS = 10                      // base 4, shape 4, bend 2
 const CELL = KIND.cell
 // Squares around one's own, the nearest first.
 const rings = n => { const all = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) all.push([i, j]); return all.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)) }
-const AROUND = rings(7), NEARBY = rings(5), BESIDE = rings(4)
+const AROUND = rings(8), NEARBY = rings(5), BESIDE = rings(4)
 const sunward = new Vector3(...SUN).normalize()
 // Whether a plant stands in the line from the eye to the feet.
 const between = (v, at, feet, ex, ez, room) => {
@@ -48,15 +50,16 @@ class Flock {
   }
   clear() { this.n = 0 }
   // `tall`: what is left of its height, after something heavy went over it.
-  // `full`: far away it shrinks into the ground instead of vanishing at once.
-  add(v, i, bx, bz, tall = 1, full = 1) {
+  // `full`: far away it shrinks into the ground instead of vanishing at once; what belongs to a tree
+  // (`whole`) gets smaller where it is, inside the tree that woods.js shows there.
+  add(v, i, bx, bz, tall = 1, full = 1, whole = false) {
     if (this.n >= this.room) return
     const d = this.data, o = this.n++ * FLOATS
     d[o] = v[i]; d[o + 1] = v[i + 1]; d[o + 2] = v[i + 2]; d[o + 3] = v[i + 3]
     d[o + 4] = v[i + 4]; d[o + 5] = v[i + 5]; d[o + 6] = v[i + 6]; d[o + 7] = v[i + 7]
     d[o + 8] = bx; d[o + 9] = bz
     if (tall < 1) { d[o + 4] *= tall; if (v[i + 6] !== KIND.grass) { const g = ground(v[i], v[i + 2]); d[o + 1] = g + (v[i + 1] - g) * tall } }
-    if (full < 1) { const g = ground(v[i], v[i + 2]); d[o + 1] = g + (v[i + 1] - g) * full; d[o + 3] *= full; d[o + 4] *= full; d[o + 5] *= full }
+    if (full < 1 && whole) { d[o + 3] *= full; d[o + 4] *= full; d[o + 5] *= full } else if (full < 1) { const g = ground(v[i], v[i + 2]); d[o + 1] = g + (v[i + 1] - g) * full; d[o + 3] *= full; d[o + 4] *= full; d[o + 5] *= full }
   }
   send() {
     this.mesh.geometry.instanceCount = this.n
@@ -67,6 +70,10 @@ class Flock {
     this.buffer.needsUpdate = true
   }
 }
+
+// Kinds that are parts of a tree or stand as one in woods.js.
+const WHOLE = new Set([KIND.crown, KIND.bulk, KIND.limb, KIND.vines, KIND.liana, KIND.palm, KIND.bamboo, KIND.kapok, KIND.fig, KIND.willow])
+const SWELL = 20, BLEND = 14            // metres in which a tree takes over from its card, and fine leaves from plain ones
 
 // position holds [row, blade, 0]; the shader grows the rest.
 function ribbons() {
@@ -156,12 +163,19 @@ export class Valley {
     this.sunCamera.up.set(0, 1, 0)
     this.sunAt = null
 
+    // How far out plants are drawn one by one; the view moves it, as far as the computer can keep up.
+    this.far = quality.plants
+    this.grown = new DataTexture(squares(), SQUARES, SQUARES, RedFormat, UnsignedByteType)
+    this.grown.minFilter = this.grown.magFilter = NearestFilter
+    this.grown.unpackAlignment = 1; this.grown.needsUpdate = true
+    this.growth = new Float32Array(SQUARES * SQUARES)    // the same, 0 to 1, for the squares outside
     this.mirror = new WebGLRenderTarget(quality.mirror, quality.mirror * 2 / 3, { stencilBuffer: false, generateMipmaps: false })
     this.uniforms = {
       eye: { value: new Vector3() }, clock: { value: 0 }, cab: { value: new Matrix4() }, cabs: { value: 0 }, mirrored: { value: false }, waterY: { value: 0 }, reflectivity: { value: 0 },
       tracks: { value: Array.from({ length: 6 }, () => new Vector4()) }, viewport: { value: new Vector2(1, 1) },
       land: { value: land }, shade: { value: soft }, plan: { value: plan }, reflection: { value: this.mirror.texture },
       leafMap: { value: leaves(512, quality.sharp) }, surface: { value: surfaces(1024, quality.sharp) },
+      grown: { value: this.grown }, hand: { value: new Vector2(quality.plants, quality.woods) },
       sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size }
     }
     const paint = (vertexShader, fragmentShader, more = {}) => new ShaderMaterial({
@@ -223,6 +237,7 @@ export class Valley {
     this.greens = {}
     for (const [kind, { build, room }] of Object.entries(GREENS)) this.greens[kind] = room.map((n, k) => flock(build(!k), plant, n, 1))
     this.poles = flock(tube(5, 1, false), bark, 2500, 1)
+    this.woods = new Woods(this.scene, this.uniforms, paint, glsl, edged, records)
     this.flocks = [...Object.values(this.greens).flat(), this.poles, ...this.palms, this.cacti, ...this.fans, ...this.crowns, ...this.timber, ...this.rocks, this.pebbles, ...this.trinkets, this.corn, this.blades, this.tufts, this.flowers]
     this.lowly = [this.lands.group, this.lands.waters, this.water, this.corn.mesh, this.blades.mesh, this.tufts.mesh, this.flowers.mesh, ...this.trinkets.map(f => f.mesh)]
 
@@ -290,7 +305,9 @@ export class Valley {
       o.visible = this.lands.close(c.x, c.z) && (inView(c.x - ex, c.y - ey, c.z - ez, radius * scale) || mirrored && inView(c.x - ex, wet - c.y, c.z - ez, radius * scale))
     }
     for (const f of this.flocks) f.clear()
-    const far = this.quality.plants, full = d => d < (far - 60) ** 2 ? 1 : clamp((far - Math.sqrt(d)) / 60, 0.05, 1)
+    const { far } = this, whole = d => d < (far - SWELL) ** 2 ? 1 : clamp((far - Math.sqrt(d)) / SWELL, 0.05, 1), sunk = (d, end) => d < end * end * 0.5 ? 1 : clamp((end - Math.sqrt(d)) / (end * 0.29), 0.05, 1)
+    u.hand.value.x = far
+    this.woods.update(ex, ez, seen, dt ? 2 : 400)
     for (let i = 0; i < v.length;) {
       const x = v[i] - ex, z = v[i + 2] - ez, d = x * x + z * z, kind = v[i + 6]
       if (kind === CELL) {
@@ -316,18 +333,22 @@ export class Valley {
       if (!inView(x, v[at + 1] - ey, z, pad) && !(mirrored && !low && inView(x, wet - v[at + 1], z, pad))) continue
       const lean = supple ? clamp(4 - d * 0.25, 0, 1) : 0
       const bx = lean * springs[at / 2], bz = lean * springs[at / 2 + 1], tint = v[at + 7], tall = supple ? 1 - 0.86 * this.flat[at / 8] : 1
-      if (!grass) { this.home(kind, d / (zoom * zoom), tint, at).add(v, at, bx, bz, tall, full(d)); continue }
+      if (!grass) {
+        const tree = kind === KIND.trunk || v[at + 3] >= BIG && (kind === KIND.crown || kind === KIND.shrub)
+        this.home(kind, d / (zoom * zoom), tint, at).add(v, at, bx, bz, tall, tree ? whole(d) : end === far ? sunk(d, end) : 1, tree)
+        continue
+      }
       this.tufts.add(v, at, bx, bz, tall)
       if (d < this.quality.blades ** 2) this.blades.add(v, at, bx, bz, tall)
       // Blossom along the trail, and a daisy tuft here and there in the meadow.
       if (d < 961 && (tint > 1 || tint * 53 % 1 > 0.955)) this.flowers.add(v, at, bx, bz, tall)
     }
-    this.outside(ex, ey, ez, inView, scale, zoom, full, open ? feet : null)
+    this.outside(ex, ey, ez, dt, inView, scale, zoom, whole, sunk, open ? feet : null)
     for (const f of this.flocks) f.send()
     this.castShadows(renderer, ex, ez)
     if (mirrored) {
       u.mirrored.value = true
-      const shown = this.lowly.filter(o => o.visible)
+      const shown = [...this.lowly, ...this.woods.shown].filter(o => o.visible)
       for (const o of shown) o.visible = false
       renderer.setRenderTarget(this.mirror)
       renderer.render(this.scene, camera)
@@ -336,46 +357,72 @@ export class Valley {
     }
   }
 
-  // What grows in the lands around, square by square. New squares wait for the next frame when this one is full.
-  outside(ex, ey, ez, inView, scale, zoom, full, feet) {
-    const far = this.quality.plants, until = performance.now() + 3, { floor, max, min, abs, hypot } = Math, middle = TILE / 2, split = far / 4 * zoom
+  // What grows in the lands around, square by square. Until a square is planted its trees are the cards of woods.js.
+  outside(ex, ey, ez, dt, inView, scale, zoom, whole, sunk, feet) {
+    const { far, growth } = this, { floor, max, min, abs, hypot, sqrt } = Math, middle = TILE / 2, split = this.quality.plants / 4 * zoom
     if (max(abs(ex), abs(ez)) + far < HALF - 30) return
+    const later = []
+    let changed = false
     for (const [a, b] of AROUND) {
       const i = floor(ex / TILE) + a, j = floor(ez / TILE) + b
       const x = i * TILE + middle - ex, z = j * TILE + middle - ez, gap = hypot(x, z)
-      if (gap > far + 36 || max(abs(x + ex), abs(z + ez)) < HALF - 50 || !flora.has(i, j) && gap > 60 && performance.now() > until) continue
+      if (gap > far + 36 || max(abs(x + ex), abs(z + ez)) < HALF - 50) continue
+      const spot = (j + FIRST) * SQUARES + i + FIRST, real = i >= -FIRST && j >= -FIRST && i < FIRST && j < FIRST
+      const grow = to => { if (real && growth[spot] !== to) { growth[spot] = to; this.grown.image.data[spot] = 255 * clamp(2 * to - 1, 0, 1); changed = true } }
+      if (!flora.has(i, j)) {
+        grow(0)
+        // Someone else plants it, those in view first. Only without such help it has to be done here.
+        if (gap > 90 && !inView(x, -ey, z, 60 * scale)) { later.push([i, j]); continue }
+        if (ask(i, j)) continue
+        if (dt && gap > 60 && performance.now() > (this.until ??= performance.now() + 3)) continue
+      }
       const plot = flora(i, j), { v } = plot
+      if (growth[spot] < 1 && real) { if (gap < 90) this.sunAt = null; grow(dt ? min(1, growth[spot] + dt / 0.6) : 1) }
       if (gap > 60 && !inView(x, plot.y - ey, z, 52 * scale)) continue
-      for (let at = 0, skip = 0, over = 0; at < v.length; at += 8) {
-        if (at === skip) { at = over; if (at >= v.length) break }
-        const kind = v[at + 6], x = v[at] - ex, z = v[at + 2] - ez, d = x * x + z * z
+      const young = real ? min(1, 2 * growth[spot]) : 1
+      // From above everything is further away than it looks on the map.
+      const lift = (y => y * y)(max(0, ey - plot.y - 15))
+      for (let at = 0; at < v.length; at += 8) {
+        const kind = v[at + 6], x = v[at] - ex, z = v[at + 2] - ez, d = x * x + z * z, deep = d + lift
         if (kind === KIND.tree) {
-          // Out of sight as a whole; else either its few big lobes or its whole crown.
-          const crown = at + 16 + v[at + 4] * 8, next = crown + v[at + 5] * 8, plain = d > split * split
-          if (d > far * far || !inView(x, v[at + 1] - ey, z, v[at + 3] * scale)) { at = next - 8; continue }
-          if (plain && v[at + 14] === KIND.trunk) { this.poles.add(v, at + 8, 0, 0, 1, full(d)); at += 8 }
-          skip = plain ? crown : at + 16; over = plain ? next : crown
+          const crown = at + 16 + v[at + 4] * 8, next = crown + v[at + 5] * 8, first = at + 8
+          at = next - 8
+          if (d > far * far || !inView(x, v[first - 7] - ey, z, v[first - 5] * scale)) continue
+          // Either its few big lobes or its whole crown; in between the ones grow into the others.
+          const size = whole(d) * young, r = sqrt(deep), near = min(1, (split - r) / BLEND * 2), plain = min(1, (r - split + BLEND) / BLEND * 2)
+          if (near <= 0 && v[first + 6] === KIND.trunk) this.poles.add(v, first, 0, 0, 1, size)
+          else this.home(v[first + 6], deep / (zoom * zoom), v[first + 7], first).add(v, first, 0, 0, 1, size, true)
+          if (plain > 0) for (let k = first + 8; k < crown; k += 8) this.crowns[2].add(v, k, 0, 0, 1, size * plain, true)
+          if (near > 0) for (let k = crown; k < next; k += 8) {
+            const kind = v[k + 6], x = v[k] - ex, z = v[k + 2] - ez, d = x * x + z * z + lift, end = kind === KIND.crown || kind === KIND.willow ? 1e4 : kind === KIND.vines ? 70 : 60
+            if (d < end * end && inView(x, v[k + 1] - ey, z, 4.5 * scale)) this.home(kind, d / (zoom * zoom), v[k + 7], k).add(v, k, 0, 0, 1, size * near * (end > 1e3 ? 1 : sunk(d, end)), true)
+          }
           continue
         }
-        const end = kind === KIND.limb || kind === KIND.root ? 60 : kind === KIND.log || kind === KIND.trunk && v[at + 4] < 0.6 ? 90 : kind === KIND.leafy ? 110 : GREENS[kind]?.end ?? far
-        if (d < end * end && inView(x, v[at + 1] - ey, z, 4.5 * scale)) this.home(kind, d / (zoom * zoom), v[at + 7], at).add(v, at, 0, 0, 1, full(d))
+        const own = WHOLE.has(kind) || kind === KIND.cactus || kind === KIND.trunk && v[at + 4] >= 0.6
+        const end = min(far, kind === KIND.limb || kind === KIND.root ? 60 : kind === KIND.log || kind === KIND.trunk && !own ? 90 : kind === KIND.leafy ? 110 : GREENS[kind]?.end ?? far)
+        if (deep < end * end && inView(x, v[at + 1] - ey, z, 4.5 * scale)) this.home(kind, deep / (zoom * zoom), v[at + 7], at).add(v, at, 0, 0, 1, young * (own && end === far ? whole(d) : sunk(deep, end)), own)
       }
     }
+    this.until = undefined
+    for (const [i, j] of later) ask(i, j)
+    if (changed) this.grown.needsUpdate = true
     // The low green: closer still, and only every other plant for small screens.
-    const deep = far * 0.26, thin = far < 200, later = performance.now() + 2
-    for (const [a, b] of BESIDE) {
+    const deep = this.quality.plants * 0.26, thin = this.quality.plants < 200, over = performance.now() + 2
+    if (ey - max(0, ground(ex, ez)) < deep + 25) for (const [a, b] of BESIDE) {
       const i = floor(ex / BRUSH) + a, j = floor(ez / BRUSH) + b, x = (i + 0.5) * BRUSH - ex, z = (j + 0.5) * BRUSH - ez, gap = hypot(x, z)
-      if (gap > deep + 15 || !brush.has(i, j) && gap > 20 && performance.now() > later) continue
+      if (gap > deep + 15 || !brush.has(i, j) && gap > 20 && performance.now() > over) continue
       const v = brush(i, j)
       if (!v.length || gap > 20 && !inView(x, v[1] - ey, z, 20 * scale)) continue
       for (let at = 0; at < v.length; at += 8) {
-        const kind = v[at + 6], x = v[at] - ex, z = v[at + 2] - ez, d = x * x + z * z, end = min(deep, GREENS[kind]?.end ?? deep)
+        const kind = v[at + 6], x = v[at] - ex, z = v[at + 2] - ez, h = max(0, ey - v[at + 1] - 5), d = x * x + z * z + h * h, end = min(deep, GREENS[kind]?.end ?? deep)
         if (d >= end * end || thin && d > 400 && (at >> 3) % 3 === 0 || !inView(x, v[at + 1] - ey, z, 2 * scale)) continue
         if (feet && between(v, at, feet, ex, ez, 0.75 * v[at + 3])) continue
         this.home(kind, d / (zoom * zoom), v[at + 7], at).add(v, at, 0, 0, 1, clamp((end - Math.sqrt(d)) / 9, 0.05, 1))
       }
     }
     const near = 36, soon = performance.now() + 2.5
+    if (ey - max(0, ground(ex, ez)) > 70) return
     for (const [a, b] of NEARBY) {
       const i = floor(ex / TURF) + a, j = floor(ez / TURF) + b
       const x = (i + 0.5) * TURF, z = (j + 0.5) * TURF
@@ -444,6 +491,7 @@ export class Valley {
     }
     for (let i = 0; i < v.length && v[i + 6] !== CELL; i += 8) cast(v, i)
     if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 80) for (let i = Math.floor((x - 60) / TILE); i <= Math.floor((x + 60) / TILE); i++) for (let j = Math.floor((z - 60) / TILE); j <= Math.floor((z + 60) / TILE); j++) {
+      if (!flora.has(i, j) && ask(i, j)) continue            // looked at again when it has been planted
       const plants = flora(i, j).v
       // The few big lobes of a tree do for its shadow, a little smaller than its crown.
       for (let at = 0, skip = 0, over = 0; at < plants.length; at += 8) {

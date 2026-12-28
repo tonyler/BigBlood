@@ -308,7 +308,7 @@ void main(){
  }
  c*=mix(mix(vec3(1),vec3(.52,.55,.70),dim),room.rgb,room.a);
  if(lit>0.&&lit<1.5)c*=1.+.10*lit;
- color=vec4(air(c,distance(placed,from)),0);
+ color=vec4(air(c,placed,from),0);
 }`
 
 const RINGS = 150, SIDES = 7

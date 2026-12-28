@@ -295,9 +295,9 @@ function fig() {
 // For each kind: its shapes, from which distance on the plain one does, how far it is seen at all,
 // how many there may be of each, and whether it throws a shadow.
 export const GREENS = {
-  [KIND.willow]: { build: willow, plain: 26, end: 60, room: [30, 60] }, [KIND.snag]: { build: snag, end: 170, room: [120], shade: true },
+  [KIND.willow]: { build: willow, plain: 26, room: [30, 110] }, [KIND.snag]: { build: snag, room: [120], shade: true },
   [KIND.kapok]: { build: kapok, room: [300], shade: true }, [KIND.fig]: { build: fig, room: [200], shade: true },
-  [KIND.fernTree]: { build: fernTree, plain: 17, end: 130, room: [120, 900], shade: true }, [KIND.banana]: { build: banana, plain: 17, end: 130, room: [120, 900], shade: true }, [KIND.bamboo]: { build: bamboo, plain: 20, end: 150, room: [90, 700], shade: true },
+  [KIND.fernTree]: { build: fernTree, plain: 17, end: 130, room: [120, 900], shade: true }, [KIND.banana]: { build: banana, plain: 17, end: 130, room: [120, 900], shade: true }, [KIND.bamboo]: { build: bamboo, plain: 20, room: [90, 1500], shade: true },
   [KIND.fern]: { build: fern, plain: 9, room: [500, 2500] }, [KIND.taro]: { build: taro, plain: 11, room: [400, 1800] }, [KIND.torch]: { build: torch, plain: 10, room: [300, 900] },
   [KIND.bells]: { build: bells, plain: 10, room: [500, 1500] }, [KIND.toads]: { build: toads, plain: 8, end: 26, room: [200, 700] }, [KIND.berries]: { build: berries, plain: 9, end: 34, room: [300, 900] },
   [KIND.vines]: { build: vines, plain: 18, end: 70, room: [200, 700] }, [KIND.liana]: { build: liana, end: 70, room: [200] }

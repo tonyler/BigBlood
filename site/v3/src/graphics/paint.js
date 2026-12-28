@@ -18,10 +18,17 @@ float volume(vec3 p){
 float meadowField(vec2 p){return paint(p*.075)+.18*paint(p*.36);}
 vec3 meadowColor(float field){return mix(vec3(.355,.394,.174),vec3(.843,.726,.304),smoothstep(.29,.91,field));}
 const vec3 sun=vec3(.74695,.55587,-.36479);
-// Haze thickens slower the further one looks, and takes over before the last tile ends.
-vec3 air(vec3 c,float d){
- c=mix(c,vec3(.696,.688,.744),1.-exp(-d*.0045/(1.+d*.0042)));
- return d>650.?mix(c,vec3(.765,.742,.71),smoothstep(650.,1440.,d)):c;
+// The colour of the sky right above the horizon: honey towards the sun, pearl and rose away from it.
+// What is far away turns into just this, so nobody sees where the land ends.
+vec3 hazy(vec3 ray){
+ float s=.5+.5*dot(ray.xz,sun.xz)/max(.001,length(ray.xz)*length(sun.xz));
+ return mix(mix(vec3(.80,.81,.875),vec3(.90,.82,.735),smoothstep(0.,.62,s)),vec3(1.,.875,.665),smoothstep(.55,1.,s));
+}
+// Clear close by, then thicker and thicker; it lies deeper in the valleys than on the hills.
+vec3 air(vec3 c,vec3 world,vec3 from){
+ vec3 v=world-from;
+ float d=length(v),low=exp(-max(world.y,0.)*.035),t=d*(.00115+.00065*low);
+ return mix(c,hazy(v),max(1.-exp(-t*sqrt(t)*.82-.16*t),smoothstep(900.,1440.,d)));
 }
 `
 

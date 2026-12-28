@@ -6,7 +6,7 @@ import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { View } from './graphics/view.js'
-import { QUALITY } from './graphics/quality.js'
+import { QUALITY, grade as graded, lower, machine } from './graphics/quality.js'
 import { hear, hush, mute, play, playAt, silent, sink, wake } from './audio/sound.js'
 import { houseAt, terra } from './world/plan.js'
 import { village } from './world/village.js'
@@ -57,7 +57,10 @@ items.push(...laid(town.wares))
 const course = new Course(walls)
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
 const fine = matchMedia('(pointer:fine)').matches
-const grade = ask.get('quality') in QUALITY ? ask.get('quality') : fine ? 'high' : 'low'
+// As fine as this computer can draw it; one step plainer when it could not keep up the last time.
+const slow = (() => { try { return localStorage.getItem('sunvale-slow') } catch { return null } })()
+const could = ask.get('quality') in QUALITY ? null : graded(machine(fine))
+const grade = could ? slow === could ? lower(could) : could : ask.get('quality')
 // In town, beside the truck, with the street ahead.
 Object.assign(walker, { x: 53.4, z: 105, yaw: -1.62, pitch: -0.1, foot: ground(53.4, 105) })
 const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), dusk, town, rides, course)
@@ -634,6 +637,8 @@ function frame(t) {
   view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...!inside && { wave: 1 }, gaze } })
   if (inside) { lobby.people(company.friends, company.net); lobby.above(company.friends, view.camera, walls, dt, watch.dressing) } else if (sewing.length && sewn(sewing[0])) sewing.shift()
   words(t)
+  // Too much for this computer: next time it starts one step plainer.
+  if (could && grade === could && t > 40000 && view.pace?.beaten) { try { localStorage.setItem('sunvale-slow', could) } catch { /* private windows may refuse */ } }
   if (times.length >= 600) times.shift()
   times.push(dt * 1000)
 }

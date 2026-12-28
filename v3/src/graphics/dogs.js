@@ -189,7 +189,7 @@ void main(){
   c*=1.-.30*mark.w*step(float(kind),10.5+.5)*step(1.5,float(kind));
  }
  c*=mix(mix(vec3(1),vec3(.52,.55,.70),gloom),room.rgb,room.a);
- color=vec4(air(c,distance(placed,eye)),0);
+ color=vec4(air(c,placed,eye),0);
 }`
 const discVert = 'uniform mat4 stand;out vec2 at;void main(){at=position.xz;gl_Position=projectionMatrix*viewMatrix*stand*vec4(position,1.);}'
 const discFrag = 'uniform float weight;in vec2 at;out vec4 color;void main(){color=vec4(.16,.12,.21,weight*(1.-smoothstep(.15,1.,length(at))));}'

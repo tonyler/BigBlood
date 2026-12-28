@@ -301,7 +301,7 @@ void main(){
   c=mix(c,sky(reflect(ray,n))*mix(.72,1.04,day),shine);
  }
  c=mix(c,base,own);
- color=vec4(tone.a>.02?c:air(c,far),ink);
+ color=vec4(tone.a>.02?c:air(c,world,eye),ink);
 }`
 
 export function geometry(kit) {
