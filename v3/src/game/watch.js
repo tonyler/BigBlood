@@ -34,6 +34,7 @@ export class Watch {
     this.facing = 0           // which way the dog looks while it is dressed
     this.turn = 0; this.near = 0
     this.bank = 0
+    this.wide = 0; this.mid = [0, 0, 0]   // a tumbling dog is followed loosely, and from farther off
     this.x = this.eye = this.z = this.yaw = this.pitch = this.roll = 0
     // How the body shakes the eyes, see jolt().
     this.clock = 0; this.pace = 0; this.steady = 0; this.drift = 0; this.lean = 0
@@ -60,12 +61,17 @@ export class Watch {
     let x = walker.x, y = walker.eye, z = walker.z, yaw = walker.yaw, pitch = walker.pitch
     // Climbing in, the view goes over from the dog to the ride, and back again climbing out.
     const car = walker.ride?.car, a = car ? walker.ride.sat ?? 1 : 0, to = (p, q) => p + (q - p) * a
+    if (car) this.rode = 0.2; else this.rode = max(0, (this.rode ?? 0) - step)
+    this.wide = walker.tumble && this.rode ? 1 : go(this.wide, walker.tumble, 0.4)
     if (o > 0) {
       // A ride is followed from farther off, right behind.
       const tilt = clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low, car ? car.y + car.view.high : 0), side = to(0.24, 0)
-      const mx = to(x, car?.x ?? 0), mz = to(z, car?.z ?? 0), cx = mx + side * cos(yaw), cz = mz + side * sin(yaw), clear = room(this.walls, mx, top, mz, -dx, -dy, -dz, to(2.3, car?.view.far ?? 0))
+      const mx = to(x, car?.x ?? 0), mz = to(z, car?.z ?? 0), { mid, wide } = this, soon = 1 - Math.exp(-step * 13)
+      ;[mx, walker.tumble ? walker.foot + 0.75 : top, mz].forEach((v, i) => mid[i] += (v - mid[i]) * (wide ? soon : 1))
+      const at = (v, i) => v + (mid[i] - v) * smooth(wide), ox = at(mx, 0), oy = at(top, 1), oz = at(mz, 2), aside = side * (1 - smooth(wide))
+      const cx = ox + aside * cos(yaw), cz = oz + aside * sin(yaw), clear = room(this.walls, ox, oy, oz, -dx, -dy, -dz, to(2.3 + 1.9 * smooth(wide), car?.view.far ?? 0))
       this.back += (clear - this.back) * (clear < this.back ? 0.6 : min(1, step * 4))
-      x += (cx - dx * this.back - x) * o; z += (cz - dz * this.back - z) * o; y += (top - dy * this.back - y) * o
+      x += (cx - dx * this.back - x) * o; z += (cz - dz * this.back - z) * o; y += (oy - dy * this.back - y) * o
       pitch += (tilt - pitch) * o
     }
     if (f > 0) {

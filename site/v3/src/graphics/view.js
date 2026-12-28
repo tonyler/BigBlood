@@ -6,7 +6,7 @@ import { Dog } from './dogs.js'
 import { Traces } from './traces.js'
 import { Built } from './built.js'
 import { Folk } from './folk.js'
-import { Guests } from './guests.js'
+import { Guests, lie } from './guests.js'
 import { Machines } from './machines.js'
 import { pool, shore, smooth } from '../world/terrain.js'
 import { page as sheet } from '../sideways.js'
@@ -170,7 +170,8 @@ export class View {
     const { me } = this
     if (watch.shown && paws.gone.item && !paws.gone.clock) me.leave(paws)
     const pen = Math.max(1.1, Math.min(this.width, this.height) / 560), { ride } = walker
-    me.stand(walker.x, walker.foot, walker.z, (ride ? ride.yaw : walker.yaw) + watch.swivel, walker.foot - walker.lift, ride?.lean)
+    if (walker.tumble) lie(me, walker)
+    else me.stand(walker.x, walker.foot, walker.z, (ride ? ride.yaw : walker.yaw) + watch.swivel, walker.foot - walker.lift, ride?.lean)
     me.update(dt, doing, pen, camera.position)
     this.folk?.update(dt, camera, watch.yaw, walker, pen)
     this.guests.update(dt, pen, camera.position, this.traces)

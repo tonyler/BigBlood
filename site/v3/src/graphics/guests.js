@@ -1,11 +1,15 @@
 import { Dog } from './dogs.js'
 import { sewn } from '../character/wardrobe.js'
 import { attend } from '../game/friends.js'
+import { ground } from '../world/terrain.js'
 
 // The Huahuas of the other players. Nine at most, each with its own look; far away they rest
 // from being drawn, but never from being there.
 const { hypot } = Math
 const FAR = 110
+
+// Limp, it lies any which way over the ground below.
+export const lie = (dog, { tumble: { at: [x, y, z], turn } }) => dog.stand(x, y, z, Math.PI, Math.min(y, ground(x, z)), turn)
 
 export class Guests {
   constructor(scene, valley) {
@@ -34,7 +38,8 @@ export class Guests {
       if (g.dog.shown !== on) g.dog.show(on)
       if (!on) continue
       const { ride } = f
-      g.dog.stand(f.x, f.foot, f.z, ride ? ride.yaw : f.yaw, f.foot - f.lift, ride?.lean)
+      if (f.tumble) lie(g.dog, f)
+      else g.dog.stand(f.x, f.foot, f.z, ride ? ride.yaw : f.yaw, f.foot - f.lift, ride?.lean)
       g.dog.update(dt, attend(f, f.doing, this.talkers), pen, eye)
       traces.dog(f.id, f, dt)
     }

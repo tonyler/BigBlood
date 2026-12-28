@@ -2,6 +2,7 @@ import { CustomBlending, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, Inst
 import { ground, pool, shore, slope, snow } from '../world/terrain.js'
 import { terra } from '../world/plan.js'
 import { brush } from './paint.js'
+import { Comics } from './comic.js'
 
 // What moving things leave behind: snow and dust in the air, drops, bubbles and smoke, and
 // the marks of paws and tyres on the ground.
@@ -105,6 +106,7 @@ export class Traces {
     this.floor = cards(MARKS, { spot: 4, look: 4, lean: 4 }, markVert, markFrag, { eye }, 4)
     valley.scene.add(this.air.mesh, this.floor.mesh)
     valley.lowly.push(this.air.mesh, this.floor.mesh)
+    this.comics = new Comics(valley, cards)
     this.bits = []; this.marks = []; this.next = 0
     this.walks = new Map()
     this.eye = eye.value
@@ -134,13 +136,14 @@ export class Traces {
 
   // One Huahua on its way: its prints, and what it kicks up. `who` is a walker, or a friend who moves like one.
   dog(key, who, dt) {
+    this.comics.dog(key, who, dt, this)
     let w = this.walks.get(key)
     if (!w) this.walks.set(key, w = { x: who.x, z: who.z, foot: who.foot, step: 0, side: 1, wet: 0, rise: 0, air: false, drip: 0 })
     const dx = who.x - w.x, dz = who.z - w.z, went = hypot(dx, dz), speed = went / max(dt, 0.001), { x, z, foot } = who
     w.x = x; w.z = z
     if (went > 2 || hypot(x - this.eye.x, z - this.eye.z) > 45) { w.wet = who.immersion; w.air = false; return }
     const level = pool(x, z), wet = who.immersion ?? 0, white = who.ride ? 0 : snow(x, z), lively = this.calm ? 0.4 : 1
-    if (who.ride) { w.air = false; w.wet = 0; return }
+    if (who.ride || who.tumble) { w.air = false; w.wet = who.tumble ? wet : 0; return }
     // Into the water, and out of it again.
     if (wet > 0.2 && w.wet <= 0.2 && w.rise < -1.6) {
       const f = min(3.4, 1 + -w.rise * 0.42)
@@ -205,6 +208,7 @@ export class Traces {
       f.spot.setXYZW(m, p.x, p.y, p.z, p.wide); f.look.setXYZW(m, p.kind, p.t / 70, p.strong, p.white); f.lean.setXYZW(m++, p.u, p.w, p.yaw, p.long)
     })
     this.send(this.floor, m)
+    this.comics.update(dt)
   }
   send({ mesh, sets, g }, n) {
     g.instanceCount = n; mesh.visible = n > 0

@@ -24,10 +24,13 @@ import { Bag } from './bag.js'
 import { Company } from './company.js'
 import { Lobby } from './lobby.js'
 import { page } from './sideways.js'
+import { Stick } from './stick.js'
 import { plain } from './game/friends.js'
+import { KO } from './game/ragdoll.js'
 
 const $ = id => document.querySelector(id), canvas = $('canvas')
 const ask = new URLSearchParams(location.search)
+const stick = new Stick($('#stick'))
 
 // ---- The valley ------------------------------------------------------------
 const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
@@ -55,7 +58,7 @@ view.dress(closet.look)
 warm()
 watch.outside = closet.behind
 function dressing(on) {
-  if (!inside || on === watch.dressing || on && walker.ride) return
+  if (!inside || on === watch.dressing || on && (walker.ride || walker.tumble)) return
   letGo(true)
   if (on) { watch.open(walker); document.exitPointerLock?.() } else watch.dressing = false
   closet.open(on)
@@ -105,8 +108,8 @@ function pack() {
 
 // ---- What the player asks for ----------------------------------------------
 const keys = new Set(), pointers = new Map()
-let dx = 0, dy = 0, x = 0, y = 0, press = {}, gaze = [0, 0]
-const hud = $('#hud'), title = $('#title'), help = $('#help'), gauge = $('#gauge'), nav = $('nav')
+let dx = 0, dy = 0, press = {}, gaze = [0, 0]
+const hud = $('#hud'), help = $('#help'), gauge = $('#gauge'), nav = $('nav')
 const act = $('#act'), toss = $('#throw'), useButton = $('#use')
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
 // What is held falls, except when the player only stops to dress.
@@ -127,13 +130,16 @@ onkeydown = a => {
     if (wish) press[wish] = true
     if (slot) press.slot = slot[1] - 1
     if (a.code === 'Space') walker.jump = true
+    // R keeps going forward by itself; W or S takes over again.
+    if (a.code === 'KeyR') stick.lock(!stick.locked)
+    if (['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'].includes(a.code)) stick.lock(false)
   }
   keys.add(a.code)
 }
 onkeyup = a => keys.delete(a.code)
 // Using can last as long as the key, the right mouse button or the touch button is down.
 const USE = ['KeyF', 'right', 'use']
-function letGo(keep) { keys.clear(); pointers.clear(); walker.jump = false; x = y = dx = dy = 0; if (keep !== true) lost() }
+function letGo(keep) { keys.clear(); pointers.clear(); walker.jump = false; dx = dy = 0; stick.free(); stick.lock(false); if (keep !== true) lost() }
 onblur = letGo
 document.onvisibilitychange = () => { if (document.hidden) lost() }
 document.onpointerlockchange = () => { if (!document.pointerLockElement) lost() }
@@ -143,6 +149,10 @@ const holds = (button, key) => {
   button.onpointerup = button.onlostpointercapture = button.onpointercancel = () => keys.delete(key)
 }
 holds($('#sprint'), 'run')
+// A tap on it keeps running, or driving, until the next tap.
+let tapped = 0
+$('#sprint').addEventListener('pointerdown', () => { tapped = performance.now() })
+$('#sprint').addEventListener('pointerup', () => { if (performance.now() - tapped < 350 && !walker.ride?.car?.flying) stick.lock(!stick.locked) })
 holds($('#crouch'), 'low')
 holds($('#jump'), 'up')
 $('#jump').addEventListener('pointerdown', () => { walker.jump = true })
@@ -170,7 +180,9 @@ canvas.onpointerdown = a => {
   if (a.isTrusted && !document.pointerLockElement) canvas.setPointerCapture(a.pointerId)
   if (a.pointerType === 'mouse' && !document.pointerLockElement && !watch.dressing) canvas.requestPointerLock?.()?.catch(() => {})
   const [px, py] = page.at(a)
-  pointers.set(a.pointerId, { x: px, y: py, move: !watch.dressing && a.pointerType !== 'mouse' && px < page.wide * 0.45 })
+  const move = !watch.dressing && a.pointerType !== 'mouse' && px < page.wide * 0.45 && !stick.held
+  if (move) stick.grab(px, py)
+  pointers.set(a.pointerId, { x: px, y: py, move })
 }
 canvas.onpointermove = a => {
   const p = pointers.get(a.pointerId), [px, py] = page.at(a)
@@ -181,11 +193,11 @@ canvas.onpointermove = a => {
     return
   }
   if (document.pointerLockElement) { dx += a.movementX * 0.0025; dy += a.movementY * 0.0025 }
-  else if (p?.move) { x = (px - p.x) / 52; y = (p.y - py) / 52 }
+  else if (p?.move) stick.move(px, py)
   else if (p) { dx += (px - p.x) * 0.004; dy += (py - p.y) * 0.004; p.x = px; p.y = py }
 }
 canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = a => {
-  if (pointers.get(a.pointerId)?.move) x = y = 0
+  if (pointers.get(a.pointerId)?.move) stick.free(a.type === 'pointerup')
   pointers.delete(a.pointerId)
 }
 // A phone short of memory may take the picture away, and some never give it back.
@@ -217,7 +229,6 @@ if (canTurn) {
 // ---- Seats, dogs to talk to, mirrors ------------------------------------------------
 // They share the key with things to pick up; a thing in reach comes first.
 const chat = $('#chat')
-let refused = '', refusing = 0
 let dancing = false, spoken = 0
 const met = () => hand.near || hand.charging || hand.fits === 1 || hand.held?.line?.out ? null : spots.near
 const stage = () => ['club', 'cabaret'].includes(houseAt(walker.x, walker.z)?.key) && walker.grounded && !walker.ride
@@ -226,11 +237,8 @@ function meet(t) {
   if (press.dance) dancing = !dancing && walker.grounded && !walker.ride
   if (!press.interact) return
   const spot = met()
-  if (walker.ride?.car) {
-    const no = rides.leave(walker)
-    if (no) { refused = no; refusing = t + 1500 }
-  } else if (walker.ride?.chair) spots.rise(walker)
-  else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) watch.outside = true }
+  if (walker.ride?.car) { rides.leave(walker); stick.lock(false) } else if (walker.ride?.chair) spots.rise(walker)
+  else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) { watch.outside = true; stick.lock(false) } }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
   else if (spot?.use) { press.interact = false; dressing(true); return }
   else if (spot?.folk) {
@@ -257,6 +265,21 @@ function happenings() {
     if (name) playAt(name, e[1], e[3], gain * Math.min(1, 0.4 + e[4] * 0.6))
   }
   if (rides.knocked) play('thud')
+  for (const [what, hard] of walker.hits.splice(0)) {
+    if (what === 'splash') play('splash', { gain: 0.5 + hard })
+    else play('thud', { gain: Math.min(1.6, 0.3 + hard * 0.12) })
+  }
+  for (const who of [walker, ...company.friends]) {
+    const was = ouch.get(who) ?? who.oofs
+    ouch.set(who, who.oofs)
+    if (who.oofs !== was) cry(who)
+  }
+}
+// It landed hard, or it has something to say about that driver.
+const ouch = new WeakMap()
+function cry({ x, z, oof }) {
+  if (oof === KO.stars) playAt('crash', x, z, 0.8, 1.25)
+  for (let i = 0; i < (oof === KO.swear ? 7 : 1); i++) setTimeout(() => playAt('yap', x, z, 1.3, oof === KO.swear ? 0.75 + Math.random() * 0.5 : 0.55), 90 + i * 105)
 }
 let puff = 0
 function smoke(dt) {
@@ -266,7 +289,7 @@ function smoke(dt) {
 }
 
 // ---- What the player hears and reads ---------------------------------------
-let cues = 0, note = '', until = 0, flung = null, gripped = null, again = 0
+let cues = 0, flung = null, gripped = null, again = 0
 const say = (el, text) => { if (el.textContent !== text) el.textContent = text }
 // Item sounds come from where the item is; what each one sounds like is in kinds.js.
 function noise(cue) {
@@ -290,31 +313,18 @@ function action() {
   if (line) return walker.climb ? ['Let go', 'interact'] : line.climbable(walker) ? ['Climb', 'interact'] : ['Drop', 'drop']
   return fits && !charging ? ['Put in', 'interact'] : ['Drop', 'drop']
 }
-function guide() {
-  const { held, near, charging, fits } = hand
-  if (charging) return 'Release to throw · Q cancel'
-  if (walker.ride?.car) {
-    const { car, seat, way } = walker.ride
-    if (way || car.loose) return ''
-    if (car.wreck) return 'E get out'
-    if (seat) return 'E get out · V view'
-    if (car.kind === 'truck') return 'W S drive · A D steer · Space brake · F horn · E get out · V view'
-    if (car.afloat) return 'It swims · W paddle to the shore · E get out and swim'
-    return car.flying ? car.y - ground(car.x, car.z) < 14 && car.power < 0.4 ? 'Hold S and look just below the strip to land' : 'It flies where you look · W S power · A D turn' : car.s > 1 && car.power > 0.2 ? 'Fast enough? Look up to take off' : 'Hold W for power · E get out · V view'
-  }
-  if (walker.ride) return 'E get up'
-  const spot = met()
-  const reach = spot ? spot.help : near ? near.slots ? 'E put on the backpack' : 'E pick up' + (held ? ' ' + nameOf(near).toLowerCase() : '') : ''
-  if (!held) return reach || (stage() ? dancing ? 'G stop dancing' : 'G dance' : '')
-  const { use, bites } = { bites: 0, ...KINDS[held.kind] }, line = held.line
-  if (walker.climb) return 'W up · S down · E or Space let go'
-  if (line?.out) return (line.hook ? (line.climbable(walker) ? 'E climb · ' : 'Walk up to it to climb · ') : '') + 'Hold F to pull it back · Q drop'
-  const able = use && !line && held.bites < (use.bites ?? 1)
-  return (reach && reach + ' · ') + (fits === 1 ? 'E put ' + (hand.socket ? 'on stone pile' : 'in basket') + ' · ' : '') + 'Hold click to throw' + (line ? ' one end · ' : ' · ')
-    + (able ? (use.does === 'hold' ? 'Hold F to ' : 'F ') + (held.on && use.stop || use.word).toLowerCase() + ' · ' : '') + 'Q drop'
+// Without touch buttons a key has to be named: only for what is in reach, and once in each kind of ride.
+const KEYS = { truck: 'W S drive · Mouse steers · Space brake · R keep going · F horn · E jump out', plane: 'W S power · Mouse steers · Shift boost · Space roll · R keep going · E jump out' }
+const shown = {}
+function guide(t) {
+  if (!fine) return ''
+  const { near, charging, fits } = hand, { ride } = walker, spot = met()
+  if (ride?.car && !ride.seat && !ride.way) { const kind = ride.car.kind; return t < (shown[kind] ??= t + 6000) ? KEYS[kind] : '' }
+  if (ride || walker.tumble || walker.climb || charging) return ''
+  return spot ? spot.help : near ? near.slots ? 'E put on' : 'E pick up' : fits === 1 ? 'E put in' : hand.held?.line?.climbable(walker) ? 'E climb' : ''
 }
 function words(t) {
-  const { held, near, cue, charging, charge } = hand, tell = (text, time) => { note = text; until = t + time }
+  const { held, near, cue, charging, charge } = hand
   if (held) flung = held
   const use = held && KINDS[held.kind].use, line = held?.line
   if (hand.cues !== cues) {
@@ -323,35 +333,28 @@ function words(t) {
     cues = hand.cues
     noise(cue)
     again = t + 850
-    if (cue === CUE.equip) tell(fine ? 'Backpack on · keys 1 to 5 or the wheel choose' : 'Backpack on · tap a square to choose', 2600)
-    else if (cue === CUE.full) tell('The backpack is full', 1400)
-    else if (cue === CUE.busy) tell('Let go of the rope first', 1400)
-    else if (cue === CUE.refuse) tell("Doesn't fit", 1000)
-    else if (cue === CUE.dull) tell(line ? (line.hook ? 'Too far to climb' : line.out ? 'It caught on nothing' : 'Throw it at a tree or a tall boulder') : use?.done ?? "Can't use that", line ? 1800 : 1000)
-    else if (cue === CUE.caught) tell(line?.hook?.tree ? 'Caught on the tree' : 'Caught on the boulder', 1600)
-    else if (cue === CUE.loose) tell('It came loose', 1200)
-    else until = 0
   }
   gripped = held
   // What works while the key is down keeps sounding.
   if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
   const car = walker.ride?.car
-  say(title, t < refusing ? refused : t < until ? note : car ? car.loose ? 'Oops!' : car.wreck ? 'Wrecked!' : car.edge && car.flying ? 'The mountains turn you round' : car.stall > 0.5 && car.flying ? 'Too slow! Hold W' : walker.ride.since < 3 ? car.name : car.ache > 0 ? car.dents > 1 ? 'One more crash and it is a wreck' : 'Dented, but it still flies' : car.flying ? Math.max(0, Math.round((car.y - ground(car.x, car.z)) * 1)) + ' m high · ' + Math.round(car.s * 3.6) + ' km/h' : Math.round(Math.abs(car.speed) * 3.6) + ' km/h' : held?.on && use.note ? company.friends.length ? 'On the air: whoever carries a radio hears you' : use.note : held && !met()?.title ? nameOf(held) : met() ? met().title : near ? nameOf(near) : '')
-  say(help, guide())
+  say(help, guide(t))
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
-  if (gasping && t >= until) { say(title, walker.air < 0.25 ? 'Up for air!' : 'Breath'); say(help, 'Look up or hold Space to rise') }
-  hud.hidden = !title.textContent && !help.textContent || watch.dressing
+  hud.hidden = !help.textContent && !charging && !gasping || watch.dressing
   chat.hidden = t > spoken || watch.dressing
   gauge.style.transform = 'scaleX(' + (charging ? charge : walker.air) + ')'
   gauge.parentNode.hidden = !charging && !gasping
   gauge.className = charging ? charge >= 1 ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
-  act.hidden = !held && !near && !met() && !walker.ride && !stage()
+  act.hidden = !!walker.tumble || !held && !near && !met() && !walker.ride && !stage()
   toss.hidden = !held || !!line?.out
   const horn = walker.ride?.seat === 0 && car?.kind === 'truck'
   document.body.classList.toggle('riding', !!car)
-  say($('#jump'), car ? 'Brake' : 'Jump')
+  document.body.classList.toggle('steering', walker.ride?.seat === 0)
+  say($('#jump'), car ? car.flying ? 'Roll' : 'Brake' : 'Jump')
+  $('#sprint').ariaPressed = String(stick.locked && car?.kind !== 'plane')
+  say($('#sprint'), car ? car.kind === 'plane' ? 'Boost' : 'Cruise' : 'Sprint')
   useButton.hidden = horn ? false : !use || !!car || !!walker.climb || !!line && !line.out
   say(act, action()[0])
   if (horn) say(useButton, 'Horn')
@@ -378,7 +381,7 @@ function listen(dt) {
 
 // ---- One frame ---------------------------------------------------------------
 const times = [], down = (...any) => any.some(k => keys.has(k)) ? 1 : 0
-let last = 0, drawn = 0
+let last = 0, drawn = 0, tumbled = false
 function frame(t) {
   // The next one first: trouble in one frame must not stop the valley.
   requestAnimationFrame(frame)
@@ -390,24 +393,32 @@ function frame(t) {
   const aspect = page.wide / page.high
   watch.aspect = aspect
   watch.near += ((['Face', 'Hair'].includes(closet.tab) && watch.dressing ? 1 : 0) - watch.near) * Math.min(1, dt * 6)
-  walker.sprint = down('ShiftLeft', 'ShiftRight', 'run')
+  const own = walker.ride?.car
+  // Braking, crouching and falling over end what was locked.
+  if (stick.locked && (walker.tumble || walker.climb || walker.ride && !own || down('KeyC', 'low') || own && !own.flying && walker.up)) stick.lock(false)
+  walker.sprint = down('ShiftLeft', 'ShiftRight', 'run') || !own && stick.runs ? 1 : 0
   walker.crouch = down('KeyC', 'low') > 0
   walker.up = down('Space', 'up') > 0
   // Through binoculars the same turn of the hand moves the view less.
   dx /= paws.zoom; dy /= paws.zoom
   const rode = !!walker.ride?.car
-  const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown')
+  const { x, y } = stick.read(!!own), side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown')
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
   company.before(dt)
   spots.update(walker, dt)
-  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
+  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, roll: own?.flying && walker.jump ? side < 0 ? -1 : 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
+  if (own) walker.jump = false
   if (rode && !walker.ride) watch.outside = closet.behind
   walker.update(dt, side, ahead, dx, dy)
+  // Falling over is seen from outside.
+  if (walker.tumble) watch.outside = tumbled = true
+  else if (tumbled) { tumbled = false; watch.outside = closet.behind }
   company.settle()
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car?.kind === 'truck') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
-  if (!watch.dressing) meet(t)
+  if (walker.tumble) press = { up: press.up, lost: press.lost }
+  else if (!watch.dressing) meet(t)
   hand.update(walker, aspect, dt, press)
   press = {}
   const box = nav.getBoundingClientRect(), shown = box.width > 0
@@ -431,7 +442,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, hand, items, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, hand, items, stick, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

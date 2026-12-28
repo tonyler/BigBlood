@@ -6,6 +6,7 @@ import { BONE } from './huahua.js'
 import { Pose, SIDES, Skeleton, chase, clamp, ease, girth, mix, turned } from './limbs.js'
 import { STROKE } from './paws.js'
 import { slope } from '../world/terrain.js'
+import { limply } from '../game/ragdoll.js'
 
 // How a Huahua moves. `Doing` puts what a walker does into plain numbers and words; `Body`
 // acts them out. Nothing here knows who the walker is, so a friend's dog can be sent as a
@@ -36,11 +37,13 @@ const swell = (t, rise, hold, out) => ease(t / rise) * (1 - ease((t - hold) / ou
 // swim, under 0..1 afloat, and with the head below; slide 0..1 down the snow on its belly, tip
 //             how the ground falls away ahead of it, in radians; sit 0..1, wheel -1..1 or null:
 //             how far the wheel in its paws is turned to the left
+// down: it lies about limp or is getting up, see ragdoll.js; limp 0..1 how far its limbs are where
+//             the fall left them, `limbs` says where: both paws, then both feet, from the feet
 // wave, dance 0..1; calm: hardly any swinging and bobbing
 const STILL = {
   nod: 0, look: 0, gaze: [0, 0], pace: 0, way: 0, low: 0, wet: 0, aloft: false, high: 0, rise: 0, climb: 0, rope: [0, 0], lean: [0, 0], span: 1, top: 1, up: 0,
   held: -1, on: false, bites: 0, charge: 0, out: false, hauled: 0, act: '', acts: 0, goal: [0, 0, 0], pack: false, talk: 0, listen: 0, hear: [0, 0], wave: 0, dance: 0, calm: false, hop: 0, loop: '',
-  swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null
+  swim: 0, under: 0, slide: 0, tip: 0, sit: 0, wheel: null, down: false, limp: 0, limbs: null
 }
 
 export class Doing {
@@ -63,6 +66,7 @@ export class Doing {
     this.go[0] += a / h * k - this.go[0] * (1 - exp(-h * 16)); this.go[1] += b / h * k - this.go[1] * (1 - exp(-h * 16))
     const pace = hypot(...this.go), kind = KINDS[held?.kind]
     this.watch(walker, hand, from)
+    if (walker.tumble) { this.go[0] = this.go[1] = 0; return { ...limply(walker.tumble), yaw: walker.yaw, wet: walker.immersion, held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack, talk: this.talk } }
     const { ride, swimming, sliding } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
       swim: swimming ? 1 : 0, under: walker.under, slide: sliding ? 1 : 0, tip: sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null,
@@ -174,7 +178,7 @@ const TAILED = ['tail', 'tailTip', 'tailEnd'], TAILS = [
   { stay: 0.40, wag: 0.60, stiff: 95, slow: 10.5, trail: -0.65, sneak: 0.10, carry: 0.35, float: -0.30 }]
 // The four sides of a skirt and where each looks.
 const HEMS = [['hemF', 0, 1], ['hemB', 0, -1], ['hemL', 1, 0], ['hemR', -1, 0]]
-const jolt = [0, 0, 0], q = new Quaternion(), v = new Vector3(), w = new Vector3(), knee = new Vector3()
+const jolt = [0, 0, 0], q = new Quaternion(), v = new Vector3(), w = new Vector3(), knee = new Vector3(), dangle = new Quaternion(), SOLE = new Vector3(0, -1, 0)
 
 export class Body {
   // `seed` makes two dogs side by side blink, wag and fidget each in its own time.
@@ -202,6 +206,7 @@ export class Body {
     this.feet = [1, -1].map(s => ({ s, x: s * 0.089, y: 0, z: 0, yaw: 0, tilt: 0, swing: false, ready: true, u: 0, u0: 0, time: 0, from: [0, 0, 0, 0], lift: 0, out: 0, on: 0, turn: 0 }))
     this.arms = SIDES.map(() => ({ key: 'free', t: 9, time: 0.2, want: new Pose(), last: new Pose(), off: new Pose(), use: new Pose(), set: false, swing: [0, 0], bend: [0.3, 0], flop: 0 }))
     this.oar = new Pose(); this.crawl = new Pose()
+    this.slack = new Pose()
     this.act = { name: '', t: 9, goal: new Vector3() }; this.acts = null; this.held = this.kept = -1; this.bites = 0; this.wasUp = null; this.wasHauled = null
     this.swim = this.paddle = this.under = this.slide = this.sit = this.flat = this.stroke = this.wheel = 0
     this.item = { kind: -1, on: false, bites: 0, frame: new Matrix4() }
@@ -342,6 +347,7 @@ export class Body {
 
   // ---- Eyes first, then the head, then the body.
   head(h, d, soft) {
+    if (d.down) { this.yaw = null; this.twist *= 1 - soft(14) }
     const yaw = d.yaw ?? this.yaw ?? 0, dyaw = this.yaw === null || abs(near(yaw - this.yaw)) > 1.5 ? 0 : near(yaw - this.yaw)
     this.yaw = yaw; this.dyaw = dyaw
     this.spun = mix(this.spun, h ? dyaw / h : 0, soft(12))
@@ -553,7 +559,13 @@ export class Body {
       // Up on the toes it turns about them, up on the heel about that.
       const py = 0.034, pz = f.tilt > 0 ? 0.10 : -0.01
       v.set(f.x + pz * sin(f.yaw), f.y + hop + py, f.z + pz * cos(f.yaw)).add(w.set(0, SHIN - py, -pz).applyQuaternion(q))
-      const out = 0.16 + 0.3 * low + 0.7 * this.climbing
+      const out = 0.16 + 0.3 * low + 0.7 * this.climbing, limp = this.doing.limp
+      if (limp) {
+        // Limp, the foot goes on where the leg points.
+        w.fromArray(this.doing.limbs, 6 + 3 * k)
+        v.lerp(w, limp); w.sub(b.at[BONE['thigh' + SIDES[k]]])
+        q.slerp(dangle.setFromUnitVectors(SOLE, w.normalize()), limp)
+      }
       knee.set(sin(f.yaw) + f.s * out * cos(f.yaw), 0.4, cos(f.yaw) - f.s * out * sin(f.yaw))
       const side = SIDES[k]
       b.reach('thigh' + side, v, knee, 1.32 + 0.08 * low, 24 * h)
@@ -599,8 +611,16 @@ export class Body {
       const way = p.at.distanceTo(arm.last.at), far = 6.5 * h
       if (going && way > far) p.at.lerpVectors(arm.last.at, p.at, far / way)
       arm.last.copy(p)
-      b.arm(k, p, up || d.out ? 1.45 : 1.32, 18 * h)
+      if (d.limp) p.mix(this.loose(k, d.limbs), d.limp)
+      b.arm(k, p, up || d.out ? 1.45 : 1.32, d.limp ? 9 : 18 * h)
     }
+  }
+  // A limp arm, seen from the chest.
+  loose(k, limbs) {
+    const p = this.slack, s = k ? -1 : 1
+    this.skeleton.in(BONE.chest, p.at.fromArray(limbs, 3 * k))
+    p.toes.copy(p.at).sub(w.set(0.1 * s, 0.53, 0)).normalize(); p.palm.set(-s * 0.7, -0.5, 0.4).normalize(); p.elbow.set(s * 0.7, -0.3, -0.7); p.curl = 0.25
+    return p
   }
   // Free arms swing against the legs.
   swing(h, arm, p, k) {
@@ -841,7 +861,7 @@ export class Body {
     this.wide += ((loud ? next * 2 - 1 : pant ? 0.3 : 0) - this.wide) * soft(20)
     this.skeleton.own('jaw', 0.34 * this.open)
     const turn = floor(this.clock / 3.3), slow = part(this.clock / 3.3) * 3.3 - 2.5 * hash(turn + 0.2), twice = hash(turn) < 0.25 ? 0.24 : 9
-    this.blink = d.calm ? 0 : max(0, 1 - abs(slow - 0.09) / 0.09, 1 - abs(slow - 0.09 - twice) / 0.09, 0.25 * swell(bite, 0.1, 0.3, 0.2), 0.5 * this.close(d).eyes, this.fidgeting('stretch'), 0.6 * this.fidgeting('scratch'))
+    this.blink = d.limp ? d.limp * 0.9 : d.calm ? 0 : max(0, 1 - abs(slow - 0.09) / 0.09, 1 - abs(slow - 0.09 - twice) / 0.09, 0.25 * swell(bite, 0.1, 0.3, 0.2), 0.5 * this.close(d).eyes, this.fidgeting('stretch'), 0.6 * this.fidgeting('scratch'))
   }
 
   // ---- The thing in its paw, for whoever draws it.

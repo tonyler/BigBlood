@@ -226,8 +226,8 @@ export class Machines {
     helm.rotation.set(-0.35, 0, -(r.wheel ?? 0) * 1.2)
     ;[[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.38], [0.8, 1.38]].forEach(([a, b], i) => {
       const w = wheels[i]
-      w.position.set(a, TYRE + max(-0.13, min(0.12, r.sag[i])), b)
-      w.rotation.set(-r.rolled[i < 2 ? 0 : 1], i < 2 ? -r.wheel : 0, 0)
+      w.position.set(a, TYRE + max(-0.28, min(0.26, r.sag[i])), b)
+      w.rotation.set(-r.rolled[i < 2 ? 0 : 1], i < 2 ? -r.wheel : -(r.aft ?? 0), 0)
     })
     if (hypot(r.x - traces.eye.x, r.z - traces.eye.z) > 70) return
     const went = hypot(r.vx, r.vz) * dt, spun = r.slip * r.whirl * dt, drift = max(0, (r.drift ?? 0) - 1.2)
@@ -237,7 +237,7 @@ export class Machines {
     own.throws -= floor(own.throws)
     for (let i = 0; i < 4; i++) {
       const [a, b] = [[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.38], [0.8, 1.38]][i], what = r.floor[i], [x, y, z] = r.spot(a, 0.04, b)
-      if (r.sag[i] <= -0.13) continue
+      if (r.sag[i] <= -0.27) continue
       const hard = what === 'road' || what === 'paving' || what === 'rock'
       // Tyres press into soft ground, and paint the road when they slide.
       if (press && (!hard || r.slip > 0.4 || drift > 0.4) && what !== 'water' && abs(y - ground(x, z)) < 0.3) this.mark(traces, what, x, z, r, hard)

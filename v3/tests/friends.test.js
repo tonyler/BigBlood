@@ -5,6 +5,7 @@ import { HELD, Hand, LOOSE, REST, STOWED, stock } from '../src/game/items.js'
 import { Doing } from '../src/character/moves.js'
 import { Rides } from '../src/game/rides.js'
 import { Walker } from '../src/game/walker.js'
+import { KO } from '../src/game/ragdoll.js'
 
 function player(id) {
   const walls = new Float32Array(0), walker = new Walker(walls), items = stock(), hand = new Hand(items, walls), rides = new Rides(walls), shared = new Shared(items, hand), fleet = new Fleet(rides), acting = new Doing()
@@ -111,4 +112,23 @@ test('two in one seat: the smaller id stays', () => {
   const z = new Friend('z'); Object.assign(z, { here: true, car: truck, at: 1 })
   truck.who = [null, 'me', null, null]
   b.fleet.seats([z], b.walker, () => assert.fail()); assert.equal(truck.who[1], 'me')
+})
+
+test('friends see a tumble: how it lies, and what it says', () => {
+  const a = player('a'), b = new Friend('a')
+  a.walker.thrown([9, 3, 0], true)
+  let t = 1, worst = 0, seen = 0
+  for (let n = 0; n < 60 * 14 && (a.walker.tumble || n < 5 || b.tumble); n++) {
+    t += 1 / 60; a.walker.update(1 / 60, 0, 0)
+    if (n % 5 === 0) b.reel.add(read(a.picture(t).buffer))
+    b.update(1 / 60, a.rides)
+    if (b.tumble && a.walker.tumble) {
+      seen++
+      assert.ok(Math.abs(b.tumble.turn.length() - 1) < 1e-6 && b.tumble.limbs.every(Number.isFinite) && b.doing.down)
+      worst = Math.max(worst, Math.hypot(b.x - a.walker.x, b.z - a.walker.z))
+    }
+  }
+  assert.ok(seen > 60 && worst < 4, seen + ' ' + worst)
+  assert.equal(a.walker.tumble, null); assert.equal(b.tumble, null)
+  assert.equal(b.oofs, 1); assert.equal(b.oof, KO.swear)
 })

@@ -36,6 +36,7 @@ Edit `v3/`, run the build, and commit both.
 | Snowy mountain, lake, swimming, sliding, falling snow and footprints | new in v3 |
 | Village with 15 houses to walk into, its dogs, seats and music | new in v3, drawn and played by code |
 | Steel truck and biplane | new in v3, drawn by code, engine sounds too |
+| Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Playing together, up to 10, with names and nearby voices | new in v3; Trystero (MIT) finds the others |
 | Phones and tablets: sideways only; where the screen will not turn, a tap turns the page | new in v3 |
 | Drawing: scenes, instancing, pond mirror, outlines, paper pass | rebuilt on Three.js |
@@ -44,10 +45,11 @@ Edit `v3/`, run the build, and commit both.
 ## Where things are
 
 - `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `plan.js` the village map, `village.js` its houses and dogs, `kit.js`, `blocks.js` and `furniture.js` what houses are built from, `crowns.js` the tree tops a plane can hit
-- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `rides.js` truck and plane, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
+- `src/game/`: walker, plant springs, `kinds.js` the list of items, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `rides.js` the plane and who sits where, `ragdoll.js` the tumbling dog, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
-- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `traces.js` tracks, mud, spray and snow, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
+- `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
+- `src/stick.js`: the thumb stick and its lock
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
 - `src/net.js`: the connection and the microphone; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
 - `src/main.js`: input, on-screen texts, sound, the frame loop
@@ -64,12 +66,28 @@ The trail north leads to the snowy mountain, the trail south to the village and 
 | Key | On foot | Driving | Flying |
 | --- | --- | --- | --- |
 | W A S D | walk, swim | gas, brake and reverse, steer | W power, S less, A and D turn |
+| R | keep running until W or S | keep driving until W or S | keep the power until W or S |
 | Mouse | look | look round | steer up, down and sideways |
-| Space | jump; swim up | handbrake | |
+| Space | jump; swim up | handbrake, for slides | barrel roll, with A or D |
+| Shift | sprint | | boost |
 | C | crouch; dive; slide on snow | | |
-| E | pick up, sit, talk, get in | get out, in the water too | get out, in the water too |
+| E | pick up, sit, talk, get in | get out, also at speed | get out, also in the air |
 | F | use the item | horn | horn |
 | G, H, V, N | dance, wardrobe, view, voice | view, voice | view, voice |
+
+On a touch screen the left thumb walks and steers. Pushed past the ring the dog runs; pushed up to the lock and let go,
+it keeps running, driving or flying, and the right thumb steers by looking. A new touch on the left side ends it. A tap on
+Sprint or Cruise does the same.
+
+The screen shows no speeds or item names. With a mouse, a short line at the bottom says what E does, and names the keys the first time in a vehicle.
+
+Leaving a moving vehicle, or being hit by one, sends the dog tumbling with loose limbs. Nobody dies: it swears in comic
+signs, or sees stars after a fall from high up, then gets up.
+
+### A new vehicle
+
+A car is one block of numbers in `src/game/cars.js` (`MAKE`: weight, wheels, springs, grip, engine) and a drawing in
+`src/graphics/machines.js`. Suspension, slides, jumps, collisions and jumping out come with it.
 
 ## Playing together
 

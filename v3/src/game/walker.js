@@ -1,5 +1,6 @@
 import { BOUND, clamp, ground, keep, pool, shore, slope, snow } from '../world/terrain.js'
 import { topAt, wayOut } from '../world/blocks.js'
+import { KO, Ragdoll } from './ragdoll.js'
 
 const TICK = 1 / 60, BODY = 0.27, STEP_UP = 0.045
 // How much of the way to the wanted speed is made in a tick: setting off, stopping, in the air.
@@ -9,6 +10,8 @@ const TALL = 0.95             // a Huahua, ears down
 const STAIR = 0.34            // how high a step it takes in its stride, in houses
 // Afloat: how deep the paws hang, how fast it paddles and dives, how long one breath lasts.
 export const AFLOAT = 0.6
+const HARD = 10.5                 // into the ground, metres a second: about five metres down
+const FALLS = -12              // falling faster than this it goes limp: about six metres down
 const PADDLE = 0.027, BREATH = 26
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
 
@@ -33,6 +36,9 @@ export class Walker {
     this.spare = 0
     this.climb = null         // the rope being climbed, see rope.js
     this.ride = null          // the seat it sits in, see rides.js
+    this.tumble = null        // while it is limp, see ragdoll.js
+    this.hits = []            // what it ran into meanwhile, for eyes and ears
+    this.oofs = 0; this.oof = 0 // how often it hurt so much that it shows, and how, see KO
     this.movers = new Float32Array(0) // walls that move: cars and planes
     this.swimming = false; this.swim = 0   // afloat, and the same eased
     this.under = 0            // how far its head is under water
@@ -53,16 +59,36 @@ export class Walker {
   update(dt, side, forward, turn = 0, nod = 0) {
     this.yaw += turn
     this.pitch = clamp(this.pitch - nod, -1.45, 1.45)
+    if (this.tumble) {
+      const t = this.tumble
+      t.update(dt, this)
+      for (const hit of t.hits.splice(0)) {
+        this.hits.push(hit)
+        // Once a fall: stars from far up, and strong words after leaving a car that would not stop.
+        if (hit[0] === 'thud' && !t.told && (hit[1] > HARD || t.swears)) { t.told = true; this.oofs++; this.oof = hit[1] > HARD ? KO.stars : KO.swear }
+      }
+      this.low *= 0.9; this.slide *= 0.9; this.jerk *= 0.9; this.jump = false; this.lift = 0
+      this.eye = this.foot + 0.6
+      return
+    }
     this.spare += Math.min(dt, 0.1)
-    while (this.spare >= TICK) {
+    while (this.spare >= TICK && !this.tumble) {
       this.tick(side, forward)
       this.low += ((this.crouching ? 1 : 0) - this.low) * 0.2
       this.swim += ((this.swimming ? 1 : 0) - this.swim) * 0.12
       this.slide += ((this.sliding ? 1 : 0) - this.slide) * 0.15
       this.jerk *= 0.82
       this.spare -= TICK
+      if (this.rise < FALLS && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb) this.thrown([this.go[0] * 60, this.rise, this.go[1] * 60])
     }
     this.eye = this.foot + (this.ride ? 0.82 - 0.17 * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
+  }
+
+  // Off it flies, limp. `swears`: out of a moving car, that is.
+  thrown(v, swears = false) {
+    if (this.tumble) return
+    this.climb = null; this.rise = v[1]; this.grounded = false; this.swimming = this.sliding = this.crouching = false; this.immersion = this.under = 0
+    this.tumble = new Ragdoll(this, v, swears)
   }
 
   // Legs need a moment to push off and to brake, and in the air there is nothing to push on.
