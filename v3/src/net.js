@@ -5,7 +5,7 @@ import { tidy } from './character/looks.js'
 // browser (WebRTC, by the library Trystero). There is no server of our own and no account.
 // Everybody first tries valley 1; where ten play already, the next valley is tried.
 // The number goes up when old and new pages would no longer understand each other.
-const GAME = 'sunvale-huahua-valley-4', VALLEYS = 6, LOST = 5000
+const GAME = 'sunvale-huahua-valley-5', VALLEYS = 6, LOST = 5000
 
 export class Net {
   // `on` is called with what happens: status(text), come(id), hello(id, card), gone(id),
@@ -32,7 +32,7 @@ export class Net {
     room.onError(now(({ code, message }) => {
       if (code === 'room-full') { if (performance.now() - since < 60000) full() } else console.warn('Net:', code, message)
     }))
-    for (const kind of ['card', 'go', 'ride', 'thing', 'bang']) {
+    for (const kind of ['card', 'go', 'ride', 'thing', 'bang', 'game']) {
       const action = room.makeAction(kind)
       this.sends[kind] = action.send
       action.onMessage(now((data, { peerId }) => {

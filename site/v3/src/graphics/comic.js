@@ -107,11 +107,11 @@ const ROOM = 160, crown = new Vector3(), some = (a, b) => a + (b - a) * Math.ran
 
 // What shows of a Huahua that falls out of a car or off a plane. Nobody is ever hurt.
 export class Comics {
-  constructor(valley, cards) {
+  constructor(valley, cards, scene = valley.scene) {
     const sheet = new CanvasTexture(comics())
     sheet.minFilter = LinearMipmapLinearFilter; sheet.anisotropy = 4
     this.cards = cards(ROOM, { spot: 4, look: 4, lean: 2 }, vert, frag, { sheet: { value: sheet } }, 14)
-    valley.scene.add(this.cards.mesh); valley.lowly.push(this.cards.mesh)
+    scene.add(this.cards.mesh); valley.lowly.push(this.cards.mesh)
     this.bits = []; this.rings = []; this.winds = []; this.told = new Map(); this.clock = 0
   }
   head(who) {

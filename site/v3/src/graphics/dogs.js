@@ -188,7 +188,7 @@ void main(){
   }
   c*=1.-.30*mark.w*step(float(kind),10.5+.5)*step(1.5,float(kind));
  }
- c*=mix(mix(vec3(1),vec3(.52,.55,.70),gloom),room.rgb,room.a);
+ c*=mix(mix(vec3(1),vec3(.62,.54,.67),gloom),room.rgb,room.a);
  color=vec4(air(c,placed,eye),0);
 }`
 const discVert = 'uniform mat4 stand;out vec2 at;void main(){at=position.xz;gl_Position=projectionMatrix*viewMatrix*stand*vec4(position,1.);}'

@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three'
 import { PAINTS } from '../world/kit.js'
-import { brush, shadow } from './paint.js'
+import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
 import { draw } from './signs.js'
 
@@ -82,7 +82,12 @@ ${shadow}
 // A thin line that stays calm far away.
 float seam(float d,float w,float px){return (1.-smoothstep(w,w+px*1.5,d))*min(1.,2.*w/px);}
 float disc(vec2 p,float r,float px){return 1.-smoothstep(r-px,r+px,length(p));}
+#ifdef ARENA
+${heaven}
+vec3 sky(vec3 r){return heaven(normalize(r));}
+#else
 vec3 sky(vec3 r){return mix(vec3(.86,.84,.80),vec3(.40,.60,.80),smoothstep(-.1,.7,r.y));}
+#endif
 // The film at the Moonlight: a Huahua runs home over the hills under a big moon.
 vec3 movie(vec2 p){
  float t=clock,cut=mod(t,24.);
@@ -294,14 +299,24 @@ void main(){
   l=mix(l,min(l,-.05),hid);
   float day=smoothstep(-.03,.05,l),high=smoothstep(.40,.50,l+.12*dab);
   #endif
+  #ifdef ARENA
+  // Every place of the mini games has a light of its own, some of it from below.
+  c=base*mix(inShade*(.93+.13*n.y),inLight,day);
+  c+=base*fromBelow*smoothstep(.35,-1.,n.y+.25*dab);
+  #else
   float low=.84+.16*smoothstep(0.,1.4,world.y-1.+.4*dab);
   c=base*mix(vec3(.60,.57,.76)*(.96+.10*n.y),vec3(.99,.965,.92),day)*mix(1.,low,step(66.,world.z));
+  #endif
   c=mix(c,min(c*1.09+vec3(.03,.025,.01),vec3(1)),high*day);
   if(is(LEAF))c=mix(c,c*vec3(1.1,1.12,.8),day*.5);
   c=mix(c,sky(reflect(ray,n))*mix(.72,1.04,day),shine);
  }
  c=mix(c,base,own);
+ #ifdef ARENA
+ color=vec4(misty(c,ray,far*(own>.5?.45:1.)),ink);
+ #else
  color=vec4(tone.a>.02?c:air(c,world,eye),ink);
+ #endif
 }`
 
 export function geometry(kit) {
@@ -317,10 +332,10 @@ export function geometry(kit) {
 export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4()) }, lampTint: { value: [0, 1, 2, 3].map(() => new Vector3()) }, film: { value: new Vector3() }, mud: { value: 0 } })
 
 // The paint for one thing. `own` are the values only it has: its lamps, its mud; what `moves`
-// also has where it `stands`, and half its `size`.
-export const painted = (valley, signs, own = none(), moves = false) => new ShaderMaterial({
+// also has where it `stands`, and half its `size`. `sky`: the light of a mini game's place.
+export const painted = (valley, signs, own = none(), moves = false, sky = null) => new ShaderMaterial({
   glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, side: DoubleSide,
-  defines: { ...moves && { MOVING: 1 }, TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own }
+  defines: { ...moves && { MOVING: 1 }, ...sky && { ARENA: 1 }, TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own, ...sky }
 })
 
 // The lights of the dark houses, in the house's own square: x, y, z, how far they reach, their colour.

@@ -35,8 +35,8 @@ const THUMBS = [
 
 export class Menu {
   // `on` is told of { open, close, view, sound, full }.
-  constructor(root, { close, change, view, behind, sound, silent }) {
-    Object.assign(this, { root, change, view, behind, sound, silent })
+  constructor(root, { close, change, view, behind, sound, silent, extra = () => [] }) {
+    Object.assign(this, { root, change, view, behind, sound, silent, extra })
     this.set = sane(read()); this.tab = device.by; this.open = false
     const head = el('header'), tabs = this.tabs = el('div', 'tabs'), done = el('button', 'done', 'Play on')
     done.onclick = close
@@ -79,6 +79,8 @@ export class Menu {
       i.type = 'checkbox'; i.checked = on; i.onchange = () => set(i.checked)
       l.append(i, text); own.append(l)
     }
+    // In a mini game: ways out of it, first of all.
+    for (const [text, act] of this.extra()) { const b = el('button', 'way', text); b.onclick = act; own.append(b) }
     if (tab === 'pad') own.append(el('p', '', this.strange ? 'This browser does not know the buttons of your controller. Try Chrome or Edge.' : 'Connect it by cable or Bluetooth, then press any button.'))
     slide(tab, { keys: 'Mouse speed', touch: 'Look speed', pad: 'Look speed' }[tab])
     if (tab === 'touch') slide('size', 'Button size')

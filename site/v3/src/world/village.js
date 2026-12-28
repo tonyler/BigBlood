@@ -575,6 +575,63 @@ const BUILD = {
       k.dog(-1.4, -8.05, 0, { name: 'Monsieur Stitch', look: LOOKS.tailor, doing: { loop: 'talk' }, lines: ['Step before the mirror and press E. We will find your style!', 'Stripes? For you? Bold. Yes.'] })
     }
   },
+  // The first shop with a game in it: maps to leap through, see game/arcade.js.
+  parkour: {
+    wall: 'plaster f08a5a', base: 'slabs 5a4a6a', inner: 'paper fff0dc 0', dado: 'planks 3f7a86', trim: 'fff6e4', floor: 'planks d0a070', ceiling: 'plaster fdf2e0', height: 3.2, corner: 'round', crest: false, lamp: false,
+    front: [door(0, 1.8, 1.9, { pair: '3f7a86' }), pane(-3, 2.2, 0.5, 2.05, { bars: 1 }), pane(3, 2.2, 0.5, 2.05, { bars: 1 })], left: [pane(1.6, 1.4)], right: [pane(1.6, 1.4)],
+    top(k, h) {
+      flatRoof(k, h.w, h.d, 3.3, 'plaster f08a5a', 'fff6e4', 0.4)
+      // A little run of its own on the roof: blocks up to a flag, and a dog that jumps for it.
+      for (const [x, y, w, c] of [[-3.7, 0.55, 1.1, 'ffc93a'], [-2.2, 1.0, 1.0, '2eb0a8'], [3.4, 1.55, 1.7, '8a63d2']]) k.box(x, 3.3, -1.1, w, y, 1.0, c, { bevel: 0.05, solid: true }).box(x, 3.3 + y - 0.1, -1.1, w + 0.08, 0.14, 1.08, 'fff6e4', { bevel: 0.03 })
+      k.bar([3.8, 4.85, -1.1], [3.8, 6.4, -1.1], 0.035, WHITE).board([[3.84, 5.8], [4.75, 6.08], [3.84, 6.36]], -1.12, -1.08, 'cloth e8483f').ball(3.8, 6.42, -1.1, 0.07, GOLD, { sides: 10 })
+      const fur = 'e0a860', cream = 'fff0d4'
+      k.within(0.5, 5.35, -1.1, 0, k => {
+        // Seen from the side, all four paws in the air.
+        k.ball(0, 0, 0, 0.42, fur, { tall: 0.78, sides: 16 }).ball(0.42, 0.1, 0, 0.32, fur, { sides: 14 }).ball(0.36, -0.08, 0, 0.27, cream, { sides: 12 }).ball(0.92, 0.42, 0, 0.36, fur, { sides: 16 }).ball(1.2, 0.33, 0, 0.17, cream, { sides: 12 }).ball(1.35, 0.4, 0, 0.055, INK, { sides: 8 })
+        for (const s of [-1, 1]) { k.ball(1.12, 0.53, s * 0.2, 0.065, INK, { sides: 8 }).lathe(0.78, 0.64, s * 0.2, [[0.15, 0], [0.12, 0.2], [0, 0.44]], fur, { sides: 8, roll: 14, tip: s * 12 }); k.bar([0.45, -0.05, s * 0.15], [0.98, -0.28, s * 0.16], 0.075, fur).ball(1.02, -0.29, s * 0.16, 0.1, cream, { sides: 10 }).bar([-0.28, -0.08, s * 0.16], [-0.86, -0.3, s * 0.17], 0.085, fur).ball(-0.9, -0.31, s * 0.17, 0.1, cream, { sides: 10 }) }
+        k.bar([-0.38, 0.12, 0], [-0.74, 0.46, 0], 0.06, fur).bar([-0.74, 0.46, 0], [-0.62, 0.72, 0], 0.05, cream).lathe(0.62, 0.12, 0, [[0.26, 0], [0.31, 0.04], [0.26, 0.09]], 'e8483f', { roll: -38, sides: 14 })
+      }, { roll: 14, size: 1.25 })
+      k.bar([0.2, 3.3, -1.1], [0.42, 4.95, -1.1], 0.05, STEEL)
+    },
+    out(k) {
+      k.box(0, 2.42, 0.08, 7.4, 0.72, 0.1, '3f7a86').box(0, 2.36, 0.09, 7.6, 0.06, 0.14, 'ffc93a', FLAT).box(0, 3.12, 0.09, 7.6, 0.06, 0.14, 'ffc93a', FLAT).sign(0, 2.78, 0.14, 7.0, 0.6, 'LEAP & BOUNDS  PARKOUR SHOP', { paper: '#3f7a86', ink: '#fff3d0', glow: true })
+      for (let i = 0; i < 26; i++) for (const y of [2.4, 3.16]) k.ball(-3.62 + i * 0.29, y, 0.17, 0.033, `neon ffe9a0 ${i}`, { sides: 6 })
+      // Paw prints up the wall: somebody was in a hurry.
+      for (let i = 0; i < 6; i++) k.within(-4.55 + (i % 2) * 0.22, 0.6 + i * 0.36, 0.01, 0, k => { k.ball(0, 0, 0, 0.06, 'fff6e4', { flat: 0.2, sides: 10 }); for (let n = 0; n < 4; n++) k.ball(-0.075 + n * 0.05, 0.09 - 0.02 * abs(n - 1.5), 0, 0.022, 'fff6e4', { flat: 0.3, sides: 6 }) }, { roll: -8 })
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box(s * 1.62, -0.05 + i * 0.24, 0.42, 0.44 - i * 0.1, 0.24, 0.44 - i * 0.1, ['e8483f', 'ffc93a', '3f8fe0'][i], { bevel: 0.03, solid: true })
+      k.within(-3.2, -0.05, 1.5, 12, k => board(k, 'TODAY\nJUMP\nTOMORROW\nLAND'))
+    },
+    fill(k, h) {
+      const teal = '3f7a86', foam = ['e8483f', 'ffc93a', '3f8fe0', '4cb35c', '8a63d2']
+      ring(k, 0, -3.1, 1.35, 'cloth 2f5f6a', 'cloth ffc93a')
+      // The map table: a small world of platforms under light, to choose where to go.
+      k.drum(0, 0, -3.1, 0.42, 0.5, 'planks 3f7a86', { sides: 20, solid: true }).drum(0, 0.5, -3.1, 0.62, 0.07, 'grain e8c890', { sides: 26 }).drum(0, 0.57, -3.1, 0.52, 0.012, 'glow bfeef0', { sides: 26, bevel: 0 })
+      for (let i = 0; i < 9; i++) { const a = i * 0.72, r = 0.4 - i * 0.026; k.box(r * sin(a), 0.6 + i * 0.045, -3.1 + r * cos(a), 0.13, 0.035, 0.13, foam[i % 5], { turn: i * 41, bevel: 0.01 }) }
+      k.bar([0.02, 1.0, -3.1], [0.02, 1.24, -3.1], 0.007, WHITE, 6).board([[0.03, 1.13], [0.15, 1.185], [0.03, 1.24]], -3.105, -3.095, 'cloth e8483f')
+      k.use('Pick a map', 'parkour', 0, 0, -3.1, 1.4)
+      // The gate everybody leaves through.
+      k.within(2.75, 0, -7.6, 0, k => {
+        k.drum(0, 0, 0.1, 1.25, 0.14, 'slabs 5a4a6a', { sides: 28, solid: true }).drum(0, 0.14, 0.1, 1.1, 0.012, 'glow 9ae8e4', { sides: 28, bevel: 0 })
+        for (let i = 0; i <= 14; i++) { const a = (i / 14 * 1.5 - 0.25) * PI; k.box(cos(a) * 1.05, 1.18 + sin(a) * 1.05 - 0.13, -0.3, 0.27, 0.27, 0.3, foam[i % 5], { roll: a * 180 / PI, bevel: 0.05 }) }
+        for (const [i, c] of ['2f9aa8', '4fc0c4', '86e0d8', 'c4f4e6', 'fffbe8'].entries()) k.drum(0, 1.18, -0.38 + i * 0.012, 0.95 - i * 0.19, 0.02, `glow ${c}`, { tip: 90, sides: 30, bevel: 0 })
+        k.solid(-1.3, -0.5, -0.8, -0.1, 0, 2.3).solid(0.8, -0.5, 1.3, -0.1, 0, 2.3).solid(-0.8, -0.5, 0.8, -0.3, 0, 2.3)
+      })
+      k.use('Pick a map', 'parkour', 2.75, 0.14, -7.0, 1.4)
+      counter(k, -2.6, -6.9, 0, { w: 3.2, colour: 'planks 3f7a86', till: 1.1 }); shelf(k, -2.6, -8.6, 0, { w: 3.4, h: 1.5, of: ['hats', 'boxes', 'cloths'], rows: 4 })
+      for (const [i, c] of [GOLD, 'metal c8ced4', 'metal c98a5a'].entries()) k.within(-3.75 + i * 0.36, 0.56, -6.9, 0, k => k.lathe(0, 0, 0, [[0, 0], [0.08, 0], [0.08, 0.03], [0.02, 0.05], [0.02, 0.12], [0.09, 0.2], [0.1, 0.3 - i * 0.03], [0.09, 0.3 - i * 0.03], [0, 0.16]], c, { sides: 16 }))
+      mug(k, -2.2, 0.56, -6.85, 'e8483f')
+      // Screens with what is on, along the left wall.
+      k.within(-h.w / 2 + 0.24, 0, -5.4, 90, k => { for (const [i, c] of ['f78fb3', '9ae8e4', 'ffb050'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['SUGAR\nRUSH', 'HOT\nPAWS', 'TICK TOCK\nTROT'][i], { paper: '#' + c, ink: '#2e1e1a', glow: true }) })
+      // Foam to try a jump on, and a sofa for whoever only came to watch.
+      for (const [x, z, s, y, i] of [[3.9, -1.5, 0.75, 0, 0], [3.9, -2.4, 0.75, 0, 1], [3.95, -1.6, 0.6, 0.75, 2], [3.1, -1.35, 0.5, 0, 3]]) k.box(x, y, z, s, s, s, foam[i], { bevel: 0.06, solid: true })
+      sofa(k, -3.7, -2.4, 90, { w: 1.7, colour: 'cloth 3f7a86', cushions: 'cloth ffc93a' }); plant(k, -4.2, -0.75, 0); plant(k, 4.3, -5.6, 0)
+      picture(k, 0.2, 2.35, -8.74, 1.6, 0.6, 'MIND THE GAP', { paper: '#e8483f', ink: '#fff6e4' })
+      k.within(h.w / 2 - 0.24, 0, -2.6, -90, k => { picture(k, 0, 1.6, 0, 0.8, 1.1, 'space', { draw: 'poster', frame: GOLD }); })
+      for (const [x, z] of [[0, -3.1], [-2.8, -5.6], [2.75, -4.6]]) pendant(k, x, z, { from: 3.2, colour: foam[(x + 4 | 0) % 5] })
+      k.dog(-2.5, -7.75, 0, { name: 'Hopper', look: LOOKS.runner, doing: { loop: 'talk' }, lines: ['Two dozen maps, all of them far too high up. Pick one at the round table!', 'Run alone against the clock, or wait there for company.', 'There is a cup every day. Same map for everybody, best time wins.', 'Falling is free. Falling is always free.'] })
+      k.dog(-3.66, -2.75, 90, { name: 'Biscuit', look: LOOKS.guest, doing: { sit: 1 }, lines: ['I did the candy one. I ate the candy one.'] }, 0.3)
+    }
+  },
   cottage: {
     wall: 'plaster f3e8cc', base: 'slabs a89c88', inner: 'paper f8ebcc 2', dado: 'planks a8784a', trim: 'grain 7a4a2c', floor: 'planks a8743f', over: 'wood', corner: 'plain', crest: false, beams: ['beams', 'grain 7a4a2c'], drapes: 'cloth e8a0a8',
     front: [door(0.9, 1.3, 1.7, { leaf: 'planks 4f8a5a' }), pane(-2.4, 1.6, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })], left: [pane(-2.2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' }), pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], right: [pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], back: [pane(-2, 1.5, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })],
@@ -673,8 +730,8 @@ function streets(k) {
   b(-7.7, 106, 90); b(18.5, 109.9, 180); b(5.4, 103.3 - 1.6, -40); b(-5.2, 86, 90); b(5.2, 127.4 + 0.9, -90); b(-5.1, 113.2 - 2, 60)
   // Trampolines in the alleys: the way up to the roofs. From one house to the next it is a jump.
   for (const [x, z] of [[35, 98.4], [39.45, 118.6], [10, 127.5], [10, 86], [-10, 85], [-10, 127.2]]) trampoline(k, x, 1, z, 1.7, 1.7)
-  // Where everybody arrives, beside the truck: a stand with something for every trip.
-  k.within(52.2, 1, 101.9, 0, k => {
+  // Where everybody arrives, at the end of the street: a stand with something for every trip.
+  k.within(61, 1, 101.8, 0, k => {
     counter(k, 0, 0, 0, { w: 3.2, d: 0.6, h: 0.5, colour: 'planks d9864a' })
     for (const s of [-1, 1]) for (const [z, y] of [[-0.55, 1.95], [0.55, 1.7]]) k.bar([s * 1.72, 0, z], [s * 1.72, y, z], 0.035, OAK).solid(s * 1.72 - 0.05, z - 0.05, s * 1.72 + 0.05, z + 0.05, 0, y)
     k.within(0, 1.83, 0, 0, k => { for (let i = 0; i < 9; i++) k.box((i - 4) * 0.42, 0, 0.06, 0.42, 0.04, 1.6, i % 2 ? 'cloth fff3dc' : 'cloth e8602a', { bevel: 0 }).box((i - 4) * 0.42, -0.16, 0.85, 0.42, 0.18, 0.02, i % 2 ? 'cloth fff3dc' : 'cloth e8602a', { bevel: 0 }) }, { tip: 11 })
@@ -697,7 +754,7 @@ function streets(k) {
   for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(s * 61, 1, STRIP.z - 3.6 + i * 1.44, 3.4, 0.006, 0.6, 'f4efe2', { bevel: 0 }); for (let x = -60; x <= 60; x += 12) k.drum(x, 1, STRIP.z + s * 5.4, 0.07, 0.14, `lamp ${s > 0 ? 'bfe8ff' : 'ffe0a0'}`, { sides: 8 }) }
   post(k, 3.9, 1, 68.2, [['VILLAGE', 0, 106], ['MOUNTAIN', 0, -60], ['LAKE', LAKE.x, LAKE.z], ['AIRFIELD', 0, STRIP.z]])
   // The ways out: to the sea, into the desert, into the jungle.
-  post(k, 58.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
+  post(k, 63.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
   post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
   post(k, -28.4, 1, 108.6, [['JUNGLE', -300, 132], ['VILLAGE', 0, 106]])
   // In the jungle: before the rope bridge.

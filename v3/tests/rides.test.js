@@ -228,7 +228,7 @@ test('jumping out in motion: limp over the ground, and up again', () => {
   assert.ok(time > 1 && time < 11, `${time} s`)
   assert.ok(hits.some(h => h[0] === 'thud'))
   assert.ok(x - walker.x > fast * 0.4, 'it kept the speed of the car')
-  assert.ok(Math.abs(walker.foot - ground(walker.x, walker.z)) < 0.5, 'on its feet')
+  assert.ok(walker.grounded && walker.foot > ground(walker.x, walker.z) - 0.5, 'on its feet, on the street or on top of something')
   go(1); assert.ok(Math.abs(truck.speed) < fast, 'the car rolls on alone')
   // Out of the plane, high up.
   board(plane)

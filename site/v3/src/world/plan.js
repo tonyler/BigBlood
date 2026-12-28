@@ -20,6 +20,7 @@ export const HOUSES = [
   { key: 'library', name: 'Library', x: 6.4, z: 146.5, w: 10, d: 10, turn: 3 },
   { key: 'cafe', name: 'Café Crumb', x: 29, z: 100.6, w: 9, d: 9, turn: 0 },
   { key: 'tailor', name: 'Fur & Thread', x: 41, z: 100.6, w: 9, d: 9, turn: 0 },
+  { key: 'parkour', name: 'Leap & Bounds', x: 53.5, z: 100.6, w: 10, d: 9, turn: 0 },
   { key: 'cottage', name: 'Cottage', x: 34, z: 111.4, w: 9, d: 9, turn: 2 },
   { key: 'garage', name: 'Garage', x: 49, z: 111.4, w: 10, d: 10, turn: 2 },
   { key: 'hangar', name: 'Sunvale Airfield', x: -40, z: 151.5, w: 17, d: 13, turn: 0 }

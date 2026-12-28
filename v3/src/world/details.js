@@ -211,6 +211,10 @@ export const DETAILS = {
       S.clock(k, 1.0, 2.2, -8.74); left(k, h, -2.2, k => picture(k, 0, 1.65, 0, 0.7, 0.95, 'show', { draw: 'poster', frame: GOLD }))
     }
   },
+  parkour: {
+    top(k) { cooler(k, -2.8, 3.5, -7); vent(k, 1.4, 3.5, -6.6, 0.5); skylight(k, 0, 3.5, -4.2, 2.4, 1.2) },
+    fill(k, h, S) { S.clock(k, -4.1, 2.35, -8.74); extinguisher(k, 4.4, 0.85, -8.7); right(k, h, -1.9, k => pegs(k, 0, 1.9, 0, 5)); k.ware('Ball', 0.9, 0, -5.6, { hue: 'e8483f' }); k.ware('Bottle', -1.6, 0.56, -6.85, { hue: '5ad8ff' }) }
+  },
   cottage: {
     top(k, h) { vane(k, 0, 5.85, -h.d + 1.4, 30, INK) },
     out(k, h) {

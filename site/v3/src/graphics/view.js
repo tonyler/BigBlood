@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Matrix3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three'
+import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Group, Matrix3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three'
 import { Valley } from './valley.js'
 import { Small } from './small.js'
 import { Icons } from './icons.js'
@@ -11,8 +11,10 @@ import { Chutes } from './chute.js'
 import { Bouncy } from './course.js'
 import { Skyward } from './skytown.js'
 import { Machines } from './machines.js'
+import { Arena } from './arena.js'
 import { HALF, pool, shore, smooth } from '../world/terrain.js'
 import { DOMES } from '../world/air.js'
+import { aloft } from '../world/arenas.js'
 import { Pace } from './pace.js'
 import { page as sheet } from '../sideways.js'
 import { CHOICES, colours } from '../character/looks.js'
@@ -122,14 +124,17 @@ export class View {
     this.camera = new PerspectiveCamera(54, 1, 0.035, 1600)
     this.camera.rotation.order = 'YXZ'
     this.valley = new Valley(records, shade, quality, dusk)
-    this.small = new Small(this.valley.scene, this.valley)
-    this.me = new Dog(this.valley.scene, this.valley)
-    this.traces = new Traces(this.valley)
+    // Whoever plays goes along to where a mini game is: the dogs, what they hold and what they stir up.
+    this.live = new Group(); this.valley.scene.add(this.live)
+    this.small = new Small(this.live, this.valley)
+    this.me = new Dog(this.live, this.valley)
+    this.traces = new Traces(this.valley, this.live)
+    this.arena = new Arena(this.valley, this.live)
     this.built = village && new Built(this.valley, village)
     this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
-    this.guests = new Guests(this.valley.scene, this.valley)
+    this.guests = new Guests(this.live, this.valley)
     this.machines = rides && new Machines(this.valley, this.built.signs, rides)
-    this.chutes = this.built && new Chutes(this.valley, this.built.signs)
+    this.chutes = this.built && new Chutes(this.valley, this.built.signs, this.live)
     this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
     this.skyward = course && new Skyward(this.valley, this.built.signs, course)
     this.icons = new Icons(this.renderer, this.small)
@@ -175,8 +180,11 @@ export class View {
   }
 
   // `watch` says where the picture is taken from, `doing` how the walker's Huahua moves.
-  draw(walker, paws, clock, dt, watch, doing) {
+  // `game`: what is played high above the lands, if anything is.
+  draw(walker, paws, clock, dt, watch, doing, game = null) {
     const { renderer, camera } = this
+    if (game?.stage) this.arena.enter(game.map, game.stage); else this.arena.leave()
+    const away = !!this.arena.stage
     if (this.pace) { this.pace.frame(dt); this.ease = this.pace.ease; this.valley.far = this.quality.plants * this.pace.far }
     this.resize(sheet.wide, sheet.high)
     // Binoculars bring the view closer; the paws keep their own lens.
@@ -193,7 +201,7 @@ export class View {
     camera.rotation.set(watch.pitch, -watch.yaw, watch.roll)
     camera.updateMatrixWorld()
     // In the air at the bottom of the sea the eye is dry, but what lies beyond is not.
-    const wet = shore(watch.x, watch.z) < 1.25, level = pool(watch.x, watch.z, watch.eye), down = wet ? level - watch.eye : 0, salt = Math.max(Math.abs(watch.x), Math.abs(watch.z)) > HALF
+    const wet = !aloft(watch.eye) && shore(watch.x, watch.z) < 1.25, level = pool(watch.x, watch.z, watch.eye), down = wet ? level - watch.eye : 0, salt = Math.max(Math.abs(watch.x), Math.abs(watch.z)) > HALF
     p.deep.value = smooth(down / 0.05); p.clock.value = clock % 1000
     p.sunk.value = wet && level < -50 ? 1 : p.deep.value; p.salt.value = salt ? 1 : 0
     p.dim.value = Math.max(0, salt ? Math.min(0, watch.eye) * -0.16 : down)
@@ -207,17 +215,23 @@ export class View {
     if (walker.tumble || walker.dive) lie(me, walker)
     else me.stand(walker.x, walker.foot, walker.z, (ride ? ride.yaw : walker.yaw) + watch.swivel, walker.foot - walker.lift, ride?.lean, walker.borne)
     me.update(dt, doing, pen, camera.position)
-    this.folk?.update(dt, camera, walker, pen, camera.projectionMatrix.elements[5] / LENS)
+    if (!away) this.folk?.update(dt, camera, walker, pen, camera.projectionMatrix.elements[5] / LENS)
     this.guests.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
     this.chutes?.update([walker, ...this.guests.list.keys()], dt, watch.shown ? 0 : 1)
-    const others = [...this.folk?.busy ?? [], ...this.guests.busy]
+    const others = [...!away && this.folk?.busy || [], ...this.guests.busy]
     if (watch.shown) {
       const at = me.flame.clone().applyMatrix4(camera.matrixWorldInverse)
       // Weaker than in one's own eyes: the dog stands right beside it, in the middle of the picture.
       p.lamp.value.set(at.x, at.y, at.z, me.things.includes(me.fire) ? lamp.strength * 0.3 : 0)
     }
-    this.traces.dog('me', walker, dt); this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
+    this.traces.dog('me', walker, dt); if (!away) this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
+    if (away) {
+      me.show(watch.shown)
+      this.arena.update(renderer, camera.position, walker, game, clock, dt)
+      this.print(this.arena.scene)
+      return
+    }
     this.built?.update(camera.position, clock); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
@@ -229,8 +243,12 @@ export class View {
     this.folk?.hide(false); this.guests.hide(false)
     this.small.echo([])
     me.show(watch.shown)
+    this.print(this.valley.scene)
+  }
+  print(scene) {
+    const { renderer } = this
     renderer.setRenderTarget(this.target)
-    renderer.render(this.valley.scene, camera)
+    renderer.render(scene, this.camera)
     renderer.setRenderTarget(null)
     renderer.render(this.ink, this.flat)
   }

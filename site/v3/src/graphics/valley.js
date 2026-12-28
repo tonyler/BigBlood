@@ -460,20 +460,26 @@ export class Valley {
     return near || under
   }
 
-  // Trees stand still, so the sun only looks again once the walker has moved on.
-  castShadows(renderer, x, z) {
-    if (this.sunAt && Math.hypot(x - this.sunAt[0], z - this.sunAt[1]) < 3) return
-    this.sunAt = [x, z]
-    const { v, sunCamera: cam } = this, texel = 2 * this.quality.reach / this.quality.shadow
+  // The sun looks down at a place.
+  sunLooks({ x, y, z }) {
+    const { sunCamera: cam } = this, texel = 2 * this.quality.reach / this.quality.shadow
     // Move by whole texels, so standing edges do not crawl.
     cam.position.copy(sunward); cam.lookAt(0, 0, 0); cam.updateMatrixWorld()
-    const turn = cam.quaternion.clone(), at = new Vector3(x, ground(x, z), z).applyQuaternion(turn.clone().conjugate())
+    const turn = cam.quaternion.clone(), at = new Vector3(x, y, z).applyQuaternion(turn.clone().conjugate())
     at.x = Math.round(at.x / texel) * texel; at.y = Math.round(at.y / texel) * texel
     cam.position.copy(at.applyQuaternion(turn)).addScaledVector(sunward, 80)
     cam.quaternion.copy(turn)
     cam.updateMatrixWorld()
     this.uniforms.sunMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
       .multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse)
+  }
+
+  // Trees stand still, so the sun only looks again once the walker has moved on.
+  castShadows(renderer, x, z) {
+    if (this.sunAt && Math.hypot(x - this.sunAt[0], z - this.sunAt[1]) < 3) return
+    this.sunAt = [x, z]
+    const { v, sunCamera: cam } = this
+    this.sunLooks({ x, y: ground(x, z), z })
     // Only what reaches this patch of light, and small things only close by.
     const e = cam.matrixWorldInverse.elements, box = this.quality.reach + 2.5
     const casters = [...Object.values(this.casters), ...this.boulders]

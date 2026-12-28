@@ -57,6 +57,8 @@ export class Walker {
     this.leapt = false        // one leap to a jump: only the next one gives another
     this.rest = 0             // and not at once after the last
     this.wish = this.late = 0 // ticks left of a jump asked for early, or late
+    this.g = 12               // how hard it is pulled down: less on the moon
+    this.arena = false        // in the place of a mini game: no parachute there, and no sky dive
     this.chute = false        // is there a parachute on its back
     this.deck = null          // the block it stands on
     this.borne = [0, 0]       // how far it was ever carried, along x and z: no steps of its own
@@ -111,7 +113,7 @@ export class Walker {
       this.slide += ((this.sliding || this.leap ? 1 : 0) - this.slide) * (this.leap ? 0.25 : 0.15)
       this.jerk *= 0.82
       this.spare -= TICK
-      if (this.rise < FALLS && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb && !this.dive) this.dives(this.speeds())
+      if (this.rise < FALLS && !this.arena && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb && !this.dive) this.dives(this.speeds())
     }
     if (this.momentum && !this.ride && !this.tumble && hypot(this.x - was[0], this.z - was[2]) + Math.abs(this.foot - was[1]) < 1.5) {
       const k = Math.min(1, this.spare / TICK + 1e-6)
@@ -161,7 +163,7 @@ export class Walker {
   // jump a dive forward, onto the belly, if it has got its breath back from the last. True when the parachute takes over from here.
   midair(side, forward, above) {
     const { go } = this
-    if (this.chute && above > HIGH) { this.dives(this.speeds()); this.dive.open('chute', this); return true }
+    if (this.chute && !this.arena && above > HIGH) { this.dives(this.speeds()); this.dive.open('chute', this); return true }
     if (!this.fresh || above < 0.35 && this.rise < 0) return false
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = hypot(go[0], go[1])
     let x = side * c + forward * s, z = side * s - forward * c
@@ -347,7 +349,7 @@ export class Walker {
     if (this.swimming) this.float(level, depth, forward)
     else {
       this.under = Math.max(0, this.under - TICK * 4); this.air = Math.min(1, this.air + TICK / 3)
-      this.rise += (depth * 30 - 12 - this.rise * 6 * this.immersion) * TICK
+      this.rise += (depth * 30 - this.g - this.rise * 6 * this.immersion) * TICK
       // Within the great bubbles of the sea one sinks softly.
       if (level < -50) this.rise = Math.max(this.rise, -3.5)
     }

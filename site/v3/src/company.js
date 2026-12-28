@@ -2,6 +2,7 @@ import { Mic, Net } from './net.js'
 import { Fleet, Friend, OFTEN, Shared, attend, picture, read } from './game/friends.js'
 import { nameOf } from './game/kinds.js'
 import { clamp } from './world/terrain.js'
+import { aloft } from './world/arenas.js'
 import { playAt, voice } from './audio/sound.js'
 
 // Playing together: hands what the net brings to the game, and tells the net what this player does.
@@ -29,12 +30,13 @@ export class Company {
     this.friends.push(new Friend(id))
     for (const m of this.shared.all()) this.net.send('thing', m, id)
     for (const m of this.fleet.tell(this.clock, true)) this.net.send('ride', m)
+    this.arcade?.greet(id)
     this.guests.keep(this.friends)
   }
   gone(id) {
     const f = this.get(id), heir = [this.net.id, ...this.friends.map(f => f.id).filter(other => other !== id)].sort()[0]
     if (!f) return
-    f.voice?.stop()
+    f.voice?.stop(); this.arcade?.gone(id)
     this.friends = this.friends.filter(other => other !== f)
     this.shared.left(id, f, heir); this.fleet.left(id, heir)
     this.guests.keep(this.friends)
@@ -45,6 +47,7 @@ export class Company {
     if (kind === 'go') { const p = read(data); if (p) f.reel.add(p) }
     else if (kind === 'thing') this.shared.told(id, data)
     else if (kind === 'ride') this.fleet.told(id, data)
+    else if (kind === 'game') this.arcade?.heard(id, data)
     else if (Array.isArray(data) && data.length === 6) {
       const [i, name, ...at] = data, r = this.rides.list[i]
       // Noises come from whoever drives, and not too many of them.
@@ -68,7 +71,7 @@ export class Company {
     if (at) { walker.ride = null; Object.assign(walker, { x: at[0], foot: at[1], z: at[2], rise: 0, jerk: 0 }) } else { bumped.who[seat] = 'me'; walker.ride.seat = seat; walker.ride.way = null }
   }
   // After them: who sits in a car is where the car now is.
-  settle(floats, dt) { for (const f of this.friends) f.settle(floats, dt) }
+  settle(floats, dt, above) { for (const f of this.friends) f.settle(aloft(f.foot) ? above : floats, dt) }
   // At the end of a frame: tell what changed, and let voices come from the right places.
   after(dt, doing) {
     const { walker, me, net, friends, hand } = this

@@ -32,6 +32,16 @@ vec3 air(vec3 c,vec3 world,vec3 from){
 }
 `
 
+// The sky of a mini game's place: its mist, the horizon, and the top; and how things fade into it.
+export const heaven = /* glsl */`
+uniform vec3 skyTop,skyLow,skyMist,inShade,inLight,fromBelow;
+uniform float thickness;
+vec3 heaven(vec3 r){
+ return mix(mix(skyMist,skyLow,smoothstep(-.04,.16,r.y)),skyTop,pow(smoothstep(.02,.85,r.y),.8));
+}
+vec3 misty(vec3 c,vec3 r,float far){return mix(c,heaven(r),max(1.-exp(-pow(far*thickness,1.35)),smoothstep(420.,640.,far)));}
+`
+
 // Real shadows near the walker, handing over to the valley's soft painted shade far away.
 export const shadow = /* glsl */`
 uniform highp sampler2DShadow sunMap;

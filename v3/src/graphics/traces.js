@@ -1,5 +1,6 @@
 import { CustomBlending, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, OneMinusSrcAlphaFactor, ShaderMaterial, SrcAlphaFactor, ZeroFactor } from 'three'
 import { ground, pool, shore, slope, snow } from '../world/terrain.js'
+import { aloft } from '../world/arenas.js'
 import { terra } from '../world/plan.js'
 import { brush } from './paint.js'
 import { Comics } from './comic.js'
@@ -113,13 +114,13 @@ function cards(room, layout, vertexShader, fragmentShader, uniforms, order) {
 }
 
 export class Traces {
-  constructor(valley) {
+  constructor(valley, scene = valley.scene) {
     const { eye } = valley.uniforms
     this.air = cards(ROOM, { spot: 4, look: 4, colour: 3 }, airVert, airFrag, { eye }, 12)
     this.floor = cards(MARKS, { spot: 4, look: 4, lean: 4 }, markVert, markFrag, { eye }, 4)
-    valley.scene.add(this.air.mesh, this.floor.mesh)
+    scene.add(this.air.mesh, this.floor.mesh)
     valley.lowly.push(this.air.mesh, this.floor.mesh)
-    this.comics = new Comics(valley, cards)
+    this.comics = new Comics(valley, cards, scene)
     this.bits = []; this.marks = []; this.next = 0
     this.walks = new Map()
     this.eye = eye.value
@@ -157,7 +158,7 @@ export class Traces {
     const dx = who.x - bx - w.x, dz = who.z - bz - w.z, went = hypot(dx, dz), speed = went / max(dt, 0.001), { x, z, foot } = who
     w.x = x - bx; w.z = z - bz
     if (went > 2 || hypot(x - this.eye.x, z - this.eye.z) > 45) { w.wet = who.immersion; w.air = false; return }
-    const level = pool(x, z, foot + 0.5), wet = who.immersion ?? 0, white = who.ride ? 0 : snow(x, z), lively = this.calm ? 0.4 : 1
+    const level = pool(x, z, foot + 0.5), wet = who.immersion ?? 0, white = who.ride || aloft(foot) ? 0 : snow(x, z), lively = this.calm ? 0.4 : 1
     if (who.ride || who.tumble || who.dive) { w.air = false; w.wet = who.tumble ? wet : 0; return }
     // Into the water, and out of it again.
     if (wet > 0.2 && w.wet <= 0.2 && w.rise < -1.6) {

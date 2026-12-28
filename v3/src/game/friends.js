@@ -19,11 +19,11 @@ const ACTS = ['', 'strap', 'swap', 'take', 'store', 'throw', 'drop', 'bite', 'st
 const TURN = ['tx', 'ty', 'tz', 'tw'], LIMBS = Array.from({ length: 12 }, (_, i) => 'limb' + i)
 const JUMP = 0, GLIDE = 1, ROUND = 2
 const FIELDS = [
-  ['t', 0, 1e7], ['x', -2100, 2100, GLIDE], ['foot', -60, 420, GLIDE], ['z', -2100, 2100, GLIDE], ['yaw', -1e4, 1e4, ROUND], ['lift', 0, 420, GLIDE],
-  ['nod', -1.6, 1.6, GLIDE], ['look', -1.6, 1.6, GLIDE], ['pace', 0, 12, GLIDE], ['way', -4, 4, ROUND], ['low', 0, 1, GLIDE], ['wet', 0, 1, GLIDE], ['rise', -60, 20, GLIDE], ['high', 0, 420, GLIDE],
+  ['t', 0, 1e7], ['x', -2100, 2100, GLIDE], ['foot', -60, 2000, GLIDE], ['z', -2100, 2100, GLIDE], ['yaw', -1e4, 1e4, ROUND], ['lift', 0, 2000, GLIDE],
+  ['nod', -1.6, 1.6, GLIDE], ['look', -1.6, 1.6, GLIDE], ['pace', 0, 12, GLIDE], ['way', -4, 4, ROUND], ['low', 0, 1, GLIDE], ['wet', 0, 1, GLIDE], ['rise', -60, 20, GLIDE], ['high', 0, 2000, GLIDE],
   ['aloft', 0, 1], ['climb', 0, 3], ['ropeX', -3, 3, GLIDE], ['ropeZ', -3, 3, GLIDE], ['leanX', -3, 3, GLIDE], ['leanZ', -3, 3, GLIDE], ['span', 0, 12, GLIDE], ['top', -12, 12, GLIDE], ['up', 0, 12, GLIDE],
   ['held', -1, KINDS.length - 1], ['hue', 0, 0xffffff], ['on', 0, 1], ['bites', 0, 9], ['charge', 0, 1, GLIDE], ['act', 0, ACTS.length - 1], ['acts', 0, 1e6], ['goalX', -2, 2], ['goalY', -2, 2], ['goalZ', -2, 2],
-  ['pack', 0, 2], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 40], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 420], ['sit', 0, 1],
+  ['pack', 0, 2], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 40], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 2000], ['sit', 0, 1],
   // On the wind, see sky.js, or limp, see ragdoll.js: how it lies and where its paws and feet are.
   ['sky', 0, 2], ['down', 0, 1], ['limp', 0, 1, GLIDE], ['oofs', 0, 1e6], ['oof', 0, 3], ['head', -1, 1, GLIDE], ...TURN.map(n => [n, -1, 1]), ...LIMBS.map(n => [n, -2, 2, GLIDE]),
   // Which float it stands on, counted from 1, and how far that was from its middle.

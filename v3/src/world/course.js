@@ -56,10 +56,10 @@ function deck(k, x0, z0, x1, z1, top, colour, { legs = top > 2, thick = 0.42, fr
   }
 }
 // White arrows on the floor: this way.
-function arrows(k, x, y, z, turn, n = 2) {
+export function arrows(k, x, y, z, turn, n = 2) {
   k.within(x, y + 0.004, z, turn, k => { for (let i = 0; i < n; i++) for (const s of [-1, 1]) k.box(s * 0.2, 0, 0.55 * i - 0.27 * (n - 1), 0.62, 0.012, 0.17, WHITE, { bevel: 0, turn: s * 40 }) })
 }
-function arch(k, x, y, z, turn, w, high, text, colour) {
+export function arch(k, x, y, z, turn, w, high, text, colour) {
   k.within(x, y, z, turn, k => {
     for (const s of [-1, 1]) {
       for (let i = 0, n = Math.round(high / 0.4); i < n; i++) k.drum(s * w / 2, i * high / n, 0, 0.17, high / n, i % 2 ? WHITE : colour, { sides: 14, bevel: 0.03 })
@@ -69,7 +69,7 @@ function arch(k, x, y, z, turn, w, high, text, colour) {
     for (const s of [0, 180]) k.within(0, high + 0.29, 0, s, k => k.sign(0, 0, 0.155, w + 0.1, 0.46, text, { paper: '#' + colour, ink: '#fff8ea', font: 'round' }))
   })
 }
-const pole = (k, [x, z], y) => k.bar([x, y, z], [x, y + 1.5, z], 0.028, WHITE, 8).ball(x, y + 1.53, z, 0.055, SUN, { sides: 10 })
+export const pole = (k, [x, z], y) => k.bar([x, y, z], [x, y + 1.5, z], 0.028, WHITE, 8).ball(x, y + 1.53, z, 0.055, SUN, { sides: 10 })
 
 export function course(k) {
   k.within(0, GROUND, 0, 0, k => {

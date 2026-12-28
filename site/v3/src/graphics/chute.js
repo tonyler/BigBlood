@@ -35,10 +35,10 @@ function canopy(k) {
 }
 
 export class Chutes {
-  constructor(valley, signs) {
+  constructor(valley, signs, scene = valley.scene) {
     const kit = new Kit()
     canopy(kit)
-    this.scene = valley.scene; this.shape = geometry(kit); this.paint = painted(valley, signs)
+    this.scene = scene; this.shape = geometry(kit); this.paint = painted(valley, signs)
     this.up = new Map()             // who hangs from it -> { mesh, t, down }
     this.spare = []
   }

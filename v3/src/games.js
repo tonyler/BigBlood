@@ -1,0 +1,176 @@
+import { clock } from './game/course.js'
+import { layOut } from './world/parkour.js'
+import { THEMES, seeded } from './world/arenas.js'
+import { stepTo } from './menu.js'
+
+// The shop of a mini game, on the screen: its maps as cards, what there is to know about the
+// chosen one, and after a game how it went. The rules are in game/arcade.js.
+const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
+const button = (text, act, className = '') => { const b = el('button', className, text); b.onclick = act; return b }
+const SHOPS = { parkour: { title: 'Leap & Bounds', what: 'Parkour maps' } }
+const PRIZE = ['', 'Bronze', 'Silver', 'Gold'], LEVEL = ['', 'Easy', 'Medium', 'Hard', 'Harder', 'Hardest']
+const SORTS = { All: () => true, Easy: m => m.stars < 2, Medium: m => m.stars === 2, Hard: m => m.stars > 2 }
+const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>`
+const coin = n => `<svg class="coin c${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 7h-4zM17 2h-4l-2 7h4z"/><circle cx="12" cy="15" r="7"/><path class="paw" d="M12 14.3q3 2 1.6 3.5-1.6.7-3.2 0-1.4-1.5 1.6-3.5zM8.8 13.5h.1M10.900 11.700h.1M13.100 11.700h.1M15.200 13.500h.1"/></svg>`
+const mix = (hex, k) => '#' + [0, 2, 4].map(i => Math.round(Math.max(0, Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')
+
+// ---- A picture of a map ---------------------------------------------------------------------
+// The whole way seen from the side and above, as far as a small card can show it.
+const drawn = new Map()
+export function picture(map, wide = 384, high = 216) {
+  if (drawn.has(map)) return drawn.get(map)
+  const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { decks, flags } = layOut(map), rnd = seeded(map.key)
+  canvas.width = wide; canvas.height = high
+  drawn.set(map, canvas)
+  const sky = g.createLinearGradient(0, 0, 0, high)
+  sky.addColorStop(0, '#' + T.sky[0]); sky.addColorStop(1, '#' + T.sky[1])
+  g.fillStyle = sky; g.fillRect(0, 0, wide, high)
+  if (T.stars) for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`; g.fillRect(rnd() * wide, rnd() * high * 0.7, 2, 2) }
+  // The floor far below.
+  g.fillStyle = '#' + T.ground[1]; g.globalAlpha = 0.75
+  g.beginPath(); g.moveTo(0, high * 0.86); g.quadraticCurveTo(wide / 2, high * 0.76, wide, high * 0.86); g.lineTo(wide, high); g.lineTo(0, high); g.fill()
+  g.globalAlpha = 1
+  // Along its longer side.
+  const span = i => Math.max(...decks.map(d => i ? d.z : d.x)) - Math.min(...decks.map(d => i ? d.z : d.x)), along = span(1) > span(0)
+  const flat = (x, y, z) => { const a = along ? -z : x, b = along ? x : z; return [a * 0.94 + b * 0.34, -y * 1.25 + b * 0.42 - a * 0.1] }
+  const spots = decks.flatMap(d => [flat(d.x - d.hx, d.top, d.z - d.hz), flat(d.x + d.hx, d.top, d.z + d.hz), flat(d.x - d.hx, d.top - 1, d.z + d.hz), flat(d.x + d.hx, d.top + 1, d.z - d.hz)])
+  const xs = spots.map(s => s[0]), ys = spots.map(s => s[1]), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const k = Math.min((wide - 36) / (r - l), (high - 56) / (b - t)), at = (x, y, z) => { const [u, v] = flat(x, y, z); return [(u - (l + r) / 2) * k + wide / 2, (v - (t + b) / 2) * k + high / 2 + 4] }
+  const face = (colour, ...points) => { g.fillStyle = colour; g.beginPath(); for (const p of points) g.lineTo(...at(...p)); g.closePath(); g.fill(); g.stroke() }
+  g.lineJoin = 'round'; g.lineWidth = 1.6; g.strokeStyle = '#2e1e1acc'
+  g.save(); g.setLineDash([5, 6]); g.strokeStyle = '#ffffffb0'; g.lineWidth = 2; g.beginPath(); for (const d of decks) g.lineTo(...at(d.x, d.top + 0.3, d.z)); g.stroke(); g.restore()
+  const { hits } = T, colours = [hits.a, hits.b, hits.ball, hits.glove]
+  for (const d of [...decks].sort((a, b) => flat(a.x, a.top * 0, a.z)[1] - flat(b.x, b.top * 0, b.z)[1])) {
+    const c = d.kind === 'flag' || d.kind === 'finish' ? 'fff6dc' : colours[d.i % 4], tall = Math.max(0.5, d.thick * 0.7), [x, y, X, Y] = [d.x - d.hx, d.z - d.hz, d.x + d.hx, d.z + d.hz], low = d.top - tall
+    face(mix(c, 0.62), [x, d.top, Y], [X, d.top, Y], [X, low, Y], [x, low, Y])
+    face(mix(c, 0.78), ...along ? [[X, d.top, y], [X, d.top, Y], [X, low, Y], [X, low, y]] : [[X, d.top, y], [X, d.top, Y], [X, low, Y], [X, low, y]])
+    face('#' + c, [x, d.top, y], [X, d.top, y], [X, d.top, Y], [x, d.top, Y])
+  }
+  for (const [i, f] of flags.entries()) {
+    const [x, y] = at(...f.at), end = i === 0 ? '#4cb35c' : '#' + T.flag
+    g.strokeStyle = '#2e1e1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 21); g.stroke()
+    g.fillStyle = end; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - 22); g.lineTo(x + 14, y - 17); g.lineTo(x, y - 11); g.closePath(); g.fill(); g.stroke()
+  }
+  const last = decks.at(-1), [x, y] = at(last.x, last.top, last.z)
+  g.strokeStyle = '#2e1e1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 30); g.stroke()
+  for (let i = 0; i < 12; i++) { g.fillStyle = (i + (i / 4 | 0)) % 2 ? '#fff' : '#2e1e1a'; g.fillRect(x + (i % 4) * 6, y - 32 + (i / 4 | 0) * 6, 6, 6) }
+  return canvas
+}
+
+export class Games {
+  // `catchMouse()` gives the mouse back to the game, `letGo()` lets go of everything held down.
+  constructor(root, { arcade, open, close }) {
+    Object.assign(this, { root, arcade, told: open, closed: close })
+    this.open = false; this.mode = ''; this.kind = 'parkour'; this.sort = 'All'; this.map = null; this.seen = ''
+  }
+  get maps() { return this.arcade.games[this.kind].maps }
+  // `mode`: 'shop' to choose, 'result' after a game.
+  show(mode, kind = this.kind) {
+    this.mode = mode; this.kind = kind; this.open = true; this.root.hidden = false; this.root.className = mode
+    this.map = this.arcade.map ?? (this.maps.includes(this.map) ? this.map : this.arcade.cup(kind))
+    this.told()
+    this.draw()
+    this.root.querySelector(mode === 'shop' ? '.card[aria-pressed=true]' : '.first')?.focus({ preventScroll: true })
+    this.root.querySelector('.card[aria-pressed=true]')?.scrollIntoView({ block: 'center' })
+  }
+  hide() { if (!this.open) return; this.open = false; this.root.hidden = true; document.activeElement?.blur?.(); this.closed() }
+  play(together) { const { kind, map } = this; this.hide(); this.arcade.play(kind, map, together) }
+  // The arrow keys and the Escape key.
+  key(a) {
+    if (a.code === 'Escape') { a.preventDefault(); this.hide(); return }
+    const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[a.code]
+    if (step) { a.preventDefault(); stepTo([this.root], step) }
+  }
+  // Others come and go while the shop is open.
+  update() {
+    if (!this.open) return
+    const now = JSON.stringify([this.arcade.waiting().map(([f, k, m]) => [f.id, f.name, k, m.key]), this.mode === 'result' && this.arcade.ranks().map(r => [r.name, r.done, r.done && r.time]), Object.keys(this.arcade.tops).length])
+    if (now === this.seen) return
+    const at = document.activeElement, was = this.root.contains(at) ? at.textContent : null, top = this.list?.scrollTop
+    this.draw()
+    if (was) [...this.root.querySelectorAll('button')].find(b => b.textContent === was)?.focus({ preventScroll: true })
+    if (top) this.list.scrollTop = top
+  }
+  draw() {
+    this.seen = JSON.stringify([this.arcade.waiting().map(([f, k, m]) => [f.id, f.name, k, m.key]), this.mode === 'result' && this.arcade.ranks().map(r => [r.name, r.done, r.done && r.time]), Object.keys(this.arcade.tops).length])
+    if (this.mode === 'shop') this.shop(); else this.result()
+  }
+  stars(map) { const s = el('span', 'stars'); s.innerHTML = Array.from({ length: 5 }, (_, i) => star.replace('<svg', `<svg class="${i < map.stars ? 'on' : ''}"`)).join(''); s.setAttribute('aria-label', LEVEL[map.stars]); return s }
+  medal(n) { const m = el('span', 'medal'); m.innerHTML = coin(n); m.title = PRIZE[n]; return m }
+  image(map) { const from = picture(map), to = el('canvas'); to.width = from.width; to.height = from.height; to.getContext('2d').drawImage(from, 0, 0); return to }
+  shop() {
+    const { arcade, kind } = this, { title, what } = SHOPS[kind], head = el('header'), name = el('div', 'name'), tabs = el('div', 'tabs'), body = el('div', 'body'), list = this.list = el('div', 'cards'), cup = arcade.cup(kind), wait = arcade.waiting().filter(w => w[1] === kind)
+    name.append(el('strong', '', title), el('span', '', what))
+    for (const s of Object.keys(SORTS)) { const b = button(s, () => { this.sort = s; const maps = this.maps.filter(SORTS[s]); if (!maps.includes(this.map)) this.map = maps[0]; this.draw() }); b.setAttribute('aria-pressed', s === this.sort); tabs.append(b) }
+    head.append(name, tabs, button('Close', () => this.hide(), 'close'))
+    for (const map of this.maps.filter(SORTS[this.sort])) {
+      const best = arcade.best[arcade.key(kind, map)], here = wait.filter(w => w[2] === map), card = button('', () => { if (this.map === map) return; this.map = map; const top = list.scrollTop; this.draw(); this.list.scrollTop = top; this.list.querySelector('[aria-pressed=true]').focus({ preventScroll: true }) }, 'card'), foot = el('span', 'foot')
+      card.setAttribute('aria-pressed', map === this.map)
+      foot.append(this.stars(map))
+      if (best) { const won = arcade.games[kind].medal(map, best), b = el('span', 'best', clock(best)); if (won) b.prepend(this.medal(won)); foot.append(b) }
+      card.append(this.image(map), el('span', 'title', map.name), foot)
+      if (here.length) card.append(el('span', 'badge wait', here.length === 1 ? `${here[0][0].name || 'Somebody'} waits` : here.length + ' wait')); else if (map === cup) card.append(el('span', 'badge', 'Cup of the day'))
+      list.append(card)
+    }
+    body.append(list, this.detail(wait.filter(w => w[2] === this.map)))
+    this.root.replaceChildren(head, body)
+  }
+  // All about the chosen map, and the ways to play it.
+  detail(here) {
+    const { arcade, kind, map } = this, game = arcade.games[kind], box = el('div', 'detail'), cup = arcade.cup(kind) === map, goals = el('div', 'goals'), go = el('div', 'go')
+    const title = el('h2', '', map.name); title.append(this.stars(map))
+    for (const n of [3, 2, 1]) { const g = el('span', 'goal', clock(game.goal(map, n))); g.prepend(this.medal(n)); goals.append(g) }
+    box.append(this.image(map), title, el('p', '', map.about), goals)
+    box.append(this.table(cup ? 'Best today, for the cup' : 'Best times', arcade.table(kind, map, cup)))
+    go.append(button('Play solo', () => this.play(false), 'solo'), button(here.length ? `Join ${here[0][0].name || 'them'}` : 'Play with others', () => this.play(true), 'both'))
+    box.append(go)
+    return box
+  }
+  table(title, rows) {
+    const t = el('div', 'table'); t.append(el('h3', '', title))
+    if (!rows.length) t.append(el('p', '', 'Nobody yet. Be the first one!'))
+    const list = el('ol'); for (const [time, name, mine] of rows) { const li = el('li', mine ? 'mine' : ''); li.append(el('span', '', name), el('b', '', clock(time))); list.append(li) }
+    if (rows.length) t.append(list)
+    return t
+  }
+  result() {
+    const { arcade } = this, r = arcade.result
+    if (!r) { this.hide(); return }
+    const { map, kind, together } = arcade, ranks = together ? arcade.ranks() : [], mine = ranks.findIndex(x => x.mine), place = ranks.length > 1 ? ['1st', '2nd', '3rd'][mine] ?? mine + 1 + 'th' : '', box = el('div', 'done')
+    const big = el('div', 'big'); if (r.medal) big.append(this.medal(r.medal)); big.append(el('b', '', clock(r.time)))
+    const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? `New best! ${(r.was - r.time).toFixed(1)} s faster than before.` : 'Your first time on this map. That is a record!' : `Your best is ${clock(r.was)}.`
+    box.append(el('h2', '', place ? `${place} place!` : r.medal ? PRIZE[r.medal] + ' medal!' : 'You made it!'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', (r.falls ? `Fell ${r.falls === 1 ? 'once' : r.falls + ' times'}.` : 'Not a single fall!') + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} is ${clock(next)}.` : '')))
+    if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? clock(x.time) : 'still running')); list.append(li) } box.append(list) }
+    else box.append(this.table(r.cup ? 'Cup of the day' : 'Best times', arcade.table(kind, map, r.cup)))
+    const go = el('div', 'go'), maps = this.maps, after = maps[(maps.indexOf(map) + 1) % maps.length]
+    go.append(button(together ? 'Once more together' : 'Again', () => { this.hide(); arcade.again() }, 'first solo'), button('Next map', () => { this.map = after; this.play(together) }), button('All maps', () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
+    box.append(go)
+    this.root.replaceChildren(box)
+  }
+}
+
+// ---- Over the game itself ------------------------------------------------------------------
+// The big 3, 2, 1, and who is how far.
+export class Score {
+  constructor(count, ranks) { this.count = count; this.list = ranks; this.seen = '' }
+  tell(text, last = false) {
+    const { count } = this
+    clearTimeout(this.off)
+    count.textContent = text; count.hidden = false; count.className = last ? 'last' : ''
+    count.style.animation = 'none'; void count.offsetWidth; count.style.animation = ''
+    if (last) this.off = setTimeout(() => { count.hidden = true }, 900)
+  }
+  clear() { clearTimeout(this.off); this.count.hidden = true }
+  ranks(list) {
+    this.list.hidden = list.length < 2
+    const now = JSON.stringify(list.map(r => [r.name, r.done, Math.round(r.far * 50), r.done && r.time]))
+    if (this.list.hidden || now === this.seen) return
+    this.seen = now
+    this.list.replaceChildren(...list.map(r => {
+      const li = el('li', r.mine ? 'mine' : ''), bar = el('i')
+      bar.style.setProperty('--far', Math.round(r.far * 100) + '%')
+      li.append(el('span', '', r.name), bar, el('b', '', r.done ? clock(r.time) : Math.round(r.far * 100) + '%'))
+      return li
+    }))
+  }
+}

@@ -131,7 +131,7 @@ const PICTURES = {
 }
 export function draw(signs, used) {
   const c = document.createElement('canvas'), g = c.getContext('2d')
-  c.width = 2048; c.height = used <= 1024 ? 1024 : 2048
+  c.width = 2048; c.height = used <= 256 ? 256 : used <= 1024 ? 1024 : 2048
   for (const s of signs) {
     const { x, y, pw: w, ph: h } = s
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y)

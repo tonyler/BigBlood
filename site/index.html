@@ -108,6 +108,48 @@ body.naming>nav,body.naming>#stick,body.naming>#dog,body.naming>aside,body.namin
 #menu .check input{flex:none;width:21px;height:21px;margin:0;accent-color:#e79a1c}
 #menu :focus-visible,.by-pad :is(#menu,#closet,#moves,#name) :focus{outline:3px solid #2f78b8;outline-offset:2px}
 body.paused>nav,body.paused>#stick,body.paused>aside,body.paused>#bag,body.paused>#hud,body.paused>#gear,body.paused>#dog,body.paused>#mic,body.paused>#crowd{display:none!important}
+body.away>:is(aside,#dog,#bag){display:none!important}
+#menu .own .way{height:36px;background:#fed62e;margin:0}#menu .own .way:nth-of-type(3){background:#fffdf5}
+/* The shop of a mini game, and how a game went (src/games.js). */
+#arcade{position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);box-sizing:border-box;border:3px solid #2e1e1a;border-radius:26px;background:#fff6dffa;color:#3a2a22;box-shadow:0 7px 0 #2e1e1a55}
+#arcade.shop{width:min(calc(95*var(--w)),1180px);height:min(calc(93*var(--h)),760px);display:flex;flex-direction:column;overflow:hidden}
+#arcade button{box-sizing:border-box;min-height:40px;padding:0 16px;border:2px solid #2e1e1a;border-radius:20px;background:#fffdf5;color:#3a2a22;font:700 14px system-ui;touch-action:manipulation;cursor:pointer;transition:transform .1s}
+#arcade button:hover{transform:translateY(-2px)}#arcade button:active{transform:translateY(1px)}
+#arcade :focus-visible,.by-pad #arcade :focus{outline:3px solid #2f78b8;outline-offset:2px}
+#arcade header{display:flex;align-items:center;gap:14px;padding:11px 16px;background:#3f7a86;border-bottom:3px solid #2e1e1a;color:#fff6df}
+#arcade .name{flex:1;min-width:0;line-height:1.15}#arcade .name strong{display:block;font-size:22px}#arcade .name span{font-size:13px;opacity:.85}
+#arcade .tabs{display:flex;gap:6px}#arcade [aria-pressed=true]{background:#fed62e}
+#arcade header .close{background:#e8674f;color:#fff}
+#arcade .body{flex:1;min-height:0;display:grid;grid-template-columns:1fr min(38%,370px)}
+#arcade .cards{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));align-content:start;gap:12px;padding:14px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#arcade .card{position:relative;display:flex;justify-content:flex-start;flex-direction:column;gap:3px;min-width:0;padding:0 0 8px;overflow:hidden;border-radius:16px;text-align:left;touch-action:pan-y}
+#arcade .card[aria-pressed=true]{box-shadow:0 0 0 3px #fff6df,0 0 0 6px #2e1e1a}
+#arcade canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:pan-y;border-bottom:2px solid #2e1e1a}
+#arcade .title{padding:4px 11px 0;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#arcade .foot{display:flex;justify-content:space-between;align-items:center;padding:0 11px;min-height:21px}
+#arcade .stars{display:inline-flex}#arcade .stars svg{width:15px;height:15px;fill:#3a2a2233}#arcade .stars .on{fill:#e79a1c;stroke:#2e1e1a;stroke-width:1.4}
+#arcade .best{display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+#arcade .coin{display:block;width:22px;height:22px;stroke:#2e1e1a;stroke-width:1.4;stroke-linejoin:round;fill:#d5553f}#arcade .coin circle{fill:#c98a5a}#arcade .c2 circle{fill:#d3dade}#arcade .c3 circle{fill:#ffcb33}#arcade .paw{fill:#2e1e1a;stroke-linecap:round;stroke-width:1.9}
+#arcade .badge{position:absolute;left:7px;top:7px;padding:3px 9px;border:2px solid #2e1e1a;border-radius:12px;background:#fed62e;font-size:12px}#arcade .badge.wait{background:#4cb35c;color:#fff}
+#arcade .detail{display:flex;flex-direction:column;gap:8px;padding:14px 16px;overflow-y:auto;border-left:3px solid #2e1e1a;background:#fbe9bd;touch-action:pan-y;scrollbar-width:thin}
+#arcade .detail>canvas{border:2px solid #2e1e1a;border-radius:14px;flex:none;box-sizing:border-box}
+#arcade h2{margin:0;font-size:21px;line-height:1.15;display:flex;justify-content:space-between;align-items:center;gap:8px}#arcade h3{margin:0;font-size:13px;color:#a5561d}#arcade p{margin:0;font-size:14px;line-height:1.35}
+#arcade .goals{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:700;font-variant-numeric:tabular-nums}#arcade .goal{display:flex;align-items:center;gap:4px}
+#arcade .table{flex:1}#arcade ol{margin:4px 0 0;padding:0;list-style:none;counter-reset:n}#arcade li{display:flex;gap:8px;justify-content:space-between;padding:3px 8px;border-radius:8px;font-size:14px;counter-increment:n}#arcade li::before{content:counter(n)'.';font-weight:700;color:#a5561d}#arcade li span{flex:1;overflow:hidden;text-overflow:ellipsis}#arcade li b{font-variant-numeric:tabular-nums}#arcade li.mine{background:#fed62e99;font-weight:700}
+#arcade .go{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:0}#arcade .go button{min-height:46px;padding:0 8px;font-size:15px;overflow:hidden;text-overflow:ellipsis}#arcade .solo{background:#3d8a4e;color:#fff}#arcade .both{background:#3f8fe0;color:#fff}
+#arcade.result{width:min(calc(92*var(--w)),460px);max-height:calc(94*var(--h));overflow-y:auto;animation:rise .35s ease-out}
+#arcade .done{display:flex;flex-direction:column;gap:9px;padding:20px 24px;text-align:center}#arcade .done h2{justify-content:center;font-size:28px;color:#a5561d}#arcade .done .on{font-weight:700}
+#arcade .big{display:flex;justify-content:center;align-items:center;gap:10px;font-size:46px;line-height:1;font-variant-numeric:tabular-nums}#arcade .big .coin{width:54px;height:54px}
+#arcade .record{font-weight:800;color:#3d8a4e}#arcade .done :is(.table,.ranks){text-align:left;padding:8px 10px;border-radius:14px;background:#fbe9bd}
+@keyframes rise{0%{opacity:0;margin-top:40px}}
+@media(max-height:560px){#arcade header{padding:6px 12px}#arcade .name strong{font-size:18px}#arcade .name span{display:none}#arcade .cards{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:9px;padding:9px}#arcade .title{font-size:13px}#arcade .detail{padding:9px 12px;gap:6px}#arcade .detail>canvas{display:none}#arcade h2{font-size:18px}#arcade .goals{gap:3px 9px;font-size:13px}#arcade .goal svg{width:16px}#arcade.result{width:min(calc(92*var(--w)),620px)}#arcade .done{padding:12px 18px;gap:5px}#arcade .done h2{font-size:22px}#arcade .big{font-size:32px}#arcade .big .coin{width:36px;height:36px}#arcade .done .go{grid-template-columns:repeat(4,auto)}#arcade .done .go button{font-size:13px}}
+/* Over a mini game: three, two, one, and who is how far. */
+#count{position:fixed;z-index:2;top:30%;left:0;right:0;text-align:center;font:900 min(calc(34*var(--h)),190px)/1 system-ui;color:#fed62e;-webkit-text-stroke:min(calc(2*var(--h)),11px) #2e1e1a;paint-order:stroke fill;pointer-events:none;animation:count .9s cubic-bezier(.2,1.6,.4,1) both}#count.last{color:#7be08a}
+@keyframes count{0%{transform:scale(2.2);opacity:0}30%{transform:scale(1);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
+#ranks{position:fixed;top:max(12px,var(--st));left:50%;transform:translateX(-50%);margin:0;padding:7px 12px;list-style:none;border-radius:16px;background:#182f2bb8;font-size:13px;font-weight:700;pointer-events:none}
+#ranks li{display:grid;grid-template-columns:90px 120px 48px;align-items:center;gap:9px;padding:2px 0}#ranks span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ranks b{text-align:right;font-variant-numeric:tabular-nums}#ranks .mine{color:#fed62e}
+#ranks i{height:8px;border-radius:4px;background:linear-gradient(90deg,currentColor var(--far),#fff3 var(--far))}
+#flash{position:fixed;inset:0;z-index:2;background:#fffaf0;pointer-events:none;animation:flash .7s ease-out both}@keyframes flash{0%,25%{opacity:1}100%{opacity:0}}
 #ready:empty{display:none!important}#ready b{font-size:15px;color:#3a2a22}
 #crowd{position:fixed;z-index:1;top:max(12px,var(--st));left:max(12px,var(--sl));max-width:min(230px,calc(30*var(--w)));background:#182f2bb8;border-radius:16px;padding:7px 13px;font-size:13px}
 #crowd summary{cursor:pointer;font-weight:700;touch-action:manipulation}
@@ -140,11 +182,11 @@ body.dressing>#crowd,body.dressing>#mic{display:none}
 #turn p{margin:0;color:#fff;background:#193329a8;padding:9px 18px;border-radius:20px}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
-body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
+body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
 /* The phone will not turn: the page does. Its top is the right edge of the screen. */
 .laid{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--w:1dvh;--h:1vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
 .laid #turn{display:none}
-.laid :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul,#menu .body){touch-action:pan-x pan-y}
+.laid :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul,#menu .body,#arcade .cards,#arcade .card,#arcade canvas,#arcade .detail){touch-action:pan-x pan-y}
 /* The keyboard comes up over the page's right half: the form moves once and stays, or the button would run from the finger. */
 .laid #name.typed{right:auto;left:max(5%,var(--sl))}
 }
@@ -167,6 +209,10 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#closet,#moves,#bag,#name
 <div id="moves" role="group" aria-label="Try a move" hidden></div>
 <button id="gear" aria-label="Controls and settings" title="Controls and settings (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
 <section id="menu" aria-label="Controls and settings" hidden></section>
+<section id="arcade" aria-label="Mini games" hidden></section>
+<div id="count" role="status" hidden></div>
+<ol id="ranks" aria-label="Who is how far" hidden></ol>
+<div id="flash" aria-hidden="true" hidden></div>
 <section id="closet" aria-label="Your Huahua" hidden></section>
 <aside></aside>
 <div id="turn" role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><g><rect x="38" y="16" width="44" height="88" rx="9" fill="#193329"/><rect x="43" y="24" width="34" height="68" rx="3" fill="#cfe8c0"/><path d="M43 74q9-13 17-5t17-9v32H43z" fill="#7f9a45"/><circle cx="66" cy="40" r="6" fill="#ffd36b"/><circle cx="60" cy="98" r="2.6" fill="#cfe8c0"/></g></svg><strong>Turn your phone sideways</strong><p>It stays upright? Tap here to play.</p></div>
