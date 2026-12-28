@@ -25,12 +25,12 @@ export class Spots {
       if (d * weight < best) { best = d * weight; this.near = make() }
     }
     if (!walker.swimming) {
-      for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: 'Talk', title: f.name, help: 'E talk' }))
-      for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: 'E ' + u.word.toLowerCase() }))
-      for (const q of this.seats) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'E sit down' }), 0.85)
+      for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: 'Talk', title: f.name, help: 'talk' }))
+      for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: u.word.toLowerCase() }))
+      for (const q of this.seats) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
       if (this.near?.chair && this.taken(this.near.chair)) this.near = null
     }
-    for (const r of this.rides) for (const door of r.doors()) offer(door.at, door.reach, 0.2, 0.5, () => ({ ride: r, seat: door.seat, word: door.word, title: r.name, help: 'E ' + door.word.toLowerCase() }), 1.6)
+    for (const r of this.rides) for (const door of r.doors()) offer(door.at, door.reach, 0.2, 0.5, () => ({ ride: r, seat: door.seat, word: door.word, title: r.name, help: door.word.toLowerCase() }), 1.6)
     return this.near
   }
   // The next thing this dog has to say.

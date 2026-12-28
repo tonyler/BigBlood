@@ -6,7 +6,7 @@ import { AFLOAT, along } from './walker.js'
 // What every ride has in common: where it is, its seats and doors, and what it runs into.
 // A ride's own square looks along -z, with x to the right, just as a walker does.
 // Each one is worked out in small ticks, by whoever drives it.
-const { sin, cos, abs, min, max, hypot, PI } = Math
+const { sin, cos, abs, min, max, hypot, ceil, PI } = Math
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), one = new Quaternion(), v = new Vector3()
 export const G = 9.8
 export const near = a => { a %= 2 * PI; return a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a }
@@ -23,7 +23,7 @@ export class Ride {
     this.turn = new Quaternion()
     this.events = []                        // what happened, for eyes and ears: [name, x, y, z, how hard]
     this.beside = []; this.asked = [1e9, 0] // walls near by, looked up again every few metres
-    this.spare = 0; this.left = 0           // time since somebody last sat in it
+    this.left = 0           // time since somebody last sat in it
     this.reset()
   }
   reset() {
@@ -93,8 +93,9 @@ export class Ride {
     }
   }
   update(dt, input) {
-    this.spare += min(dt, 0.1)
-    while (this.spare >= 1 / 120) { this.tick(1 / 120, input); this.spare -= 1 / 120 }
+    // Even steps that fill the whole frame: left-over time would show as a stutter.
+    const time = min(dt, 0.1), steps = max(1, ceil(time * 120 - 0.2))
+    if (time > 1e-5) for (let i = 0; i < steps; i++) this.tick(time / steps, input)
     this.pose()
   }
 }

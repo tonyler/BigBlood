@@ -313,7 +313,7 @@ export class Rides {
   board(walker, ride, seat) {
     if (ride.who[seat] !== null) return false
     ride.who[seat] = 'me'
-    walker.ride = { seat, car: ride, yaw: walker.yaw, lean: new Quaternion(), grips: null, since: 0, still: 9, was: ride.yaw, sat: 0, way: null }
+    walker.ride = { seat, car: ride, yaw: walker.yaw, lean: new Quaternion(), grips: null, since: 0, still: 9, hand: 0, was: ride.yaw, sat: 0, way: null }
     walker.go[0] = walker.go[1] = walker.rise = 0
     walker.climb = null
     this.path(walker.ride, [walker.x, walker.foot, walker.z])
@@ -401,7 +401,11 @@ export class Rides {
       let input = {}
       if (r.mine && mine === r && ride.seat === 0 && !ride.way) {
         if (r.kind === 'plane') { if (!r.dodge) walker.yaw += steer * dt * 1.4; input = { gas, brake, steer: 0, boost, roll, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
-        else input = { gas, steer, brake, aim: { yaw: walker.yaw, pitch: walker.pitch } }
+        else {
+          // Let go of the keys, it first runs out of its turn; only then the eyes lead again.
+          ride.hand = steer ? 0.7 : turned || abs(r.spin) < 0.04 ? 0 : max(0, ride.hand - dt)
+          input = { gas, steer, brake, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
+        }
       }
       r.update(dt, input)
       // Left behind somewhere, it is brought home when nobody looks.
@@ -417,7 +421,7 @@ export class Rides {
       if (ride.way) walker.yaw += turn
       else if (driver) {
         // It goes where the driver looks. Steered by keys, the eyes turn along and look ahead again.
-        if (steer) walker.yaw += turn + near(mine.yaw - walker.yaw) * (1 - exp(-dt * 3))
+        if (ride.hand) walker.yaw += turn + near(mine.yaw - walker.yaw) * (1 - exp(-dt * 3))
         if (ride.still > 1.4 && abs(mine.speed) > 1.5) walker.pitch += (-0.12 - walker.pitch) * (1 - exp(-dt * 1.3))
       } else if (!pilot) {
         // The eyes turn along, and look ahead again after a while.

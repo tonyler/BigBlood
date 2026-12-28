@@ -23,7 +23,7 @@ export class Stick {
     if (!this.held) return
     const u = (px - this.from[0]) / RING, w = (this.from[1] - py) / RING, l = max(1, hypot(u, w))
     this.x = u / l; this.y = w / l
-    this.far = w > 0.7 && abs(u) < w * 1.1 ? hypot(u, w) : 0
+    this.far = w > 0.4 && abs(u) < w * 2 ? hypot(u, w) : 0
     this.ready = w * RING > this.up - 20 && abs(u) * RING < 48
     this.show()
   }

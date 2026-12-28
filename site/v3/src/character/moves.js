@@ -530,7 +530,7 @@ export class Body {
     this.hipYaw = hipYaw; this.hipNod = bow; this.tilt = hipTilt + chestTilt + roll
     turned(b.turn[0], bow, hipYaw, hipTilt * up + roll)
     // The shoulders counter the hips and look where the head looks.
-    const chestYaw = this.chestYaw = mix(this.facing, 0, mix(0.3, 0.6, max(climb, walk))) + 0.22 * clamp(face[0], -1, 1) + mix(0.13, 0.32, run) * cos(turn - 0.25) * step * lively + this.whip[0] - 0.06 * shift - 0.12 * shudder + 0.45 * aside - groove * 0.12 * sin(beatD) + 0.13 * this.pull
+    const chestYaw = this.chestYaw = mix(this.facing, 0, mix(0.3, 0.6, max(climb, walk))) + 0.22 * clamp(face[0], -1, 1) + mix(0.13, 0.22, run) * cos(turn - 0.25) * step * lively + this.whip[0] - 0.06 * shift - 0.12 * shudder + 0.45 * aside - groove * 0.12 * sin(beatD) + 0.13 * this.pull
     b.own('chest', (0.05 * walk + 0.16 * run + lean) * back + 0.24 * low + 0.012 * breath + 0.03 * wave * run - 0.15 * yawn + 0.24 * down + 0.24 * help - 0.06 * climb - 0.08 * this.tug + 0.03 * this.listening - 0.10 * this.charge + clamp(this.whip[0], 0, 0.6) * 0.45 - 0.05 * this.raise + 1.6 * sunk - 0.22 * this.soar + lying.arch * flat,
       (chestYaw - hipYaw) * (1 - 0.6 * max(this.paddle, this.slide)), chestTilt * up + 0.6 * roll)
     // The head holds itself still against the world, more or less.
@@ -645,16 +645,16 @@ export class Body {
     // Out of a run it leaps with one arm ahead, against the legs; a long fall makes both row.
     const leap = air * ease(this.speed / 3.4) * (part(this.phase + 0.1) < 0.5 ? -s : s), row = air * clamp((-this.rise - 5) / 3, 0, 1) * lively
     const some = 0.88 + 0.24 * hash(this.count(1 - k) + 0.37), runs = run * (1 - air), much = step * (0.75 + 0.25 * this.onward) * (1 - 0.45 * min(1, abs(this.hipTurn))) * some, beat = -cos(this.stride(k) + late - 0.2) * much, shudder = this.fidgeting('shake') * sin(this.fidget.t * 27 - 1)
-    let swing = beat * mix(mix(0.55, 0.92, run), 0.25, low) * lively + 0.05 + 0.45 * low - 0.52 * runs - 0.4 * this.stoop - 1.1 * coil - 7.5 * max(0, this.dip[0]) + 0.75 * rising + 0.5 * falling + 0.45 * leap + 0.35 * row * sin(t * 11 + k * PI) - 0.05 * s * this.shift
-    if (this.pack) swing = mix(swing, max(swing, mix(-0.28, -1.2, runs)), this.pack)
+    let swing = beat * mix(mix(0.55, 0.68, run), 0.25, low) * lively + 0.05 + 0.45 * low - 0.4 * this.stoop - 1.1 * coil - 7.5 * max(0, this.dip[0]) + 0.75 * rising + 0.5 * falling + 0.45 * leap + 0.35 * row * sin(t * 11 + k * PI) - 0.05 * s * this.shift
+    if (this.pack) swing = mix(swing, max(swing, mix(-0.28, -0.75, runs)), this.pack)
     // The elbow follows the shoulder and the paw follows the elbow, each a little later.
     const was = arm.swing[0], bend = 0.26 + 0.24 * step + 0.95 * run * (1 - 0.5 * air) + 0.75 * low + (0.45 - 0.25 * run) * max(-0.3, beat) + 0.5 * this.wet + 0.9 * this.dancing + 0.35 * rising + 0.85 * falling - 0.02 * this.push[1]
     chase(arm.swing, swing, 750, 33, h); chase(arm.bend, bend, 330, 21, h)
     arm.flop += (clamp((arm.swing[0] - was) / max(h, 0.001) * 0.04 + arm.bend[1] * 0.025, -0.55, 0.55) * lively - arm.flop) * (1 - exp(-h * 22))
     const off = 0.40 + 0.2 * fat + 0.012 * this.breath * (1 - step) - 0.04 * walk + 0.09 * run + 0.08 * low + rising * 0.15 + falling * 0.3 + 0.1 * row * cos(t * 11 + k * PI) + 0.8 * this.wet + this.dancing * (0.8 + 0.5 * sin(t * TAU * 1.05 + k * PI)) + 0.05 * s * this.shift + 0.15 * abs(shudder)
-    // A runner's arm: the elbow stays near a right angle and drives far back, a loose fist goes
-    // from beside the hip up to the chest.
-    p.hang(this.skeleton, k, arm.swing[0], off, max(0.05, mix(arm.bend[0], 1.62 + 0.24 * arm.swing[0], runs)), 0.25 + 0.10 * runs + 0.35 * low - 0.35 * this.dancing, 0.35 + 0.75 * runs - 0.25 * falling, arm.flop * (1 - 0.8 * runs))
+    // A runner's arm: the elbow stays near a right angle and drives back, never as high as the
+    // shoulder since the chest leans ahead as well; a loose fist goes from the hip up to the chest.
+    p.hang(this.skeleton, k, arm.swing[0], off, max(0.05, mix(arm.bend[0], 1.5 + 0.45 * arm.swing[0], runs)), 0.25 + 0.10 * runs + 0.35 * low - 0.35 * this.dancing, 0.35 + 0.75 * runs - 0.25 * falling, arm.flop * (1 - 0.8 * runs))
   }
   // Paws in the water, on the snow, in the lap or on a wheel.
   float(p, k, d) {

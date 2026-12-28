@@ -18,9 +18,11 @@ const PADDLE = 0.027, BREATH = 26
 const EARLY = 8, LATE = 7
 // Edges it can pull itself up on, seen from its feet; and how long that takes, in seconds.
 const PULL = [STAIR, 1.15], HEAVE = 0.34
+const HELP = 0.18             // seconds against an edge before it climbs up by itself
 const HIGH = 2                // metres of air below it before a parachute opens
 const FLAT = [0, 0]
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
+const PLACE = ['x', 'foot', 'z']
 
 // Where along a wall segment a point sits: -1 at one end, 1 at the other.
 export const along = (x, z, u, v) => clamp((x * u + z * v) / Math.max(0.00001, u * u + v * v), -1, 1)
@@ -41,6 +43,7 @@ export class Walker {
     this.low = 0              // eased crouch, for the eye
     this.eye = this.foot + 0.82
     this.spare = 0
+    this.was = PLACE.map(k => this[k]); this.true = [...this.was]; this.shown = null
     this.climb = null         // the rope being climbed, see rope.js
     this.ride = null          // the seat it sits in, see rides.js
     this.tumble = null        // while it is limp, see ragdoll.js
@@ -62,6 +65,7 @@ export class Walker {
     this.jerk = 0             // what a stair lifted it, taken out of the view again
     // What the player is asking for.
     this.sprint = 0; this.jump = false; this.crouch = false; this.up = false
+    this.helps = false; this.stuck = 0 // climbs by itself what it is pushed against, after so many seconds
     // Six recent contacts, newest first: x, z, age, wet.
     this.tracks = new Float32Array(24)
     for (let j = 0; j < 6; j++) this.tracks[j * 4 + 2] = 2
@@ -69,8 +73,13 @@ export class Walker {
     this.snowed = 0; this.support = -100
   }
 
-  // Advances by dt seconds in fixed 60 Hz ticks, so play does not depend on frame rate.
+  // Advances by dt seconds in fixed 60 Hz ticks, so play does not depend on frame rate. Between two
+  // ticks it is shown on the way from one to the next: a faster screen shows a smooth walk.
   update(dt, side, forward, turn = 0, nod = 0) {
+    const { was, true: real, shown } = this
+    // Whoever moved it meanwhile is right.
+    if (shown) PLACE.forEach((k, i) => { if (this[k] === shown[i]) this[k] = real[i]; else was[i] = this[k] })
+    this.shown = null
     this.carried()
     this.yaw += turn
     this.pitch = clamp(this.pitch - nod, -1.45, 1.45)
@@ -88,6 +97,7 @@ export class Walker {
     }
     this.spare += Math.min(dt, 0.1)
     while (this.spare >= TICK && !this.tumble) {
+      PLACE.forEach((k, i) => { was[i] = this[k] })
       this.tick(side, forward)
       this.low += ((this.crouching ? 1 : 0) - this.low) * 0.2
       this.swim += ((this.swimming ? 1 : 0) - this.swim) * 0.12
@@ -95,6 +105,11 @@ export class Walker {
       this.jerk *= 0.82
       this.spare -= TICK
       if (this.rise < FALLS && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb && !this.dive) this.dives([this.go[0] * 60, this.rise, this.go[1] * 60])
+    }
+    if (this.momentum && !this.ride && !this.tumble && hypot(this.x - was[0], this.z - was[2]) + Math.abs(this.foot - was[1]) < 1.5) {
+      const k = Math.min(1, this.spare / TICK + 1e-6)
+      PLACE.forEach((p, i) => { real[i] = this[p]; this[p] = was[i] + (real[i] - was[i]) * k })
+      this.shown = PLACE.map(p => this[p])
     }
     this.eye = this.foot + (this.ride ? 0.82 - (this.ride.car?.cab ? 0.07 : 0.17) * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
   }
@@ -277,6 +292,9 @@ export class Walker {
     // What a wall or a brink took away is gone: no speed is saved up against it.
     const { go } = this, went = hypot(this.x - oldX, this.z - oldZ), meant = hypot(go[0], go[1])
     if (went < meant) { go[0] = this.x - oldX; go[1] = this.z - oldZ }
+    // Pushed against something not too high for a moment, it climbs up without being told to jump.
+    this.stuck = this.helps && this.momentum && this.grounded && hypot(side, forward) > 0.6 && !this.crouch && !this.leap && went < meant * 0.6 ? this.stuck + TICK : 0
+    if (this.stuck > HELP) { this.stuck = 0; if (this.grab(side, forward)) { this.jump = false; return } }
     this.support = support
     if (this.momentum) this.sunk += ((support > -50 ? 0 : 0.16 * snow(this.x, this.z) * (this.sliding ? 0.4 : 1)) - this.sunk) * 0.3
     const floor = Math.max(support, ground(this.x, this.z) - this.sunk), before = this.foot

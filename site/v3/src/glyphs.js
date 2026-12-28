@@ -1,0 +1,54 @@
+// The little drawings on the touch buttons: what a button does, without a word. White with an
+// ink edge, on a square of 48. A button that deals with a thing shows that thing's own picture,
+// and one of BADGES on it.
+const both = (d, more = '') => `<g class="edge">${d}</g><g class="face">${d}</g>${more}`
+const line = d => both(`<path d="${d}"/>`)
+const svg = inside => `<svg viewBox="0 0 48 48" aria-hidden="true">${inside}</svg>`
+const WHEEL = '<circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="4"/><path d="M8.5 22H20M28 22h11.5M24 28v11.5"/>'
+const CHUTE = '<path d="M7 24a17 16 0 0 1 34 0q-4-4-8.5 0-4-4-8.5 0-4-4-8.5 0-4-4-8.5 0zM8 25l14 15M40 25 26 40M24 25v13"/><path d="M20 39h8v4h-8z"/>'
+const DOG = '<path d="M13 22 9 8q8 1 12 8h6q4-7 12-8l-4 14q2 6-2 11-4 5-9 5t-9-5q-4-5-2-11z"/>'
+
+export const GLYPHS = {
+  jump: line('M24 34V9M13 20 24 9l11 11M12 41h24'),
+  // A dog flat in the air.
+  dive: line('M9 17q10-9 22 1l8 7M29 28l10-3 0-10M8 28h11M6 36h9'),
+  chute: both(CHUTE),
+  brake: both('<circle cx="24" cy="24" r="10"/><path d="M24 18v7M24 29.5v.1M10 11a19 19 0 0 0 0 26M38 11a19 19 0 0 1 0 26"/>'),
+  roll: line('M38 25a14 14 0 1 1-5-11.5M34 5v10H24'),
+  low: line('M12 11l12 12 12-12M24 23V6M12 32h24M12 40h24'),
+  boost: line('M12 25 24 13l12 12M12 38l12-12 12 12'),
+  use: both('<path d="M15 25V12a3 3 0 0 1 6 0v10V8a3 3 0 0 1 6 0v14V11a3 3 0 0 1 6 0v15q0 14-11 14-6 0-10-7l-5-8q3-3 8 0z"/>'),
+  talk: both('<path d="M9 11h30v20H24l-9 8v-8H9z"/><path d="M17 21h.1M24 21h.1M31 21h.1"/>'),
+  radio: both('<path d="M14 20h20v21H14zM19 20V7"/><path d="M20 27h8M20 33h8M28 14a7 7 0 0 1 5-6M35 16a4 4 0 0 1 3-4"/>'),
+  sit: line('M15 7v20h18M15 27v13M33 27v13M15 17h0'),
+  rise: line('M24 32V9M14 19 24 9l10 10M10 40h28'),
+  drive: both(WHEEL),
+  ride: both(DOG),
+  fly: both('<path d="M24 5q4 5 3.5 13L43 27v5l-15.5-4-1 9 5 4v3L24 42l-7.5 2v-3l5-4-1-9L5 32v-5l15.5-9Q20 10 24 5z"/>'),
+  out: line('M26 8H10v32h16M20 24h20M32 15l9 9-9 9'),
+  flag: both('<path d="M13 42V7M13 8h23l-6 8 6 8H13"/>'),
+  dance: both('<path d="M18 36V11l19-4v25M18 18l19-4"/><circle cx="13.5" cy="36" r="4.5"/><circle cx="32.5" cy="32" r="4.5"/>'),
+  stop: both('<path d="M14 14h20v20H14z"/>'),
+  climb: line('M24 5v38M24 12l-9 5M24 21l9 5M24 30l-9 5M35 14V5M31 9l4-4 4 4'),
+  loose: line('M24 5v16M24 27v14M16 33l8 8 8-8'),
+  dress: both('<path d="M17 9q7 6 14 0l11 7-5 9-5-3v18H16V22l-5 3-5-9z"/>'),
+  eat: both('<path d="M39 17A17 17 0 1 0 41 27q-5 1-6-3-5 0-4-5 2-4 8-2z"/><path d="M19 19h.1M17 29h.1M27 32h.1"/>'),
+  look: both('<path d="M5 24q19-24 38 0-19 24-38 0z"/><circle cx="24" cy="24" r="5"/>'),
+  away: line('M5 20q19 18 38 0M12 27l-4 6M24 30v7M36 27l4 6'),
+  flame: both('<path d="M25 5q2 9 8 14 5 5 4 12-2 11-13 11T11 32q-1-7 5-12 1 4 4 5Q18 13 25 5z"/>'),
+  smoke: line('M14 42h20M24 34q-8-5 0-11t0-15'),
+  pull: line('M40 24H12M22 13 11 24l11 11'),
+  horn: both('<path d="M8 19h8l14-9v28l-14-9H8zM36 18q4 6 0 12"/>'),
+  put: line('M9 24l4 17h22l4-17zM24 5v13M18 12l6 6 6-6')
+}
+// Which drawing belongs to which word of the game, see action() and the words in kinds.js.
+export const DRAWS = {
+  'Talk': 'talk', 'Change clothes': 'dress', 'Sit': 'sit', 'Get up': 'rise', 'Drive': 'drive', 'Ride along': 'ride', 'Fly': 'fly', 'Get out': 'out', 'To flag': 'flag',
+  'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Put in': 'put',
+  'Eat': 'eat', 'Look': 'look', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn'
+}
+const BADGES = {
+  take: '<path d="M9 14V7M5.5 10.5 9 7l3.5 3.5"/>', drop: '<path d="M9 5v7M5.5 8.5 9 12l3.5-3.5"/>', throw: '<path d="M4 13q3-7 9-7M9.5 3.5 13 6l-2.5 3.5"/>'
+}
+export const glyph = name => svg(GLYPHS[name] ?? GLYPHS.use)
+export const thing = (picture, badge) => `<img src="${picture}" alt="" draggable="false"><svg class="badge" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.4"/>${BADGES[badge]}</svg>`

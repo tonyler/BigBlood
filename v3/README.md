@@ -22,7 +22,8 @@ Edit `v3/`, run the build, and commit both.
 | Part | Status |
 | --- | --- |
 | Recorded sounds, sound code, credits | reused as they were |
-| Page, on-screen texts, touch buttons, controls | reused, small edits |
+| Page and on-screen texts | reused, small edits |
+| Controller, menu with every control and its settings, drawings on the touch buttons | new in v3, own code |
 | Paint recipes for water, sky, mountains, paws, items, ink lines | reused, extended |
 | Valley shape, planting seed, sizes, speeds, throw strength, sockets | same numbers, rewritten from Blood in JavaScript |
 | Walking, jumping, wading, collisions, plant springs, rock and corn | same rules, rewritten from Blood in JavaScript |
@@ -50,7 +51,7 @@ Edit `v3/`, run the build, and commit both.
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` truck and plane, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
-- `src/stick.js`: the thumb stick and its lock
+- `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/menu.js`: the menu and its settings; `src/glyphs.js`: the drawings on the touch buttons
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
 - `src/net.js`: the connection and the microphone; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
 - `src/main.js`: input, on-screen texts, sound, the frame loop
@@ -67,20 +68,43 @@ The trail north leads to the snowy mountain, the trail south to the village and 
 | Key | On foot | Driving | Flying |
 | --- | --- | --- | --- |
 | W A S D | walk, swim | gas, brake and reverse, steer | W power, S less, A and D turn |
-| R | keep running until W or S | keep driving until W or S | keep the power until W or S |
-| Mouse | look | look round | steer up, down and sideways |
+| W twice | run | | |
+| R | keep going until W or S | keep driving until W or S | keep the power until W or S |
+| Mouse | look | steers when no key does | steer up, down and sideways |
 | Space | jump, again in the air to dive or open the parachute; swim up | handbrake, for slides | barrel roll, with A or D |
 | Shift | sprint | | boost |
-| C | crouch; dive; slide on snow | | |
+| C | crouch: held, or a tap to stay down; dive; slide on snow | | |
 | E | pick up, sit, talk, get in | get out, also at speed | get out, also in the air |
 | F | use the item | horn | horn |
-| G, H, V, N | dance, wardrobe, view, voice | view, voice | view, voice |
+| G, H, V, N, M | dance, wardrobe, view, voice, sound | view, voice, sound | view, voice, sound |
+| Esc | menu: every control, mouse speed, settings | the same | the same |
+
+A click takes the mouse, Esc gives it back and opens the menu. The valley goes on behind it, since others may be in it.
+
+| Controller (Xbox names) | On foot | Driving | Flying |
+| --- | --- | --- | --- |
+| Left stick, pressed | walk, sprint | steer | turn, power |
+| Right stick | look | look round | steer |
+| A | jump, dive, open the parachute | handbrake | barrel roll |
+| B | crouch | | |
+| X | pick up, sit, talk, get in | get out | get out |
+| Y | dance | horn | |
+| RT, LT | throw, use | gas, brake and reverse | power, less |
+| LB, RB | choose from the backpack | | RB boost |
+| Cross | wardrobe, voice, put down, backpack off | voice | voice |
+| View, Menu | view, menu | the same | the same |
+
+Any controller the browser calls `standard` works: plug it in or pair it, and press a button. The screen then shows the
+letters of its maker (Xbox, PlayStation, Switch). Menus, wardrobe and the name screen can be used with it, except typing a name.
 
 On a touch screen the left thumb walks and steers. Pushed past the ring the dog runs; pushed up to the lock and let go,
-it keeps running, driving or flying, and the right thumb steers by looking. A new touch on the left side ends it. A tap on
-Sprint or Cruise does the same.
+it keeps running, driving or flying, and the right thumb steers by looking. A new touch on the left side ends it. The
+buttons carry drawings instead of words, or the picture of the thing they are about with a small sign: up takes, down
+drops, an arrow throws. A thumb that holds a button looks around as well when it slides, so nobody needs a third hand.
+Pushed against something low, the dog climbs it by itself. Button size, look speed and that help are in the menu.
 
-The screen shows no speeds or item names. With a mouse, a short line at the bottom says what E does, and names the keys the first time in a vehicle.
+The screen shows no speeds or item names. With a mouse or a controller, a short line at the bottom shows the button for
+what is in reach, and the main ones the first time in a vehicle.
 
 Leaving a moving vehicle, or being hit by one, sends the dog tumbling with loose limbs. Nobody dies: it swears in comic
 signs, or sees stars, then gets up. Out of a plane it lies on the wind first and steers: the mouse turns, W dives, S
@@ -89,7 +113,7 @@ slows, A and D drift. It goes limp only when it hits the ground, with a splat.
 ### The parachute
 
 It goes on the back like the backpack, with E, and there is room for one of the two: putting one on takes the other
-off, with everything in it. Space, or the Open button, opens it anywhere more than two metres up: off a roof, a
+off, with everything in it. Space, or the jump button, which shows a parachute then, opens it anywhere more than two metres up: off a roof, a
 trampoline, the mountain, or out of the plane. Then W is faster and sinks more, S brakes, A and D drift, the mouse turns.
 It lands on its feet and the canopy folds itself. Numbers are in `src/game/sky.js` (`WAYS.chute`), the canopy in
 `src/graphics/chute.js`.
@@ -105,7 +129,7 @@ pull up; a second Space in the air is a dive onto the belly that goes further.
 An obstacle course on the field behind the cottage and the garage, a few steps from where everybody starts: blocks, a
 sweeping bar, moving floats, a beam under swinging balls, boxing gloves, a lift and the finish on top, with a big
 trampoline and parachutes for the way down. The clock starts behind the first line; three flags on the way are where a
-fall leads back to, with E or the To flag button. The best time stays in this browser only; there is no shared ranking.
+fall leads back to, with E or the button with a flag. The best time stays in this browser only; there is no shared ranking.
 All of it moves by the clock of the computer, so players see the same. `src/world/course.js` is the plan,
 `src/game/course.js` the rules, `src/graphics/course.js` draws what moves. `tests/course.test.js` plays it from start to end.
 
@@ -143,7 +167,7 @@ E picks up, holding the mouse button throws, Q drops. One of each waits along th
 
 Without the backpack you carry one thing. With it you carry five, shown in a bar at the bottom of the screen: keys 1 to 5,
 the mouse wheel or a tap choose which one is in the paw. The bar paints its pictures from the items' own shapes, so a new
-item needs none. Leaving the page drops what the bare paw holds; with the backpack on, nothing falls.
+item needs none. Nothing falls when you leave the page or open the menu.
 
 ## Your Huahua
 
@@ -197,4 +221,4 @@ Something no other item does needs code as well: rules in `items.js`, and moveme
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.
 - A page can turn the screen by itself only where the browser allows it (Android). iPhones, and browsers inside other apps, do not: turn the phone, or tap the screen that asks for it, and the page itself lies down on its side (`src/sideways.js`). iPhones need iOS 16.4 or later. Not tried on a real iPhone yet.
-- Checked in Chrome with software drawing. Speed on real graphics cards and phones is not measured yet.
+- Checked in Chrome with software drawing. Speed on real graphics cards and phones is not measured yet, and controllers were only simulated.

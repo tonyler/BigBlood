@@ -5,7 +5,7 @@ import { DRAG, GRIP, Ride, SOFT, near } from './ride.js'
 
 // Cars: a stiff body on four long, soft springs. It slides wide, jumps far, may roll over, and
 // comes back onto its wheels by itself. All of that is one `Car`; a new vehicle is a new `MAKE`.
-const { sin, cos, tanh, atan, abs, min, max, hypot, atan2, asin, sign, sqrt } = Math
+const { sin, cos, tanh, atan, abs, min, max, hypot, atan2, asin, sign, sqrt, exp } = Math
 export const TYRE = 0.4
 export const MAKE = {
   wheels: [[-0.8, -1.38], [0.8, -1.38], [-0.8, 1.38], [0.8, 1.38]], // front two, rear two
@@ -34,22 +34,27 @@ export class Car extends Ride {
     this.reset()
   }
   reset() {
-    Object.assign(this, { wheel: 0, aft: 0, gas: 0, mud: 0, slip: 0, whirl: 0, lit: 0, on: 4, drift: 0, over: 0, afloat: 0, w: [0, 0, 0], rolled: [0, 0], sag: [0, 0, 0, 0], floor: ['road', 'road', 'road', 'road'] })
+    Object.assign(this, { wheel: 0, wish: 0, aft: 0, gas: 0, mud: 0, slip: 0, whirl: 0, lit: 0, on: 4, drift: 0, over: 0, afloat: 0, w: [0, 0, 0], rolled: [0, 0], sag: [0, 0, 0, 0], floor: ['road', 'road', 'road', 'road'] })
     super.reset()
   }
   // Lying on its side or its roof.
   get tipped() { return cos(this.pitch) * cos(this.roll) < 0.35 }
-  // The front wheels turn to where the driver looks; the keys turn them by hand.
-  steers(gas, steer, aim, fore) {
-    if (steer || !aim) return steer
-    const off = near(aim.yaw - this.yaw), back = fore < -0.3 || gas < 0 && fore < 1
-    if (!gas && abs(fore) < 1.5 || abs(off) < 0.015) return 0
-    return clamp(off * 2.1 - this.spin * 0.22, -1, 1) * (back ? -1 : 1)
+  // The front wheels turn to where the driver looks; the keys turn them by hand. A key is all or
+  // nothing, so paws take a moment to turn the wheel, and let it run back a little quicker.
+  steers(h, gas, steer, aim, fore) {
+    let want = steer || clamp(this.spin * -0.3 * tanh(fore), -1, 1), soon = abs(steer) > abs(this.wish) ? 9 : 14
+    if (!steer && aim) {
+      const off = near(aim.yaw - this.yaw), back = clamp((gas < 0 ? 1 - fore : -fore) - 0.3, 0, 1), rolls = gas ? 1 : smooth(abs(fore) - 0.8)
+      want = clamp(off * 2.1 - this.spin * 0.42, -1, 1) * (1 - 2 * back) * rolls; soon = 22
+    }
+    this.wish += (want - this.wish) * (1 - exp(-h * soon))
+    const lock = this.wish * this.make.steer / (1 + max(0, abs(fore) - 6) * 0.055)
+    this.wheel += (lock - this.wheel) * (1 - exp(-h * 18))
   }
   tick(h, { gas = 0, steer = 0, brake = 0, aim = null } = {}) {
     const k = this.make, w = this.w
     if (gas || hypot(this.vx, this.vy, this.vz) + hypot(...w) > 0.03 || this.tipped) this.calm = 0
-    else if ((this.calm += h) > 1) { this.wheel += clamp(this.steers(0, steer, aim, 0) * k.steer - this.wheel, -h * 3, h * 3); return }
+    else if ((this.calm += h) > 1) { this.steers(h, 0, steer, aim, 0); return }
     this.look(this.x, this.z)
     this.pose()
     // Its own three directions: to the right, up, and back.
@@ -78,10 +83,9 @@ export class Car extends Ride {
     }
 
     let fore = -(vx * bx + vy * by + vz * bz)
-    const fast = abs(fore), want0 = this.steers(gas, steer, aim, fore)
+    const fast = abs(fore)
+    this.steers(h, gas, steer, aim, fore)
     this.gas = gas
-    const lock = want0 * k.steer / (1 + max(0, fast - 6) * 0.045)
-    this.wheel += clamp(lock - this.wheel, -h * 3.6, h * 3.6)
     this.aft = -this.wheel * k.rear * (1 - smooth((fast - 6) / 9))
     // On a hill the tyres bite and the motor carries the weight, until it is a cliff.
     const tilt = shore(mx, mz) < 1.25 ? 0 : hypot(...slope(mx, mz)), steep = atan(tilt) * 57.3, bites = uy < 0.3 ? 0 : smooth((steep - 9) / 11) * (1 - smooth((steep - k.climbs[0]) / (k.climbs[1] - k.climbs[0])))
@@ -139,7 +143,7 @@ export class Car extends Ride {
 
     // On its side or its roof for a moment: it rolls back over, with a hop.
     const lying = uy < 0.35 && hypot(vx, vy, vz) < 2.5
-    this.over = uy > 0.8 ? 0 : lying || this.over > 1 ? this.over + h : max(0, this.over - h)
+    this.over = uy > (this.over > 1 ? 0.985 : 0.8) ? 0 : lying || this.over > 1 ? this.over + h : max(0, this.over - h)
     if (this.over > 1) {
       if (this.over - h <= 1) { vy = max(vy, 4.4); this.happen('land', 0.5) }
       // Round the shorter way; from flat on its roof, over its side.

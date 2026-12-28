@@ -12,12 +12,22 @@ body{margin:0;overflow:hidden;background:#91cfdc;color:white;font:500 14px syste
 canvas{display:block;width:100%;height:100%;touch-action:none}
 /* The page's own width, height and safe edges: they swap when it lies on its side (src/sideways.js). */
 body{position:fixed;left:0;top:0;width:100vw;height:100dvh;--w:1vw;--h:1dvh;--st:env(safe-area-inset-top);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left)}
-aside{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);background:#193329ba;padding:12px 21px;border-radius:28px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
-small{display:block;text-align:center;letter-spacing:.13em;color:#ffe1a3;margin-bottom:5px}
-span,nav,#stick{display:none}
+aside{position:fixed;bottom:9%;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:9px 20px;box-sizing:border-box;width:max-content;max-width:calc(94*var(--w));background:#193329ba;padding:12px 21px;border-radius:24px;pointer-events:none;transition:opacity .6s}
+nav,#stick{display:none}
+/* A deed and the keys for it (src/prompts.js). */
+.prompt{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.prompt b{margin-left:4px}
+.key{display:inline-block;box-sizing:border-box;min-width:25px;height:25px;padding:0 6px;border:2px solid #2e1e1a;border-bottom-width:4px;border-radius:7px;background:#fffdf5;color:#2e1e1a;font:800 13px/19px system-ui;text-align:center;text-shadow:none}
+.key.round{width:26px;height:26px;padding:0;border-width:2px;border-radius:50%;line-height:22px;color:#fff;background:#3a3f45}
+.key.xbox.a{background:#3d8a4e}.key.xbox.b{background:#c0402f}.key.xbox.x{background:#2f6fb8}.key.xbox.y{background:#c98a10}
+.key.play.a{color:#9fc4ff}.key.play.b{color:#ff9a8f}.key.play.x{color:#ffb3e0}.key.play.y{color:#8fe6b4}
+.key.wide{border-bottom-width:2px;height:23px}
+.key.stick{width:27px;height:27px;padding:0;border-width:2px;border-radius:50%;line-height:23px;box-shadow:inset 0 0 0 2px #fffdf5,inset 0 0 0 3px #2e1e1a66}
+.key.press{background:#fed62e}
+.key.cross{border-width:2px;height:24px;font-size:10px;line-height:20px}
+.mouse{width:20px;height:26px;margin:0 2px;vertical-align:middle}
 button{color:white;background:#182f2bc9;border:1px solid #fff9;border-radius:32px;padding:15px;touch-action:none;user-select:none;font-weight:bold}
 button:active{background:#615427}
-nav [aria-pressed=true],nav [aria-pressed=true]:active{background:#fed62e;color:#2e1e1a;border-color:#2e1e1a}
 [hidden]{display:none!important}
 #hud{position:fixed;bottom:2.2%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 4px #10201c,0 0 2px #10201c;pointer-events:none;white-space:nowrap}
 #chat{position:fixed;left:50%;bottom:17%;transform:translateX(-50%);max-width:min(560px,calc(58*var(--w)));padding:10px 20px 12px;border:2px solid #2e1e1a;border-radius:20px;background:#fff6dff2;color:#3a2a22;font-size:17px;text-align:center;pointer-events:none}
@@ -25,6 +35,8 @@ nav [aria-pressed=true],nav [aria-pressed=true]:active{background:#fed62e;color:
 #bar{width:180px;height:9px;margin:7px auto;border:2px solid #2e1e1a;border-radius:6px;background:#fff7;overflow:hidden}
 #gauge{height:100%;background:#ffd36b;transform-origin:left}
 #gauge.full{background:#ff7a3c}#gauge.air{background:#7fdcee}
+#help{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;max-width:calc(94*var(--w));white-space:normal;font-weight:700;font-size:15px}
+#help:not(:empty){width:max-content;box-sizing:border-box;margin:0 auto;padding:7px 17px;border-radius:21px;background:#193329ba;text-shadow:none}
 #lap{font:800 27px/1.1 system-ui;font-variant-numeric:tabular-nums}
 /* The backpack's bar. */
 #bag{position:fixed;bottom:max(1.6%,var(--sb));left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:#2e1e1ab8;border-radius:14px}
@@ -35,10 +47,12 @@ nav [aria-pressed=true],nav [aria-pressed=true]:active{background:#fed62e;color:
 #bag .off svg{inset:11px;width:28px;height:28px}
 #bag kbd{position:absolute;left:4px;top:1px;font:700 11px system-ui;text-shadow:0 0 3px #10201c,0 0 2px #10201c}
 .packed #hud{bottom:calc(max(1.6%,var(--sb)) + 74px)}
-.packed>aside{bottom:calc(7% + 90px)}
+.packed>aside{bottom:calc(9% + 90px)}
 /* Dressing the Huahua: the dog stands on the left, the panel on the right. */
-#dog{position:fixed;top:calc(54px + var(--st));right:max(2.5%,var(--sr));width:52px;height:52px;padding:7px;border-radius:50%;background:#182f2bc9;touch-action:manipulation}
-#dog svg{display:block;width:100%;height:100%}
+/* Three round buttons at the top: voice, clothes, menu. */
+#gear,#dog,#mic{position:fixed;top:max(12px,var(--st));width:48px;height:48px;padding:7px;border-radius:50%;background:#182f2bc9;touch-action:manipulation;cursor:pointer}
+#gear{right:max(12px,var(--sr));padding:11px}#dog{right:calc(max(12px,var(--sr)) + 57px)}#mic{right:calc(max(12px,var(--sr)) + 114px);padding:11px}
+#gear svg,#dog svg{display:block;width:100%;height:100%}
 #closet{position:fixed;top:0;bottom:0;right:0;width:min(calc(47*var(--w)),440px);box-sizing:border-box;padding:12px max(12px,var(--sr)) max(10px,var(--sb)) 12px;display:flex;flex-direction:column;gap:8px;background:#fff6dfed;color:#3a2a22;border-left:3px solid #2e1e1a;border-radius:22px 0 0 22px}
 #closet button,#moves button{display:inline-block;padding:0 13px;height:38px;border:2px solid #2e1e1a;border-radius:19px;background:#fffdf5;color:#3a2a22;font:600 14px system-ui;touch-action:manipulation;cursor:pointer}
 #closet [aria-pressed=true],#closet [aria-selected=true],#moves [aria-pressed=true]{background:#fed62e}
@@ -53,12 +67,11 @@ nav [aria-pressed=true],nav [aria-pressed=true]:active{background:#fed62e;color:
 #closet .dye[aria-pressed=true]{background:var(--dye);box-shadow:0 0 0 3px #fff6df,0 0 0 6px #2e1e1a}
 #closet .group:has(.dye){gap:11px}
 #closet .range{display:flex;flex:1;align-items:center;gap:10px;font-weight:600}
-#closet .range span{display:inline}
 #closet input{flex:1;min-width:0;height:38px;accent-color:#e79a1c}
 #closet .foot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #closet .foot button{padding:0 4px;font-size:13px}
 #closet .done{background:#3d8a4e;color:#fff}
-body.dressing>nav,body.dressing>#stick,body.dressing>#dog,body.dressing>aside,body.dressing>#mute,body.dressing>#bag{display:none!important}
+body.dressing>nav,body.dressing>#stick,body.dressing>#dog,body.dressing>aside,body.dressing>#gear,body.dressing>#bag{display:none!important}
 #moves{position:fixed;left:max(10px,var(--sl));bottom:max(10px,var(--sb));right:calc(min(calc(47*var(--w)),440px) + 14px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #moves button{height:34px;padding:0 11px;font-size:13px}
 @media(max-height:430px),(max-width:430px) and (pointer:coarse) and (orientation:portrait){#closet .foot{grid-template-columns:repeat(4,auto)}#closet .foot button{padding:0 3px;font-size:12px}#moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#moves button{flex:0 0 auto;touch-action:pan-x}}
@@ -72,7 +85,30 @@ body.dressing>nav,body.dressing>#stick,body.dressing>#dog,body.dressing>aside,bo
 #name .check input{width:20px;height:20px;accent-color:#e79a1c;margin:0}
 #name button{padding:12px;border:2px solid #2e1e1a;background:#3d8a4e;font-size:17px;cursor:pointer;touch-action:manipulation}
 #name :focus-visible{outline:3px solid #2f78b8;outline-offset:2px}
-body.naming>nav,body.naming>#stick,body.naming>#dog,body.naming>aside,body.naming>#mute,body.naming>#bag,body.naming>#hud{display:none!important}
+body.naming>nav,body.naming>#stick,body.naming>#dog,body.naming>aside,body.naming>#gear,body.naming>#bag,body.naming>#hud{display:none!important}
+/* The menu: controls on the left, what can be set on the right (src/menu.js). */
+#menu{position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(calc(94*var(--w)),1080px);max-height:calc(94*var(--h));box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px 18px;border:3px solid #2e1e1a;border-radius:24px;background:#fff6dff5;color:#3a2a22}
+#menu header{display:flex;gap:10px;justify-content:space-between;align-items:center}
+#menu .tabs{display:flex;gap:6px}
+#menu button{height:40px;padding:0 15px;border:2px solid #2e1e1a;border-radius:20px;background:#fffdf5;color:#3a2a22;font:700 14px system-ui;touch-action:manipulation;cursor:pointer}
+#menu [aria-selected=true]{background:#fed62e}
+#menu .done{background:#3d8a4e;color:#fff;padding:0 22px}
+#menu .body{flex:1;min-height:0;display:grid;grid-template-columns:1.55fr 1fr;gap:18px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#menu .deeds{display:flex;flex-direction:column;gap:5px}
+#menu .deed{display:flex;align-items:center;gap:12px;min-height:30px;font-size:14px;line-height:1.3}
+#menu .marks{flex:0 0 122px;display:flex;justify-content:flex-end;align-items:center;gap:3px}
+#menu .marks>svg:not(.mouse){width:38px;height:38px;padding:5px;box-sizing:border-box;border-radius:50%;background:#182f2b}
+#menu .thumbs .marks{flex-basis:44px}
+#menu .ring{box-sizing:border-box;width:38px;height:38px;border:3px solid #fed62e;border-radius:50%;background:radial-gradient(#fff6df 38%,#182f2b 42%)}
+@media(min-width:1000px){#menu .body{grid-template-columns:1fr 250px}#menu .deeds:not(.thumbs){display:block;columns:2;column-gap:14px}#menu .deeds:not(.thumbs) .deed{break-inside:avoid;padding:3px 0}}
+#menu .own{display:flex;flex-direction:column;gap:11px;font-weight:600;font-size:14px}
+#menu .own p{margin:0;font-weight:500;font-size:13px;color:#6b5040}
+#menu .range input{display:block;width:100%;height:26px;margin:2px 0 0;accent-color:#e79a1c}
+#menu .check{display:flex;gap:9px;align-items:center;min-height:26px;cursor:pointer}
+#menu .check input{flex:none;width:21px;height:21px;margin:0;accent-color:#e79a1c}
+#menu :focus-visible,.by-pad :is(#menu,#closet,#moves,#name) :focus{outline:3px solid #2f78b8;outline-offset:2px}
+body.paused>nav,body.paused>#stick,body.paused>aside,body.paused>#bag,body.paused>#hud,body.paused>#gear,body.paused>#dog,body.paused>#mic,body.paused>#crowd{display:none!important}
+#ready:empty{display:none!important}#ready b{font-size:15px;color:#3a2a22}
 #crowd{position:fixed;z-index:1;top:max(12px,var(--st));left:max(12px,var(--sl));max-width:min(230px,calc(30*var(--w)));background:#182f2bb8;border-radius:16px;padding:7px 13px;font-size:13px}
 #crowd summary{cursor:pointer;font-weight:700;touch-action:manipulation}
 #crowd ul{list-style:none;margin:5px 0 2px;padding:0;max-height:calc(46*var(--h));overflow-y:auto}
@@ -80,34 +116,23 @@ body.naming>nav,body.naming>#stick,body.naming>#dog,body.naming>aside,body.namin
 #crowd .note{color:#ffe1a3}
 #crowd button{padding:2px 0;border:0;border-radius:4px;background:none;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 #crowd [aria-pressed=true]{opacity:.6;text-decoration:line-through}
-#mic{position:fixed;top:calc(54px + var(--st));right:calc(max(2.5%,var(--sr)) + 60px);width:52px;height:52px;padding:12px;border-radius:50%;touch-action:manipulation}
 #mic svg{display:block;width:100%;height:100%}
 #mic[aria-pressed=true]{background:#3d8a4e}#mic[aria-pressed=true] .cross{display:none}#mic.failed{background:#8a3d3d}
 #tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .tag{position:absolute;left:0;top:0;padding:3px 11px;border-radius:13px;background:#182f2bb0;font-weight:700;font-size:15px;white-space:nowrap;transform-origin:50% 100%}
 body.dressing>#crowd,body.dressing>#mic{display:none}
 @media(max-height:430px),(max-width:430px) and (pointer:coarse) and (orientation:portrait){#name{padding:12px 20px;gap:8px}#name h1{font-size:21px}#name p{font-size:12px}#name button{padding:9px}}
-/* Touch buttons: two columns at the right edge. The left one is for the paws and what they hold. */
-@media(pointer:coarse),(max-width:500px){
-nav{display:grid;position:fixed;right:max(2.5%,var(--sr));bottom:max(5%,var(--sb));grid-template:repeat(3,48px)/repeat(2,74px);gap:9px;pointer-events:none}
-nav button{padding:0;font-size:13px;pointer-events:auto}
-.riding #crouch,.riding #throw,.riding:not(.steering) :is(#sprint,#jump){display:none}
-#act{grid-area:1/1}#throw{grid-area:2/1}#use{grid-area:3/1}#crouch{grid-area:1/2}#sprint{grid-area:2/2}#jump{grid-area:3/2}
-#help{display:none}#lap{font-size:22px}
-/* The walking thumb's ring rests at the lower left and comes to the thumb (src/stick.js). */
-#stick{display:block;position:fixed;left:calc(max(3%,var(--sl)) + 74px);top:calc(100*var(--h) - max(4%,var(--sb)) - 84px);width:0;height:0;--up:-112px;opacity:.62;pointer-events:none;transition:opacity .2s}
-#stick.held,#stick.locked{opacity:1}
-#stick::before{content:'';position:absolute;box-sizing:border-box;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:3px solid #fffc;background:#182f2b4d}
-#stick i{position:absolute;box-sizing:border-box;left:-27px;top:-27px;width:54px;height:54px;border-radius:50%;border:2px solid #2e1e1a;background:#fff6dfe6}
-#stick.running::before{border-color:#fed62e}#stick.running i{background:#fed62e}
-#stick svg{position:absolute;box-sizing:border-box;left:-23px;top:calc(var(--up) - 23px);width:46px;height:46px;padding:9px;border-radius:50%;border:2px solid #fff9;background:#182f2bc9;opacity:0;transition:opacity .15s}
-#stick.held.running svg,#stick.locked svg{opacity:1}
-#stick:is(.ready,.locked) svg{background:#fed62e;border-color:#2e1e1a;color:#2e1e1a}
-#stick:not(.ready,.locked) .shut{display:none}#stick:is(.ready,.locked) .open{display:none}
-/* Clear of the walking thumb and of the buttons on the right. */
-#bag{left:auto;transform:none;right:calc(max(2.5%,var(--sr)) + 172px)}#bag button{width:46px;height:46px}#bag .off svg{inset:8px;width:26px;height:26px}#bag kbd{display:none}
-}
-@media(pointer:coarse),(max-width:500px){b{display:none}span{display:inline}}
+/* Touch buttons, in reach of the right thumb round the big one that jumps. --k is the size the
+   player likes, and --u keeps them off the top on a low screen. Each stands by its middle. */
+.by-touch nav{--u:calc(var(--k,1)*min(1px,.27*var(--h)));display:block;position:fixed;right:max(10px,var(--sr));bottom:max(8px,var(--sb));width:calc(190*var(--u));height:calc(232*var(--u));pointer-events:none}.by-touch nav button{--s:58;position:absolute;right:calc((var(--x) - var(--s)/2)*var(--u));bottom:calc((var(--y) - var(--s)/2)*var(--u));width:calc(var(--s)*var(--u));height:calc(var(--s)*var(--u));padding:0;border:2px solid #fff8;border-radius:50%;background:#182f2b85;pointer-events:auto;transition:transform .08s,background .12s}
+/* The finger may miss a little. */.by-touch nav button::before{content:'';position:absolute;inset:-7px;border-radius:50%}.by-touch nav button:active{transform:scale(.93);background:#fed62ed9;border-color:#2e1e1a}.by-touch nav [aria-pressed=true]{background:#fed62ed9;border-color:#2e1e1a}.by-touch nav button>svg:not(.badge){position:absolute;inset:16%;width:68%;height:68%;pointer-events:none}.by-touch nav img{position:absolute;inset:13%;width:74%;height:74%;pointer-events:none}.by-touch nav .badge{position:absolute;right:-7%;top:-7%;width:42%;height:42%;pointer-events:none;fill:none;stroke:#2e1e1a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.by-touch nav .badge circle{fill:#fed62e;stroke-width:1.2}.by-touch #jump{--s:80;--x:46;--y:46}.by-touch #crouch{--x:128;--y:33}.by-touch #act{--s:66;--x:119;--y:108}.by-touch #use{--x:42;--y:128}.by-touch #sprint{--x:42;--y:128}.by-touch #throw{--x:96;--y:182}.by-touch #act:not([hidden]){animation:pop .25s ease-out}.by-touch.riding #crouch,.by-touch.riding:not(.steering) #jump{display:none}.by-touch #help{display:none}.by-touch #lap{font-size:22px}
+/* The walking thumb's ring rests at the lower left and comes to the thumb (src/stick.js). */.by-touch #stick{display:block;position:fixed;left:calc(max(3%,var(--sl)) + 74px);top:calc(100*var(--h) - max(4%,var(--sb)) - 84px);width:0;height:0;--up:-112px;opacity:.62;pointer-events:none;transition:opacity .2s}.by-touch #stick.held,.by-touch #stick.locked{opacity:1}.by-touch #stick::before{content:'';position:absolute;box-sizing:border-box;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:3px solid #fffc;background:#182f2b4d}.by-touch #stick i{position:absolute;box-sizing:border-box;left:-27px;top:-27px;width:54px;height:54px;border-radius:50%;border:2px solid #2e1e1a;background:#fff6dfe6}.by-touch #stick.running::before{border-color:#fed62e}.by-touch #stick.running i{background:#fed62e}.by-touch #stick svg{position:absolute;box-sizing:border-box;left:-23px;top:calc(var(--up) - 23px);width:46px;height:46px;padding:9px;border-radius:50%;border:2px solid #fff9;background:#182f2bc9;opacity:0;transition:opacity .15s}.by-touch #stick.held.running svg,.by-touch #stick.locked svg{opacity:1}.by-touch #stick:is(.ready,.locked) svg{background:#fed62e;border-color:#2e1e1a;color:#2e1e1a}.by-touch #stick:not(.ready,.locked) .shut{display:none}.by-touch #stick:is(.ready,.locked) .open{display:none}
+/* Further up is faster. */.by-touch #stick::after{content:'';position:absolute;left:-7px;top:-76px;width:11px;height:11px;border:solid #fffc;border-width:3px 0 0 3px;transform:rotate(45deg)}.by-touch #stick.running::after{border-color:#fed62e}
+/* Clear of the walking thumb and of the buttons on the right. */.by-touch #bag{left:auto;transform:none;right:calc(max(10px,var(--sr)) + var(--k,1)*170px)}.by-touch #bag button{width:46px;height:46px}.by-touch #bag .off svg{inset:8px;width:26px;height:26px}.by-touch #bag kbd{display:none}.by-touch aside{bottom:auto;top:calc(42*var(--h));font-size:15px;padding:10px 19px}
+@keyframes pop{0%{transform:scale(.5)}70%{transform:scale(1.12)}}
+.glyph,nav svg,#menu .marks svg{overflow:visible}
+:is(nav,.marks) .edge,:is(nav,.marks) .face{fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+:is(nav,.marks) .edge{stroke:#2e1e1a;stroke-width:7.5}
 #turn{display:none}
 @media(pointer:coarse) and (orientation:portrait){
 #turn{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(#91cfdc,#dfe3b4 55%,#7f9a45 55%,#3f5f35);color:#193329;font-size:17px;touch-action:none;user-select:none}
@@ -115,11 +140,11 @@ nav button{padding:0;font-size:13px;pointer-events:auto}
 #turn p{margin:0;color:#fff;background:#193329a8;padding:9px 18px;border-radius:20px}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
-body:not(.laid)>:is(nav,#stick,#hud,aside,button,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
+body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
 /* The phone will not turn: the page does. Its top is the right edge of the screen. */
 .laid{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--w:1dvh;--h:1vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
 .laid #turn{display:none}
-.laid :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul){touch-action:pan-x pan-y}
+.laid :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul,#menu .body){touch-action:pan-x pan-y}
 /* The keyboard comes up over the page's right half: the form moves once and stays, or the button would run from the finger. */
 .laid #name.typed{right:auto;left:max(5%,var(--sl))}
 }
@@ -130,25 +155,23 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#closet,#moves,#bag,#name,#crow
 <body class="naming">
 <canvas aria-label="Sunvale walking demo"></canvas>
 <div id="tags" aria-hidden="true"></div>
-<form id="name" autocomplete="off"><h1>Welcome to Sunvale</h1><label>What are you called?<input type="text" maxlength="16" placeholder="Any name you like" enterkeyhint="go" autocomplete="off" autocapitalize="words" spellcheck="false"></label><label class="check"><input type="checkbox">Talk with my microphone</label><button>Enter the valley</button><p>Up to 10 play together. Anyone may walk in, and whoever stands near you hears you. Browsers connect directly, so players could find out each other's internet address.</p></form>
+<form id="name" autocomplete="off"><h1>Welcome to Sunvale</h1><label>What are you called?<input type="text" maxlength="16" placeholder="Any name you like" enterkeyhint="go" autocomplete="off" autocapitalize="words" spellcheck="false"></label><label class="check"><input type="checkbox">Talk with my microphone</label><button>Enter the valley</button><p>Up to 10 play together. Anyone may walk in, and whoever stands near you hears you. Browsers connect directly, so players could find out each other's internet address.</p><div id="ready"></div></form>
 <details id="crowd" hidden><summary>1 of 10</summary><ul></ul></details>
 <button id="mic" hidden aria-pressed="false" aria-label="Your voice is off (N)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="cross" d="M4 3l16 18" stroke="#ff8a6a" stroke-width="3"/></svg></button>
 <div id="hud" role="status" hidden><div id="bar" hidden><div id="gauge"></div></div><div id="lap"></div><div id="help"></div></div>
 <div id="chat" role="status" hidden><strong></strong><div></div></div>
 <div id="stick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path class="open" d="M8 11V7a4 4 0 0 1 7.6-1.8"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><i></i></div>
-<nav><button id="act" hidden>Pick up</button><button id="throw" hidden>Throw</button><button id="use" hidden>Use</button><button id="crouch">Crouch</button><button id="sprint">Sprint</button><button id="jump">Jump</button></nav>
+<nav aria-label="Touch buttons"><button id="act" hidden></button><button id="throw" hidden></button><button id="use" hidden></button><button id="crouch"></button><button id="sprint" hidden></button><button id="jump"></button></nav>
 <div id="bag" role="group" aria-label="On your back" hidden></div>
 <button id="dog" aria-label="Dress your Huahua" title="Dress your Huahua (H)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 26 3 5q9 0 15 8zM39 26 45 5q-9 0-15 8z" fill="#fed62e" stroke="#f0a841" stroke-width="2"/><path d="M10 20 7 9q5 1 8 5zM38 20l3-11q-5 1-8 5z" fill="#fff"/><ellipse cx="24" cy="27" rx="18" ry="16.5" fill="#fed62e"/><path d="M24 15q3 10 8 17 3 10-8 11-11-1-8-11 5-7 8-17z" fill="#fff"/><g fill="#373636"><circle cx="14" cy="27" r="5"/><circle cx="34" cy="27" r="5"/><ellipse cx="24" cy="35" rx="3.4" ry="2.2"/></g><circle cx="15.6" cy="25" r="1.5" fill="#fff"/><circle cx="35.6" cy="25" r="1.5" fill="#fff"/></svg></button>
 <div id="moves" role="group" aria-label="Try a move" hidden></div>
+<button id="gear" aria-label="Controls and settings" title="Controls and settings (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+<section id="menu" aria-label="Controls and settings" hidden></section>
 <section id="closet" aria-label="Your Huahua" hidden></section>
-<aside><small>SUNVALE</small><b>WASD · Shift sprint · Space jump, twice to dive · C crouch, or slide on snow · E pick up, sit, talk, drive · G dance · H your Huahua · V view · N voice · R keep going</b><span>Left thumb walks, push up to the lock to keep running　·　Right thumb looks</span></aside>
+<aside></aside>
 <div id="turn" role="alert"><svg viewBox="0 0 120 120" aria-hidden="true"><g><rect x="38" y="16" width="44" height="88" rx="9" fill="#193329"/><rect x="43" y="24" width="34" height="68" rx="3" fill="#cfe8c0"/><path d="M43 74q9-13 17-5t17-9v32H43z" fill="#7f9a45"/><circle cx="66" cy="40" r="6" fill="#ffd36b"/><circle cx="60" cy="98" r="2.6" fill="#cfe8c0"/></g></svg><strong>Turn your phone sideways</strong><p>It stays upright? Tap here to play.</p></div>
 <script>
 const hint=document.querySelector('aside')
-const upright=matchMedia('(pointer:coarse) and (orientation:portrait)')
-function hide(){if(!upright.matches||document.body.classList.contains('laid'))hint.style.opacity=0}
-addEventListener('pointerdown',()=>{if(!document.body.classList.contains('naming'))hide()})
-addEventListener('keydown',a=>{if(!document.body.classList.contains('naming'))hide()})
 // Once the valley stands, trouble on the way to other players must not end it.
 const old=!HTMLScriptElement.supports?.('importmap')
 function fail(){if(window.sunvale)return;hint.textContent=old?'Sunvale needs a newer browser: on an iPhone or iPad iOS 16.4 or later.':'Could not load Sunvale. Check WebGL2 and reload.';document.body.classList.add('failed')}

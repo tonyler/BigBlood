@@ -330,7 +330,8 @@ export class Hand {
     this.signal(CUE.take)
   }
 
-  // press: { interact, drop, down, up, use, lost } - what the player did since last frame,
+  // press: { interact, drop, down, up, use, lost, calm } - what the player did since last frame,
+  // `calm` only ends a throw that was being wound up,
   // and `using`, true for as long as the use key is down. With a backpack also `slot`, the one
   // to choose, `turn`, how many further, and `unpack`.
   update(walker, aspect, dt, press = {}) {
@@ -338,6 +339,7 @@ export class Hand {
     const s = Math.sin(walker.yaw), c = Math.cos(walker.yaw), sp = Math.sin(walker.pitch), cp = Math.cos(walker.pitch)
     const look = vec(s * cp, sp, -c * cp), up = vec(-s * sp, cp, c * sp), right = vec(c, 0, s)
     const eye = vec(walker.x, walker.eye, walker.z)
+    if (press.calm) { this.charge = 0; this.charging = false }
     const busy = this.charging
     if (this.pack && !press.lost) {
       const n = this.slots?.length ?? 0

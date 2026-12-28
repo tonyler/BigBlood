@@ -6,7 +6,7 @@ import { CUE, Hand, Item, STOWED, WORN, socketWalls, stock } from './game/items.
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
-import { hear, hush, play, playAt, sink } from './audio/sound.js'
+import { hear, hush, mute, play, playAt, silent, sink, wake } from './audio/sound.js'
 import { houseAt, terra } from './world/plan.js'
 import { village } from './world/village.js'
 import { Crowns } from './world/crowns.js'
@@ -25,6 +25,10 @@ import { Company } from './company.js'
 import { Lobby } from './lobby.js'
 import { page } from './sideways.js'
 import { Stick } from './stick.js'
+import { Low, Pad } from './pad.js'
+import { DRAWS, glyph, thing } from './glyphs.js'
+import { device, line } from './prompts.js'
+import { Menu, press as pressed, stepTo } from './menu.js'
 import { plain } from './game/friends.js'
 import { KO } from './game/ragdoll.js'
 import { FLAGS } from './world/course.js'
@@ -32,7 +36,7 @@ import { Course, clock } from './game/course.js'
 
 const $ = id => document.querySelector(id), canvas = $('canvas')
 const ask = new URLSearchParams(location.search)
-const stick = new Stick($('#stick'))
+const stick = new Stick($('#stick')), pad = new Pad(), low = new Low()
 
 // ---- The valley ------------------------------------------------------------
 const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
@@ -66,11 +70,12 @@ warm()
 watch.outside = closet.behind
 function dressing(on) {
   if (!inside || on === watch.dressing || on && (walker.ride || walker.tumble || walker.dive)) return
-  letGo(true)
+  if (on) menu.open && pause(false)
+  letGo()
   if (on) { watch.open(walker); document.exitPointerLock?.() } else watch.dressing = false
   closet.open(on)
   document.body.classList.toggle('dressing', on)
-  if (!on && fine) canvas.requestPointerLock?.()?.catch(() => {})
+  if (!on) catchMouse()
 }
 
 // ---- Everybody else -------------------------------------------------------------------
@@ -95,7 +100,8 @@ function enter(name, talk = false) {
   company.net.open({ name: lobby.name, look: closet.look })
   lobby.microphone(false)
   if (talk) speak(true)
-  if (fine) canvas.requestPointerLock?.()?.catch(() => {})
+  catchMouse()
+  hint()
 }
 watch.open(walker); watch.front = 1
 // Who closes the page says goodbye; who comes back to it is in again.
@@ -117,17 +123,54 @@ function pack() {
 const keys = new Set(), pointers = new Map()
 let dx = 0, dy = 0, press = {}, gaze = [0, 0]
 const hud = $('#hud'), help = $('#help'), gauge = $('#gauge'), nav = $('nav')
-const act = $('#act'), toss = $('#throw'), useButton = $('#use')
+const act = $('#act'), toss = $('#throw'), useButton = $('#use'), jumpButton = $('#jump'), lowButton = $('#crouch'), boost = $('#sprint')
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
-// What is held falls, except when the player only stops to dress.
-const lost = () => { if (!watch.dressing) press.lost = true }
+// A mouse has to be caught, so that it can turn without end. Just after Escape the browser
+// refuses for a second: ask once more then.
+function catchMouse() {
+  if (!fine || device.by !== 'keys') return
+  const ask = () => { if (inside && !menu.open && !watch.dressing && !document.pointerLockElement) return canvas.requestPointerLock?.() }
+  Promise.resolve(ask()).catch(() => setTimeout(() => Promise.resolve(ask()).catch(() => {}), 1350))
+}
+// The menu lies over the valley, which goes on.
+const menu = new Menu($('#menu'), {
+  close: () => pause(false), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
+  change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size) }
+})
+function pause(on) {
+  if (!inside || on === menu.open || on && watch.dressing) return
+  letGo()
+  menu.strange = pad.strange
+  menu.show(on)
+  document.body.classList.toggle('paused', on)
+  if (on) document.exitPointerLock?.(); else { document.activeElement?.blur?.(); catchMouse() }
+}
+$('#gear').onclick = () => pause(true)
+// How to begin, until the player has.
+const aside = $('aside')
+const FIRST = { keys: [['move', 'walk'], ['look', 'look'], ['jump', 'jump'], ['interact', 'use things'], ['menu', 'all controls']], pad: [['move', 'walk'], ['look', 'look'], ['jump', 'jump'], ['interact', 'use things'], ['menu', 'all controls']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
+const hint = () => { line(aside, FIRST[device.by]); if (!inside) line($('#ready'), device.by === 'pad' ? [['jump', 'Enter the valley']] : []) }
+device.told.push(hint)
+hint()
+// It leaves a while after the first touch of anything.
+let began = false
+function begun() { if (began || !inside || page.waits) return; began = true; setTimeout(() => { aside.style.opacity = 0 }, 5000) }
+addEventListener('pointerdown', begun); addEventListener('keydown', begun)
+let strode = 0, freed = -1e9
 const typing = a => !inside || a.target?.matches?.('input[type=text]')
 
+const turnView = () => { if (walker.ride?.car) watch.outside = !watch.outside; else closet.view.click() }
+const playing = () => inside && !menu.open && !watch.dressing
 onkeydown = a => {
   if (typing(a)) return
+  if (a.code) device.use('keys')
+  if (a.code === 'Escape' && !a.repeat && !watch.dressing) { if (performance.now() - freed > 250) pause(!menu.open); return }
+  if (menu.open) return
+  // A button that was clicked must not take the space bar for itself.
+  if (!watch.dressing && a.target?.matches?.('button,summary')) { a.target.blur(); if (a.code === 'Space' || a.code === 'Enter') a.preventDefault() }
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
     if (a.code === 'KeyH' || a.code === 'Escape' && watch.dressing) { dressing(!watch.dressing); return }
-    if (a.code === 'KeyV' && !watch.dressing) { if (walker.ride?.car) watch.outside = !watch.outside; else closet.view.click() }
+    if (a.code === 'KeyV' && !watch.dressing) turnView()
     if (a.code === 'KeyN') speak(!company.mic.on)
   }
   if (watch.dressing) return
@@ -140,36 +183,61 @@ onkeydown = a => {
     // R keeps going forward by itself; W or S takes over again.
     if (a.code === 'KeyR') stick.lock(!stick.locked)
     if (['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'].includes(a.code)) stick.lock(false)
+    // W twice runs until W is let go, for whoever has no finger left for Shift.
+    if (a.code === 'KeyW') { if (performance.now() - strode < 280) keys.add('dash'); strode = performance.now() }
   }
   keys.add(a.code)
 }
-onkeyup = a => keys.delete(a.code)
+onkeyup = a => {
+  keys.delete(a.code)
+  if (a.code === 'KeyW') keys.delete('dash')
+  // While Command is down, a Mac does not tell when another key is let go.
+  if (a.key === 'Meta') keys.clear()
+}
 // Using can last as long as the key, the right mouse button or the touch button is down.
 const USE = ['KeyF', 'right', 'use']
-function letGo(keep) { keys.clear(); pointers.clear(); walker.jump = false; dx = dy = 0; stick.free(); stick.lock(false); if (keep !== true) lost() }
+// Looking away stops the dog, and it keeps what it holds.
+function letGo() { keys.clear(); pointers.clear(); walker.jump = false; dx = dy = 0; stick.free(); stick.lock(false); low.stays = false; press.calm = true }
 onblur = letGo
-document.onvisibilitychange = () => { if (document.hidden) lost() }
-document.onpointerlockchange = () => { if (!document.pointerLockElement) lost() }
+document.onvisibilitychange = () => { if (document.hidden) press.calm = true }
+// Escape gives the mouse back, and that is when a player wants the menu.
+document.onpointerlockchange = () => { if (!document.pointerLockElement) { freed = performance.now(); press.calm = true; if (inside && !watch.dressing && device.by !== 'touch') pause(true) } }
 
+// The thumb on a button looks around as well, so jumping or aiming needs no third hand.
+const thumbs = new Map()
+const swipe = (p, px, py, time) => {
+  const u = px - p.x, w = py - p.y, quick = Math.hypot(u, w) / Math.max(4, time - p.time)
+  // A quick swipe turns further than a slow one.
+  const k = 0.0042 * menu.set.touch * (1 + Math.min(1, Math.max(0, quick - 0.25) * 0.9))
+  dx += u * k; dy += w * k * (menu.set.flip ? -1 : 1)
+  p.x = px; p.y = py; p.time = time
+}
+for (const b of nav.children) {
+  b.addEventListener('pointerdown', a => { if (a.isTrusted) b.setPointerCapture(a.pointerId); const [x, y] = page.at(a); thumbs.set(a.pointerId, { x, y, time: a.timeStamp, off: false }) })
+  b.addEventListener('pointermove', a => {
+    const p = thumbs.get(a.pointerId), [x, y] = page.at(a)
+    if (!p) return
+    // A press is never quite still.
+    if (!p.off) { if (Math.hypot(x - p.x, y - p.y) < 7) return; p.off = true; p.x = x; p.y = y }
+    swipe(p, x, y, a.timeStamp)
+  })
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(end, a => thumbs.delete(a.pointerId))
+}
 const holds = (button, key) => {
-  button.onpointerdown = a => { if (a.isTrusted) button.setPointerCapture(a.pointerId); keys.add(key) }
+  button.onpointerdown = () => { keys.add(key) }
   button.onpointerup = button.onlostpointercapture = button.onpointercancel = () => keys.delete(key)
 }
-holds($('#sprint'), 'run')
-// A tap on it keeps running, or driving, until the next tap.
-let tapped = 0
-$('#sprint').addEventListener('pointerdown', () => { tapped = performance.now() })
-$('#sprint').addEventListener('pointerup', () => { if (performance.now() - tapped < 350 && !walker.ride?.car?.flying) stick.lock(!stick.locked) })
-holds($('#crouch'), 'low')
-holds($('#jump'), 'up')
-$('#jump').addEventListener('pointerdown', () => { walker.jump = true })
+holds(boost, 'run')
+holds(lowButton, 'low')
+holds(jumpButton, 'up')
+jumpButton.addEventListener('pointerdown', () => { walker.jump = true })
 holds(useButton, 'use')
 useButton.addEventListener('pointerdown', () => { press.use = true })
 $('#dog').onclick = () => dressing(true)
 act.onpointerdown = () => { press[action()[1]] = true }
-toss.onpointerdown = a => { if (a.isTrusted) toss.setPointerCapture(a.pointerId); press.down = true }
+toss.onpointerdown = () => { press.down = true }
 toss.onpointerup = () => { press.up = true }
-toss.onpointercancel = () => { press.drop = true }
+toss.onpointercancel = () => { press.calm = true }
 
 // The first click only takes the pointer; after that left throws and right uses.
 onmousedown = a => { if (document.pointerLockElement) { if (a.button === 0) press.down = true; if (a.button === 2) { press.use = true; keys.add('right') } } }
@@ -183,13 +251,16 @@ onwheel = a => {
   if (Math.abs(rolled) >= 60) { press.turn = Math.sign(rolled); rolled = 0 }
 }
 canvas.oncontextmenu = a => a.preventDefault()
+// Whatever touched the page last is what the player plays with.
+addEventListener('pointerdown', a => { if (a.isTrusted) device.use(a.pointerType === 'mouse' ? 'keys' : 'touch') }, true)
 canvas.onpointerdown = a => {
+  if (menu.open) { pause(false); return }
   if (a.isTrusted && !document.pointerLockElement) canvas.setPointerCapture(a.pointerId)
-  if (a.pointerType === 'mouse' && !document.pointerLockElement && !watch.dressing) canvas.requestPointerLock?.()?.catch(() => {})
+  if (a.pointerType === 'mouse' && !watch.dressing) catchMouse()
   const [px, py] = page.at(a)
   const move = !watch.dressing && a.pointerType !== 'mouse' && px < page.wide * 0.45 && !stick.held
   if (move) stick.grab(px, py)
-  pointers.set(a.pointerId, { x: px, y: py, move })
+  pointers.set(a.pointerId, { x: px, y: py, move, time: a.timeStamp })
 }
 canvas.onpointermove = a => {
   const p = pointers.get(a.pointerId), [px, py] = page.at(a)
@@ -199,9 +270,15 @@ canvas.onpointermove = a => {
     gaze = [Math.max(-1, Math.min(1, px / page.wide * 3.2 - 1)), Math.max(-1, Math.min(1, 1 - py / page.high * 2.2))]
     return
   }
-  if (document.pointerLockElement) { dx += a.movementX * 0.0025; dy += a.movementY * 0.0025 }
+  if (document.pointerLockElement) {
+    // Now and then a browser reports a leap across the desk that never was.
+    if (Math.abs(a.movementX) + Math.abs(a.movementY) > 600) return
+    if (Math.abs(a.movementX) + Math.abs(a.movementY) > 3) device.use('keys')
+    const k = 0.0025 * menu.set.keys
+    dx += a.movementX * k; dy += a.movementY * k * (menu.set.flip ? -1 : 1)
+  }
   else if (p?.move) stick.move(px, py)
-  else if (p) { dx += (px - p.x) * 0.004; dy += (py - p.y) * 0.004; p.x = px; p.y = py }
+  else if (p) swipe(p, px, py, a.timeStamp)
 }
 canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = a => {
   if (pointers.get(a.pointerId)?.move) stick.free(a.type === 'pointerup')
@@ -229,7 +306,7 @@ const sideways = () => {
   document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => { if (page.waits) lay() })
 }
 $('#turn').onclick = canTurn ? sideways : lay
-if (canTurn) {
+if (canTurn && !fine) {
   canvas.addEventListener('pointerup', a => { if (a.pointerType === 'touch' && !asked) sideways() })
 }
 
@@ -282,15 +359,19 @@ const lap = $('#lap')
 // What happened to the rides, for eyes and ears.
 const LOUD = { horn: ['horn', 1], crash: ['crash', 0.8], land: ['land', 1], splash: ['splash', 1.2], wreck: ['crash', 1.3], touch: ['land', 0.7], fresh: ['stow', 1], leaves: ['grass', 1], door: ['door', 1] }
 const NOISES = { open: 'open', fold: 'flap', bounce: 'bounce', leap: 'whoosh', flop: 'land', grab: 'stow', hit: 'bounce' }
+const SHAKES = { splash: 0.5, bounce: 0.35, flop: 0.6, hit: 0.9, thud: 1, open: 0.7, grab: 0.2 }
+const feel = hard => { if (device.by === 'pad' && menu.set.shake) pad.shake(hard) }
 function happenings() {
   for (const r of rides.list) for (const e of r.events.splice(0)) {
     company.bang(r, e)
     view.machines.event(view.traces, r, e)
+    if (r === walker.ride?.car && ['crash', 'land', 'wreck', 'splash', 'touch'].includes(e[0])) feel(e[4])
     const [name, gain] = LOUD[e[0]] ?? []
     if (name) playAt(name, e[1], e[3], gain * Math.min(1, 0.4 + e[4] * 0.6))
   }
   if (rides.knocked) play('thud')
   for (const [what, hard] of walker.hits.splice(0)) {
+    if (SHAKES[what]) feel(SHAKES[what] * (what === 'thud' ? Math.min(1, hard / 8) : hard))
     if (what === 'splash') play('splash', { gain: 0.5 + hard })
     else if (NOISES[what]) play(NOISES[what], { gain: 0.5 + hard * 0.5 })
     else play('thud', { gain: Math.min(1.6, 0.3 + hard * 0.12) })
@@ -344,23 +425,26 @@ function action() {
 // Falling with a parachute still folded.
 const opens = () => walker.chute && (walker.dive ? walker.dive.kind === 1 : !walker.grounded && !walker.ride && !walker.climb && !walker.tumble && !walker.swimming && walker.lift > 2)
 // Without touch buttons a key has to be named: only for what is in reach, and once in each kind of ride.
-const KEYS = { truck: 'W S drive · Mouse steers · Space brake · R keep going · F horn · E jump out', plane: 'W S power · Mouse steers · Shift boost · Space roll · R keep going · E jump out' }
-KEYS.sky = 'Mouse turns · W dives ahead · S slows · A D drift'
-KEYS.pull = 'Space opens the parachute'
-KEYS.chute = 'Mouse turns · W faster · S brakes · A D drift'
-const shown = {}
+const KEYS = {
+  truck: [['gas', 'drive'], ['look', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
+  wheel: [['gas', 'drive'], ['move', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
+  plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['jump', 'roll'], ['interact', 'jump out']],
+  sky: [['look', 'turn'], ['move', 'dive, slow down, drift']], pull: [['jump', 'open the parachute']], chute: [['look', 'turn'], ['move', 'faster, brake, drift']]
+}
+const shown = {}, NONE = [], E = word => [['interact', word]]
 function guide(t) {
-  if (!fine) return ''
+  if (device.by === 'touch' || !inside || menu.open || watch.dressing) return NONE
+  if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly) return [['take', 'Click to look around']]
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
-  if (ride?.car && !ride.seat && !ride.way) { const kind = ride.car.kind; return t < (shown[kind] ??= t + 6000) ? KEYS[kind] : '' }
-  if (walker.dive) { const what = walker.dive.kind === 2 ? 'chute' : walker.chute ? 'pull' : 'sky'; return what === 'pull' || t < (shown[what] ??= t + 5000) ? KEYS[what] : '' }
-  if (ride || walker.tumble || walker.climb || charging) return ''
-  return course.fallen && !near ? 'E back to the flag' : spot ? spot.help : near ? near.worn ? 'E put on' : 'E pick up' : fits === 1 ? 'E put in' : hand.held?.line?.climbable(walker) ? 'E climb' : ''
+  if (ride?.car && !ride.seat && !ride.way) { const kind = ride.car.kind; return t < (shown[kind] ??= t + 6000) ? device.by === 'pad' && kind === 'truck' ? KEYS.wheel : KEYS[kind] : NONE }
+  if (walker.dive) { const what = walker.dive.kind === 2 ? 'chute' : walker.chute ? 'pull' : 'sky'; return what === 'pull' || t < (shown[what] ??= t + 5000) ? KEYS[what] : NONE }
+  if (ride || walker.tumble || walker.climb || charging) return NONE
+  return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.climbable(walker) ? E('climb') : NONE
 }
 function words(t) {
   const { held, near, cue, charging, charge } = hand
   if (held) flung = held
-  const use = held && KINDS[held.kind].use, line = held?.line
+  const use = held && KINDS[held.kind].use, rope = held?.line
   if (hand.cues !== cues) {
     // A throw at the feet lands within one frame and hides its own cue.
     if (gripped && !held && cue === CUE.thud) noise(CUE.throw)
@@ -372,29 +456,41 @@ function words(t) {
   // What works while the key is down keeps sounding.
   if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
   const car = walker.ride?.car
-  say(help, guide(t))
+  line(help, guide(t))
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
   say(lap, course.running ? clock(course.time) : t < result ? `${clock(course.last)} · ${course.record ? 'New best!' : 'Best ' + clock(course.best)}` : '')
-  hud.hidden = !help.textContent && !charging && !gasping && !lap.textContent || watch.dressing
+  hud.hidden = !help.firstChild && !charging && !gasping && !lap.textContent || watch.dressing
   chat.hidden = t > spoken || watch.dressing
   gauge.style.transform = 'scaleX(' + (charging ? charge : walker.air) + ')'
   gauge.parentNode.hidden = !charging && !gasping
   gauge.className = charging ? charge >= 1 ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
   act.hidden = !!walker.tumble || !!walker.dive || !held && !near && !met() && !walker.ride && !stage() && !course.fallen
-  toss.hidden = !held || !!line?.out
+  toss.hidden = !held || !!rope?.out || !!car
   const horn = walker.ride?.seat === 0 && car?.kind === 'truck'
   document.body.classList.toggle('riding', !!car)
   document.body.classList.toggle('steering', walker.ride?.seat === 0)
-  say($('#jump'), car ? car.flying ? 'Roll' : 'Brake' : opens() ? 'Open' : 'Jump')
-  $('#sprint').ariaPressed = String(stick.locked && car?.kind !== 'plane')
-  say($('#sprint'), car ? car.kind === 'plane' ? 'Boost' : 'Cruise' : 'Sprint')
-  useButton.hidden = horn ? false : !use || !!car || !!walker.climb || !!line && !line.out
-  say(act, action()[0])
-  if (horn) say(useButton, 'Horn')
-  else if (use) say(useButton, held.on && use.stop || use.word)
+  boost.hidden = car?.kind !== 'plane' || walker.ride.seat !== 0
+  useButton.hidden = horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
+  if (device.by !== 'touch') return
+  // In the air the same button does what comes next.
+  const [does, drawn] = car ? car.flying ? ['Roll', 'roll'] : ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && !walker.leapt && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
+  paint(jumpButton, does, drawn)
+  if (lowButton.stays !== low.stays) { lowButton.stays = low.stays; lowButton.setAttribute('aria-pressed', low.stays) }
+  const [word] = action(), [badge, what] = word === 'Drop' ? ['drop', held] : ['Pick up', 'Put on'].includes(word) ? ['take', hand.near] : []
+  paint(act, word, DRAWS[word], what, badge)
+  if (held) paint(toss, 'Throw', '', held, 'throw')
+  if (horn) paint(useButton, 'Horn', 'horn')
+  else if (use) { const now = held.on && use.stop || use.word; paint(useButton, now, now === 'Talk' ? 'radio' : DRAWS[now]) }
 }
+// A drawing on a button, or the picture of the thing it is about with a badge. The word is for screen readers.
+function paint(button, word, name, item, badge) {
+  const now = item ? badge + item.kind + ':' + (item.bites ?? 0) : name
+  if (button.shows !== now) { button.shows = now; button.innerHTML = item ? thing(view.icons.of(item), badge) : glyph(name) }
+  if (button.says !== word) { button.says = word; button.setAttribute('aria-label', word) }
+}
+paint(lowButton, 'Crouch', 'low'); paint(boost, 'Boost', 'boost')
 // The sound code reads the walker from numbered places, as the first Sunvale laid them out.
 const FLOORS = { road: 'rock', paving: 'rock', snow: 'snow', sand: 'dirt', earth: 'dirt' }
 function surface(who) {
@@ -416,7 +512,58 @@ function listen(dt) {
 }
 
 // ---- One frame ---------------------------------------------------------------
-const times = [], down = (...any) => any.some(k => keys.has(k)) ? 1 : 0
+const times = [], down = (...any) => any.some(k => keys.has(k) || pad.does.has(k)) ? 1 : 0
+let calmly = 0
+// What the controller asks for, in the same words as keys and touch buttons. On foot the
+// triggers use and throw; in a ride they are brake and gas.
+pad.does = new Set()
+function controller(dt, t) {
+  pad.read(dt)
+  const { hit, held, freed, does } = pad, { ride } = walker, car = ride?.car
+  does.clear()
+  if (!pad.one) { pad.dash = false; return }
+  if (pad.busy) { device.use('pad', pad.family); if (hit.size) { wake(); begun() } }
+  if (page.waits) return
+  if (!inside) { if (pad.step) stepTo([$('#name')], pad.step); if (hit.has('menu') || hit.has('a') && !pressed()) $('#name').requestSubmit(); return }
+  if (hit.has('menu')) { if (watch.dressing) dressing(false); else pause(!menu.open); return }
+  if (menu.open || watch.dressing) {
+    const tabs = [...(menu.open ? menu : closet).tabs.children], k = hit.has('rb') - hit.has('lb')
+    if (k) { const at = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true'); const next = tabs[(at + k + tabs.length) % tabs.length]; next.click(); next.focus() }
+    if (pad.step) stepTo(menu.open ? [$('#menu')] : [$('#closet'), $('#moves')], pad.step)
+    if (hit.has('a')) pressed()
+    if (watch.dressing) watch.turn += pad.aside * dt * 2.6
+    if (hit.has('b')) menu.open ? pause(false) : dressing(false)
+    return
+  }
+  const k = menu.set.pad
+  dx += pad.turn * k; dy += pad.nod * k * (menu.set.flip ? -1 : 1)
+  if (hit.has('a')) walker.jump = true
+  if (held.has('a')) does.add('up')
+  if (hit.has('x')) press.interact = true
+  if (hit.has('view') || hit.has('rs')) turnView()
+  if (hit.has('up')) speak(!company.mic.on)
+  if (Math.abs(pad.ahead) > 0.5) stick.lock(false)
+  if (car) {
+    pad.dash = false
+    if (hit.has('y')) press.use = true
+    if (held.has('rb') || held.has('ls')) does.add('run')
+    return
+  }
+  if (held.has('b')) does.add('low')
+  // Pressed once, the left stick runs until it is let go.
+  if (hit.has('ls')) pad.dash = !pad.dash
+  if (Math.hypot(pad.side, pad.ahead) < 0.4) pad.dash = false
+  if (pad.dash) does.add('run')
+  if (hit.has('rt')) press.down = true
+  if (freed.has('rt')) press.up = true
+  if (hit.has('lt')) press.use = true
+  if (held.has('lt')) does.add('use')
+  if (hit.has('y')) press.dance = true
+  if (hit.has('down')) press.drop = true
+  if (hit.has('left')) press.unpack = true
+  if (hit.has('right')) dressing(true)
+  if (hit.has('rb') || hit.has('lb')) press.turn = hit.has('rb') ? 1 : -1
+}
 let last = 0, drawn = 0, tumbled = false
 function frame(t) {
   // The next one first: trouble in one frame must not stop the valley.
@@ -430,15 +577,18 @@ function frame(t) {
   watch.aspect = aspect
   watch.near += ((['Face', 'Hair'].includes(closet.tab) && watch.dressing ? 1 : 0) - watch.near) * Math.min(1, dt * 6)
   const own = walker.ride?.car
+  controller(dt, t)
+  if (document.pointerLockElement || !playing()) calmly = t + 1500
   // Braking, crouching and falling over end what was locked.
   if (stick.locked && (walker.tumble || walker.climb || walker.ride && !own || down('KeyC', 'low') || own && !own.flying && walker.up)) stick.lock(false)
-  walker.sprint = down('ShiftLeft', 'ShiftRight', 'run') || !own && stick.runs ? 1 : 0
-  walker.crouch = down('KeyC', 'low') > 0
+  walker.sprint = down('ShiftLeft', 'ShiftRight', 'dash', 'run') || !own && stick.runs ? 1 : 0
+  const slid = low.slid; low.slid = walker.sliding
+  walker.crouch = low.read(down('KeyC', 'low') > 0, walker.jump || walker.sprint > 0 || walker.swimming || !!walker.ride || !!walker.tumble || !!walker.dive || slid && !walker.sliding, dt)
   walker.up = down('Space', 'up') > 0
   // Through binoculars the same turn of the hand moves the view less.
   dx /= paws.zoom; dy /= paws.zoom
   const rode = !!walker.ride?.car
-  const { x, y } = stick.read(!!own), side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown')
+  const { x, y } = stick.read(!!own), side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
   company.before(dt)
@@ -454,7 +604,7 @@ function frame(t) {
   company.settle()
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car?.kind === 'truck') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
-  if (walker.tumble || walker.dive) press = { up: press.up, lost: press.lost }
+  if (walker.tumble || walker.dive) press = { up: press.up, calm: press.calm }
   else if (!watch.dressing) meet(t)
   hand.update(walker, aspect, dt, press)
   press = {}
@@ -479,7 +629,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, course, hand, items, stick, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, course, hand, items, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

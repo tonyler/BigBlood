@@ -172,14 +172,10 @@ export function phrase() {
 }
 
 // ---- Controls -------------------------------------------------------------
-const button = document.createElement('button')
-button.id = 'mute'
-button.style.cssText = 'position:fixed;top:12px;right:12px;padding:8px 13px;font-size:12px;z-index:2'
-function label() {
-  button.textContent = muted ? '🔇 Sound off' : '🔊 Sound on'
-  button.title = 'Game sound (M). Voices stay on.'
-  button.setAttribute('aria-pressed', String(muted))
-}
+// M, or the menu, silences the game; voices stay on.
+export const silent = () => muted
+// A controller's buttons are no event a page is told of: the game tells it here.
+export const wake = () => start()
 // Game volume now; sleep the audio engine when there is nothing to hear.
 function settle() {
   if (game) game.gain.value = muted || away() ? 0 : 1
@@ -195,22 +191,15 @@ export function hush(value) {
 export function mute(value = !muted) {
   muted = value
   try { localStorage.setItem(KEY, muted ? '1' : '0') } catch {}
-  label()
   settle()
 }
-label()
-button.onmousedown = a => a.preventDefault() // Space must keep meaning jump.
-button.onclick = () => { mute(); button.blur() }
-document.body.append(button)
 addEventListener('keydown', a => {
   if (a.target?.matches?.('input[type=text]')) return
   if (a.code === 'KeyM' && !a.repeat && !a.ctrlKey && !a.metaKey && !a.altKey) mute()
   else if (a.code !== 'Escape') start()
 })
 // Touch screens only count the release as permission to start audio.
-for (const type of ['pointerdown', 'pointerup', 'touchend']) addEventListener(type, a => {
-  if (a.target !== button) start()
-})
+for (const type of ['pointerdown', 'pointerup', 'touchend']) addEventListener(type, start)
 document.addEventListener('visibilitychange', () => { if (ctx) settle() })
 
 // Where something is, as seen by the walker: distance and left/right.
