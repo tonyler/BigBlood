@@ -51,7 +51,8 @@ class Ride {
   // Where one can get out: beside the seat, or wherever there is room. In the lake one swims;
   // with no room at all one climbs onto the roof.
   exit(seat) {
-    const [sx, , sz] = this.seats[seat], w = this.half + 0.42, [hx, hz] = keep(this.x, this.z), inside = hypot(hx - this.x, hz - this.z) < 2
+    // Behind the plane's wings, not with the nose in them.
+    const [sx, , z0] = this.seats[seat], sz = this.kind === 'plane' ? max(z0, 1.2) : z0, w = this.half + 0.42, [hx, hz] = keep(this.x, this.z), inside = hypot(hx - this.x, hz - this.z) < 2
     const places = [[sx < 0 ? -w : w, sz], [sx < 0 ? w : -w, sz], [-w, 1.2], [w, 1.2], [-w, -1.2], [w, -1.2], [0, this.long + 0.5], [0, -this.long - 0.5]]
     for (const most of [1.2, 2.4]) for (const [x, z] of places) {
       const [px, , pz] = this.spot(x, 0, z), at = keep(px, pz)
@@ -278,7 +279,8 @@ export class Plane extends Ride {
     this.pose()
     if (this.flying) this.strike(); else this.nudge()
     if (!this.loose) this.bump()
-    if (this.loose || this.flying) return
+    // A knock turns it and pushes it, perhaps into the hill beside it: out of that at once.
+    if (this.loose || this.flying) { this.pose(); this.clear(SITS); return }
     // On rough ground it leans on a wing tip or its tail, rather than sinking in.
     const up = this.buried(SITS)
     if (up > 0.01) { this.y += up; this.prop += up } else if (!this.calm) this.prop = max(0, this.prop - h * 0.5)
