@@ -33,6 +33,10 @@ const boxes = HOUSES.map(box)
 // Metres from a rectangle; negative inside.
 const rect = (x, z, a, b, c, d) => { const u = max(a - x, x - c), w = max(b - z, z - d); return u > 0 && w > 0 ? hypot(u, w) : max(u, w) }
 export const housed = (x, z) => boxes.reduce((n, b) => min(n, rect(x, z, ...b)), 99)
+export const houseAt = (x, z) => HOUSES[boxes.findIndex(b => rect(x, z, ...b) < 0)] ?? null
+// The light in a house, red green blue, for whoever and whatever is in it. The last number is 0 outdoors.
+const MOOD = { club: [0.62, 0.50, 0.92, 1], cabaret: [0.92, 0.72, 0.70, 1], cinema: [0.62, 0.58, 0.82, 1] }, DAY = [1, 0.975, 0.94, 1], OUT = [1, 1, 1, 0]
+export const mood = (x, z) => { const h = houseAt(x, z); return h ? MOOD[h.key] ?? DAY : OUT }
 
 export const STRIP = { x: 0, z: 161, half: 64, wide: 5 }
 export const CROSS = { x: 0, z: 106, r: 8.6, island: 2.7 }   // the round square with the fountain

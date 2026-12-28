@@ -1,0 +1,276 @@
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three'
+import { PAINTS } from '../world/kit.js'
+import { brush, shadow } from './paint.js'
+import { castFrag } from './valley.glsl.js'
+import { draw } from './signs.js'
+
+// Everything put together from the building kit: houses, furniture, signs, cars. One shader
+// knows every paint of the kit, so a whole house is one or two drawings.
+const vert = /* glsl */`
+in vec4 tint;
+in vec3 look;
+uniform bool mirrored;
+uniform float waterY;
+out vec3 world,rest,facing,flatways;
+out vec4 tone;
+out vec2 at;
+flat out float kind;
+void main(){
+ rest=position;flatways=normal;tone=tint;at=look.yz;kind=look.x;
+ world=(modelMatrix*vec4(position,1.)).xyz;
+ facing=mat3(modelMatrix)*normal;
+ vec3 p=world;
+ if(mirrored)p.y=2.*waterY-p.y;
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}`
+const kinds = PAINTS.map((name, i) => `const float ${name.toUpperCase()}=${i}.;`).join('')
+const frag = /* glsl */`
+in vec3 world,rest,facing,flatways;
+in vec4 tone;
+in vec2 at;
+flat in float kind;
+uniform vec3 eye;
+uniform float clock,waterY,mud;
+uniform bool mirrored;
+uniform sampler2D signs;
+uniform vec4 lamps[4];
+uniform vec3 lampTint[4],film;
+out vec4 color;
+${kinds}
+${brush}
+${shadow}
+#define is(k) (abs(kind-k)<.5)
+// A thin line that stays calm far away.
+float seam(float d,float w,float px){return (1.-smoothstep(w,w+px*1.5,d))*min(1.,2.*w/px);}
+float disc(vec2 p,float r,float px){return 1.-smoothstep(r-px,r+px,length(p));}
+vec3 sky(vec3 r){return mix(vec3(.86,.84,.80),vec3(.40,.60,.80),smoothstep(-.1,.7,r.y));}
+// The film at the Moonlight: a Huahua runs home over the hills under a big moon.
+vec3 movie(vec2 p){
+ float t=clock,cut=mod(t,24.);
+ vec3 c=mix(vec3(.20,.16,.36),vec3(.07,.08,.22),p.y+.2);
+ if(cut<16.){
+  c=mix(c,vec3(1.,.95,.78),disc(p-vec2(1.0,.42),.27,.01));
+  c+=.6*step(.985,hash(floor(p*34.)))*step(.1,p.y)*(.5+.5*sin(t*3.+p.x*40.));
+  for(float i=0.;i<3.;i++){
+   float h=-.12-.17*i+.13*sin(p.x*(1.6+i*.5)+t*(.3+.35*i)+i*2.)+.05*sin(p.x*4.+t*(.5+.5*i));
+   c=mix(c,mix(vec3(.27,.22,.44),vec3(.08,.07,.15),i*.5),smoothstep(.006,-.006,p.y-h));
+  }
+  float hop=abs(sin(t*7.));vec2 q=p-vec2(-.35+.25*sin(t*.4),-.28+.09*hop);
+  float d=length(q/vec2(1.35,.9))-.11;
+  d=min(d,length(q-vec2(.15,.13))-.10);
+  d=min(d,length((q-vec2(.235,.10))/vec2(1.5,.8))-.035);
+  for(float s=-1.;s<2.;s+=2.){vec2 e=q-vec2(.13+.05*s,.25);d=min(d,length(vec2(e.x-.25*s*e.y,e.y*.45))-.045);}
+  for(float s=-1.;s<2.;s+=2.){float a=sin(t*14.+s*1.4)*.7;vec2 e=q-vec2(.10*s,-.07);e=mat2(cos(a),sin(a),-sin(a),cos(a))*e;d=min(d,max(abs(e.x)-.021,abs(e.y+.06)-.08));}
+  c=mix(c,vec3(.95,.74,.32),smoothstep(.006,-.006,d));
+ }else{
+  // Close by: two very big eyes.
+  c=vec3(.95,.74,.32)*(.85+.15*p.y);
+  for(float s=-1.;s<2.;s+=2.){
+   vec2 e=p-vec2(.42*s,.05);float lid=step(e.y,.34-.75*smoothstep(.94,1.,sin(t*1.7)));
+   vec3 w=mix(vec3(1),vec3(.12,.08,.12),disc(e-vec2(.05*sin(t),0.),.24,.01));w=mix(w,vec3(1),disc(e-vec2(.08,.1),.07,.01));
+   c=mix(c,mix(vec3(.72,.5,.2),w,lid),disc(e,.33,.01));
+  }
+  c=mix(c,vec3(.12,.08,.12),disc((p-vec2(0,-.40))/vec2(1.5,1.),.09,.01));
+ }
+ return c*(.93+.07*hash(vec2(floor(t*18.),floor(p.y*90.))));
+}
+void main(){
+ if(mirrored&&world.y<waterY)discard;
+ if(gl_FrontFacing==mirrored)discard;
+ vec3 n=normalize(facing),f=normalize(flatways),base=tone.rgb,ray=world-eye;
+ float far=length(ray),fine=1.-smoothstep(9.,34.,far),ink=.75,shine=0.,own=0.;
+ ray/=far;
+ // Along the surface: sideways and up, or x and z on floors.
+ bool level=abs(f.y)>.75;
+ vec2 p=level?rest.xz:vec2(dot(rest,normalize(vec3(f.z,0.,-f.x)+vec3(1e-5,0,0))),rest.y);
+ if(!level)p.y/=max(.3,sqrt(1.-f.y*f.y));
+ float px=max(max(fwidth(p.x),fwidth(p.y)),.0005);
+ // Hand painted: every surface is a little uneven.
+ float dab=volume(rest*2.3+3.)-.5,grit=volume(rest*21.)-.5;
+ base*=1.+.10*dab+.05*grit*fine;
+ if(is(PLANKS)){
+  float row=floor((level?p.x:p.y)/.155),y=fract((level?p.x:p.y)/.155)*.155,x=(level?p.y:p.x)+hash(vec2(row,3.))*3.,end=abs(fract(x/2.3)-.5)*2.3;
+  base*=.93+.14*hash(vec2(row,floor(x/2.3)));
+  base*=1.+.12*(paint(vec2(x*2.6,(row+y/.155)*7.))-.5)*fine;
+  base=mix(base,base*.52,max(seam(min(y,.155-y),.004,px),seam(1.15-end,.003,px)));
+ }else if(is(GRAIN)){
+  float g=volume(rest*vec3(3.,30.,30.)+dab*2.);
+  base*=.92+.17*g*mix(.5,1.,fine);
+  base*=1.-.20*smoothstep(.66,.74,volume(rest*vec3(2.,17.,17.)))*fine;
+ }else if(is(BRICK)){
+  float row=floor(p.y/.105),x=p.x/.26+.5*mod(row,2.),u=fract(x)*.26,w=fract(p.y/.105)*.105,each=hash(vec2(floor(x),row));
+  base*=.86+.26*each;
+  base=mix(base,vec3(.80,.74,.66),seam(min(min(u,.26-u),min(w,.105-w)),.006,px)*.75);
+ }else if(is(TILES)){
+  float row=floor(p.y/.26),x=p.x/.24+.5*mod(row,2.),u=fract(x)-.5,w=fract(p.y/.26),lip=w-.30+.30*sqrt(max(0.,1.-u*u*3.6));
+  base*=.84+.28*hash(vec2(floor(x),row));
+  base*=1.-.42*(smoothstep(.16,.0,lip)*step(0.,lip)+step(lip,0.)*.45)*mix(.35,1.,fine);
+  base*=.90+.14*w;
+ }else if(is(SIGN)){
+  base=texture(signs,at*vec2(1.,SHEET)).rgb;own=tone.b>.998?.9:0.;ink=.35;
+ }else if(is(CHECKS)){
+  vec2 q=p*max(at.x,1.),g=abs(fract(q)-.5);
+  float odd=mod(floor(q.x)+floor(q.y),2.);
+  odd=mix(.5,odd,smoothstep(1.2,.3,px*at.x));
+  base*=mix(1.,.60,odd);
+  base=mix(base,base*.8,seam(.5-max(g.x,g.y),.012,px*at.x)*fine);
+ }else if(is(SLABS)){
+  float row=floor(p.y/.5),x=p.x/.72+.37*row,u=fract(x)*.72,w=fract(p.y/.5)*.5;
+  base*=.90+.18*hash(vec2(floor(x),row));
+  base=mix(base,base*.62,seam(min(min(u,.72-u),min(w,.5-w)),.006,px));
+ }else if(is(PLASTER)){
+  base*=1.+.12*(paint(p*1.3)-.5)+.07*(paint(p*vec2(5.,9.))-.5)*fine;
+ }else if(is(CLOTH)){
+  base*=.95+.10*fine*(paint(p*vec2(60.,140.))*.5+paint(p.yx*vec2(60.,140.))*.5);
+ }else if(is(LEAF)){
+  float blot=volume(rest*16.);
+  base=mix(base*.66,base*1.22,smoothstep(.30,.62,blot+.25*f.y));
+ }else if(is(METAL)||is(DIRTY)){
+  vec3 up=reflect(ray,n);
+  float gleam=smoothstep(.0,.05,up.y+.05*sin(rest.x*3.+rest.z*2.));
+  shine=mix(.22,.42,pow(1.-abs(dot(n,ray)),2.))*gleam;
+  if(tone.a>.02)shine*=.35;
+ }else if(is(GLASS)){
+  float slope=fract((p.x+p.y*.8)*.55);
+  base+=.10*step(.40,slope)*step(slope,.52)+.06*step(.58,slope)*step(slope,.62);
+  shine=.34*smoothstep(-.1,.4,reflect(ray,n).y);
+ }else if(is(WET)){
+  float w=paint(p*3.+vec2(clock*.5,clock*.3))+paint(p*5.-vec2(clock*.4,-clock*.6));
+  base=mix(base,vec3(.93,.99,1.),.65*smoothstep(1.28,1.36,w))*(.85+.2*w);
+ }else if(is(NEON)){
+  float beat=.82+.18*sin(clock*3.+at.x*6.28);
+  base=mix(base*1.15,vec3(1),.55*pow(abs(dot(n,ray)),3.))*beat;own=1.;ink=.2;
+ }else if(is(GLOW)||is(LAMP)){
+  base=mix(base,vec3(1.,.98,.92),.35*pow(abs(dot(n,ray)),2.));own=is(LAMP)?.85:1.;ink=.3;
+ }else if(is(DISCO)){
+  if(at.x<2.){
+   vec2 cell=floor(p*2.),g=abs(fract(p*2.)-.5);
+   float beat=floor(clock*2.0667),h=hash(cell+beat*7.),on=smoothstep(.42,.5,h),dying=fract(clock*2.0667);
+   vec3 hue=.5+.5*cos(6.2832*(hash(cell+beat*3.)+vec3(0.,.33,.67)));
+   base=mix(vec3(.16,.13,.26),mix(hue,vec3(1.,.4,.8),.25)*(1.05-.45*dying),on);
+   base=mix(base,vec3(.07,.05,.12),seam(.5-max(g.x,g.y),.02,px*2.));own=1.;ink=.3;
+  }else{
+   vec2 q=vec2(atan(f.x,f.z)/6.2832*at.x*3.+clock*.15,acos(clamp(f.y,-1.,1.))/3.1416*at.x*1.5),g=abs(fract(q)-.5);
+   float h=hash(floor(q)+floor(clock*3.));
+   base=mix(vec3(.45,.45,.60),vec3(1.),step(.72,h));base=mix(base,.5+.5*cos(6.28*(h+vec3(0,.33,.67))),.35);
+   base*=1.-.55*smoothstep(.36,.46,max(g.x,g.y));own=1.;
+  }
+ }else if(is(SCREEN)){
+  own=1.;ink=.35;
+  if(at.x<.5){base=movie(vec2(dot(rest-film,normalize(vec3(f.z,0.,-f.x)))/1.075,(rest.y-film.y)/1.075));}
+  else if(at.x<1.5){
+   float col=floor(p.x/.11),h=.12+.88*pow(hash(vec2(col,floor(clock*8.))),1.5)*(.6+.4*sin(clock*13.)),y=fract((rest.y-1.05)*.62);
+   base=mix(vec3(.08,.05,.15),mix(vec3(.3,1.,.75),vec3(1.,.3,.7),y),step(y,h)*step(.18,fract(p.x/.11))*step(.25,fract(rest.y*18.)));
+  }else{
+   float x=fract(p.x*1.7-clock*.55),u=fract(p.x*1.7*2.),y=(fract(rest.y*2.6)-.5)*2.,beat=.7*exp(-pow((u-.5)*18.,2.))*cos((u-.5)*40.);
+   base=mix(vec3(.05,.14,.13),vec3(.4,1.,.7),smoothstep(.10,.03,abs(y-beat)))*mix(.5,1.,x);
+  }
+ }else base*=1.+.04*grit*fine;
+ // Dried earth creeps up from the wheels.
+ if(is(DIRTY)){
+  float m=mud*1.5-(rest.y-.15)*1.1+.9*(volume(rest*5.)-.5)+.5*(volume(rest*17.)-.5);
+  float on=smoothstep(.30,.42,m);
+  base=mix(base,mix(vec3(.45,.33,.21),vec3(.58,.45,.30),volume(rest*9.)),on*.95);shine*=1.-on;
+ }
+ vec3 c;
+ if(tone.a>.02){
+  // Rooms keep their own light: soft from above, warm patches where the sun comes in.
+  float inside=smoothstep(.3,1.,tone.a),k=.80+.10*n.y+.11*smoothstep(-.03,.05,dot(n,vec3(.52,.62,.58)))+.06*smoothstep(.5,.6,dot(n,vec3(.52,.62,.58)));
+  float low=world.y-1.05;
+  k*=.90+.10*smoothstep(0.,.5,low);
+  c=base*mix(vec3(.50,.42,.74)*(.55+.7*tone.a),vec3(1.03,1.,.95),inside)*k;
+  float lit=dot(n,sun)>.02&&own<.5?1.-hiddenSoft(world+n*.05,gl_FragCoord.xy):0.;
+  if(beyond((sunMatrix*vec4(world,1.)).xyz)>0.)lit=0.;
+  c+=base*vec3(.46,.38,.18)*lit*smoothstep(.02,.2,dot(n,sun));
+  if(inside<.95&&own<1.)for(int i=0;i<4;i++){
+   vec3 d=lamps[i].xyz-world;float r=length(d);
+   float s=max(0.,1.-r/max(.1,lamps[i].w));
+   c+=base*lampTint[i]*s*s*(.35+.65*max(0.,dot(n,d/max(r,.01))))*1.5;
+  }
+  c=mix(c,vec3(1.,.97,.9),shine*.7);
+ }else{
+  float hid=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy)),l=dot(n,sun);
+  l=mix(l,min(l,-.05),hid);
+  float day=smoothstep(-.03,.05,l),high=smoothstep(.40,.50,l+.12*dab);
+  float low=.84+.16*smoothstep(0.,1.4,world.y-1.+.4*dab);
+  c=base*mix(vec3(.60,.57,.76)*(.96+.10*n.y),vec3(.99,.965,.92),day)*mix(1.,low,step(66.,world.z));
+  c=mix(c,min(c*1.09+vec3(.03,.025,.01),vec3(1)),high*day);
+  if(is(LEAF))c=mix(c,c*vec3(1.1,1.12,.8),day*.5);
+  c=mix(c,sky(reflect(ray,n))*mix(.72,1.04,day),shine);
+ }
+ c=mix(c,base,own);
+ color=vec4(tone.a>.02?c:air(c,far),ink);
+}`
+
+export function geometry(kit) {
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(kit.position), 3))
+  g.setAttribute('normal', new BufferAttribute(Int8Array.from(kit.normal, v => Math.round(v * 127)), 3, true))
+  g.setAttribute('tint', new BufferAttribute(new Uint8Array(kit.tint), 4, true))
+  g.setAttribute('look', new BufferAttribute(new Float32Array(kit.look), 3))
+  g.setIndex(new BufferAttribute(new Uint32Array(kit.index), 1))
+  g.computeBoundingSphere()
+  return g
+}
+export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4()) }, lampTint: { value: [0, 1, 2, 3].map(() => new Vector3()) }, film: { value: new Vector3() }, mud: { value: 0 } })
+
+// The paint for one thing. `own` are the values only it has: its lamps, its mud.
+export const painted = (valley, signs, own = none()) => new ShaderMaterial({
+  glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, side: DoubleSide,
+  defines: { TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own }
+})
+
+// The lights of the dark houses, in the house's own square: x, y, z, how far they reach, their colour.
+const LAMPS = {
+  club: [[-2.2, 2.5, -3.4, 5.2, [0.69, 0.42, 1]], [2.8, 2.5, -3.4, 5.2, [0.35, 0.85, 1]], [-2.2, 2.5, -9.2, 5.4, [1, 0.31, 0.63]], [2.8, 2.5, -9.2, 5.4, [0.42, 1, 0.6]]],
+  cabaret: [[-3, 2.2, -2.42, 4.6, [1, 0.72, 0.42]], [3, 2.2, -2.42, 4.6, [1, 0.72, 0.42]], [0, 2.2, -5.6, 4.6, [1, 0.70, 0.46]], [0, 2.5, -9.4, 6.4, [1, 0.62, 0.72]]],
+  cinema: [[0, 1.6, -11.4, 8.5, [0.60, 0.62, 0.95]], [-4.4, 1.6, -3, 3.6, [1, 0.70, 0.42]], [4.4, 1.6, -3, 3.6, [1, 0.70, 0.42]], [0, 2.4, -1.6, 4.2, [1, 0.8, 0.55]]]
+}
+const NEAR = 46                      // from here on rooms are drawn; farther off windows are dark
+
+export class Built {
+  constructor(valley, village) {
+    this.valley = valley
+    const canvas = draw(village.signs, village.used)
+    this.signs = new CanvasTexture(canvas)
+    this.signs.minFilter = LinearMipmapLinearFilter; this.signs.magFilter = LinearFilter; this.signs.anisotropy = valley.quality.sharp; this.signs.flipY = false
+    const paint = this.paint = painted(valley, this.signs), cast = this.cast = new ShaderMaterial({
+      glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false
+    })
+    const add = (g, m) => { const o = new Mesh(g, m); o.matrixAutoUpdate = false; o.renderOrder = 0; valley.scene.add(o); return o }
+    this.houses = village.houses.map(({ h, shell, inside, blind }) => {
+      const g = geometry(shell), own = LAMPS[h.key] && none(), house = { h, own, shell: add(g, paint), inside: add(geometry(inside), own ? painted(valley, this.signs, own) : paint), blind: add(geometry(blind), paint) }
+      const [s, c] = [[0, 1], [1, 0], [0, -1], [-1, 0]][h.turn]
+      house.middle = [h.x - s * h.d / 2, h.z - c * h.d / 2]
+      if (own) {
+        const at = (x, y, z) => new Vector3(h.x + x * c + z * s, 1.05 + y, h.z - x * s + z * c)
+        LAMPS[h.key].forEach(([x, y, z, r, tint], i) => { const p = at(x, y, z); own.lamps.value[i].set(p.x, p.y, p.z, r); own.lampTint.value[i].set(...tint) })
+        own.film.value.copy(at(0, 0.62 + 1.075, -h.d))
+        house.tints = LAMPS[h.key].map(l => l[4])
+      }
+      const shade = new Mesh(g, cast)
+      shade.matrixAutoUpdate = false
+      valley.casting.add(shade)
+      valley.lowly.push(house.inside)
+      return house
+    })
+    const g = geometry(village.street)
+    this.street = add(g, paint)
+    const shade = new Mesh(g, cast)
+    shade.matrixAutoUpdate = false
+    valley.casting.add(shade)
+  }
+  update(eye, clock) {
+    for (const { h, own, tints, inside, blind, middle } of this.houses) {
+      const near = Math.hypot(eye.x - middle[0], eye.z - middle[1]) < NEAR
+      inside.visible = near; blind.visible = !near
+      if (!near || !own) continue
+      own.lampTint.value.forEach((v, i) => {
+        // The club's lights take turns on the beat, the film flickers over the seats.
+        const beat = Math.floor(clock * 2.0667) + i, k = h.key === 'club' ? 0.45 + 0.8 * (beat % 4 === 0 || beat % 4 === 2 && i % 2 ? 1 - 0.6 * (clock * 2.0667 % 1) : 0.1)
+          : h.key === 'cinema' && !i ? 0.75 + 0.25 * Math.sin(clock * 9) * Math.sin(clock * 5.3) : 1
+        v.set(...tints[i]).multiplyScalar(k)
+      })
+    }
+  }
+}

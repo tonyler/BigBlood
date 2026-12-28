@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, ZeroFactor } from 'three'
+import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
 import { BONE, BONES, EAR, EYE, chin } from '../character/huahua.js'
 import { Body } from '../character/moves.js'
 import { CHOICES, POT, POTS, colours, tidy } from '../character/looks.js'
@@ -8,6 +8,7 @@ import { AWAY } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
 import { brush, shadow } from './paint.js'
 import { sunward } from './valley.js'
+import { mood } from '../world/plan.js'
 
 // Huahuas in the valley. One mesh wears everything; bones bend it and the coat, its
 // markings and the face are painted here, so a new colour costs nothing.
@@ -51,6 +52,7 @@ const frag = /* glsl */`
 in vec3 still,placed,facing;
 in vec4 mark;
 flat in float gloom;
+uniform vec4 room;
 uniform vec3 light,eye;
 uniform vec3 lit[${POTS.length}],dim[${POTS.length}];
 uniform float hull,blink,open,wide,waterY;
@@ -182,7 +184,7 @@ void main(){
   }
   c*=1.-.30*mark.w*step(float(kind),10.5+.5)*step(1.5,float(kind));
  }
- c*=mix(vec3(1),vec3(.52,.55,.70),gloom);
+ c*=mix(mix(vec3(1),vec3(.52,.55,.70),gloom),room.rgb,room.a);
  color=vec4(air(c,distance(placed,eye)),0);
 }`
 const discVert = 'uniform mat4 stand;out vec2 at;void main(){at=position.xz;gl_Position=projectionMatrix*viewMatrix*stand*vec4(position,1.);}'
@@ -205,7 +207,7 @@ function jawed(d) {
   }
   return d
 }
-const X = new Vector3(1, 0, 0), lean = new Quaternion(), spin = new Quaternion(), size = new Vector3()
+const X = new Vector3(1, 0, 0), lean = new Quaternion(), spin = new Quaternion(), size = new Vector3(), tilted = new Matrix4()
 
 // One Huahua standing in the valley.
 export class Dog {
@@ -220,7 +222,7 @@ export class Dog {
     this.flame = new Vector3()       // where its light is
     this.uniforms = {
       sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, light: { value: sunward }, stand: { value: this.frame }, bones: { value: this.body.matrices },
-      lit: { value: [] }, dim: { value: [] }, blink: { value: 0 }, open: { value: 0 }, wide: { value: 0 }, gaze: { value: new Vector2() }, eyes: { value: 0 }, mouth: { value: 0 }, cheeks: { value: 0 },
+      lit: { value: [] }, dim: { value: [] }, blink: { value: 0 }, open: { value: 0 }, wide: { value: 0 }, gaze: { value: new Vector2() }, eyes: { value: 0 }, mouth: { value: 0 }, cheeks: { value: 0 }, room: { value: new Vector4() },
       blaze: { value: false }, belly: { value: false }, socks: { value: false }, patched: { value: false }, spots: { value: false }
     }
     this.line = { value: 1 }
@@ -261,12 +263,15 @@ export class Dog {
     this.pieces = d.pieces
   }
   // Stand at a place looking along the walker's yaw, on ground `floor`.
-  stand(x, y, z, yaw, floor = y) {
+  // `tilt` leans it, for instance with the car it sits in.
+  stand(x, y, z, yaw, floor = y, tilt = null) {
     const { place } = this
     // How far it has gone is what its feet must keep up with.
     this.moved = place && Math.hypot(x - place.x, z - place.z) < 1 ? [x - place.x, z - place.z] : [0, 0]
     this.place = { x, y, z, floor }
-    this.frame.makeRotationY(Math.PI - yaw).setPosition(x, y, z)
+    this.frame.makeRotationY(Math.PI - yaw)
+    if (tilt) this.frame.premultiply(tilted.makeRotationFromQuaternion(tilt))
+    this.frame.setPosition(x, y, z)
   }
   update(dt, doing, pen, eye) {
     const { body, uniforms: u, place, moved: [a, b] } = this, e = this.frame.elements
@@ -278,7 +283,7 @@ export class Dog {
     this.under.weight.value = 0.5 / (1 + 2.5 * high)
     const away = Math.hypot(e[12] - eye.x, e[13] + 0.5 - eye.y, e[14] - eye.z)
     u.blink.value = body.blink; u.open.value = body.open; u.wide.value = body.wide
-    u.gaze.value.set(...body.gaze)
+    u.gaze.value.set(...body.gaze); u.room.value.set(...mood(place.x, place.z))
     this.line.value = Math.min(1.5, 3.4 / Math.max(away, 0.1)) * pen
     this.ink.visible = this.shown && away < 40
     this.carry()

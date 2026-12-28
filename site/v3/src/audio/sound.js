@@ -18,7 +18,7 @@ const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) =>
 export const level = {grass: .3, dirt: .3, rock: .22, wood: .3, wade: .3, splash: .5, jump: .2, land: .45,
   corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25,
   hiss: .1, beep: .1, strike: .3, click: .3, creak: .22,
-  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2}
+  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2, yap: .13}
 // Short sounds made from numbers: seconds, then the wave at a moment t with fresh noise n.
 const {sin, exp, PI} = Math
 const made = {
@@ -36,6 +36,7 @@ const made = {
   skid: [.35, (t, n) => (n * .5 + sin(2 * PI * (700 + 60 * sin(t * 90)) * t) * .25) * sin(PI * t / .35)],
   crash: [.8, (t, n) => (n * exp(-t * 7) + sin(2 * PI * 70 * t) * exp(-t * 9) + .4 * sin(2 * PI * 531 * t) * exp(-t * 12))],
   door: [.22, (t, n) => (n * .5 + sin(2 * PI * 95 * t)) * exp(-t * 26)],
+  yap: [.12, t => { const u = t / .12, f = 520 + 360 * sin(PI * u); return (sin(2 * PI * f * t) + .5 * sin(4 * PI * f * t) + .25 * sin(6 * PI * f * t)) * .5 * sin(PI * u) }],
   tick: [.05, t => sin(2 * PI * 880 * t) * exp(-t * 90)],
   cheer: [1.1, (t, n) => n * sin(PI * t / 1.1) * (.6 + .4 * sin(t * 26 + 2 * sin(t * 9)))]
 }
@@ -126,7 +127,7 @@ export const sink = deep => { if (ctx) dull.frequency.setTargetAtTime(deep > .5 
 // ---- Music ----------------------------------------------------------------
 // Original slow piano phrases with long quiet gaps, played from a few sampled
 // notes. Each sample is [MIDI note, start, length] in piano.mp3.
-const keys = [[45,0.2,3.2],[53,3.55,3.2],[57,6.9,3.2],[65,10.25,3.2],[69,13.6,3.2],[77,16.95,3.2],[81,20.3,3.2]]
+export const keys = [[45,0.2,3.2],[53,3.55,3.2],[57,6.9,3.2],[65,10.25,3.2],[69,13.6,3.2],[77,16.95,3.2],[81,20.3,3.2]]
 // [beat, MIDI note, loudness]; a beat is .85 s.
 const phrases = [
   [[0,48,.7],[0,55,.5],[1,76,.8],[2,79,.6],[3.5,74,.7],[5,45,.7],[5,52,.5],[6,72,.8],[8,71,.5],[9,67,.6]],
@@ -273,9 +274,9 @@ export function voice(id, stream) {
 }
 
 // Another player's paw step, jump, landing or item sound, from where they are.
-export function playAt(name, x, z, gain = 1) {
+export function playAt(name, x, z, gain = 1, rate) {
   const {distance, pan} = at(x, z), near = voiceGain(distance)
-  return near > 0 && play(name, {gain: gain * near, pan})
+  return near > 0 && play(name, {gain: gain * near, pan, rate})
 }
 
 // ---- The walker ------------------------------------------------------------

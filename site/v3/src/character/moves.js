@@ -64,13 +64,13 @@ export class Doing {
     const { ride, swimming, sliding } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
     return {
       swim: swimming ? 1 : 0, under: walker.under, slide: sliding ? 1 : 0, tip: sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: ride ? 1 : 0, wheel: ride?.seat === 0 ? ride.car.wheel : null,
-      yaw: walker.yaw, nod: -walker.pitch, look: 0, gaze: [0, 0], pace: pace < 0.05 ? 0 : pace, way: pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),
+      yaw: ride ? ride.yaw : walker.yaw, nod: ride ? clamp(-walker.pitch, -0.7, 0.7) : -walker.pitch, look: ride ? clamp(near(ride.yaw - walker.yaw), -1.25, 1.25) : 0, gaze: [0, 0], pace: pace < 0.05 ? 0 : pace, way: pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),
       low: walker.crouching ? 1 : 0, wet: walker.immersion, aloft: !walker.grounded && walker.lift > 0.06 && !swimming, high: walker.climb || swimming || ride ? 0 : walker.lift, rise: walker.rise,
       climb: climb ? climb.mount > 0 ? 2 : 1 : 0,
       ...climb && { rope: seen(climb.rope.x - walker.x, climb.rope.z - walker.z), lean: seen(climb.rope.lean.x, climb.rope.lean.z), span: climb.top - climb.floor, top: climb.top - walker.foot, up: walker.foot - climb.floor },
       held: held ? held.kind : -1, on: !!held?.on, bites: held?.bites ?? 0, charge: hand.charge, out: !!held?.line?.out, hauled: held?.line?.hauled ?? 0,
       act: this.act, acts: this.acts, goal: this.goal, pack: !!hand.pack,
-      talk: max(this.talk, held?.on && held.kind === RADIO ? 1 : 0), listen: this.listen, hear: this.hear, wave: 0, dance: 0
+      talk: max(this.talk, held?.on && held.kind === RADIO ? 1 : 0), listen: this.listen, hear: this.hear, wave: 0, dance: 0, spot: !!ride
     }
   }
   // What the paw did since last time, told from what changed.

@@ -1,0 +1,191 @@
+import { Matrix4, Vector3 } from 'three'
+
+// A box of building bricks for houses, furniture and machines. Every call adds a shape to
+// one list of corners; a house or a car becomes a single mesh. Sizes are metres, x and z
+// say where the middle is, y where the bottom is.
+//
+// A paint is a short text: how the surface looks and its colour, such as 'planks 9a6a42'
+// or just 'f6e3c0'. The names are below; graphics/built.js paints them.
+export const PAINTS = ['matt', 'glow', 'neon', 'planks', 'grain', 'brick', 'tiles', 'sign', 'checks', 'disco', 'screen', 'leaf', 'metal', 'wet', 'cloth', 'plaster', 'glass', 'dirty', 'slabs', 'lamp']
+const { sin, cos, PI, min, max, hypot, abs } = Math
+const paints = new Map()
+export function paint(text) {
+  let p = paints.get(text)
+  if (p) return p
+  const [name, hex, u = 0, v = 0] = text.includes(' ') ? text.split(' ') : ['matt', text], kind = PAINTS.indexOf(name)
+  if (kind < 0 || !/^[0-9a-f]{6}$/.test(hex)) throw Error('No such paint: ' + text)
+  p = { kind, colour: [16, 8, 0].map(s => parseInt(hex, 16) >> s & 255), u: +u, v: +v }
+  paints.set(text, p)
+  return p
+}
+const at = new Vector3(), up = new Vector3(), one = new Matrix4(), two = new Matrix4()
+
+export class Kit {
+  // `shared` collects what is more than a picture: walls to bump into, seats, dogs, wares, signs.
+  constructor(shared = {}) {
+    Object.assign(this, { solids: [], seats: [], folk: [], wares: [], signs: [], uses: [], lamps: [] }, shared)
+    this.position = []; this.normal = []; this.tint = []; this.look = []; this.index = []
+    this.matrix = new Matrix4(); this.stack = []
+    this.indoor = 0
+  }
+  // Everything made inside `make` is moved to x, y, z and turned by degrees round the upright axis.
+  // `tip` leans it towards its front, `roll` to its side.
+  within(x, y, z, turn, make, { tip = 0, roll = 0, size = 1 } = {}) {
+    this.stack.push(this.matrix.clone())
+    one.makeTranslation(x, y, z); this.matrix.multiply(one)
+    if (turn) this.matrix.multiply(one.makeRotationY(turn * PI / 180))
+    if (tip) this.matrix.multiply(one.makeRotationX(tip * PI / 180))
+    if (roll) this.matrix.multiply(one.makeRotationZ(roll * PI / 180))
+    if (size !== 1) this.matrix.multiply(one.makeScale(size, size, size))
+    make(this)
+    this.matrix = this.stack.pop()
+    return this
+  }
+  spot(x, y, z) { at.set(x, y, z).applyMatrix4(this.matrix); return [at.x, at.y, at.z] }
+  // Where something that faces `turn` degrees here looks in the valley, as a walker's yaw.
+  yaw(turn) { up.set(sin(turn * PI / 180), 0, cos(turn * PI / 180)).transformDirection(this.matrix); return Math.atan2(up.x, -up.z) }
+
+  corner(x, y, z, nx, ny, nz, p, u = p.u, v = p.v) {
+    // Written out by hand: this runs some hundred thousand times.
+    const e = this.matrix.elements, a = e[0] * nx + e[4] * ny + e[8] * nz, b = e[1] * nx + e[5] * ny + e[9] * nz, c = e[2] * nx + e[6] * ny + e[10] * nz, l = Math.sqrt(a * a + b * b + c * c) || 1
+    this.position.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14])
+    this.normal.push(a / l, b / l, c / l)
+    this.tint.push(p.colour[0], p.colour[1], p.colour[2], this.indoor * 255); this.look.push(p.kind, u, v)
+    return this.position.length / 3 - 1
+  }
+  // Something to bump into and stand on, from low to top. With a rise it is a flight of stairs: `top` is then where x0 or z0 is.
+  solid(x0, z0, x1, z1, low, top, riseX = 0, riseZ = 0) {
+    const a = this.spot(x0, low, z0), b = this.spot(x1, top, z1), o = this.spot(0, 0, 0), r = this.spot(riseX, 0, riseZ)
+    const u = r[0] - o[0], w = r[2] - o[2], rise = riseX + riseZ, tidy = v => abs(v) < 1e-6 ? 0 : v
+    // Turned half round, stairs begin at their other end.
+    const y = b[1] + ((u + w) * rise < 0 ? rise : 0)
+    this.solids.push([min(a[0], b[0]), min(a[2], b[2]), max(a[0], b[0]), max(a[2], b[2]), a[1], y, tidy(u), tidy(w)])
+    return this
+  }
+
+  // A box with its edges taken off, so they catch the light.
+  box(x, y, z, w, h, d, colour, { bevel = min(0.022, min(w, h, d) * 0.22), solid = false, turn = 0, tip = 0, roll = 0 } = {}) {
+    if (turn || tip || roll) return this.within(x, y, z, turn, () => this.box(0, 0, 0, w, h, d, colour, { bevel, solid }), { tip, roll })
+    const p = paint(colour), base = this.position.length / 3, a = w / 2, b = h / 2, c = d / 2, cy = y + b
+    if (!bevel) {
+      for (const [nx, ny, nz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+        // Two directions along the face, so that their cross is the way it looks.
+        const [ux, uy, uz] = ny ? [1, 0, 0] : [nz, 0, -nx], vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux
+        const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => this.corner(x + (nx + ux * s + vx * t) * a, cy + (ny + uy * s + vy * t) * b, z + (nz + uz * s + vz * t) * c, nx, ny, nz, p))
+        this.index.push(q[0], q[1], q[2], q[0], q[2], q[3])
+      }
+    } else {
+      // Eight corners, each with three points: one for every face that meets there.
+      const id = (sx, sy, sz, k) => base + ((sx > 0 ? 4 : 0) + (sy > 0 ? 2 : 0) + (sz > 0 ? 1 : 0)) * 3 + k
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) {
+        this.corner(x + sx * (k === 0 ? a : a - bevel), cy + sy * (k === 1 ? b : b - bevel), z + sz * (k === 2 ? c : c - bevel), k === 0 ? sx : 0, k === 1 ? sy : 0, k === 2 ? sz : 0, p)
+      }
+      const quad = (i, j, k, l, flip) => flip ? this.index.push(i, k, j, i, l, k) : this.index.push(i, j, k, i, k, l)
+      for (const s of [-1, 1]) {
+        quad(id(s, -1, -1, 0), id(s, 1, -1, 0), id(s, 1, 1, 0), id(s, -1, 1, 0), s < 0)
+        quad(id(-1, s, -1, 1), id(-1, s, 1, 1), id(1, s, 1, 1), id(1, s, -1, 1), s < 0)
+        quad(id(-1, -1, s, 2), id(1, -1, s, 2), id(1, 1, s, 2), id(-1, 1, s, 2), s < 0)
+      }
+      for (const s of [-1, 1]) for (const t of [-1, 1]) {
+        quad(id(s, t, -1, 0), id(s, t, -1, 1), id(s, t, 1, 1), id(s, t, 1, 0), s * t < 0)
+        quad(id(s, -1, t, 2), id(s, -1, t, 0), id(s, 1, t, 0), id(s, 1, t, 2), s * t < 0)
+        quad(id(-1, s, t, 1), id(-1, s, t, 2), id(1, s, t, 2), id(1, s, t, 1), s * t < 0)
+      }
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+        const [i, j, k] = [id(sx, sy, sz, 0), id(sx, sy, sz, 1), id(sx, sy, sz, 2)]
+        if (sx * sy * sz > 0) this.index.push(i, j, k); else this.index.push(i, k, j)
+      }
+    }
+    if (solid) this.solid(x - a, z - c, x + a, z + c, y, y + h)
+    return this
+  }
+
+  // Turned on a lathe: `line` lists [radius, height] from the bottom up.
+  lathe(x, y, z, line, colour, { sides = 14, smooth = false, solid = false, tip = 0, roll = 0, turn = 0, flat = 1 } = {}) {
+    if (tip || roll || turn) return this.within(x, y, z, turn, () => this.lathe(0, 0, 0, line, colour, { sides, smooth, solid, flat }), { tip, roll })
+    const p = paint(colour)
+    const slope = i => { const a = line[max(0, i)], b = line[min(line.length - 1, i + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l = hypot(dr, dy) || 1; return [dy / l, -dr / l] }
+    if (smooth) {
+      // Rounded all the way: neighbours share their corners.
+      const first = this.position.length / 3, row = sides + 1
+      line.forEach(([r, h], i) => { const a = slope(max(0, i - 1)), b = slope(min(i, line.length - 2)), n = [a[0] + b[0], a[1] + b[1]]; for (let k = 0; k <= sides; k++) { const s = sin(k / sides * 2 * PI), c = cos(k / sides * 2 * PI); this.corner(x + r * s, y + h, z + r * c * flat, n[0] * s, n[1], n[0] * c, p) } })
+      for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < sides; k++) { const o = first + i * row + k; this.index.push(o, o + 1, o + row, o + row, o + 1, o + row + 1) }
+    } else for (let i = 0; i + 1 < line.length; i++) {
+      const own = slope(i), first = this.position.length / 3
+      for (let k = 0; k <= sides; k++) {
+        const s = sin(k / sides * 2 * PI), c = cos(k / sides * 2 * PI)
+        for (const [[r, h], n] of [[line[i], own], [line[i + 1], own]]) this.corner(x + r * s, y + h, z + r * c * flat, n[0] * s, n[1], n[0] * c, p)
+      }
+      for (let k = 0; k < sides; k++) { const o = first + k * 2; this.index.push(o, o + 2, o + 1, o + 1, o + 2, o + 3) }
+    }
+    if (solid) { const r = max(...line.map(q => q[0])) * 0.85, h = line[line.length - 1][1]; this.solid(x - r, z - r, x + r, z + r, y, y + h) }
+    return this
+  }
+  drum(x, y, z, r, h, colour, { top = r, bevel = min(0.02, r * 0.2, h * 0.2), ...more } = {}) {
+    if (!bevel) return this.lathe(x, y, z, [[0, 0], [r, 0], [top, h], [0, h]], colour, more)
+    return this.lathe(x, y, z, [[0, 0], [max(0, r - bevel), 0], [r, bevel], [top, h - bevel], [max(0, top - bevel), h], [0, h]], colour, more)
+  }
+  ball(x, y, z, r, colour, { tall = 1, sides = 14, ...more } = {}) {
+    const n = Math.round(sides * 0.6), line = Array.from({ length: n + 1 }, (_, i) => [r * sin(i / n * PI), r * tall * (1 - cos(i / n * PI))])
+    return this.lathe(x, y - r * tall, z, line, colour, { sides, smooth: true, ...more })
+  }
+  // A shape cut from a board: `points` are x, y going round it anticlockwise as seen from the front; it reaches from z0 to z1.
+  board(points, z0, z1, colour) {
+    const p = paint(colour), n = points.length
+    for (const [z, s] of [[z1, 1], [z0, -1]]) {
+      const ids = points.map(([x, y]) => this.corner(x, y, z, 0, 0, s, p))
+      for (let i = 1; i + 1 < n; i++) s > 0 ? this.index.push(ids[0], ids[i], ids[i + 1]) : this.index.push(ids[0], ids[i + 1], ids[i])
+    }
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = points[i], [bx, by] = points[(i + 1) % n], q = [[ax, ay, z1], [ax, ay, z0], [bx, by, z0], [bx, by, z1]].map(([x, y, z]) => this.corner(x, y, z, by - ay, ax - bx, 0, p))
+      this.index.push(q[0], q[1], q[2], q[0], q[2], q[3])
+    }
+    return this
+  }
+  // A round bar from one point to another.
+  bar(a, b, r, colour, sides = 8) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = hypot(dx, dy, dz)
+    this.stack.push(this.matrix.clone())
+    up.set(dx / l, dy / l, dz / l)
+    const side = abs(up.y) > 0.99 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0).cross(up).normalize(), other = side.clone().cross(up)
+    this.matrix.multiply(two.set(side.x, up.x, other.x, a[0], side.y, up.y, other.y, a[1], side.z, up.z, other.z, a[2], 0, 0, 0, 1))
+    this.lathe(0, 0, 0, [[0, 0], [r, 0], [r, l], [0, l]], colour, { sides })
+    this.matrix = this.stack.pop()
+    return this
+  }
+  // Words or a picture on a flat board that looks along z; x, y are its middle.
+  sign(x, y, z, w, h, text, more = {}) {
+    const mark = { text, w, h, ...more }, p = paint((more.glow ? 'sign ffffff 0 0' : 'sign fffffe 0 0'))
+    this.signs.push(mark)
+    const q = [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].map(([s, t, u, v]) => this.corner(x + s * w / 2, y + t * h / 2, z, 0, 0, 1, p, u, v))
+    this.index.push(q[0], q[1], q[2], q[0], q[2], q[3])
+    // Where its corners are, to be told its place on the sheet of signs.
+    mark.kit = this; mark.at = q[0]
+    return this
+  }
+  seat(x, y, z, turn = 0, more = {}) { this.seats.push({ at: this.spot(x, y, z), yaw: this.yaw(turn), ...more }); return this }
+  dog(x, z, turn, who, y = 0) { this.folk.push({ at: this.spot(x, y, z), yaw: this.yaw(turn), house: this.house, ...who }); return this }
+  ware(kind, x, y, z) { this.wares.push([kind, ...this.spot(x, y, z)]); return this }
+  use(word, does, x, y, z, reach = 1.1) { this.uses.push({ word, does, at: this.spot(x, y, z), reach }); return this }
+}
+
+// Finds a place for every sign on one square sheet: rows of the same height, filled from the left.
+export function sheet(signs, size = 2048) {
+  const scale = 110                    // points for a metre
+  for (const s of signs) {
+    const k = min(scale * (s.sharp ?? 1), (size - 4) / s.w, 380 / s.h)
+    s.pw = Math.ceil(s.w * k); s.ph = Math.ceil(s.h * k)
+  }
+  let x = 0, y = 0, high = 0
+  for (const s of [...signs].sort((a, b) => b.ph - a.ph)) {
+    if (x + s.pw + 2 > size) { x = 0; y += high + 2; high = 0 }
+    s.x = x; s.y = y; x += s.pw + 2; high = max(high, s.ph)
+    if (y + s.ph > size) throw Error('Too many signs for one sheet')
+    const { look } = s.kit, inset = 0.5
+    for (const [k, u, v] of [[0, 0, 1], [1, 1, 1], [2, 1, 0], [3, 0, 0]]) {
+      look[(s.at + k) * 3 + 1] = (s.x + inset + u * (s.pw - 2 * inset)) / size
+      look[(s.at + k) * 3 + 2] = (s.y + inset + v * (s.ph - 2 * inset)) / size
+    }
+  }
+  return y + high
+}

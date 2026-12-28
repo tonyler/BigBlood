@@ -2,12 +2,16 @@ import { plant, SHADE } from './world/plants.js'
 import { dig, ground } from './world/terrain.js'
 import { grow } from './world/beyond.js'
 import { Walker } from './game/walker.js'
-import { CUE, Hand, STOWED, WORN, socketWalls, stock } from './game/items.js'
+import { CUE, Hand, Item, STOWED, WORN, socketWalls, stock } from './game/items.js'
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { QUALITY, View } from './graphics/view.js'
 import { hear, hush, play, playAt, sink } from './audio/sound.js'
-import { terra } from './world/plan.js'
+import { houseAt, terra } from './world/plan.js'
+import { village } from './world/village.js'
+import { Blocks } from './world/blocks.js'
+import { Spots } from './game/spots.js'
+import { bands } from './audio/bands.js'
 import { Watch } from './game/watch.js'
 import { Doing } from './character/moves.js'
 import { warm } from './character/wardrobe.js'
@@ -21,11 +25,17 @@ const ask = new URLSearchParams(location.search)
 const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
 const { records, walls: timber, shade: dusk } = grow(planted.subarray(0, plant(planted, shade) * 8))
 dig()
+const town = village()
 const items = stock(), walls = new Float32Array([...timber, ...socketWalls()])
+// Whoever stands about is in the way as well.
+const posts = town.folk.filter(f => !f.doing?.sit).map(({ at: [x, y, z] }) => [x - 0.12, z - 0.12, x + 0.12, z + 0.12, y, y + 0.9, 0, 0])
+walls.blocks = new Blocks([...town.solids, ...posts])
+const spots = new Spots(town)
+for (const [kind, x, y, z] of town.wares) { const o = new Item(kind); o.at.set(x, y + o.radius, z); items.push(o) }
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
 const fine = matchMedia('(pointer:fine)').matches
 const grade = ask.get('quality') in QUALITY ? ask.get('quality') : fine ? 'high' : 'low'
-const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), dusk)
+const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), dusk, town)
 
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing()
@@ -34,7 +44,7 @@ view.dress(closet.look)
 warm()
 watch.outside = closet.behind
 function dressing(on) {
-  if (on === watch.dressing) return
+  if (on === watch.dressing || on && walker.ride) return
   letGo(true)
   if (on) { watch.open(walker); document.exitPointerLock?.() } else watch.dressing = false
   closet.open(on)
@@ -68,7 +78,7 @@ onkeydown = a => {
   if (watch.dressing) return
   if (a.code === 'Space' && a.target === document.body) a.preventDefault()
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
-    const wish = { KeyE: 'interact', KeyQ: 'drop', KeyF: 'use', KeyB: 'unpack' }[a.code], slot = /^(?:Digit|Numpad)([1-9])$/.exec(a.code)
+    const wish = { KeyE: 'interact', KeyQ: 'drop', KeyF: 'use', KeyB: 'unpack', KeyG: 'dance' }[a.code], slot = /^(?:Digit|Numpad)([1-9])$/.exec(a.code)
     if (wish) press[wish] = true
     if (slot) press.slot = slot[1] - 1
     if (a.code === 'Space') walker.jump = true
@@ -154,6 +164,41 @@ if (canTurn) {
   canvas.addEventListener('pointerup', a => { if (a.pointerType === 'touch' && !asked) sideways() })
 }
 
+// ---- Seats, dogs to talk to, mirrors ------------------------------------------------
+// They share the key with things to pick up; a thing in reach comes first.
+const chat = $('#chat')
+let dancing = false, spoken = 0
+const met = () => hand.near || hand.charging || hand.fits === 1 || hand.held?.line?.out ? null : spots.near
+const stage = () => ['club', 'cabaret'].includes(houseAt(walker.x, walker.z)?.key) && walker.grounded && !walker.ride
+function meet(t) {
+  spots.look(walker)
+  if (press.dance) dancing = !dancing && walker.grounded && !walker.ride
+  if (!press.interact) return
+  const spot = met()
+  if (walker.ride?.chair) spots.rise(walker)
+  else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
+  else if (spot?.use) { press.interact = false; dressing(true); return }
+  else if (spot?.folk) {
+    const line = spots.line(spot.folk), time = 1.4 + line.length * 0.055
+    chat.firstChild.textContent = spot.folk.name; chat.lastChild.textContent = line
+    spoken = t + time * 1000
+    view.folk.speak(spot.folk, Math.min(time - 0.8, line.length * 0.05))
+    yap(spot.folk, line)
+  } else return
+  press.interact = false
+}
+// Dogs talk in little yaps, each in a pitch of its own.
+function yap({ name, at }, line) {
+  const pitch = 0.8 + (name.length * 7 + name.charCodeAt(0)) % 10 * 0.06
+  for (let i = 0; i < Math.min(9, line.length / 6); i++) setTimeout(() => playAt('yap', at[0], at[2], 0.8, pitch * (0.9 + Math.random() * 0.25)), i * 130 + Math.random() * 50)
+}
+let puff = 0
+function smoke(dt) {
+  if ((puff += dt) < 0.4) return
+  puff = 0
+  for (const [x, y, z] of town.smokes) if (Math.hypot(x - walker.x, z - walker.z) < 60) view.traces.cloud('smoke', x, y, z, 1, { wide: 0.1, size: 0.22, rise: 0.9, life: 3 })
+}
+
 // ---- What the player hears and reads ---------------------------------------
 let cues = 0, note = '', until = 0, flung = null, gripped = null, again = 0
 const say = (el, text) => { if (el.textContent !== text) el.textContent = text }
@@ -171,17 +216,21 @@ function noise(cue) {
 }
 // What the first touch button does now: its word and the wish behind it.
 function action() {
-  const { held, near, charging, fits } = hand, line = held?.line?.out && held.line
+  const { held, near, charging, fits } = hand, line = held?.line?.out && held.line, spot = met()
+  if (walker.ride) return ['Get up', 'interact']
+  if (spot) return [spot.word, 'interact']
   if (near && !charging) return [near.slots ? 'Put on' : 'Pick up', 'interact']
-  if (!held) return ['Pick up', 'interact']
+  if (!held) return near ? ['Pick up', 'interact'] : [dancing ? 'Stop' : 'Dance', 'dance']
   if (line) return walker.climb ? ['Let go', 'interact'] : line.climbable(walker) ? ['Climb', 'interact'] : ['Drop', 'drop']
   return fits && !charging ? ['Put in', 'interact'] : ['Drop', 'drop']
 }
 function guide() {
   const { held, near, charging, fits } = hand
   if (charging) return 'Release to throw · Q cancel'
-  const reach = near ? near.slots ? 'E put on the backpack' : 'E pick up' + (held ? ' ' + nameOf(near).toLowerCase() : '') : ''
-  if (!held) return reach
+  if (walker.ride) return 'E get up'
+  const spot = met()
+  const reach = spot ? spot.help : near ? near.slots ? 'E put on the backpack' : 'E pick up' + (held ? ' ' + nameOf(near).toLowerCase() : '') : ''
+  if (!held) return reach || (stage() ? dancing ? 'G stop dancing' : 'G dance' : '')
   const { use, bites } = { bites: 0, ...KINDS[held.kind] }, line = held.line
   if (walker.climb) return 'W up · S down · E or Space let go'
   if (line?.out) return (line.hook ? (line.climbable(walker) ? 'E climb · ' : 'Walk up to it to climb · ') : '') + 'Hold F to pull it back · Q drop'
@@ -211,17 +260,18 @@ function words(t) {
   gripped = held
   // What works while the key is down keeps sounding.
   if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
-  say(title, t < until ? note : held?.on && use.note ? use.note : held ? nameOf(held) : near ? nameOf(near) : '')
+  say(title, t < until ? note : held?.on && use.note ? use.note : held && !met()?.title ? nameOf(held) : met() ? met().title : near ? nameOf(near) : '')
   say(help, guide())
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
   if (gasping && t >= until) { say(title, walker.air < 0.25 ? 'Up for air!' : 'Breath'); say(help, 'Look up or hold Space to rise') }
-  hud.hidden = !title.textContent || watch.dressing
+  hud.hidden = !title.textContent && !help.textContent || watch.dressing
+  chat.hidden = t > spoken || watch.dressing
   gauge.style.transform = 'scaleX(' + (charging ? charge : walker.air) + ')'
   gauge.parentNode.hidden = !charging && !gasping
   gauge.className = charging ? charge >= 1 ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
-  act.hidden = !held && !near
+  act.hidden = !held && !near && !met() && !walker.ride && !stage()
   toss.hidden = !held || !!line?.out
   useButton.hidden = !use || !!walker.climb || !!line && !line.out
   say(act, action()[0])
@@ -261,9 +311,14 @@ function frame(t) {
   walker.up = down('Space', 'up') > 0
   // Through binoculars the same turn of the hand moves the view less.
   dx /= paws.zoom; dy /= paws.zoom
-  walker.update(dt, x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'), dx, dy)
+  const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown')
+  if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
+  if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
+  spots.update(walker, dt)
+  walker.update(dt, side, ahead, dx, dy)
   dx = dy = 0
   press.using = down(...USE) > 0
+  if (!watch.dressing) meet(t)
   hand.update(walker, aspect, dt, press)
   press = {}
   const box = nav.getBoundingClientRect(), shown = box.width > 0
@@ -272,7 +327,9 @@ function frame(t) {
   watch.update(walker, dt, paws.zoom > 1.01)
   watch.jolt(walker, paws, dt, calm.matches)
   const doing = acting.read(walker, hand, dt)
-  view.draw(walker, paws, t / 1000, dt, watch, { ...doing, calm: calm.matches, ...watch.dressing && { nod: 0, ...closet.doing, gaze } })
+  bands(town.songs, walker)
+  smoke(dt)
+  view.draw(walker, paws, t / 1000, dt, watch, { ...doing, dance: dancing ? 1 : 0, calm: calm.matches, ...watch.dressing && { nod: 0, ...closet.doing, gaze } })
   words(t)
   if (times.length >= 600) times.shift()
   times.push(dt * 1000)

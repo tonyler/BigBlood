@@ -4,6 +4,8 @@ import { Small } from './small.js'
 import { Icons } from './icons.js'
 import { Dog } from './dogs.js'
 import { Traces } from './traces.js'
+import { Built } from './built.js'
+import { Folk } from './folk.js'
 import { pool, shore, smooth } from '../world/terrain.js'
 import { CHOICES, colours } from '../character/looks.js'
 
@@ -72,12 +74,12 @@ void main(){
 }`
 
 export const QUALITY = {
-  high: { shadow: 2048, reach: 42, taps: 7, mirror: 768, samples: 4, pixels: 3.6e6, least: 1.25, sharp: 8, blades: 9, grass: 1.25 },
-  low: { shadow: 1024, reach: 30, taps: 4, mirror: 480, samples: 2, pixels: 1.1e6, least: 1, sharp: 2, blades: 6.5, grass: 0.95 }
+  high: { shadow: 2048, reach: 42, taps: 7, mirror: 768, samples: 4, pixels: 3.6e6, least: 1.25, sharp: 8, blades: 9, grass: 1.25, folk: 9 },
+  low: { shadow: 1024, reach: 30, taps: 4, mirror: 480, samples: 2, pixels: 1.1e6, least: 1, sharp: 2, blades: 6.5, grass: 0.95, folk: 5 }
 }
 
 export class View {
-  constructor(canvas, records, shade, quality, steady, dusk) {
+  constructor(canvas, records, shade, quality, steady, dusk, village) {
     this.canvas = canvas
     this.quality = quality
     this.steady = steady
@@ -90,6 +92,8 @@ export class View {
     this.small = new Small(this.valley.scene, this.valley)
     this.me = new Dog(this.valley.scene, this.valley)
     this.traces = new Traces(this.valley)
+    this.built = village && new Built(this.valley, village)
+    this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
     this.icons = new Icons(this.renderer, this.small)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
@@ -160,21 +164,27 @@ export class View {
     // The Huahua first: seen from outside, it holds the things, the rope and the light.
     const { me } = this
     if (watch.shown && paws.gone.item && !paws.gone.clock) me.leave(paws)
-    me.stand(walker.x, walker.foot, walker.z, walker.yaw + watch.swivel, walker.foot - walker.lift)
-    me.update(dt, doing, Math.max(1.1, Math.min(this.width, this.height) / 560), camera.position)
+    const pen = Math.max(1.1, Math.min(this.width, this.height) / 560), { ride } = walker
+    me.stand(walker.x, walker.foot, walker.z, (ride ? ride.yaw : walker.yaw) + watch.swivel, walker.foot - walker.lift, ride?.lean)
+    me.update(dt, doing, pen, camera.position)
+    this.folk?.update(dt, camera, watch.yaw, walker, pen)
+    const others = this.folk?.busy ?? []
     if (watch.shown) {
       const at = me.flame.clone().applyMatrix4(camera.matrixWorldInverse)
       // Weaker than in one's own eyes: the dog stands right beside it, in the middle of the picture.
       p.lamp.value.set(at.x, at.y, at.z, me.things.includes(me.fire) ? lamp.strength * 0.3 : 0)
     }
     this.traces.dog('me', walker, dt); this.traces.update(dt)
-    this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null)
+    this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
+    this.built?.update(camera.position, clock)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false
+    this.folk?.hide(true)
     this.small.echo(me.things, this.valley.uniforms.waterY.value)
     this.valley.update(renderer, camera, watch, clock, dt, paws.zoom, walker, watch.front > 0.5)
     this.hide(false)
+    this.folk?.hide(false)
     this.small.echo([])
     me.show(watch.shown)
     renderer.setRenderTarget(this.target)

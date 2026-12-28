@@ -211,8 +211,9 @@ const RIDES = { eyes: 'head', nose: 'head', mouth: 'head', brows: 'head', beard:
 
 // Each piece is made once and kept: corners of 10 numbers, their triangles and their bones.
 const made = new Map()
+const keyOf = (part, name, hat) => part + name + (part === 'hair' ? COVERS[hat] ?? '' : '')
 function piece(part, name, hat) {
-  const lid = part === 'hair' ? COVERS[hat] : undefined, key = part + name + (lid ?? '')
+  const lid = part === 'hair' ? COVERS[hat] : undefined, key = keyOf(part, name, hat)
   if (made.has(key)) return made.get(key)
   const mesh = new Piece(), draw = PIECES[part][name]
   if (part === 'hair') sew(mesh, lid ? (x, y, z) => cut(draw(x, y, z), y - lid - 0.012) : draw, [-0.36, 0.42, -0.34, 0.36, 1.30, 0.26], 'hair', { paint: STRANDS, cell: 0.0125 })
@@ -228,11 +229,20 @@ function piece(part, name, hat) {
 }
 
 // The whole dog of a look as one mesh, already as fat or thin as it should be.
-export function dress(look) {
+function outfit(look) {
   const wear = [['body', 'skin'], ['eyes', 'all'], ['nose', 'all']]
   for (const part of ['mouth', 'brows', 'beard', 'hair', 'hat', 'glasses', 'neck', 'top', 'bottom', 'shoes']) if (PIECES[part][look[part]]) wear.push([part, look[part]])
   if (look.pack) wear.push(['pack', ['hoodie', 'vest'].includes(look.top) ? 'over' : 'pack'])
-  const all = wear.map(([part, name]) => piece(part, name, look.hat))
+  return wear
+}
+// Makes one missing piece of a look at a time, so that nobody waits. True when all are there.
+export function sewn(look) {
+  const next = outfit(look).find(([part, name]) => !made.has(keyOf(part, name, look.hat)))
+  if (next) piece(...next, look.hat)
+  return !next
+}
+export function dress(look) {
+  const wear = outfit(look), all = wear.map(([part, name]) => piece(part, name, look.hat))
   const n = all.reduce((s, p) => s + p.n, 0), m = all.reduce((s, p) => s + p.e.length, 0)
   const out = { position: new Float32Array(n * 3), rest: new Float32Array(n * 3), normal: new Float32Array(n * 3), info: new Float32Array(n * 4), bones: new Uint8Array(n * 4), share: new Float32Array(n * 4), index: new Uint32Array(m), pieces: wear.map(([p, k]) => p + ':' + k) }
   const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), tmp = vec(0, 0, 0), e = 0.002, bag = look.pack && all.at(-1)

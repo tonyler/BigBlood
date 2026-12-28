@@ -60,7 +60,7 @@ export class Walker {
       this.jerk *= 0.82
       this.spare -= TICK
     }
-    this.eye = this.foot + 0.82 - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
+    this.eye = this.foot + (this.ride ? 0.65 : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
   }
 
   // Legs need a moment to push off and to brake, and in the air there is nothing to push on.

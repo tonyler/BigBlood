@@ -645,11 +645,11 @@ void main(){
   flags=mix(flags,vec3(.42,.38,.36),.75*seam);
   c=mix(c,flags*(.84+.24*light),smoothstep(-.012,.012,side+rough));
   // Cobbles set in fans; the airstrip is one smooth grey band.
-  vec2 g=p*2.6;g.x+=.35*sin(g.y*.9);g.x+=.5*mod(floor(g.y),2.);
+  vec2 g=p*vec2(4.6,5.4);g.x+=.35*sin(g.y*.45);g.x+=.5*mod(floor(g.y),2.);
   vec2 o=fract(g)-.5;
-  float close=1.-smoothstep(14.,34.,d),cobble=hash(floor(g)),dome=1.-smoothstep(.20,.52,length(o));
+  float close=1.-smoothstep(5.,19.,d),cobble=hash(floor(g)),dome=1.-smoothstep(.30,.50,max(length(o),max(abs(o.x),abs(o.y))*1.08));
   vec3 paveTone=mix(vec3(.40,.385,.44),vec3(.62,.575,.575),.5*cobble+.5*soil);
-  vec3 street=mix(paveTone*.92,paveTone*mix(vec3(.55,.54,.60),vec3(1.12),dome),close);
+  vec3 street=mix(paveTone*.92,paveTone*mix(vec3(.66,.64,.70),vec3(1.04),dome),close);
   vec3 tar=mix(vec3(.33,.325,.38),vec3(.44,.43,.47),soil);
   street=mix(street,tar,step(150.,p.y));
   float kerb=smoothstep(.0,.012,road)*(1.-smoothstep(.030,.042,road));

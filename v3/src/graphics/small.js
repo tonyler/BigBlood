@@ -1,4 +1,5 @@
-import { BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, SrcAlphaFactor, Vector2, Vector3, ZeroFactor } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
+import { mood } from '../world/plan.js'
 import { PART, RIG, TOE, shapes } from '../character/shapes.js'
 import { ROPE_PAINT, cord, weave } from '../character/gear.js'
 import { FLAME, MORE } from '../character/paws.js'
@@ -82,6 +83,7 @@ const frag = /* glsl */`
 in vec3 rest,placed,facing;
 in vec4 mark;
 flat in float dim;
+uniform vec4 room;
 uniform vec3 light,from;
 uniform float bites,hull,lit,on;
 uniform vec3 clasp,rig[8],toe[4];
@@ -205,7 +207,7 @@ void main(){
   c=mix(c,vec3(.23,.13,.14),smoothstep(.74,.96,edge)*.85);
   if(kind==8.)c*=mix(.5,.95,smoothstep(.05,1.,mark.z));
  }
- c*=mix(vec3(1),vec3(.52,.55,.70),dim);
+ c*=mix(mix(vec3(1),vec3(.52,.55,.70),dim),room.rgb,room.a);
  if(lit>0.&&lit<1.5)c*=1.+.10*lit;
  color=vec4(air(c,distance(placed,from)),0);
 }`
@@ -231,7 +233,7 @@ export class Small {
       return g
     })
     const { sunMap, sunMatrix, sunTexel, shade, plan, viewport } = valley.uniforms
-    this.shared = { sunMap, sunMatrix, sunTexel, shade, plan, viewport, spot: { value: new Vector3() }, coat: { value: [] }, sock: { value: [] }, sleeve: { value: [] }, cuff: { value: 9 }, rig: { value: RIG }, toe: { value: TOE } }
+    this.shared = { sunMap, sunMatrix, sunTexel, shade, plan, viewport, spot: { value: new Vector3() }, room: { value: new Vector4() }, coat: { value: [] }, sock: { value: [] }, sleeve: { value: [] }, cuff: { value: 9 }, rig: { value: RIG }, toe: { value: TOE } }
     this.worldLens = { value: new Matrix4() }; this.handLens = { value: new Matrix4() }
     this.worldEye = { value: new Vector3() }; this.handEye = { value: new Vector3() }
     this.worldSun = { value: sunward }; this.handSun = { value: new Vector3() }
@@ -309,9 +311,9 @@ export class Small {
     t.line.value = ink
   }
   // Seen from outside, `dog` shows what the walker holds and the walker's own paws stay away.
-  update(camera, walker, paws, w, h, dog = null) {
+  update(camera, walker, paws, w, h, dog = null, others = []) {
     const eye = this.worldEye.value.copy(camera.position)
-    this.shared.spot.value.copy(eye)
+    this.shared.spot.value.copy(eye); this.shared.room.value.set(...mood(walker.x, walker.z))
     this.worldLens.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     const { half, aspect } = paws.lens, near = 0.02, far = 4
     this.handLens.value.set(1 / (half * aspect), 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, (far + near) / (near - far), 2 * far * near / (near - far), 0, 0, -1, 0)
@@ -323,7 +325,7 @@ export class Small {
     this.rope.body.visible = this.rope.ink.visible = false
     const rope = dog?.cord(paws.held?.line) ?? paws.cord
     if (rope) this.string(rope, pen, eye)
-    for (const e of dog ? [...paws.things.filter(e => !e.held), ...dog.things] : paws.things) {
+    for (const e of [...dog ? [...paws.things.filter(e => !e.held), ...dog.things] : paws.things, ...others.flatMap(o => o.things)]) {
       const flat = e.shape === PART.shadow, wanted = free[flat ? 'flat' : 'solid']++
       let t = this.pool.filter(o => !!o.flat === flat)[wanted]
       if (!t) { t = this.thing(); if (flat) this.disc(t); this.pool.push(t) }

@@ -1,0 +1,110 @@
+// Draws every sign, poster and picture of the village on one sheet.
+const FONTS = {
+  script: '"Snell Roundhand","Segoe Script","Brush Script MT","Dancing Script",cursive', serif: 'Georgia,"Times New Roman",serif',
+  round: '"Arial Rounded MT Bold","Varela Round",Nunito,system-ui,sans-serif', plain: '"Avenir Next Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif'
+}
+const { PI, sin, cos, min } = Math
+
+// A Huahua's head, the way everybody draws it here: round, with two huge ears.
+function head(g, x, y, r, coat = '#f2c14e', line = '#3a2230') {
+  g.lineWidth = r * 0.09; g.strokeStyle = line; g.lineJoin = 'round'
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.moveTo(x + s * r * 0.25, y - r * 0.75); g.quadraticCurveTo(x + s * r * 0.75, y - r * 2.1, x + s * r * 1.35, y - r * 1.75); g.quadraticCurveTo(x + s * r * 1.5, y - r * 0.9, x + s * r * 0.9, y - r * 0.25); g.closePath()
+    g.fillStyle = coat; g.fill(); g.stroke()
+  }
+  g.beginPath(); g.ellipse(x, y, r * 1.05, r * 0.95, 0, 0, 7); g.fillStyle = coat; g.fill(); g.stroke()
+  g.beginPath(); g.ellipse(x, y + r * 0.45, r * 0.5, r * 0.36, 0, 0, 7); g.fillStyle = '#fff3dc'; g.fill()
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.arc(x + s * r * 0.44, y - r * 0.02, r * 0.26, 0, 7); g.fillStyle = '#241620'; g.fill()
+    g.beginPath(); g.arc(x + s * r * 0.44 + r * 0.08, y - r * 0.12, r * 0.09, 0, 7); g.fillStyle = '#fff'; g.fill()
+  }
+  g.beginPath(); g.ellipse(x, y + r * 0.27, r * 0.13, r * 0.09, 0, 0, 7); g.fillStyle = line; g.fill()
+  g.lineWidth = r * 0.06; g.beginPath(); g.arc(x - r * 0.12, y + r * 0.4, r * 0.12, 0, PI); g.arc(x + r * 0.12, y + r * 0.4, r * 0.12, PI, 0, true); g.stroke()
+}
+function bone(g, x, y, l, a, colour) {
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = colour
+  g.fillRect(-l / 2, -l * 0.09, l, l * 0.18)
+  for (const s of [-1, 1]) for (const t of [-1, 1]) { g.beginPath(); g.arc(s * l / 2, t * l * 0.12, l * 0.14, 0, 7); g.fill() }
+  g.restore()
+}
+function star(g, x, y, r, colour) {
+  g.fillStyle = colour; g.beginPath()
+  for (let i = 0; i < 10; i++) g.lineTo(x + (i % 2 ? 0.45 : 1) * r * sin(i * PI / 5), y - (i % 2 ? 0.45 : 1) * r * cos(i * PI / 5))
+  g.fill()
+}
+// Letters as large as fit, `tall` in points at most.
+function fit(g, text, x, y, w, tall, font, weight = 800) {
+  const lines = text.split('\n'), size = (() => { g.font = `${weight} 100px ${font}`; return min(tall / lines.length / 1.12, ...lines.map(l => 100 * w / g.measureText(l).width)) })()
+  g.font = `${weight} ${size}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'
+  lines.forEach((l, i) => g.fillText(l, x, y + (i - (lines.length - 1) / 2) * size * 1.12 + size * 0.04))
+  return size
+}
+const PICTURES = {
+  child(g, w, h, what) {
+    g.fillStyle = '#fffdf2'; g.fillRect(0, 0, w, h); g.lineCap = 'round'; g.lineWidth = h * 0.03
+    g.strokeStyle = '#5cae58'; for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(w * i / 15, h); g.lineTo(w * i / 15 + h * 0.03, h * (0.80 + 0.04 * (i % 3))); g.stroke() }
+    if (what === 'sun') {
+      g.strokeStyle = '#f0a020'; g.fillStyle = '#ffd040'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(w * 0.5, h * 0.42); g.lineTo(w * 0.5 + h * 0.38 * cos(i * PI / 6), h * 0.42 + h * 0.38 * sin(i * PI / 6)); g.stroke() }
+      g.beginPath(); g.arc(w * 0.5, h * 0.42, h * 0.23, 0, 7); g.fill()
+    } else if (what === 'bone') { bone(g, w / 2, h * 0.42, w * 0.55, -0.4, '#e0704a'); star(g, w * 0.2, h * 0.2, h * 0.09, '#5a8ad0') } else head(g, w / 2, h * 0.58, h * 0.24, '#a0a8b8')
+  },
+  board(g, w, h) {
+    g.fillStyle = '#2f5648'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 9; i++) g.fillRect(w * (i * 0.37 % 1) - 30, h * (i * 0.23 % 1), w * 0.3, h * 0.12)
+    g.fillStyle = '#f4f0dc'; fit(g, 'SIT   STAY   ZOOM', w * 0.33, h * 0.24, w * 0.56, h * 0.2, FONTS.round, 600); fit(g, '2 + 2 = WOOF', w * 0.27, h * 0.55, w * 0.42, h * 0.2, FONTS.round, 600)
+    fit(g, 'Homework: nap', w * 0.27, h * 0.82, w * 0.4, h * 0.14, FONTS.script, 600); bone(g, w * 0.78, h * 0.34, w * 0.18, 0.3, '#f4f0dc'); head(g, w * 0.8, h * 0.76, h * 0.15, '#2f5648', '#f4f0dc')
+  },
+  eyes(g, w, h) {
+    g.fillStyle = '#fffef8'; g.fillRect(0, 0, w, h); g.fillStyle = '#222'
+    ;['W', 'O O', 'F A R F', 'B O N E S', 'S Q U I R R E L'].forEach((t, i) => { const s = h * (0.26 - i * 0.045); g.font = `800 ${s}px ${FONTS.serif}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h * [0.17, 0.42, 0.62, 0.78, 0.91][i], w * 0.9) })
+  },
+  xray(g, w, h) {
+    g.fillStyle = '#0e2a3c'; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#d8f4ff'; g.lineWidth = h * 0.035; g.lineCap = 'round'; g.globalAlpha = 0.9
+    // Somebody has swallowed a bone.
+    const [x, y, r] = [w * 0.26, h * 0.42, h * 0.2]
+    g.beginPath(); g.ellipse(x, y, r, r * 0.9, 0, 0, 7); g.stroke(); for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * r, y - r * 1.05, r * 0.3, r * 0.7, s * 0.5, 0, 7); g.stroke(); g.beginPath(); g.arc(x + s * r * 0.4, y, r * 0.2, 0, 7); g.fill() }
+    g.beginPath(); g.moveTo(w * 0.36, h * 0.62); g.lineTo(w * 0.9, h * 0.62); g.stroke()
+    for (let i = 0; i < 7; i++) { g.beginPath(); g.ellipse(w * (0.45 + i * 0.055), h * 0.66, w * 0.018, h * 0.2, 0, -1.4, 1.7); g.stroke() }
+    bone(g, w * 0.78, h * 0.79, w * 0.13, 0.2, '#ffffff')
+  },
+  map(g, w, h) {
+    g.fillStyle = '#c9dca6'; g.fillRect(0, 0, w, h); const at = (x, z) => [w * (x + 100) / 200, h * (z + 170) / 350]
+    // North is up: mountain, meadow, village, lake, runway.
+    g.fillStyle = '#eef4fb'; g.beginPath(); g.ellipse(...at(0, -140), w * 0.4, h * 0.14, 0, 0, 7); g.fill(); g.fillStyle = '#b8c4d8'; g.beginPath(); g.moveTo(...at(-26, -110)); g.lineTo(...at(0, -165)); g.lineTo(...at(26, -110)); g.fill()
+    g.fillStyle = '#6fb4d0'; g.beginPath(); g.ellipse(...at(0, 0), w * 0.02, h * 0.012, 0, 0, 7); g.fill()
+    g.strokeStyle = '#a8784a'; g.lineWidth = w * 0.014; g.beginPath(); for (const p of [[2, 160], [-1, 110], [3, 70], [0, 30], [2, -10], [-2, -50], [4, -90]]) g.lineTo(...at(...p)); g.stroke()
+    g.fillStyle = '#d86a4a'; for (let i = 0; i < 10; i++) g.fillRect(...at(i % 2 ? -13 : 5, 76 + (i >> 1) * 16), w * 0.035, h * 0.03)
+    g.fillStyle = '#777'; g.fillRect(...at(-64, 158), w * 0.64, h * 0.02); g.fillStyle = '#6fb4d0'; g.beginPath(); g.ellipse(...at(60, 80), w * 0.13, h * 0.07, 0, 0, 7); g.fill()
+    g.fillStyle = '#4a3420'; g.font = `700 ${h * 0.055}px ${FONTS.serif}`; g.textAlign = 'center'; for (const [t, x, z] of [['Snow!', 0, -125], ['Meadow', 45, 0], ['Sunvale', -40, 110], ['Lake', 60, 84]]) g.fillText(t, ...at(x, z))
+    star(g, w * 0.9, h * 0.1, h * 0.05, '#d8503a')
+  },
+  poster(g, w, h, what) {
+    const [paper, ink] = { show: ['#7a1f3a', '#ffd98a'], stars: ['#26305e', '#ffe6a0'], bone: ['#c8472e', '#fff0c8'], space: ['#141a3c', '#9fe8ff'], cat: ['#3c5a4a', '#ffe0a0'], truck: ['#d89030', '#2a2030'] }[what]
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, paper); sky.addColorStop(1, '#120c1c'); g.fillStyle = sky; g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 14; i++) star(g, w * (i * 0.381 % 1), h * (i * 0.237 % 0.6), h * 0.012, ink)
+    const y = h * 0.5
+    if (what === 'cat') head(g, w / 2, y, w * 0.2, '#8a8f9c'); else if (what === 'bone') { bone(g, w / 2, y - h * 0.05, w * 0.6, -0.6, '#fff4dc'); head(g, w * 0.5, y + h * 0.08, w * 0.17) } else if (what === 'truck') { g.fillStyle = '#c8ccd4'; g.beginPath(); for (const [a, b] of [[0.1, 0.62], [0.1, 0.52], [0.42, 0.38], [0.9, 0.5], [0.92, 0.62]]) g.lineTo(w * a, h * b); g.fill(); for (const x of [0.27, 0.74]) { g.beginPath(); g.arc(w * x, h * 0.63, w * 0.085, 0, 7); g.fillStyle = '#1a1620'; g.fill() } } else {
+      if (what === 'space') { g.strokeStyle = '#ff9a5a'; g.lineWidth = w * 0.03; g.beginPath(); g.ellipse(w / 2, y, w * 0.42, w * 0.12, -0.3, 0, 7); g.stroke() }
+      head(g, w / 2, y, w * 0.2, what === 'show' ? '#f6b8c8' : '#f2c14e')
+      if (what === 'show') for (const s of [-1, 0, 1]) { g.fillStyle = ['#ff6a9a', '#ffe08a', '#ff6a9a'][s + 1]; g.beginPath(); g.ellipse(w / 2 + s * w * 0.1, y - w * 0.42, w * 0.045, w * 0.16, s * 0.4, 0, 7); g.fill() }
+    }
+    g.fillStyle = ink; fit(g, { show: 'THE\nVELVET PAW', stars: 'HOWLYWOOD', bone: 'THE BONE\nIDENTITY', space: 'BARK\nSIDE OF\nTHE MOON', cat: 'THE GOOD, THE BAD\nAND THE KITTY', truck: 'FAST &\nFURRIEST' }[what], w / 2, h * 0.16, w * 0.86, h * 0.24, FONTS.plain)
+    fit(g, what === 'show' ? 'TONIGHT AND EVERY NIGHT' : 'Now showing', w / 2, h * 0.91, w * 0.8, h * 0.06, FONTS.plain, 600)
+  }
+}
+export function draw(signs, used) {
+  const c = document.createElement('canvas'), g = c.getContext('2d')
+  c.width = 2048; c.height = used <= 1024 ? 1024 : 2048
+  for (const s of signs) {
+    const { x, y, pw: w, ph: h } = s
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y)
+    if (s.draw) PICTURES[s.draw](g, w, h, s.text)
+    else {
+      g.fillStyle = s.paper ?? '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = s.ink ?? '#222'
+      const font = FONTS[s.font] ?? FONTS.plain, tall = s.size ? h * s.size / s.h * 1.12 * s.text.split('\n').length : h * 0.84
+      if (s.glow) { g.shadowColor = s.ink; g.shadowBlur = h * 0.12; fit(g, s.text, w / 2, h / 2, w * 0.92, tall, font) }
+      fit(g, s.text, w / 2, h / 2, w * 0.92, tall, font)
+    }
+    g.restore()
+  }
+  return c
+}
