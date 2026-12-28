@@ -12,6 +12,8 @@ import { village } from './world/village.js'
 import { Blocks } from './world/blocks.js'
 import { Spots } from './game/spots.js'
 import { bands } from './audio/bands.js'
+import { engines } from './audio/engines.js'
+import { Rides } from './game/rides.js'
 import { Watch } from './game/watch.js'
 import { Doing } from './character/moves.js'
 import { warm } from './character/wardrobe.js'
@@ -30,12 +32,13 @@ const items = stock(), walls = new Float32Array([...timber, ...socketWalls()])
 // Whoever stands about is in the way as well.
 const posts = town.folk.filter(f => !f.doing?.sit).map(({ at: [x, y, z] }) => [x - 0.12, z - 0.12, x + 0.12, z + 0.12, y, y + 0.9, 0, 0])
 walls.blocks = new Blocks([...town.solids, ...posts])
-const spots = new Spots(town)
+const spots = new Spots(town), rides = new Rides(walls)
+spots.rides = rides.list
 for (const [kind, x, y, z] of town.wares) { const o = new Item(kind); o.at.set(x, y + o.radius, z); items.push(o) }
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
 const fine = matchMedia('(pointer:fine)').matches
 const grade = ask.get('quality') in QUALITY ? ask.get('quality') : fine ? 'high' : 'low'
-const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), dusk, town)
+const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), dusk, town, rides)
 
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing()
@@ -73,7 +76,7 @@ const lost = () => { if (!watch.dressing) press.lost = true }
 onkeydown = a => {
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
     if (a.code === 'KeyH' || a.code === 'Escape' && watch.dressing) { dressing(!watch.dressing); return }
-    if (a.code === 'KeyV' && !watch.dressing) closet.view.click()
+    if (a.code === 'KeyV' && !watch.dressing) { if (walker.ride?.car) watch.outside = !watch.outside; else closet.view.click() }
   }
   if (watch.dressing) return
   if (a.code === 'Space' && a.target === document.body) a.preventDefault()
@@ -167,6 +170,7 @@ if (canTurn) {
 // ---- Seats, dogs to talk to, mirrors ------------------------------------------------
 // They share the key with things to pick up; a thing in reach comes first.
 const chat = $('#chat')
+let refused = '', refusing = 0
 let dancing = false, spoken = 0
 const met = () => hand.near || hand.charging || hand.fits === 1 || hand.held?.line?.out ? null : spots.near
 const stage = () => ['club', 'cabaret'].includes(houseAt(walker.x, walker.z)?.key) && walker.grounded && !walker.ride
@@ -175,7 +179,11 @@ function meet(t) {
   if (press.dance) dancing = !dancing && walker.grounded && !walker.ride
   if (!press.interact) return
   const spot = met()
-  if (walker.ride?.chair) spots.rise(walker)
+  if (walker.ride?.car) {
+    const { car } = walker.ride, no = rides.leave(walker)
+    if (no) { refused = no; refusing = t + 1500 } else { watch.outside = closet.behind; playAt('door', car.x, car.z) }
+  } else if (walker.ride?.chair) spots.rise(walker)
+  else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) { watch.outside = true; playAt('door', walker.x, walker.z) } }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
   else if (spot?.use) { press.interact = false; dressing(true); return }
   else if (spot?.folk) {
@@ -191,6 +199,16 @@ function meet(t) {
 function yap({ name, at }, line) {
   const pitch = 0.8 + (name.length * 7 + name.charCodeAt(0)) % 10 * 0.06
   for (let i = 0; i < Math.min(9, line.length / 6); i++) setTimeout(() => playAt('yap', at[0], at[2], 0.8, pitch * (0.9 + Math.random() * 0.25)), i * 130 + Math.random() * 50)
+}
+// What happened to the rides, for eyes and ears.
+const LOUD = { crash: ['crash', 0.8], land: ['land', 1], splash: ['splash', 1.2], wreck: ['crash', 1.3], touch: ['land', 0.7], fresh: ['stow', 1] }
+function happenings() {
+  for (const r of rides.list) for (const e of r.events.splice(0)) {
+    view.machines.event(view.traces, r, e)
+    const [name, gain] = LOUD[e[0]] ?? []
+    if (name) playAt(name, e[1], e[3], gain * Math.min(1, 0.3 + e[4] * 0.6))
+  }
+  if (rides.knocked) play('thud')
 }
 let puff = 0
 function smoke(dt) {
@@ -217,7 +235,7 @@ function noise(cue) {
 // What the first touch button does now: its word and the wish behind it.
 function action() {
   const { held, near, charging, fits } = hand, line = held?.line?.out && held.line, spot = met()
-  if (walker.ride) return ['Get up', 'interact']
+  if (walker.ride) return [walker.ride.car ? 'Get out' : 'Get up', 'interact']
   if (spot) return [spot.word, 'interact']
   if (near && !charging) return [near.slots ? 'Put on' : 'Pick up', 'interact']
   if (!held) return near ? ['Pick up', 'interact'] : [dancing ? 'Stop' : 'Dance', 'dance']
@@ -227,6 +245,12 @@ function action() {
 function guide() {
   const { held, near, charging, fits } = hand
   if (charging) return 'Release to throw · Q cancel'
+  if (walker.ride?.car) {
+    const { car, seat } = walker.ride
+    if (seat) return 'E get out · V view'
+    if (car.kind === 'truck') return 'W S drive · A D steer · Space brake · F horn · E get out · V view'
+    return car.wreck > 0 ? '' : car.flying ? car.y - ground(car.x, car.z) < 14 && car.power < 0.4 ? 'Hold S and look just below the strip to land' : 'It flies where you look · W S power · A D turn' : car.s > 1 && car.power > 0.2 ? 'Fast enough? Look up to take off' : 'Hold W for power · E get out · V view'
+  }
   if (walker.ride) return 'E get up'
   const spot = met()
   const reach = spot ? spot.help : near ? near.slots ? 'E put on the backpack' : 'E pick up' + (held ? ' ' + nameOf(near).toLowerCase() : '') : ''
@@ -260,7 +284,8 @@ function words(t) {
   gripped = held
   // What works while the key is down keeps sounding.
   if (held?.on && use.does === 'hold' && t > again) { noise(CUE.start); again = t + 850 }
-  say(title, t < until ? note : held?.on && use.note ? use.note : held && !met()?.title ? nameOf(held) : met() ? met().title : near ? nameOf(near) : '')
+  const car = walker.ride?.car
+  say(title, t < refusing ? refused : t < until ? note : car ? car.wreck > 0 ? 'Oops!' : car.edge && car.flying ? 'The mountains turn you round' : car.stall > 0.5 && car.flying ? 'Too slow! Hold W' : walker.ride.since < 3 ? car.name : car.flying ? Math.max(0, Math.round((car.y - ground(car.x, car.z)) * 1)) + ' m high · ' + Math.round(car.s * 3.6) + ' km/h' : Math.round(Math.abs(car.speed) * 3.6) + ' km/h' : held?.on && use.note ? use.note : held && !met()?.title ? nameOf(held) : met() ? met().title : near ? nameOf(near) : '')
   say(help, guide())
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
@@ -273,9 +298,13 @@ function words(t) {
   pack()
   act.hidden = !held && !near && !met() && !walker.ride && !stage()
   toss.hidden = !held || !!line?.out
-  useButton.hidden = !use || !!walker.climb || !!line && !line.out
+  const horn = walker.ride?.seat === 0 && car?.kind === 'truck'
+  document.body.classList.toggle('riding', !!car)
+  say($('#jump'), car ? 'Brake' : 'Jump')
+  useButton.hidden = horn ? false : !use || !!car || !!walker.climb || !!line && !line.out
   say(act, action()[0])
-  if (use) say(useButton, held.on && use.stop || use.word)
+  if (horn) say(useButton, 'Horn')
+  else if (use) say(useButton, held.on && use.stop || use.word)
 }
 // The sound code reads the walker from numbered places, as the first Sunvale laid them out.
 const FLOORS = { road: 'rock', paving: 'rock', snow: 'snow', sand: 'dirt', earth: 'dirt' }
@@ -315,9 +344,10 @@ function frame(t) {
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
   spots.update(walker, dt)
+  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
   walker.update(dt, side, ahead, dx, dy)
   dx = dy = 0
-  press.using = down(...USE) > 0
+  if (walker.ride?.seat === 0 && walker.ride.car?.kind === 'truck') { if (press.use) playAt('horn', walker.x, walker.z); press.use = false } else press.using = down(...USE) > 0
   if (!watch.dressing) meet(t)
   hand.update(walker, aspect, dt, press)
   press = {}
@@ -327,7 +357,8 @@ function frame(t) {
   watch.update(walker, dt, paws.zoom > 1.01)
   watch.jolt(walker, paws, dt, calm.matches)
   const doing = acting.read(walker, hand, dt)
-  bands(town.songs, walker)
+  bands(town.songs, walker); engines(rides, walker, dt)
+  happenings()
   smoke(dt)
   view.draw(walker, paws, t / 1000, dt, watch, { ...doing, dance: dancing ? 1 : 0, calm: calm.matches, ...watch.dressing && { nod: 0, ...closet.doing, gaze } })
   words(t)
@@ -339,7 +370,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, hand, items, paws, view, times, grade, watch, closet,
+  walker, hand, items, paws, view, rides, times, grade, watch, closet,
   stand(x, z, yaw = 0, pitch = 0) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

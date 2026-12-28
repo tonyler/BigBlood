@@ -6,6 +6,7 @@ import { Dog } from './dogs.js'
 import { Traces } from './traces.js'
 import { Built } from './built.js'
 import { Folk } from './folk.js'
+import { Machines } from './machines.js'
 import { pool, shore, smooth } from '../world/terrain.js'
 import { CHOICES, colours } from '../character/looks.js'
 
@@ -79,7 +80,7 @@ export const QUALITY = {
 }
 
 export class View {
-  constructor(canvas, records, shade, quality, steady, dusk, village) {
+  constructor(canvas, records, shade, quality, steady, dusk, village, rides) {
     this.canvas = canvas
     this.quality = quality
     this.steady = steady
@@ -94,6 +95,7 @@ export class View {
     this.traces = new Traces(this.valley)
     this.built = village && new Built(this.valley, village)
     this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
+    this.machines = rides && new Machines(this.valley, this.built.signs, rides)
     this.icons = new Icons(this.renderer, this.small)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
@@ -174,7 +176,7 @@ export class View {
       // Weaker than in one's own eyes: the dog stands right beside it, in the middle of the picture.
       p.lamp.value.set(at.x, at.y, at.z, me.things.includes(me.fire) ? lamp.strength * 0.3 : 0)
     }
-    this.traces.dog('me', walker, dt); this.traces.update(dt)
+    this.traces.dog('me', walker, dt); this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
     this.built?.update(camera.position, clock)
     // The pond shows the walker, whoever's eyes the picture is taken from.

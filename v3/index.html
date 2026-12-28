@@ -63,6 +63,7 @@ body.dressing>nav,body.dressing>#dog,body.dressing>aside,body.dressing>#mute,bod
 @media(pointer:coarse),(max-width:500px){
 nav{display:grid;position:fixed;right:max(2.5%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));grid-template:repeat(3,48px)/repeat(2,74px);gap:9px;pointer-events:none}
 nav button{padding:0;font-size:13px;pointer-events:auto}
+.riding #crouch,.riding #sprint,.riding #throw{display:none}
 #act{grid-area:1/1}#throw{grid-area:2/1}#use{grid-area:3/1}#crouch{grid-area:1/2}#sprint{grid-area:2/2}#jump{grid-area:3/2}
 #help{display:none}aside{bottom:auto;top:6%}#hud,.packed #hud{bottom:auto;top:5%}
 /* Clear of the walking thumb and of the buttons on the right. */

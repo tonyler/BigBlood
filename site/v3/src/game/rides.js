@@ -223,7 +223,7 @@ export class Plane extends Ride {
   reset() {
     Object.assign(this, { power: 0, blades: 0, flying: false, path: 0, s: 0, wreck: 0, gone: false, flaps: [0, 0, 0], stall: 0 })
     super.reset()
-    this.pitch = 0.15; this.pose()
+    this.pitch = 0.15; this.y -= 0.95 * sin(0.15); this.pose()
   }
   get speed() { return this.s }
   tick(h, { gas = 0, steer = 0, aim = null, brake = 0 } = {}) {
@@ -241,8 +241,9 @@ export class Plane extends Ride {
       this.spin += (clamp(off * 1.3 + steer * 0.6, -1, 1) * min(1, abs(this.s) / 2.5) * 1.1 - this.spin) * min(1, h * 6)
       this.yaw = near(this.yaw + this.spin * h)
       const level = smooth((this.s - 4) / 4)
-      this.y = floor; this.path = Math.atan(up)
+      this.path = Math.atan(up)
       this.pitch += (this.path + 0.15 * (1 - level) - this.pitch) * min(1, h * 6); this.roll += (0 - this.roll) * min(1, h * 6)
+      this.y = floor - 0.95 * sin(this.pitch - this.path)   // it rests on its wheels and its tail
       if (this.s > LIFTS && (this.s > 15 || !aim || aim.pitch > -0.02)) { this.flying = true; this.path = max(0.06, this.path); this.happen('lift') }
     } else {
       const hold = clamp(this.s / 12, 0.3, 1), high = this.y - floor, edge = hypot(this.x, this.z)
@@ -361,7 +362,7 @@ export class Rides {
     const [x, y, z] = car.seats[seat]
     ride.grips = seat ? null : [-1, 1].map(s => {
       const a = (car.wheel ?? 0) * 1.2, r = car.kind === 'truck' ? 0.125 : 0.05
-      return new Vector3(...car.spot(x + s * r * cos(a), y + 0.44 + s * r * sin(a) * 0.85, z - 0.285))
+      return new Vector3(...car.spot(x + s * r * cos(a), y + 0.44 - s * r * sin(a) * 0.85, z - 0.285))
     })
   }
   // `ask` is what the player wants: gas, steer, brake, and whether the view was turned by hand.

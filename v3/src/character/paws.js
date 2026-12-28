@@ -80,10 +80,10 @@ function creep(s) {
 }
 // Both paws on a rope: G is the point of the rope in the fist, `along` its direction.
 const ROUND = wrap(0.2), FIST = ROUND.middle
-function clasp(G, along, elbow, off) {
+function clasp(G, along, elbow, off, toes = [0.42, -0.55, -0.7]) {
   const up = along.clone().normalize()
   // The rope lies across the palm, which looks at the eye; the toes close over it.
-  const y = vec(0.42, -0.55, -0.7), x = up.clone().negate()
+  const y = vec(...toes), x = up.clone().negate()
   y.addScaledVector(up, -y.dot(up)).normalize()
   const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, x.clone().cross(y)))
   return { p: G.clone().sub(FIST.clone().multiplyScalar(SPAN).applyQuaternion(q)), q, elbow, bend: 0.25 * off, fan: -0.06 + 0.1 * off, clasp: ROUND.clasp.clone().multiplyScalar(1 - off), thumb: ROUND.thumb.clone().lerp(THUMB, off) }
@@ -307,7 +307,11 @@ export class Paws {
     // Paws come up only for a reason, and finish what they are doing before they go.
     if (this.wet > 0) { const k = smooth(this.wet) * (now ? 0 : 1); one = between(one, swimming(this.stroke, this.pace), k); two = between(two, swimming(this.stroke + Math.PI, this.pace), smooth(this.wet) * (pair && now ? 0 : 1)) }
     if (this.flat > 0) { const k = smooth(this.flat); if (!now) one = between(one, ahead(), k); if (!now || !pair) two = between(two, ahead(), k) }
-    if (seat) this.wheel = seat.map((g, i) => { const o = pose({ at: [0.2, -0.2, -0.45], toes: [-0.25, 0.75, -0.6], back: [0.35, 0.6, 0.72], elbow: [0.3, -0.5, -0.1], bend: 1, thick: 0.2 }); o.p.copy(g).sub(eye).applyQuaternion(unview); if (i) o.p.x *= -1; return o })
+    // On a steering wheel: palms to the rim, the backs outwards. The right paw is the first one.
+    if (seat) {
+      const [l, r] = seat.map(g => g.clone().sub(eye).applyQuaternion(unview)), across = r.clone().sub(l), along = vec(0, 0.34, 0.94).cross(across)
+      this.wheel = [r, l].map((g, i) => { const t = along.clone(); if (i) { g.x *= -1; t.x *= -1 } return clasp(g, t, vec(0.36, -0.5, -0.02), 0, [0.25, -0.1, -0.95]) })
+    }
     if (this.seat > 0 && this.wheel) { const k = smooth(this.seat); one = between(one, this.wheel[0], k); two = between(two, this.wheel[1], k) }
     const busy = now || this.thrown < 0.42 || this.reach < 0.36 || this.eating < 0.6, both = this.run > 0.5 || keen || sly || swims && this.pace > 0.35 || walker.sliding || seat
     const up = [busy || both, both || (pair && busy) || line]
@@ -320,7 +324,7 @@ export class Paws {
     ;[one, two].forEach((s, i) => {
       this.shown[i] = toward(this.shown[i], up[i] ? 1 : 0, h / (up[i] ? 0.3 : 0.36))
       const from = s.p.x
-      s.p.x *= fit
+      s.p.x *= ramp(fit, 1, smooth(this.seat))
       s.elbow.x += (s.p.x - from) * 0.55
       // In and out along the arm: up from below and outside, turning in as it comes.
       const t = 1 - this.shown[i], away = up[i] ? t * t * (1 + 0.5 * (1 - t)) : smooth(t)

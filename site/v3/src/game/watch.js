@@ -33,6 +33,7 @@ export class Watch {
     this.back = 2.2           // how far behind there is room
     this.facing = 0           // which way the dog looks while it is dressed
     this.turn = 0; this.near = 0
+    this.bank = 0
     this.x = this.eye = this.z = this.yaw = this.pitch = this.roll = 0
     // How the body shakes the eyes, see jolt().
     this.clock = 0; this.pace = 0; this.steady = 0; this.drift = 0; this.lean = 0
@@ -57,9 +58,11 @@ export class Watch {
     this.front = go(this.front, this.dressing, 0.45)
     const o = smooth(this.out), f = smooth(this.front), look = (yaw, pitch) => [sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)]
     let x = walker.x, y = walker.eye, z = walker.z, yaw = walker.yaw, pitch = walker.pitch
+    const car = walker.ride?.car
     if (o > 0) {
-      const tilt = clamp(pitch, -1.2, 0.5) - 0.06, [dx, dy, dz] = look(yaw, tilt), top = walker.foot + 0.98 - 0.22 * walker.low, side = 0.24
-      const cx = x + side * cos(yaw), cz = z + side * sin(yaw), clear = room(this.walls, x, top, z, -dx, -dy, -dz, 2.3)
+      // A ride is followed from farther off, right behind.
+      const tilt = clamp(pitch, -1.2, car ? 0.35 : 0.5) - (car ? 0.1 : 0.06), [dx, dy, dz] = look(yaw, tilt), top = car ? car.y + car.view.high : walker.foot + 0.98 - 0.22 * walker.low, side = car ? 0 : 0.24
+      const mx = car ? car.x : x, mz = car ? car.z : z, cx = mx + side * cos(yaw), cz = mz + side * sin(yaw), clear = room(this.walls, mx, top, mz, -dx, -dy, -dz, car ? car.view.far : 2.3)
       this.back += (clear - this.back) * (clear < this.back ? 0.6 : min(1, step * 4))
       x += (cx - dx * this.back - x) * o; z += (cz - dz * this.back - z) * o; y += (top - dy * this.back - y) * o
       pitch += (tilt - pitch) * o
@@ -76,6 +79,8 @@ export class Watch {
     let swivel = (this.facing - walker.yaw) % (2 * PI)
     if (swivel > PI) swivel -= 2 * PI; else if (swivel < -PI) swivel += 2 * PI
     this.swivel = swivel * f
+    // In a ride the view leans along with it; from outside only a little.
+    this.bank = car ? (-car.roll * cos(yaw - car.yaw) + car.pitch * sin(yaw - car.yaw) * 0.8) * (0.9 - 0.65 * o) * (1 - f) : 0
     Object.assign(this, { x, z, yaw, pitch, eye: max(y, ground(x, z) + 0.12) })
   }
   // Eyes sit on a body: they dip with every footfall, sway over the standing leg, lean into
@@ -120,6 +125,6 @@ export class Watch {
     const own = (1 - smooth(this.out)) * (1 - smooth(this.front)) * (calm ? 0 : 1) / (paws.zoom * paws.zoom)
     this.x += x * c * own; this.z += x * s * own
     this.eye = max(this.eye + y * own, ground(this.x, this.z) + 0.12)
-    this.pitch += nod * own; this.yaw += look * own; this.roll = roll * own
+    this.pitch += nod * own; this.yaw += look * own; this.roll = roll * own + (calm ? 0.3 : 1) * this.bank
   }
 }

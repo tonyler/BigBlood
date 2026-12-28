@@ -169,7 +169,7 @@ void main(){
  // Dried earth creeps up from the wheels.
  if(is(DIRTY)){
   float m=mud*1.5-(rest.y-.15)*1.1+.9*(volume(rest*5.)-.5)+.5*(volume(rest*17.)-.5);
-  float on=smoothstep(.30,.42,m);
+  float on=smoothstep(.30,.42,m)*smoothstep(.01,.06,mud);
   base=mix(base,mix(vec3(.45,.33,.21),vec3(.58,.45,.30),volume(rest*9.)),on*.95);shine*=1.-on;
  }
  vec3 c;
