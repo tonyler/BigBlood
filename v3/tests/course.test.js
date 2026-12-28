@@ -88,3 +88,43 @@ test('the big trampoline on top is high enough for a parachute', () => {
   let air = 0; while (w.dive && air < 30 * 60) { me.tick(); air++ }
   assert.ok(air > 120 && w.grounded && !w.tumble, 'it lands on its feet')
 })
+// ---- What moves underfoot carries the dog; it takes no steps for that.
+import { Doing } from '../src/character/moves.js'
+import { Friend, picture, read } from '../src/game/friends.js'
+const none = { held: null, cues: 0, charge: 0, wears: '', pack: null }
+test('a dog that stands on a float goes with it and keeps its feet still, on any screen', () => {
+  for (const rate of [30, 60, 75, 144]) {
+    const me = player(2), { course, w } = me, [f] = course.floats, acting = new Doing(), dt = 1 / rate
+    course.update(2, w, dt); Object.assign(w, { x: 57 + f.off[0], z: 133.6, foot: 2.4 }); while (!w.deck) w.update(dt, 0, 0)
+    const at = w.x - f.off[0]; let far = 0
+    for (let n = 1; n < rate * 6; n++) {
+      course.update(2 + n * dt, w, dt); w.update(dt, 0, 0); far = Math.max(far, Math.abs(f.off[0]))
+      assert.ok(Math.abs(w.x - f.off[0] - at) < 1e-6, `${rate} Hz: slips by ${w.x - f.off[0] - at}`)
+      if (n > 5) assert.equal(acting.read(w, none, dt).pace, 0)
+    }
+    assert.ok(far > 1.5)
+  }
+})
+test('straight up from a float comes down on the same spot, and its speed is kept on the grass', () => {
+  for (const t of [0, 1, 2, 3, 4]) {
+    const me = player(t), { course, w } = me, [f] = course.floats
+    me.tick(); Object.assign(w, { x: 57 + f.off[0], z: 133.6, foot: 2.4 }); me.tick(); me.tick()
+    const at = w.x - f.off[0]; me.tick(0, 0, true); let air = 0
+    while (!w.grounded && air < 90) { me.tick(); air++ }
+    assert.ok(air > 30 && w.deck === f.b && Math.abs(w.x - f.off[0] - at) < 0.65, `lands ${w.x - f.off[0] - at} off`)
+    assert.ok(Math.hypot(...w.go) < 0.02)
+  }
+})
+test('a friend on a float stands on it too, though its pictures come late', () => {
+  const me = player(5), { course, w } = me, [f] = course.floats, acting = new Doing(), friend = new Friend('a')
+  me.tick(); Object.assign(w, { x: 57 + f.off[0], z: 133.6, foot: 2.4 })
+  for (let n = 0; n < 300; n++) {
+    me.tick()
+    const doing = { ...acting.read(w, none, DT), dance: 0, calm: false }
+    if (n % 5 === 0) friend.reel.add(read(picture(n * DT, w, doing, { list: [] }).buffer))
+    friend.update(DT, { list: [] }); const was = friend.x - friend.borne[0]; friend.settle(course.floats, DT)
+    if (n > 40) { assert.ok(Math.abs(friend.x - w.x) < 0.01, `${friend.x - w.x} m beside it`); assert.ok(friend.doing.pace === 0) }
+    friend.steps = n > 40 ? Math.max(friend.steps, Math.abs(friend.own[0] - friend.own0)) : 0; friend.own0 = friend.own[0]
+  }
+  assert.ok(friend.steps < 0.001, `its feet go ${friend.steps} m a frame`)
+})

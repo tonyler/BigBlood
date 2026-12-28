@@ -39,7 +39,7 @@ export class Guests {
       if (!on) continue
       const { ride } = f
       if (f.tumble || f.dive) lie(g.dog, f)
-      else g.dog.stand(f.x, f.foot, f.z, ride ? ride.yaw : f.yaw, f.foot - f.lift, ride?.lean)
+      else g.dog.stand(f.x, f.foot, f.z, ride ? ride.yaw : f.yaw, f.foot - f.lift, ride?.lean, f.borne)
       g.dog.update(dt, attend(f, f.doing, this.talkers), pen, eye)
       traces.dog(f.id, f, dt)
     }

@@ -152,13 +152,14 @@ export class Paws {
   update(walker, hand, aspect, dt, { calm = false, edge = 1 } = {}) {
     const { items } = this, h = clamp(dt, 0.0001, 0.1)
     const eye = vec(walker.x, walker.eye, walker.z), view = spin(Y, -walker.yaw).multiply(spin(X, walker.pitch)), unview = view.clone().conjugate()
-    if (!this.begun) { this.begun = true; this.last = [walker.x, walker.z]; this.look = [walker.yaw, walker.pitch] }
+    const trod = [walker.x - walker.borne[0], walker.z - walker.borne[1]] // without what carried it
+    if (!this.begun) { this.begun = true; this.last = trod; this.look = [walker.yaw, walker.pitch] }
     const lively = calm ? 0.22 : 1, ease = k => min(1, h * k)
 
     // Steps are counted in ground covered, so a wall stops the paws too. A foot comes down at
     // every half: 0.5, 1.5, 2.5. The paws, the view and the sounds all go by this count.
-    const covered = Math.hypot(walker.x - this.last[0], walker.z - this.last[1])
-    this.last = [walker.x, walker.z]
+    const covered = Math.hypot(trod[0] - this.last[0], trod[1] - this.last[1])
+    this.last = trod
     this.pace += (covered / h - this.pace) * ease(14)
     const aloft = !walker.grounded
     const swims = walker.swimming, sly = walker.crouching, keen = walker.sprint > 0 && !sly && !swims && !(walker.sliding || walker.leap > 0) && !walker.ride && this.pace > 2.9

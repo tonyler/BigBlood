@@ -12,9 +12,9 @@ const on = ([a, b, c, d], w, r = 0.15) => w.x > a - r && w.x < c + r && w.z > b 
 export class Course {
   constructor(walls) {
     this.t = 0
-    this.floats = FLOATS.map(f => {
+    this.floats = FLOATS.map((f, i) => {
       const [x, y, z] = f.at, [w, d] = f.size, top = y + GROUND, b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2, top - THICK, top, 0, 0]
-      b.went = [0, 0, 0]
+      b.went = [0, 0, 0]; b.speed = [0, 0, 0]; b.off = [0, 0, 0]; b.float = i + 1
       walls.blocks.add(b, f.reach)
       return { ...f, b, thick: THICK, off: [0, 0, 0] }
     })
@@ -34,7 +34,9 @@ export class Course {
       for (let i = 0; i < 3; i++) b.went[i] = jump ? 0 : now[i] - off[i]
       const [dx, dy, dz] = now.map((v, i) => v - off[i])
       b[0] += dx; b[2] += dx; b[4] += dy; b[5] += dy; b[1] += dz; b[3] += dz
-      f.off = now
+      f.off = b.off = now
+      const soon = f.path(t + 0.01)
+      for (let i = 0; i < 3; i++) b.speed[i] = (soon[i] - now[i]) / 0.01
     }
     if (!on(FIELD, walker, 0)) { this.ends(); return }
     this.referee(walker, dt)
@@ -69,7 +71,7 @@ export class Course {
     const { at: [x, y, z], yaw } = FLAGS[this.flag]
     if (walker.tumble || walker.dive || walker.ride || walker.climb) return false
     Object.assign(walker, { x, z, foot: y + GROUND, yaw, pitch: -0.12, rise: 0, grounded: true, leap: 0, vault: null, jerk: 0 })
-    walker.go[0] = walker.go[1] = 0
+    walker.go[0] = walker.go[1] = walker.drift[0] = walker.drift[1] = 0
     this.fallen = false; this.safe = 0.6
     if (!this.flag) { this.running = false; this.ready = true }
     this.tell('back', walker)

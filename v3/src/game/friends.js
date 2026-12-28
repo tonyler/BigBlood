@@ -25,15 +25,19 @@ const FIELDS = [
   ['held', -1, KINDS.length - 1], ['on', 0, 1], ['bites', 0, 9], ['charge', 0, 1, GLIDE], ['act', 0, ACTS.length - 1], ['acts', 0, 1e6], ['goalX', -2, 2], ['goalY', -2, 2], ['goalZ', -2, 2],
   ['pack', 0, 2], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 9], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 200], ['sit', 0, 1],
   // On the wind, see sky.js, or limp, see ragdoll.js: how it lies and where its paws and feet are.
-  ['sky', 0, 2], ['down', 0, 1], ['limp', 0, 1, GLIDE], ['oofs', 0, 1e6], ['oof', 0, 3], ['head', -1, 1, GLIDE], ...TURN.map(n => [n, -1, 1]), ...LIMBS.map(n => [n, -2, 2, GLIDE])
+  ['sky', 0, 2], ['down', 0, 1], ['limp', 0, 1, GLIDE], ['oofs', 0, 1e6], ['oof', 0, 3], ['head', -1, 1, GLIDE], ...TURN.map(n => [n, -1, 1]), ...LIMBS.map(n => [n, -2, 2, GLIDE]),
+  // Which float it stands on, counted from 1, and how far that was from its middle.
+  ['float', 0, 99], ['offX', -20, 20, GLIDE], ['offY', -20, 20, GLIDE], ['offZ', -20, 20, GLIDE]
 ]
 const other = new Quaternion()
-const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack'])
+const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack', 'float'])
 
 // One picture of the walker's own dog, small enough to send twelve times a second.
 export function picture(t, walker, doing, rides) {
   const { ride, tumble, dive } = walker, [ropeX, ropeZ] = doing.rope ?? [0, 0], [leanX, leanZ] = Array.isArray(doing.lean) ? doing.lean : [0, 0], [goalX, goalY, goalZ] = doing.goal
+  const deck = walker.grounded && !ride && !tumble && !dive && walker.deck?.float ? walker.deck : null, [offX, offY, offZ] = deck?.off ?? [0, 0, 0]
   const all = {
+    float: deck?.float ?? 0, offX, offY, offZ,
     ...doing, t, x: walker.x, foot: walker.foot, z: walker.z, lift: walker.lift, ropeX, ropeZ, leanX, leanZ, goalX, goalY, goalZ,
     act: max(0, ACTS.indexOf(doing.act)), pack: max(0, WEAR.indexOf(doing.pack)), acts: doing.acts % 1e6, car: ride?.car ? rides.list.indexOf(ride.car) + 1 : 0, seat: ride?.car ? ride.seat : 0, chair: ride?.chair ? 1 : 0, chairYaw: ride?.chair ? near(ride.yaw) : 0, support: walker.support, oofs: walker.oofs % 1e6, oof: walker.oof
   }
@@ -89,6 +93,7 @@ export class Friend {
     this.seat = { lean: null, yaw: 0, car: null, seat: 0 }
     Object.assign(this, { x: 0, foot: 0, z: 0, yaw: 0, lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, swimming: false, sliding: false, crouching: false })
     this.doing = {}
+    this.borne = [0, 0]; this.shift = [0, 0, 0]; this.from = [0, 0, 0]; this.own = [0, 0]; this.on = null; this.key = null
   }
   // Where it is now and what it does, in the words the dogs and their traces understand.
   update(dt, rides) {
@@ -99,6 +104,7 @@ export class Friend {
     // Farther than one can run: it was put somewhere else, so there is nothing in between.
     const far = hypot(b.x - a.x, b.z - a.z) > 4 + 60 * (b.t - a.t)
     for (const [name, , , how] of FIELDS) n[name] = far || !how ? b[name] : how === GLIDE ? a[name] + (b[name] - a[name]) * k : a[name] + near(b[name] - a[name]) * k
+    this.on = a.float && a.float === b.float && !n.car && !n.down && !n.sky ? { i: n.float - 1, off: [n.offX, n.offY, n.offZ] } : null
     const quiet = this.reel.silent > 1.2
     if (quiet) { n.pace = n.talk = 0; this.wake = false } else this.wake = true
     const car = rides?.list[n.car - 1] ?? null, sits = !!car && !!n.sit || !!n.chair
@@ -130,7 +136,16 @@ export class Friend {
     return fall
   }
   // In a car it sits where the car is seen, not where it was when the picture was taken.
-  settle() {
+  // On a float it stands where the float is by now, and what the float does are no steps.
+  settle(floats = [], dt = 0) {
+    const { on, shift } = this, off = on && floats[on.i]?.off, key = off ? on.i : -1, at = off ? [this.x - on.off[0], this.z - on.off[2]] : [this.x, this.z]
+    if (key !== this.key) { this.key = key; this.since = 0; this.from = [...shift]; this.at0 = at }
+    this.since += dt
+    const w = smooth(this.since / 0.15)
+    for (let i = 0; i < 3; i++) shift[i] = this.from[i] + ((off ? off[i] - on.off[i] : 0) - this.from[i]) * w
+    this.x += shift[0]; this.foot += shift[1]; this.z += shift[2]
+    for (const [i, v] of [this.x, this.z].entries()) { this.own[i] += at[i] - this.at0[i]; this.borne[i] = v - this.own[i] }
+    this.at0 = at
     if (this.car?.seats[this.at] && !this.mounts) [this.x, this.foot, this.z] = this.car.spot(...this.car.seats[this.at])
   }
 }

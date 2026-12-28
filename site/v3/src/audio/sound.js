@@ -318,10 +318,12 @@ export function hear(state, records, dt, floor = null) {
   dt = Math.min(dt, .1)
   const x = state[16], z = state[17], yaw = state[18], low = state[59] > 0, sprint = state[52] > 0 && !low
   const foot = state[54], vy = state[55], grounded = state[56] > 0, depth = state[57]
+  // Where its own steps alone would have taken it.
+  const ox = x - state[61], oz = z - state[62]
   ear.x = x; ear.z = z; ear.yaw = yaw
-  if (!walker) walker = {x, z, vy, depth, air: 0, fall: 0, gone: .3, still: 1, corn: .3}
+  if (!walker) walker = {x: ox, z: oz, vy, depth, air: 0, fall: 0, gone: .3, still: 1, corn: .3}
   const w = walker
-  let moved = Math.hypot(x - w.x, z - w.z)
+  let moved = Math.hypot(ox - w.x, oz - w.z)
   if (moved > 1) moved = 0
   // High refresh screens have frames with no physics tick, so wait before
   // deciding that the walker stopped.
@@ -361,7 +363,7 @@ export function hear(state, records, dt, floor = null) {
     if (w.corn >= .5) { w.corn %= .5; play('corn', {gain: sprint ? 1 : .7, pan: Math.random() * .8 - .4}) }
   } else w.corn = .3
   w.swing = Math.floor(state[60] + .5)
-  w.x = x; w.z = z; w.vy = vy; w.depth = depth
+  w.x = ox; w.z = oz; w.vy = vy; w.depth = depth
 
   if (!live()) return
   // A phrase shortly after starting, then silence for a while.

@@ -64,8 +64,9 @@ export class Doing {
     // From the valley to the dog's own frame.
     const seen = (x, z) => [-(x * c + z * s), x * s - z * c], from = (x, y, z) => { const [a, b] = seen(x - walker.x, z - walker.z); return [a, y - walker.foot, b] }
     // The game moves in steps of its own, so speed is evened out.
-    const [x, z] = this.was ?? [walker.x, walker.z], [a, b] = seen(walker.x - x, walker.z - z), k = (1 - exp(-h * 16)) * min(1, 6 * h / max(1e-6, hypot(a, b)))
-    this.was = [walker.x, walker.z]
+    // What carries it does not make it walk.
+    const own = [walker.x - walker.borne[0], walker.z - walker.borne[1]], [x, z] = this.was ?? own, [a, b] = seen(own[0] - x, own[1] - z), k = (1 - exp(-h * 16)) * min(1, 6 * h / max(1e-6, hypot(a, b)))
+    this.was = own
     this.go[0] += a / h * k - this.go[0] * (1 - exp(-h * 16)); this.go[1] += b / h * k - this.go[1] * (1 - exp(-h * 16))
     const pace = hypot(...this.go), kind = KINDS[held?.kind]
     this.watch(walker, hand, from)

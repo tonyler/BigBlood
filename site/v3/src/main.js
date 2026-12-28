@@ -503,6 +503,7 @@ const state = new Float32Array(68)
 function listen(dt) {
   state[16] = walker.x; state[17] = walker.z; state[18] = walker.yaw; state[52] = walker.sprint
   state[54] = walker.foot; state[55] = walker.rise; state[56] = walker.grounded ? 1 : 0
+  state[61] = walker.borne[0]; state[62] = walker.borne[1]
   state[57] = walker.immersion; state[59] = walker.crouching ? 1 : 0
   // Whoever is seen walking is heard: the paws' own steps, or those of the dog from outside.
   const { body } = view.me
@@ -601,7 +602,7 @@ function frame(t) {
   // Falling, down or over, is seen from outside.
   if (walker.tumble || walker.dive) watch.outside = tumbled = true
   else if (tumbled) { tumbled = false; watch.outside = outside() }
-  company.settle()
+  company.settle(course.floats, dt)
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car?.kind === 'truck') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
   if (walker.tumble || walker.dive) press = { up: press.up, calm: press.calm }

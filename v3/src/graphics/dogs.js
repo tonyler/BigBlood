@@ -263,12 +263,13 @@ export class Dog {
     this.pieces = d.pieces
   }
   // Stand at a place looking along the walker's yaw, on ground `floor`.
-  // `tilt` leans it, for instance with the car it sits in.
-  stand(x, y, z, yaw, floor = y, tilt = null) {
+  // `tilt` leans it, for instance with the car it sits in; `borne` is how far it was carried.
+  stand(x, y, z, yaw, floor = y, tilt = null, [bx, bz] = [0, 0]) {
     const { place } = this
     // How far it has gone is what its feet must keep up with.
-    this.moved = place && Math.hypot(x - place.x, z - place.z) < 1 ? [x - place.x, z - place.z] : [0, 0]
-    this.place = { x, y, z, floor }
+    const a = x - bx, b = z - bz
+    this.moved = place && Math.hypot(a - place.a, b - place.b) < 1 ? [a - place.a, b - place.b] : [0, 0]
+    this.place = { x, y, z, floor, a, b }
     this.frame.makeRotationY(Math.PI - yaw)
     if (tilt) this.frame.premultiply(tilted.makeRotationFromQuaternion(tilt))
     this.frame.setPosition(x, y, z)

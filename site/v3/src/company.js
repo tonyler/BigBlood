@@ -68,7 +68,7 @@ export class Company {
     if (at) { walker.ride = null; Object.assign(walker, { x: at[0], foot: at[1], z: at[2], rise: 0, jerk: 0 }) } else { bumped.who[seat] = 'me'; walker.ride.seat = seat; walker.ride.way = null }
   }
   // After them: who sits in a car is where the car now is.
-  settle() { for (const f of this.friends) f.settle() }
+  settle(floats, dt) { for (const f of this.friends) f.settle(floats, dt) }
   // At the end of a frame: tell what changed, and let voices come from the right places.
   after(dt, doing) {
     const { walker, me, net, friends, hand } = this

@@ -5,6 +5,7 @@
 // side, height above `top`], …] }. A box may also have
 //   bounce   how fast it throws up whoever lands on it, metres a second
 //   went     [x, y, z] it moved since the last frame; whoever stands on it goes with it
+//   speed    [x, y, z] how fast it moves, metres a second; whoever jumps off takes that along
 const CELL = 8
 export class Blocks {
   constructor(boxes = []) {

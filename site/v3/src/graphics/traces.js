@@ -142,10 +142,11 @@ export class Traces {
   // One Huahua on its way: its prints, and what it kicks up. `who` is a walker, or a friend who moves like one.
   dog(key, who, dt) {
     this.comics.dog(key, who, dt, this)
+    const [bx, bz] = who.borne ?? [0, 0]
     let w = this.walks.get(key)
-    if (!w) this.walks.set(key, w = { x: who.x, z: who.z, foot: who.foot, step: 0, side: 1, wet: 0, rise: 0, air: false, drip: 0 })
-    const dx = who.x - w.x, dz = who.z - w.z, went = hypot(dx, dz), speed = went / max(dt, 0.001), { x, z, foot } = who
-    w.x = x; w.z = z
+    if (!w) this.walks.set(key, w = { x: who.x - bx, z: who.z - bz, foot: who.foot, step: 0, side: 1, wet: 0, rise: 0, air: false, drip: 0 })
+    const dx = who.x - bx - w.x, dz = who.z - bz - w.z, went = hypot(dx, dz), speed = went / max(dt, 0.001), { x, z, foot } = who
+    w.x = x - bx; w.z = z - bz
     if (went > 2 || hypot(x - this.eye.x, z - this.eye.z) > 45) { w.wet = who.immersion; w.air = false; return }
     const level = pool(x, z), wet = who.immersion ?? 0, white = who.ride ? 0 : snow(x, z), lively = this.calm ? 0.4 : 1
     if (who.ride || who.tumble || who.dive) { w.air = false; w.wet = who.tumble ? wet : 0; return }
