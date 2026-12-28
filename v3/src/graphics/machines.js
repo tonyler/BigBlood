@@ -1,6 +1,6 @@
-import { GLSL3, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
+import { GLSL3, Group, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
 import { Kit } from '../world/kit.js'
-import { ground, pool, shore, slope } from '../world/terrain.js'
+import { ground, pool, shore } from '../world/terrain.js'
 import { TYRE } from '../game/rides.js'
 import { geometry, none, painted } from './built.js'
 import { CLOD } from './traces.js'
@@ -66,20 +66,24 @@ function propeller(k) {
   for (const s of [0, 180]) k.within(0, 0, 0.02, 0, () => { k.board([[-0.045, 0.05], [0.045, 0.05], [0.085, 0.35], [0.075, 0.72], [0.03, 0.86], [-0.03, 0.86], [-0.075, 0.72], [-0.07, 0.35]], -0.014, 0.014, WOOD); k.board([[-0.066, 0.74], [0.066, 0.74], [0.03, 0.865], [-0.03, 0.865]], -0.016, 0.016, 'f2b632') }, { roll: s })
 }
 
-// The soft shadow underneath; it lies on the slope.
-const shadeVert = `uniform vec4 lie;uniform vec2 lean;uniform vec3 spot;out vec2 at;void main(){at=position.xy;vec2 q=position.xy*lie.xy;q=vec2(q.x*lie.z-q.y*lie.w,q.x*lie.w+q.y*lie.z);vec4 p=viewMatrix*vec4(spot+vec3(q.x,dot(q,lean),q.y),1.);p.xyz*=.985;gl_Position=projectionMatrix*p;}`
+// The soft shadow underneath; every corner of its net lies on the ground.
+const shadeVert = 'out vec2 at;void main(){at=uv*2.-1.;vec4 p=viewMatrix*vec4(position,1.);p.xyz*=.985;gl_Position=projectionMatrix*p;}'
 const shadeFrag = `uniform float weight,square;in vec2 at;out vec4 color;void main(){vec2 q=abs(at);float d=mix(length(at),max(q.x,q.y)*.7+.3*length(at),square);color=vec4(.13,.10,.18,weight*(1.-smoothstep(.45,1.,d)));}`
+const NET = 8
 const blurFrag = `uniform float weight;in vec2 at;out vec4 color;void main(){float r=length(at);color=vec4(mix(vec3(.80,.62,.40),vec3(.98,.80,.3),smoothstep(.86,.9,r)),weight*(1.-smoothstep(.95,1.,r))*smoothstep(.1,.25,r));}`
 const blurVert = 'out vec2 at;void main(){at=position.xy;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position*.87,1.);}'
+
+// What is below a ride at a place: the ground, the water, or a floor that would carry it.
+const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z) < 1 ? pool(x, z) : -99)
 
 export class Machines {
   constructor(valley, signs, rides) {
     this.rides = rides; this.valley = valley
     this.sets = rides.list.map(ride => {
-      const own = none(), skin = painted(valley, signs, own), body = new Group(), add = (g, parent = body) => { const m = new Mesh(g, skin); parent.add(m); return m }
+      const body = new Group(), own = { ...none(), stands: { value: body.matrixWorld }, size: { value: [ride.half * 0.8, ride.long * 0.8] } }, skin = painted(valley, signs, own, true), add = (g, parent = body) => { const m = new Mesh(g, skin); parent.add(m); return m }
       body.matrixAutoUpdate = true
       valley.scene.add(body)
-      const shade = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: shadeVert, fragmentShader: shadeFrag, ...soft, uniforms: { lie: { value: [1, 1, 1, 0] }, lean: { value: [0, 0] }, spot: { value: new Vector3() }, weight: { value: 0.5 }, square: { value: 0 } } }))
+      const shade = new Mesh(new PlaneGeometry(2, 2, NET, NET), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: shadeVert, fragmentShader: shadeFrag, ...soft, uniforms: { weight: { value: 0.5 }, square: { value: 0 } } }))
       shade.frustumCulled = false; shade.renderOrder = 5
       valley.scene.add(shade); valley.lowly.push(shade)
       const set = { ride, own, body, shade, marks: 0, throws: 0, turn: 0 }
@@ -113,15 +117,24 @@ export class Machines {
       const { ride: r, body, shade, own } = set, u = shade.material.uniforms
       body.position.set(r.x, r.y, r.z); body.quaternion.copy(r.turn)
       own.mud.value = r.mud ?? [0, 0.56, 0.67, 0.78][r.dents]
-      // The shadow stays on the ground, or on the water, and grows pale when the plane climbs.
-      const under = max(ground(r.x, r.z), shore(r.x, r.z) < 1 ? pool(r.x, r.z) : -99), high = max(0, r.y - under), [a, b] = high < 0.5 || r.kind === 'plane' ? slope(r.x, r.z) : [0, 0]
-      u.spot.value.set(r.x, under + 0.03, r.z); u.lean.value = shore(r.x, r.z) < 1 ? [0, 0] : [a, b]
-      const [w, l] = r.kind === 'truck' ? [1.22, 2.6] : [2.4, 2.1]
-      u.lie.value = [w * (1 + high * 0.02), l * (1 + high * 0.02), cos(r.yaw), sin(r.yaw)]
+      const under = below(r, r.x, r.z), high = max(0, r.y - under), [w, l] = r.kind === 'truck' ? [1.22, 2.6] : [2.4, 2.1]
+      this.lay(set, w * (1 + high * 0.02), l * (1 + high * 0.02))
       u.weight.value = (r.kind === 'truck' ? 0.62 : 0.42) / (1 + high * 0.05); u.square.value = r.kind === 'truck' ? 1 : 0
       if (r.kind === 'truck') this.truck(set, dt, traces); else this.plane(set, dt, traces, clock)
       body.updateMatrixWorld(true)            // the valley's scene leaves this to whoever moves
     }
+  }
+  // The shadow stays on the ground, or on the water, and grows pale when the plane climbs.
+  lay(set, w, l) {
+    const { ride: r, shade } = set, p = shade.geometry.attributes.position, s = sin(r.yaw), c = cos(r.yaw), key = r.x + r.z * 3 + r.yaw * 7 + w
+    shade.visible = hypot(r.x - this.valley.uniforms.eye.value.x, r.z - this.valley.uniforms.eye.value.z) < 260
+    if (set.laid === key || !shade.visible) return
+    set.laid = key
+    for (let i = 0; i < p.count; i++) {
+      const a = (i % (NET + 1) / NET * 2 - 1) * w, b = (floor(i / (NET + 1)) / NET * 2 - 1) * l, x = r.x + a * c - b * s, z = r.z + a * s + b * c
+      p.setXYZ(i, x, below(r, x, z) + 0.03, z)
+    }
+    p.needsUpdate = true
   }
   truck({ ride: r, body, wheels, helm, doors, brakes, backs, loose }, dt, traces) {
     // Nothing that grows shows inside its walls, and what it rolled over flies up in bits.

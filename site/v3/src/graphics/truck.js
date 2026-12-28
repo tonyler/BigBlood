@@ -36,7 +36,7 @@ const top = z => [z, belt(z)], roof = z => [z, high(z)]
 const both = make => { make(1); make(-1) }
 // One side, as pairs of z and y; the other is its mirror image.
 const side = (k, list, thick = 0.035, colour = STEEL) => both(s => slab(k, list.map(([z, y]) => [s * wide(y), y, z]), thick, colour, [s, 0, 0]))
-const over = (k, z0, z1, thick = 0.035, colour = STEEL, cut = 0) => slab(k, [z0, z1].flatMap((z, i) => (i ? [-1, 1] : [1, -1]).map(s => [s * (wide(high(z)) - cut), high(z), z])), thick, colour, [0, 1, 0])
+const over = (k, z0, z1, thick = 0.035, colour = STEEL, cut = 0, under = 0) => slab(k, [z0, z1].flatMap((z, i) => (i ? [-1, 1] : [1, -1]).map(s => [s * (wide(high(z)) - cut), high(z) - under, z])), thick, colour, [0, 1, 0])
 // A paw, our own badge: it lies on the plane it is put on.
 const paw = (k, r, disc, mark) => {
   k.drum(0, 0, 0, r, 0.016, disc, { sides: 20, bevel: 0 })
@@ -76,7 +76,7 @@ function shell(k) {
   // The frame underneath, with arms and springs to the wheels.
   k.box(0, 0.29, 0, 1.2, 0.11, 4.1, BLACK)
   for (const z of [F, R]) both(s => {
-    k.box(s * 0.74, 0.86, z, 0.32, 0.03, 0.8, BLACK)
+    k.box(s * 0.735, 0.85, z, 0.31, 0.03, 0.8, BLACK)
     for (const d of [-0.16, 0.16]) k.bar([s * 0.42, 0.36, z + d], [s * 0.68, 0.38, z], 0.022, IRON, 6)
     let was = null
     for (let i = 0; i <= 26; i++) { const a = i / 26 * 4.5 * 2 * PI, p = [s * 0.54 + 0.055 * cos(a), 0.42 + 0.42 * i / 26, z + 0.055 * sin(a)]; if (was) k.bar(was, p, 0.011, ORANGE, 5); was = p }
@@ -122,7 +122,7 @@ function trim(k) {
   both(s => k.bar([s * 0.74, 0.62, -2.202], [s * 0.74, 0.95, -2.202], 0.006, SEAM, 4))
   k.bar([-0.74, 0.63, -2.202], [0.74, 0.63, -2.202], 0.006, SEAM, 4)
   k.box(0.36, 0.86, -2.212, 0.2, 0.04, 0.03, DARK)
-  k.box(0, 0.60, -2.19, 1.0, 0.014, 0.13, IRON); k.box(0, 0.30, -2.26, 0.09, 0.07, 0.16, BLACK); k.ball(0, 0.385, -2.31, 0.034, IRON, { sides: 10 })
+  k.box(0, 0.594, -2.19, 1.0, 0.014, 0.13, IRON); k.box(0, 0.30, -2.26, 0.09, 0.07, 0.16, BLACK); k.ball(0, 0.385, -2.31, 0.034, IRON, { sides: 10 })
   k.box(-0.22, 0.425, -2.255, 0.32, 0.12, 0.014, CREAM); k.box(-0.22, 0.476, -2.266, 0.13, 0.022, 0.01, RED)
   both(s => { for (const y of [0.475, 0.5]) k.box(-0.22 + s * 0.068, y - 0.014, -2.266, 0.032, 0.028, 0.01, RED) })
   // One long wiper, and the slots it rests in.
@@ -195,7 +195,7 @@ function cabin(k) {
   k.bar([-0.04, 0.59, 0.19], [-0.04, 0.70, 0.16], 0.011, IRON, 6); k.ball(-0.04, 0.68, 0.157, 0.026, ORANGE, { sides: 10 })
   for (const [x, w] of [[0.33, 0.07], [0.47, 0.05]]) k.box(x, 0.5, 0.74, w, 0.11, 0.015, IRON, { tip: 24 })
   // Overhead: a soft lining, a mirror, blinds against the sun.
-  over(k, 0.12, -0.76, 0.006, 'cloth d9d2c6', 0.05)
+  over(k, 0.12, -0.76, 0.006, 'cloth d9d2c6', 0.05, 0.042)
   k.bar([0, high(0.40) - 0.01, 0.40], [0, high(0.40) - 0.045, 0.385], 0.008, BLACK, 5); k.box(0, high(0.40) - 0.095, 0.375, 0.23, 0.058, 0.022, BLACK, { bevel: 0.01 }); k.box(0, high(0.40) - 0.088, 0.362, 0.21, 0.044, 0.004, 'metal cfe2ea', { bevel: 0 })
   // A little Huahua sits on the board; its head is a piece of its own and nods.
   k.lathe(NOD[0], NOD[1] - 0.095, NOD[2], [[0, 0], [0.045, 0], [0.045, 0.014], [0, 0.014]], BLACK, { sides: 14 })

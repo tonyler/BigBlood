@@ -7,8 +7,10 @@ import { ROOF } from '../src/game/cars.js'
 import { Rides } from '../src/game/rides.js'
 import { Walker } from '../src/game/walker.js'
 import { Valley } from '../src/graphics/valley.js'
+import { door, pillars, truck, wheel } from '../src/graphics/truck.js'
 import { KIND } from '../src/world/plants.js'
 import { ground, keep, shore, slope } from '../src/world/terrain.js'
+import { fights } from './sheets.js'
 
 const { sin, cos, abs, max, min, hypot, atan, atan2, PI } = Math
 const none = new Float32Array(0)
@@ -73,4 +75,9 @@ test('plants lie down under it and get up again, corn hardly', () => {
   car.x = 50
   go(4)
   assert.ok(field.flat[0] === 0 && field.flat[1] > 0.8)
+})
+
+test('no two sheets of the truck lie in the same plane, that would flicker', () => {
+  assert.deepEqual(fights(k => { truck(k); pillars(k); for (const s of [1, -1]) door(s)(k) }), [])
+  assert.deepEqual(fights(wheel), [])
 })

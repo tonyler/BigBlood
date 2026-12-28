@@ -5,25 +5,36 @@ import { topAt, wayOut } from '../world/blocks.js'
 
 // Where the picture is taken from: the walker's own eyes, a few steps behind the Huahua,
 // or in front of it while it is being dressed.
-const { sin, cos, hypot, min, max, PI } = Math
+const { sin, cos, abs, hypot, min, max, PI } = Math
 // Facing this way the sun is on the dog's face.
 const SUNNY = 1.12
 
-// How far one can go back from a point before something is in the way.
-export function room(walls, x, y, z, dx, dy, dz, far) {
-  for (let d = 0.3; d <= far + 0.2; d += 0.1) {
+// How far the picture can be moved from a point before it comes near something solid. It keeps
+// `pad` away, so walls never cut into the picture; 0 where not even the start has that much room.
+const PAD = 0.14
+function free(walls, x, y, z, dx, dy, dz, far, pad = PAD) {
+  const round = []
+  for (let a = 0; a < walls.length; a += 7) if (walls[a + 4] > 0 && abs(x - walls[a]) < 3 + far + abs(walls[a + 2]) && abs(z - walls[a + 1]) < 3 + far + abs(walls[a + 3])) round.push(a)
+  const open = d => {
     const px = x + dx * d, py = y + dy * d, pz = z + dz * d
-    if (py < ground(px, pz) + 0.16) return max(0.1, d - 0.2)
-    for (let a = 0; a < walls.length; a += 7) {
-      const u = px - walls[a], v = pz - walls[a + 1]
-      if (Math.abs(u) > 3 || Math.abs(v) > 3 || walls[a + 4] < 0) continue
-      const t = along(u, v, walls[a + 2], walls[a + 3])
-      if (hypot(u - walls[a + 2] * t, v - walls[a + 3] * t) < walls[a + 4] + 0.12 && py < walls[a + 5] + t * walls[a + 6] + 0.1) return max(0.1, d - 0.2)
+    if (py < ground(px, pz) + pad) return false
+    for (const a of round) {
+      const u = px - walls[a], v = pz - walls[a + 1], t = along(u, v, walls[a + 2], walls[a + 3])
+      if (hypot(u - walls[a + 2] * t, v - walls[a + 3] * t) < walls[a + 4] + pad && py < walls[a + 5] + t * walls[a + 6] + pad) return false
     }
-    for (const b of walls.blocks?.near(px, pz) ?? []) if (py > b[4] - 0.12 && py < topAt(b, px, pz) + 0.12 && wayOut(b, px, pz, 0.12)) return max(0.1, d - 0.2)
+    for (const b of walls.blocks?.near(px, pz) ?? []) if (py > b[4] - pad && py < topAt(b, px, pz) + pad && wayOut(b, px, pz, pad)) return false
+    return true
   }
-  return far
+  let was = 0
+  if (!open(0)) return 0
+  for (let d = min(0.08, far); ; d = min(far, d + 0.08)) {
+    if (!open(d)) { for (let k = 0; k < 4; k++) { const mid = (was + d) / 2; if (open(mid)) was = mid; else d = mid } return was }
+    was = d
+    if (d >= far) return far
+  }
 }
+// The same for lines of sight, never quite nothing.
+export const room = (walls, x, y, z, dx, dy, dz, far) => max(0.1, free(walls, x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, dx, dy, dz, max(0, far - 0.3)) + (far > 0.3 ? 0.3 : 0))
 
 export class Watch {
   constructor(walls) {
@@ -32,6 +43,7 @@ export class Watch {
     this.dressing = false     // stand in front of it
     this.out = 0; this.front = 0
     this.back = 2.2           // how far behind there is room
+    this.tight = 0            // 1 where there is none
     this.facing = 0           // which way the dog looks while it is dressed
     this.turn = 0; this.near = 0
     this.bank = 0
@@ -51,8 +63,16 @@ export class Watch {
       if (score > best) { best = score; this.facing = yaw }
     }
   }
-  // Seen from outside at all, so the dog is drawn instead of its paws.
-  get shown() { return this.out > 0.35 || this.front > 0.35 }
+  // Seen from outside at all, so the dog is drawn instead of its paws. With its back to a wall
+  // there is no room behind it, and one looks out of its own eyes.
+  get shown() { return this.out > 0.35 && this.tight < 0.6 || this.front > 0.35 }
+  // From a place that is surely free towards another, as far as nothing is in between.
+  toward(a, b) {
+    const d = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    if (d < 1e-4) return b
+    const u = [0, 1, 2].map(i => (b[i] - a[i]) / d), k = free(this.walls, ...a, ...u, d) || free(this.walls, ...a, ...u, d, 0.05)
+    return k >= d ? b : a.map((v, i) => v + u[i] * k)
+  }
   update(walker, dt, eyes) {
     const step = min(dt, 0.1), go = (v, on, time) => clamp(v + (on ? 1 : -1) * step / time, 0, 1)
     // Whoever looks through binoculars sees with their own eyes.
@@ -71,23 +91,32 @@ export class Watch {
     this.wide = adrift && this.rode ? 1 : go(this.wide, adrift, 0.4)
     if (walker.oofs !== this.oofs) { this.quake = walker.oof === KO.splat && !this.calm ? 1 : 0; this.oofs = walker.oofs }
     this.quake = max(0, (this.quake ?? 0) - step / 0.4)
+    if (!o) this.tight = 0
     if (o > 0) {
       // A ride is followed from farther off, right behind.
       const tilt = max(-1.35, clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1) - (0.42 - 0.2 * smooth(this.far)) * smooth(this.above)), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low, car ? car.y + car.view.high : 0), side = to(0.24, 0)
       const mx = to(x, car?.x ?? 0), mz = to(z, car?.z ?? 0), { mid, wide } = this, soon = 1 - Math.exp(-step * 13)
       ;[mx, adrift ? walker.foot + 0.75 + 0.9 * smooth(this.far) : top, mz].forEach((v, i) => mid[i] += (v - mid[i]) * (wide ? soon : 1))
-      const at = (v, i) => v + (mid[i] - v) * smooth(wide), ox = at(mx, 0), oy = at(top, 1), oz = at(mz, 2), aside = side * (1 - smooth(wide))
-      const cx = ox + aside * cos(yaw), cz = oz + aside * sin(yaw), clear = room(this.walls, ox, oy, oz, -dx, -dy, -dz, to(2.3 + 1.9 * smooth(wide) + 2.6 * smooth(this.far), car?.view.far ?? 0))
-      this.back += (clear - this.back) * (clear < this.back ? 0.6 : min(1, step * 4))
-      x += (cx - dx * this.back - x) * o; z += (cz - dz * this.back - z) * o; y += (oy - dy * this.back + 0.10 * this.quake * this.quake * sin(this.quake * 23) - y) * o
+      const drag = (v, i) => v + (mid[i] - v) * smooth(wide), ox = drag(mx, 0), oy = drag(top, 1), oz = drag(mz, 2), aside = side * (1 - smooth(wide))
+      // Up out of its body, over its shoulder, then back: each step only as far as there is room.
+      const body = car ? [mx, max(oy - 1.2, car.y + 0.9), mz] : [x, max(walker.foot + 0.5, min(walker.eye, walker.foot + 0.82)), z], over = this.toward(body, [ox, oy, oz])
+      const [cx, cy, cz] = this.toward(over, [over[0] + aside * cos(yaw), over[1], over[2] + aside * sin(yaw)])
+      const far = to(2.3 + 1.9 * smooth(wide) + 2.6 * smooth(this.far), car?.view.far ?? 0), clear = free(this.walls, cx, cy, cz, -dx, -dy, -dz, far) || free(this.walls, cx, cy, cz, -dx, -dy, -dz, far, 0.05)
+      // In front of a wall at once, and slowly out again.
+      this.back = clear < this.back ? clear : this.back + (clear - this.back) * min(1, step * 4)
+      this.tight = a > 0.5 ? 0 : 1 - smooth((this.back - 0.3) / 0.4)
+      const k = o * (1 - this.tight), from = [x, y, z], at = [cx - dx * this.back, cy - dy * this.back + 0.10 * this.quake * this.quake * sin(this.quake * 23), cz - dz * this.back]
+      const there = at.map((v, i) => from[i] + (v - from[i]) * k)
+      ;[x, y, z] = k > 0 && k < 1 ? this.toward(from, there) : there
       pitch += (tilt - pitch) * o
     }
     if (f > 0) {
       const face = this.facing + PI + this.turn, [dx, dy, dz] = look(face, -0.07 + 0.03 * this.near), far = 2.15 - 0.95 * this.near, high = walker.foot + 0.60 + 0.24 * this.near, side = (0.17 * far + 0.02) * clamp(this.aspect ?? 1.8, 1, 2.2)
       const clear = room(this.walls, walker.x, high, walker.z, -dx, -dy, -dz, far)
+      const [sx, sy, sz] = this.toward([walker.x - dx * clear, high - dy * clear, walker.z - dz * clear], [walker.x - dx * clear + side * cos(face), high - dy * clear, walker.z - dz * clear + side * sin(face)])
       let turn = (face - yaw) % (2 * PI)
       if (turn > PI) turn -= 2 * PI; else if (turn < -PI) turn += 2 * PI
-      x += (walker.x - dx * clear + side * cos(face) - x) * f; y += (high - dy * clear - y) * f; z += (walker.z - dz * clear + side * sin(face) - z) * f
+      x += (sx - x) * f; y += (sy - y) * f; z += (sz - z) * f
       yaw += turn * f; pitch += (-0.07 - pitch) * f
     }
     // The dog turns to its place in front of the mirror, so to say.

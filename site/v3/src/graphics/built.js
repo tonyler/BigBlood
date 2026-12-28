@@ -15,10 +15,23 @@ out vec3 world,rest,facing,flatways;
 out vec4 tone;
 out vec2 at;
 flat out float kind;
+#ifdef MOVING
+${shadow}
+uniform mat4 stands;
+uniform vec2 size;
+out float gloom;
+#endif
 void main(){
  rest=position;flatways=normal;tone=tint;at=look.yz;kind=look.x;
  world=(modelMatrix*vec4(position,1.)).xyz;
  facing=mat3(modelMatrix)*normal;
+ #ifdef MOVING
+ // What drives takes the shade as a whole, a little more in front or behind: hard shadows of
+ // leaves that race over bare steel only flicker.
+ float s=0.;
+ for(int i=0;i<9;i++)s+=hidden((stands*vec4(size.x*(float(i%3)-1.),1.1,clamp(dot(world-stands[3].xyz,stands[2].xyz),-size.y,size.y)*.5+size.y*.55*(float(i/3)-1.),1.)).xyz);
+ gloom=dusk((stands*vec4(0.,.6,0.,1.)).xyz,s/9.);
+ #endif
  vec3 p=world;
  if(mirrored)p.y=2.*waterY-p.y;
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -29,6 +42,9 @@ in vec3 world,rest,facing,flatways;
 in vec4 tone;
 in vec2 at;
 flat in float kind;
+#ifdef MOVING
+in float gloom;
+#endif
 uniform vec3 eye;
 uniform float clock,waterY,mud;
 uniform bool mirrored;
@@ -137,7 +153,9 @@ void main(){
   base=mix(base*.66,base*1.22,smoothstep(.30,.62,blot+.25*f.y));
  }else if(is(METAL)||is(DIRTY)){
   vec3 up=reflect(ray,n);
-  float gleam=smoothstep(.0,.05,up.y+.05*sin(rest.x*3.+rest.z*2.));
+  // The sky shows more and more towards the edge of a sheet. A hard line here would jump over
+  // a whole door at every bump.
+  float gleam=smoothstep(-.35,.75,up.y+.05*sin(rest.x*3.+rest.z*2.));
   shine=mix(.22,.42,pow(1.-abs(dot(n,ray)),2.))*gleam;
   if(tone.a>.02)shine*=.35;
  }else if(is(GLASS)){
@@ -199,9 +217,14 @@ void main(){
   }
   c=mix(c,vec3(1.,.97,.9),shine*.7);
  }else{
-  float hid=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy)),l=dot(n,sun);
+  float l=dot(n,sun);
+  #ifdef MOVING
+  float day=smoothstep(-.12,.38,l)*(1.-.8*gloom),high=smoothstep(.30,.80,l+.12*dab)*(1.-gloom);
+  #else
+  float hid=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy));
   l=mix(l,min(l,-.05),hid);
   float day=smoothstep(-.03,.05,l),high=smoothstep(.40,.50,l+.12*dab);
+  #endif
   float low=.84+.16*smoothstep(0.,1.4,world.y-1.+.4*dab);
   c=base*mix(vec3(.60,.57,.76)*(.96+.10*n.y),vec3(.99,.965,.92),day)*mix(1.,low,step(66.,world.z));
   c=mix(c,min(c*1.09+vec3(.03,.025,.01),vec3(1)),high*day);
@@ -224,10 +247,11 @@ export function geometry(kit) {
 }
 export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4()) }, lampTint: { value: [0, 1, 2, 3].map(() => new Vector3()) }, film: { value: new Vector3() }, mud: { value: 0 } })
 
-// The paint for one thing. `own` are the values only it has: its lamps, its mud.
-export const painted = (valley, signs, own = none()) => new ShaderMaterial({
+// The paint for one thing. `own` are the values only it has: its lamps, its mud; what `moves`
+// also has where it `stands`, and half its `size`.
+export const painted = (valley, signs, own = none(), moves = false) => new ShaderMaterial({
   glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, side: DoubleSide,
-  defines: { TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own }
+  defines: { ...moves && { MOVING: 1 }, TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own }
 })
 
 // The lights of the dark houses, in the house's own square: x, y, z, how far they reach, their colour.

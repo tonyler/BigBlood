@@ -79,6 +79,9 @@ void main(){
  float l=dot(n,light),day=smoothstep(-.01,.02,l);
  int kind=int(mark.x+.5),pot=int(mark.y+.5);
  vec3 c,a,b,p=still;
+ // A hard edge between light and shade would lie on the face like a dark disc when the sun is
+ // behind it. The head goes over softly, and its front never gets quite dark.
+ if(kind<2)day=mix(day,.42+.58*smoothstep(-.95,.6,l),smoothstep(.585,.615,p.y));
  float X=abs(p.x);
  vec3 coat=mix(dim[0],lit[0],day),pale=mix(dim[1],lit[1],day),rim=mix(lit[2]*vec3(.70,.60,.66),lit[2],day);
  if(kind==${0}){
