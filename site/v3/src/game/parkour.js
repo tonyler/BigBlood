@@ -101,6 +101,8 @@ export class Parkour {
     }
     if (!walker.tumble && !walker.dive && !this.safe) this.hits(walker)
   }
+  // What stands on the screen while it goes on.
+  line(time) { return `${time} · ${this.flag}/${this.stage.way.flags.length - 1} flags` }
   get far() { return this.stage ? this.reached / (this.stage.way.decks.length - 1) : 0 }
   throws(walker, v, hard) { walker.thrown(v); walker.hits.push(['hit', hard]); this.safe = 1.2; this.tell('hit', walker) }
   hits(walker) {

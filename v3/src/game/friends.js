@@ -109,7 +109,7 @@ export class Friend {
     this.on = a.float && a.float === b.float && !n.car && !n.down && !n.sky ? { i: n.float - 1, off: [n.offX, n.offY, n.offZ] } : null
     const quiet = this.reel.silent > 1.2
     if (quiet) { n.pace = n.talk = 0; this.wake = false } else this.wake = true
-    const car = rides?.list[n.car - 1] ?? null, sits = !!car && n.sit > 0.75 || !!n.chair, half = !!car && !sits && n.sit > 0.25
+    const car = rides?.list[n.car - 1] ?? (n.sit > 0.75 && !n.chair ? rides?.guests?.get(this.id) : null) ?? null, sits = !!car && n.sit > 0.75 || !!n.chair, half = !!car && !sits && n.sit > 0.25
     // On its way in or out of a ride it is seen where it says it is.
     this.car = car; this.at = n.seat; this.mounts = !!car && !sits
     Object.assign(this, { x: n.x, foot: n.foot, z: n.z, yaw: n.yaw, lift: n.lift, rise: n.rise, under: n.under, immersion: n.wet, support: n.support, grounded: !n.aloft && !n.swim && !n.climb, swimming: !!n.swim, sliding: !!n.slide, crouching: n.low > 0.5, pack: WEAR[n.pack], radio: !!n.on && KINDS[n.held]?.name === 'Radio', talk: n.talk })

@@ -208,8 +208,8 @@ export class Kit {
 }
 
 // Finds a place for every sign on one square sheet: rows of the same height, filled from the left.
-export function sheet(signs, size = 2048) {
-  const scale = 110                    // points for a metre
+// `scale`: points for a metre; when there are too many signs, all of them get a little less sharp.
+export function sheet(signs, size = 2048, scale = 110) {
   for (const s of signs) {
     const k = min(scale * (s.sharp ?? 1), (size - 4) / s.w, 380 / s.h)
     s.pw = Math.ceil(s.w * k); s.ph = Math.ceil(s.h * k)
@@ -218,7 +218,7 @@ export function sheet(signs, size = 2048) {
   for (const s of [...signs].sort((a, b) => b.ph - a.ph)) {
     if (x + s.pw + 2 > size) { x = 0; y += high + 2; high = 0 }
     s.x = x; s.y = y; x += s.pw + 2; high = max(high, s.ph)
-    if (y + s.ph > size) throw Error('Too many signs for one sheet')
+    if (y + s.ph > size) { if (scale < 20) throw Error('Too many signs for one sheet'); return sheet(signs, size, scale * 0.85) }
     const { look } = s.kit, inset = 0.5
     for (const [k, u, v] of [[0, 0, 1], [1, 1, 1], [2, 1, 0], [3, 0, 0]]) {
       look[(s.at + k) * 3 + 1] = (s.x + inset + u * (s.pw - 2 * inset)) / size

@@ -10,6 +10,7 @@ import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO, ROCK, ROPE } from '../game
 import { course, trampoline } from './course.js'
 import { ruins } from './ruins.js'
 import { tidy } from '../character/looks.js'
+import { body, parked, wheel } from '../graphics/karts.js'
 
 // The village in the round: every house with its walls, its rooms and who lives there.
 // In a house's own square the front is at z = 0, the rooms lie behind it at negative z,
@@ -630,6 +631,60 @@ const BUILD = {
       for (const [x, z] of [[0, -3.1], [-2.8, -5.6], [2.75, -4.6]]) pendant(k, x, z, { from: 3.2, colour: foam[(x + 4 | 0) % 5] })
       k.dog(-2.5, -7.75, 0, { name: 'Hopper', look: LOOKS.runner, doing: { loop: 'talk' }, lines: ['Two dozen maps, all of them far too high up. Pick one at the round table!', 'Run alone against the clock, or wait there for company.', 'There is a cup every day. Same map for everybody, best time wins.', 'Falling is free. Falling is always free.'] })
       k.dog(-3.66, -2.75, 90, { name: 'Biscuit', look: LOOKS.guest, doing: { sit: 1 }, lines: ['I did the candy one. I ate the candy one.'] }, 0.3)
+    }
+  },
+  // The kart shop, see game/race.js.
+  karting: {
+    wall: 'plaster f6ecd8', base: 'slabs 3a3a44', inner: 'plaster f2e6d0', dado: 'planks c23c34', trim: '2e2e38', floor: 'slabs 9a9aa2', ceiling: 'plaster fdf6e8', height: 3.3, corner: 'plain', crest: false, lamp: false,
+    front: [door(-1.2, 1.9, 1.95, { pair: 'c23c34' }), pane(2.6, 3.9, 0.35, 2.15, { bars: 3 }), pane(-4.1, 1.5, 0.6, 2.05, { bars: 1 })], left: [pane(1.4, 1.5)], right: [pane(1.4, 1.5)],
+    top(k, h) {
+      flatRoof(k, h.w, h.d, 3.4, 'plaster f6ecd8', 'c23c34', 0.4)
+      // The biggest kart of the valley drives off the roof, over a ramp of its own.
+      k.box(0.6, 3.4, -2.2, 2.6, 0.5, 3.2, 'planks b0824e', { solid: true, bevel: 0.03 }); for (let i = 0; i < 8; i++) for (const n of [0, 1]) k.box(-0.54 + i * 0.325, 3.63 + n * 0.13, -0.58, 0.325, 0.13, 0.04, (i + n) % 2 ? INK : WHITE, FLAT)
+      k.within(0.6, 3.92, -1.7, 0, parked('e8483f'), { tip: -11, size: 2.1 })
+      for (const s of [-1, 1]) k.bar([s * 4.7, 3.4, -0.5], [s * 4.7, 6.3, -0.5], 0.04, WHITE).ball(s * 4.7, 6.34, -0.5, 0.08, GOLD, { sides: 10 }).within(s * 4.7, 5.35, -0.5, 0, k => { for (let i = 0; i < 6; i++) for (let n = 0; n < 4; n++) k.box(s * -(0.14 + i * 0.2), n * 0.22 + 0.05 * sin(i * 1.1), 0.05 * sin(i), 0.205, 0.225, 0.025, (i + n) % 2 ? 'cloth 2e2e38' : 'cloth fff6e4', FLAT) })
+    },
+    out(k) {
+      k.box(0, 2.5, 0.08, 8.6, 0.72, 0.1, '2e2e38').sign(0, 2.86, 0.14, 7.2, 0.6, 'ZOOMIES KARTING', { paper: '#2e2e38', ink: '#ffd84a', glow: true })
+      for (let i = 0; i < 44; i++) for (const n of [0, 1]) k.box(-5.375 + i * 0.25, 2.24 + n * 0.12, 0.03, 0.25, 0.12, 0.05, (i + n) % 2 ? '2e2e38' : 'fff6e4', FLAT)
+      // Three lamps by the door: red, red, go.
+      k.within(0.12, 1.15, 0.1, 0, k => { k.box(0, 0, 0, 0.26, 0.82, 0.14, '2e2e38', { bevel: 0.04 }); for (const [i, c] of ['4cff8a', 'ff5a4a', 'ff5a4a'].entries()) k.within(0, 0.16 + i * 0.25, 0.07, 0, k => k.drum(0, 0, 0, 0.09, 0.02, `glow ${c}`, { sides: 16 }), { tip: 90 }) })
+      for (const [x, n] of [[-5.05, 4], [5.0, 4], [4.4, 2]]) { for (let i = 0; i < n; i++) k.lathe(x, -0.05 + i * 0.17, 0.5, [[0.17, 0.02], [0.27, 0], [0.3, 0.085], [0.27, 0.17], [0.17, 0.15]], i % 2 ? 'dirty fff6e4' : 'dirty c23c34', { sides: 18 }); k.solid(x - 0.27, 0.23, x + 0.27, 0.77, -0.05, n * 0.17) }
+      k.within(-2.9, -0.05, 1.3, -10, k => board(k, 'NO SPEED\nLIMIT.\nONE DOG\nPER SEAT'))
+      // Somebody left in a hurry.
+      for (const s of [-1, 1]) for (let i = 0; i < 9; i++) k.box(1.2 + s * 0.42 + 0.18 * sin(i * 0.35), -0.052, 0.7 + i * 0.27, 0.13, 0.012, 0.28, '3a3a40', { bevel: 0, turn: 6 })
+    },
+    fill(k, h) {
+      const red = 'c23c34', coats = ['e8483f', '2f6fd0', 'f0a81e', '3f9a5a', '8a4fc0', '2fb0b8']
+      // A start line from the door to the table.
+      for (let i = 0; i < 8; i++) for (const n of [0, 1, 2]) k.box(-2.08 + i * 0.25, 0, -0.75 - n * 0.25, 0.25, 0.01, 0.25, (i + n) % 2 ? '2e2e38' : 'fff6e4', FLAT)
+      // The table with a track on it, six karts as small as biscuits under way.
+      k.drum(-1.2, 0, -3.5, 0.46, 0.5, `planks ${red}`, { sides: 20, solid: true }).drum(-1.2, 0.5, -3.5, 0.72, 0.07, 'grain e8c890', { sides: 28 }).drum(-1.2, 0.57, -3.5, 0.64, 0.012, 'leaf 7fb85a', { sides: 28, bevel: 0 })
+      const way = i => { const a = i / 40 * 2 * PI, r = 0.42 + 0.1 * sin(a * 3 + 0.6); return [-1.2 + r * cos(a), 0.592, -3.5 + r * sin(a) * 0.95] }
+      for (let i = 0; i < 40; i++) k.bar(way(i), way(i + 1), 0.045, '5b5f6a', 6)
+      for (const [i, c] of coats.entries()) { const [x, y, z] = way(i * 6.5 + 2), [u, , w] = way(i * 6.5 + 2.4); k.within(x, y + 0.045, z, Math.atan2(u - x, w - z) * 180 / PI, k => k.box(0, 0, 0, 0.05, 0.028, 0.085, c, { bevel: 0.008 }).ball(0, 0.04, -0.01, 0.018, 'fff0d4', { sides: 8 })) }
+      k.bar([-1.2, 0.57, -3.5], [-1.2, 0.95, -3.5], 0.008, WHITE, 6); for (let i = 0; i < 4; i++) for (let n = 0; n < 3; n++) k.box(-1.17 + i * 0.05, 0.8 + n * 0.05, -3.5, 0.05, 0.05, 0.008, (i + n) % 2 ? INK : WHITE, FLAT)
+      k.use('Pick a track', 'race', -1.2, 0, -3.5, 1.5)
+      // In the window: this year's kart, on a stand under lamps.
+      k.drum(2.7, 0, -1.9, 1.3, 0.16, 'slabs 2e2e38', { sides: 32, solid: true }).drum(2.7, 0.16, -1.9, 1.18, 0.012, 'glow ffe9b0', { sides: 32, bevel: 0 }); k.within(2.7, 0.17, -1.9, 38, parked('f0a81e'))
+      k.solid(2.05, -2.6, 3.35, -1.2, 0.17, 0.85)
+      // One in pieces, on the bench of the workshop.
+      for (const x of [1.4, 2.5]) for (const z of [-6.2, -7.1]) k.bar([x, 0, z], [x, 0.5, z], 0.035, STEEL); k.box(1.95, 0.5, -6.65, 1.7, 0.06, 1.3, 'grain a8784a', { solid: true }); k.within(1.95, 0.5, -6.65, 90, body('3f8fe0'))
+      for (const [x, z] of [[0.75, -6.3], [0.8, -6.75]]) k.within(x, 0.11, z, 0, wheel, { roll: 90 })
+      for (let i = 0; i < 3; i++) k.within(4.75, 0.2 + i * 0.41, -5.2, 90, wheel); for (let i = 0; i < 3; i++) k.within(4.75, 0.2 + i * 0.41, -5.65, 90, wheel); k.solid(4.55, -5.85, 5.2, -5.0, 0, 1.2)
+      k.within(h.w / 2 - 0.24, 0, -7.2, -90, k => { k.box(0, 1.1, 0.02, 2.4, 1.1, 0.04, 'planks b98a55'); for (let i = 0; i < 6; i++) { const x = -1 + i * 0.4; k.box(x, 1.72, 0.06, 0.14, 0.02, 0.05, STEEL).ware(i % 2 ? 'Wrench' : 'Hammer', x, 1.74, 0.075, { hue: HUES[i % 6], size: 1.2 }) } })
+      // Helmets, one for every size of ear.
+      counter(k, -3.4, -7.0, 0, { w: 3, colour: `planks ${red}`, till: 1.0 })
+      k.box(-3.4, 1.25, -8.62, 3.4, 0.05, 0.34, OAK).box(-3.4, 1.85, -8.62, 3.4, 0.05, 0.34, OAK)
+      for (let i = 0; i < 12; i++) { const x = -4.8 + (i % 6) * 0.56, y = i < 6 ? 1.3 : 1.9, c = coats[(i * 5) % 6]; k.lathe(x, y, -8.6, [[0.15, 0], [0.175, 0.08], [0.16, 0.2], [0.09, 0.28], [0, 0.3]], c, { sides: 18, smooth: true }).box(x, y + 0.09, -8.45, 0.22, 0.08, 0.05, INK, { bevel: 0.02 }); for (const s of [-1, 1]) k.lathe(x + s * 0.09, y + 0.24, -8.6, [[0.05, 0], [0.04, 0.05], [0, 0.13]], c, { sides: 8, roll: -s * 16 }) }
+      // Who won: a podium with cups.
+      for (const [x, y, n, c] of [[0, 0.42, 1, GOLD], [-0.62, 0.3, 2, 'metal c8ced4'], [0.62, 0.2, 3, 'metal c98a5a']]) k.within(-0.6 + x, 0, -8.35, 0, k => k.box(0, 0, 0, 0.6, y, 0.55, 'fff6e4', { solid: true }).sign(0, y / 2, 0.285, 0.24, 0.2, String(n), { paper: '#fff6e4', ink: '#c23c34' }).lathe(0, y, 0, [[0, 0], [0.08, 0], [0.08, 0.03], [0.02, 0.05], [0.02, 0.13], [0.1, 0.22], [0.11, 0.34], [0.1, 0.34], [0, 0.18]], c, { sides: 16 }))
+      picture(k, -0.6, 2.05, -8.74, 1.9, 0.7, 'BRAKES ARE\nA SUGGESTION', { paper: '#ffd84a', ink: '#2e1e1a' })
+      k.within(-h.w / 2 + 0.24, 0, -4.6, 90, k => { for (const [i, c] of ['f78fb3', 'ff9a5a', '9ae8e4'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['SUGAR RUSH\nHOUR', 'BEDROOM\nGRAND PRIX', 'COLD\nSTART'][i], { paper: '#' + c, ink: '#2e1e1a', glow: true }) })
+      sofa(k, -4.55, -2.3, 90, { w: 1.6, colour: `cloth ${red}`, cushions: 'cloth ffd84a' }); plant(k, -4.8, -0.75, 0)
+      for (const [x, z] of [[-1.2, -3.5], [2.7, -1.9], [1.95, -6.65]]) pendant(k, x, z, { from: 3.3, colour: red })
+      k.dog(-3.3, -7.85, 0, { name: 'Lugnut', look: LOOKS.mechanic, doing: { loop: 'talk' }, lines: ['Twelve tracks, three laps each. Pick one at the table!', 'Hold the slide through a bend, then let go. The sparks tell you how big the push gets.', 'Step on it in the last second of the countdown. Not before. Definitely not before.', 'Alone you drive against my regulars. They have never apologised to anybody.'] })
+      k.dog(-0.1, -5.3, -150, { name: 'Pit Stop', look: LOOKS.guest, doing: { loop: 'talk' }, lines: ['I can change four tyres in nine seconds. Putting them back on takes longer.'] })
     }
   },
   cottage: {

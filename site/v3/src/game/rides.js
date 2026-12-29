@@ -407,7 +407,7 @@ export class Rides {
     if (ride.way) { this.move(walker, dt); return }
     ride.sat = 1; ride.move = null
     ;[walker.x, walker.foot, walker.z] = car.spot(...car.seats[seat])
-    ride.yaw = car.yaw
+    ride.yaw = car.yaw + (car.twirl ?? 0)
     car.leaning(ride.lean)
     // Where the paws hold the wheel or the stick.
     ride.grips = seat ? null : [-1, 1].map(s => new Vector3(...car.spot(...car.grip(s))))
@@ -431,18 +431,25 @@ export class Rides {
   // `ask` is what the player wants: gas, steer, brake, and whether the view was turned by hand.
   update(dt, walker, { gas = 0, steer = 0, brake = 0, boost = 0, turned = false } = {}) {
     const { ride } = walker, mine = ride?.car
-    for (const r of this.list) {
+    // `guest` is the player's kart in a race: it belongs to no place in the valley.
+    for (const r of this.guest ? [...this.list, this.guest] : this.list) {
       if (r.remote) { r.remote(dt); continue }
       let input = {}
       if (r.mine && mine === r && ride.seat === 0 && !ride.way) {
         if (r.family === 'plane') { walker.yaw += steer * dt * 1.4; input = { gas, brake, steer: 0, boost, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
-        else {
+        else if (r === this.guest) {
+          // The view stays behind a kart, unless the hand on the mouse steers.
+          ride.free = turned ? 0.5 : max(0, (ride.free ?? 0) - dt)
+          ride.hand = steer || !ride.free || r.stun || r.dizzy || r.pilot ? 0.7 : 0
+          input = { gas, steer, brake, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
+        } else {
           // Let go of the keys, it first runs out of its turn; only then the eyes lead again.
           ride.hand = steer ? 0.7 : turned || abs(r.spin) < 0.04 ? 0 : max(0, ride.hand - dt)
           input = { gas, steer, brake, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
         }
       }
       r.update(dt, input)
+      if (r === this.guest) continue
       // Left behind somewhere, it is brought home when nobody looks.
       const alone = r.who.every(w => w === null), astray = hypot(r.x - r.home[0], r.z - r.home[1]) > 6
       r.left = alone && (astray || r.wreck) ? r.left + dt : 0

@@ -1,5 +1,7 @@
 import { clock } from './game/course.js'
 import { layOut } from './world/parkour.js'
+import * as roads from './world/race.js'
+import { nth } from './game/race.js'
 import { THEMES, seeded } from './world/arenas.js'
 import { stepTo } from './menu.js'
 
@@ -7,7 +9,11 @@ import { stepTo } from './menu.js'
 // chosen one, and after a game how it went. The rules are in game/arcade.js.
 const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
 const button = (text, act, className = '') => { const b = el('button', className, text); b.onclick = act; return b }
-const SHOPS = { parkour: { title: 'Leap & Bounds', what: 'Parkour maps' } }
+// `shop`: how the village calls it; `one` and `all`: the words for what one picks there.
+export const SHOPS = {
+  parkour: { title: 'Leap & Bounds', what: 'Parkour maps', shop: 'parkour shop', one: 'map', going: 'still running', fell: n => n ? `Fell ${n === 1 ? 'once' : n + ' times'}.` : 'Not a single fall!' },
+  race: { title: 'Zoomies Karting', what: 'Race tracks · 3 laps', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Off the track ${n === 1 ? 'once' : n + ' times'}.` : 'Never off the track!' }
+}
 const PRIZE = ['', 'Bronze', 'Silver', 'Gold'], LEVEL = ['', 'Easy', 'Medium', 'Hard', 'Harder', 'Hardest']
 const SORTS = { All: () => true, Easy: m => m.stars < 2, Medium: m => m.stars === 2, Hard: m => m.stars > 2 }
 const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>`
@@ -19,6 +25,7 @@ const mix = (hex, k) => '#' + [0, 2, 4].map(i => Math.round(Math.max(0, Math.min
 const drawn = new Map()
 export function picture(map, wide = 384, high = 216) {
   if (drawn.has(map)) return drawn.get(map)
+  if (map.laps) return course(map, wide, high)
   const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { decks, flags } = layOut(map), rnd = seeded(map.key)
   canvas.width = wide; canvas.height = high
   drawn.set(map, canvas)
@@ -54,6 +61,35 @@ export function picture(map, wide = 384, high = 216) {
   const last = decks.at(-1), [x, y] = at(last.x, last.top, last.z)
   g.strokeStyle = '#2e1e1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 30); g.stroke()
   for (let i = 0; i < 12; i++) { g.fillStyle = (i + (i / 4 | 0)) % 2 ? '#fff' : '#2e1e1a'; g.fillRect(x + (i % 4) * 6, y - 32 + (i / 4 | 0) * 6, 6, 6) }
+  return canvas
+}
+
+// A race track the same way: the road from above and a little from the side.
+function course(map, wide, high) {
+  const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { list, middle, boosts } = roads.layOut(map), look = roads.LOOKS[map.theme], rnd = seeded(map.key), n = list.length
+  canvas.width = wide; canvas.height = high
+  drawn.set(map, canvas)
+  const sky = g.createLinearGradient(0, 0, 0, high); sky.addColorStop(0, '#' + T.sky[1]); sky.addColorStop(1, '#' + T.ground[1])
+  g.fillStyle = sky; g.fillRect(0, 0, wide, high)
+  for (let i = 0; i < 34; i++) { g.fillStyle = T.stars ? '#ffffff90' : '#ffffff26'; g.beginPath(); g.ellipse(rnd() * wide, rnd() * high, T.stars ? 1.5 : 8 + rnd() * 26, T.stars ? 1.5 : 3 + rnd() * 7, 0, 0, 7); g.fill() }
+  // Turned so that its longer side lies along the card.
+  const flat = p => [p.x - middle[0], (p.z - middle[2]) * 0.62 - (p.y - middle[1]) * 2.1], spots = list.map(flat), xs = spots.map(p => p[0]), ys = spots.map(p => p[1])
+  const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], k = Math.min((wide - 60) / (r - l), (high - 58) / (b - t)), at = (i, low = 0) => { const [u, v] = spots[(i + n) % n]; return [(u - (l + r) / 2) * k + wide / 2, (v - (t + b) / 2) * k + high / 2 + low] }
+  g.lineCap = g.lineJoin = 'round'
+  const road = (i, colour, w, low = 0) => { g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); g.moveTo(...at(i, low)); g.lineTo(...at(i + 1, low)); g.stroke() }
+  const plainly = c => '#' + /\b[0-9a-f]{6}\b/.exec(c)[0], rail = i => plainly(look.rail[(i / 3 | 0) % look.rail.length])
+  const parts = [...list.keys()].filter(i => !list[i].gap), draw = some => {
+    for (const i of some) road(i, '#2e1e1a', 21, 5); g.lineCap = 'round'
+    for (const i of some) road(i, rail(i), 17); for (const i of some) road(i, plainly(look.road), 11)
+  }
+  draw(parts)
+  // The bridges once more, over the road that goes below them.
+  const over = i => parts.some(j => { const far = Math.abs(i - j), [x, y] = at(i), [u, v] = at(j); return Math.min(far, n - far) > 12 && list[j].y < list[i].y - 2 && Math.hypot(x - u, y - v) < 24 })
+  g.lineCap = 'butt'; draw(parts.filter(over))
+  g.setLineDash([]); for (const s of boosts) road(Math.round(s.s), '#ffe14a', 8)
+  const [x, y] = at(0)
+  for (let i = 0; i < 18; i++) { g.fillStyle = (i + (i / 6 | 0)) % 2 ? '#fff' : '#2e1e1a'; g.fillRect(x - 12 + (i % 6) * 5, y - 38 + (i / 6 | 0) * 5, 5, 5) }
+  g.strokeStyle = '#2e1e1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 13, y + 3); g.lineTo(x - 13, y - 39); g.moveTo(x + 19, y + 3); g.lineTo(x + 19, y - 39); g.stroke()
   return canvas
 }
 
@@ -136,14 +172,14 @@ export class Games {
   result() {
     const { arcade } = this, r = arcade.result
     if (!r) { this.hide(); return }
-    const { map, kind, together } = arcade, ranks = together ? arcade.ranks() : [], mine = ranks.findIndex(x => x.mine), place = ranks.length > 1 ? ['1st', '2nd', '3rd'][mine] ?? mine + 1 + 'th' : '', box = el('div', 'done')
+    const { map, kind, together } = arcade, ranks = arcade.ranks(), mine = ranks.findIndex(x => x.mine), place = ranks.length > 1 ? nth(mine + 1) : '', { one, going, fell } = SHOPS[kind], box = el('div', 'done')
     const big = el('div', 'big'); if (r.medal) big.append(this.medal(r.medal)); big.append(el('b', '', clock(r.time)))
-    const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? `New best! ${(r.was - r.time).toFixed(1)} s faster than before.` : 'Your first time on this map. That is a record!' : `Your best is ${clock(r.was)}.`
-    box.append(el('h2', '', place ? `${place} place!` : r.medal ? PRIZE[r.medal] + ' medal!' : 'You made it!'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', (r.falls ? `Fell ${r.falls === 1 ? 'once' : r.falls + ' times'}.` : 'Not a single fall!') + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} is ${clock(next)}.` : '')))
-    if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? clock(x.time) : 'still running')); list.append(li) } box.append(list) }
+    const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? `New best! ${(r.was - r.time).toFixed(1)} s faster than before.` : `Your first time on this ${one}. That is a record!` : `Your best is ${clock(r.was)}.`
+    box.append(el('h2', '', place ? `${place} place!` : r.medal ? PRIZE[r.medal] + ' medal!' : 'You made it!'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} is ${clock(next)}.` : '')))
+    if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? clock(x.time) : going)); list.append(li) } box.append(list) }
     else box.append(this.table(r.cup ? 'Cup of the day' : 'Best times', arcade.table(kind, map, r.cup)))
     const go = el('div', 'go'), maps = this.maps, after = maps[(maps.indexOf(map) + 1) % maps.length]
-    go.append(button(together ? 'Once more together' : 'Again', () => { this.hide(); arcade.again() }, 'first solo'), button('Next map', () => { this.map = after; this.play(together) }), button('All maps', () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
+    go.append(button(together ? 'Once more together' : 'Again', () => { this.hide(); arcade.again() }, 'first solo'), button('Next ' + one, () => { this.map = after; this.play(together) }), button(`All ${one}s`, () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
     box.append(go)
     this.root.replaceChildren(box)
   }
@@ -161,7 +197,9 @@ export class Score {
     if (last) this.off = setTimeout(() => { count.hidden = true }, 900)
   }
   clear() { clearTimeout(this.off); this.count.hidden = true }
-  ranks(list) {
+  // `aside`: small at the edge, for a game that needs the middle.
+  ranks(list, aside = false) {
+    this.list.classList.toggle('side', aside)
     this.list.hidden = list.length < 2
     const now = JSON.stringify(list.map(r => [r.name, r.done, Math.round(r.far * 50), r.done && r.time]))
     if (this.list.hidden || now === this.seen) return
@@ -172,5 +210,27 @@ export class Score {
       li.append(el('span', '', r.name), bar, el('b', '', r.done ? clock(r.time) : Math.round(r.far * 100) + '%'))
       return li
     }))
+  }
+}
+
+// The track seen from above, with everybody on it.
+const SIDE = 150
+export class Track {
+  constructor(canvas) { this.canvas = canvas; this.g = canvas.getContext('2d'); this.map = null; canvas.width = canvas.height = SIDE * 2 }
+  show(game) {
+    const { canvas, g } = this, way = game?.stage?.way
+    canvas.hidden = !way
+    if (!way) return
+    if (this.map !== game.map) {
+      this.map = game.map
+      const xs = way.list.map(p => p.x), zs = way.list.map(p => p.z), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], k = (SIDE - 26) / Math.max(r - l, b - t)
+      this.at = (x, z) => [(x - (l + r) / 2) * k + SIDE / 2, (z - (t + b) / 2) * k + SIDE / 2]
+      this.road = new Path2D(); for (const p of way.list) this.road.lineTo(...this.at(p.x, p.z)); this.road.closePath()
+    }
+    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, SIDE, SIDE); g.lineJoin = 'round'
+    for (const [colour, w] of [['#2e1e1ad9', 9], ['#fff6df', 5.5]]) { g.strokeStyle = colour; g.lineWidth = w; g.stroke(this.road) }
+    const { x, z, fx, fz } = way.list[0], [u, v] = this.at(x, z); g.strokeStyle = '#2e1e1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(u - fz * 6, v + fx * 6); g.lineTo(u + fz * 6, v - fx * 6); g.stroke()
+    const all = [...game.karts()]
+    for (const k of all.reverse()) { const own = k === game.kart; g.fillStyle = '#' + k.coat; g.strokeStyle = own ? '#fff' : '#2e1e1a'; g.lineWidth = own ? 2.5 : 1.5; g.beginPath(); g.arc(...this.at(k.x, k.z), own ? 6 : 4.5, 0, 7); g.fill(); g.stroke() }
   }
 }

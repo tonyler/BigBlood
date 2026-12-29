@@ -24,7 +24,7 @@ const BIND = {
   move: ['KeyW KeyA KeyS KeyD', '@L'], look: ['~move', '@R'], sprint: ['Shift', 'ls'], jump: ['Space', 'a'], crouch: ['KeyC', 'b'],
   interact: ['KeyE', 'x'], use: ['KeyF', 'lt'], throw: ['~left', 'rt'], drop: ['KeyQ', 'down'], slots: ['1 – 5 ~wheel', 'lb rb'],
   unpack: ['KeyB', 'left'], dance: ['KeyG', 'y'], view: ['KeyV', 'view'], dress: ['KeyH', 'right'], voice: ['KeyN', 'up'],
-  auto: ['KeyR', ''], sound: ['KeyM', ''], menu: ['Esc', 'menu'], gas: ['KeyW KeyS', 'rt lt'], horn: ['KeyF', 'y'], boost: ['Shift', 'rb'], take: ['~left', '']
+  auto: ['KeyR', ''], sound: ['KeyM', ''], menu: ['Esc', 'menu'], gas: ['KeyW KeyS', 'rt lt'], turn: ['KeyA KeyD', '@L'], horn: ['KeyF', 'y'], boost: ['Shift', 'rb'], take: ['~left', '']
 }
 const PADS = {
   xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', view: 'View', menu: 'Menu' },

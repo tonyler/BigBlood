@@ -50,6 +50,7 @@ export class Arcade {
     if (!this.game) this.home = [walker.x, walker.foot, walker.z, walker.yaw]
     this.game?.leave(walker)
     this.kind = kind; this.game = this.games[kind]; this.map = map; this.together = together; this.round = 0; this.result = null
+    this.game.together = together
     this.game.enter(map, walker)
     this.game.ready(walker, ...this.place())
     if (together) this.turn('wait'); else this.start()
@@ -74,7 +75,7 @@ export class Arcade {
     this.until = this.now() + COUNT; this.told = COUNT + 1
     this.turn('count')
   }
-  turn(phase) { this.phase = phase; this.next = 0; if (phase === 'wait') this.since = this.now() }
+  turn(phase) { this.phase = phase; this.next = 0; this.game?.turn?.(phase); if (phase === 'wait') this.since = this.now() }
 
   // ---- Others --------------------------------------------------------------
   // Who is on the same map with this player; of its round only, once it has begun.
@@ -95,6 +96,8 @@ export class Arcade {
       this.others.set(id, now)
       if (now.phase === 'wait' && (was?.phase !== 'wait' || was.map !== map)) this.events.push(['calls', id, kind, map])
     }
+    // What a game itself has to say, many times a second: only between those on the same map.
+    if (what === 'say') { const o = this.others.get(id); if (this.game === game && o?.map === this.map && this.together && o.together) game.heard?.(id, rest[0]) }
     if (what === 'top') for (const [key, time, today] of Array.isArray(rest[0]) ? rest[0].slice(0, 60) : []) {
       const map = game.maps.find(m => m.key === key)
       if (!map || !Number.isFinite(time) || time < game.least(map) || time > 3600) continue
@@ -110,7 +113,7 @@ export class Arcade {
     }
     this.next = 0
   }
-  gone(id) { this.others.delete(id) }
+  gone(id) { this.others.delete(id); this.game?.gone?.(id) }
 
   // ---- One frame -----------------------------------------------------------
   update(dt) {
@@ -130,6 +133,8 @@ export class Arcade {
       if (left < this.told) { this.told = left; if (left > 0) this.events.push(['count', left]) }
       if (left <= 0) { game.go(t); this.turn('play'); this.events.push(['go']) }
     }
+    const said = this.together && game.says?.(t)
+    if (said) this.send(['say', this.kind, said])
     if (t >= this.next) {
       this.next = t + OFTEN
       this.send(['on', this.kind, this.map.key, PHASES.indexOf(this.phase), this.together ? 1 : 0, round(game.far * 1000) / 1000, round((this.result?.time ?? game.time) * 100) / 100, this.round])
@@ -146,11 +151,13 @@ export class Arcade {
     if (news.length) { this.store.write(this.best); this.send(['top', kind, news.map(([today]) => [map.key, time, today ? 1 : 0])]) }
     this.result = { time, was, record: better(was), medal: game.medal(map, time), cup, falls: game.falls ?? 0 }
     this.turn('done')
+    const ranks = this.ranks(); this.result.place = ranks.length > 1 ? 1 + ranks.findIndex(r => r.mine) : 0
     this.events.push(['done', this.result])
   }
   // Everybody in this round, the first one first: { name, far, time, done, mine }.
   ranks() {
     const list = this.mates(true).map(f => { const o = this.others.get(f.id); return { name: f.name || 'Somebody', far: o.far, time: o.time, done: o.phase === 'done', mine: false } })
+    if (!this.together) list.push(...this.game?.rivals?.() ?? [])
     if (this.game) list.push({ name: 'You', far: this.game.far, time: this.result?.time ?? this.game.time, done: this.phase === 'done', mine: true })
     return list.sort((a, b) => b.done - a.done || (a.done ? (this.game.low ? a.time - b.time : b.time - a.time) : b.far - a.far))
   }

@@ -23,6 +23,7 @@ export const HOUSES = [
   { key: 'parkour', name: 'Leap & Bounds', x: 53.5, z: 100.6, w: 10, d: 9, turn: 0 },
   { key: 'cottage', name: 'Cottage', x: 34, z: 111.4, w: 9, d: 9, turn: 2 },
   { key: 'garage', name: 'Garage', x: 49, z: 111.4, w: 10, d: 10, turn: 2 },
+  { key: 'karting', name: 'Zoomies Karting', x: 61.5, z: 111.4, w: 11, d: 9, turn: 2 },
   { key: 'hangar', name: 'Sunvale Airfield', x: -40, z: 151.5, w: 17, d: 13, turn: 0 }
 ]
 // From a house's own square to the land. In its own square the front is at z = 0 and the rooms lie behind it, at negative z.

@@ -12,6 +12,7 @@ import { Bouncy } from './course.js'
 import { Skyward } from './skytown.js'
 import { Machines } from './machines.js'
 import { Arena } from './arena.js'
+import { smoke } from './karts.js'
 import { HALF, pool, shore, smooth } from '../world/terrain.js'
 import { DOMES } from '../world/air.js'
 import { aloft } from '../world/arenas.js'
@@ -112,6 +113,7 @@ void main(){
 
 // The usual lens, to tell how much larger binoculars show things.
 const LENS = 1 / Math.tan(0.47)
+const NOBODY = []
 
 export class View {
   constructor(canvas, records, shade, quality, steady, dusk, village, rides, course) {
@@ -133,6 +135,7 @@ export class View {
     this.built = village && new Built(this.valley, village)
     this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
     this.guests = new Guests(this.live, this.valley)
+    this.rivals = new Guests(this.live, this.valley)      // who drives against the player, see game/race.js
     this.machines = rides && new Machines(this.valley, this.built.signs, rides)
     this.chutes = this.built && new Chutes(this.valley, this.built.signs, this.live)
     this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
@@ -217,6 +220,8 @@ export class View {
     me.update(dt, doing, pen, camera.position)
     if (!away) this.folk?.update(dt, camera, walker, pen, camera.projectionMatrix.elements[5] / LENS)
     this.guests.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
+    this.rivals.keep(game?.racers ?? NOBODY); this.rivals.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
+    if (away && game.karts) smoke(this.traces, [...game.karts()], camera.position, dt)
     this.chutes?.update([walker, ...this.guests.list.keys()], dt, watch.shown ? 0 : 1)
     const others = [...!away && this.folk?.busy || [], ...this.guests.busy]
     if (watch.shown) {

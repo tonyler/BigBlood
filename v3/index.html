@@ -148,6 +148,8 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 @keyframes count{0%{transform:scale(2.2);opacity:0}30%{transform:scale(1);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
 #ranks{position:fixed;top:max(12px,var(--st));left:50%;transform:translateX(-50%);margin:0;padding:7px 12px;list-style:none;border-radius:16px;background:#182f2bb8;font-size:13px;font-weight:700;pointer-events:none}
 #ranks li{display:grid;grid-template-columns:90px 120px 48px;align-items:center;gap:9px;padding:2px 0}#ranks span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ranks b{text-align:right;font-variant-numeric:tabular-nums}#ranks .mine{color:#fed62e}
+#ranks.side{left:max(12px,var(--sl,0px));top:calc(62px + var(--st));transform:none;padding:6px 10px;font-size:12.5px}#ranks.side li{grid-template-columns:16px minmax(0,96px);gap:4px;counter-increment:n}#ranks.side li::before{content:counter(n)}#ranks.side :is(i,b){display:none}
+#track{position:fixed;top:calc(62px + var(--st));right:12px;width:min(calc(30*var(--h)),150px);height:auto;aspect-ratio:1;pointer-events:none}
 #ranks i{height:8px;border-radius:4px;background:linear-gradient(90deg,currentColor var(--far),#fff3 var(--far))}
 #flash{position:fixed;inset:0;z-index:2;background:#fffaf0;pointer-events:none;animation:flash .7s ease-out both}@keyframes flash{0%,25%{opacity:1}100%{opacity:0}}
 #ready:empty{display:none!important}#ready b{font-size:15px;color:#3a2a22}
@@ -182,7 +184,7 @@ body.dressing>#crowd,body.dressing>#mic{display:none}
 #turn p{margin:0;color:#fff;background:#193329a8;padding:9px 18px;border-radius:20px}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
-body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
+body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#track,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
 /* The phone will not turn: the page does. Its top is the right edge of the screen. */
 .laid{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--w:1dvh;--h:1vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
 .laid #turn{display:none}
@@ -211,6 +213,7 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#cl
 <section id="menu" aria-label="Controls and settings" hidden></section>
 <section id="arcade" aria-label="Mini games" hidden></section>
 <div id="count" role="status" hidden></div>
+<canvas id="track" aria-hidden="true" hidden></canvas>
 <ol id="ranks" aria-label="Who is how far" hidden></ol>
 <div id="flash" aria-hidden="true" hidden></div>
 <section id="closet" aria-label="Your Huahua" hidden></section>

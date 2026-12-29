@@ -1,0 +1,183 @@
+import { LAPS, MAPS, build, grid, layOut, place } from '../world/race.js'
+import { THEMES } from '../world/arenas.js'
+import { tidy } from '../character/looks.js'
+import { Quaternion } from 'three'
+import { Reel } from './friends.js'
+import { Kart, TOP, driver } from './kart.js'
+
+// The race: everybody in a kart on the same track, three laps. Alone one drives against five
+// dogs of the village; together, against each other. What arcade.js asks of a game is here.
+const { sin, cos, hypot, min, max, abs, sign, floor } = Math
+// Who drives, and in what; the best one stands in front.
+export const CREW = [
+  { name: 'Nana Nitro', coat: '8a4fc0', lane: 0.6, look: { coat: 'silver', glasses: 'round', hair: 'bun', hairColour: 'ash', neck: 'scarf', neckColour: 'plum', brows: 'cross' } },
+  { name: 'Sir Skids', coat: '2f6fd0', lane: -1.6, look: { coat: 'gold', glasses: 'shades', neck: 'scarf', neckColour: 'cream', top: 'hoodie', topColour: 'bark', hat: 'cap', hatColour: 'bark' } },
+  { name: 'Turbo Tina', coat: 'f0a81e', lane: 1.8, look: { coat: 'pink', hair: 'mohawk', hairColour: 'sun', top: 'tee', topColour: 'ink', eyes: 'starry' } },
+  { name: 'Gravy', coat: '3f9a5a', lane: -0.4, look: { coat: 'choco', weight: 1, hat: 'band', hatColour: 'leaf', top: 'tee', topColour: 'leaf', beard: 'moustache', hairColour: 'ink' } },
+  { name: 'Wrong Way Ray', coat: '2fb0b8', lane: 2.4, look: { coat: 'cream', eyes: 'sleepy', hat: 'straw', neck: 'bandana', neckColour: 'sky', bottom: 'shorts', bottomColour: 'sky' } }
+]
+export const MINE = 'e8483f', COATS = [MINE, '2f6fd0', 'f0a81e', '3f9a5a', '8a4fc0', '2fb0b8', 'f27aa8', 'e8e2d4', '5a4a42', 'a3c93a']
+const MEDALS = [1.28, 1.13, 1.05]
+export const medal = (map, time) => time ? MEDALS.reduce((n, f, i) => time <= map.par * f ? i + 1 : n, 0) : 0
+const PACE = [0.985, 0.965, 0.945, 0.92, 0.89], EASE = [0, -0.07, -0.035, -0.005, 0.015, 0.03]
+export const nth = n => ['1st', '2nd', '3rd'][n - 1] ?? n + 'th'
+const TALK = 1 / 12, near = a => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a }
+
+// A dog in its kart that is not the player: enough of one to be drawn, see graphics/guests.js.
+class Racer {
+  constructor(id, name, look, coat) {
+    Object.assign(this, { id, name, look: look && tidy(look), here: true, wake: true, talk: 0, pack: '', lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, borne: [0, 0], tumble: null, dive: null, oofs: 0, oof: 0, done: false, time: 0 })
+    this.kart = new Kart(name, coat); this.car = this.kart; this.at = 0
+    this.lean = new Quaternion(); this.ride = { yaw: 0, lean: this.lean, car: this.kart, seat: 0 }
+    this.doing = { sit: 1, wheel: 0, spot: true, held: -1, apart: true, look: 0, nod: 0 }
+  }
+  settle() {
+    const { kart: k, doing } = this
+    ;[this.x, this.foot, this.z] = k.spot(...k.seats[0])
+    this.ride.yaw = this.yaw = k.yaw + k.twirl; k.leaning(this.lean)
+    doing.yaw = this.yaw; doing.wheel = -k.wheel; doing.look = max(-0.6, min(0.6, -k.spin * 0.25)); doing.wave = this.done ? 1 : 0
+  }
+}
+
+export class Race {
+  constructor(rides) {
+    this.rides = rides; this.built = new Map()
+    this.name = 'Race'; this.maps = MAPS; this.low = true; this.medal = medal
+    this.kart = new Kart('Red kart', MINE)
+    this.map = this.stage = null; this.phase = ''; this.t = 0; this.time = 0; this.running = this.racing = this.together = false; this.flag = 0
+    this.racers = []                                         // the dogs of the village
+    this.guests = rides.guests = new Map()                   // a friend's id -> its kart
+    this.events = []                                          // [what, x, y, z, number]
+  }
+  get falls() { return this.kart.falls }
+  get far() { return this.stage ? min(1, max(0, this.kart.s) / (LAPS * this.stage.way.long)) : 0 }
+  line(time, place) { return `Lap ${this.lap}/${LAPS} · ${time}` + (place ? ` · ${nth(place)}` : '') }
+  get lap() { return min(LAPS, 1 + this.kart.lap) }
+  goal(map, n) { return map.par * MEDALS[min(3, n) - 1] }
+  least(map) { return map.par * 0.6 }
+  get(map) {
+    if (this.built.has(map)) return this.built.get(map)
+    const way = layOut(map), all = { way, kit: build(map), movers: [], sweepers: [], swings: way.swings, fists: [] }
+    this.built.set(map, all)
+    return all
+  }
+  enter(map, walker) {
+    this.map = map; this.stage = this.get(map); this.running = false; this.time = 0
+    walker.arena = true; walker.g = 12
+    this.fresh(this.kart); this.rides.guest = this.kart; this.guests.clear()
+    this.t = Date.now() / 1000
+  }
+  leave(walker) {
+    this.map = this.stage = null; this.running = false; this.racers = []; this.guests.clear(); this.rides.guest = null; this.phase = ''
+    walker.arena = false; walker.g = 12; walker.ride = null
+  }
+  fresh(kart) { kart.enter(this.stage.way, this.map.ice, THEMES[this.map.theme].g); return kart }
+  // On the grid: friends in the order the arcade gives, the dogs of the village in front of a single player.
+  ready(walker, i = 0) {
+    const { way } = this.stage, { kart } = this
+    this.time = 0; this.running = this.racing = false; this.flag = 0; this.wrong = 0
+    this.fresh(kart); kart.pilot = null; kart.who = ['me']; kart.events.length = 0
+    const alone = !this.together, at = grid(way, alone ? CREW.length : i)
+    kart.sit(at.s, at.q); kart.held = false
+    this.racers = !alone ? [] : CREW.map((c, n) => {
+      const r = new Racer('crew' + n, c.name, c.look, c.coat), g = grid(way, n)
+      this.fresh(r.kart); r.kart.who = ['crew']; r.kart.sit(g.s, g.q); r.kart.held = true
+      r.pace = PACE[n] + EASE[this.map.stars]
+      r.kart.pilot = driver({ way, lane: c.lane, skill: r.pace })
+      r.settle()
+      return r
+    })
+    walker.tumble = walker.dive = walker.climb = null
+    Object.assign(walker, { yaw: kart.yaw, pitch: -0.12, rise: 0, grounded: true, leap: 0, vault: null, jerk: 0, lift: 0, low: 0 })
+    walker.go[0] = walker.go[1] = walker.drift[0] = walker.drift[1] = 0
+    walker.ride = { seat: 0, car: kart, yaw: kart.yaw, lean: new Quaternion(), grips: null, since: 0, still: 9, hand: 0, was: kart.yaw, sat: 1, way: null }
+    this.rides.place(walker)
+  }
+  // `phase` is set by the arcade: karts wait at the line only while it counts.
+  turn(phase) { this.phase = phase; for (const k of [this.kart, ...this.racers.map(r => r.kart)]) k.held = phase === 'count' }
+  go(t) {
+    this.running = this.racing = true; this.since = t; this.time = 0
+    for (const k of [this.kart, ...this.racers.map(r => r.kart)]) k.held = false
+    for (const r of this.racers) r.kart.warm = 0.3 + 0.5 * sin(t + r.id.charCodeAt(4)) ** 2 * (0.5 + this.map.stars * 0.1)
+    // Gas in the last second before the start gives a push; on it for longer, the wheels only smoke.
+    const { warm } = this.kart
+    if (warm > 0.12 && warm < 1.05) { this.kart.boost(1.0, 'start') } else if (warm >= 1.05) { this.kart.stun = 0.35; this.kart.happen('smoke', 0.8) }
+    for (const r of this.racers) if (r.kart.warm < 0.55) r.kart.push = 0.6
+  }
+  // After the rides have moved: the others, who touches whom, and what the player reached.
+  update(t, walker, dt) {
+    const { kart, stage } = this
+    if (!stage) return
+    this.t = t
+    this.others(dt)
+    const { way } = stage, all = LAPS * way.long, karts = [kart]
+    for (const r of this.racers) {
+      const k = r.kart, gap = kart.s - k.s
+      // Whoever is far ahead takes it easier, whoever is behind hurries, so the race stays a race.
+      k.pace = r.done ? 0.6 : r.pace * (1 + (this.racing ? max(-0.05, min(0.05, gap / 1100)) : 0))
+      k.update(dt)
+      if (this.racing && !r.done && k.s >= all) { r.done = true; r.time = t - this.since }
+      karts.push(k)
+    }
+    this.swing(t, karts)
+    const touch = this.phase !== 'count'
+    if (touch) for (let i = 0; i < karts.length; i++) for (let j = i + 1; j < karts.length; j++) karts[i].bumps(karts[j])
+    for (const [, k] of this.guests) if (touch && k.live) kart.bumps(k, true)
+    for (const k of karts) k.pose()
+    for (const r of this.racers) r.settle()
+    this.rides.place(walker)
+    if (kart.pilot) walker.ride.hand = 0.7
+    // Facing the wrong way for a while: somebody should say so.
+    this.wrong = this.running && kart.u > 3 && cos(kart.yaw) * -kart.at.fz + sin(kart.yaw) * kart.at.fx < -0.4 ? this.wrong + dt : 0
+    if (!this.running) return
+    this.time = t - this.since
+    const lap = kart.lap
+    if (lap > this.flag && lap < LAPS) { this.flag = lap; this.events.push([lap === LAPS - 1 ? 'last' : 'lap', kart.x, kart.y, kart.z, lap + 1]) }
+    if (kart.s >= all) {
+      this.running = false; this.events.push(['finish', kart.x, kart.y, kart.z, 0])
+      kart.pilot = driver({ way, lane: 0, skill: 0.4 }); kart.pace = 0.6
+      return this.time
+    }
+  }
+  swing(t, karts) {
+    for (const s of this.stage.swings) {
+      const a = s.angle(t), q = s.long * sin(a), x = s.at[0] + s.r[0] * q, z = s.at[2] + s.r[1] * q, y = s.at[1] - s.long * cos(a)
+      for (const k of karts) if (abs(k.y + 0.5 - y) < s.ball + 0.6 && hypot(k.x - x, k.z - z) < s.ball + 0.6) { const v = s.speed(t), push = (sign(v) || 1) * (4 + abs(v) * 1.2); k.thrown(s.r[0] * push, s.r[1] * push) }
+    }
+  }
+  // Who is how far, for the list on the screen: the dogs of the village only.
+  rivals() { return this.racers.map(r => ({ name: r.name, far: min(1, max(0, r.kart.s) / (LAPS * this.stage.way.long)), time: r.time, done: r.done, mine: false, coat: r.kart.coat })) }
+  // Every kart there is to draw.
+  *karts() { yield this.kart; for (const r of this.racers) yield r.kart; for (const k of this.guests.values()) if (k.live) yield k }
+
+  // ---- Between players -----------------------------------------------------
+  // What this kart does, for the others, about twelve times a second.
+  says(t) {
+    if (t < this.next && this.next - t < 1) return null
+    this.next = t + TALK
+    const k = this.kart, r = v => Math.round(v * 1000) / 1000
+    return [r(t % 1e5), r(k.x), r(k.y), r(k.z), r(k.yaw + k.twirl), r(k.pitch), r(k.roll), r(k.wheel), r(k.vx), r(k.vz), r(k.s), k.slide, k.push > 0 ? 1 : 0]
+  }
+  gone(id) { this.guests.delete(id) }
+  heard(id, a) {
+    if (!this.stage || !Array.isArray(a) || a.length !== 13 || !a.every(Number.isFinite)) return
+    const [mx, , mz] = this.stage.way.middle
+    if (abs(a[1] - mx) > 140 || abs(a[3] - mz) > 140 || abs(a[2] - 1000) > 60 || a.slice(8, 10).some(v => abs(v) > 60)) return
+    let k = this.guests.get(id)
+    if (!k) { k = this.fresh(new Kart('Kart', COATS[1 + [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % (COATS.length - 1)])); k.reel = new Reel(); k.who = [id]; this.guests.set(id, k) }
+    k.reel.add({ t: a[0], a: a.slice(1) })
+  }
+  // Friends' karts, between the last two things heard of them.
+  others(dt) {
+    for (const [id, k] of this.guests) {
+      const now = k.reel.tick(dt)
+      if (k.reel.silent > 3) { this.guests.delete(id); continue }
+      if (!now) continue
+      const [{ a }, { a: b }, m] = now, on = i => a[i] + (b[i] - a[i]) * m, turn = i => a[i] + near(b[i] - a[i]) * m
+      Object.assign(k, { x: on(0), y: on(1), z: on(2), yaw: turn(3), twirl: 0, pitch: on(4), roll: on(5), wheel: max(-1, min(1, on(6))), vx: b[7], vz: b[8], s: on(9), slide: sign(b[10]), push: b[11] ? 0.3 : 0, live: true })
+      k.u = hypot(k.vx, k.vz); k.whirl = k.u / TOP * 9; k.gas = 1; k.drift = k.slide ? 5 : 0
+      k.pose()
+    }
+  }
+}
+export { MAPS }

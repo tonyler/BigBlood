@@ -39,6 +39,7 @@ export const GLYPHS = {
   pull: line('M40 24H12M22 13 11 24l11 11'),
   horn: both('<path d="M8 19h8l14-9v28l-14-9H8zM36 18q4 6 0 12"/>'),
   again: line('M38 24A14 14 0 1 1 33 13M34 4v10H24'),
+  slide: both('<path d="M14 40c0-9 14-9 14-18S16 14 18 7M23 41c0-9 14-9 14-18S27 15 28 8"/>'),
   start: both('<path d="M15 9l24 15-24 15z"/>'),
   put: line('M9 24l4 17h22l4-17zM24 5v13M18 12l6 6 6-6')
 }
@@ -47,7 +48,7 @@ export const DRAWS = {
   'Talk': 'talk', 'Change clothes': 'dress', 'Sit': 'sit', 'Get up': 'rise', 'Drive': 'drive', 'Ride': 'drive', 'Ride along': 'ride', 'Fly': 'fly', 'Get out': 'out', 'To flag': 'flag',
   'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Put in': 'put',
   'Eat': 'eat', 'Look': 'look', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',
-  'Pick a map': 'flag', 'Restart': 'again', 'Start': 'start'
+  'Pick a map': 'flag', 'Pick a track': 'flag', 'Restart': 'again', 'Start': 'start'
 }
 const BADGES = {
   take: '<path d="M9 14V7M5.5 10.5 9 7l3.5 3.5"/>', drop: '<path d="M9 5v7M5.5 8.5 9 12l3.5-3.5"/>', throw: '<path d="M4 13q3-7 9-7M9.5 3.5 13 6l-2.5 3.5"/>'
