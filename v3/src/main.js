@@ -80,9 +80,10 @@ const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality')
 const watch = new Watch(walls), acting = new Doing()
 let inside = false                 // whether the player gave a name and is in
 const closet = new Closet($('#closet'), $('#moves'), { wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look }) }, close: () => dressing(false), behind: on => { watch.outside = on } })
-// Seen from behind when the player likes that, and on the obstacle course always.
-// Who has to aim looks through its own eyes.
-const outside = () => !arcade.game?.inside && (closet.behind || course.running || arcade.away)
+// Seen from behind when the player likes that, and in a kart. Who aims looks through its own eyes
+// always, and who jumps from platform to platform does until V turns the view.
+const eyes = () => arcade.game?.inside || arcade.game === parkour
+const outside = () => !eyes() && (closet.behind || arcade.away)
 view.dress(closet.look)
 warm()
 watch.outside = closet.behind
@@ -260,7 +261,7 @@ addEventListener('pointerdown', begun); addEventListener('keydown', begun)
 let strode = 0, freed = -1e9
 const typing = a => !inside || a.target?.matches?.('input[type=text]')
 
-const turnView = () => { if (arcade.game?.inside) return; if (walker.ride?.car) watch.outside = !watch.outside; else closet.view.click() }
+const turnView = () => { if (arcade.game?.inside) return; if (walker.ride?.car || arcade.game === parkour) watch.outside = !watch.outside; else closet.view.click() }
 const playing = () => inside && !menu.open && !games.open && !watch.dressing
 onkeydown = a => {
   if (typing(a)) return
@@ -454,14 +455,12 @@ let result = 0
 const party = (x, y, z, n) => { for (const c of PARTY) view.traces.spray(c, x, y + 0.4, z, n, 4.5, { size: 0.035, wide: 0.5, floor: y }) }
 function race(t) {
   for (const [what, x, y, z, n] of course.events.splice(0)) {
-    if (what === 'start') { play('horn', { gain: 0.6, rate: 1.5 }); result = 0; watch.outside = true }
+    if (what === 'start') { play('horn', { gain: 0.6, rate: 1.5 }); result = 0 }
     if (what === 'flag') { play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130); party(...at(n), 5) }
     if (what === 'back') { play('whoosh'); view.traces.cloud('pale', x, y + 0.3, z, 8, { wide: 0.25, size: 0.2, rise: 0.7, life: 0.6 }) }
     if (what === 'finish') { play('cheer', { gain: 2 }); play('horn', { gain: 0.6, rate: 1.5 }); party(x, y, z, 22); result = t + 9000 }
   }
-  if (raced !== course.running) { raced = course.running; if (!walker.tumble && !walker.dive && !walker.ride) watch.outside = outside() }
 }
-let raced = false
 const at = n => { const { at: [x, y, z] } = FLAGS[n]; return [x, y + 1, z] }
 const lap = $('#lap')
 // What happened to the rides, for eyes and ears.
