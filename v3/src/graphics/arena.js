@@ -8,6 +8,7 @@ import { draw } from './signs.js'
 import { sunward } from './valley.js'
 import { Karts } from './karts.js'
 import { Splats } from './splats.js'
+import { Balls } from './balls.js'
 
 // Where mini games are played: a place of its own above the lands, with a sky, a floor far below
 // and light of its own. Its plan is a way of world/parkour.js; here is what moves on it as well.
@@ -230,7 +231,8 @@ export class Arena {
 
     const u = { ...valley.uniforms, ...sky, sunLight: v(tint(T.sky[2])), cloudy: v(T.clouds ?? 0), starry: v(T.stars ?? 0), sunny: v(T.sun ?? 0), one: v(tint(T.ground[1])), two: v(tint(T.ground[2])), middle: v(new Vector3(...way.middle)) }
     const plain = (g, fragmentShader, more) => { const m = new Mesh(g, new ShaderMaterial({ glslVersion: GLSL3, vertexShader: plainVert, fragmentShader, uniforms: u, ...more })); m.matrixAutoUpdate = false; m.frustumCulled = false; this.group.add(m); this.shapes.push(g); return m }
-    this.splats = map.field ? new Splats(add, this.group, u, valley.quality.taps, stage.field.gifts) : null
+    this.balls = map.court ? new Balls(add, stage.field.gifts) : null
+    this.splats = map.field && !map.court ? new Splats(add, this.group, u, valley.quality.taps, stage.field.gifts) : null
     this.floor = plain(new PlaneGeometry(1400, 1400).rotateX(-PI / 2), floorFrag, { defines: { GROUND: GROUNDS.indexOf(T.ground[0]), TAPS: valley.quality.taps } })
     this.floor.matrix.setPosition(way.middle[0], way.floor, way.middle[2])
     this.dome = plain(new SphereGeometry(1, 32, 20), skyFrag, { side: BackSide, depthWrite: false })
@@ -246,7 +248,7 @@ export class Arena {
     this.splats?.dispose()
     this.stage.shape?.dispose()
     for (const m of [this.paint, this.floor.material, this.dome.material, this.signs]) m.dispose()
-    this.stage = this.karts = this.splats = null; this.valley.sunAt = null
+    this.stage = this.karts = this.splats = this.balls = null; this.valley.sunAt = null
   }
   // `game` is game/parkour.js: which flags are reached, and what the time is.
   move(game, dt) {
@@ -276,6 +278,7 @@ export class Arena {
       for (const e of [0, 1, 2, 4, 5, 6, 8, 9, 10]) m.matrix.elements[e] *= s
     })
     if (game.marks) this.splats?.update(game, t)
+    this.balls?.update(game)
     if (game.karts) this.karts.update(game.karts(), dt)
     for (const m of this.group.children) if (m.shade) m.shade.matrix.copy(m.matrix)
   }

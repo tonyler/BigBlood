@@ -15,7 +15,8 @@ const button = (text, act, className = '') => { const b = el('button', className
 export const SHOPS = {
   parkour: { title: 'Leap & Bounds', what: 'Parkour maps', shop: 'parkour shop', one: 'map', going: 'still running', fell: n => n ? `Fell ${n === 1 ? 'once' : n + ' times'}.` : 'Not a single fall!' },
   race: { title: 'Zoomies Karting', what: 'Race tracks · 3 laps', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Off the track ${n === 1 ? 'once' : n + ' times'}.` : 'Never off the track!' },
-  paint: { title: 'Splat Happens', what: 'Paintball arenas · 2:30, most outs wins', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most outs', fell: n => n ? `Painted ${n === 1 ? 'once' : n + ' times'} yourself.` : 'Never out yourself!' }
+  paint: { title: 'Splat Happens', what: 'Paintball arenas · 2:30, most outs wins', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most outs', fell: n => n ? `Painted ${n === 1 ? 'once' : n + ' times'} yourself.` : 'Never out yourself!' },
+  dodge: { title: 'Duck & Cover', what: 'Dodgeball courts · 2:00, most outs wins', shop: 'dodgeball hall', one: 'court', going: 'still playing', best: 'Most outs', fell: n => n ? `Hit ${n === 1 ? 'once' : n + ' times'} yourself.` : 'Never hit yourself!' }
 }
 const PRIZE = ['', 'Bronze', 'Silver', 'Gold'], LEVEL = ['', 'Easy', 'Medium', 'Hard', 'Harder', 'Hardest']
 const SORTS = { All: () => true, Easy: m => m.stars < 2, Medium: m => m.stars === 2, Hard: m => m.stars > 2 }
@@ -117,6 +118,10 @@ function field(map, wide, high) {
     face(mix(c, 0.66), [x, top, Z], [X, top, Z], [X, y, Z], [x, y, Z]); face(mix(c, 0.82), [x, top, z], [x, top, Z], [x, y, Z], [x, y, z]); face(wideOne ? mix(c, 1.12) : '#' + c, [x, top, z], [X, top, z], [X, top, Z], [x, top, Z])
   })
   // And what one does there.
+  if (map.court) {
+    for (const [x, y, z] of fields.layOut(map).gifts) { const [u, v] = at(x, y + 0.5, z); g.fillStyle = '#e2483f'; g.beginPath(); g.arc(u, v, max(4, k * 0.42), 0, 7); g.fill(); g.lineWidth = 1.6; g.stroke(); g.fillStyle = '#ffffffb0'; g.beginPath(); g.arc(u - k * 0.13, v - k * 0.14, max(1, k * 0.1), 0, 7); g.fill() }
+    return canvas
+  }
   const rnd = seeded(map.key), inks = ['#ff5d3a', '#2f8fe0', '#ffc21e', '#4db04a', '#f27aa8']
   starts.forEach((_, i) => {
     const x = 30 + rnd() * (wide - 60), y = 26 + rnd() * (high - 52), s = 5 + rnd() * 9, turn = rnd() * 6

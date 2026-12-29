@@ -1,6 +1,6 @@
 import { WICK, backpack, binoculars, coil, lighter, parachute, radio } from '../character/gear.js'
 import { GOODS, colourOf, fist } from './goods.js'
-import { marker } from '../character/goods.js'
+import { dodgeball, marker } from '../character/goods.js'
 
 // Every thing a paw can pick up, one entry each. To add an item, add an entry here: the
 // rules, paws, words, buttons and sounds all read it. See "Add an item" in v3/README.md.
@@ -85,6 +85,12 @@ export const KINDS = [
     name: 'Paint marker', places: [], game: true, shape: marker, radius: 0.05, lies: Math.PI / 2, colour: 'ff5d3a',
     hold: { at: [0.17, -0.19, -0.44], ...grips, thick: 0.4 }, seat: [0, 0, 0], turn: [-0.051, -0.201, 1.48], size: 1.15,
     use: { does: 'hold', word: 'Aim', pose: { at: [0.17, -0.19, -0.44], ...grips, thick: 0.4 } }
+  },
+  // Only on the courts of the dodgeball hall: see game/dodgeball.js.
+  {
+    name: 'Dodgeball', places: [], game: true, shape: dodgeball, radius: 0.115, lies: 0, colour: 'e2483f', lands: 'bounce',
+    hold: { at: [0.26, -0.255, -0.62], toes: [-0.3, 0.3, -0.9], back: [0.12, -0.92, -0.32], elbow: [0.36, -0.5, -0.2], bend: 0.4, fan: 0.16 },
+    seat: [0, -1.63, -0.38], turn: [0.5, 0.4, 0.3], size: 0.7
   }
 ]
 export const nameOf = o => { const k = KINDS[o.kind]; return k.empty && o.bites >= k.use.bites ? k.empty : k.name }

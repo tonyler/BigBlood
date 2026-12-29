@@ -759,6 +759,76 @@ const BUILD = {
       k.dog(-0.3, -5.6, 200, { name: 'Smudge', look: LOOKS.guest, doing: { loop: 'talk' }, lines: ['I came in here white all over.', 'That one house in Nap Town? I have never left it alive. Clean, I mean. Never left it clean.'] })
     }
   },
+  // The dodgeball hall, see game/dodgeball.js.
+  dodgeball: {
+    wall: 'brick c8705a', base: 'slabs 4a4a58', inner: 'plaster f6ecd8', dado: 'planks 3a5f9a', trim: 'fff6e4', floor: 'planks d8a462', ceiling: 'plaster fdf6e8', height: 3.3, corner: 'plain', crest: false, lamp: false,
+    front: [door(1.3, 1.9, 1.95, { pair: '3a5f9a' }), pane(3.7, 1.5, 0.6, 2.05, { bars: 1 })], left: [pane(1.4, 1.5)], right: [pane(1.4, 1.5)],
+    top(k, h) {
+      flatRoof(k, h.w, h.d, 3.4, 'brick c8705a', 'fff6e4', 0.4)
+      // The ball that came down on the roof, and the one that still owes the front an apology.
+      k.within(2.6, 3.5, -4.6, 25, k => { k.ball(0, 1.45, 0, 1.55, 'matt e2483f', { sides: 34 }); for (const t of [0, 90]) k.within(0, 1.45, 0, t, k => k.lathe(0, -0.05, 0, [[1.557, 0], [1.566, 0.05], [1.557, 0.1]], '8f2420', { sides: 44 }), { tip: 90 }); for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI + 0.3; k.box(1.25 * cos(a), 0.02, 1.25 * sin(a), 0.42, 0.12, 0.3, 'slabs b9b0a0', { turn: i * 47, tip: 14 }) } }).solid(1.5, -5.7, 3.7, -3.5, 3.5, 6.2)
+      // Whoever ducks, wins. In plaster, on the corner of the roof, for ever.
+      k.within(-2.9, 3.62, -1.1, 14, k => {
+        const fur = 'ffe2ac', ear = 'a8683c'
+        k.box(0, 0, 0, 1.7, 0.16, 1.5, 'fff6e4', { bevel: 0.03 }).ball(0, 0.62, -0.22, 0.52, '3a6fc0', { tall: 0.86, sides: 20 }).ball(0, 0.86, 0.36, 0.42, fur, { sides: 20 }).ball(0, 0.74, 0.7, 0.19, fur, { sides: 12 }).ball(0, 0.82, 0.87, 0.062, INK, { sides: 8 })
+        k.lathe(0, 0.96, 0.34, [[0.428, 0], [0.436, 0.05], [0.424, 0.1]], 'cloth e2483f', { sides: 22 })
+        for (const s of [-1, 1]) k.ball(s * 0.36, 1.0, 0.14, 0.15, ear, { tall: 1.5, sides: 10 }).bar([s * 0.42, 0.62, -0.1], [s * 0.52, 1.1, 0.2], 0.1, fur, 9).bar([s * 0.52, 1.1, 0.2], [s * 0.16, 1.3, 0.34], 0.1, fur, 9).ball(s * 0.16, 1.32, 0.35, 0.13, fur, { sides: 10 }).ball(s * 0.4, 0.24, 0.3, 0.2, fur, { tall: 0.7, sides: 10 }).bar([s * 0.1, 0.97, 0.75], [s * 0.24, 0.93, 0.7], 0.022, INK, 6)
+      })
+    },
+    out(k) {
+      k.box(0, 2.42, 0.08, 7.4, 0.74, 0.1, '3a5f9a').sign(0, 2.79, 0.14, 6.6, 0.62, 'DUCK & COVER  DODGEBALL', { paper: '#3a5f9a', ink: '#fff6e4', glow: true })
+      k.within(-2.45, 1.32, 0.02, 0, k => {
+        // It stuck. Cracks all around, a plaster on the worst of them.
+        for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * PI + 0.2 * sin(i * 3), r = 1.05 + 0.32 * sin(i * 5.3); k.board([[0.6 * cos(a - 0.09), 0.6 * sin(a - 0.09)], [r * cos(a), r * sin(a)], [0.6 * cos(a + 0.09), 0.6 * sin(a + 0.09)]], 0, 0.014, '5a2e28') }
+        k.ball(0, 0, 0.12, 0.74, 'matt e2483f', { sides: 30, flat: 0.8 }); k.lathe(0, 0, 0.09, [[0.742, 0], [0.75, 0.03], [0.742, 0.06]], '8f2420', { sides: 34, tip: 90 })
+        k.box(0.98, -0.72, 0.03, 0.62, 0.2, 0.03, 'cloth f2c8a0', { bevel: 0.01, roll: 28 }).box(0.98, -0.7, 0.045, 0.2, 0.16, 0.02, 'cloth ffe8cc', { bevel: 0.01, roll: 28 })
+      }).solid(-3.15, 0, -1.75, 0.68, 0.55, 2.05)
+      // Balls nobody came back for.
+      for (const [x, z, r, c] of [[-4.5, 0.55, 0.2, 'e2483f'], [-4.05, 0.85, 0.17, 'f08a3a'], [4.75, 0.6, 0.22, 'e2483f']]) k.ball(x, r - 0.05, z, r, `matt ${c}`, { sides: 18 })
+      k.within(-0.35, -0.05, 1.35, 8, k => board(k, 'MIND\nYOUR\nHEAD'))
+    },
+    fill(k, h) {
+      const blue = '3a5f9a', red = 'e2483f'
+      const ball = (x, y, z, r = 0.14, c = red) => k.ball(x, y + r, z, r, `matt ${c}`, { sides: 18 })
+      // The lines of a hall that was larger once.
+      k.box(1.3, 0, -4.4, 0.07, 0.008, 8.6, 'fff6e4', FLAT).lathe(1.3, 0, -3.6, [[1.52, 0], [1.52, 0.009], [1.44, 0.009]], 'fff6e4', { sides: 40 })
+      // The table with a court on it, six dogs as big as skittles, and the smallest ball of the valley.
+      k.box(1.3, 0, -3.6, 1.5, 0.5, 0.95, `planks ${blue}`, { solid: true }).box(1.3, 0.5, -3.6, 1.7, 0.07, 1.15, 'grain e8c890').box(1.3, 0.57, -3.6, 1.5, 0.014, 0.95, 'planks d8a462', FLAT).box(1.3, 0.584, -3.6, 0.015, 0.003, 0.95, 'fff6e4', FLAT)
+      for (const [i, [x, z]] of [[0.78, -3.3], [0.7, -3.65], [0.9, -3.9], [1.72, -3.35], [1.9, -3.6], [1.76, -3.92]].entries()) k.lathe(x, 0.584, z, [[0.03, 0], [0.018, 0.045], [0.024, 0.07], [0, 0.1]], i < 3 ? red : '3f7fd0', { sides: 10 })
+      for (const [x, y, z] of [[1.34, 0.7, -3.56], [1.2, 0.584, -3.85], [1.42, 0.584, -3.28]]) ball(x, y, z, 0.022)
+      for (const s of [-1, 1]) k.box(1.3, 0.58, -3.6 + s * 0.5, 1.6, 0.09, 0.03, '3f7fd0', { bevel: 0.008 })
+      k.use('Pick a court', 'dodge', 1.3, 0, -3.6, 1.5)
+      // Balls by the shelf, balls in a cage, balls everywhere.
+      k.within(-h.w / 2 + 0.24, 0, -4.3, 90, k => {
+        for (const y of [0.35, 0.95, 1.55]) { k.box(0, y, 0.2, 3.4, 0.05, 0.36, OAK); for (let i = 0; i < 9; i++) if ((i * 7 + y * 20 | 0) % 6) k.ball(-1.48 + i * 0.37, y + 0.21, 0.2, 0.16, `wet ${['e2483f', 'e2483f', 'f08a3a', 'e2483f', 'ffc93a'][(i + y * 9 | 0) % 5]}`, { sides: 16 }) }
+        for (const x of [-1.72, 0, 1.72]) k.box(x, 0, 0.2, 0.06, 1.95, 0.38, OAK); k.solid(-1.75, 0, 1.75, 0.4, 0, 1.95)
+      })
+      k.within(-3.6, 0, -7.7, 0, k => {
+        for (const a of [-1, 1]) for (const b of [-1, 1]) k.bar([a * 0.6, 0, b * 0.5], [a * 0.6, 1.15, b * 0.5], 0.025, STEEL)
+        for (const y of [0.1, 0.45, 0.8, 1.13]) { for (const b of [-1, 1]) k.bar([-0.6, y, b * 0.5], [0.6, y, b * 0.5], 0.014, STEEL, 6); for (const a of [-1, 1]) k.bar([a * 0.6, y, -0.5], [a * 0.6, y, 0.5], 0.014, STEEL, 6) }
+        for (let i = 0; i < 18; i++) k.ball(-0.4 + (i % 3) * 0.4 + 0.03 * sin(i * 3), 0.26 + (i / 6 | 0) * 0.33, i % 6 < 3 ? -0.24 : 0.22, 0.185, `wet ${i % 7 === 3 ? 'ffc93a' : red}`, { sides: 16 })
+        k.solid(-0.64, -0.54, 0.64, 0.54, 0, 1.2)
+      })
+      // Three made of wood to practise on, and what practice does to a wall.
+      for (const [i, x] of [-1.7, -0.2, 1.3].entries()) k.within(x, 0, -8.2, 0, k => {
+        const c = ['ffd45a', 'f6c8a0', 'b9b8c4'][i]
+        k.box(0, 0, 0, 0.6, 0.05, 0.4, OAK).bar([0, 0, 0], [0, 0.5, 0], 0.035, OAK).board([[-0.2, 0.45], [0.2, 0.45], [0.24, 0.8], [0.14, 1.0], [-0.14, 1.0], [-0.24, 0.8]], -0.02, 0.02, ['3f7fd0', 'e2483f', '4cb35c'][i])
+        k.within(0, 1.22, 0, 0, k => k.drum(0, -0.02, 0, 0.27, 0.05, c, { tip: 90, sides: 24, bevel: 0.01 })); for (const s of [-1, 1]) k.board([[s * 0.1, 1.42], [s * 0.3, 1.36], [s * 0.27, 1.72]].sort((a, b) => s * (a[0] - b[0])), -0.02, 0.02, c).ball(s * 0.1, 1.27, 0.04, 0.035, INK, { sides: 8 })
+        k.ball(0, 1.15, 0.05, 0.045, INK, { sides: 8 }).solid(-0.28, -0.12, 0.28, 0.12, 0, 1.6)
+      })
+      for (const [x, y, r] of [[-2.4, 2.1, 0.2], [-0.9, 1.9, 0.17], [0.5, 2.3, 0.2], [2.2, 1.6, 0.18], [2.5, 2.35, 0.21]]) k.within(x, y, -8.755, 0, k => k.lathe(0, 0, 0, [[r, 0], [r, 0.008], [r * 0.72, 0.008]], 'd8a898', { sides: 24, tip: 90 }))
+      counter(k, 3.5, -5.6, -90, { w: 2.8, colour: `planks ${blue}`, till: 0.8 })
+      // Lockers. One of them is never opened.
+      for (let i = 0; i < 4; i++) k.within(2.9 + i * 0.52, 0, -8.5, 0, k => { k.box(0, 0, 0, 0.5, 1.9, 0.5, `metal ${['3f7fd0', 'e2483f', '3f7fd0', 'ffc93a'][i]}`, { bevel: 0.02, solid: true }); for (let n = 0; n < 3; n++) k.box(0, 1.5 + n * 0.09, 0.252, 0.26, 0.03, 0.01, INK, FLAT); k.ball(0.17, 0.95, 0.27, 0.03, STEEL, { sides: 8 }) })
+      k.within(4.46, 1.05, -8.23, 0, k => k.sign(0, 0, 0.012, 0.36, 0.3, 'LUNCH\n(2009)', { paper: '#fff6e4', ink: '#c23c34' }))
+      k.within(h.w / 2 - 0.24, 0, -2.2, -90, k => { k.box(0, 1.5, 0.03, 2, 0.95, 0.08, '2b2735', { bevel: 0.03 }).sign(0, 1.98, 0.08, 1.84, 0.8, 'HOME 07 · AWAY 06\nDUCKED 212', { paper: '#2b2735', ink: '#ffb43a', glow: true }) })
+      k.box(-4.1, 0.34, -1.2, 0.36, 0.07, 1.6, 'grain c8965a').solid(-4.28, -2, -3.92, -0.4, 0, 0.41); for (const z of [-1.8, -0.6]) k.box(-4.1, 0, z, 0.3, 0.34, 0.08, STEEL)
+      plant(k, 4.4, -0.7, 0); picture(k, -4.7 + 1.35, 2.35, -8.74, 1.5, 0.62, 'ONE HIT\nAND YOU SIT', { paper: '#ffd84a', ink: '#2e1e1a' })
+      for (const [x, z] of [[1.3, -3.6], [-2.4, -5.8], [-1.6, -2.2]]) pendant(k, x, z, { from: 3.3, colour: red })
+      k.dog(4.3, -5.3, -90, { name: 'Flinch', look: LOOKS.lifter, doing: { loop: 'talk' }, lines: ['Six courts, two minutes each. Hold to swing, let go to throw. Pick one at the table!', 'One hit and you are out for a moment. A ball that touched the floor bites nobody.', 'Paws empty and a ball coming? Press at the right moment and you catch it. Then they are out.', 'I have never been hit. I have also never opened my eyes in there.'] })
+      k.dog(-1.5, -5.4, 165, { name: 'Dodger', look: LOOKS.runner, doing: { loop: 'talk' }, lines: ['Duck, dip, dive and… what was the fifth one again?', 'The swimming pool one is dry. I dived anyway.'] })
+    }
+  },
   cottage: {
     wall: 'plaster f3e8cc', base: 'slabs a89c88', inner: 'paper f8ebcc 2', dado: 'planks a8784a', trim: 'grain 7a4a2c', floor: 'planks a8743f', over: 'wood', corner: 'plain', crest: false, beams: ['beams', 'grain 7a4a2c'], drapes: 'cloth e8a0a8',
     front: [door(0.9, 1.3, 1.7, { leaf: 'planks 4f8a5a' }), pane(-2.4, 1.6, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })], left: [pane(-2.2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' }), pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], right: [pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], back: [pane(-2, 1.5, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })],

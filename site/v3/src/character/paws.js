@@ -1,6 +1,6 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { clamp, ground, smooth } from '../world/terrain.js'
-import { AWAY, LOOSE, REST, STOWED, WORN, socket } from '../game/items.js'
+import { AWAY, HELD, LOOSE, REST, STOWED, WORN, socket } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
 import { BEFORE, GRIP, hangs } from '../game/sky.js'
 import { PART, RIG, THUMB } from './shapes.js'
@@ -435,7 +435,7 @@ export class Paws {
         if (kind.light && o.on) this.burn(kind.light, at, q, big, out)
         return
       }
-      if (o.state === STOWED || o.state === WORN) return
+      if (o.state === STOWED || o.state === WORN || o.state === HELD) return   // (a held one that is not here was thrown in a game, which draws it)
       // What nobody has touched yet is drawn with the others of its kind, except the one in reach.
       if (o.quiet && hand.near !== o) return
       const place = o.at.clone(), q = lying(o, this.headings[i])

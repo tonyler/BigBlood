@@ -149,3 +149,9 @@ export const marker = m => {
   can(m, 0.074, 0.096, 0.012, DARK, put(0, 0, -0.012)); orb(m, 0.042, DARK, put(0, 0.118, -0.004), { tall: 0.72, deep: 1.3, long: 0.9 })
   for (const [x, z] of [[0, -0.03], [0.018, -0.006], [-0.018, -0.008], [0.002, 0.018], [0.016, 0.026], [-0.016, 0.022]]) orb(m, 0.0135, OWN, put(x, 0.142, z), { rows: 4, sides: 7, paint: SHINE })
 }
+// A red rubber ball with its seams and the valve, as big as a head. The dodgeball hall has them.
+export const dodgeball = m => {
+  orb(m, 0.115, OWN, put(), { rows: 12, sides: 20, paint: SHINE })
+  for (const a of [0, PI / 2]) spun(m, [[0.1158, -0.004], [0.1172, 0], [0.1158, 0.004]], hex('8f2420'), put(0, 0, 0, a, 0, a / 2), { sides: 26 })
+  orb(m, 0.012, DARK, put(0, 0, 0.109), { rows: 4, sides: 8 })
+}

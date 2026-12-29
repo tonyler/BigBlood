@@ -14,7 +14,7 @@ const pick = (list, r) => list[floor(r() * list.length) % list.length]
 const STOREY = 2.1
 
 // ---- Things to build a field from ------------------------------------------------
-const block = (k, x0, z0, x1, z1, low, top, paint, bevel = 0) => k.box((x0 + x1) / 2, low, (z0 + z1) / 2, x1 - x0, top - low, z1 - z0, paint, { solid: true, bevel })
+export const block = (k, x0, z0, x1, z1, low, top, paint, bevel = 0) => k.box((x0 + x1) / 2, low, (z0 + z1) / 2, x1 - x0, top - low, z1 - z0, paint, { solid: true, bevel })
 // A wall along x with holes in it: [middle, width, from, to], from its own floor up.
 function wall(k, long, high, holes, paint, { thick = 0.16, trim = null, sill = false } = {}) {
   const side = [...holes].sort((a, b) => a[0] - b[0]); let x = -long / 2
@@ -32,14 +32,14 @@ function wall(k, long, high, holes, paint, { thick = 0.16, trim = null, sill = f
 }
 // A slope from x = 0 up to x = `long`, as wide as `wide` along z.
 // Solid below, so that nobody runs into a wall one does not see.
-function ramp(k, x, y, z, turn, long, wide, rise, paint) {
+export function ramp(k, x, y, z, turn, long, wide, rise, paint) {
   k.within(x, y, z, turn, k => {
     k.board([[0, 0], [long, 0], [long, rise]], -wide / 2, wide / 2, paint)
     k.solid(0, -wide / 2, long, wide / 2, 0, 0, rise)
   })
 }
 // Steps, the same way. What is below them is solid, so nobody gets stuck there.
-function stairs(k, x, y, z, turn, long, wide, rise, paint, edge = paint) {
+export function stairs(k, x, y, z, turn, long, wide, rise, paint, edge = paint) {
   k.within(x, y, z, turn, k => {
     const n = round(rise / 0.21)
     for (let i = 0; i < n; i++) k.box((i + 0.5) * long / n, 0, 0, long / n, (i + 1) * rise / n - 0.05, wide - 0.04, paint, { bevel: 0 }).box((i + 0.5) * long / n - 0.02, (i + 1) * rise / n - 0.05, 0, long / n + 0.04, 0.05, wide, edge, { bevel: 0 })
@@ -79,7 +79,7 @@ function container(k, x, y, z, turn, paint, { open = false, word = '', ink = '#f
     if (word) for (const t of [0, 180]) k.within(0, 0, 0, t, k => k.box(0, 0.6, w + 0.04, 2.6, 0.72, 0.03, paint, { bevel: 0 }).sign(0, 0.96, w + 0.058, 2.5, 0.66, word, { paper: '#' + paint, ink, font: 'round' }))
   })
 }
-function tree(k, x, z, rnd, high = 1.7, y = 0, colours = ['5fae4a', '7cc256', '4d9a44']) {
+export function tree(k, x, z, rnd, high = 1.7, y = 0, colours = ['5fae4a', '7cc256', '4d9a44']) {
   k.drum(x, y, z, 0.17, high, 'grain 7a5236', { sides: 9, top: 0.12 }).solid(x - 0.15, z - 0.15, x + 0.15, z + 0.15, y, y + high)
   for (let i = 0; i < 7; i++) { const a = i * 2.4, f = i ? 0.62 : 0; k.ball(x + f * cos(a), y + high + 0.42 + 0.3 * (rnd() - 0.4), z + f * sin(a), 0.62 + 0.2 * rnd(), 'leaf ' + pick(colours, rnd), { sides: 11, tall: 0.85 }) }
 }
@@ -105,13 +105,13 @@ function table(k, x, z, w, d, paint = 'grain b8824a', y = 0) { k.box(x, y + 0.42
 function sofa(k, x, z, turn, paint, y = 0) { k.within(x, y, z, turn, k => { k.box(0, 0.06, 0, 1.7, 0.28, 0.72, 'cloth ' + paint, { bevel: 0.05 }).box(0, 0.3, -0.27, 1.7, 0.42, 0.2, 'cloth ' + paint, { bevel: 0.06 }); for (const s of [-1, 1]) k.box(s * 0.78, 0.3, 0.02, 0.16, 0.2, 0.7, 'cloth ' + paint, { bevel: 0.05 }).box(s * 0.36, 0.34, 0.07, 0.66, 0.09, 0.5, 'cloth fff4dc', { bevel: 0.04 }); k.solid(-0.85, -0.36, 0.85, 0.36, 0, 0.36).solid(-0.85, -0.36, 0.85, -0.17, 0.36, 0.72) }) }
 function bed(k, x, z, turn, paint, y = 0) { k.within(x, y, z, turn, k => { k.box(0, 0.08, 0, 1.1, 0.24, 1.9, 'grain 9a6a42', { bevel: 0.03 }).box(0, 0.3, 0.1, 1.04, 0.12, 1.6, 'cloth ' + paint, { bevel: 0.05 }).box(0, 0.32, -0.72, 0.8, 0.14, 0.34, 'cloth fff8ea', { bevel: 0.06 }).box(0, 0, -0.96, 1.14, 0.75, 0.08, 'grain 9a6a42', { bevel: 0.02 }); k.solid(-0.55, -1, 0.55, 0.95, 0, 0.42) }) }
 // A board on two posts. It looks along +z, and stops paint.
-function board(k, x, z, turn, w, h, text, { up = 0.9, y = 0, paper = '#fff8ea', ink = '#3a2c2a', font = 'round', post = 'grain 8a6240' } = {}) {
+export function board(k, x, z, turn, w, h, text, { up = 0.9, y = 0, paper = '#fff8ea', ink = '#3a2c2a', font = 'round', post = 'grain 8a6240' } = {}) {
   k.within(x, y, z, turn, k => {
     for (const s of [-1, 1]) k.box(s * (w / 2 - 0.12), 0, -0.05, 0.09, up + h, 0.09, post, { bevel: 0.01 })
     k.box(0, up, 0, w, h, 0.07, paper.slice(1), { bevel: 0.02 }).sign(0, up + h / 2, 0.037, w - 0.1, h - 0.1, text, { paper, ink, font }); k.solid(-w / 2, -0.06, w / 2, 0.05, up, up + h)
   })
 }
-const poster = (k, x, y, z, turn, w, h, text, more = {}) => k.within(x, y, z, turn, k => k.box(0, -h / 2, 0, w, h, 0.03, (more.paper ?? '#fff8ea').slice(1), { bevel: 0 }).sign(0, 0, 0.018, w, h, text, { paper: '#fff8ea', ink: '#3a2c2a', font: 'round', ...more }))
+export const poster = (k, x, y, z, turn, w, h, text, more = {}) => k.within(x, y, z, turn, k => k.box(0, -h / 2, 0, w, h, 0.03, (more.paper ?? '#fff8ea').slice(1), { bevel: 0 }).sign(0, 0, 0.018, w, h, text, { paper: '#fff8ea', ink: '#3a2c2a', font: 'round', ...more }))
 const rock = (k, x, z, r, tall, rnd, paint) => { k.within(x, 0, z, rnd() * 360, k => k.lathe(0, -0.1, 0, [[r * 1.08, 0], [r, tall * 0.45], [r * 0.7, tall * 0.85], [0, tall + 0.1]], paint, { sides: 8 })); k.solid(x - r * 0.86, z - r * 0.86, x + r * 0.86, z + r * 0.86, 0, tall * 0.62).solid(x - r * 0.6, z - r * 0.6, x + r * 0.6, z + r * 0.6, 0, tall * 0.9) }
 
 // A plan in letters, one for every S metres. '#' and others with a height become walls, as few as will do;

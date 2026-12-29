@@ -38,6 +38,7 @@ import { Course, clock } from './game/course.js'
 import { Parkour } from './game/parkour.js'
 import { Race } from './game/race.js'
 import { Paintball } from './game/paintball.js'
+import { Dodgeball } from './game/dodgeball.js'
 import { Arcade } from './game/arcade.js'
 import { aloft } from './world/arenas.js'
 import { Games, Score, SHOPS, Track } from './games.js'
@@ -63,7 +64,7 @@ const thicket = new Thicket(walls)
 const spots = new Spots(town), rides = new Rides(walls)
 spots.rides = rides.list
 items.push(...laid(town.wares))
-const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), paintball = new Paintball(walls)
+const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), paintball = new Paintball(walls), dodgeball = new Dodgeball(walls)
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
 const fine = matchMedia('(pointer:fine)').matches
 // As fine as this computer can draw it; one step plainer when it could not keep up the last time.
@@ -100,14 +101,14 @@ function dressing(on) {
 const company = new Company({ walker, hand, items, rides, spots, guests: view.guests, room: (ask.get('valley') ?? '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 24), status() {}, floorAt: f => surface(f) ?? (Math.abs(f.z) < 54 ? 'grass' : 'dirt') })
 // ---- Mini games ------------------------------------------------------------------------
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
-const arcade = company.arcade = new Arcade({ walker, games: { parkour, race: racing, paint: paintball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
+const arcade = company.arcade = new Arcade({ walker, games: { parkour, race: racing, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
 const score = new Score($('#count'), $('#ranks')), track = new Track($('#track')), fighting = new Fighting($('#fight')), flash = $('#flash')
 const games = new Games($('#arcade'), {
   arcade,
   open() { letGo(); if (menu.open) menu.show(false); document.body.classList.add('paused'); document.exitPointerLock?.() },
   close() { document.body.classList.remove('paused'); catchMouse() }
 })
-paintball.id = arcade.id; paintball.mates = () => arcade.together ? arcade.mates(true) : []
+for (const g of [paintball, dodgeball]) { g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
 // A white blink between two places.
 const blink = () => { flash.style.animation = 'none'; void flash.offsetWidth; flash.style.animation = '' ; flash.hidden = false }
 flash.onanimationend = () => { flash.hidden = true }
@@ -130,7 +131,7 @@ function playGames(t, dt) {
   track.show(games.open || menu.open || !game?.karts ? null : game)
   if (racing.wrong > 0.8) { racing.wrong = -1.2; score.tell('Wrong way!', true); play('beep', { gain: 1.4, rate: 0.7 }) }
   if (game === racing) for (const k of game.karts()) kart(k)
-  for (const [what, x, y, z, n] of [...parkour.events.splice(0), ...racing.events.splice(0), ...paintball.events.splice(0)]) {
+  for (const [what, x, y, z, n] of [...parkour.events.splice(0), ...racing.events.splice(0), ...paintball.events.splice(0), ...dodgeball.events.splice(0)]) {
     if (game?.inside) fights(what, x, y, z, n)
     if (what === 'lap' || what === 'last') { score.tell(what === 'last' ? 'Last lap!' : `Lap ${n}`, true); play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130) }
     if (what === 'flag') { play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130); party(x, y + 0.6, z, 6) }
@@ -151,7 +152,14 @@ function fights(what, x, y, z, n) {
   if (what === 'gotcha') { play('beep', { gain: 1.6, rate: 1.2 }); setTimeout(() => play('beep', { gain: 1.6, rate: 1.6 }), 90) }
   if (what === 'out' || what === 'gotcha') playAt('yap', x, z, 1.2, 0.6)
   if (what === 'gift') playAt('pickup', x, z, 1)
-  if (what === 'got') { play('beep', { gain: 1.4, rate: 1.5 }); score.tell({ sponge: 'All clean!', rapid: 'Rapid fire!', three: 'Three at once!' }[n] ?? n, true) }
+  // With balls instead of paint.
+  if (what === 'throw') { play('whoosh', { gain: 1.1, rate: 1.25 }); feel(0.25) }
+  if (what === 'toss') playAt('whoosh', x, z, 0.5, 1.3)
+  if (what === 'thud') playAt('bounce', x, z, Math.min(0.8, n * 0.07), 0.8 + Math.random() * 0.12)
+  if (what === 'bonk') { playAt('bounce', x, z, 1.4, 0.55); playAt('thud', x, z, 0.8, 1.3) }
+  if (what === 'caught') { playAt('clack', x, z, 1.2); if (n) score.tell('Caught!', true) }
+  if (what === 'got' && n === 'ball') play('pickup', { gain: 1 })
+  else if (what === 'got') { play('beep', { gain: 1.4, rate: 1.5 }); score.tell({ sponge: 'All clean!', rapid: 'Rapid fire!', three: 'Three at once!' }[n] ?? n, true) }
   if (what === 'reload') play('clack', { gain: 1.2 })
   if (what === 'over') { play('horn', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
 }
@@ -544,7 +552,7 @@ function guide(t) {
   if (arcade.away && !spot && !walker.climb) {
     if (arcade.phase === 'wait') return [['interact', arcade.mates().length ? 'start now' : 'start alone'], ['menu', 'leave']]
     if (arcade.phase === 'done') return games.open ? NONE : [['drop', 'once more'], ['menu', 'leave']]
-    if (arcade.game.inside) return t < (shown.fight ??= t + 14000) ? [['shoot', 'shoot'], ...arcade.game.reload ? [['load', 'reload']] : [], ['sprint', 'run'], ['menu', 'leave']] : NONE
+    if (arcade.game.inside) return t < (shown.fight ??= t + 14000) ? [...arcade.game === dodgeball ? [['shoot', 'hold to throw'], ['shoot', 'catch']] : [['shoot', 'shoot'], ['load', 'reload']], ['sprint', 'run'], ['menu', 'leave']] : NONE
     return t < (shown['game' + arcade.together] ??= t + 12000) ? [...arcade.together ? [] : [['drop', 'start again']], ['menu', 'maps, leave']] : NONE
   }
   if (ride || walker.tumble || walker.climb || charging) return NONE
@@ -591,7 +599,7 @@ function words(t) {
   if (lowButton.stays !== low.stays) { lowButton.stays = low.stays; lowButton.setAttribute('aria-pressed', low.stays) }
   const [word] = action(), [badge, what] = word === 'Drop' ? ['drop', held] : ['Pick up', 'Put on'].includes(word) ? ['take', hand.near] : []
   paint(act, word, DRAWS[word], what, badge)
-  if (fight) { paint(useButton, 'Shoot', 'splat'); paint(toss, 'Reload', 'load'); return }
+  if (fight) { if (fight.reload) { paint(useButton, 'Shoot', 'splat'); paint(toss, 'Reload', 'load') } else paint(useButton, fight.me.ball ? 'Throw' : 'Catch', fight.me.ball ? 'ball' : 'take'); return }
   if (held) paint(toss, 'Throw', '', held, 'throw')
   if (horn) paint(useButton, 'Horn', 'horn')
   else if (use) { const now = held.on && use.stop || use.word; paint(useButton, now, now === 'Talk' ? 'radio' : DRAWS[now]) }
@@ -762,7 +770,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, course, parkour, racing, paintball, arcade, games, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, course, parkour, racing, paintball, dodgeball, arcade, games, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

@@ -161,5 +161,6 @@ export class Splats {
 export function burst(traces, [what, x, y, z, n]) {
   if (what === 'splat') { traces.spray(rgb(n), x, y, z, 7, 2.2, { size: 0.02, wide: 0.04, floor: y - 1.2 }); traces.cloud(rgb(n), x, y, z, 2, { wide: 0.04, size: 0.07, rise: 0.4, life: 0.3 }) }
   if (what === 'out' || what === 'gotcha' || what === 'lost') { traces.spray(rgb(n), x, y, z, 16, 3.4, { size: 0.03, wide: 0.15, floor: y - 0.5 }); traces.cloud('pale', x, y, z, 7, { wide: 0.25, size: 0.2, rise: 0.8, life: 0.6 }) }
+  if (what === 'bonk' || what === 'caught') { traces.spray([1, 0.86, 0.4], x, y, z, 10, 3, { size: 0.03, floor: y - 1 }); traces.cloud('pale', x, y, z, 3, { wide: 0.08, size: 0.12, rise: 0.4, life: 0.35 }) }
   if (what === 'gift') traces.spray([1, 0.85, 0.35], x, y + 0.5, z, 9, 2.4, { size: 0.022, floor: y })
 }

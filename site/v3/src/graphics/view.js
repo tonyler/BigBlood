@@ -223,7 +223,7 @@ export class View {
     this.rivals.keep(game?.racers ?? NOBODY); this.rivals.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
     if (away && game.karts) smoke(this.traces, [...game.karts()], camera.position, dt)
     this.chutes?.update([walker, ...this.guests.list.keys()], dt, watch.shown ? 0 : 1)
-    const others = [...!away && this.folk?.busy || [], ...this.guests.busy]
+    const others = [...!away && this.folk?.busy || [], ...this.guests.busy, ...this.rivals.busy]
     if (watch.shown) {
       const at = me.flame.clone().applyMatrix4(camera.matrixWorldInverse)
       // Weaker than in one's own eyes: the dog stands right beside it, in the middle of the picture.

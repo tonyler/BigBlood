@@ -210,7 +210,7 @@ export class Fight {
     this.fighters = [this.me]
     this.racers = []
     if (!this.together) this.crew.forEach((c, n) => {
-      const bot = new Bot(this.walls, 'crew' + n, { ...c, skill: clamp(c.skill + (this.map.stars - 3) * 0.09, 0, 1) })
+      const bot = new (this.Bot ?? Bot)(this.walls, 'crew' + n, { ...c, skill: clamp(c.skill + (this.map.stars - 3) * 0.09, 0, 1) })
       bot.g = walker.g; this.racers.push(bot); this.arm(bot, n)
       this.fighters.push(this.fighter(bot.id, { name: c.name, body: bot, bot: true, coat: this.coats[1 + n % (this.coats.length - 1)] }))
     })
