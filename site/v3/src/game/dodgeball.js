@@ -8,13 +8,14 @@ import { hit } from './ways.js'
 
 // Dodgeball: a few red balls and everybody against everybody, two minutes. Hold to swing, let go
 // to throw; one hit and one is out for a moment. A ball that has touched the floor is harmless
-// and belongs to whoever walks over it; a flying one can be caught with empty paws, and then
+// and is in the paws of whoever walks over it; a flying one can be caught with empty paws, and then
 // whoever threw it is out.
 const { sin, cos, hypot, min, max, abs, atan2, exp, floor, random, PI } = Math
 export const LONG = 120, SIZE = 0.13, SLOW = 11, FAST = 23, WIND = 0.7
 export const FALL = 9.5                                       // how hard a ball is pulled down, metres a second squared
 export const CATCH = 0.34                                     // seconds a pair of open paws waits for a ball
 const TIRED = 0.55, REACH = 0.62, LOST = 14                   // between two tries; how near to pick one up; seconds until a forgotten ball goes home
+const WIDE = 1.1                                              // how near for a player, who does not see its own feet
 const BOUNCE = 0.62, STEP = 0.07
 export const CREW = [
   { name: 'Dodge Vader', skill: 0.6, look: { coat: 'silver', hat: 'band', hatColour: 'ink', top: 'hoodie', topColour: 'ink', brows: 'cross', bottom: 'trousers', bottomColour: 'ink' } },
@@ -101,7 +102,7 @@ export class Dodgeball extends Fight {
   }
   place(o, at) { super.place(o, at); o.wind = 0; o.grab = -9; if (o.mine) this.fire = this.held = false; this.shows(o) }
   waits() { const { me, t } = this; return me.ball ? round(me.wind) : 0 }
-  gear() { const { me } = this; return { life: null, shots: me.ball ? me.wind > 0 ? 'Let go!' : 'Hold to throw' : 'Find a ball', luck: [] } }
+  gear() { const { me } = this; return { life: null, shots: me.ball ? me.wind > 0 ? 'Let go!' : 'Hold to throw' : 'Walk over a ball', luck: [] } }
 
   // ---- In somebody's paws ----------------------------------------------------
   takesBall(o, b) {
@@ -171,8 +172,24 @@ export class Dodgeball extends Fight {
       // Forgotten somewhere, or over the edge: back to where it lay.
       if (b.y < this.floor || (b.idle += dt) > LOST && hypot(b.x - b.home[0], b.z - b.home[2]) > 0.5) { [b.x, b.y, b.z] = b.home; Object.assign(b, { vx: 0, vy: 0, vz: 0, hot: false, still: true, idle: 0, from: null }); this.events.push(['gift', b.x, b.y, b.z, 0]) }
       if (b.hot || this.phase === 'count' || this.phase === 'done') continue
-      for (const o of this.fighters) if ((o.mine || o.bot) && o.body && !o.down && !o.ball && t > o.tired - TIRED + 0.1 && !(b.from === o && b.idle < 0.35) && hypot(b.x - o.body.x, b.z - o.body.z) < REACH && b.y > o.body.foot - 0.4 && b.y < o.body.foot + 1.1) { this.takesBall(o, b); break }
+      for (const o of this.fighters) if ((o.mine || o.bot) && this.reaches(o, b)) { this.takesBall(o, b); break }
     }
+  }
+  // Walking over a ball is enough, no key for it, whatever the paws were just doing.
+  reaches(o, b) {
+    const f = o.body
+    if (!f || o.down || o.ball || b.from === o && b.idle < 0.35 || b.y < f.foot - 0.4) return false
+    const far = hypot(b.x - f.x, b.z - f.z)
+    if (o.bot) return this.t > o.tired - TIRED + 0.1 && far < REACH && b.y < f.foot + 1.1
+    return far < WIDE && b.y < f.foot + 1.5 && (far < REACH || !hit(this.solids, [f.x, f.foot + 0.6, f.z], [b.x, b.y, b.z]))
+  }
+  // Somebody swings at the player, or a ball is on its way: only then is there anything to catch.
+  get danger() {
+    const { me, t } = this, f = me.body
+    if (!f || me.down || me.ball) return false
+    if (this.fighters.some(o => o.bot && !o.down && o.wind > 0 && o.body.sees && o.body.foe === me)) this.alarm = t
+    for (const b of this.balls) if (b.hot && b.from !== me && (f.x - b.x) * b.vx + (f.z - b.z) * b.vz > 0) { const v = hypot(b.vx, b.vz) || 1; if (abs((f.x - b.x) * b.vz - (f.z - b.z) * b.vx) / v < 1.2) this.alarm = t }
+    return t - (this.alarm ?? -9) < 0.6
   }
   // One ball for one frame, in steps so short that it never gets through a wall.
   moves(b, dt) {

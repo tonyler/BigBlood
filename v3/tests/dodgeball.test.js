@@ -85,6 +85,24 @@ test('caught with empty paws: the one who threw it is out', () => {
   assert.equal(g.me.falls, 1)
 })
 
+test('walking over a ball is enough: no key, whatever the paws just did, and it is not thrown at once', () => {
+  const { g, w, run, stand, foe, b } = duel(), [x, y, z] = spot(g.map)
+  foe.tired = 1e9; stand(5)
+  Object.assign(b, { x: x + 0.9, y: y + 0.13, z: z + 3, vx: 0, vy: 0, vz: 0, by: null, from: null, hot: false, still: true, idle: 0 })
+  run(0.2); assert.equal(g.me.ball, null)
+  // Past it at arm's length, with the button pressed all the while.
+  g.fire = true; const { seen } = run(0.6, () => { w.z -= 0.12 })
+  assert.equal(g.me.ball, b); assert.ok(seen.some(e => e[0] === 'got')); assert.equal(g.me.wind, 0); assert.equal(g.gear(0).shots, 'Hold to throw')
+  g.fire = false; run(0.1); assert.equal(g.me.ball, b)
+})
+
+test('there is a catch button only while there is something to catch', () => {
+  const { g, run, stand, foe, b, give } = duel(), [x, y, z] = spot(g.map)
+  stand(5); if (g.me.ball) g.loses(g.me); run(1); if (g.me.ball) g.loses(g.me); assert.equal(g.danger, false)
+  give(foe); stand(9); g.sends(foe, b, [x, y + 0.6, z + 0.6, 0, 1.2, 15]); foe.ball = null; run(1 / 30)
+  assert.equal(g.danger, true)
+})
+
 test('results: more outs are better, and medals follow the goals of a court', () => {
   const g = new Dodgeball(bare()), m = DODGE[2]
   assert.equal(g.low, false)

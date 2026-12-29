@@ -553,7 +553,7 @@ function guide(t) {
   if (arcade.away && !spot && !walker.climb) {
     if (arcade.phase === 'wait') return [['interact', arcade.mates().length ? 'start now' : 'start alone'], ['menu', 'leave']]
     if (arcade.phase === 'done') return games.open ? NONE : [['drop', 'once more'], ['menu', 'leave']]
-    if (arcade.game.inside) return t < (shown.fight ??= t + 14000) ? [...arcade.game === dodgeball ? [['shoot', 'hold to throw'], ['shoot', 'catch']] : [['shoot', 'shoot'], ['load', 'reload']], ['sprint', 'run'], ['menu', 'leave']] : NONE
+    if (arcade.game.inside) return t < (shown.fight ??= t + 14000) ? [...arcade.game === dodgeball ? [['shoot', dodgeball.me.ball ? 'hold to throw' : 'catch a throw']] : [['shoot', 'shoot'], ['load', 'reload']], ['sprint', 'run'], ['menu', 'leave']] : NONE
     return t < (shown['game' + arcade.together] ??= t + 12000) ? [...arcade.together ? [] : [['drop', 'start again']], ['menu', 'maps, leave']] : NONE
   }
   if (ride || walker.tumble || walker.climb || charging) return NONE
@@ -592,7 +592,7 @@ function words(t) {
   document.body.classList.toggle('steering', walker.ride?.seat === 0)
   jumpButton.hidden = !!car?.flying                    // nothing to brake with up there
   boost.hidden = car?.family !== 'plane' || walker.ride.seat !== 0
-  useButton.hidden = arcade.away ? !horn && !fight : horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
+  useButton.hidden = arcade.away ? !horn && !(fight && (fight !== dodgeball || fight.me.ball || fight.danger)) : horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
   if (device.by !== 'touch') return
   // In the air the same button does what comes next.
   const [does, drawn] = car?.family === 'kart' ? ['Slide', 'slide'] : car ? ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']

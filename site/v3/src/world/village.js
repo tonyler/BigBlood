@@ -825,7 +825,7 @@ const BUILD = {
       k.box(-4.1, 0.34, -1.2, 0.36, 0.07, 1.6, 'grain c8965a').solid(-4.28, -2, -3.92, -0.4, 0, 0.41); for (const z of [-1.8, -0.6]) k.box(-4.1, 0, z, 0.3, 0.34, 0.08, STEEL)
       plant(k, 4.4, -0.7, 0); picture(k, -4.7 + 1.35, 2.35, -8.74, 1.5, 0.62, 'ONE HIT\nAND YOU SIT', { paper: '#ffd84a', ink: '#2e1e1a' })
       for (const [x, z] of [[1.3, -3.6], [-2.4, -5.8], [-1.6, -2.2]]) pendant(k, x, z, { from: 3.3, colour: red })
-      k.dog(4.3, -5.3, -90, { name: 'Flinch', look: LOOKS.lifter, doing: { loop: 'talk' }, lines: ['Six courts, two minutes each. Hold to swing, let go to throw. Pick one at the table!', 'One hit and you are out for a moment. A ball that touched the floor bites nobody.', 'Paws empty and a ball coming? Press at the right moment and you catch it. Then they are out.', 'I have never been hit. I have also never opened my eyes in there.'] })
+      k.dog(4.3, -5.3, -90, { name: 'Flinch', look: LOOKS.lifter, doing: { loop: 'talk' }, lines: ['Six courts, two minutes each. Walk over a ball and it is yours. Hold to swing, let go to throw. Pick one at the table!', 'One hit and you are out for a moment. A ball that touched the floor bites nobody.', 'Paws empty and a ball coming? Press at the right moment and you catch it. Then they are out.', 'I have never been hit. I have also never opened my eyes in there.'] })
       k.dog(-1.5, -5.4, 165, { name: 'Dodger', look: LOOKS.runner, doing: { loop: 'talk' }, lines: ['Duck, dip, dive and… what was the fifth one again?', 'The swimming pool one is dry. I dived anyway.'] })
     }
   },
