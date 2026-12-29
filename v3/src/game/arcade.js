@@ -129,6 +129,8 @@ export class Arcade {
       else { if (!ready) this.full = 0; else this.full ||= t; if (ready && t - this.full > SOON) this.start() }
     }
     if (this.phase === 'count') {
+      // Those far apart may begin in the same moment, each by itself: the smallest number is the round of all.
+      if (this.together) for (const f of this.mates()) { const o = this.others.get(f.id); if (o.phase === 'count' && o.together && o.round < this.round) { this.round = o.round; this.next = 0 } }
       const left = Math.ceil(this.until - t)
       if (left < this.told) { this.told = left; if (left > 0) this.events.push(['count', left]) }
       if (left <= 0) { game.go(t); this.turn('play'); this.events.push(['go']) }

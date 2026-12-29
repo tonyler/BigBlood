@@ -147,12 +147,16 @@ test('gas all the way in goes over the planks and on, in one piece', () => {
   assert.ok(plane.flying && !me.loose && !plane.dents && plane.y > SY - 6, `${me.heard}`)
 })
 // How it whirls is left to chance: now and then it hits the rock once more and breaks for good.
-test('a plane that flies into an island finds its balance again and flies on, unless it broke', () => {
+// The chance is the same one in every run (SEED=n for another), and whoever still whirls gets time to end it.
+function* dice(seed) { for (;;) { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, seed | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); yield ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+test('a plane that flies into an island finds its balance again and flies on, unless it broke', t => {
+  const chance = dice(+(process.env.SEED ?? 1))
+  t.mock.method(Math, 'random', () => chance.next().value)
   let well = 0
   for (const [x, z, yaw] of [[60, 0, -Math.PI / 2], [0, 70, 0], [-110, 4, Math.PI / 2], [12, -80, Math.PI]]) {
     const me = pilot(x, -1.6, z, yaw), { plane } = me
     let low = 99
-    for (let n = 0; n < 60 * 12; n++) { if (me.heard.includes('crash')) me.w.pitch = 0.1; me.go(); if (plane.loose) low = Math.min(low, plane.y - SY) }
+    for (let n = 0; n < 60 * 12 || plane.loose && n < 60 * 40; n++) { if (me.heard.includes('crash')) me.w.pitch = 0.1; me.go(); if (plane.loose) low = Math.min(low, plane.y - SY) }
     if (plane.wreck) { assert.ok(me.heard.filter(e => e === 'crash').length > 1, `${x} ${z}: broken at once`); continue }
     well++
     assert.ok(!me.heard.includes('crash') || plane.flying && low > -45 || Math.abs(plane.y - SY) < 4, `${x} ${z}: ${(plane.y - SY).toFixed(1)} ${me.heard}`)

@@ -16,6 +16,7 @@
 - [graphics.md](graphics.md): art and performance.
 - [characters.md](characters.md), [world.md](world.md), [gameplay.md](gameplay.md): feature design.
 - [docs/renderer.md](docs/renderer.md): architecture.
+- [docs/multiplayer-limits.md](docs/multiplayer-limits.md): playing together without a server, what was tested, where it ends.
 - [docs/community-mcp.md](docs/community-mcp.md): JSON object creator.
 - [docs/milestones.md](docs/milestones.md): order.
 

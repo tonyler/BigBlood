@@ -25,8 +25,10 @@ export class Company {
     spots.taken = ({ at }) => this.friends.some(f => f.here && f.ride && hypot(f.x - at[0], f.z - at[2]) < 0.45 && abs(f.foot - at[1]) < 0.7)
   }
   get(id) { return this.friends.find(f => f.id === id) }
+  // The net may know this player's own name a moment later than the first friend is there.
+  self() { this.shared.id = this.fleet.id = this.net.id }
   come(id) {
-    this.shared.id = this.fleet.id = this.net.id
+    this.self()
     this.friends.push(new Friend(id))
     for (const m of this.shared.all()) this.net.send('thing', m, id)
     for (const m of this.fleet.tell(this.clock, true)) this.net.send('ride', m)
@@ -38,7 +40,8 @@ export class Company {
     if (!f) return
     f.voice?.stop(); this.arcade?.gone(id)
     this.friends = this.friends.filter(other => other !== f)
-    this.shared.left(id, f, heir); this.fleet.left(id, heir)
+    for (const m of this.shared.left(id, f, heir)) this.net.send('thing', m)
+    this.fleet.left(id, heir)
     this.guests.keep(this.friends)
   }
   heard(kind, id, data) {
@@ -59,7 +62,7 @@ export class Company {
   bang(r, [name, x, y, z, hard = 1, told]) { if (!told && this.friends.length && this.fleet.owns(r)) this.net.send('bang', [this.rides.list.indexOf(r), name, x, y, z, hard]) }
   // Before the rides and the walker move: where everybody else is.
   before(dt) {
-    this.clock += dt
+    this.clock += dt; this.self()
     for (const f of this.friends) f.update(dt, this.rides)
     this.rides.eyes = this.friends.filter(f => f.here)
     this.bumped = null

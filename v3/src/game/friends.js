@@ -181,7 +181,8 @@ export class Shared {
   sign(o) { return this.kind(o) + ':' + o.bites + (o.slots ? ':' + o.slots.map(s => this.number(s)) : '') }
   tell(i) {
     const o = this.items[i], kind = this.kind(o)
-    return { i, n: this.facts[i].count, k: kind === MINE ? APART : kind, b: o.bites, u: o.up ? 1 : 0, p: o.at.toArray().map(round), v: o.speed.toArray().map(round), s: [o.socket, o.slot], ...o.slots && { c: o.slots.map(s => this.number(s)) } }
+    // `h`: this player has it with it, and does not only answer for it.
+    return { i, n: this.facts[i].count, k: kind === MINE ? APART : kind, h: kind === MINE ? 1 : 0, b: o.bites, u: o.up ? 1 : 0, p: o.at.toArray().map(round), v: o.speed.toArray().map(round), s: [o.socket, o.slot], ...o.slots && { c: o.slots.map(s => this.number(s)) } }
   }
   // What this player changed since last time.
   changes() {
@@ -207,6 +208,9 @@ export class Shared {
     if (!o || !Number.isInteger(m.n) || m.n < 1 || m.n > 1e9 || ![APART, FLIES, LIES, PUT].includes(m.k) || !nums(m.p, 3) || !nums(m.v, 3) || !nums(m.s, 2)) return false
     const own = fact.by === MINE ? this.id : fact.by
     if (m.n < fact.count || m.n === fact.count && own !== null && id > own) return false
+    // Friends whose wire broke took it for dropped. Who still has it keeps it, and says so again,
+    // unless somebody else has it by now.
+    if (!m.h && this.kind(o) === MINE) { fact.count = m.n; fact.was = ''; fact.now = -1; return false }
     this.hand.yield(o)
     // What still lay where the village put it leaves that place first, and what stands on it comes down.
     if (o.quiet) o.state = REST
@@ -228,14 +232,18 @@ export class Shared {
     return true
   }
   // Somebody left: what they carried falls where they stood, and their heir answers for it.
+  // What the heir now has to say to all, for the last words may not have reached everybody.
   left(id, at, heir) {
+    const list = []
     const packed = new Set(this.store.roused.flatMap(o => o.slots ?? []).filter(Boolean))
     for (const o of this.store.roused) {
       const fact = this.facts[this.number(o)]
       if (fact.by !== id) continue
       if (this.kind(o) === APART && !packed.has(o)) { o.at.set(at.x, at.foot + 0.5, at.z); o.speed.set(0, 0, 0); o.clock = 0; o.state = LOOSE }
       fact.count++; fact.by = heir === this.id ? MINE : heir; fact.was = this.sign(o)
+      if (fact.by === MINE) list.push(o)
     }
+    return list.sort((a, b) => !!a.slots - !!b.slots).map(o => this.tell(this.number(o)))
   }
 }
 
