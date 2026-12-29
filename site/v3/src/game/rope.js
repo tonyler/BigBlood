@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Vector3 } from '../../vendor/three.core.js'
 import { clamp, ground } from '../world/terrain.js'
 import { along } from './walker.js'
 

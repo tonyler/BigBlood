@@ -1,4 +1,4 @@
-import { BackSide, CanvasTexture, DoubleSide, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
+import { BackSide, CanvasTexture, DoubleSide, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3 } from '../../vendor/three.core.js'
 import { Kit, sheet } from '../world/kit.js'
 import { THEMES, seeded } from '../world/arenas.js'
 import { geometry, none, painted } from './built.js'

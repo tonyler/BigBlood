@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Matrix4, Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { AWAY, CUE, STOWED, slot } from '../game/items.js'
 import { CORN, KINDS, RADIO, ROCK } from '../game/kinds.js'
 import { CARRY, carried } from './carry.js'

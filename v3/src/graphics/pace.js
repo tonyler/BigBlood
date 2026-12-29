@@ -11,7 +11,7 @@ export class Pace {
   constructor({ step = 1, late = 0.024 } = {}) {
     const small = late < 0.022
     this.lists = { plants: small ? BOTH.plants : PLANTS, sharp: small ? BOTH.sharp : SHARP }
-    Object.assign(this, { late, start: step, step, sum: 0, n: 0, calm: 0, wait: 8, rest: 0, first: 0, tried: false, far: this.lists.plants[step], clear: CLEAR[step] })
+    Object.assign(this, { late, start: step, step, sum: 0, n: 0, calm: 0, wait: 8, rest: 0, first: 0, easy: 0, tried: false, far: this.lists.plants[step], clear: CLEAR[step] })
   }
   get last() { return PLANTS.length - 1 }
   // 1: as `quality` says. `far` and `clear` move slowly, so that nobody sees them move.
@@ -27,6 +27,7 @@ export class Pace {
     if (++this.n < 20 || this.sum < 1) return
     const mean = this.sum / this.n
     this.sum = this.n = 0
+    this.easy = this.step === 0 && mean < EASY ? this.easy + 1 : 0          // seconds with nothing given up, and time to spare
     if (this.rest > 0) { this.rest--; return }
     if (mean > this.late) {
       if (this.step <= this.start) this.first = mean

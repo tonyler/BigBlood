@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Matrix4, Quaternion, Vector3 } from '../../vendor/three.core.js'
 
 // A small modelling kit for things to carry. Sizes are in metres, colours are [r, g, b]
 // from 0 to 1. A thing is drawn by calling these on a mesh; nothing else needs to know.

@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Matrix4, Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { clamp, ground, pool, shore, slope } from '../world/terrain.js'
 import { topAt, wayOut } from '../world/blocks.js'
 

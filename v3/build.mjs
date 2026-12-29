@@ -1,9 +1,8 @@
 // Copies the game and its one library into site/v3, and its page to the site root, which GitHub Pages serves as is.
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 const here = new URL('./', import.meta.url), out = new URL('../site/v3/', here), three = new URL('./node_modules/three/', here)
 await rm(out, { recursive: true, force: true })
 await mkdir(new URL('vendor/', out), { recursive: true })
-await cp(new URL('index.html', here), new URL('index.html', out))
 await cp(new URL('src/', here), new URL('src/', out), { recursive: true })
 for (const file of ['three.module.js', 'three.core.js']) await cp(new URL('build/' + file, three), new URL('vendor/' + file, out))
 await cp(new URL('LICENSE', three), new URL('vendor/LICENSE', out))
@@ -14,7 +13,33 @@ for (const part of ['core', 'nostr']) await cp(from(`@trystero-p2p/${part}/dist/
 await cp(from('@trystero-p2p/core/LICENSE'), new URL('LICENSE', net))
 await cp(from('@noble/secp256k1/index.js'), new URL('secp256k1.js', net))
 await cp(from('@noble/secp256k1/LICENSE'), new URL('LICENSE-secp256k1', net))
-// The main address plays the same files.
+// Workers know no import map, so the library is named by its place; its small half where that is enough.
+const words = text => text.split(',').map(w => w.trim().split(/\s+as\s+/).at(-1)).filter(Boolean)
+const core = new Set(words(/export \{([^}]*)\};?\s*$/.exec(await readFile(new URL('vendor/three.core.js', out), 'utf8'))[1]))
+const src = new URL('src/', out), files = (await readdir(src, { recursive: true })).filter(f => f.endsWith('.js')).map(f => f.replaceAll('\\', '/')), needs = new Map()
+for (const file of files) {
+  const at = new URL(file, src), code = await readFile(at, 'utf8'), up = '../'.repeat(file.split('/').length)
+  const done = code.replace(/import \{([^}]*)\} from 'three'/g, (_, names) => `import {${names}} from '${up}vendor/three.${words(names.replace(/\s+as\s+\w+/g, '')).every(n => core.has(n)) ? 'core' : 'module'}.js'`)
+  if (/from 'three'/.test(done)) throw Error(`${file} takes three.js in a way the build does not know`)
+  if (done !== code) await writeFile(at, done)
+  needs.set(at.href, [...done.matchAll(/^\s*(?:import|export)\b[^'"(]*?from '(\.[^']+)'|^import '(\.[^']+)'/gm)].map(m => new URL(m[1] ?? m[2], at).href))
+}
+// Everything the first picture needs is fetched at once, not one after the other as it is found.
+const all = new Set([new URL('src/main.js', out).href, new URL('vendor/three.module.js', out).href, new URL('vendor/three.core.js', out).href])
+for (const file of all) for (const more of needs.get(file) ?? []) all.add(more)
+const ahead = [...all].map(file => `<link rel="modulepreload" href="./v3/${file.slice(out.href.length)}">`).join('\n')
+// One address plays the game. The one it had before leads there.
 const page = await readFile(new URL('index.html', here), 'utf8')
-await writeFile(new URL('../index.html', out), page.replace(/"\.\/(src|vendor)\//g, '"./v3/$1/'))
+await writeFile(new URL('../index.html', out), page.replace(/"\.\/(src|vendor)\//g, '"./v3/$1/').replace('</title>', () => `</title>\n${ahead}`))
+await writeFile(new URL('index.html', out), `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>BigBlood · Sunvale</title>
+<link rel="icon" href="data:,">
+<link rel="canonical" href="https://tonyler.github.io/BigBlood/">
+<style>body{margin:0;background:#91cfdc}</style>
+<script>location.replace('../' + location.search + location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0;url=../"></noscript>
+</html>
+`)
 console.log('Built site/v3 and site/index.html')

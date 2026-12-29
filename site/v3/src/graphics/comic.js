@@ -1,4 +1,4 @@
-import { CanvasTexture, LinearMipmapLinearFilter, Vector3 } from 'three'
+import { CanvasTexture, LinearMipmapLinearFilter, Vector3 } from '../../vendor/three.core.js'
 import { clamp, ground, slope, smooth, snow } from '../world/terrain.js'
 import { KO } from '../game/ragdoll.js'
 

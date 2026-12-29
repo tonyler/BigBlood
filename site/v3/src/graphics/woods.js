@@ -1,4 +1,4 @@
-import { InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, BufferGeometry, Mesh, Sphere, Vector3 } from 'three'
+import { InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, BufferGeometry, Mesh, Sphere, Vector3 } from '../../vendor/three.core.js'
 import { KIND } from '../world/plants.js'
 import { HALF, TILE } from '../world/terrain.js'
 import { ACROSS, BLOCK, TINT, TRUNK, blockOf, leafOf, lobes, tip, unpack } from '../world/afar.js'

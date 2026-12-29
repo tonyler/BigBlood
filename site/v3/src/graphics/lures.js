@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, GLSL3, Group, Mesh, ShaderMaterial, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, GLSL3, Group, Mesh, ShaderMaterial, Vector3 } from '../../vendor/three.core.js'
 import { Kit } from '../world/kit.js'
 import { geometry, painted } from './built.js'
 import { soft } from './truck.js'

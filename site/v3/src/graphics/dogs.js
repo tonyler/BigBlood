@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
+import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from '../../vendor/three.core.js'
 import { BONE, BONES, EAR, EYE, chin } from '../character/huahua.js'
 import { Body } from '../character/moves.js'
 import { CHOICES, POT, POTS, colours, tidy } from '../character/looks.js'

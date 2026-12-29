@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Sphere, Vector3, Vector4 } from 'three'
 import { PAINTS } from '../world/kit.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
@@ -339,14 +339,24 @@ void main(){
  #endif
 }`
 
+// The ball around all corners, as three.js works it out, only faster.
+function round(p) {
+  if (!p.length) return new Sphere(new Vector3(), 0)
+  let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9, r = 0
+  for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (z < c) c = z; if (z > f) f = z }
+  const x = (a + d) / 2, y = (b + e) / 2, z = (c + f) / 2
+  for (let i = 0; i < p.length; i += 3) { const u = p[i] - x, v = p[i + 1] - y, w = p[i + 2] - z, l = u * u + v * v + w * w; if (l > r) r = l }
+  return new Sphere(new Vector3(x, y, z), Math.sqrt(r))
+}
 export function geometry(kit) {
   const g = new BufferGeometry()
-  g.setAttribute('position', new BufferAttribute(new Float32Array(kit.position), 3))
-  g.setAttribute('normal', new BufferAttribute(Int8Array.from(kit.normal, v => Math.round(v * 127)), 3, true))
-  g.setAttribute('tint', new BufferAttribute(new Uint8Array(kit.tint), 4, true))
-  g.setAttribute('look', new BufferAttribute(new Float32Array(kit.look), 3))
+  const position = kit.position.slice()
+  g.setAttribute('position', new BufferAttribute(position, 3))
+  g.setAttribute('normal', new BufferAttribute(kit.normal.slice(), 3, true))
+  g.setAttribute('tint', new BufferAttribute(kit.tint.slice(), 4, true))
+  g.setAttribute('look', new BufferAttribute(kit.look.slice(), 3))
   g.setIndex(new BufferAttribute(new Uint32Array(kit.index), 1))
-  g.computeBoundingSphere()
+  g.boundingSphere = round(position)
   return g
 }
 export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4()) }, lampTint: { value: [0, 1, 2, 3].map(() => new Vector3()) }, film: { value: new Vector3() }, mud: { value: 0 } })

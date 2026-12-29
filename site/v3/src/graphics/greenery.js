@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Vector3 } from '../../vendor/three.core.js'
 import { FINS, KIND, PROPS } from '../world/plants.js'
 import { dice } from './textures.js'
 import { Shape, mixed } from './models.js'

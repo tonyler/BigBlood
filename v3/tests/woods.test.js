@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { plot } from '../src/world/flora.js'
 import { SORTS, TRUNK, blockOf, lobes, pack, unpack } from '../src/world/afar.js'
-import { QUALITY, grade, lower } from '../src/graphics/quality.js'
+import { QUALITY, grade, learn, lower, recall } from '../src/graphics/quality.js'
 import { Pace } from '../src/graphics/pace.js'
 import { Haze } from '../src/graphics/haze.js'
 
@@ -45,11 +45,41 @@ test('each computer gets what it can draw', () => {
   assert.equal(grade({ gpu: 'NVIDIA GeForce RTX 3060', cores: 12 }), 'high')
   assert.equal(grade({ gpu: 'Apple M2', cores: 8 }), 'high')
   assert.equal(grade({ gpu: 'Intel(R) UHD Graphics 620', cores: 8 }), 'mid')
-  assert.equal(grade({ gpu: 'Google SwiftShader', cores: 16 }), 'low')
+  assert.equal(grade({ gpu: 'Google SwiftShader', cores: 16 }), 'pocket')
   assert.equal(grade({ fine: false, gpu: 'Mali-G52', cores: 8, memory: 4 }), 'pocket')
   assert.equal(grade({ fine: false, gpu: 'Adreno (TM) 740', cores: 8, memory: 8 }), 'phone')
-  assert.deepEqual(['high', 'mid', 'low', 'phone', 'pocket'].map(lower), ['mid', 'low', 'low', 'pocket', 'pocket'])
+  assert.deepEqual(['high', 'mid', 'low', 'phone', 'pocket'].map(lower), ['mid', 'low', 'pocket', 'pocket', 'pocket'])
   for (const q of Object.values(QUALITY)) assert.ok(q.plants < q.woods && q.woods >= (q.haze || 1300))
+})
+test('a phone is known by its graphics chip, also when the browser gives false numbers', () => {
+  const phone = (gpu, cores = 2, memory = 0.5) => grade({ fine: false, gpu, cores, memory })
+  for (const gpu of ['Adreno (TM) 750', 'ANGLE (Qualcomm, Adreno (TM) 830, OpenGL ES 3.2)', 'Mali-G715', 'Immortalis-G720 MC12', 'Xclipse 940']) assert.equal(phone(gpu), 'phone', gpu)
+  for (const gpu of ['Adreno (TM) 619', 'Adreno (TM) 710', 'Adreno (TM) 810', 'Mali-G57 MC2', 'Mali-G610', 'Xclipse 530']) assert.equal(phone(gpu, 8, 8), 'pocket', gpu)
+  assert.equal(phone('Apple GPU', 6, 8), 'phone')
+  assert.equal(phone('', 8, 8), 'phone')
+  assert.equal(phone('', 4, 4), 'pocket')
+  // With a mouse on the cable it is still a phone; a laptop with such a chip is a laptop.
+  assert.equal(grade({ fine: true, hand: true, gpu: 'Adreno (TM) 740', cores: 8 }), 'phone')
+  assert.equal(grade({ gpu: 'Adreno X1-85', cores: 12, memory: 8 }), 'mid')
+})
+test('the game learns from the last visit, one step at most, and forgets after two weeks', () => {
+  const day = 864e5, hard = { step: 8, beaten: true, easy: 0 }, easy = { step: 0, beaten: false, easy: 80 }, so = { step: 4, beaten: false, easy: 0 }, t = 90000, now = 100 * day
+  assert.equal(recall(null, 'phone', now), 'phone')
+  assert.equal(learn(null, { could: 'phone', grade: 'phone', pace: hard, t: 9000, now }), null, 'too early to tell')
+  const down = learn(null, { could: 'phone', grade: 'phone', pace: hard, t, now })
+  assert.equal(recall(down, 'phone', now + day), 'pocket')
+  assert.equal(recall(down, 'mid', now + day), 'mid', 'another graphics chip: nothing is known')
+  assert.equal(recall(down, 'phone', now + 15 * day), 'phone')
+  assert.equal(learn(down, { could: 'phone', grade: 'pocket', pace: easy, t, now: now + day }), null, 'it does not go to and fro')
+  assert.equal(learn(down, { could: 'phone', grade: 'pocket', pace: hard, t, now: now + day }), null)
+  const up = learn(null, { could: 'pocket', grade: 'pocket', pace: easy, t, now })
+  assert.equal(recall(up, 'pocket', now), 'phone')
+  assert.equal(learn(up, { could: 'pocket', grade: 'phone', pace: easy, t, now }), null)
+  const back = learn(up, { could: 'pocket', grade: 'phone', pace: so, t, now })
+  assert.equal(recall(back, 'pocket', now), 'pocket')
+  assert.equal(learn(back, { could: 'pocket', grade: 'pocket', pace: easy, t, now }), null, 'what was too much is not tried again')
+  assert.equal(learn(null, { could: 'phone', grade: 'phone', pace: so, t, now }), null, 'giving up a little is no reason')
+  for (const odd of [7, {}, { could: 'phone', grade: 'high', at: now }, { could: 'phone', grade: 'pocket', at: now + day }]) assert.equal(recall(odd, 'phone', now), 'phone')
 })
 const run = (pace, cost, seconds) => { for (let t = 0; t < seconds;) { const dt = cost(pace); pace.frame(dt); t += dt } }
 test('a slow computer gives up the plants far out, then sharpness, and a fast one takes them back', () => {

@@ -1,4 +1,4 @@
-import { Group, Mesh } from 'three'
+import { Group, Mesh } from '../../vendor/three.core.js'
 import { Kit } from '../world/kit.js'
 import { GROUND } from '../world/course.js'
 import { AIRSHIP, FALLS, SAILS } from '../world/skytown.js'

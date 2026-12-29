@@ -6,6 +6,7 @@ import { below, roof } from '../world/under.js'
 import { KINDS, ROCK } from './kinds.js'
 export { CORN, ROCK } from './kinds.js'
 import { Line } from './rope.js'
+import { things } from './things.js'
 
 // Small things to hold, throw, use and put away. The walker never feels them.
 // What each kind can do is written in kinds.js; this file only knows the rules.
@@ -19,6 +20,8 @@ export class Item {
   constructor(kind = ROCK) {
     this.kind = kind
     this.now = REST
+    this.home = this.cell = null   // the list it is in and its square there, see things.js
+    this.index = -1; this.awake = false
     this.quiet = false             // still where the village put it: nothing to work out, and drawn with the others
     this.pose = null               // how the village laid it down, until it leaves the paw again
     this.size = null
@@ -39,6 +42,7 @@ export class Item {
   get state() { return this.now }
   set state(s) {
     this.now = s
+    this.home?.wake(this)
     if (!this.quiet) return
     this.quiet = false; stirred.count++
     // What stood on it comes down: the bun on a plate, the rest of a pile.
@@ -104,7 +108,7 @@ export function slot(k, n) {
   const a = n * 2.0944 + 0.4
   return s.add(vec(0.06 * Math.sin(a), 0.34, 0.06 * Math.cos(a)))
 }
-export const stored = (items, k) => items.reduce((n, i) => n + (i.state === AWAY && i.socket === k ? 1 : 0), 0)
+export const stored = (items, k) => things(items).roused.reduce((n, i) => n + (i.state === AWAY && i.socket === k ? 1 : 0), 0)
 
 // Everything waits along the trail.
 export function stock() {
@@ -230,9 +234,18 @@ export function fly(o, walls) {
   return thud
 }
 // Come to rest the right way up: stones flat, ears on their side.
+// Tells whether it lies still.
 function settle(o) {
-  const { even } = KINDS[o.kind], start = o.level, full = even ? Math.PI : Math.PI * 2
-  o.turn += (Math.round((o.turn - start) / full) * full + start - o.turn) * 0.2
+  const { even } = KINDS[o.kind], start = o.level, full = even ? Math.PI : Math.PI * 2, left = Math.round((o.turn - start) / full) * full + start - o.turn
+  o.turn += left * 0.2
+  return Math.abs(left) < 1e-6
+}
+
+// Slide in, then stand upright in the basket or on the pile.
+function slide(o) {
+  const t = smooth(o.clock / 0.3)
+  o.at.copy(o.from).lerp(slot(o.socket, o.slot), t)
+  o.turn = o.socket === 0 ? (o.slot - 1) * 0.3 * t : o.slot * 2.1 * t
 }
 
 export class Hand {
@@ -404,7 +417,7 @@ export class Hand {
   // and `using`, true for as long as the use key is down. With a backpack also `slot`, the one
   // to choose, `turn`, how many further, and `unpack`.
   update(walker, aspect, dt, press = {}) {
-    const time = Math.min(dt, 0.1), { items, walls } = this
+    const time = Math.min(dt, 0.1), { items, walls } = this, all = things(items)
     const s = Math.sin(walker.yaw), c = Math.cos(walker.yaw), sp = Math.sin(walker.pitch), cp = Math.cos(walker.pitch)
     const look = vec(s * cp, sp, -c * cp), up = vec(-s * sp, cp, c * sp), right = vec(c, 0, s)
     const eye = vec(walker.x, walker.eye, walker.z)
@@ -461,15 +474,19 @@ export class Hand {
     this.spare += time
     while (this.spare >= 1 / 60) {
       this.spare -= 1 / 60
-      for (const o of items) {
-        if (o.quiet) continue
+      all.each(o => {
         if (o.state === LOOSE) {
           let thud = 0
           for (let k = 0; k < 4 && o.state === LOOSE; k++) thud = Math.max(thud, fly(o, walls))
           if (thud > 1) this.signal(CUE.thud)
-        } else if (o.state === REST) settle(o)
-        else if (o.state === AWAY) o.clock += 1 / 60
-      }
+          return false
+        }
+        if (o.state === REST) return settle(o)
+        if (o.state !== AWAY) return true
+        o.clock += 1 / 60
+        slide(o)
+        return o.clock > 0.4
+      })
       if (line?.out) this.reel(line, walker)
     }
 
@@ -508,27 +525,22 @@ export class Hand {
     // A full paw can still put something on the back, and a backpack takes more.
     if (!line?.out && !this.fits) {
       const far = []
-      for (const o of items) {
+      const reach = o => {
         const x = o.at.x - eye.x, y = o.at.y - eye.y, z = o.at.z - eye.z
-        if (x * x + y * y + z * z > 2.25) continue
-        if (o.worn ? this.pack?.kind === o.kind : this.held && !this.slots) continue
+        if (x * x + y * y + z * z > 2.25) return
+        if (o.worn ? this.pack?.kind === o.kind : this.held && !this.slots) return
         const away = o.state === AWAY
         const top = !away || (o.clock > 0.3 && o.slot === stored(items, o.socket) - 1)
-        if (!(o.state === REST || away) || !top) continue
+        if (!(o.state === REST || away) || !top) return
         const f = facing(eye, look, o.at, 0.7071)
         if (f > -1) far.push([f, o])
       }
+      all.roused.forEach(reach); all.around(eye.x, eye.z, 1.5, reach)
       // On a full shelf only the few nearest to the middle are worth a second look.
-      far.sort((a, b) => b[0] - a[0])
+      far.sort((a, b) => b[0] - a[0] || a[1].index - b[1].index)
       this.near = far.slice(0, 12).find(([, o]) => seen(eye, o.at.clone().add(vec(0, 0.03, 0)), walls))?.[1] ?? null
     }
 
-    // Slide in, then stand upright in the basket or on the pile.
-    for (const o of items) if (!o.quiet && o.state === AWAY) {
-      const t = smooth(o.clock / 0.3)
-      o.at.copy(o.from).lerp(slot(o.socket, o.slot), t)
-      o.turn = o.socket === 0 ? (o.slot - 1) * 0.3 * t : o.slot * 2.1 * t
-    }
     walker.chute = this.wears === 'chute'
   }
 }

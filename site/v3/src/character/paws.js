@@ -1,6 +1,7 @@
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
+import { Euler, Matrix4, Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { clamp, ground, smooth } from '../world/terrain.js'
 import { AWAY, HELD, LOOSE, REST, STOWED, WORN, socket } from '../game/items.js'
+import { things } from '../game/things.js'
 import { KINDS } from '../game/kinds.js'
 import { BEFORE, GRIP, hangs } from '../game/sky.js'
 import { PART, RIG, THUMB } from './shapes.js'
@@ -201,7 +202,7 @@ export class Paws {
       this.reach = 0
       this.raise = this.rope = 0
       this.goal.set(hand.start.x, hand.start.y, -hand.start.z)
-      this.taken.copy(now.pose ?? spin(Y, this.headings[items.indexOf(now)]).multiply(spin(X, now.turn)))
+      this.taken.copy(now.pose ?? spin(Y, this.headings[things(items).indexOf(now)]).multiply(spin(X, now.turn)))
     }
     if (now) {
       if (now.bites > this.bites && this.eating > 0.6) this.eating = 0
@@ -212,7 +213,7 @@ export class Paws {
       if (thrown) this.thrown = 0
       else if (was.state === STOWED) { this.reach = 0; this.goal.set(0.3, -0.42, -0.22) }
       else { this.reach = 0; this.goal.set(0.1, -0.16, -0.85) }
-      this.headings[items.indexOf(was)] = thrown ? Math.atan2(was.speed.x, was.speed.z) : walker.yaw + 1.2
+      this.headings[things(items).indexOf(was)] = thrown ? Math.atan2(was.speed.x, was.speed.z) : walker.yaw + 1.2
     }
     const kind = KINDS[this.kind], own = HOLDS[this.kind], pair = kind.paws === 2, line = now?.line?.out ? now.line : null
     this.grip = toward(this.grip, now ? 1 : 0, h / (now ? 0.2 : 0.3))
@@ -422,7 +423,7 @@ export class Paws {
       dark(p.x, p.y, p.z, 0.62)
       out.push({ shape: PART.basket + s, lit: hand.fits && hand.socket === s ? hand.fits + 1 : 0, bites: 0, held: false, frame: new Matrix4().makeTranslation(p) })
     }
-    items.forEach((o, i) => {
+    const show = (o, i) => {
       const kind = KINDS[o.kind], shape = partOf(kind)
       if (o === now) {
         if (o.line?.out) { this.lay(o.line, eye, view, k); return }
@@ -438,6 +439,7 @@ export class Paws {
       if (o.state === STOWED || o.state === WORN || o.state === HELD) return   // (a held one that is not here was thrown in a game, which draws it)
       // What nobody has touched yet is drawn with the others of its kind, except the one in reach.
       if (o.quiet && hand.near !== o) return
+      if (o !== gone.item && o.at.distanceToSquared(eye) > (kind.goods ? 900 : 4900)) return
       const place = o.at.clone(), q = lying(o, this.headings[i])
       if (o.state !== AWAY && !kind.goods) place.y -= 0.009
       let big = 1
@@ -452,7 +454,12 @@ export class Paws {
       if ((o.state === REST || o.state === LOOSE) && !o.quiet) dark(o.at.x, o.at.y, o.at.z, o.slots ? 0.62 : kind.goods ? 0.1 + 3 * o.radius : 0.3)
       const lit = hand.near === o ? 1 : o.state === REST && !now && !kind.goods ? 0.45 * (1 - smooth((d - 3) / 3)) : 0
       out.push({ shape, lit, bites: o.bites, held: false, hue: o.hue, frame: frame(q, place, big, o.size) })
-    })
+    }
+    // What nobody has touched yet only shows here when it is in reach or in the paw.
+    const all = things(items)
+    for (const o of all.roused) show(o, all.indexOf(o))
+    if (hand.near?.quiet) show(hand.near, all.indexOf(hand.near))
+    if (now && now.home !== all) show(now, all.indexOf(now))
   }
   // A flame on the wick, always pointing up and leaning away from where it is carried, and
   // its light. `lamp` is in the eye's space; the picture is lit from there.

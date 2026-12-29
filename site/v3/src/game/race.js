@@ -1,7 +1,7 @@
 import { LAPS, MAPS, build, grid, layOut, place } from '../world/race.js'
 import { THEMES } from '../world/arenas.js'
 import { tidy } from '../character/looks.js'
-import { Quaternion } from 'three'
+import { Quaternion } from '../../vendor/three.core.js'
 import { Reel } from './friends.js'
 import { Kart, TOP, driver } from './kart.js'
 

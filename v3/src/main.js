@@ -1,17 +1,18 @@
 import { plant, SHADE } from './world/plants.js'
 import { dig, ground } from './world/terrain.js'
 import { below, cave } from './world/under.js'
-import { grow } from './world/beyond.js'
+import { growing } from './world/beyond.js'
 import { Walker } from './game/walker.js'
 import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.js'
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { View } from './graphics/view.js'
 import { Speed } from './graphics/speed.js'
-import { QUALITY, grade as graded, lower, machine } from './graphics/quality.js'
+import { QUALITY, grade as graded, learn, machine, recall } from './graphics/quality.js'
 import { hear, hush, mute, play, playAt, silent, sink, vault, wake } from './audio/sound.js'
 import { houseAt, terra } from './world/plan.js'
-import { village } from './world/village.js'
+import { building } from './world/village.js'
+import { mapped } from './world/mapped.js'
 import { Crowns } from './world/crowns.js'
 import { SPARE, Thicket } from './world/flora.js'
 import { Blocks } from './world/blocks.js'
@@ -21,7 +22,7 @@ import { engines } from './audio/engines.js'
 import { Rides } from './game/rides.js'
 import { Watch } from './game/watch.js'
 import { Doing } from './character/moves.js'
-import { sewn, warm } from './character/wardrobe.js'
+import { hire, sewn, warm } from './character/wardrobe.js'
 import { tidy } from './character/looks.js'
 import { Closet } from './closet.js'
 import { Bag } from './bag.js'
@@ -47,16 +48,25 @@ import { Games, Score, SHOPS, Track } from './games.js'
 import { event as kicked } from './graphics/karts.js'
 import { burst } from './graphics/splats.js'
 import { Fighting } from './fighting.js'
+import { arrive, breath, loading, piecemeal } from './loading.js'
 
 const $ = id => document.querySelector(id), canvas = $('canvas')
 const ask = new URLSearchParams(location.search)
 const stick = new Stick($('#stick')), pad = new Pad(), low = new Low()
 
 // ---- The valley ------------------------------------------------------------
+// It takes a while to make. In between the page gets a moment for its picture, see loading.js.
+await loading(0.04, 'Planting the woods')
 const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
-const { records, walls: timber, shade: dusk } = grow(planted.subarray(0, plant(planted, shade) * 8))
+const { records, walls: timber, shade: dusk } = await piecemeal(growing(planted.subarray(0, plant(planted, shade) * 8)), 0.05, 0.1, 'Planting the woods')
 dig()
-const town = village()
+const map = mapped(dusk)
+const town = await piecemeal(building(), 0.12, 0.42, 'Building the village')
+// What the villagers wear is sewn in the meantime.
+hire()
+const sewing = town.folk.map(f => tidy(f.look))
+for (const look of sewing) sewn(look)
+await loading(0.44, 'Filling the shops')
 const items = stock(), walls = new Float32Array([...timber, ...socketWalls(), ...new Float32Array(SPARE * 7)])
 // Whoever stands about is in the way as well.
 const posts = town.folk.filter(f => !f.doing?.sit).map(({ at: [x, y, z] }) => [x - 0.12, z - 0.12, x + 0.12, z + 0.12, y, y + 0.9, 0, 0])
@@ -69,13 +79,15 @@ items.push(...laid(town.wares))
 const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), paintball = new Paintball(walls), dodgeball = new Dodgeball(walls)
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
 const fine = matchMedia('(pointer:fine)').matches
-// As fine as this computer can draw it; one step plainer when it could not keep up the last time.
-const slow = (() => { try { return localStorage.getItem('sunvale-slow') } catch { return null } })()
+// As fine as this device can draw it, and as the last visit taught, see graphics/quality.js.
+const notes = (() => { try { return JSON.parse(localStorage.getItem('sunvale-learned')) } catch { return null } })()
 const could = ask.get('quality') in QUALITY ? null : graded(machine(fine))
-const grade = could ? slow === could ? lower(could) : could : ask.get('quality')
+const grade = could ? recall(notes, could, Date.now()) : ask.get('quality')
 // In town, beside the truck, with the street ahead.
 Object.assign(walker, { x: 53.4, z: 105, yaw: -1.62, pitch: -0.1, foot: ground(53.4, 105) })
-const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), dusk, town, rides, course)
+const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), await map, town, rides, course)
+for (const [n, make] of view.parts.entries()) { await loading(0.48 + 0.2 * n / view.parts.length, n < 3 ? 'Painting the hills' : 'Lighting the lamps'); make() }
+await loading(0.68, 'Dressing the Huahuas')
 const speed = ask.has('speed') && new Speed(view, grade)
 
 // ---- The player's own Huahua ----------------------------------------------------
@@ -87,7 +99,7 @@ const closet = new Closet($('#closet'), $('#moves'), { wear: look => { view.dres
 const eyes = () => arcade.game?.inside || arcade.game === parkour
 const outside = () => !eyes() && (closet.behind || arcade.away)
 view.dress(closet.look)
-warm()
+for (const _ of warm()) await breath()
 watch.outside = closet.behind
 function dressing(on) {
   if (!inside || on === watch.dressing || on && (arcade.away || games.open || walker.ride || walker.tumble || walker.dive)) return
@@ -210,9 +222,6 @@ watch.open(walker); watch.front = 1
 // Who closes the page says goodbye; who comes back to it is in again.
 onpagehide = () => { if (inside) company.net.leave() }
 onpageshow = a => { if (a.persisted && inside) company.net.open(company.net.card) }
-// While the player thinks of a name, the clothes of the villagers are sewn, piece by piece.
-const sewing = town.folk.map(f => tidy(f.look))
-let spare = 0                            // phones sew every few frames only
 
 // ---- The backpack's bar ------------------------------------------------------------
 // One square for each thing it carries; the chosen one is in the paw.
@@ -693,13 +702,14 @@ function controller(dt, t) {
   if (hit.has('right')) dressing(true)
   if (hit.has('rb') || hit.has('lb')) press.turn = hit.has('rb') ? 1 : -1
 }
-let last = 0, drawn = 0, tumbled = false
+let last = 0, drawn = 0, tumbled = false, learned = notes, taught = 0, entered = 0
 function frame(t) {
   // The next one first: trouble in one frame must not stop the valley.
   requestAnimationFrame(frame)
   // Two pictures are drawn behind the page that says to turn, so the valley is ready after it.
   if (page.waits && drawn > 1 || !(page.wide > 0 && page.high > 0)) { last = 0; return }
   drawn++
+  if (!inside) entered = t
   const dt = last ? (t - last) / 1000 : 0
   if (speed) speed.before()
   last = t
@@ -763,14 +773,20 @@ function frame(t) {
   happenings(); race(t)
   if (!arcade.away) smoke(dt)
   view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...!inside && { wave: 1 }, gaze } }, arcade.game)
-  if (inside) { lobby.people(company.friends, company.net); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) } else if (sewing.length && (spare += (view.quality.prep ?? 1) ** 2) >= 1) { spare = 0; if (sewn(sewing[0])) sewing.shift() }
+  if (inside) { lobby.people(company.friends, company.net); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) }
   words(t)
-  // Too much for this computer: next time it starts one step plainer.
-  if (could && grade === could && t > 40000 && view.pace?.beaten) { try { localStorage.setItem('sunvale-slow', could) } catch { /* private windows may refuse */ } }
+  // Too much for this device, or too little: the next visit starts as this one teaches.
+  if (could && inside && t > taught) {
+    taught = t + 5000
+    const more = learn(learned, { could, grade, pace: view.pace, t: t - entered, now: Date.now() })
+    if (more) { learned = more; try { localStorage.setItem('sunvale-learned', JSON.stringify(more)) } catch { /* private windows may refuse */ } }
+  }
   if (speed) speed.after(dt)
   if (times.length >= 600) times.shift()
   times.push(dt * 1000)
 }
+await view.prepare(share => loading(0.7 + 0.25 * share, 'Mixing the colours'))
+await loading(0.96, 'Opening the doors')
 requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
@@ -783,3 +799,5 @@ window.sunvale = {
   }
 }
 document.body.classList.remove('failed')
+// The first pictures are drawn behind the card, until they come smoothly.
+arrive(() => drawn, () => page.waits)

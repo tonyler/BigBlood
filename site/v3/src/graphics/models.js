@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, SphereGeometry, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, SphereGeometry, Vector3 } from '../../vendor/three.core.js'
 import { dice } from './textures.js'
 
 // Shapes that are planted many times over.

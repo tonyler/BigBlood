@@ -1,6 +1,7 @@
 import { clamp, ground, pathway, road, shore, slope, snow } from './terrain.js'
 import { way } from './lands.js'
 import { KIND, barriers, limbs } from './plants.js'
+import { finish } from './kit.js'
 import { earth, housed, paving, runway, street } from './plan.js'
 
 // What grows outside the old meadow: firs up the mountain, trees around the village, grass in the vale.
@@ -22,7 +23,9 @@ function cleared(v) {
 }
 
 // Takes the meadow's records and returns those of the whole land, with the shade the new trees throw.
-export function grow(meadow) {
+// It takes a while: `growing` says in between how far it is, so that the page can move, see loading.js.
+export const grow = meadow => finish(growing(meadow))
+export function* growing(meadow) {
   const mid = meadow.findIndex((k, i) => i % 8 === 6 && k === KIND.cell) - 6
   const old = cleared(meadow.subarray(0, mid)), cells = meadow.slice(mid)
   const more = [], shade = [], place = (...record) => more.push(...record)
@@ -47,6 +50,7 @@ export function grow(meadow) {
     const x = roll() * 100 - 50, z = -58 - roll() * 50, r = 0.35 + roll() * 0.9
     if (pathway(x, z)[0] > 2.2 + r) stone(x, z, r)
   }
+  yield 0.15
   // Around the village: a ring of mixed woods below the hills, single trees in the gardens.
   for (let a = 0; a < 420; a++) {
     const x = roll() * 150 - 75, z = 60 + roll() * 116, rim = Math.max(abs(x) - 62, z - 168, abs(x) > 20 ? 66 - z : -9)
@@ -54,6 +58,7 @@ export function grow(meadow) {
     if (rim < 0 && a % 13 || a % 3 === 0 && rim < 0 && a % 13 || shore(x, z) < 2 || street(x, z) < 3.4 || housed(x, z) < 3.2 || runway(x, z) < 9 || abs(x - road(z)) < 5 || way(x, z)[0] < 5) continue
     tree(x, z, s, t, abs(x) < 66 && rim < 2)
   }
+  yield 0.35
   // A row of poplars leads into the village.
   for (const z of [64.5, 68.5]) for (const side of [-1, 1]) tree(road(z) + side * 5.6, z, 0.8, 0.22)
   for (let a = 0; a < 26; a++) {
@@ -72,8 +77,9 @@ export function grow(meadow) {
 
   // Grass, in cells like the meadow's own.
   const blades = []
-  const sown = (from, to, rows, start, many) => {
+  const sown = function* (from, to, rows, start, many) {
     for (let row = 0; row < rows; row++) for (let col = from; col < to; col++) {
+      if (col === from) yield 0.4 + 0.5 * row / rows
       const cx = (col + 0.5) * CELL, cz = start + (row + 0.5) * CELL, header = blades.length, at = blades.length
       blades.push(cx, 0, cz, 0, 0, 0, KIND.cell, 0)
       for (let a = 0; a < many; a++) {
@@ -89,9 +95,10 @@ export function grow(meadow) {
       else blades[header + 3] = blades.length
     }
   }
-  sown(-10, 10, 16, 58, 380)
-  sown(-9, 9, 3, -58 - 3 * CELL, 380)
+  yield* sown(-10, 10, 16, 58, 380)
+  yield* sown(-9, 9, 3, -58 - 3 * CELL, 380)
 
+  yield 0.92
   const all = new Float32Array(old.length + more.length + cells.length + blades.length)
   all.set(old); all.set(more, old.length)
   let base = old.length + more.length

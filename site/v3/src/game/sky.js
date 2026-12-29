@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from 'three'
+import { Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { clamp, ground, pool, shore } from '../world/terrain.js'
 import { base, KO } from './ragdoll.js'
 

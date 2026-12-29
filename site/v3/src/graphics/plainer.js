@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry } from 'three'
+import { BufferAttribute, BufferGeometry } from '../../vendor/three.core.js'
 import { PAINTS } from '../world/kit.js'
 import { plain } from './plain.js'
 

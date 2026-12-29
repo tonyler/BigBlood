@@ -1,4 +1,4 @@
-import { Matrix4 } from 'three'
+import { Matrix4 } from '../../vendor/three.core.js'
 
 // Small houses for the hamlets, and what stands about them: walls of logs, boards, stone or
 // cane, steep roofs to walk on, decks on piles, stairs, wood piles and soft things that throw

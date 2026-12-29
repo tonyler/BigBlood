@@ -1,4 +1,4 @@
-import { CustomBlending, GLSL3, OneMinusSrcAlphaFactor, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor } from 'three'
+import { CustomBlending, GLSL3, OneMinusSrcAlphaFactor, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor } from '../../vendor/three.core.js'
 import { paint } from '../world/kit.js'
 import { ROOF } from '../game/cars.js'
 

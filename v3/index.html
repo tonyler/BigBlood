@@ -75,6 +75,17 @@ body.dressing>nav,body.dressing>#stick,body.dressing>#dog,body.dressing>aside,bo
 #moves{position:fixed;left:max(10px,var(--sl));bottom:max(10px,var(--sb));right:calc(min(calc(47*var(--w)),440px) + 14px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #moves button{height:34px;padding:0 11px;font-size:13px}
 @media(max-height:430px),(max-width:430px) and (pointer:coarse) and (orientation:portrait){#closet .foot{grid-template-columns:repeat(4,auto)}#closet .foot button{padding:0 3px;font-size:12px}#moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#moves button{flex:0 0 auto;touch-action:pan-x}}
+/* While the valley is made. Only what the browser can move by itself moves here, for the page is busy. */
+#load{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(2.4*var(--h));background:linear-gradient(#91cfdc,#dfe3b4 62%,#7f9a45 62%,#3f5f35);text-align:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility .5s}
+.loading>#load{opacity:1;visibility:visible;transition:none}
+.loading>#name,.loading>#crowd,.failed>#load{visibility:hidden}
+#load h1{margin:0;font:800 clamp(30px,9vmin,58px)/1 system-ui;color:#fff;text-shadow:0 3px 0 #2e1e1a,0 0 3px #2e1e1a,0 0 3px #2e1e1a}
+#load svg{width:clamp(84px,27vmin,170px);height:clamp(84px,27vmin,170px);overflow:visible;transform-origin:50% 92%;animation:nod 1.5s ease-in-out infinite;will-change:transform}
+#load p{margin:0;min-height:1.3em;font-size:16px;font-weight:700;color:#fff;text-shadow:0 1px 3px #10201c}
+#load div{width:min(calc(56*var(--w)),340px);height:16px;border:3px solid #2e1e1a;border-radius:11px;background:#fff6df;overflow:hidden}
+#load i{display:block;height:100%;border-radius:8px;background:#fed62e;transform:translateX(-100%);transition:transform .9s cubic-bezier(.2,.7,.3,1);will-change:transform}
+@keyframes nod{0%,100%{transform:rotate(-7deg)}25%{transform:translateY(-7%)}50%{transform:rotate(7deg)}75%{transform:translateY(-7%)}}
+@media(prefers-reduced-motion:reduce){#load svg{animation:none}}
 /* The way in: a name, and who else is here. */
 #name{position:fixed;z-index:3;top:50%;right:max(5%,var(--sr));transform:translateY(-50%);width:min(calc(44*var(--w)),380px);max-height:calc(100*var(--h));overflow-y:auto;box-sizing:border-box;padding:20px 24px;border:3px solid #2e1e1a;border-radius:24px;background:#fff6dff2;color:#3a2a22;display:flex;flex-direction:column;gap:12px}
 #name h1{margin:0;font-size:27px;line-height:1.1;color:#a5561d}
@@ -215,7 +226,8 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#tr
 @keyframes turn{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
 @media(prefers-reduced-motion:reduce){#turn svg g{animation:none;transform:rotate(-90deg)}}
 </style>
-<body class="naming">
+<body class="naming loading">
+<div id="load" role="status"><h1>Sunvale</h1><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#huahua"/></svg><div><i></i></div><p>Waking the valley</p></div>
 <canvas aria-label="Sunvale walking demo"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <div id="fight" aria-hidden="true" hidden></div>
@@ -227,7 +239,7 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#tr
 <div id="stick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path class="open" d="M8 11V7a4 4 0 0 1 7.6-1.8"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><i></i></div>
 <nav aria-label="Touch buttons"><button id="act" hidden></button><button id="throw" hidden></button><button id="use" hidden></button><button id="crouch"></button><button id="sprint" hidden></button><button id="jump"></button></nav>
 <div id="bag" role="group" aria-label="On your back" hidden></div>
-<button id="dog" aria-label="Dress your Huahua" title="Dress your Huahua (H)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 26 3 5q9 0 15 8zM39 26 45 5q-9 0-15 8z" fill="#fed62e" stroke="#f0a841" stroke-width="2"/><path d="M10 20 7 9q5 1 8 5zM38 20l3-11q-5 1-8 5z" fill="#fff"/><ellipse cx="24" cy="27" rx="18" ry="16.5" fill="#fed62e"/><path d="M24 15q3 10 8 17 3 10-8 11-11-1-8-11 5-7 8-17z" fill="#fff"/><g fill="#373636"><circle cx="14" cy="27" r="5"/><circle cx="34" cy="27" r="5"/><ellipse cx="24" cy="35" rx="3.4" ry="2.2"/></g><circle cx="15.6" cy="25" r="1.5" fill="#fff"/><circle cx="35.6" cy="25" r="1.5" fill="#fff"/></svg></button>
+<button id="dog" aria-label="Dress your Huahua" title="Dress your Huahua (H)"><svg viewBox="0 0 48 48" aria-hidden="true"><g id="huahua"><path d="M9 26 3 5q9 0 15 8zM39 26 45 5q-9 0-15 8z" fill="#fed62e" stroke="#f0a841" stroke-width="2"/><path d="M10 20 7 9q5 1 8 5zM38 20l3-11q-5 1-8 5z" fill="#fff"/><ellipse cx="24" cy="27" rx="18" ry="16.5" fill="#fed62e"/><path d="M24 15q3 10 8 17 3 10-8 11-11-1-8-11 5-7 8-17z" fill="#fff"/><g fill="#373636"><circle cx="14" cy="27" r="5"/><circle cx="34" cy="27" r="5"/><ellipse cx="24" cy="35" rx="3.4" ry="2.2"/></g><circle cx="15.6" cy="25" r="1.5" fill="#fff"/><circle cx="35.6" cy="25" r="1.5" fill="#fff"/></g></svg></button>
 <div id="moves" role="group" aria-label="Try a move" hidden></div>
 <button id="gear" aria-label="Controls and settings" title="Controls and settings (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
 <section id="menu" aria-label="Controls and settings" hidden></section>
@@ -248,7 +260,7 @@ if(old)fail()
 onunhandledrejection=fail
 onerror=fail
 </script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js","@trystero-p2p/core":"./vendor/trystero/core/index.mjs","@trystero-p2p/nostr":"./vendor/trystero/nostr/index.mjs","@noble/secp256k1":"./vendor/trystero/secp256k1.js"}}</script>
+<script type="importmap">{"imports":{"@trystero-p2p/core":"./vendor/trystero/core/index.mjs","@trystero-p2p/nostr":"./vendor/trystero/nostr/index.mjs","@noble/secp256k1":"./vendor/trystero/secp256k1.js"}}</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

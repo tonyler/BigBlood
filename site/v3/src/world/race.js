@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Vector3 } from 'three'
+import { CatmullRomCurve3, Vector3 } from '../../vendor/three.core.js'
 import { Kit } from './kit.js'
 import { THEMES, placeOf, seeded } from './arenas.js'
 

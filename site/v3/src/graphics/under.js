@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DataTexture, FloatType, HalfFloatType, DataUtils, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, RGBAFormat, Vector3, Vector4 } from 'three'
+import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DataTexture, FloatType, HalfFloatType, DataUtils, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, RGBAFormat, Vector3, Vector4 } from '../../vendor/three.core.js'
 import { PAINTS } from '../world/kit.js'
 import { perlin2 } from '../world/noise.js'
 import { lands } from '../world/lands.js'

@@ -1,6 +1,7 @@
 import { BackSide, BufferAttribute, BufferGeometry, Color, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, InstancedMesh, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, Frustum, Sphere, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
 import { smooth } from '../world/terrain.js'
 import { stirred } from '../game/items.js'
+import { things } from '../game/things.js'
 import { mood } from '../world/plan.js'
 import { CAPS, PART, RIG, TOE, shapes } from '../character/shapes.js'
 import { ROPE_PAINT, cord, weave } from '../character/gear.js'
@@ -349,6 +350,11 @@ export class Small {
     this.ropes = [0, 1, 2].map(() => { const t = this.thing(); t.shape = this.ribbon(); return t })
     this.rope = this.ropes[0]
     this.still = new Map(); this.seenFrom = new Vector3(0, 1e6, 0); this.stirred = -1; this.near = null
+    // One of these and one soft shadow are made at once, so that their paint is ready before the first picture, see `prepare` in view.js.
+    const soft = this.thing(); this.disc(soft); this.pool.push(soft)
+    const first = this.many(0, 8)
+    first.body.count = first.ink.count = 0
+    this.still.set(0, first)
   }
   // The things nobody has touched yet: all of one kind in one go, or a library would take a thousand strokes.
   // They are gathered anew only when the eye has moved a little or one of them was taken.
@@ -357,14 +363,14 @@ export class Small {
     if (stirred.count !== this.stirred || near !== this.near || eye.distanceToSquared(this.seenFrom) > 2) {
       this.stirred = stirred.count; this.near = near; this.seenFrom.copy(eye)
       const lists = new Map()
-      for (const o of items) {
-        if (!o.quiet || o === near) continue
+      things(items).around(eye.x, eye.z, Math.max(INDOORS, OUTDOORS) * this.close, o => {
+        if (o === near) return
         const x = o.at.x - eye.x, y = o.at.y - eye.y, z = o.at.z - eye.z, d = x * x + y * y + z * z
-        if (d > ((o.inside ? INDOORS : OUTDOORS) * this.close) ** 2) continue
+        if (d > ((o.inside ? INDOORS : OUTDOORS) * this.close) ** 2) return
         let l = lists.get(o.kind)
         if (!l) lists.set(o.kind, l = [])
         l.push([d, o])
-      }
+      })
       for (const s of this.still.values()) s.body.count = s.ink.count = 0
       for (const [kind, l] of lists) {
         let s = this.still.get(kind)

@@ -2,6 +2,7 @@ import { Quaternion } from 'three'
 import { clamp, smooth } from '../world/terrain.js'
 import { AWAY, HELD, LOOSE, REST, STOWED, WORN } from './items.js'
 import { KINDS } from './kinds.js'
+import { things } from './things.js'
 import { near } from './rides.js'
 import { limply } from './ragdoll.js'
 import { airily } from './sky.js'
@@ -171,37 +172,45 @@ const round = v => Math.round(v * 1000) / 1000
 export class Shared {
   constructor(items, hand) {
     this.items = items; this.hand = hand; this.id = ''
-    this.facts = items.map(o => ({ count: 0, by: null, was: this.sign(o) }))
+    this.facts = items.map(o => ({ count: 0, by: null, was: this.sign(o), now: o.state, bites: o.bites }))
   }
+  // Nothing here goes through all items: what nobody ever touched has nothing to tell, see things.js.
+  get store() { return things(this.items) }
+  number(o) { return o ? this.store.indexOf(o) : -1 }
   kind(o) { return o.state === HELD || o.state === WORN ? MINE : o.state === STOWED ? this.hand.slots?.includes(o) ? MINE : APART : o.state === LOOSE ? FLIES : o.state === REST ? LIES : PUT }
-  sign(o) { return this.kind(o) + ':' + o.bites + (o.slots ? ':' + o.slots.map(s => s ? this.items.indexOf(s) : -1) : '') }
+  sign(o) { return this.kind(o) + ':' + o.bites + (o.slots ? ':' + o.slots.map(s => this.number(s)) : '') }
   tell(i) {
     const o = this.items[i], kind = this.kind(o)
-    return { i, n: this.facts[i].count, k: kind === MINE ? APART : kind, b: o.bites, u: o.up ? 1 : 0, p: o.at.toArray().map(round), v: o.speed.toArray().map(round), s: [o.socket, o.slot], ...o.slots && { c: o.slots.map(s => s ? this.items.indexOf(s) : -1) } }
+    return { i, n: this.facts[i].count, k: kind === MINE ? APART : kind, b: o.bites, u: o.up ? 1 : 0, p: o.at.toArray().map(round), v: o.speed.toArray().map(round), s: [o.socket, o.slot], ...o.slots && { c: o.slots.map(s => this.number(s)) } }
   }
   // What this player changed since last time.
   changes() {
     const list = []
-    this.items.forEach((o, i) => {
-      if (o.quiet) return
-      const fact = this.facts[i], now = this.sign(o)
-      if (now === fact.was) return
+    for (const o of this.store.roused) {
+      const i = this.number(o), fact = this.facts[i]
+      // What lies in a backpack may have changed hands without changing itself.
+      if (o.state === fact.now && o.bites === fact.bites && !o.slots && o.state !== STOWED) continue
+      const now = this.sign(o)
+      fact.now = o.state; fact.bites = o.bites
+      if (now === fact.was) continue
       const kind = now.split(':')[0], was = fact.was.split(':')[0]
       fact.was = now
       if (kind === MINE || was === MINE && kind !== APART || was === FLIES && kind === LIES && fact.by === MINE) { fact.count++; fact.by = MINE; list.push(i) }
-    })
+    }
     // A backpack comes after the things in it.
-    return list.sort((a, b) => !!this.items[a].slots - !!this.items[b].slots).map(i => this.tell(i))
+    return list.sort((a, b) => !!this.items[a].slots - !!this.items[b].slots || a - b).map(i => this.tell(i))
   }
   // Everything this player answers for, for someone new.
-  all() { return this.items.map((o, i) => i).filter(i => this.facts[i].by === MINE).sort((a, b) => !!this.items[a].slots - !!this.items[b].slots).map(i => this.tell(i)) }
+  all() { return this.store.roused.map(o => this.number(o)).filter(i => this.facts[i].by === MINE).sort((a, b) => !!this.items[a].slots - !!this.items[b].slots || a - b).map(i => this.tell(i)) }
   told(id, m) {
     const o = this.items[m?.i], fact = this.facts[m?.i], nums = (l, n) => Array.isArray(l) && l.length === n && l.every(Number.isFinite)
     if (!o || !Number.isInteger(m.n) || m.n < 1 || m.n > 1e9 || ![APART, FLIES, LIES, PUT].includes(m.k) || !nums(m.p, 3) || !nums(m.v, 3) || !nums(m.s, 2)) return false
     const own = fact.by === MINE ? this.id : fact.by
     if (m.n < fact.count || m.n === fact.count && own !== null && id > own) return false
     this.hand.yield(o)
-    for (const pack of this.items) if (pack.slots && pack !== o) pack.slots = pack.slots.map(s => s === o ? null : s)
+    // What still lay where the village put it leaves that place first, and what stands on it comes down.
+    if (o.quiet) o.state = REST
+    for (const pack of this.store.roused) if (pack.slots && pack !== o) pack.slots = pack.slots.map(s => s === o ? null : s)
     fact.count = m.n; fact.by = id
     o.line?.coil(); o.on = false; o.pose = null; o.stand(!!m.u)
     o.bites = clamp(floor(+m.b || 0), 0, 9)
@@ -210,7 +219,7 @@ export class Shared {
     o.clock = 0
     if (o.slots && nums(m.c, o.slots.length)) {
       const inside = m.c.map(i => this.items[i] ?? null).map((s, i, all) => s && !s.slots && all.indexOf(s) === i ? s : null)
-      for (const s of inside) if (s) { this.hand.yield(s); s.state = STOWED; this.facts[this.items.indexOf(s)].was = this.sign(s) }
+      for (const s of inside) if (s) { this.hand.yield(s); s.state = STOWED; this.facts[this.number(s)].was = this.sign(s) }
       o.slots = inside
     }
     if (m.k === PUT) { o.state = AWAY; o.socket = clamp(floor(m.s[0]), 0, 1); o.slot = clamp(floor(m.s[1]), 0, 2); o.from.copy(o.at) }
@@ -220,13 +229,13 @@ export class Shared {
   }
   // Somebody left: what they carried falls where they stood, and their heir answers for it.
   left(id, at, heir) {
-    const packed = new Set(this.items.flatMap(o => o.slots ?? []).filter(Boolean))
-    this.items.forEach((o, i) => {
-      const fact = this.facts[i]
-      if (fact.by !== id) return
+    const packed = new Set(this.store.roused.flatMap(o => o.slots ?? []).filter(Boolean))
+    for (const o of this.store.roused) {
+      const fact = this.facts[this.number(o)]
+      if (fact.by !== id) continue
       if (this.kind(o) === APART && !packed.has(o)) { o.at.set(at.x, at.foot + 0.5, at.z); o.speed.set(0, 0, 0); o.clock = 0; o.state = LOOSE }
       fact.count++; fact.by = heir === this.id ? MINE : heir; fact.was = this.sign(o)
-    })
+    }
   }
 }
 

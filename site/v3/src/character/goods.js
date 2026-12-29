@@ -1,4 +1,4 @@
-import { Matrix4, Vector3 } from 'three'
+import { Matrix4, Vector3 } from '../../vendor/three.core.js'
 import { GLOSSY, GLOW, MATTE, put, tube, turned } from './gear.js'
 
 // The small things of shops, kitchens and shelves. Each stands on its own middle, upright, with

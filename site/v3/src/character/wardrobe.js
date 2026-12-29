@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Vector3 } from '../../vendor/three.core.js'
 import { GLOSSY, MATTE, ball, box, put, tube, turned } from './gear.js'
 import { EAR, EYE, arm, beneath, blend, carriers, carve, cut, egg, foot, hand, head, leg, limb, skin, skull, snout, swell, torso, BONE } from './huahua.js'
 import { CHOICES, POT } from './looks.js'
@@ -266,6 +266,22 @@ function covers(name) {
 
 // Each piece is made once and kept: corners of 10 numbers, their triangles and their bones.
 const made = new Map()
+// A thread of its own that sews ahead, see tailor.js, and what it was asked for and has not brought yet.
+let tailor = null
+const asked = new Set()
+export function hire() {
+  if (typeof document !== 'object' || typeof Worker !== 'function') return
+  try {
+    tailor = new Worker(new URL('./tailor.js', import.meta.url), { type: 'module' })
+    tailor.onmessage = ({ data: { key, name, out, under } }) => { asked.delete(key); if (!made.has(key)) made.set(key, out); if (under && !hidden.has(name)) hidden.set(name, under) }
+    tailor.onerror = () => { tailor = null; asked.clear() }          // then everything is sewn here
+  } catch { tailor = null }
+}
+// What the tailor does with an order.
+export function order(part, name, hat) {
+  const out = piece(part, name, hat)
+  return { key: keyOf(part, name, hat), name, out: { ...out, e: new Uint32Array(out.e) }, under: covers(name) }
+}
 const keyOf = (part, name, hat) => part + name + (part === 'hair' ? COVERS[hat] ?? '' : '')
 function piece(part, name, hat) {
   const lid = part === 'hair' ? COVERS[hat] : undefined, key = keyOf(part, name, hat)
@@ -319,11 +335,12 @@ function outfit(look) {
   if (look.pack) { const thick = ['hoodie', 'vest'].includes(look.top); wear.push(['pack', look.pack === 'chute' ? thick ? 'chuteOver' : 'chute' : thick ? 'over' : 'pack']) }
   return wear
 }
-// Makes one missing piece of a look at a time, so that nobody waits. True when all are there.
+// Makes one missing piece of a look at a time, or has them all made, so that nobody waits. True when all are there.
 export function sewn(look) {
-  const next = outfit(look).find(([part, name]) => !made.has(keyOf(part, name, look.hat)))
-  if (next) piece(...next, look.hat)
-  return !next
+  const missing = outfit(look).filter(([part, name]) => !made.has(keyOf(part, name, look.hat)))
+  if (tailor) for (const [part, name] of missing) { const key = keyOf(part, name, look.hat); if (!asked.has(key)) { asked.add(key); tailor.postMessage([part, name, look.hat]) } }
+  else if (missing.length) piece(...missing[0], look.hat)
+  return !missing.length
 }
 export function dress(look, cell) { let step; const work = dressing(look, cell); do step = work.next(); while (!step.done); return step.value }
 // The same bit by bit, so that a frame need not wait for it. `cell`, in metres, asks for a plainer one.
@@ -376,6 +393,6 @@ export function* dressing(look, cell = 0) {
   return out
 }
 // Carve what goes on the back ahead of time, so putting it on does not make the game stutter.
-export const warm = () => { for (const name of Object.keys(PIECES.pack)) piece('pack', name) }
+export function* warm() { for (const name of Object.keys(PIECES.pack)) { yield name; piece('pack', name) } }
 // The words a look may use for each part that has a shape of its own.
 export const shapeless = Object.entries(CHOICES).flatMap(([key, c]) => PIECES[key] && c.options ? Object.keys(c.options).filter(k => k !== 'none' && !PIECES[key][k]).map(k => key + ':' + k) : [])

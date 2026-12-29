@@ -1,7 +1,7 @@
 # BigBlood: Sunvale in Three.js
 
 The Sunvale valley walk, moved from Blood and hand-written WebGL to plain JavaScript and Three.js.
-This is the main BigBlood, live at https://tonyler.github.io/BigBlood/. The `/v3/` address plays the same files.
+This is the main BigBlood, live at https://tonyler.github.io/BigBlood/. The old `/v3/` address forwards there.
 The original Blood game is kept at https://tonyler.github.io/BigBlood/v1/.
 
 ## Run it
@@ -59,8 +59,11 @@ Edit `v3/`, run the build, and commit both.
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
 
-Add `?quality=high` or `?quality=low` to the address to fix the picture quality. Without it, desktops
-start on high and touch screens on low, and the picture gets less sharp when frames arrive late.
+The game picks its own graphics: `src/graphics/quality.js` looks at the graphics chip, the kind of device, its cores and
+memory, `pace.js` adjusts while one plays, and the next visit starts from what the device managed. For tests only,
+`?quality=high` (or `low`, …) fixes the grade.
+`src/loading.js` shows the card at the start. The world is built in short steps behind it, the map and the clothes in
+threads (`world/mapper.js`, `character/tailor.js`), and all paints are made before the name screen opens.
 In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(x, z, yaw, pitch)` moves you.
 
 ## The valley and its keys

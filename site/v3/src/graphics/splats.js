@@ -1,4 +1,4 @@
-import { Matrix4, Vector3 } from 'three'
+import { Matrix4, Vector3 } from '../../vendor/three.core.js'
 import { Kit } from '../world/kit.js'
 import { kindOf } from '../game/paintball.js'
 import { geometry } from './built.js'

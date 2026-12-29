@@ -1,4 +1,4 @@
-import { Euler, Quaternion, Vector3 } from 'three'
+import { Euler, Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { KINDS } from '../game/kinds.js'
 import { BONE } from './huahua.js'
 import { Pose } from './limbs.js'

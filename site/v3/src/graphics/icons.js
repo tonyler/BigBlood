@@ -1,4 +1,4 @@
-import { Color, Euler, Matrix4, OrthographicCamera, Quaternion, Scene, Vector2, Vector3, WebGLRenderTarget } from 'three'
+import { Color, Euler, Matrix4, OrthographicCamera, Quaternion, Scene, Vector2, Vector3, WebGLRenderTarget } from '../../vendor/three.core.js'
 import { KINDS } from '../game/kinds.js'
 import { partOf } from '../character/paws.js'
 import { tinted } from './small.js'

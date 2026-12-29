@@ -1,4 +1,4 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RepeatWrapping, UnsignedByteType } from 'three'
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RepeatWrapping, UnsignedByteType } from '../../vendor/three.core.js'
 
 // Everything leafy, grassy, woody and stony is drawn here once, at start, with a 2D pen.
 // Drawn edges stay sharp up close, where calculated noise only gets softer.

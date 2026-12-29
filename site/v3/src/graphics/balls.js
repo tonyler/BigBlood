@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
+import { Euler, Matrix4, Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { Kit } from '../world/kit.js'
 import { SIZE } from '../game/dodgeball.js'
 import { geometry } from './built.js'

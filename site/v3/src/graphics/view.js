@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DepthTexture, GLSL3, Group, Matrix3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three'
+import { BufferAttribute, BufferGeometry, DepthTexture, Float32BufferAttribute, GLSL3, Group, Matrix3, Mesh, NearestFilter, LinearFilter, OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from '../../vendor/three.module.js'
 import { Valley } from './valley.js'
 import { Small } from './small.js'
 import { Icons } from './icons.js'
@@ -132,10 +132,12 @@ void main(){
 
 // The usual lens, to tell how much larger binoculars show things.
 const LENS = 1 / Math.tan(0.47)
-const NOBODY = []
+// NOTHING stands in for a shape when only its paint is wanted, which is made for shapes with these two.
+const NOBODY = [], NOTHING = new BufferGeometry()
+for (const name of ['position', 'normal']) NOTHING.setAttribute(name, new Float32BufferAttribute([0, 0, 0], 3))
 
 export class View {
-  constructor(canvas, records, shade, quality, steady, dusk, village, rides, course) {
+  constructor(canvas, records, shade, quality, steady, map, village, rides, course) {
     this.canvas = canvas
     this.quality = quality
     this.steady = steady
@@ -144,24 +146,38 @@ export class View {
     this.renderer.setPixelRatio(1)
     this.camera = new PerspectiveCamera(54, 1, 0.035, 1600)
     this.camera.rotation.order = 'YXZ'
-    this.valley = new Valley(records, shade, quality, dusk)
-    // Whoever plays goes along to where a mini game is: the dogs, what they hold and what they stir up.
-    this.live = new Group(); this.valley.scene.add(this.live)
-    this.small = new Small(this.live, this.valley)
-    this.me = new Dog(this.live, this.valley)
-    this.traces = new Traces(this.valley, this.live)
-    this.arena = new Arena(this.valley, this.live)
-    this.built = village && new Built(this.valley, village)
-    this.under = village && new Under(this.valley, this.built.paint, village.glows ?? [])
-    this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
-    this.guests = new Guests(this.live, this.valley)
-    this.rivals = new Guests(this.live, this.valley)      // who drives against the player, see game/race.js
-    this.machines = rides && new Machines(this.valley, this.built.signs, rides)
-    this.chutes = this.built && new Chutes(this.valley, this.built.signs, this.live)
-    this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
-    this.skyward = course && new Skyward(this.valley, this.built.signs, course)
-    this.lures = village?.uses && new Lures(this.valley, this.built.signs, village.uses)
-    this.icons = new Icons(this.renderer, this.small)
+    // Made one after the other, so that the page can show something in between: call each in turn.
+    this.parts = [
+      () => { this.valley = new Valley(records, shade, quality, map) },
+      () => {
+        // Whoever plays goes along to where a mini game is: the dogs, what they hold and what they stir up.
+        this.live = new Group(); this.valley.scene.add(this.live)
+        this.small = new Small(this.live, this.valley)
+        this.me = new Dog(this.live, this.valley)
+        this.traces = new Traces(this.valley, this.live)
+        this.arena = new Arena(this.valley, this.live)
+      },
+      () => { this.built = village && new Built(this.valley, village) },
+      () => {
+        this.under = village && new Under(this.valley, this.built.paint, village.glows ?? [])
+        this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
+        this.guests = new Guests(this.live, this.valley)
+        this.rivals = new Guests(this.live, this.valley)      // who drives against the player, see game/race.js
+      },
+      () => { this.machines = rides && new Machines(this.valley, this.built.signs, rides) },
+      () => {
+        this.chutes = this.built && new Chutes(this.valley, this.built.signs, this.live)
+        this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
+        this.skyward = course && new Skyward(this.valley, this.built.signs, course)
+        this.lures = village?.uses && new Lures(this.valley, this.built.signs, village.uses)
+        this.icons = new Icons(this.renderer, this.small)
+        this.lens()
+      }
+    ]
+  }
+  // What the finished picture is drawn with.
+  lens() {
+    const { quality } = this
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
     this.paper = {
@@ -182,8 +198,51 @@ export class View {
     this.ink.add(page)
     this.flat = new OrthographicCamera()
     this.ease = 1             // lowered when the computer cannot keep up
-    this.pace = steady ? null : new Pace(quality.haze ? { step: 1, late: 0.0195 } : {})
+    this.pace = this.steady ? null : new Pace(quality.haze ? { step: 1, late: 0.0195 } : {})
     this.valley.woods.load(new URL('../world/woods.bin', import.meta.url)).catch(() => {})     // without them there is only haze
+  }
+
+  // Has the graphics chip get every paint ready without anybody waiting for it: the first pictures
+  // would otherwise stand still for seconds. `tell` hears how far it is, 0 to 1.
+  async prepare(tell, patience = 45000) {
+    const { renderer, valley, camera, ink, flat } = this, begun = performance.now(), left = new Set(), seen = new Set(), todo = []
+    const parallel = renderer.getContext().getSupportedExtensions()?.includes('KHR_parallel_shader_compile')
+    // A paint is made for where it goes: the picture, the sun's, or the page.
+    const add = (o, ...to) => { if (o.material && !seen.has(o.material)) { seen.add(o.material); todo.push([o, ...to]) } }
+    for (const [scene, lens, target] of [[valley.scene, camera, this.target], [valley.casting, valley.sunCamera, valley.sun], [ink, flat, null], [this.arena.scene, camera, this.target]]) scene.traverse(o => add(o, scene, lens, target))
+    // Some of the valley's are only put on once something is in sight.
+    for (const paint of valley.paints) add(new Mesh(NOTHING, paint), valley.scene, camera, this.target)
+    // Some chips work on many at once, by themselves: they are asked for all and looked in on. With the
+    // others one waits for each, so it goes one by one and the page can move in between.
+    const take = p => { p.getUniforms(); left.delete(p) }
+    let known = 0, rest = performance.now()
+    for (const [n, [o, scene, lens, target]] of todo.entries()) {
+      renderer.setRenderTarget(target); renderer.compile(o, lens, scene); renderer.setRenderTarget(null)
+      for (const p of renderer.info.programs.slice(known)) parallel ? left.add(p) : take(p)
+      known = renderer.info.programs.length
+      if (performance.now() - rest > 30) { await tell((parallel ? 0.1 : 0.5) * n / todo.length); rest = performance.now() }
+    }
+    for (const all = left.size; left.size;) {
+      const start = performance.now()
+      for (const p of left) if (p.isReady() || start - begun > patience) { take(p); if (performance.now() - start > 30) break }
+      await tell(0.5 - 0.4 * left.size / all)
+    }
+    // The chip itself only gets ready for a paint when something is first drawn with it, and then the
+    // whole page stands still. So one thing of each is drawn here, unseen, and the page moves in between.
+    const gl = renderer.getContext(), auto = renderer.autoClear
+    renderer.autoClear = false
+    for (const [n, [o, , lens, target]] of todo.entries()) {
+      if (o.geometry === NOTHING) continue
+      const { visible, frustumCulled, count, geometry } = o, some = geometry.instanceCount
+      Object.assign(o, { visible: true, frustumCulled: false }); if (count === 0) o.count = 1; if (some === 0) geometry.instanceCount = 1
+      renderer.setRenderTarget(target); renderer.render(o, lens); renderer.setRenderTarget(null)
+      Object.assign(o, { visible, frustumCulled }); if (count === 0) o.count = 0; if (some === 0) geometry.instanceCount = 0
+      const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gl.flush()
+      do await tell(0.5 + 0.5 * n / todo.length); while (gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - begun < patience && !gl.isContextLost())
+      gl.deleteSync(done)
+    }
+    renderer.autoClear = auto
   }
 
   // Put a look, and perhaps the backpack, on the walker's Huahua, and its coat on the paws the walker sees.

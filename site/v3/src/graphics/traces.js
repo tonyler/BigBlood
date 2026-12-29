@@ -1,4 +1,4 @@
-import { CustomBlending, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, OneMinusSrcAlphaFactor, ShaderMaterial, SrcAlphaFactor, ZeroFactor } from 'three'
+import { CustomBlending, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, OneMinusSrcAlphaFactor, ShaderMaterial, SrcAlphaFactor, ZeroFactor } from '../../vendor/three.core.js'
 import { ground, pool, shore, slope, snow } from '../world/terrain.js'
 import { aloft } from '../world/arenas.js'
 import { terra } from '../world/plan.js'

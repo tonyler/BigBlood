@@ -1,4 +1,4 @@
-import { Frustum, Matrix4, Sphere } from 'three'
+import { Frustum, Matrix4, Sphere } from '../../vendor/three.core.js'
 import { Dog, rest } from './dogs.js'
 import { sewn } from '../character/wardrobe.js'
 import { tidy } from '../character/looks.js'

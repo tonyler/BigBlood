@@ -1,4 +1,4 @@
-import { GLSL3, Group, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
+import { GLSL3, Group, Mesh, PlaneGeometry, ShaderMaterial } from '../../vendor/three.core.js'
 import { Kit } from '../world/kit.js'
 import { ground, pool, shore } from '../world/terrain.js'
 import { TYRE } from '../game/rides.js'

@@ -1,4 +1,4 @@
-import { Kit } from './kit.js'
+import { Kit, finish } from './kit.js'
 import { SITES } from './lands.js'
 import { flight, mound } from './mounds.js'
 import { trampoline } from './course.js'
@@ -126,14 +126,19 @@ const PLANS = [
 // Whether a place lies in a room of the ruins, where no daylight comes.
 export const vault = (x, z, y) => PLANS.some(({ site: [a, b, r, high], rooms }) => abs(x - a) < r && abs(z - b) < r && rooms.some(v => x - a > v[0] && x - a < v[2] && z - b > v[1] && z - b < v[3] && y - high > v[4] - 0.3 && y - high < v[5]))
 // `kit` makes an empty kit for the pictures; walls, wares and signs go where it says.
-export function ruins(kit = () => new Kit()) {
-  return PLANS.map(({ name, site: [x, z, , y], build, lamps, wide, deep, middle, under }) => {
+// One place after the other: after each, whoever asked may do something else first.
+export function* raising(kit = () => new Kit()) {
+  const all = []
+  for (const { name, site: [x, z, , y], build, lamps, wide, deep, middle, under } of PLANS) {
     const kits = [kit(), kit(), kit()], glows = [], [mx, mz] = middle ?? [x, z]
     // Down in the caves everything is as dark as the place it stands in.
     if (under) for (const k of kits) k.indoor = 0.1; else kits[1].indoor = 0.27
     for (const k of kits) { k.matrix.makeTranslation(x, y, z); k.glows = glows }
     build(...kits)
     const [shell, inside, blind] = kits
-    return { name, at: [mx, mz, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, under, glows, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) }
-  })
+    all.push({ name, at: [mx, mz, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, under, glows, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) })
+    yield all.length / PLANS.length
+  }
+  return all
 }
+export const ruins = kit => finish(raising(kit))

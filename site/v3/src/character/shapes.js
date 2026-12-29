@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Vector3 } from '../../vendor/three.core.js'
 import { clamp, smooth } from '../world/terrain.js'
 
 // Real shapes for the paws and for what they pick up, worked out from formulas.

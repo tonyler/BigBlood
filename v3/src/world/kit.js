@@ -26,10 +26,22 @@ export class Kit {
   // `shared` collects what is more than a picture: walls to bump into, seats, dogs, wares, signs.
   constructor(shared = {}) {
     Object.assign(this, { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], lamps: [] }, shared)
-    this.position = []; this.normal = []; this.tint = []; this.look = []; this.index = []
+    this.corners = 0; this.index = []
+    this.room(64)
     this.matrix = new Matrix4(); this.stack = []
     this.indoor = 0
   }
+  // What the corners are like, in lists the graphics chip can take as they are. They double when full:
+  // a village has millions of numbers, and plain lists of them take seconds.
+  room(n) {
+    const more = (list, old, size) => { const l = new list(n * size); if (old) l.set(old); return l }
+    this.places = more(Float32Array, this.places, 3); this.ways = more(Int8Array, this.ways, 3); this.tints = more(Uint8Array, this.tints, 4); this.looks = more(Float32Array, this.looks, 3)
+    this.space = n
+  }
+  get position() { return this.places.subarray(0, this.corners * 3) }
+  get normal() { return this.ways.subarray(0, this.corners * 3) }
+  get tint() { return this.tints.subarray(0, this.corners * 4) }
+  get look() { return this.looks.subarray(0, this.corners * 3) }
   // Everything made inside `make` is moved to x, y, z and turned by degrees round the upright axis.
   // `tip` leans it towards its front, `roll` to its side.
   within(x, y, z, turn, make, { tip = 0, roll = 0, size = 1 } = {}) {
@@ -49,11 +61,14 @@ export class Kit {
 
   corner(x, y, z, nx, ny, nz, p, u = p.u, v = p.v) {
     // Written out by hand: this runs some hundred thousand times.
-    const e = this.matrix.elements, a = e[0] * nx + e[4] * ny + e[8] * nz, b = e[1] * nx + e[5] * ny + e[9] * nz, c = e[2] * nx + e[6] * ny + e[10] * nz, l = Math.sqrt(a * a + b * b + c * c) || 1
-    this.position.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14])
-    this.normal.push(a / l, b / l, c / l)
-    this.tint.push(p.colour[0], p.colour[1], p.colour[2], this.indoor * 255); this.look.push(p.kind, u, v)
-    return this.position.length / 3 - 1
+    const e = this.matrix.elements, a = e[0] * nx + e[4] * ny + e[8] * nz, b = e[1] * nx + e[5] * ny + e[9] * nz, c = e[2] * nx + e[6] * ny + e[10] * nz, l = 127 / (Math.sqrt(a * a + b * b + c * c) || 1)
+    if (this.corners === this.space) this.room(this.space * 2)
+    const { places, ways, tints, looks } = this, n = this.corners++, i = n * 3, j = n * 4, { colour } = p
+    places[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; places[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; places[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]
+    ways[i] = Math.round(a * l); ways[i + 1] = Math.round(b * l); ways[i + 2] = Math.round(c * l)
+    tints[j] = colour[0]; tints[j + 1] = colour[1]; tints[j + 2] = colour[2]; tints[j + 3] = this.indoor * 255
+    looks[i] = p.kind; looks[i + 1] = u; looks[i + 2] = v
+    return n
   }
   // One flat piece of wall; seen from its front, the four corners go round it anticlockwise.
   face(a, b, c, d, colour) {
@@ -93,7 +108,7 @@ export class Kit {
   // A box with its edges taken off, so they catch the light.
   box(x, y, z, w, h, d, colour, { bevel = min(0.022, min(w, h, d) * 0.22), solid = false, turn = 0, tip = 0, roll = 0 } = {}) {
     if (turn || tip || roll) return this.within(x, y, z, turn, () => this.box(0, 0, 0, w, h, d, colour, { bevel, solid }), { tip, roll })
-    const p = paint(colour), base = this.position.length / 3, a = w / 2, b = h / 2, c = d / 2, cy = y + b
+    const p = paint(colour), base = this.corners, a = w / 2, b = h / 2, c = d / 2, cy = y + b
     if (!bevel) {
       for (const [nx, ny, nz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
         // Two directions along the face, so that their cross is the way it looks.
@@ -134,11 +149,11 @@ export class Kit {
     const slope = i => { const a = line[max(0, i)], b = line[min(line.length - 1, i + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l = hypot(dr, dy) || 1; return [dy / l, -dr / l] }
     if (smooth) {
       // Rounded all the way: neighbours share their corners.
-      const first = this.position.length / 3, row = sides + 1
+      const first = this.corners, row = sides + 1
       line.forEach(([r, h], i) => { const a = slope(max(0, i - 1)), b = slope(min(i, line.length - 2)), n = [a[0] + b[0], a[1] + b[1]]; for (let k = 0; k <= sides; k++) { const s = sin(k / sides * 2 * PI), c = cos(k / sides * 2 * PI); this.corner(x + r * s, y + h, z + r * c * flat, n[0] * s, n[1], n[0] * c, p) } })
       for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < sides; k++) { const o = first + i * row + k; this.index.push(o, o + 1, o + row, o + row, o + 1, o + row + 1) }
     } else for (let i = 0; i + 1 < line.length; i++) {
-      const own = slope(i), first = this.position.length / 3
+      const own = slope(i), first = this.corners
       for (let k = 0; k <= sides; k++) {
         const s = sin(k / sides * 2 * PI), c = cos(k / sides * 2 * PI)
         for (const [[r, h], n] of [[line[i], own], [line[i + 1], own]]) this.corner(x + r * s, y + h, z + r * c * flat, n[0] * s, n[1], n[0] * c, p)
@@ -226,4 +241,9 @@ export function sheet(signs, size = 2048, scale = 110) {
     }
   }
   return y + high
+}
+
+// Does a piece of work that stops now and then (a generator) in one go.
+export function finish(work) {
+  for (;;) { const { done, value } = work.next(); if (done) return value }
 }

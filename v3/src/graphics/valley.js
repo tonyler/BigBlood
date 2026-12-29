@@ -5,7 +5,7 @@ import {
   RepeatWrapping, UnsignedIntType, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
 } from 'three'
 import { HALF, PONDS, SIZE, TILE, clamp, ground, heights } from '../world/terrain.js'
-import { PLAN, chart } from '../world/plan.js'
+import { PLAN } from '../world/plan.js'
 import { KIND, SHADE } from '../world/plants.js'
 import { TURF, brush, flora, turf } from '../world/flora.js'
 import { ask } from '../world/gardener.js'
@@ -161,7 +161,7 @@ function terrain() {
 }
 
 export class Valley {
-  constructor(records, shade, quality, dusk = []) {
+  constructor(records, shade, quality, map) {
     this.v = records
     this.quality = quality
     this.haze = new Haze(quality.haze)
@@ -183,7 +183,7 @@ export class Valley {
     soft.generateMipmaps = true
     soft.needsUpdate = true
 
-    const plan = new DataTexture(chart(dusk), PLAN, PLAN, RGBAFormat, UnsignedByteType)
+    const plan = new DataTexture(map, PLAN, PLAN, RGBAFormat, UnsignedByteType)
     plan.minFilter = LinearMipmapLinearFilter; plan.magFilter = LinearFilter
     plan.generateMipmaps = true; plan.anisotropy = 4
     plan.needsUpdate = true
@@ -217,10 +217,15 @@ export class Valley {
       sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size },
       caves: { value: null }, cavelight: { value: null }, dug: { value: 0 }          // see under.js
     }
-    const paint = (vertexShader, fragmentShader, more = {}) => new ShaderMaterial({
-      glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: this.uniforms, side: DoubleSide, ...more,
-      defines: { DICED: 1, TAPS: quality.taps, NEAR: quality.blades.toFixed(1), ...more.defines }
-    })
+    this.paints = []                                      // all there are, for `prepare` in view.js
+    const paint = (vertexShader, fragmentShader, more = {}) => {
+      const m = new ShaderMaterial({
+        glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: this.uniforms, side: DoubleSide, ...more,
+        defines: { DICED: 1, TAPS: quality.taps, NEAR: quality.blades.toFixed(1), ...more.defines }
+      })
+      this.paints.push(m)
+      return m
+    }
     const mesh = (g, m, order) => {
       const o = new Mesh(g, m)
       o.frustumCulled = false

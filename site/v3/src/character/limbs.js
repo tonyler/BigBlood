@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
+import { Euler, Matrix4, Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { BONE, BONES, PALM, PAW, swell } from './huahua.js'
 
 // The Huahua's skeleton in motion: where every bone is, which way it is turned, and arms

@@ -1,6 +1,6 @@
-import { Matrix4 } from 'three'
+import { Matrix4 } from '../../vendor/three.core.js'
 import { HOUSES, CROSS, STRIP } from './plan.js'
-import { Kit, sheet } from './kit.js'
+import { Kit, finish, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
 import { FLAT, GOLD, INK, barrel, basket, bike, bottled, brackets, bulbs, bunting, cart, casing, ceiling, chimney, column, cooler, cornice, crown, curtains, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, lantern, lintel, locker, logs, notice, paw, pegs, porch, post, quoins, radiator, ropes, sack, sconce, shade, shutter, sink, skylight, stairs, tank, tiled, truss, vane, vent, wainscot, wheelchair } from './craft.js'
 import { DETAILS } from './details.js'
@@ -8,7 +8,7 @@ import { LAKE, ground, road } from './terrain.js'
 import { OASIS, SITES } from './lands.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO, ROCK, ROPE } from '../game/kinds.js'
 import { course, trampoline } from './course.js'
-import { ruins } from './ruins.js'
+import { raising } from './ruins.js'
 import { tidy } from '../character/looks.js'
 import { body, parked, wheel } from '../graphics/karts.js'
 
@@ -956,7 +956,9 @@ function streets(k) {
 }
 
 // ---- All of it ---------------------------------------------------------------------------
-export function village() {
+// `building` stops after every house and place and says how far it is, so that a page can show it.
+export const village = () => finish(building())
+export function* building() {
   const shared = { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], songs: [], smokes: [] }
   const kit = house => {
     const k = new Kit(shared)
@@ -965,7 +967,8 @@ export function village() {
     k.smoke = (x, y, z) => shared.smokes.push(k.spot(x, y, z))
     return k
   }
-  const houses = HOUSES.map(h => {
+  const houses = []
+  for (const h of HOUSES) {
     const b = BUILD[h.key], shell = kit(h.key), inside = kit(h.key), blind = kit(h.key), high = b.height ?? 2.8
     inside.indoor = b.indoor ?? 1
     // The three pictures of a house move together.
@@ -988,11 +991,16 @@ export function village() {
     b.top?.(shell, h); b.out?.(shell, h); b.fill(inside, h, b.inner, b.trim)
     const more = DETAILS[h.key]
     more.top?.(shell, h, S); more.out?.(shell, h, S); more.fill?.(inside, h, S)
-    return { h, high, dim: b.indoor ?? 1, shell, inside, blind }
-  })
+    houses.push({ h, high, dim: b.indoor ?? 1, shell, inside, blind })
+    yield 0.4 * houses.length / HOUSES.length
+  }
   const street = kit(null)
   streets(street)
-  const old = ruins(() => kit(null))
+  yield 0.45
+  const work = raising(() => kit(null))
+  let step
+  while (!(step = work.next()).done) yield 0.45 + 0.55 * step.value
+  const old = step.value
   const used = sheet(shared.signs)
   return { houses, street, ruins: old, glows: old.flatMap(r => r.glows), used, ...shared }
 }

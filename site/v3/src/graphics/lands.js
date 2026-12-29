@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from '../../vendor/three.core.js'
 import { HALF, clamp, hill, soil } from '../world/terrain.js'
 import { ISLANDS, SEA, SUNK, lands, way } from '../world/lands.js'
 import { PLACES, below } from '../world/under.js'

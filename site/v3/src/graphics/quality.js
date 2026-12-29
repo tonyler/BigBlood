@@ -12,19 +12,51 @@ export const QUALITY = {
   phone: { shadow: 1024, reach: 30, taps: 4, mirror: 400, samples: 2, pixels: 1.4e6, least: 1, sharp: 2, blades: 6.5, grass: 0.95, folk: 130, split: 1.1, plants: 150, woods: 640, haze: 640, rooms: 32, close: 0.7, prep: 0.5 },
   pocket: { shadow: 1024, reach: 26, taps: 3, mirror: 0, samples: 2, pixels: 0.8e6, least: 1, sharp: 2, blades: 5, grass: 0.85, folk: 100, split: 0.95, plants: 110, woods: 440, haze: 440, rooms: 26, close: 0.55, prep: 0.4 }
 }
-const BELOW = { high: 'mid', mid: 'low', phone: 'pocket' }
+const BELOW = { high: 'mid', mid: 'low', low: 'pocket', phone: 'pocket' }, ABOVE = { pocket: 'phone', low: 'mid', mid: 'high' }
 
-// Which of them suits a computer. gpu: what its graphics chip calls itself, as far as the browser tells.
-export function grade({ fine = true, cores = 4, memory = 8, gpu = '' }) {
+// Chips in phones that are strong enough for `phone`, by the name the browser gives them: the big
+// ones of the last years. Of iPhones only "Apple GPU" is told.
+const strong = name => {
+  const adreno = +/adreno\D*(\d{3})\b/.exec(name)?.[1]
+  return adreno >= 725 && adreno !== 810 || /immortalis|mali-g7\d\d|mali-g1\b|xclipse 9|apple (a1[5-9]|a[2-9]\d|m\d)/.test(name)
+}
+// Chips known to be modest, whatever else the phone has.
+const modest = name => /adreno|mali|xclipse|powervr (rogue|ge|gm)/.test(name) && !strong(name)
+
+// Which of them suits a device. gpu: what its graphics chip calls itself, as far as the browser tells;
+// some browsers give false numbers for cores and memory, so a known name counts for more.
+export function grade({ fine = true, hand = !fine, cores = 4, memory = 8, gpu = '' }) {
   const name = gpu.toLowerCase(), told = /\b(rtx|gtx|geforce|quadro|radeon (rx|pro)|apple m\d|arc\b)/.test(name)
-  if (/swiftshader|llvmpipe|software|basic render/.test(name)) return 'low'
-  if (!fine) return cores >= 8 && memory >= 6 || /apple (a1[5-9]|a[2-9]\d|gpu)/.test(name) && cores >= 6 ? 'phone' : 'pocket'
+  // No graphics chip at work at all: the least there is.
+  if (/swiftshader|llvmpipe|software|basic render/.test(name)) return 'pocket'
+  if (hand) return strong(name) || !modest(name) && cores >= (/apple/.test(name) ? 6 : 8) && memory >= 6 ? 'phone' : 'pocket'
   if (told) return cores >= 4 ? 'high' : 'mid'
   if (/intel|uhd|iris|mali|adreno|vega|radeon\(tm\) graphics|radeon graphics/.test(name)) return 'mid'
   return cores >= 8 && memory >= 8 ? 'high' : cores >= 4 ? 'mid' : 'low'
 }
 export const lower = name => BELOW[name] ?? name
-// What this computer is, asked once on a canvas that is thrown away.
+export const higher = name => ABOVE[name] ?? name
+
+// What the game learned by itself on this device: { could, grade, at, no }. A visit that was too much
+// makes the next one plainer, one that went easily all along makes it finer, one step at most; `no` is
+// what was tried and was too much. After two weeks it is forgotten, for the phone may have been hot.
+const WEEKS = 14 * 864e5
+const kept = (notes, could, now) => notes?.could === could && notes.at <= now && now - notes.at < WEEKS && [lower(could), could, higher(could)].includes(notes.grade) ? notes : null
+export const recall = (notes, could, now) => kept(notes, could, now)?.grade ?? could
+// `pace` as in pace.js, `t` milliseconds since the start. The new notes, or null when nothing is new.
+export function learn(notes, { could, grade, pace, t, now }) {
+  if (t < 40000 || !pace) return null
+  const old = kept(notes, could, now), trying = grade !== could && grade === higher(could)
+  // What was only tried because the last visit went well has to go well, too.
+  if (pace.beaten || trying && pace.step >= 4) {
+    const next = lower(grade)
+    return next === grade || next === old?.grade || grade === lower(could) ? null : { could, grade: next, no: grade, at: now }
+  }
+  const next = grade !== could && grade === lower(could) ? could : higher(grade)
+  return pace.easy < 60 || trying || next === grade || next === old?.no || next === old?.grade ? null : { could, grade: next, at: now }
+}
+
+// What this device is, asked once on a canvas that is thrown away.
 export function machine(fine) {
   let gpu = ''
   try {
@@ -32,5 +64,7 @@ export function machine(fine) {
     gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
     gl.getExtension('WEBGL_lose_context')?.loseContext()
   } catch { /* it does not say */ }
-  return { fine, gpu, cores: navigator.hardwareConcurrency ?? 4, memory: navigator.deviceMemory ?? 8 }
+  // A phone with a mouse is still a phone, and an iPad calls itself a Mac.
+  const { userAgent = '', maxTouchPoints = 0 } = navigator, hand = !fine || /android|iphone|ipad|ipod/i.test(userAgent) || /macintosh/i.test(userAgent) && maxTouchPoints > 1
+  return { fine, hand, gpu, cores: navigator.hardwareConcurrency ?? 4, memory: navigator.deviceMemory ?? 8 }
 }

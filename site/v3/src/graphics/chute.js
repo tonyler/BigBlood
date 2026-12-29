@@ -1,4 +1,4 @@
-import { Mesh, Quaternion, Vector3 } from 'three'
+import { Mesh, Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { Kit, paint } from '../world/kit.js'
 import { geometry, painted } from './built.js'
 import { BEFORE, GRIP, hangs } from '../game/sky.js'
