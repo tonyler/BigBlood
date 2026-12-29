@@ -19,9 +19,11 @@ export const ISLANDS = [
 // Level places for what is built out there: x, z, how wide, how high.
 export const SITES = [[60, 640, 84, 5], [-110, 790, 58, 6], [215, 800, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10],
   // Hamlets: in the woods, by the sea, in the mountains, on the jungle river.
-  [-262, 420, 34, 10], [340, -228, 32, 2.8], [-250, -330, 32, 24], [-905, 146, 32, 2],
-  // Hills with caves in them: in the woods, in the jungle, in the mountains.
-  [300, 470, 46, 9], [-620, 300, 46, 9], [240, -420, 46, 24]]
+  [-262, 420, 34, 10], [340, -228, 32, 2.8], [-250, -330, 32, 24], [-905, 146, 32, 2]]
+// Hills like all the others, with grass, trees and snow on them: x, z, how wide the foot, how high it
+// lies, how much the top rises over it, from how far out, and over how many metres. Under the second
+// and the third there is a cave, see under.js.
+export const HILLS = [[300, 470, 46, 9, 6.5, 43, 40], [-620, 300, 64, 9, 15, 67, 40], [240, -420, 64, 24, 18, 67, 40]]
 // Level places at the bottom of the bay, where a city went under: x, z, how wide, how high.
 export const SUNK = [[800, 105, 78, -15], [598, -168, 44, -11]]
 // What floats in the sky: x, z, how wide, how high.
@@ -70,8 +72,8 @@ export function lands(x, z) {
   const share = (s, a, b, c) => smooth((s - max(a, b, c)) / 220 + 0.5)
   const e = share(u, -u, w, -w), s = share(w, -w, u, -u), j = share(-u, u, w, -w), n = share(-w, w, u, -u), all = e + s + j + n || 1
   lot.coast = e / all; lot.jungle = j / all; lot.alps = n / all
-  // The hill with the mushroom cave stands in the woods, whatever the desert does.
-  const dry = s && smooth((DESERT.r - hypot(u - DESERT.x, w - DESERT.z)) / 90 + 0.5) * smooth(hypot(x - SITES[9][0], z - SITES[9][1]) / 60 - 0.9)
+  // The knoll stands in the woods, whatever the desert does.
+  const dry = s && smooth((DESERT.r - hypot(u - DESERT.x, w - DESERT.z)) / 90 + 0.5) * smooth(hypot(x - HILLS[0][0], z - HILLS[0][1]) / 60 - 0.9)
   lot.desert = s / all * dry; lot.woods = s / all * (1 - dry)
   return lot
 }
@@ -120,6 +122,13 @@ export function wild(x, z) {
       if (jungle > 0) land += jungle * wood(x, z)
       if (alps > 0) land += alps * peaks(x, z)
       for (const [a, b, r, high] of SITES) { const d = hypot(x - a, z - b); if (d < r + 60) land += (high - land) * (1 - smooth((d - r) / 60)) }
+      for (const [a, b, r, high, more, foot, steep] of HILLS) {
+        const u = x - a, w = z - b, d = hypot(u, w)
+        if (d > r + 60) continue
+        // No two sides of it are the same.
+        const out = foot - d + smooth(d / 20) * smooth((foot - d) / 8) * 11 * perlin2(55, u * 0.035 + 7, w * 0.035), up = smooth(out / steep)
+        land += (high - land) * (1 - smooth((d - r) / 60)) + up * (more + more * 0.2 * perlin2(56, u * 0.05, w * 0.05) + 0.8 * perlin2(57, u * 0.16, w * 0.16))
+      }
       // A flat beach first, then the land.
       h = min(far * 0.055, 2.2)
       h += (max(2.2, land) - h) * smooth((far - 34) / 130)

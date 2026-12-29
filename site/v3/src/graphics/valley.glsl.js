@@ -245,7 +245,7 @@ void main(){
  vec2 p=world.xz;
  // Where one can go down there is no land.
  vec3 face=cross(dFdx(world),dFdy(world));
- if(dug>0.&&${inRealm('p')}){
+ if(dug>0.&&distance(world,eye)<410.&&${inRealm('p')}){
   float hole=texture(caves,${onMap('p')}).r;
   // Nor do the aprons of its tiles hang down into a mouth.
   if(hole>0.||hole>-1.6&&abs(face.y)<.12*length(face))discard;

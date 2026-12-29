@@ -1,4 +1,4 @@
-import { CITY, WAYS, at, cave, hole } from './under.js'
+import { CITY, HILLWAYS, WAYS, at, cave, hole } from './under.js'
 import { BLUE, GOLDEN, LILAC, PINK, creeper, crystals, mushroom, water } from './caves.js'
 import { barrel, bouncy, cottage, door, flags, log, pane, rail, set, steps } from './cottage.js'
 import { bulbs, cart, column, hanging, lantern, post, sack } from './craft.js'
@@ -8,6 +8,7 @@ import { boulder, dice, rgb, tooth } from './rock.js'
 import { tidy } from '../character/looks.js'
 import { BINOCULARS, LIGHTER, ROPE } from '../game/kinds.js'
 import { HALLS, SUN, floorOf, glow, lamppost, wallOf, worms } from './hollows.js'
+import { KNOLLS } from './knolls.js'
 
 // What stands in the caves of under.js, most of all the city: Underpaw. Every place has its own
 // square with its middle at 0, 0 and its floor at height 0. Lamps are told to the kit as `glows`;
@@ -204,13 +205,13 @@ function city(shell, inside, blind) {
 }
 
 // ---- The passages: a little light here and there, so one knows that they go on ----------------
-const NAMES = ['ramp', 'runway', 'neck', 'stairway', 'deep road', 'gallery', 'vein way', 'crawl', 'squeeze', 'tangle', 'loop', 'chute', 'nook way', 'bone way', 'secret', 'hush']
+const NAMES = ['ramp', 'runway', 'neck', 'stairway', 'deep road', 'gallery', 'vein way', 'crawl', 'squeeze', 'tangle', 'loop', 'chute', 'nook way', 'bone way', 'secret', 'hush', 'shrine east', 'shrine west', 'gem way', 'root way', 'ice south', 'ice north', 'den way', 'slide']
 function* along(way, step, from = step / 2) {
   let left = from
   for (let i = 1; i < way.length; i++) { const [ax, az, ay, ar] = way[i - 1], [bx, bz, by, br] = way[i], l = hypot(bx - ax, bz - az); for (; left < l; left += step) { const t = left / l; yield [ax + (bx - ax) * t, az + (bz - az) * t, ay + (by - ay) * t, ar + (br - ar) * t, (bx - ax) / l, (bz - az) / l] } left -= l }
 }
 const passage = (way, n) => (shell) => {
-  const roll = dice(n * 7 + 3), k = shell, wide = way[1][3], hue = [GOLDEN, BLUE, LILAC, PINK]
+  const cold = way[0][1] < -300, roll = dice(n * 7 + 3), k = shell, wide = way[1][3], hue = cold ? [BLUE, LILAC, BLUE, BLUE] : [GOLDEN, BLUE, LILAC, PINK], [root, tip] = (cold ? ['8fd0f6', 'f0fbff'] : ['7c7886', 'b0a8b4']).map(rgb)
   let i = 0
   for (const [x, z, , r, ux, uz] of along(way, wide > 5 ? 17 : 21, 9)) {
     i++
@@ -219,7 +220,7 @@ const passage = (way, n) => (shell) => {
     let d = r * 0.5
     while (d < r + 4 && cave(x - uz * s * d, z + ux * s * d) > 0.45) d += 0.15
     const p = x - uz * s * d, q = z + ux * s * d
-    if (cave(p, q) < 0.1 || at.v > -3 || at.c > 5) continue
+    if (cave(p, q) < 0.1 || at.v > -3 || (n < WAYS.length ? at.c > 5 : hole(p, q) > -1.5)) continue
     const c = hue[(n + i) % 4], tint = rgb(c[1]).map(v => v / 255 * 0.55)
     for (let e = 0; e < 4; e++) { const a = e * 2.2 + n, m = 0.1 + 0.13 * roll(), u = p + (e ? 0.32 : 0) * sin(a), w = q + (e ? 0.32 : 0) * cos(a); if (cave(u, w) > 0) mushroom(k, u, at.f, w, m, 0.12 + m * (1 + roll()), c, a) }
     cave(p, q); glow(k, p, at.f + 0.5, q, 5.5, tint)
@@ -228,8 +229,8 @@ const passage = (way, n) => (shell) => {
   for (const [x, z, , r, ux, uz] of along(way, 3.4)) for (const s of [-1, 1]) {
     const d = r * (0.62 + 0.3 * roll()), p = x - uz * s * d, q = z + ux * s * d
     if (roll() < 0.45 || cave(p, q) < 0.3 || at.v > -4) continue
-    const c = at.c, room = c - at.f - 1.9; if (c > 7 || room < 0.25 || hole(p, q) > -1) continue
-    tooth(k, p, c + 0.1, q, 0.1 + 0.14 * roll(), -min(room, 0.3 + 1.1 * roll()), rgb('7c7886'), rgb('b0a8b4'), roll() * 9, 0.6)
+    const c = at.c, room = c - at.f - 1.9; if (n < WAYS.length && c > 7 || room < 0.25 || hole(p, q) > -1) continue
+    tooth(k, p, c + 0.1, q, 0.1 + 0.14 * roll(), -min(room, 0.3 + 1.1 * roll()), root, tip, roll() * 9, 0.6)
   }
   // Loose stones lie at the foot of the walls of what is wide enough.
   if (wide > 3) for (const [x, z, , r, ux, uz] of along(way, 6)) for (const s of [-1, 1]) {
@@ -238,12 +239,12 @@ const passage = (way, n) => (shell) => {
     boulder(k, p, at.f + 0.1, q, 0.25 + 0.4 * roll(), (up, h) => { const v = 0.8 + 0.2 * up; return [128 * v, 120 * v, 134 * v] }, roll() * 90, { kind: 26 })
   }
 }
-const passages = WAYS.map((way, n) => {
+const passages = [...WAYS, ...HILLWAYS].map((way, n) => {
   const xs = way.map(p => p[0]), zs = way.map(p => p[1]), a = (min(...xs) + max(...xs)) / 2, b = (min(...zs) + max(...zs)) / 2
   return { name: NAMES[n], site: [0, 0, 0, 0], middle: [a, b], wide: hypot(max(...xs) - a, max(...zs) - b), build: passage(way, n) }
 })
 
 export const DEPTHS = [
   { name: 'underpaw', site: [CITY[0], CITY[1], CITY[2], CITY[4]], wide: CITY[2], build: city },
-  ...HALLS, ...passages
-].map(o => ({ rooms: [], lamps: [], under: !o.open && (['ramp', 'runway', 'neck', 'shroomwood'].includes(o.name) ? 'seen' : true), ...o }))
+  ...HALLS, ...KNOLLS, ...passages
+].map(o => ({ rooms: [], lamps: [], under: !o.open && (['ramp', 'runway', 'neck', 'shroomwood', 'old shrine', 'ice hall', 'shrine east', 'shrine west', 'ice south', 'ice north', 'slide'].includes(o.name) ? 'seen' : true), ...o }))

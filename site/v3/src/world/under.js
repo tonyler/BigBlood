@@ -13,7 +13,10 @@ const { sin, cos, abs, min, max, hypot, floor, ceil, exp, log, sqrt, PI } = Math
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) }
 export const CITY = [-118, 393, 48, 37, -21, 21], HOLLOW = [-26, 446, 34, 24, -26, 24], MINE = [152, 400, 24, 15, -28, 13], GROVE = [238, 318, 32, 24, -18, 15]
 export const BONES = [78, 470, 20, 13, -36, 14], TEMPLE = [-74, 486, 17, 13, -34, 13], CRYSTAL = [236, 436, 18, 14, -32, 12], HOARD = [-160, 351, 8, 7, -18.5, 6], VEIN = [153, 365, 8, 6.5, -31, 5.5], NOOK = [91, 305, 5, 4.5, -15, 4]
-export const ROOMS = [CITY, HOLLOW, MINE, GROVE, BONES, TEMPLE, CRYSTAL, HOARD, VEIN, NOOK]
+// Under two hills of lands.js: an old shrine in the jungle, and where the ice never melts. Planes go through both.
+export const SHRINE = [-620, 300, 25, 18, 3, 14], GEMS = [-594, 271, 10.5, 8, 4, 8], ROOTS = [-611, 332, 9.5, 8, 3, 7]
+export const ICE = [248, -422, 21, 16, 18, 14.5], DEN = [213, -402, 7, 6, 33, 4.6]
+export const ROOMS = [CITY, HOLLOW, MINE, GROVE, BONES, TEMPLE, CRYSTAL, HOARD, VEIN, NOOK, SHRINE, GEMS, ROOTS, ICE, DEN]
 export const WAYS = [
   // Down from the way to the south, wide enough for a truck, or for a pilot with a steady paw.
   [[18, 374, 10.4, 6, 8], [6, 375, 8, 6.2, 8], [-14, 377, 2, 6.4, 8], [-34, 382, -4.5, 6.4, 8], [-54, 388, -11.5, 6.4, 8.5], [-74, 392, -18.6, 7, 9.5], [-88, 393, -21, 7.5, 11]],
@@ -38,24 +41,46 @@ export const WAYS = [
   [[-38, 464, -26, 1.5, 2.1], [-49, 474, -30.4, 1.3, 1.85], [-60, 481, -34, 1.7, 2.6]],
   [[-146, 368, -21, 1.5, 2.1], [-153, 359, -19.2, 1.35, 1.9], [-158, 354, -18.5, 1.8, 2.6]]
 ]
-export const POSTS = [[-140, 382, 2.4], [-96, 414, 2.1], [-128, 419, 1.8], [-36, 436, 2.2], [-14, 455, 2.5], [-44, 452, 1.5], [146, 407, 1.4], [159, 394, 1.2], [250, 310, 1.7], [233, 332, 1.3], [230, 429, 1.1], [243, 441, 1.3]]
-export const SHAFTS = [[221, 311, 5.6]]
-export const MERES = [[222, 312, 14, 12, -18.55, 4.2], [-6, 436, 9, 6.5, -26.45, 3]]
-// Who digs so much ends up somewhere: the square of the map that has caves under it.
+// The passages in the hills, told from the middle of each hill and the height of the land around it.
+const from = (x, z, y, way) => way.map(([a, b, h, ...more]) => [x + a, z + b, y + h, ...more])
+// Behind the den the floor is ice all the way out: there one slides, wanted or not.
+export const CHUTE = from(240, -420, 24, [[-24, 21, 8.9, 2, 3.2], [-13, 36, 4.4, 2.1, 3.3], [0, 48, 1.4, 2.2, 3.4], [7, 58.5, -2.1, 2.5, 3.8], [9.5, 64, -3.4, 3, 4.5]])
+export const HILLWAYS = [
+  from(-620, 300, 9, [[70, 12, 0.3, 10.5, 13], [44, 8, -5.4, 10, 13], [20, 4, -6, 10.5, 13.5]]),
+  from(-620, 300, 9, [[-20, 3, -6, 10.5, 13.5], [-44, -1, -5.4, 10, 13], [-70, -7, 0.7, 10.5, 13]]),
+  from(-620, 300, 9, [[14, -10, -6, 2.8, 4], [21, -21, -5.2, 2.8, 4]]), from(-620, 300, 9, [[5, 13, -6, 2.6, 3.8], [8, 25, -6, 2.8, 4]]),
+  from(240, -420, 24, [[50, 54, -3.5, 10.5, 13], [30, 32, -5, 10, 13], [14, 8, -6, 10.5, 13.5]]),
+  from(240, -420, 24, [[4, -10, -6, 10.5, 13.5], [-24, -31, -5, 10, 13], [-50, -53, 1.8, 10.5, 13]]),
+  from(240, -420, 24, [[-8, -1, -6, 2.6, 3.8], [-27, -8, -1.8, 2.3, 3.4], [-41, 1, 3, 2.2, 3.2], [-38, 13, 6.6, 2.2, 3.2], [-30, 18, 8.8, 2.4, 3.4]]),
+  CHUTE
+]
+// Where planes come through both hills: from one mouth to the other nothing may stand in the way.
+export const LANES = [HILLWAYS[0].concat(HILLWAYS[1]), HILLWAYS[4].concat(HILLWAYS[5])]
+for (const way of [...LANES, ...[0, 1, 4, 5].map(n => HILLWAYS[n])]) way.wings = true
+export const POSTS = [[-140, 382, 2.4], [-96, 414, 2.1], [-128, 419, 1.8], [-36, 436, 2.2], [-14, 455, 2.5], [-44, 452, 1.5], [146, 407, 1.4], [159, 394, 1.2], [250, 310, 1.7], [233, 332, 1.3], [230, 429, 1.1], [243, 441, 1.3], [262, -431, 2.4]]
+export const SHAFTS = [[221, 311, 5.6], [-622, 291, 4.4]]
+export const MERES = [[222, 312, 14, 12, -18.55, 4.2], [-6, 436, 9, 6.5, -26.45, 3], [-635, 312, 6.5, 4, 2.7, 2]]
+// Who digs so much ends up somewhere: the square of the map that has caves under it, and one for each
+// of the hills. On the maps below they lie side by side; `col` is where a square begins, `cap` is higher than all of it.
 export const REALM = [-180, 286, 288, 572]
-const [X0, Z0, X1, Z1] = REALM
-export const W = X1 - X0 + 1, D = Z1 - Z0 + 1
+const square = (x, z, far, col, cap) => ({ x0: x - far, z0: z - far, x1: x + far, z1: z + far, col, cap })
+export const PLACES = [{ x0: REALM[0], z0: REALM[1], x1: REALM[2], z1: REALM[3], col: 0, cap: 16 }, square(-620, 300, 84, 480, 31), square(240, -420, 84, 672, 50)]
+export const W = 672 + 169, D = REALM[3] - REALM[1] + 1
+// Which of them a place is in, and which one a column of the maps belongs to.
+export function realm(x, z) { for (let n = 0; n < PLACES.length; n++) { const p = PLACES[n]; if (x >= p.x0 && z >= p.z0 && x < p.x1 && z < p.z1) return p } return null }
+export const owner = i => PLACES[i < PLACES[1].col ? 0 : i < PLACES[2].col ? 1 : 2]
 // At each metre: how far from the wall, floor, ceiling, how far inside a shaft, the land above.
 export const open = new Float32Array(W * D), low = new Float32Array(W * D), over = new Float32Array(W * D), shaft = new Float32Array(W * D), top = new Float32Array(W * D)
 const T = 16, TW = ceil(W / T), TD = ceil(D / T), done = new Uint8Array(TW * TD)
 const SOLID = -9, NARROW = 1.15           // lower than this nobody gets in
 
 const parts = [...ROOMS.map(o => ({ o, box: [o[0] - o[2], o[1] - o[3], o[0] + o[2], o[1] + o[3]] })),
-  ...WAYS.flatMap(way => way.slice(1).map((b, i) => { const a = way[i], r = max(a[3], b[3]); return { a, b, box: [min(a[0], b[0]) - r, min(a[1], b[1]) - r, max(a[0], b[0]) + r, max(a[1], b[1]) + r] } }))]
+  ...[...WAYS, ...HILLWAYS].flatMap(way => way.slice(1).map((b, i) => { const a = way[i], r = max(a[3], b[3]); return { a, b, box: [min(a[0], b[0]) - r, min(a[1], b[1]) - r, max(a[0], b[0]) + r, max(a[1], b[1]) + r] } }))]
 const wave = (seed, x, z, s) => perlin2(seed, x * s, z * s)
 function dig(tile) {
   done[tile] = 1
   const i0 = floor(tile / TD) * T, j0 = tile % TD * T, i1 = min(W, i0 + T), j1 = min(D, j0 + T), pad = 9
+  const own = owner(i0), X0 = own.x0 - own.col, Z0 = own.z0
   const near = parts.filter(({ box: [a, b, c, d] }) => a - pad < X0 + i1 && c + pad > X0 + i0 && b - pad < Z0 + j1 && d + pad > Z0 + j0)
   if (!near.length) { for (let i = i0; i < i1; i++) open.fill(SOLID, i * D + j0, i * D + j1); return }
   for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) {
@@ -91,8 +116,9 @@ export function digging(many = 1) { for (; many > 0 && next < done.length; next+
 // What the last asked place is like.
 export const at = { w: SOLID, f: 0, c: 0, v: SOLID }
 export function cave(x, z) {
-  if (!(x >= X0 && z >= Z0 && x < X1 && z < Z1)) return at.w = SOLID
-  const i = floor(x) - X0, j = floor(z) - Z0
+  const own = realm(x, z)
+  if (!own) return at.w = SOLID
+  const X0 = own.x0 - own.col, Z0 = own.z0, i = floor(x) - X0, j = floor(z) - Z0
   if (!done[floor(i / T) * TD + floor(j / T)]) dig(floor(i / T) * TD + floor(j / T))
   if ((i + 1) % T === 0 || (j + 1) % T === 0) for (const [a, b] of [[1, 0], [0, 1], [1, 1]]) { const t = floor((i + a) / T) * TD + floor((j + b) / T); if (!done[t]) dig(t) }
   const k = i * D + j
@@ -114,21 +140,28 @@ export function bottom(x, z, h, y) {
 }
 // Whether a place is in the cave and not on the land above it. Without a height: whether the sky looks in there.
 export function below(x, z, y = -1e9) {
-  if (!(x >= X0 && z >= Z0 && x < X1 && z < Z1) || y > 16) return false
+  const own = realm(x, z)
+  if (!own || y > own.cap) return false
   const h = land(x, z)
   return bottom(x, z, h, y === -1e9 ? undefined : y) < h - 0.3 && y < h - 0.3
 }
 // How high the ceiling hangs there; the sky is far.
-export function roof(x, z, y) { if (!(y < 16) || cave(x, z) <= 0) return 1e9; const h = land(x, z), { v, c, f } = at; return v > 0 || c >= h || f >= h || y > (c + h) / 2 ? 1e9 : c }
+export function roof(x, z, y) { if (!(y < 50) || cave(x, z) <= 0) return 1e9; const h = land(x, z), { v, c, f } = at; return v > 0 || c >= h || f >= h || y > (c + h) / 2 ? 1e9 : c }
 // Still water down there: its height, or null.
 export function mere(x, z) { for (const [a, b, rx, rz, level] of MERES) if (hypot((x - a) / rx, (z - b) / rz) < 1.1) return level; return null }
 // How deep the hole in the land is there: above 0 there is none of it.
 export function hole(x, z) { if (cave(x, z) < -2) return -9; const h = land(x, z), { w, c, v, f } = at; return min(w, max(c - h, v), (h - f) * 2) }
 
 // The places in front of the mouths [x, z, r], and whether nothing may grow at a place because of them.
-export const DOORS = [[20, 374, 11], [120, 558, 15], [260, 405, 8]]
+export const DOORS = [[20, 374, 11], [120, 558, 15], [260, 405, 8], [-554, 311, 14], [-686, 293, 14], [287, -368, 14], [193, -470, 14], [248, -359, 6]]
+// Whether the floor is ice there, for whoever stands on it at a height of `y`.
+export function slick(x, z, y) {
+  if (z > -340 || z < -404 || x < 210 || x > 262 || !below(x, z, y)) return false
+  for (let i = 1; i < CHUTE.length; i++) { const [ax, az] = CHUTE[i - 1], [bx, bz] = CHUTE[i], u = bx - ax, w = bz - az, t = clamp(((x - ax) * u + (z - az) * w) / (u * u + w * w), i > 1 ? 0 : 0.18, 1); if (hypot(x - ax - u * t, z - az - w * t) < 5) return true }
+  return false
+}
 export function mouth(x, z, room = 0) {
-  if (x < X0 - 9 || z < Z0 - 9 || x > X1 + 9 || z > Z1 + 9) return false
+  if (!PLACES.some(p => x > p.x0 - 9 && z > p.z0 - 9 && x < p.x1 + 9 && z < p.z1 + 9)) return false
   if (DOORS.some(([a, b, r]) => hypot(x - a, z - b) < r + room)) return true
   const r = room + 0.7
   for (let i = 0; i < 9; i++) if (hole(x + (i ? r * sin(i * PI / 4) : 0), z + (i ? r * cos(i * PI / 4) : 0)) > -0.25) return true
@@ -140,7 +173,7 @@ export function mouth(x, z, room = 0) {
 export const CELL = 8
 export function stones(i, j) {
   const x0 = i * CELL - 1, z0 = j * CELL - 1, M = (CELL + 2) * 2, kind = new Int16Array(M * M), deep = new Float32Array(M * M), out = []
-  if (x0 > X1 || z0 > Z1 || x0 + CELL + 2 < X0 || z0 + CELL + 2 < Z0) return out
+  if (!PLACES.some(p => x0 <= p.x1 && z0 <= p.z1 && x0 + CELL + 2 >= p.x0 && z0 + CELL + 2 >= p.z0)) return out
   for (let a = 0; a < M; a++) for (let b = 0; b < M; b++) {
     const x = x0 + (a + 0.5) / 2, z = z0 + (b + 0.5) / 2, w = cave(x, z)
     if (w < -2.6) continue

@@ -1,142 +1,177 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Kit } from '../src/world/kit.js'
-import { ruins, vault } from '../src/world/ruins.js'
-import { CAVES, PLANS } from '../src/world/caves.js'
-import { Rock } from '../src/world/rock.js'
-import { ground } from '../src/world/terrain.js'
-import { Blocks, topAt } from '../src/world/blocks.js'
+import { ruins } from '../src/world/ruins.js'
+import { KNOLLS } from '../src/world/knolls.js'
+import { HILLS } from '../src/world/lands.js'
+import { plot } from '../src/world/flora.js'
+import { TILE, ground, land, snow } from '../src/world/terrain.js'
+import { Blocks } from '../src/world/blocks.js'
+import { CHUTE, DEN, GEMS, HILLWAYS, ICE, LANES, PLACES, ROOTS, SHRINE, at, below, cave, hole, roof, slick } from '../src/world/under.js'
 import { Spots } from '../src/game/spots.js'
 import { Walker } from '../src/game/walker.js'
+import { Plane, Truck, near } from '../src/game/rides.js'
 
+const { hypot, atan2, abs, sin, cos, PI } = Math
 const shared = { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], songs: [], smokes: [] }
 ruins(() => new Kit(shared))
-const spots = new Spots(shared), walls = new Float32Array(0), plans = Object.values(PLANS), rocks = plans.map(p => new Rock(p))
+const spots = new Spots(shared), walls = new Float32Array(0)
 walls.blocks = new Blocks(shared.solids)
-// Everything here is told in the hill's own square.
-const [WOODS, SHRINE, ICE] = CAVES.map(c => c.site)
-const put = ([a, b, , high], x, z, foot) => { const w = new Walker(walls); w.helps = true; w.site = [a, b, high]; w.x = a + x; w.z = b + z; w.foot = foot === undefined ? ground(w.x, w.z) : high + foot; return w }
-const at = w => [w.x - w.site[0], w.z - w.site[1], w.foot - w.site[2]].map(v => +v.toFixed(1)), high = w => at(w)[2]
-const wait = (w, seconds) => { for (let n = 0; n < seconds * 60; n++) w.update(1 / 60, 0, 0) }
-function go(w, way, seconds = 14) {
+const put = (x, z, foot) => { const w = new Walker(walls); w.helps = true; w.x = x; w.z = z; w.foot = ground(x, z, foot); return w }
+const told = w => [w.x, w.z, w.foot].map(v => +v.toFixed(1))
+function go(w, way, seconds = 30, close = 1) {
   for (const [x, z] of way) {
     let n = 0
-    for (; n < seconds * 60; n++) {
-      const dx = x + w.site[0] - w.x, dz = z + w.site[1] - w.z
-      if (Math.hypot(dx, dz) < 0.45 && w.grounded) break
-      w.yaw = Math.atan2(dx, -dz); w.update(1 / 60, 0, 1)
-    }
-    if (n >= seconds * 60) return `stuck at ${at(w)} on the way to ${x} ${z}`
+    for (; n < seconds * 60; n++) { const dx = x - w.x, dz = z - w.z; if (hypot(dx, dz) < close) break; w.yaw = atan2(dx, -dz); w.update(1 / 60, 0, 1) }
+    if (n >= seconds * 60) return `stuck at ${told(w)} on the way to ${x} ${z}`
   }
   return ''
 }
+// The two hills with something under them, and a way through each from outside to outside.
+const HOLLOW = [[HILLS[1], LANES[0]], [HILLS[2], LANES[1]]]
+const beyond = ([[ax, az], [bx, bz]], far) => { const l = hypot(ax - bx, az - bz); return [ax + (ax - bx) / l * far, az + (az - bz) / l * far] }
+const through = lane => [beyond(lane, 16), ...lane, beyond([...lane].reverse(), 16)]
 
-test('the mushroom cave: in at the north, all the way round and out', () => {
-  const w = put(WOODS, 1, -40)
-  assert.equal(go(w, [[1, -30], [0.5, -20], [0, -10]]), ''); assert.ok(vault(w.x, w.z, w.foot), 'it is dark in there')
-  assert.equal(go(w, [[-4, -7], [-8.5, -0.5], [-10, 1], [-8.8, 6.6], [-1, 10.6], [3, 10], [7, 7.6], [11, 1.4], [12, -2], [9, -4], [4, -7.5], [0, -10], [0.5, -20], [1, -40]]), '')
-})
-test('through the pond, and up the springy caps to the way out in the south', () => {
-  const w = put(WOODS, -12, 0, 1.2)
-  assert.equal(go(w, [[-14, 5], [-12, 8], [-8.5, 7.5], [-1, 11.5], [1.4, 12.6]]), '')
-  // Onto the small one, from it to the large one, and from there on: only the way it looks is steered.
-  let out = false
-  for (let n = 0; n < 60 * 40 && !out; n++) {
-    const [x, z, y] = at(w), t = y > 4.2 ? [6, 18.5] : y > 2.2 ? [3.9, 15.2] : [1.7, 14.7], d = [t[0] - x, t[1] - z]
-    w.yaw = Math.atan2(d[0], -d[1]); w.update(1 / 60, 0, Math.hypot(...d) > 0.3 ? 1 : 0); out = z > 18 && y > 4
+test('from outside they are hills like the others: smooth ground with trees on it, and nothing of stone sticks out', () => {
+  for (const [x, z, r, high, more] of HILLS) {
+    const grown = []; for (let i = Math.floor((x - 100) / TILE); i <= (x + 100) / TILE; i++) for (let j = Math.floor((z - 100) / TILE); j <= (z + 100) / TILE; j++) plot(i, j, grown)
+    const trees = grown.map(t => ({ x: t[1], z: t[3] }))
+    let top = 0
+    for (let a = -90; a <= 90; a += 3) for (let b = -90; b <= 90; b += 3) if (hypot(a, b) < 70) { const h = land(x + a, z + b); top = Math.max(top, h); if (hole(x + a, z + b) < -4) assert.ok(hypot(land(x + a + 1, z + b) - h, land(x + a, z + b + 1) - h) < 1.5, `a cliff at ${x + a} ${z + b}`) }
+    assert.ok(top > high + more * 0.8 && top < high + more * 1.6, `${top}`)
+    assert.ok(trees.filter(t => hypot(t.x - x, t.z - z) < r).length > 12, `only ${trees.filter(t => hypot(t.x - x, t.z - z) < r).length} trees on the hill at ${x} ${z}`)
+    for (const t of trees) if (hypot(t.x - x, t.z - z) < r + 20) assert.ok(hole(t.x, t.z) < 0, 'a tree over a hole')
+    // One walks up one side and down the other.
+    const w = put(x - 20, z + 88); assert.equal(go(w, [[x + 18, z + 14], [x + 40, z - 70]], 120, 3), ''); assert.ok(abs(w.foot - land(w.x, w.z)) < 0.6)
   }
-  assert.ok(out, `it came to ${at(w)}`)
-  assert.equal(go(w, [[8.5, 25], [12, 33], [14, 37]]), ''); assert.ok(Math.abs(w.foot - ground(w.x, w.z)) < 0.2)
-  // And in again that way: one only has to let oneself drop.
-  assert.equal(go(w, [[12, 33], [8.5, 25], [5.8, 18.5], [4, 12]]), ''); assert.ok(high(w) < 1.6)
+  assert.ok(snow(HILLS[2][0], HILLS[2][1]) > 0.8)
 })
-test('the paths lead up to the tops', () => {
-  for (const [i, site, top] of [[0, WOODS, 13], [1, SHRINE, 11.5], [2, ICE, 14.5]]) {
-    const { path } = plans[i], w = put(site, path[0][0] * 1.15, path[0][1] * 1.15)
-    assert.equal(go(w, path), ''); assert.ok(high(w) > top, `${high(w)}`)
-    assert.equal(go(w, [...path].reverse()), '')
+test('one walks in on one side and out on the other, and back', () => {
+  for (const [[x, z], lane] of HOLLOW) for (const way of [through(lane), through(lane).reverse()]) {
+    const w = put(...way[0]); let deep = false
+    for (const p of way.slice(1)) { assert.equal(go(w, [p]), ''); deep ||= below(w.x, w.z, w.foot) && roof(w.x, w.z, w.foot) < 1e8 }
+    assert.ok(deep && abs(w.foot - land(w.x, w.z)) < 0.3, `${told(w)}`); assert.ok(hypot(w.x - x, w.z - z) > 60)
   }
 })
-test('the shrine: past the crystals to the old dog, and round through the roots', () => {
-  const w = put(SHRINE, 42, 1)
-  assert.equal(go(w, [[30, 1], [20, 0.5], [12, -1], [7.5, -8], [3, -13], [0, -10.8], [-4.6, -4.4], [-9, 1]]), ''); assert.ok(vault(w.x, w.z, w.foot))
-  assert.equal(go(w, [[-4, 3], [-1.6, 7.4], [3, 11], [5, 12.5], [7.6, 9], [10, 3], [20, 0.5], [42, 1]]), '')
+test('a plane flies through both of them, both ways, without a scratch', () => {
+  for (const [, lane] of HOLLOW) for (const way of [lane, [...lane].reverse()]) {
+    const line = [...way.map(([x, z, f, , h]) => [x, f + h * 0.42, z]), (([x, z]) => [x, way.at(-1)[2] + 9, z])(beyond([...way].reverse(), 30))]
+    const [x, z] = beyond(way, 45), p = new Plane(walls, [x, z, 0]); p.who[0] = 'me'
+    Object.assign(p, { x, z, y: Math.max(land(x, z) + 5, line[0][1] + 2), yaw: atan2(line[0][0] - x, z - line[0][2]), s: 12, flying: true, power: 0.5 }); p.pose()
+    let i = 0, deep = 0
+    for (let n = 0; n < 60 * 60 && i < line.length; n++) {
+      const [a, y, b] = line[i], d = hypot(a - p.x, b - p.z)
+      p.update(1 / 60, { gas: -1, aim: { yaw: atan2(a - p.x, p.z - b), pitch: atan2(y - p.y, d) } }); deep += below(p.x, p.z, p.y) ? 1 : 0
+      if (d < 6) i++
+      assert.ok(!p.loose, `it hit something at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`)
+    }
+    assert.equal(i, line.length, `it came to ${p.x} ${p.y} ${p.z}`); assert.ok(p.dents === 0 && deep > 120)
+  }
 })
-test('the rope goes up through the hole in the roof', () => {
-  const [a, b, , h] = SHRINE, v = spots.vines.find(v => Math.hypot(v.at[0] - a, v.at[1] - b) < 30), w = put(SHRINE, -5.6, -1.5, 0.9)
-  w.yaw = Math.atan2(v.at[0] - w.x, w.z - v.at[1])
+test('a plane lands in there, stands on the floor, and rolls out again', () => {
+  for (const [, lane] of HOLLOW) {
+    const [x, z] = [(lane[2][0] + lane[3][0]) / 2, (lane[2][1] + lane[3][1]) / 2], f = lane[2][2], p = new Plane(walls, [x, z, 0]); p.x = x; p.z = z; p.y = f + 0.9; p.yaw = atan2(lane[3][0] - lane[2][0], lane[2][1] - lane[3][1]); p.pose()
+    for (let n = 0; n < 240; n++) p.update(1 / 60)
+    assert.ok(abs(p.y - f) < 1.6, `it stands at ${p.y}, the floor is at ${f}`)
+    p.who[0] = 'me'; let i = 4
+    for (let n = 0; n < 60 * 60 && i < lane.length; n++) { const [a, b, y] = lane[i]; p.update(1 / 60, { gas: 1, aim: { yaw: atan2(a - p.x, p.z - b), pitch: atan2(y + 5 - p.y, hypot(a - p.x, b - p.z)) } }); if (hypot(a - p.x, b - p.z) < 7) i++ }
+    assert.equal(i, lane.length, `it came to ${p.x} ${p.y} ${p.z}`); assert.ok(p.dents === 0)
+  }
+  // Wherever its nose has met the rock, it backs off at a walk, or swings round where it stands and rolls away.
+  for (const [x, z, , , f] of [SHRINE, ICE]) for (let k = 0; k < 12; k++) {
+    const yaw = k * PI / 6, p = new Plane(walls, [x, z, 0]); p.x = x; p.z = z; p.y = f + 0.9; p.yaw = yaw; p.pose(); p.who[0] = 'me'
+    for (let n = 0; n < 60 * 9; n++) p.update(1 / 60, { gas: n < 60 ? 0 : 0.25, aim: { yaw, pitch: -0.4 } })
+    if (p.flying || abs(p.s) > 1) continue             // out through a mouth
+    leaves(p, yaw)
+  }
+  // The worst corners: in the pond of the shrine, and between a crystal and the wall.
+  for (const [o, a, b, yaw] of [[SHRINE, -12.7, 11.1, -2.38], [SHRINE, -16.4, 9.2, -2.22], [SHRINE, 6.4, -11, 0.5], [SHRINE, 12.1, 11, 2.3], [ICE, -0.6, 13.9, 3], [ICE, 12.7, 3, 2.2]]) {
+    const p = new Plane(walls, [o[0], o[1], 0]); Object.assign(p, { x: o[0] + a, z: o[1] + b, yaw }); p.y = ground(p.x, p.z, o[4]) + 0.9; p.pose(); p.who[0] = 'me'; leaves(p, yaw)
+  }
+})
+// Backwards, or round and away: one of the two has to work.
+function leaves(p, yaw) {
+  const start = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, s: 0, power: 0, spin: 0, vy: 0, loose: false, flying: false }; let far = 0
+  for (const back of [true, false]) {
+    Object.assign(p, start); p.pose()
+    for (let n = 0; n < 60 * 14 && hypot(p.x - start.x, p.z - start.z) < 5; n++) p.update(1 / 60, back ? { gas: -1, aim: { yaw, pitch: 0 } } : { gas: 0.5, aim: { yaw: yaw + PI, pitch: -0.4 } })
+    far = Math.max(far, hypot(p.x - start.x, p.z - start.z))
+  }
+  assert.ok(far >= 3, `it stands stuck at ${start.x} ${start.z}: ${far}`)
+}
+test('a truck drives through', () => {
+  for (const [, lane] of HOLLOW) {
+    const way = through(lane), t = new Truck(walls, [...way[0], atan2(way[1][0] - way[0][0], way[0][1] - way[1][1])]); t.who[0] = 'me'
+    let i = 1
+    for (let n = 0; n < 60 * 90 && i < way.length; n++) { const [x, z] = way[i], want = atan2(x - t.x, t.z - z), off = abs(near(want - t.yaw)); t.update(1 / 60, { gas: hypot(t.vx, t.vz) < 10 * (off > 0.6 ? 0.4 : 1) ? 1 : 0, aim: { yaw: want, pitch: 0 } }); if (hypot(x - t.x, z - t.z) < 5) i++ }
+    assert.equal(i, way.length, `it stands at ${t.x} ${t.z} ${t.y}`)
+  }
+})
+test('the side halls: crystals, roots, and up to the hermit', () => {
+  for (const [n, o] of [[2, GEMS], [3, ROOTS], [6, DEN]]) for (const way of [HILLWAYS[n], [...HILLWAYS[n]].reverse()]) {
+    const w = put(way[0][0], way[0][1], way[0][2] + 1); assert.equal(go(w, way.slice(1)), ''); assert.ok(abs(w.foot - way.at(-1)[2]) < 1.2, `${told(w)}`); assert.ok(o)
+  }
+})
+test('the rope goes up through the hole in the hill, onto the grass', () => {
+  const [x, z] = SHRINE, v = spots.vines.find(v => hypot(v.at[0] - x, v.at[1] - z) < 30), w = put(v.at[0] - 1.3, v.at[1], SHRINE[4])
+  w.yaw = atan2(v.at[0] - w.x, w.z - v.at[1])
   const spot = spots.look(w); assert.equal(spot?.word, 'Climb'); spots.grab(w, spot.vine)
-  for (let n = 0; n < 60 * 20 && w.climb; n++) w.update(1 / 60, 0, 1)
-  wait(w, 0.5); assert.ok(high(w) > 11.5, `${at(w)}`)
-  assert.equal(go(w, [...plans[1].path].reverse()), ''); assert.ok(h > 0)
+  for (let n = 0; n < 60 * 30 && w.climb; n++) w.update(1 / 60, 0, 1)
+  for (let n = 0; n < 40; n++) w.update(1 / 60, 0, 0)
+  assert.ok(abs(w.foot - land(w.x, w.z)) < 0.3 && w.foot > SHRINE[4] + 15, `${told(w)}`)
 })
-test('the ice: up to the hermit, and down his slide', () => {
-  const w = put(ICE, 40, 15)
-  assert.equal(go(w, [[32, 12], [22, 8], [9, 3], [2, -2], [-6, -8], [-10.4, -6.4], [-12.4, 1], [-11.2, 4.4]]), ''); assert.ok(high(w) > 4.8, `${at(w)}`)
-  let fast = 0
-  assert.equal(go(w, [[-11.6, 8.5]]), '')
-  for (let n = 0; n < 60 * 3; n++) { w.yaw = Math.PI; w.update(1 / 60, 0, n < 30 ? 1 : 0); fast = Math.max(fast, Math.hypot(...w.go) * 60) }
-  assert.ok(w.sliding, 'it lies on its belly')
-  for (let n = 0; n < 60 * 12; n++) { w.update(1 / 60, 0, 0); fast = Math.max(fast, Math.hypot(...w.go) * 60) }
-  const [, z] = at(w)
-  assert.ok(z > 26 && Math.abs(w.foot - ground(w.x, w.z)) < 0.5 && !w.sliding, `it came to ${at(w)}`); assert.ok(fast > 4, `${fast}`)
-  assert.equal(go(w, [[8, 40]]), '')
+test('down the slide of the hermit, and out into the snow', () => {
+  const [x, z, f] = CHUTE[0], w = put(x - 1, z - 1.6, f + 1), end = CHUTE.at(-1)
+  let fast = 0, lay = false
+  for (let n = 0; n < 60 * 16; n++) { const [a, b] = CHUTE[1]; if (n < 260 && !w.sliding) w.yaw = atan2(a - w.x, w.z - b); w.update(1 / 60, 0, n < 260 && !w.sliding ? 1 : 0); fast = Math.max(fast, hypot(...w.go) * 60); lay ||= w.sliding }
+  assert.ok(lay, 'it lies on its belly'); assert.ok(fast > 4, `${fast}`)
+  assert.ok(w.z > end[1] - 9 && abs(w.foot - land(w.x, w.z)) < 0.5, `it came to ${told(w)}`)
+  assert.ok(slick(CHUTE[2][0], CHUTE[2][1], CHUTE[2][2]) && !slick(CHUTE[2][0], CHUTE[2][1], land(CHUTE[2][0], CHUTE[2][1])))
+  assert.equal(go(w, [[end[0] + 6, end[1] + 20]]), '')
 })
 test('over blocks of ice onto the shelf', () => {
-  const w = put(ICE, 5.6, 1.4, 0.8)
+  const [X, Z, , , Y] = ICE, w = put(X + 5.4, Z + 3.4, Y + 0.5)
   let n = 0
-  for (const [x, z, y] of [[8, 0.2, 1.4], [9.4, -1.9, 2.2], [11.4, -0.6, 3.1], [12.8, -4, 3.4]]) {
-    for (n = 0; n < 60 * 12; n++) { const [p, q, h] = at(w), d = [x - p, z - q], far = Math.hypot(...d); if (far < 0.4 && w.grounded && h > y - 0.1) break; w.yaw = Math.atan2(d[0], -d[1]); if (w.grounded && far < 1.9 && h < y - 0.2) w.jump = true; w.update(1 / 60, 0, far > 0.2 ? 1 : 0) }
-    assert.ok(n < 60 * 12, `at ${at(w)}, not at ${[x, z, y]}`)
+  for (const [x, z, y] of [[7.4, 1.6, 0.9], [9.2, 0, 1.75], [9.8, -2.3, 2.6], [11.6, -5, 3.4]]) {
+    for (n = 0; n < 60 * 12; n++) { const h = w.foot - Y, d = [X + x - w.x, Z + z - w.z], far = hypot(...d); if (far < 0.9 && w.grounded && h > y - 0.1) break; w.yaw = atan2(d[0], -d[1]); if (w.grounded && far < 2.6 && h < y - 0.2) w.jump = true; w.update(1 / 60, 0, far > 0.2 ? 1 : 0) }
+    assert.ok(n < 60 * 12, `at ${[w.x - X, w.z - Z, w.foot - Y]}, not at ${[x, z, y]}`)
   }
 })
-test('nobody gets stuck: from every place in the caves one can walk off in some direction', () => {
-  CAVES.forEach(({ site }, i) => {
-    const rock = rocks[i]; let tried = 0
-    for (let x = -36; x <= 36; x += 1.7) for (let z = -36; z <= 36; z += 1.7) {
-      const c = rock.ceiling(x, z, 0.75), f = rock.floor(x, z)
-      if (c === null || f < 0 || c < f + 1.3) continue
-      const w = put(site, x, z, f + 0.05); wait(w, 0.4)
-      const from = [w.x, w.z]; let far = 0
-      for (let k = 0; k < 8 && far < 1.2; k++) { w.yaw = k * Math.PI / 4 * 3; for (let n = 0; n < 120 && far < 1.2; n++) { w.update(1 / 60, 0, 1); far = Math.max(far, Math.hypot(w.x - from[0], w.z - from[1])) } }
-      assert.ok(far >= 1.2, `${CAVES[i].name}: ${[x, z, f]}`); tried++
+test('nobody gets stuck: from every place in the hills one can walk off in some direction', () => {
+  for (const { x0, z0, x1, z1 } of PLACES.slice(1)) {
+    let tried = 0
+    for (let x = x0; x <= x1; x += 2.3) for (let z = z0; z <= z1; z += 2.3) {
+      if (cave(x, z) < 1 || at.c - at.f < 1.5 || at.f > land(x, z) - 1) continue
+      const w = put(x, z, at.f + 0.1); for (let n = 0; n < 24; n++) w.update(1 / 60, 0, 0)
+      const a = w.x, b = w.z; let far = 0
+      for (let k = 0; k < 8 && far < 1.2; k++) { w.yaw = k * PI / 4 * 3; for (let n = 0; n < 120 && far < 1.2; n++) { w.update(1 / 60, 0, 1); far = Math.max(far, hypot(w.x - a, w.z - b)) } }
+      assert.ok(far >= 1.2, `${[x, z, at.f]}`); tried++
     }
-    assert.ok(tried > 150, `${tried}`)
-  })
+    assert.ok(tried > 300, `${tried}`)
+  }
 })
-test('the stone is thick enough, the chambers are high enough, and what is seen is what one stands on', () => {
-  CAVES.forEach(({ name, site: [a, b0, , high] }, i) => {
-    const rock = rocks[i], { rooms, ways } = plans[i]
-    for (let x = -36; x <= 36; x += 0.5) for (let z = -36; z <= 36; z += 0.5) {
-      const c = rock.ceiling(x, z); if (c === null || c === Infinity || rock.top(x, z) < 4) continue
-      // The lip of a mouth runs out thin; everywhere else there is real stone overhead.
-      const lip = [0, 1, 2, 3, 4, 5, 6, 7].some(k => [1, 2].some(d => rock.ceiling(x + d * Math.sin(k * Math.PI / 4), z + d * Math.cos(k * Math.PI / 4)) === Infinity))
-      assert.ok(rock.top(x, z) - c > (lip ? 0.1 : 0.8), `${name}: only ${(rock.top(x, z) - c).toFixed(2)} over ${x} ${z}`)
-    }
-    for (const o of rooms) assert.ok(rock.ceiling(...o.at) - rock.floor(...o.at) > 3.2, `${name} ${o.at}`)
-    for (const { from, to } of ways) for (let t = 0; t <= 1; t += 0.1) { const x = from[0] + (to[0] - from[0]) * t, z = from[1] + (to[1] - from[1]) * t, c = rock.ceiling(x, z); if (rock.top(x, z) > 0) assert.ok(c && c - rock.floor(x, z) > 2.8, `${name}: ${c} at ${x} ${z}`) }
-    let most = 0
-    const solids = shared.solids.filter(b => b[8]?.at && Math.hypot(b[0] - a, b[1] - b0) < 56)
-    for (const s of solids) { const x = (s[0] + s[2]) / 2, z = (s[1] + s[3]) / 2, y = topAt(s, x, z) - high; most = Math.max(most, Math.min(Math.abs(y - rock.top(x - a, z - b0)), Math.abs(y - rock.floor(x - a, z - b0)), Math.abs(y - ground(x, z) + high + 0.03))) }
-    assert.ok(most < 0.01)
-  })
+test('nobody gets through the rock, and there is hill enough over it', () => {
+  for (const o of [SHRINE, GEMS, ROOTS, ICE, DEN]) for (let k = 0; k < 8; k++) {
+    const w = put(o[0] + 1, o[1] + 2, o[4] + 1); w.yaw = k * PI / 4; w.sprint = 1
+    for (let n = 0; n < 60 * 12; n++) { if (n % 50 === 0) w.jump = true; w.update(1 / 60, 0, 1); cave(w.x, w.z); if (at.w <= -0.9) { assert.ok(!below(w.x, w.z, w.foot), `in the wall at ${told(w)}`); break } }
+  }
+  for (const { x0, z0, x1, z1 } of PLACES.slice(1)) for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) if (cave(x, z) > 0.5 && at.v < -1 && hole(x, z) < 0) {
+    const { c, f } = at, h = land(x, z); if (f > h - 0.5) continue
+    if (![[-3, 0], [3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]].some(([a, b]) => hole(x + a, z + b) > -0.3)) assert.ok(h - c > 0.5, `only ${h - c} over ${x} ${z}`)
+  }
 })
-test('no hole in the stone: the cave meets the sky only at its mouths and where the roof is open', () => {
-  rocks.forEach((rock, i) => {
-    const { ways, holes = [] } = plans[i], N = 81
-    const mouths = ways.filter(o => o.open).map(({ from, to, open }) => [from[0] + (to[0] - from[0]) * open, from[1] + (to[1] - from[1]) * open, 9]).concat(holes.map(([x, z, r]) => [x, z, r + 4]))
-    const kind = (a, b, k) => { const c = a * N + b, y = k - 4, l = rock.open.get(c); return rock.high[c] <= y ? 'sky' : l && Math.max(-l[k], rock.low[c] - y) <= 0 ? 'cave' : 'stone' }
-    for (let a = 1; a < N - 1; a++) for (let b = 1; b < N - 1; b++) for (let k = 1; k < rock.tall - 1; k++) for (const [p, q, r] of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
-      const pair = kind(a, b, k) + kind(a + p, b + q, k + r)
-      if (pair === 'cavesky' || pair === 'skycave') assert.ok(mouths.some(([x, z, r]) => Math.hypot(a - 40 - x, b - 40 - z) < r), `${CAVES[i].name}: a hole at ${[a - 40, k - 4, b - 40]}`)
-    }
-  })
+test('the hills open only at their mouths, at the end of the slide and over the shrine', () => {
+  const doors = [HILLWAYS[0][0], HILLWAYS[1].at(-1), HILLWAYS[4][0], HILLWAYS[5].at(-1)].map(([x, z]) => [x, z, 34]).concat([[...CHUTE.at(-1).slice(0, 2), 18], [-622, 291, 7]])
+  for (const { x0, z0, x1, z1 } of PLACES.slice(1)) for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) if (hole(x, z) > 0) assert.ok(doors.some(([a, b, r]) => hypot(a - x, b - z) < r), `a hole at ${x} ${z}`)
 })
 test('the things worth finding are within reach, and every dog has room', () => {
-  for (const { name, site: [a, b, , high] } of CAVES) {
-    const rock = rocks[CAVES.findIndex(c => c.name === name)], folk = shared.folk.filter(d => Math.hypot(d.at[0] - a, d.at[2] - b) < 40), wares = shared.wares.filter(d => Math.hypot(d[1] - a, d[3] - b) < 40)
-    assert.equal(folk.length, 1); assert.ok(wares.length >= 2)
-    for (const d of folk) { assert.ok(Math.abs(d.at[1] - high - rock.floor(d.at[0] - a, d.at[2] - b)) < 0.02); assert.ok(d.lines.every(l => l.length < 120)); assert.ok(walls.blocks) }
-    for (const [, x, y, z] of wares) { const f = rock.floor(x - a, z - b), t = rock.top(x - a, z - b); assert.ok(Math.min(Math.abs(y - high - f), Math.abs(y - high - t)) < 0.1, `${name} ${[x - a, y - high, z - b]}`) }
+  const halls = KNOLLS.filter(o => !o.open); assert.equal(halls.length, 5)
+  for (const { name, site: [a, b, r, high] } of halls) {
+    const inside = (x, y, z) => hypot(x - a, z - b) < r && below(x, z, y)
+    const folk = shared.folk.filter(d => inside(d.at[0], d.at[1], d.at[2])), wares = shared.wares.filter(d => inside(d[1], d[2], d[3]))
+    assert.equal(folk.length, { 'old shrine': 1, den: 1 }[name] ?? 0); assert.ok(wares.length >= 1, name)
+    for (const d of folk) { cave(d.at[0], d.at[2]); assert.ok(at.w > 0.8 && abs(d.at[1] - at.f) < 0.06); assert.ok(d.lines.every(l => l.length < 120)) }
+    for (const [, x, y, z] of wares) { cave(x, z); assert.ok(at.w > 0.3 && y > at.f - 0.05 && y < at.f + 3.8, `${name} ${[x, y - high, z]}`) }
   }
+  for (const [, x, y, z] of shared.wares) if (HILLS.some(([a, b]) => hypot(x - a, z - b) < 100) && !below(x, z, y)) assert.ok(y > land(x, z) - 0.05 && y < land(x, z) + 0.9)
 })

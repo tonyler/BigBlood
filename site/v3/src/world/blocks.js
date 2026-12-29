@@ -1,4 +1,4 @@
-import { stones } from './under.js'
+import { PLACES, stones } from './under.js'
 
 // Square things to bump into and to stand on: walls, floors, counters, stairs, roofs.
 // Each is a box [x0, z0, x1, z1, low, top, rise along x, rise along z]. A list of walls
@@ -9,6 +9,8 @@ import { stones } from './under.js'
 //   went     [x, y, z] it moved since the last frame; whoever stands on it goes with it
 //   speed    [x, y, z] how fast it moves, metres a second; whoever jumps off takes that along
 const CELL = 8
+// The squares of cells with stone in them, a cell more on every side.
+const CAVES = PLACES.map(p => [p.x0, p.z0, p.x1, p.z1].map((v, n) => Math.floor(v / CELL) + (n < 2 ? -1 : 1)))
 export class Blocks {
   constructor(boxes = []) {
     this.cells = new Map()
@@ -28,7 +30,7 @@ export class Blocks {
   }
   near(x, z) {
     const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = i * 1000 + j, own = this.cells.get(k) ?? this.none
-    if (j < 35 || i < -23 || j > 71 || i > 36) return own
+    if (!CAVES.some(([a, b, c, d]) => i >= a && j >= b && i <= c && j <= d)) return own
     let all = this.rocks.get(k)
     if (!all) { const rock = stones(i, j); this.rocks.set(k, all = rock.length ? [...own, ...rock] : own) }
     return all

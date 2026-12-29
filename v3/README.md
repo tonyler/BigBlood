@@ -41,14 +41,14 @@ Edit `v3/`, run the build, and commit both.
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
 | Playing together, up to 10, with names and nearby voices | new in v3; Trystero (MIT) finds the others |
 | Phones and tablets: sideways only; where the screen will not turn, a tap turns the page | new in v3 |
-| Woods and jungle with many kinds of trees and low plants, four hamlets, three caves, two sunken cities, a village in the sky | new in v3, all drawn by code |
+| Woods and jungle with many kinds of trees and low plants, four hamlets, dark caves with a city, two sunken cities, a village in the sky | new in v3, all drawn by code |
 | Snow with drifts, wind marks, ice and trodden trails; ragged borders between grass, earth, rock and snow | new in v3 |
 | Drawing: scenes, instancing, pond mirror, outlines, paper pass | rebuilt on Three.js |
 | Real sun shadows, smooth ground light, sun in the sky, smoother edges, automatic resolution | new in v3 |
 
 ## Where things are
 
-- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `lands.js` the four kilometres around it as one formula (sea and islands, woods, a small desert, jungle, mountains, the ways there), `flora.js` what grows there, square by square, `thickets.js` how dense the woods and the jungle are and the small trails in them, `plan.js` the village map, `village.js` its houses and dogs, `details.js` what makes each house its own, `kit.js`, `blocks.js`, `furniture.js` and `craft.js` (cornices, shutters, lamps, curtains and the like) what houses are built from, `mounds.js` stepped stone hills with rooms inside, `ruins.js` the three pyramids, `jungle.js` the tree camp, the rope bridge and the temple, `relics.js` the statues, torches and gates they share, `crowns.js` the tree tops a plane can hit; `hamlets.js` the four small villages and `cottage.js` what they are built from, `caves.js` the three hollow hills and `rock.js` the stone, `sunken.js` the lost cities with `sealife.js` and `air.js` (bubbles and dry rooms), `skytown.js` the village in the sky and `skyland.js` its islands and clouds
+- `src/world/`: noise, `terrain.js` and `plants.js` the land and planting, `beyond.js` the country around the old valley, `lands.js` the four kilometres around it as one formula (sea and islands, woods, a small desert, jungle, mountains, the ways there), `flora.js` what grows there, square by square, `thickets.js` how dense the woods and the jungle are and the small trails in them, `plan.js` the village map, `village.js` its houses and dogs, `details.js` what makes each house its own, `kit.js`, `blocks.js`, `furniture.js` and `craft.js` (cornices, shutters, lamps, curtains and the like) what houses are built from, `mounds.js` stepped stone hills with rooms inside, `ruins.js` the three pyramids, `jungle.js` the tree camp, the rope bridge and the temple, `relics.js` the statues, torches and gates they share, `crowns.js` the tree tops a plane can hit; `hamlets.js` the four small villages and `cottage.js` what they are built from, `under.js` the shape of all caves, `depths.js` and `hollows.js` what stands in those in the south, `knolls.js` in the two hills, `caves.js` and `rock.js` the mushrooms, crystals and stones in them, `sunken.js` the lost cities with `sealife.js` and `air.js` (bubbles and dry rooms), `skytown.js` the village in the sky and `skyland.js` its islands and clouds
 - `src/game/`: walker, plant springs, `kinds.js` the list of items, `goods.js` the small things of the village and their two grips, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `ride.js` what all vehicles share, `cars.js` how cars drive, `boats.js` how the jet skis and the motorboat float, lean and jump, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `course.js` the Zoomie Run, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `goods.js` the small things of the village, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
@@ -85,9 +85,14 @@ rope and lets go of it; W and S climb. `k.vine(...)` in `kit.js` hangs one anywh
 Four hamlets lie further out, each with two dogs, open houses and something to climb: Barkwood in the woods, Saltpaw by the
 sea with a pier and a lighthouse, Howlhorn high in the snow, and Bongo Bend on stilts at the jungle river. Ways lead there.
 
-Three hills are hollow: glowing mushrooms in the woods, an old shrine in the jungle, and a hermit's ice cave with a slide in
-the mountains. Each has more than one way out. `src/world/caves.js` names the chambers; what is seen and what is bumped into
-come from the same grid in `rock.js`.
+Under the ground it is dark: a lighter, lamps and headlights show the way. Below the southern hills lie the city of Underpaw,
+halls, a mine and hidden crawls. Under one hill in the jungle is an old shrine, under one in the snow a hall of ice, a hermit
+and a slide. From outside those two are hills like the others, with trees and grass or snow. `src/world/under.js` has the
+floor, the ceiling and the rock of all of them; feet, wheels and wings all read it, so whatever fits may drive or fly in.
+A plane wedged between stones works itself free after a moment.
+
+In the village are the houses for the small games: parkour (24 maps), kart racing (12 tracks), paintball (8 fields) and
+dodgeball (6 courts), alone or together.
 
 Two cities lie at the bottom of the bay, east of the beach. One has a tower that still looks out of the water, and a temple in a
 great bubble where it is dry. Columns of bubbles give breath back, and some rooms kept their air.

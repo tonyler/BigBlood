@@ -1,9 +1,11 @@
-import { D, REALM, W } from '../world/under.js'
+import { D, PLACES, W } from '../world/under.js'
 
 // Where a place of the world lies on the maps of the caves, see under.js.
-const [X0, Z0, X1, Z1] = REALM, f = v => `(${v.toFixed(1)})`
-export const inRealm = p => `(${p}.x>${f(X0)}&&${p}.x<${f(X1)}&&${p}.y>${f(Z0)}&&${p}.y<${f(Z1)})`
-export const onMap = p => `vec2((${p}.y-${f(Z0)}+.5)/${f(D)},(${p}.x-${f(X0)}+.5)/${f(W)})`
+// They lie side by side there: the hill in the north, the one in the west, and all the rest.
+const [ALL, WEST, NORTH] = PLACES, f = v => `(${v.toFixed(1)})`
+const pick = (p, of) => `(${p}.y<0.?${f(of(NORTH))}:${p}.x<-400.?${f(of(WEST))}:${f(of(ALL))})`
+export const inRealm = p => `(${PLACES.map(o => `${p}.x>${f(o.x0)}&&${p}.x<${f(o.x1)}&&${p}.y>${f(o.z0)}&&${p}.y<${f(o.z1)}`).join('||')})`
+export const onMap = p => `vec2((${p}.y-${pick(p, o => o.z0)}+.5)/${f(D)},(${p}.x-${pick(p, o => o.x0 - o.col)}+.5)/${f(W)})`
 
 // How much light falls on a place down there: from the sky, from the lamps, from a flame in the paw,
 // from what others carry and from the front of what one drives. `p` in the world, `v` as the eye sees it.

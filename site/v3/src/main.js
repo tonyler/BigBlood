@@ -1,6 +1,6 @@
 import { plant, SHADE } from './world/plants.js'
 import { dig, ground } from './world/terrain.js'
-import { cave } from './world/under.js'
+import { below, cave } from './world/under.js'
 import { grow } from './world/beyond.js'
 import { Walker } from './game/walker.js'
 import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.js'
@@ -632,7 +632,7 @@ function listen(dt) {
   // Whoever is seen walking is heard: the paws' own steps, or those of the dog from outside.
   const { body } = view.me
   state[60] = watch.shown ? 2 * (body.steps + body.phase) + 0.5 : paws.stride
-  sink(walker.under); vault(walker.foot < -5 && cave(walker.x, walker.z) > 0 && ground(walker.x, walker.z) > walker.foot + 3 ? 1 : 0, dt)
+  sink(walker.under); vault(cave(walker.x, walker.z) > 0 && below(walker.x, walker.z, walker.foot) && ground(walker.x, walker.z) > walker.foot + 3 ? 1 : 0, dt)
   hear(state, () => records, dt, surface(walker))
 }
 

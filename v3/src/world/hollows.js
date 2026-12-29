@@ -1,4 +1,4 @@
-import { BONES, CRYSTAL, GROVE, HOARD, HOLLOW, MINE, NOOK, POSTS, SHAFTS, TEMPLE, VEIN, WAYS, at, cave } from './under.js'
+import { BONES, CRYSTAL, GROVE, HILLWAYS, HOARD, HOLLOW, LANES, MINE, NOOK, POSTS, SHAFTS, TEMPLE, VEIN, WAYS, at, cave } from './under.js'
 import { BLUE, GOLDEN, LILAC, PINK, chest, creeper, crystals, mushroom } from './caves.js'
 import { barrel, bouncy, log, ring } from './cottage.js'
 import { column, post, sack } from './craft.js'
@@ -7,14 +7,14 @@ import { GOLD, heap, jar, watcher } from './relics.js'
 import { boulder, dice, rgb, tooth } from './rock.js'
 import { ground } from './terrain.js'
 import { tidy } from '../character/looks.js'
-import { LIGHTER, ROPE } from '../game/kinds.js'
+import { CORN, LIGHTER, ROPE } from '../game/kinds.js'
 
 // What lies in the caves of under.js outside the city, and what stands at their mouths. Every hall
 // has its own square with its middle at 0, 0 and its floor at height 0. Lamps are told to the kit as
 // `glows`; graphics/under.js works out where their light gets to. Mostly it is dark, and meant to be.
 const { sin, cos, hypot, atan2, min, max, PI } = Math
 export const WARM = [1, 0.74, 0.42], SUN = [1, 0.84, 0.6]
-const FIRE = [1, 0.58, 0.26], TEAL = [0.25, 0.85, 0.8], ROSE = [0.95, 0.4, 0.75], VIOLET = [0.62, 0.42, 1], AMBER = [1, 0.66, 0.3]
+export const FIRE = [1, 0.58, 0.26], TEAL = [0.25, 0.85, 0.8], ROSE = [0.95, 0.4, 0.75], VIOLET = [0.62, 0.42, 1], AMBER = [1, 0.66, 0.3]
 export const glow = (k, x, y, z, reach, tint = WARM) => k.glows.push([...k.spot(x, y, z), reach, tint])
 // The floor and the walls in the square of a hall.
 export const floorOf = o => (x, z) => { cave(o[0] + x, o[1] + z); return at.f - o[4] }
@@ -30,13 +30,13 @@ export function lamppost(k, x, y, z, { reach = 13, tint = WARM, arms = 1, turn =
   glow(k, x, y + h, z, reach, tint)
 }
 // Places in a hall, always the same ones, off the ways that lead through it: x, z, floor, ceiling.
-function* spots(o, many, roll, { from = 0.4, to = 4, clear = 1 } = {}) {
+export function* spots(o, many, roll, { from = 0.4, to = 4, clear = 1 } = {}) {
   for (let i = 0, n = 0; i < many * 30 && n < many; i++) {
     const a = 2 * PI * roll(), d = Math.sqrt(roll()), x = o[2] * d * sin(a), z = o[3] * d * cos(a), w = cave(o[0] + x, o[1] + z)
     if (w < from || w > to || at.v > -2) continue
     const f = at.f - o[4], c = at.c - o[4], p = o[0] + x, q = o[1] + z
     if (POSTS.some(([u, v, r]) => hypot(p - u, q - v) < r + 0.8)) continue
-    if (clear && WAYS.some(way => way.slice(1).some(([bx, bz, , r], n) => { const [ax, az] = way[n], u = bx - ax, v = bz - az, t = max(0, min(1, ((p - ax) * u + (q - az) * v) / (u * u + v * v))); return hypot(p - ax - u * t, q - az - v * t) < min(r, 3) + clear }))) continue
+    if (clear && [...WAYS, ...HILLWAYS, ...LANES].some(way => way.slice(1).some(([bx, bz, , r], n) => { const [ax, az] = way[n], u = bx - ax, v = bz - az, t = max(0, min(1, ((p - ax) * u + (q - az) * v) / (u * u + v * v))); return hypot(p - ax - u * t, q - az - v * t) < min(r, way.wings ? 7 : 3) + clear }))) continue
     n++; yield [x, z, f, c]
   }
 }
@@ -51,13 +51,13 @@ export function worms(k, o, many, seed, colours = ['ffe9a0', 'b8f4ff', 'd8ffc0']
   }
 }
 // Teeth of stone from above and below, and what broke off.
-function teeth(k, o, seed, colour, tip, { hang = 40, stand = 14, rocks = 12, long = 3.5 } = {}) {
+export function teeth(k, o, seed, colour, tip, { hang = 40, stand = 14, rocks = 12, long = 3.5 } = {}) {
   const roll = dice(seed), a = rgb(colour), b = rgb(tip)
   for (const [x, z, f, c] of spots(o, hang, roll, { to: 7, clear: 0 })) { const room = c - f - 2.2; if (room > 0.4) tooth(k, x, c + 0.1, z, 0.16 + 0.26 * roll(), -min(room, 0.6 + long * roll()), a, b, roll() * 9, 1.2) }
   for (const [x, z, f, c] of spots(o, stand, roll, { from: 0.8 })) { const r = 0.24 + 0.3 * roll(), h = min(c - f, 0.7 + long * 0.7 * roll()); tooth(k, x, f - 0.05, z, r, h, a, b, roll() * 9, 0.4); k.solid(x - r * 0.8, z - r * 0.8, x + r * 0.8, z + r * 0.8, f - 0.5, f + h * 0.7) }
   for (const [x, z, f] of spots(o, rocks, roll)) { const r = 0.3 + 0.7 * roll() ** 2; boulder(k, x, f + r * 0.25, z, r, TINT(a.map(v => v * 0.8), a), roll() * 99, { kind: 26 }) }
 }
-function patch(k, o, x, z, many, r, colours, salt, reach = 8, tint = TEAL) {
+export function patch(k, o, x, z, many, r, colours, salt, reach = 8, tint = TEAL) {
   const F = floorOf(o), W = wallOf(o), roll = dice(salt)
   for (let i = 0; i < many; i++) { const a = i * 2.4 + salt, d = (0.4 + r * 0.55) * Math.sqrt(i), u = x + d * sin(a), v = z + d * cos(a), s = r * (0.35 + 0.65 * roll()); if (W(u, v) > 0.3) mushroom(k, u, F(u, v), v, s, s * (1.2 + 1.2 * roll()), colours[i % colours.length], salt + i) }
   glow(k, x, F(x, z) + 0.9, z, reach, tint)
@@ -71,12 +71,12 @@ export function fire(k, x, z, y = 0) {
   k.solid(x - 0.45, z - 0.45, x + 0.45, z + 0.45, y, y + 0.3); k.smoke?.(x, y + 0.9, z)
   glow(k, x, y + 1, z, 13, FIRE)
 }
-const board = (k, x, y, z, turn, text, { w = 1.4, h = 0.5, paper = '#b98a55', ink = '#3a2418' } = {}) => k.within(x, y, z, turn, k => {
+export const board = (k, x, y, z, turn, text, { w = 1.4, h = 0.5, paper = '#b98a55', ink = '#3a2418' } = {}) => k.within(x, y, z, turn, k => {
   for (const s of [-1, 1]) k.bar([s * w * 0.36, -0.2, 0], [s * w * 0.36, 0.7 + h, 0], 0.045, 'grain 6b4229')
   k.box(0, 0.62, 0.05, w, h, 0.05, 'planks b98a55').sign(0, 0.62 + h / 2, 0.08, w - 0.08, h - 0.08, text, { paper, ink }); k.solid(-w * 0.4, -0.08, w * 0.4, 0.1, -0.2, 0.62 + h)
 })
 // A post in a hall that shows where things are: its arms are in the map's numbers.
-const guide = (k, o, x, z, arms) => { const y = floorOf(o)(x, z); k.within(-o[0], -o[4], -o[1], 0, k => post(k, o[0] + x, o[4] + y, o[1] + z, arms)) }
+export const guide = (k, o, x, z, arms) => { const y = floorOf(o)(x, z); k.within(-o[0], -o[4], -o[1], 0, k => post(k, o[0] + x, o[4] + y, o[1] + z, arms)) }
 
 // ---- The Big Echo: so large that a plane may turn in it ----------------------------------------
 function hollow(k) {
@@ -168,6 +168,7 @@ function grove(k) {
   worms(k, o, 120, 9, ['ffd0f0', 'd8c0ff', 'b8f4ff'], 7)
   board(k, 6.6, F(6.6, 11), 11, 150, 'SHROOMWOOD\ngolden ones throw. hats off', { w: 1.8, h: 0.56 }); guide(k, o, -1, 13, [['UP AND OUT', 248, 351], ['OLD MINE', 206, 352], ['THE TANGLE', 188, 322]]); glow(k, -1, 2.4, 13, 6)
   k.dog(0.6, 7.6, 160, { name: 'Enoki', look: look('pink', { hair: 'curls', hairColour: 'plum', hat: 'straw', eyes: 'happy', bottom: 'skirt', bottomColour: 'leaf' }), doing: { wave: 1 }, lines: ['Do you see the hole up there? A cow fell in once. She landed on a golden one and was home before supper.', 'Jump on the small golden ones. Then the taller one. Then do not look down.', 'The water under the hole is deep enough. Ask me how I know.'] }, F(0.6, 7.6))
+  k.dog(-12.4, 2.6, 60, { name: 'Morel', look: look('choco', { hat: 'straw', neck: 'scarf', neckColour: 'leaf', top: 'vest', topColour: 'bark' }), doing: { sit: 0 }, lines: ['Shhh. They glow brighter when it is quiet.', 'I came for one mushroom. That was four years ago.', 'Do not eat the blue ones. I did, and I could smell music for a week.'] }, F(-12.4, 2.6)); k.ware(CORN, -13.6, F(-13.6, 3.6) + 0.02, 3.6)
 }
 
 // ---- The Glimmer --------------------------------------------------------------------------------

@@ -79,7 +79,7 @@ test('whoever lives down there stands on the floor, in the open, and can be talk
 test('what lies about is in the open, and there are lighters at every mouth', () => {
   const goods = shared.wares.filter(([, x, y, z]) => down([x, y, z])); assert.ok(goods.length > 200)
   for (const [n, x, y, z] of goods) { assert.ok(cave(x, z) > 0, `${n} at ${[x, y, z]}`); assert.ok(y > here.f - 0.2 && y < here.c, `${n} at ${[x, y, z]} floor ${here.f}`) }
-  for (const { name, middle } of DEPTHS.filter(d => d.open)) assert.ok(shared.wares.filter(([n, x, y, z]) => n === 4 && hypot(x - middle[0], z - middle[1]) < 20 && y > ground(x, z)).length >= 3, name)
+  for (const { name, middle } of DEPTHS.filter(d => d.open && !['tops', 'landing'].includes(d.name))) assert.ok(shared.wares.filter(([n, x, y, z]) => n === 4 && hypot(x - middle[0], z - middle[1]) < 20 && y > ground(x, z)).length >= 3, name)
 })
 test('lamps hang in the open; the city is light and the ways are not', () => {
   const lamps = all.flatMap(r => r.glows); assert.ok(lamps.length > 100)

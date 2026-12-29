@@ -6,7 +6,6 @@ import { GOLD, PALE, SAND, TORCH, WARM, crown, fallen, gate, heap, jar, needle, 
 import { HARBOUR } from './harbour.js'
 import { JUNGLE } from './jungle.js'
 import { HAMLETS } from './hamlets.js'
-import { CAVES } from './caves.js'
 import { SUNKEN } from './sunken.js'
 import { SKYTOWN } from './skytown.js'
 import { DEPTHS } from './depths.js'
@@ -122,7 +121,7 @@ const PLANS = [
   { name: 'great', site: ONE, build: great, rooms: HALL, lamps: [[-2, 5.3, -5.6, 9.5, TORCH], [2, 5.3, -5.4, 9.5, TORCH], [0, 5.6, 4.4, 9, [0.95, 0.66, 0.36]], [0, 4.6, -17, 13, TORCH]] },
   { name: 'labyrinth', site: TWO, build: labyrinth, rooms: MAZE, lamps: [[0, 3.8, -1, 7, TORCH], [-6, 3.5, -5, 8, TORCH], [6, 3.5, -5, 8, TORCH], [0, 3.5, 7, 9, TORCH]] },
   { name: 'small', site: THREE, build: small, rooms: [], lamps: [] },
-  ...JUNGLE, ...HARBOUR, ...HAMLETS, ...CAVES, ...SUNKEN, ...SKYTOWN, ...DEPTHS
+  ...JUNGLE, ...HARBOUR, ...HAMLETS, ...SUNKEN, ...SKYTOWN, ...DEPTHS
 ]
 // Whether a place lies in a room of the ruins, where no daylight comes.
 export const vault = (x, z, y) => PLANS.some(({ site: [a, b, r, high], rooms }) => abs(x - a) < r && abs(z - b) < r && rooms.some(v => x - a > v[0] && x - a < v[2] && z - b > v[1] && z - b < v[3] && y - high > v[4] - 0.3 && y - high < v[5]))

@@ -64,7 +64,7 @@ test('there is hill enough over every passage that is not open, so nothing shows
 test('nobody gets through the rock', () => {
   for (const [x, z, , , floor] of ROOMS) for (let k = 0; k < 8; k++) {
     const w = put(x + 3, z, floor + 1); w.yaw = k * Math.PI / 4; w.sprint = 1
-    for (let n = 0; n < 60 * 14; n++) { if (n % 50 === 0) w.jump = true; w.update(1 / 60, 0, 1); cave(w.x, w.z); assert.ok(at.w > -0.9 && w.foot < roof(w.x, w.z, w.foot), `through the wall at ${w.x} ${w.z} ${w.foot}`) }
+    for (let n = 0; n < 60 * 14; n++) { if (n % 50 === 0) w.jump = true; w.update(1 / 60, 0, 1); cave(w.x, w.z); assert.ok(w.foot > land(w.x, w.z) - 0.4 || at.w > -0.9 && w.foot < roof(w.x, w.z, w.foot), `through the wall at ${w.x} ${w.z} ${w.foot}`) }
   }
 })
 test('the lakes hold water, and one can swim and climb out', () => {

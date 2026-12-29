@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DataTexture, Floa
 import { PAINTS } from '../world/kit.js'
 import { perlin2 } from '../world/noise.js'
 import { lands } from '../world/lands.js'
-import { BONES, CITY, CRYSTAL, D, DOORS, GROVE, HOARD, HOLLOW, MINE, NOOK, POSTS, REALM, TEMPLE, VEIN, W, below, digging, low, open, over, shaft, top } from '../world/under.js'
+import { BONES, CITY, CRYSTAL, D, DEN, DOORS, GEMS, GROVE, HOARD, HOLLOW, MINE, NOOK, PLACES, ROOTS, TEMPLE, VEIN, W, below, digging, low, open, over, owner, realm, shaft, slick, top } from '../world/under.js'
 
 // The picture of the caves. Their floor has the very triangles one walks on; walls and ceilings are
 // drawn through the points where the stone begins, bulging away from the room only, so nothing one
@@ -13,18 +13,21 @@ import { BONES, CITY, CRYSTAL, D, DOORS, GROVE, HOARD, HOLLOW, MINE, NOOK, POSTS
 // step of the picture (view.js) looks it up and darkens everything that is down there.
 const { min, max, abs, floor, ceil, hypot, sqrt, exp, PI } = Math
 const clamp = (v, a, b) => max(a, min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
-const [X0, Z0] = REALM, SIZE = 24, STEP = 0.6, N = SIZE / STEP, CX = ceil((W - 1) / SIZE), CZ = ceil((D - 1) / SIZE)
+const SIZE = 24, STEP = 0.6, N = SIZE / STEP, CX = ceil((W - 1) / SIZE), CZ = ceil((D - 1) / SIZE)
 const ROCK = PAINTS.indexOf('rock'), SLABS = PAINTS.indexOf('slabs'), DEEP = 260
 const hex = s => [16, 8, 0].map(k => parseInt(s, 16) >> k & 255)
 // The stone of each place: two shades for its walls, one for its floor.
 const STONES = [
   [CITY, 'c9a27c', 'a87f68', 'b89a7c'], [HOLLOW, '7f8f96', '5f6d7e', '7a7f78'], [MINE, 'a07a5c', '7a5a50', '8a7058'], [GROVE, '8a74a8', '64568c', '6f6a86'], [BONES, 'b0a48e', '877c74', 'a89c84'],
-  [TEMPLE, 'a8a070', '7c7c62', 'a09468'], [CRYSTAL, '5c94a4', '4a6c94', '64808e'], [HOARD, 'b08a5a', '8a6648', 'a8885c'], [VEIN, 'b4824a', '80563c', '8c6a4a'], [NOOK, '8f9a7c', '6c7660', '84806a']
+  [TEMPLE, 'a8a070', '7c7c62', 'a09468'], [CRYSTAL, '5c94a4', '4a6c94', '64808e'], [HOARD, 'b08a5a', '8a6648', 'a8885c'], [VEIN, 'b4824a', '80563c', '8c6a4a'], [NOOK, '8f9a7c', '6c7660', '84806a'],
+  [GEMS, '9a8cc0', '6f6298', '8a7fa4'], [ROOTS, 'b0966e', '7f6a50', '9a8260'], [DEN, 'c4ecfc', '86c2ee', 'd8ecf6'],
+  // The hills have a stone of their own: moss and sand, and ice.
+  [[-620, 300, 90, 90, 9, 90], 'b4b290', '868c74', 'a49a72'], [[240, -420, 90, 90, 24, 90], 'a4dafa', '64aae6', 'cfe8f6']
 ].map(([o, ...c]) => [o, ...c.map(hex)])
 const ENDS = [[-46, -9, 385.5, 17, 11.5, PI / 2], [58, -10, 505, 26, 16, 0.9], [251, -5, 361, 13, 9, 0]]
-const DEEPER = ['8a8799', '676579', '7c7886'].map(hex), UPPER = ['b09c84', '8c7a6c', 'a58a68'].map(hex), MOSS = hex('7f9a4c'), SAND = hex('eec48c')
-// What lies on the edge of a hole: moss, or in the desert sand.
-const rim = (x, z, c) => { const t = smooth(0.3, 0.6, lands(x, z).desert); return MOSS[c] + (SAND[c] - MOSS[c]) * t }
+const DEEPER = ['8a8799', '676579', '7c7886'].map(hex), UPPER = ['b09c84', '8c7a6c', 'a58a68'].map(hex), MOSS = hex('7f9a4c'), SAND = hex('eec48c'), SNOW = hex('f0f6fc'), ICY = hex('eefaff')
+// What lies on the edge of a hole: moss, or in the desert sand, or snow.
+const rim = (x, z, c) => { if (z < -300) return SNOW[c]; const t = smooth(0.3, 0.6, lands(x, z).desert); return MOSS[c] + (SAND[c] - MOSS[c]) * t }
 function stone(x, z, y, which, out) {
   const t = smooth(-6, 5, y)
   let sum = 0.25
@@ -39,7 +42,7 @@ function stone(x, z, y, which, out) {
   for (let c = 0; c < 3; c++) out[c] /= sum
 }
 const col = { w: 0, f: 0, c: 0, v: 0, h: 0 }
-function column(x, z) {
+function column(x, z, X0, Z0) {
   const i = clamp(floor(x - X0), 0, W - 2), j = clamp(floor(z - Z0), 0, D - 2), u = clamp(x - X0 - i, 0, 1), w = clamp(z - Z0 - j, 0, 1), k = i * D + j
   const a = (1 - u) * (1 - w), b = (1 - u) * w, c = u * (1 - w), d = u * w, q = m => m[k] * a + m[k + 1] * b + m[k + D] * c + m[k + D + 1] * d
   col.w = q(open); col.f = q(low); col.c = q(over); col.v = q(shaft); col.h = q(top)
@@ -57,7 +60,7 @@ function air(x, y, z, o, bulge) {
 
 // One square of the caves: floor, walls and ceiling, as one list of corners.
 export function* carve(ci, cj) {
-  const x0 = X0 + ci * SIZE, z0 = Z0 + cj * SIZE, M = N + 3
+  const { x0: left, z0: Z0, col: first } = owner(ci * SIZE), X0 = left - first, x0 = X0 + ci * SIZE, z0 = Z0 + cj * SIZE, M = N + 3
   const pos = [], nor = [], tint = [], look = [], index = [], rgb = [0, 0, 0]
   const push = (x, y, z, nx, ny, nz, kind, k) => { pos.push(x, y, z); nor.push(nx * 127, ny * 127, nz * 127); tint.push(clamp(rgb[0] * k, 0, 255), clamp(rgb[1] * k, 0, 255), clamp(rgb[2] * k, 0, 255), 25); look.push(kind, 0, 0); return pos.length / 3 - 1 }
   // The floor.
@@ -72,6 +75,7 @@ export function* carve(ci, cj) {
     // Where the way goes in it still is the land one comes from.
     const day = shaft[at(i, j)] > 0 ? smooth(-0.1, 0.5, n) * 0.7 : over[at(i, j)] >= top[at(i, j)] ? max(smooth(0.3, 0.6, lands(x, z).desert), smooth(2.4, 0.3, top[at(i, j)] - y), smooth(-0.1, 0.5, n) * 0.8) : 0
     for (let c = 0; c < 3; c++) rgb[c] += (rim(x, z, c) - rgb[c]) * day
+    if (slick(x, z, y)) for (let c = 0; c < 3; c++) rgb[c] = ICY[c]
     const city = hypot((x - CITY[0]) / CITY[2], (z - CITY[1]) / CITY[3]) < 0.93 && y < -17
     return ids[s] = push(x, y, z, dx / l, 2 / l, dz / l, city ? SLABS : ROCK, 0.96 + 0.3 * n)
   }
@@ -86,7 +90,7 @@ export function* carve(ci, cj) {
   const cols = new Array(M * M)
   let least = 1e9, most = -1e9
   for (let a = 0; a < M; a++) for (let b = 0; b < M; b++) {
-    const o = { ...column(x0 + (a - 1) * STEP, z0 + (b - 1) * STEP) }
+    const o = { ...column(x0 + (a - 1) * STEP, z0 + (b - 1) * STEP, X0, Z0) }
     cols[a * M + b] = o
     if (o.w < -2.2 && o.v < -2) continue
     least = min(least, o.f); most = max(most, o.v > -2 ? o.h + 1.5 : min(o.c + 1.4, o.h + 1.5))
@@ -112,7 +116,7 @@ export function* carve(ci, cj) {
     }
     let gx = 0, gy = 0, gz = 0
     for (let p = 0; p < 8; p++) { const v = f[k + OFF[p]]; gx += p & 4 ? v : -v; gz += p & 2 ? v : -v; gy += p & 1 ? v : -v }
-    const x = x0 + (a - 1 + px / n) * STEP, z = z0 + (b - 1 + pz / n) * STEP, l = hypot(gx, gy, gz) || 1, o = column(x, z)
+    const x = x0 + (a - 1 + px / n) * STEP, z = z0 + (b - 1 + pz / n) * STEP, l = hypot(gx, gy, gz) || 1, o = column(x, z, X0, Z0)
     let y = y0 + (e + py / n) * STEP
     if (y < o.f - 1) return cell[k] = -2
     if (y > o.h + 0.5) return cell[k] = -2
@@ -166,8 +170,13 @@ export function* daylight() {
 const LAMPS_END = 1.02
 // Lamps [x, y, z, how far, [r, g, b]] on the map: what stands between keeps their light out.
 export function* lamplight(lamps) {
-  const light = new Float32Array(W * D * 3), free = (x, z) => { const i = Math.round(x) - X0, j = Math.round(z) - Z0; return i >= 0 && j >= 0 && i < W && j < D && open[i * D + j] > -0.7 }
+  const light = new Float32Array(W * D * 3)
+  let X0, Z0
+  const free = (x, z) => { const i = Math.round(x) - X0, j = Math.round(z) - Z0; return i >= 0 && j >= 0 && i < W && j < D && open[i * D + j] > -0.7 }
   for (const [x, y, z, r, tint] of lamps) {
+    const own = realm(x, z)
+    if (!own) continue
+    X0 = own.x0 - own.col; Z0 = own.z0
     for (let i = max(0, ceil(x - r - X0)); i <= min(W - 1, x + r - X0); i++) for (let j = max(0, ceil(z - r - Z0)); j <= min(D - 1, z + r - Z0); j++) {
       const k = i * D + j, u = X0 + i - x, w = Z0 + j - z, d = hypot(u, w)
       if (d > r || open[k] < -2.4 || abs(low[k] - y) > 14) continue
@@ -220,7 +229,7 @@ export class Under {
     let done = false
     const rest = cells.filter(o => !o.hole)
     while (rest.length) {
-      const { x, z } = this.valley.uniforms.eye.value, from = o => hypot(X0 + (o.i + 0.5) * SIZE - x, Z0 + (o.j + 0.5) * SIZE - z)
+      const { x, z } = this.valley.uniforms.eye.value, from = o => { const p = owner(o.i * SIZE); return hypot(p.x0 - p.col + (o.i + 0.5) * SIZE - x, p.z0 + (o.j + 0.5) * SIZE - z) }
       rest.sort((a, b) => from(b) - from(a))
       yield* next(rest.pop())
       if (!done) done = baked.next().done
@@ -240,11 +249,12 @@ export class Under {
     this.valley.lowly.push(m)
   }
   // How bright daylight is at a place down there.
-  daylit(x, z) { const i = Math.round(x) - X0, j = Math.round(z) - Z0; return this.day && i >= 0 && j >= 0 && i < W && j < D ? this.day[i * D + j] : 0 }
+  daylit(x, z) { const own = realm(x, z); if (!own) return 0; const i = Math.round(x) - own.x0 + own.col, j = Math.round(z) - own.z0; return this.day && i >= 0 && j >= 0 && i < W && j < D ? this.day[i * D + j] : 0 }
   update(eye, ms) {
-    const gap = hypot(max(0, X0 - eye.x, eye.x - X0 - W), max(0, Z0 - eye.z, eye.z - Z0 - D))
-    if (this.work) { const until = performance.now() + (gap < 150 ? ms : ms * 0.4); while (performance.now() < until) if (this.work.next().done) { this.work = null; break } }
-    this.under = eye.y < 16 && below(eye.x, eye.z, eye.y)
+    const gap = min(...PLACES.map(p => hypot(max(0, p.x0 - eye.x, eye.x - p.x1), max(0, p.z0 - eye.z, eye.z - p.z1))))
+    this.under = below(eye.x, eye.z, eye.y)
+    // Whoever is down there already waits for the stone, nobody else does.
+    if (this.work) { const until = performance.now() + (this.under ? ms * 3 : gap < 150 ? ms : ms * 0.4); while (performance.now() < until) if (this.work.next().done) { this.work = null; break } }
     // Far from every mouth nothing of the world above can be seen.
     this.deep = this.under && this.ready && this.daylit(eye.x, eye.z) < 0.01
     this.uniforms.dug.value = this.ready && gap < 700 ? this.deep ? 2 : 1 : 0

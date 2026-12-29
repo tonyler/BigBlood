@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three'
 import { clamp, ground, keep, pool, shore, slope, smooth } from '../world/terrain.js'
 import { DECK } from '../world/lands.js'
-import { roof } from '../world/under.js'
+import { below, cave, roof } from '../world/under.js'
 import { terra } from '../world/plan.js'
 import { AFLOAT, along } from './walker.js'
 import { mounting, sample } from './mount.js'
@@ -26,6 +26,7 @@ const PARTS = [
   [-0.62, 0.26, -0.95, 0.26, 1], [0.62, 0.26, -0.95, 0.26, 1], [0, 0.62, 2.74, 0.1, 1], [0, 0.95, 0.2, 0.45, 1], [0, 0.95, -2, 0.5, 0], [0, 1.5, 2.55, 0.15, 0],
   [-2.85, 0.76, -0.35, 0.12, 0], [2.85, 0.76, -0.35, 0.12, 0], [-3.35, 1.98, -0.55, 0.12, 0], [3.35, 1.98, -0.55, 0.12, 0], [0, 2, -0.55, 0.15, 0]
 ]
+const SIDES = [PARTS[4], PARTS[3], [0, 1, 2, 0.4], [-3.05, 1.35, -0.5, 0.33], [3.05, 1.35, -0.5, 0.33], [-1.6, 1.35, -0.5, 0.33], [1.6, 1.35, -0.5, 0.33]]
 const SITS = 0.7                       // how deep it lies in water
 const SCRAPE = 1, HARD = 5.5, BRUTAL = 14 // how fast it may hit something: nothing, a knock, a crash
 export const DENTS = 3                 // so many crashes and it is a wreck
@@ -40,7 +41,7 @@ export class Plane extends Ride {
     this.wings = [[-1.6, 0.8, -0.35, 0.9, 0.42], [1.6, 0.8, -0.35, 0.9, 0.42], [0, 1.05, 2.32, 0.95, 0.2]]
   }
   reset() {
-    Object.assign(this, { power: 0, blades: 0, flying: false, loose: false, path: 0, s: 0, dents: 0, sore: 0, mending: 0, afloat: 0, slips: 0, gone: false, flaps: [0, 0, 0], whirls: [0, 0, 0], shaken: 0, prop: 0, ache: 0, boost: 0 })
+    Object.assign(this, { power: 0, blades: 0, flying: false, loose: false, path: 0, s: 0, dents: 0, sore: 0, mending: 0, afloat: 0, slips: 0, gone: false, flaps: [0, 0, 0], whirls: [0, 0, 0], shaken: 0, prop: 0, ache: 0, boost: 0, wedged: { x: 0, z: 0, long: 0 } })
     super.reset()
     this.pitch = 0.15; this.y -= 0.95 * sin(0.15); this.pose()
   }
@@ -62,8 +63,8 @@ export class Plane extends Ride {
     if (this.flying) this.fly(h, off, aim, gas); else this.roam(h, off, gas, steer, brake, aim)
     this.vx = this.s * cos(this.path) * sin(this.yaw); this.vz = -this.s * cos(this.path) * cos(this.yaw)
     this.pose()
-    if (this.flying) this.strike(); else this.nudge()
-    if (!this.loose) this.bump()
+    if (this.flying) this.strike()
+    if (!this.frees(h, gas, aim)) { if (!this.flying && !this.loose) this.nudge(); if (!this.loose) this.bump() }
     // A knock turns it and pushes it, perhaps into the hill beside it: out of that at once.
     if (this.loose || this.flying) { this.pose(); this.clear(SITS); return }
     // On rough ground it leans on a wing tip or its tail, rather than sinking in.
@@ -82,7 +83,10 @@ export class Plane extends Ride {
     this.s += (this.pull * 9 - (0.012 + 0.3 * this.afloat) * this.s * abs(this.s) - G * up / hypot(1, up) * 0.8) * h
     const stop = (0.3 + (this.afloat ? 0.5 : (deck ? DRAG.road : DRAG[what] ?? 1) * 0.5) + (gas < 0 || brake || !aim ? this.afloat ? 1 : 4 : 0) * (this.power < 0.05 ? 1 : 0) + (held ? 3 : 0)) * h
     this.s = abs(this.s) < stop ? 0 : this.s - sign(this.s) * stop
-    this.spin += (clamp(off * 1.3 + steer * 0.6, -1, 1) * min(1, abs(this.s) / 2.5) * 1.1 - this.spin) * min(1, h * 6)
+    // Braking on when it stands, it is pushed back at a walk: out of a corner, or off a wall.
+    if (gas < 0 && aim && this.s < 0.05 && this.power < 0.05 && !deck) this.s = max(-1.4, this.s - stop - 2 * h)
+    // The wind of its engine on the rudder swings its tail round, so it never stands stuck with its nose against a wall.
+    this.spin += (clamp(off * 1.3 + steer * 0.6, -1, 1) * max(min(1, abs(this.s) / 2.5), this.afloat ? 0 : min(0.4, this.power * 1.3)) * 1.1 - this.spin) * min(1, h * 6)
     this.yaw = near(this.yaw + this.spin * h)
     const level = smooth((this.s - 4) / 4), k = min(1, h * 6), tilt = this.wreck ? 0.26 : 0
     this.path = atan2(up, 1)
@@ -285,6 +289,24 @@ export class Plane extends Ride {
       if (into > 0) this.stop(n, into, part)
     }
   }
+  // Wedged between rock and stones in a cave, its pilot trying to go: after a moment it slides
+  // to where there is more room, at a walk, until nothing touches it any more.
+  frees(h, gas, aim) {
+    const t = this.wedged
+    if (this.flying || this.loose || !gas || !aim || !below(this.x, this.z, this.y)) { t.long = 0; return false }
+    if (t.long < 1.2) {
+      if (!t.long || hypot(this.x - t.x, this.z - t.z) > 0.6) { t.x = this.x; t.z = this.z; t.long = 0 }
+      t.long += h
+      return false
+    }
+    const { x, z } = this, u = cave(x + 1, z) - cave(x - 1, z), w = cave(x, z + 1) - cave(x, z - 1), l = hypot(u, w), far = hypot(x - t.x, z - t.z)
+    if (l < 0.05 || far > 4 && !this.held() || far > 9) { t.long = 0; return false }
+    this.x += u / l * 1.6 * h; this.z += w / l * 1.6 * h; this.s *= 1 - 3 * h; this.slips = 0
+    this.pose()
+    return true
+  }
+  // Whether something solid is in its way where it stands.
+  held() { return SIDES.some(([a, b, c, r]) => { const [x, y, z] = this.spot(a, b, c); for (const _ of this.hits(x, z, r, y - 0.35, y + 0.5)) return true; return false }) }
   stop(n, into, part) {
     this.s = (this.vx + n[0] * into) * sin(this.yaw) - (this.vz + n[2] * into) * cos(this.yaw)
     this.power = min(this.power, 0.3)
@@ -292,7 +314,7 @@ export class Plane extends Ride {
   }
   // Trunks, houses, the truck.
   bump() {
-    for (const part of [PARTS[4], PARTS[3], [0, 1, 2, 0.4], [-3.05, 1.35, -0.5, 0.33], [3.05, 1.35, -0.5, 0.33], [-1.6, 1.35, -0.5, 0.33], [1.6, 1.35, -0.5, 0.33]]) {
+    for (const part of SIDES) {
       const [px, py, pz] = this.spot(part[0], part[1], part[2])
       for (const [nx, nz, deep] of this.hits(px, pz, part[3], py - 0.35, py + 0.5)) {
         const n = [nx, 0, nz], v = this.loose ? [this.vx, this.vy, this.vz] : this.moves(), into = -(v[0] * nx + v[2] * nz)

@@ -1,7 +1,7 @@
 import { REACH } from '../world/lands.js'
 import { BOUND, clamp, ground, keep, pool, shore, slope, snow } from '../world/terrain.js'
 import { tilt, topAt, wayOut } from '../world/blocks.js'
-import { below, roof } from '../world/under.js'
+import { below, roof, slick } from '../world/under.js'
 import { vented } from '../world/air.js'
 import { KO, Ragdoll } from './ragdoll.js'
 import { Dive, HARD } from './sky.js'
@@ -256,10 +256,10 @@ export class Walker {
   }
 
   // The floor of a cave can be ice: there one lies down and slides, wanted or not.
-  icy() { return this.support > -50 && !!this.deck?.slick }
+  icy() { return this.support > -50 ? !!this.deck?.slick : this.grounded && slick(this.x, this.z, this.foot) }
   // Down the snow on its belly: the slope pulls, the snow hardly brakes, and leaning steers.
   glide(side, forward) {
-    const { go } = this, [u, w] = this.icy() ? tilt(this.deck, this.x, this.z) : slope(this.x, this.z, this.foot), g = 9.8 * 0.85 * TICK * TICK / (1 + u * u + w * w)
+    const { go } = this, [u, w] = this.support > -50 && this.icy() ? tilt(this.deck, this.x, this.z) : slope(this.x, this.z, this.foot), g = 9.8 * 0.85 * TICK * TICK / (1 + u * u + w * w)
     if (this.grounded) { go[0] -= u * g; go[1] -= w * g }
     // On ice the paws can paddle a little, so that no hollow holds one.
     if (this.icy()) { go[0] += forward * 0.0006 * Math.sin(this.yaw); go[1] -= forward * 0.0006 * Math.cos(this.yaw) }
@@ -307,7 +307,7 @@ export class Walker {
     if (this.momentum) {
       const icy = this.icy()
       this.snowed = icy ? 1 : this.support > -50 ? 0 : snow(oldX, oldZ)
-      const [u, w] = icy ? tilt(this.deck, oldX, oldZ) : this.snowed > 0.1 ? slope(oldX, oldZ, this.foot) : [0, 0], fast = hypot(...this.go) * 60
+      const [u, w] = icy ? this.support > -50 ? tilt(this.deck, oldX, oldZ) : slope(oldX, oldZ, this.foot) : this.snowed > 0.1 ? slope(oldX, oldZ, this.foot) : [0, 0], fast = hypot(...this.go) * 60
       // It lies down once it is quick enough or the hill steep enough, and gets up when it stands still.
       this.sliding = (this.crouch || icy) && !this.swimming && (this.sliding ? this.snowed > 0.02 && (fast > 0.5 || hypot(u, w) > 0.12) || !this.grounded : this.grounded && this.snowed > 0.1 && (fast > 2.2 || hypot(u, w) > 0.22))
     }
