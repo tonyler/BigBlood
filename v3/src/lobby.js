@@ -42,11 +42,11 @@ export class Lobby {
   // Who is here. Built again only when something changed.
   people(friends, net) {
     const here = friends.length + 1
-    const note = { looking: 'Looking for others…', alone: 'You are the first one here', offline: 'Playing alone: no connection', full: 'This valley is full: playing alone', together: '' }[net.state]
+    const note = { looking: 'Looking for others…', alone: 'You are the first one here', offline: 'Playing alone: no connection', apart: 'Somebody is here, but your networks do not let you meet. Being on the same Wi-Fi helps.', full: 'This valley is full: playing alone', together: '' }[net.state]
     const key = JSON.stringify([net.state, net.valley, friends.map(f => [f.id, f.name, f.muted, f.talk > 0.06, f.wake])])
     if (key === this.shown) return
     this.shown = key
-    this.sum.textContent = here + ' of ' + MOST + (net.valley > 1 ? ' · valley ' + net.valley : '')
+    this.sum.textContent = here + ' of ' + MOST + (net.valley > 1 ? ' · valley ' + net.valley : '') + ({ offline: ' · no connection', apart: ' · cannot meet' }[net.state] ?? '')
     this.list.replaceChildren(el('li', '', this.name + ' (you)'), ...friends.map(f => {
       const li = el('li'), b = el('button', '', (f.muted ? '🔇 ' : f.talk > 0.06 ? '🔊 ' : '') + (f.name || 'Somebody') + (f.name && f.wake === false ? ' 💤' : ''))
       b.title = f.muted ? 'Hear this player again' : 'Do not hear this player'

@@ -33,6 +33,13 @@ One computer means no real distance: at home add the way through the internet.
 What each walking player sends (counted, without voice): 24 kbit/s with 2 players, 95 with 5,
 214 with 10. Voice comes on top, once for every friend.
 
+**Phones** (two Chrome pages made to behave like the phone named, over the real relays; no real phones):
+
+| Case | Before | Now (`src/older.js`, `src/net.js`) |
+| --- | --- | --- |
+| An older iPhone (before iOS 17.4) or Chrome before 119 with a newer phone | never meet, the older one plays alone | meet after 7 to 8 s |
+| Two networks that let no direct way through | never meet, both read "You are the first one here" | still never meet, but both read that somebody is there and why. With a test relay (TURN): meet after 7 s |
+
 **Not tested:** players in different homes and countries, phone networks, more than one real
 computer at a time.
 

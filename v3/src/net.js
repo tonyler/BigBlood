@@ -1,3 +1,4 @@
+import './older.js'
 import { MOST, plain } from './game/friends.js'
 import { tidy } from './character/looks.js'
 
@@ -5,7 +6,7 @@ import { tidy } from './character/looks.js'
 // browser (WebRTC, by the library Trystero). There is no server of our own and no account.
 // Everybody first tries valley 1; where ten play already, the next valley is tried.
 // The number goes up when old and new pages would no longer understand each other.
-const GAME = 'sunvale-huahua-valley-6', VALLEYS = 6, LOST = 5000
+const GAME = 'sunvale-huahua-valley-6', VALLEYS = 6, LOST = 5000, APART = 180000
 
 export class Net {
   // `on` is called with what happens: status(text), come(id), hello(id, card), gone(id),
@@ -31,6 +32,11 @@ export class Net {
     const since = performance.now()
     room.onError(now(({ code, message }) => {
       if (code === 'room-full') { if (performance.now() - since < 60000) full() } else console.warn('Net:', code, message)
+      // Somebody is there, but no way leads from one network to the other. That is not the same as being alone.
+      if (code === 'peer-connect-failed' && !this.friends.size) {
+        this.say('apart')
+        clearTimeout(this.wait); this.wait = setTimeout(now(() => { if (this.state === 'apart') this.say('alone') }), APART)
+      }
     }))
     for (const kind of ['card', 'go', 'ride', 'thing', 'bang', 'game']) {
       const action = room.makeAction(kind)
