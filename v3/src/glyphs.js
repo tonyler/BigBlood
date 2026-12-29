@@ -40,6 +40,8 @@ export const GLYPHS = {
   horn: both('<path d="M8 19h8l14-9v28l-14-9H8zM36 18q4 6 0 12"/>'),
   again: line('M38 24A14 14 0 1 1 33 13M34 4v10H24'),
   slide: both('<path d="M14 40c0-9 14-9 14-18S16 14 18 7M23 41c0-9 14-9 14-18S27 15 28 8"/>'),
+  splat: both('<path d="M24 8q3 7 9 4 4-1 3 4-1 5 5 7 5 3-1 6-6 2-3 8 2 6-4 5-5-1-7 1-4 5-6-1-1-6-7-5-6 1-4-5 3-5-2-8-3-5 3-6 7 0 7-6 1-6 5-4z"/>'),
+  load: line('M38 20A15 15 0 0 0 11 18M10 28a15 15 0 0 0 27 2M10 9v10h10M38 39V29H28'),
   start: both('<path d="M15 9l24 15-24 15z"/>'),
   put: line('M9 24l4 17h22l4-17zM24 5v13M18 12l6 6 6-6')
 }
@@ -47,8 +49,8 @@ export const GLYPHS = {
 export const DRAWS = {
   'Talk': 'talk', 'Change clothes': 'dress', 'Sit': 'sit', 'Get up': 'rise', 'Drive': 'drive', 'Ride': 'drive', 'Ride along': 'ride', 'Fly': 'fly', 'Get out': 'out', 'To flag': 'flag',
   'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Put in': 'put',
-  'Eat': 'eat', 'Look': 'look', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',
-  'Pick a map': 'flag', 'Pick a track': 'flag', 'Restart': 'again', 'Start': 'start'
+  'Eat': 'eat', 'Look': 'look', 'Aim': 'splat', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',
+  'Pick a map': 'flag', 'Pick a track': 'flag', 'Pick an arena': 'flag', 'Shoot': 'splat', 'Reload': 'load', 'Restart': 'again', 'Start': 'start'
 }
 const BADGES = {
   take: '<path d="M9 14V7M5.5 10.5 9 7l3.5 3.5"/>', drop: '<path d="M9 5v7M5.5 8.5 9 12l3.5-3.5"/>', throw: '<path d="M4 13q3-7 9-7M9.5 3.5 13 6l-2.5 3.5"/>'

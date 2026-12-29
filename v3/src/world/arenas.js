@@ -192,6 +192,49 @@ export const THEMES = {
       [10, 5, (k, rnd, down) => k.within(0, -down * 0.5 + rnd() * 4, 0, 0, k => { k.bar([0, -down, 0], [0, 0, 0], 0.4, 'grain 7a5c3c', 7); for (let i = 0; i < 8; i++) k.within(0, 0, 0, i * 45 + rnd() * 20, k => { for (let j = 0; j < 4; j++) k.box(0, [0.2, 0.32, 0.1, -0.5][j], 0.5 + j * 0.9, [0.7, 0.9, 0.7, 0.3][j], 0.05, 1, 'leaf ' + (i % 2 ? '57a044' : '3f8a3a'), { tip: [-16, 6, 30, 50][j], bevel: 0 }) }) })]
     ]
   },
+  // The next three are for the fields of the paintball shop, see world/fields.js.
+  burbs: {
+    sky: ['5fa8ea', 'fbe6c8', 'fff0c4'], sun: 1, clouds: 0.8, shade: 'a097c8', day: 'fffaee', mist: 'e6ecd6', thick: 0.0055, ground: ['leaves', '7ab055', 'b4d46a'], deep: 7,
+    hits: { a: 'fff8ea', b: 'ffd66b', hub: '8cc4c0', ball: 'e8703f', post: 'fff8ea', glove: 'e2574a' }, flag: 'e8703f',
+    skin(k, w, d, { thick }) { k.box(0, -thick, 0, w, thick - 0.1, d, 'dirty a8784a', { bevel: 0.04 }).box(0, -0.1, 0, w, 0.1, d, 'leaf 86bd5c', { bevel: 0.03 }) },
+    props: [
+      // The same three houses over and over, as it should be, and clouds of broccoli behind them.
+      [15, 6, (k, rnd, down) => k.within(0, -down, 0, rnd() * 360, k => {
+        const c = pick(['ffd66b', '8cc4c0', 'f2a48c', 'cfe0a8', 'b8b0e0'], rnd), roof = pick(['b0604a', '6a7ab0', '8a5a4a'], rnd)
+        k.box(0, -1, 0, 7, 6, 6, 'planks ' + c, { bevel: 0 }); k.within(0, 5, 0, 90, k => k.board([[-3.1, 0], [3.1, 0], [0, 2.3]], -3.5, 3.5, 'planks ' + c))
+        for (const s of [-1, 1]) k.within(0, 6.15, s * 1.6, 0, k => k.box(0, 0, 0, 7.8, 0.14, 4.2, 'tiles ' + roof, { bevel: 0.02 }), { tip: s * 36 })
+        k.box(-2, 5.6, -1, 0.8, 2.4, 0.8, 'brick a85a44', { bevel: 0.02 })
+        for (const t of [0, 180]) k.within(0, 0, 0, t, k => { for (const x of [-2.1, 2.1]) for (const y of [0.9, 3.3]) k.box(x, y, 3, 1.5, 1.3, 0.1, 'fff8ea', { bevel: 0.02 }).box(x, y + 0.13, 3.05, 1.2, 1.04, 0.05, '4a5a80', { bevel: 0 }); k.box(0, 0, 3.02, 1.1, 2.1, 0.1, 'e2574a', { bevel: 0.03 }) })
+      })],
+      [22, 4, (k, rnd, down) => { const h = 2.4 + rnd() * 2; k.drum(0, -down - 1, 0, 0.36, h + 1.4, 'grain 7a5236', { sides: 9, top: 0.26, bevel: 0 }); k.within(0, -down + h + 0.9, 0, 0, k => leaves(k, rnd, 0, 2, 9, ['5fae4a', '7cc256', '4d9a44'])) }],
+      [3, 40, (k, rnd, down) => { k.lathe(0, -down - 2, 0, [[5.5, 0], [3.4, 5], [3, 14], [5, 22]], 'leaf a8cc7a', { sides: 14, smooth: true }); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = i ? 3 + 7 * Math.sqrt(i / 16) : 0; k.ball(r * cos(a), -down + 25 - r * 0.35 + rnd() * 1.5, r * sin(a), 4 + rnd() * 1.4, 'leaf ' + pick(['5a9a44', '4c8a3c', '6aaa4e'], rnd), { sides: 13 }) } }]
+    ]
+  },
+  dunes: {
+    sky: ['4aa0e0', 'fae2b4', 'fff0c0'], sun: 1, clouds: 0.25, shade: 'b08eb0', day: 'fffaea', mist: 'f4dcae', thick: 0.006, ground: ['craters', 'e8c488', 'd8a868'], deep: 5,
+    hits: { a: 'e2bd7e', b: 'c89c5c', hub: 'e2574a', ball: '3f8fe0', post: 'grain 8a6240', glove: 'e2574a' }, flag: '3f8fe0',
+    skin(k, w, d, { thick }) { k.box(0, -thick, 0, w, thick, d, 'blocks e2bd7e 1 0.4', { bevel: 0.05 }) },
+    props: [
+      // Pyramids with ears, more bins, old columns.
+      [4, 40, (k, rnd, down) => { const r = 16 + rnd() * 8, n = 12; for (let i = 0; i < n; i++) { const w = 2 * r * (1 - i / n); k.box(0, -down - 1 + i * r / n, 0, w, r / n + 0.02, w, 'blocks ' + (i % 2 ? 'dcb878' : 'e8c890') + ' 2.4 1.2', { bevel: 0.05 }) } for (const s of [-1, 1]) k.within(s * 1.5, -down - 1.2 + r, 0, 0, k => k.board([[-1.2, 0], [1.2, 0], [s * 0.5, 2.8]], -0.6, 0.6, 'e8c890').board([[-0.7, 0.3], [0.7, 0.3], [s * 0.35, 2]], 0.6, 0.66, 'f2a8a0')) }],
+      [10, 4, (k, rnd, down) => k.within(0, -down - 0.3, 0, rnd() * 360, k => { k.lathe(0, 0, 0, [[0, 0], [1.9, 0], [2.3, 5], [2.4, 5.2], [2.4, 5.5], [0, 5.5]], 'metal a8b0b4', { sides: 20 }).lathe(0, 5.5, 0, [[2.5, 0], [2.2, 0.5], [0, 0.8]], 'metal 98a0a6', { sides: 20 }).box(0, 6.2, 0, 1.1, 0.3, 0.3, 'metal 70787e', { bevel: 0.05 }); for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI; k.box(sin(a) * 2.12, 0.3, cos(a) * 2.12, 0.3, 4.5, 0.2, 'metal 8a9298', { turn: a * 180 / PI, bevel: 0 }) } }, { tip: rnd() * 12 - 6 })],
+      [9, 3, (k, rnd, down) => { const h = 4 + rnd() * 6; k.box(0, -down - 0.5, 0, 2.4, 1, 2.4, 'blocks dcb878 1.2 0.5', { bevel: 0.05 }).drum(0, -down + 0.4, 0, 0.8, h, 'plaster ecd09c', { sides: 14, bevel: 0.05 }); if (rnd() < 0.6) k.box(0, -down + 0.4 + h, 0, 2.1, 0.6, 2.1, 'blocks dcb878 1.2 0.5', { bevel: 0.08 }) }],
+      [12, 4, (k, rnd, down) => { const r = 1.4 + rnd() * 2; k.lathe(0, -down - 0.4, 0, [[r, 0], [r * 0.95, r * 0.4], [r * 0.6, r * 0.8], [0, r]], 'blocks c89c68 1.4 0.8', { sides: 7 }) }],
+      [12, 3, (k, rnd, down) => { const h = 4 + rnd() * 3, lean = rnd() * 0.12; for (let i = 0; i < 8; i++) k.drum(lean * i * i * 0.3, -down + i * h / 8, 0, 0.3 - i * 0.018, h / 8 + 0.03, i % 2 ? 'grain a87848' : 'grain 9a6a3c', { sides: 9, bevel: 0 }); for (let i = 0; i < 8; i++) k.within(lean * 14.7, -down + h, 0, i * 45, k => { for (let s = 0; s < 4; s++) k.box(0, -0.2 * s * s, 0.5 + s * 0.75, 0.62 - 0.11 * s, 0.06, 0.9, 'leaf 6fae4a', { tip: 10 + s * 16, bevel: 0 }) }) }]
+    ]
+  },
+  harbour: {
+    sky: ['6aa4cc', 'f6dcc0', 'ffe8b8'], sun: 0.8, clouds: 1, shade: '948cb8', day: 'fff8ec', mist: 'e0dcd4', thick: 0.0065, ground: ['sea', '3a7f94', 'e8f4ee'], deep: 6,
+    hits: { a: '3a78b8', b: 'fff8ea', hub: 'metal e8a020', ball: 'c8523c', post: 'metal 6a7078', glove: 'c8523c' }, flag: 'c8523c',
+    skin(k, w, d, { thick, i }) { k.box(0, -thick, 0, w, thick, d, 'metal ' + ['c8523c', '3a78b8', '4a9a5c', 'd8a030'][i % 4], { bevel: 0.03 }) },
+    props: [
+      // The deck is a ship's; other ships pass, cranes look on, ducks have come loose.
+      [1, 40, (k, rnd, down) => { k.box(0, -down - 1, 0, 60, 9, 12, 'metal 7a3a34', { bevel: 0.6 }); for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) for (let q = 0; q < 1 + rnd() * 3; q++) k.box(-22 + i * 5, -down + 8 + q * 2.4, j * 5 - 2.5, 4.8, 2.36, 4.7, 'metal ' + pick(['c8523c', '3a78b8', '4a9a5c', 'd8a030', '7a5aa8'], rnd), { bevel: 0.03 }); k.box(26, -down + 8, 0, 4, 10, 10, 'fff8ea', { bevel: 0.2 }).box(26, -down + 15, 0, 4.1, 1, 9, '3d4a66', { bevel: 0 }).drum(26, -down + 18, 0, 1.2, 4, 'e8a020', { sides: 14 }) }],
+      [5, 9, (k, rnd, down) => k.within(0, -down, 0, rnd() * 360, k => { const m = 'metal ' + pick(['e8a020', 'c8523c', '3a78b8'], rnd); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(a * 3, -1, b * 4, 0.7, 20, 0.7, m, { bevel: 0.05 }); for (const b of [-1, 1]) k.box(0, 9, b * 4, 6, 0.6, 0.6, m, { bevel: 0 }).box(0, 18.4, b * 4, 6.6, 0.7, 0.7, m, { bevel: 0 }); k.box(7, 19, 0, 28, 1, 1.4, m, { bevel: 0.05 }).box(-2, 20, 0, 3, 2, 2.4, 'fff8ea', { bevel: 0.1 }).bar([16, 19, 0], [16, 9, 0], 0.06, '3a3a44', 5).box(16, 6.4, 0, 2.4, 2.4, 5, 'metal ' + pick(['4a9a5c', 'd8a030', '7a5aa8'], rnd), { bevel: 0.03 }).bar([0, 25, 0], [18, 20, 0], 0.08, m, 5).box(0, 20, 0, 0.6, 5.4, 0.6, m, { bevel: 0 }) })],
+      [16, 2.4, (k, rnd, down) => k.within(0, -down, 0, rnd() * 360, k => { const s = 0.6 + rnd() * 0.9; k.ball(0, s * 0.5, 0, s, 'wet ffd23a', { sides: 16, tall: 0.75 }).ball(0, s * 1.5, s * 0.6, s * 0.56, 'wet ffd23a', { sides: 14 }).ball(0, s * 1.42, s * 1.2, s * 0.26, 'wet f5813a', { sides: 10, tall: 0.4 }); for (const q of [-1, 1]) k.ball(q * s * 0.26, s * 1.66, s * 1.04, s * 0.09, '2b2030', { sides: 8 }) })],
+      [9, 2, (k, rnd, down) => { k.lathe(0, -down - 0.3, 0, [[0, 0], [1.1, 0.2], [1.1, 1], [0.5, 1.4], [0.3, 3.4], [0, 3.4]], 'metal ' + pick(['e2574a', '4a9a5c'], rnd), { sides: 14 }).ball(0, -down + 3.3, 0, 0.24, 'glow ffd98a', { sides: 8 }) }]
+    ]
+  },
   moon: {
     g: 5.2, sky: ['05060f', '161a38', 'ffffff'], sun: 1, clouds: 0, stars: 1, shade: '565c86', day: 'f4f2ff', mist: '20244a', thick: 0.0035, ground: ['craters', '9a9aa8', '6c6c80'], deep: 15,
     hits: { a: 'f5a03a', b: 'f4f4fa', hub: 'metal b8bccb', ball: 'blocks 8c8a9a 0.7 0.5', post: 'metal b8bccb', glove: 'f4f4fa' }, flag: '4f9fe0',

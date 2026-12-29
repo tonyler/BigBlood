@@ -145,7 +145,7 @@ export class Arcade {
   // The game is over for this player, with that time or score.
   finish(value) {
     if (this.phase !== 'play') return
-    const { kind, map, game } = this, time = round(value * 100) / 100, k = this.key(kind, map), better = old => !old || (game.low ? time < old : time > old), was = this.best[k], cup = this.cup(kind) === map
+    const { kind, map, game } = this, time = round(value * 100) / 100, k = this.key(kind, map), better = old => (game.low || time > 0) && (!old || (game.low ? time < old : time > old)), was = this.best[k], cup = this.cup(kind) === map
     const news = [[false, was], ...cup ? [[true, this.best[this.key(kind, map, true)]]] : []].filter(([, old]) => better(old))
     for (const [today] of news) this.best[this.key(kind, map, today)] = time
     if (news.length) { this.store.write(this.best); this.send(['top', kind, news.map(([today]) => [map.key, time, today ? 1 : 0])]) }

@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { MAPS, layOut } from '../src/world/parkour.js'
 import { THEMES, aloft, placeOf } from '../src/world/arenas.js'
+import { PAINT } from '../src/world/fields.js'
+import { MAPS as TRACKS } from '../src/world/race.js'
 import { GONE } from '../src/game/parkour.js'
 import { stage } from './runner.js'
 const DT = 1 / 60
@@ -12,7 +14,8 @@ test('there are two dozen maps, each with a name, a theme and a place of its own
   assert.equal(MAPS.length, 24)
   for (const k of ['key', 'name', 'about']) assert.equal(new Set(MAPS.map(m => m[k])).size, 24)
   assert.equal(new Set(MAPS.map((m, i) => placeOf(i) + '')).size, 24)
-  assert.equal(new Set(MAPS.map(m => m.theme)).size, Object.keys(THEMES).length)
+  assert.ok(new Set(MAPS.map(m => m.theme)).size >= 12)
+  for (const m of [...MAPS, ...TRACKS, ...PAINT]) assert.ok(THEMES[m.theme], m.key)
 })
 
 test('no way crosses itself, and none reaches as far as the next one', () => {

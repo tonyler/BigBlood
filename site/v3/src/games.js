@@ -2,17 +2,20 @@ import { clock } from './game/course.js'
 import { layOut } from './world/parkour.js'
 import * as roads from './world/race.js'
 import { nth } from './game/race.js'
+import * as fields from './world/fields.js'
 import { THEMES, seeded } from './world/arenas.js'
 import { stepTo } from './menu.js'
 
 // The shop of a mini game, on the screen: its maps as cards, what there is to know about the
 // chosen one, and after a game how it went. The rules are in game/arcade.js.
+const { max } = Math
 const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
 const button = (text, act, className = '') => { const b = el('button', className, text); b.onclick = act; return b }
 // `shop`: how the village calls it; `one` and `all`: the words for what one picks there.
 export const SHOPS = {
   parkour: { title: 'Leap & Bounds', what: 'Parkour maps', shop: 'parkour shop', one: 'map', going: 'still running', fell: n => n ? `Fell ${n === 1 ? 'once' : n + ' times'}.` : 'Not a single fall!' },
-  race: { title: 'Zoomies Karting', what: 'Race tracks · 3 laps', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Off the track ${n === 1 ? 'once' : n + ' times'}.` : 'Never off the track!' }
+  race: { title: 'Zoomies Karting', what: 'Race tracks · 3 laps', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Off the track ${n === 1 ? 'once' : n + ' times'}.` : 'Never off the track!' },
+  paint: { title: 'Splat Happens', what: 'Paintball arenas · 2:30, most outs wins', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most outs', fell: n => n ? `Painted ${n === 1 ? 'once' : n + ' times'} yourself.` : 'Never out yourself!' }
 }
 const PRIZE = ['', 'Bronze', 'Silver', 'Gold'], LEVEL = ['', 'Easy', 'Medium', 'Hard', 'Harder', 'Hardest']
 const SORTS = { All: () => true, Easy: m => m.stars < 2, Medium: m => m.stars === 2, Hard: m => m.stars > 2 }
@@ -26,6 +29,7 @@ const drawn = new Map()
 export function picture(map, wide = 384, high = 216) {
   if (drawn.has(map)) return drawn.get(map)
   if (map.laps) return course(map, wide, high)
+  if (map.field) return field(map, wide, high)
   const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { decks, flags } = layOut(map), rnd = seeded(map.key)
   canvas.width = wide; canvas.height = high
   drawn.set(map, canvas)
@@ -93,15 +97,47 @@ function course(map, wide, high) {
   return canvas
 }
 
+// A field to fight on: its walls and roofs as blocks, seen from one corner.
+function field(map, wide, high) {
+  const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { kit, starts } = fields.layOut(map), [mx, my, mz] = map.at
+  canvas.width = wide; canvas.height = high
+  drawn.set(map, canvas)
+  const sky = g.createLinearGradient(0, 0, 0, high); sky.addColorStop(0, '#' + T.sky[0]); sky.addColorStop(1, '#' + T.sky[1])
+  g.fillStyle = sky; g.fillRect(0, 0, wide, high)
+  const flat = (x, y, z) => [(x - mx) * 0.86 + (z - mz) * 0.5, (z - mz) * 0.5 - (x - mx) * 0.29 - (y - my) * 0.86]
+  const solid = kit.solids.filter(b => !b.unseen && b[5] - my < 14 && !(b[4] < my - 20 && b[5] > my + 13) && (b[2] - b[0]) * (b[3] - b[1]) > 0.12)
+  const all = solid.flatMap(b => [flat(b[0], max(b[4], my - 1), b[1]), flat(b[2], b[5], b[1]), flat(b[0], b[5], b[3]), flat(b[2], max(b[4], my - 1), b[3])]), xs = all.map(p => p[0]), ys = all.map(p => p[1]), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const k = Math.min((wide - 24) / (r - l), (high - 20) / (b - t)), at = (x, y, z) => { const [u, v] = flat(x, y, z); return [(u - (l + r) / 2) * k + wide / 2, (v - (t + b) / 2) * k + high / 2] }
+  const face = (colour, ...points) => { g.fillStyle = colour; g.beginPath(); for (const p of points) g.lineTo(...at(...p)); g.closePath(); g.fill(); g.stroke() }
+  g.lineJoin = 'round'; g.lineWidth = 1.2; g.strokeStyle = '#2e1e1ac0'
+  const { hits } = T, colours = [hits.a, hits.ball, hits.b, hits.glove, hits.hub]
+  // From the far corner to the near one, and what lies low first.
+  solid.map((s, i) => [s, i]).sort(([a], [b]) => (a[5] - my > 0.4) - (b[5] - my > 0.4) || (a[1] + a[3] - a[0] - a[2]) - (b[1] + b[3] - b[0] - b[2]) || a[5] - b[5]).forEach(([[x, z, X, Z, low, top], i]) => {
+    const wideOne = (X - x) * (Z - z) > 160 || top - my < 0.4, c = wideOne ? T.ground[1] : colours[(i * 7 + Math.round(top * 3)) % colours.length], y = max(low, my - 1.2)
+    face(mix(c, 0.66), [x, top, Z], [X, top, Z], [X, y, Z], [x, y, Z]); face(mix(c, 0.82), [x, top, z], [x, top, Z], [x, y, Z], [x, y, z]); face(wideOne ? mix(c, 1.12) : '#' + c, [x, top, z], [X, top, z], [X, top, Z], [x, top, Z])
+  })
+  // And what one does there.
+  const rnd = seeded(map.key), inks = ['#ff5d3a', '#2f8fe0', '#ffc21e', '#4db04a', '#f27aa8']
+  starts.forEach((_, i) => {
+    const x = 30 + rnd() * (wide - 60), y = 26 + rnd() * (high - 52), s = 5 + rnd() * 9, turn = rnd() * 6
+    g.fillStyle = inks[i % 5]; g.beginPath()
+    for (let j = 0; j <= 30; j++) { const a = j / 30 * 6.2832, q = s * (1 + 0.28 * Math.sin(a * 3 + turn) + 0.22 * Math.sin(a * 7 + turn * 3)); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) }
+    g.fill(); for (let j = 0; j < 3; j++) { g.beginPath(); g.arc(x + Math.cos(turn + j * 2.1) * s * 1.9, y + Math.sin(turn + j * 2.1) * s * 1.9, s * 0.2, 0, 7); g.fill() }
+  })
+  return canvas
+}
+
 export class Games {
   // `catchMouse()` gives the mouse back to the game, `letGo()` lets go of everything held down.
   constructor(root, { arcade, open, close }) {
     Object.assign(this, { root, arcade, told: open, closed: close })
     this.open = false; this.mode = ''; this.kind = 'parkour'; this.sort = 'All'; this.map = null; this.seen = ''
   }
+  // A time, or whatever else a game counts.
+  says(v, kind = this.kind) { return this.arcade.games[kind].show?.(v) ?? clock(v) }
   get maps() { return this.arcade.games[this.kind].maps }
   // `mode`: 'shop' to choose, 'result' after a game.
-  show(mode, kind = this.kind) {
+  show(mode, kind = mode === 'result' && this.arcade.kind || this.kind) {
     this.mode = mode; this.kind = kind; this.open = true; this.root.hidden = false; this.root.className = mode
     this.map = this.arcade.map ?? (this.maps.includes(this.map) ? this.map : this.arcade.cup(kind))
     this.told()
@@ -143,7 +179,7 @@ export class Games {
       const best = arcade.best[arcade.key(kind, map)], here = wait.filter(w => w[2] === map), card = button('', () => { if (this.map === map) return; this.map = map; const top = list.scrollTop; this.draw(); this.list.scrollTop = top; this.list.querySelector('[aria-pressed=true]').focus({ preventScroll: true }) }, 'card'), foot = el('span', 'foot')
       card.setAttribute('aria-pressed', map === this.map)
       foot.append(this.stars(map))
-      if (best) { const won = arcade.games[kind].medal(map, best), b = el('span', 'best', clock(best)); if (won) b.prepend(this.medal(won)); foot.append(b) }
+      if (best) { const won = arcade.games[kind].medal(map, best), b = el('span', 'best', this.says(best)); if (won) b.prepend(this.medal(won)); foot.append(b) }
       card.append(this.image(map), el('span', 'title', map.name), foot)
       if (here.length) card.append(el('span', 'badge wait', here.length === 1 ? `${here[0][0].name || 'Somebody'} waits` : here.length + ' wait')); else if (map === cup) card.append(el('span', 'badge', 'Cup of the day'))
       list.append(card)
@@ -155,9 +191,9 @@ export class Games {
   detail(here) {
     const { arcade, kind, map } = this, game = arcade.games[kind], box = el('div', 'detail'), cup = arcade.cup(kind) === map, goals = el('div', 'goals'), go = el('div', 'go')
     const title = el('h2', '', map.name); title.append(this.stars(map))
-    for (const n of [3, 2, 1]) { const g = el('span', 'goal', clock(game.goal(map, n))); g.prepend(this.medal(n)); goals.append(g) }
+    for (const n of [3, 2, 1]) { const g = el('span', 'goal', this.says(game.goal(map, n))); g.prepend(this.medal(n)); goals.append(g) }
     box.append(this.image(map), title, el('p', '', map.about), goals)
-    box.append(this.table(cup ? 'Best today, for the cup' : 'Best times', arcade.table(kind, map, cup)))
+    box.append(this.table(cup ? 'Best today, for the cup' : SHOPS[kind].best ?? 'Best times', arcade.table(kind, map, cup)))
     go.append(button('Play solo', () => this.play(false), 'solo'), button(here.length ? `Join ${here[0][0].name || 'them'}` : 'Play with others', () => this.play(true), 'both'))
     box.append(go)
     return box
@@ -165,19 +201,19 @@ export class Games {
   table(title, rows) {
     const t = el('div', 'table'); t.append(el('h3', '', title))
     if (!rows.length) t.append(el('p', '', 'Nobody yet. Be the first one!'))
-    const list = el('ol'); for (const [time, name, mine] of rows) { const li = el('li', mine ? 'mine' : ''); li.append(el('span', '', name), el('b', '', clock(time))); list.append(li) }
+    const list = el('ol'); for (const [time, name, mine] of rows) { const li = el('li', mine ? 'mine' : ''); li.append(el('span', '', name), el('b', '', this.says(time))); list.append(li) }
     if (rows.length) t.append(list)
     return t
   }
   result() {
     const { arcade } = this, r = arcade.result
     if (!r) { this.hide(); return }
-    const { map, kind, together } = arcade, ranks = arcade.ranks(), mine = ranks.findIndex(x => x.mine), place = ranks.length > 1 ? nth(mine + 1) : '', { one, going, fell } = SHOPS[kind], box = el('div', 'done')
-    const big = el('div', 'big'); if (r.medal) big.append(this.medal(r.medal)); big.append(el('b', '', clock(r.time)))
-    const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? `New best! ${(r.was - r.time).toFixed(1)} s faster than before.` : `Your first time on this ${one}. That is a record!` : `Your best is ${clock(r.was)}.`
-    box.append(el('h2', '', place ? `${place} place!` : r.medal ? PRIZE[r.medal] + ' medal!' : 'You made it!'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} is ${clock(next)}.` : '')))
-    if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? clock(x.time) : going)); list.append(li) } box.append(list) }
-    else box.append(this.table(r.cup ? 'Cup of the day' : 'Best times', arcade.table(kind, map, r.cup)))
+    const { map, kind, together } = arcade, { low } = arcade.games[kind], ranks = arcade.ranks(), mine = ranks.findIndex(x => x.mine), place = ranks.length > 1 ? nth(mine + 1) : '', { one, going, fell } = SHOPS[kind], box = el('div', 'done')
+    const big = el('div', 'big'); if (r.medal) big.append(this.medal(r.medal)); big.append(el('b', '', this.says(r.time)))
+    const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? low ? `New best! ${(r.was - r.time).toFixed(1)} s faster than before.` : `New best! It was ${this.says(r.was)}.` : `Your first time on this ${one}. That is a record!` : r.was ? `Your best is ${this.says(r.was)}.` : 'Everybody starts small.'
+    box.append(el('h2', '', place ? `${place} place!` : r.medal ? PRIZE[r.medal] + ' medal!' : low ? 'You made it!' : 'Time is up!'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} is ${this.says(next)}.` : '')))
+    if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? this.says(x.time) : going)); list.append(li) } box.append(list) }
+    else box.append(this.table(r.cup ? 'Cup of the day' : SHOPS[kind].best ?? 'Best times', arcade.table(kind, map, r.cup)))
     const go = el('div', 'go'), maps = this.maps, after = maps[(maps.indexOf(map) + 1) % maps.length]
     go.append(button(together ? 'Once more together' : 'Again', () => { this.hide(); arcade.again() }, 'first solo'), button('Next ' + one, () => { this.map = after; this.play(together) }), button(`All ${one}s`, () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
     box.append(go)
@@ -198,16 +234,18 @@ export class Score {
   }
   clear() { clearTimeout(this.off); this.count.hidden = true }
   // `aside`: small at the edge, for a game that needs the middle.
-  ranks(list, aside = false) {
+  // `show`: what to write behind a name when it is not how far that one is.
+  ranks(list, aside = false, show = null) {
+    this.list.classList.toggle('outs', !!show)
     this.list.classList.toggle('side', aside)
     this.list.hidden = list.length < 2
-    const now = JSON.stringify(list.map(r => [r.name, r.done, Math.round(r.far * 50), r.done && r.time]))
+    const now = JSON.stringify(list.map(r => [r.name, r.done, Math.round(r.far * 50), (r.done || show) && r.time]))
     if (this.list.hidden || now === this.seen) return
     this.seen = now
     this.list.replaceChildren(...list.map(r => {
       const li = el('li', r.mine ? 'mine' : ''), bar = el('i')
       bar.style.setProperty('--far', Math.round(r.far * 100) + '%')
-      li.append(el('span', '', r.name), bar, el('b', '', r.done ? clock(r.time) : Math.round(r.far * 100) + '%'))
+      li.append(el('span', '', r.name), bar, el('b', '', show ? r.time : r.done ? clock(r.time) : Math.round(r.far * 100) + '%'))
       return li
     }))
   }

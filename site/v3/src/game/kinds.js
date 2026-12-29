@@ -1,5 +1,6 @@
 import { WICK, backpack, binoculars, coil, lighter, parachute, radio } from '../character/gear.js'
 import { GOODS, colourOf, fist } from './goods.js'
+import { marker } from '../character/goods.js'
 
 // Every thing a paw can pick up, one entry each. To add an item, add an entry here: the
 // rules, paws, words, buttons and sounds all read it. See "Add an item" in v3/README.md.
@@ -30,6 +31,9 @@ import { GOODS, colourOf, fist } from './goods.js'
 //
 // The small things of the village follow at the end. They are written down in goods.js.
 export const ROCK = 0, CORN = 1, BINOCULARS = 2, RADIO = 3, LIGHTER = 4, ROPE = 5, PARACHUTE = 7
+
+// Round the grip of something that points ahead: toes in front of it, thumb behind.
+const grips = { toes: [-0.2, 0.05, -0.98], back: [0.96, 0.1, -0.2], elbow: [0.34, -0.5, -0.1], fan: 0.02 }
 
 export const KINDS = [
   {
@@ -75,7 +79,13 @@ export const KINDS = [
   },
   { name: 'Backpack', places: [[-1.7, -0.62]], shape: backpack, radius: 0.15, lies: 0, size: 1, lands: 'thud', worn: 'pack', carries: 5 },
   { name: 'Parachute', places: [[-2.0, -0.62]], shape: parachute, radius: 0.13, lies: 0, size: 1, lands: 'thud', worn: 'chute' },
-  ...GOODS
+  ...GOODS,
+  // Only in the paintball place, where everybody has one in the paw: see game/paintball.js.
+  {
+    name: 'Paint marker', places: [], game: true, shape: marker, radius: 0.05, lies: Math.PI / 2, colour: 'ff5d3a',
+    hold: { at: [0.17, -0.19, -0.44], ...grips, thick: 0.4 }, seat: [0, 0, 0], turn: [-0.051, -0.201, 1.48], size: 1.15,
+    use: { does: 'hold', word: 'Aim', pose: { at: [0.17, -0.19, -0.44], ...grips, thick: 0.4 } }
+  }
 ]
 export const nameOf = o => { const k = KINDS[o.kind]; return k.empty && o.bites >= k.use.bites ? k.empty : k.name }
 // The number of a kind by its name.

@@ -143,6 +143,15 @@ function part(k, x0, z0, x1, z1, h, holes, colour, trim, dado) {
 
 // ---- Dogs of the village -------------------------------------------------------------
 const as = (coat, more) => tidy({ coat, ...more })
+// A splash of paint on a wall, and a marker to make one with.
+const blot = (r, colour, seed) => k => {
+  const ring = []; for (let i = 0; i < 26; i++) { const a = i / 26 * 2 * PI, q = r * (0.72 + 0.17 * sin(a * 3 + seed * 2.3) + 0.16 * sin(a * 5 + seed * 4.1) + 0.08 * sin(a * 8 + seed)); ring.push([cos(a) * q, sin(a) * q]) }
+  k.board(ring, 0, 0.012, `wet ${colour}`)
+  for (let i = 0; i < 3; i++) { const x = r * (i - 1) * 0.34, l = r * (0.8 + 0.5 * sin(seed * 3 + i * 2)); k.box(x, -r * 0.4 - l, 0.007, r * 0.13, l, 0.012, `wet ${colour}`, { bevel: 0.004 }) }
+}
+const gun = colour => k => {
+  k.box(0, -0.09, 0.03, 0.03, 0.11, 0.04, '2e2e38').box(0, 0, 0, 0.036, 0.045, 0.17, colour, { bevel: 0.01 }).bar([0, 0.025, 0.05], [0, 0.025, -0.22], 0.012, '2e2e38', 9).bar([0, 0.025, -0.18], [0, 0.025, -0.225], 0.018, colour, 9).bar([0, 0.02, 0.08], [0, 0.0, 0.19], 0.024, STEEL, 9).ball(0, 0.09, 0, 0.045, '2e2e38', { sides: 10 })
+}
 const LOOKS = {
   teacher: as('silver', { glasses: 'round', top: 'vest', topColour: 'leaf', bottom: 'trousers', bottomColour: 'bark', hair: 'bun', hairColour: 'ash' }),
   pupil: as('ginger', { hat: 'cap', hatColour: 'sky', top: 'stripes', topColour: 'coral', weight: -0.6 }),
@@ -685,6 +694,69 @@ const BUILD = {
       for (const [x, z] of [[-1.2, -3.5], [2.7, -1.9], [1.95, -6.65]]) pendant(k, x, z, { from: 3.3, colour: red })
       k.dog(-3.3, -7.85, 0, { name: 'Lugnut', look: LOOKS.mechanic, doing: { loop: 'talk' }, lines: ['Twelve tracks, three laps each. Pick one at the table!', 'Hold the slide through a bend, then let go. The sparks tell you how big the push gets.', 'Step on it in the last second of the countdown. Not before. Definitely not before.', 'Alone you drive against my regulars. They have never apologised to anybody.'] })
       k.dog(-0.1, -5.3, -150, { name: 'Pit Stop', look: LOOKS.guest, doing: { loop: 'talk' }, lines: ['I can change four tyres in nine seconds. Putting them back on takes longer.'] })
+    }
+  },
+  // The paintball shop, see game/paintball.js. It was white, once.
+  paintball: {
+    wall: 'plaster fbf6ec', base: 'slabs 3a3a44', inner: 'plaster fbf6ec', dado: 'planks 3a5a4a', trim: '2f4a3c', floor: 'slabs a8a49a', ceiling: 'plaster fbf6ec', height: 3.3, corner: 'plain', crest: false, lamp: false,
+    front: [door(-1.5, 1.9, 1.95, { pair: '2f8fe0' }), pane(2.3, 3.4, 0.45, 2.05, { bars: 2 }), pane(-4, 1.2, 0.6, 2.05, { bars: 1 })], left: [pane(1.4, 1.5)], right: [pane(1.4, 1.5)],
+    top(k, h) {
+      flatRoof(k, h.w, h.d, 3.4, 'plaster fbf6ec', '2f4a3c', 0.4)
+      // The biggest tin of paint of the valley fell over, and nobody has cleaned it up since.
+      k.within(2.5, 4.7, -2.4, 0, k => {
+        k.lathe(0, 0, 0, [[0, 0], [1.02, 0], [1.02, 0.1], [0.97, 0.14], [0.97, 2.3], [1.05, 2.34], [1.05, 2.46], [0.9, 2.46], [0.88, 0.3], [0, 0.3]], 'metal c8ced4', { sides: 32 }).lathe(0, 0.45, 0, [[0.985, 0], [0.985, 1.5]], 'ff5d3a', { sides: 32 }).drum(0, 1.7, 0, 0.88, 0.02, 'wet ff5d3a', { sides: 30, bevel: 0 })
+        for (let i = 0; i < 10; i++) { const a = i / 10 * PI - PI / 2; k.bar([1.06 * cos(a), 2.2 + 0.5 * cos(a), 1.06 * sin(a)], [1.06 * cos(a + 0.314), 2.2 + 0.5 * cos(a + 0.314), 1.06 * sin(a + 0.314)], 0.03, STEEL, 7) }
+      }, { tip: 80 })
+      k.box(2.5, 3.6, -1.1, 1.9, 0.09, 2.3, 'wet ff5d3a', { bevel: 0.04 }).box(2.5, 3.9, 0.02, 2.5, 0.12, 0.34, 'wet ff5d3a', { bevel: 0.05 })
+      k.solid(1.4, -4.6, 3.6, -0.4, 3.5, 5.6)
+      // Somebody on the corner of the roof waits for the others to pass by.
+      k.within(-3.3, 3.62, -1.0, 24, k => {
+        const fur = 'fff0d4', ear = 'a8683c'
+        for (const [x, y, z, r] of [[-0.75, 0, 0.3, 0.5], [0, 0, 0.55, 0.5], [0.75, 0, 0.3, 0.5], [-0.4, 0.38, 0.4, 0.42], [0.42, 0.38, 0.4, 0.42]]) k.ball(x, y + 0.16, z, r, 'cloth 8a8a5a', { tall: 0.5, sides: 14 })
+        k.ball(0, 0.6, -0.35, 0.42, '3f7a4a', { tall: 1.2, sides: 16 }).ball(0, 1.2, -0.2, 0.42, fur, { sides: 18 }).ball(0, 1.08, 0.14, 0.2, fur, { sides: 12 }).ball(0, 1.16, 0.32, 0.065, INK, { sides: 8 }).box(0, 1.2, 0.08, 0.66, 0.2, 0.26, '2e2e38', { bevel: 0.08 }).box(0, 1.23, 0.2, 0.52, 0.14, 0.06, 'glow ffc21e', { bevel: 0.03 })
+        for (const s of [-1, 1]) k.ball(s * 0.36, 1.32, -0.24, 0.16, ear, { tall: 1.7, sides: 10 }).bar([s * 0.36, 0.8, -0.2], [s * 0.12, 0.86, 0.42], 0.09, fur, 9)
+        k.within(0, 0.72, 0.5, 180, gun('2f8fe0'), { size: 3.4 })
+      })
+    },
+    out(k) {
+      k.box(0, 2.42, 0.08, 8.2, 0.74, 0.1, '2f4a3c').sign(0, 2.79, 0.14, 7.2, 0.62, 'SPLAT HAPPENS  PAINTBALL', { paper: '#2f4a3c', ink: '#fff3d0', glow: true })
+      // The tin runs down the front.
+      for (const [x, w, l] of [[1.5, 0.2, 0.7], [1.86, 0.3, 1.15], [2.26, 0.22, 0.6], [2.62, 0.34, 0.85], [3.04, 0.2, 1.35], [3.42, 0.3, 0.75]]) k.within(x, 3.95, 0.23, 0, k => k.board([[-w / 2, 0], [-w / 2, -l], [-w * 0.35, -l - w * 0.42], [0, -l - w * 0.6], [w * 0.35, -l - w * 0.42], [w / 2, -l], [w / 2, 0]], -0.05, 0.03, 'wet ff5d3a'))
+      for (const [x, y, r, c, n] of [[-4.65, 1.5, 0.34, '2f8fe0', 1], [-2.95, 1.2, 0.42, 'ffc21e', 2], [-0.05, 1.65, 0.36, '4db04a', 3], [4.55, 1.25, 0.4, 'f27aa8', 4], [0.28, 0.75, 0.24, '8a4fc0', 5], [-3.1, 2.15, 0.2, 'ff5d3a', 6], [4.5, 2.15, 0.22, '2f8fe0', 7]]) k.within(x, y, 0.005, 0, blot(r, c, n))
+      // Bags and drums to hide behind while the others are still tying their shoes.
+      for (const [x, y, z] of [[3.1, 0, 1.0], [3.75, 0, 1.0], [4.4, 0, 1.0], [3.4, 0.24, 1.0], [4.08, 0.24, 1.0]]) k.ball(x, y + 0.08, z, 0.36, 'cloth b8a070', { tall: 0.42, sides: 12 })
+      k.solid(2.75, 0.75, 4.75, 1.25, -0.05, 0.5)
+      k.drum(-3.6, -0.05, 0.62, 0.27, 0.78, 'dirty 2f8fe0', { sides: 20, solid: true }).drum(-4.25, -0.05, 0.7, 0.27, 0.78, 'dirty ffc21e', { sides: 20, solid: true })
+      k.within(0.35, -0.05, 1.35, 8, k => board(k, 'WEAR\nSOMETHING\nYOU HATE'))
+    },
+    fill(k, h) {
+      const green = '2f4a3c', inks = ['ff5d3a', '2f8fe0', 'ffc21e', '4db04a', 'f27aa8', '8a4fc0']
+      // The table with a field on it: a yellow house, a green one, a bus between them.
+      k.box(-1.4, 0, -3.5, 1.5, 0.5, 0.95, `planks ${green}`, { solid: true }).box(-1.4, 0.5, -3.5, 1.7, 0.07, 1.15, 'grain e8c890').box(-1.4, 0.57, -3.5, 1.56, 0.014, 1.0, 'leaf 8fc06a', FLAT).box(-1.4, 0.58, -3.5, 0.5, 0.01, 1.0, '6a6a74', FLAT)
+      for (const [x, c, r] of [[-1.98, 'ffd84d', 'c8503a'], [-0.82, '7fc4b8', '5a5a78']]) k.box(x, 0.58, -3.5, 0.26, 0.17, 0.36, c, { bevel: 0.01 }).within(x, 0.75, -3.5, 0, k => k.board([[-0.17, 0], [0.17, 0], [0, 0.12]], -0.2, 0.2, r)).box(x, 0.58, -3.31, 0.06, 0.1, 0.01, INK, FLAT)
+      k.box(-1.4, 0.605, -3.42, 0.12, 0.1, 0.34, 'ffb01e', { bevel: 0.02 }).box(-1.28, 0.6, -3.8, 0.1, 0.06, 0.18, 'f27aa8', { bevel: 0.015 })
+      for (const [i, [x, z]] of [[-1.68, -3.15], [-1.12, -3.1], [-1.7, -3.88], [-1.1, -3.85], [-1.52, -3.62]].entries()) k.lathe(x, 0.585, z, [[0.022, 0], [0.012, 0.03], [0.016, 0.05], [0, 0.07]], inks[i], { sides: 8 })
+      k.use('Pick an arena', 'paint', -1.4, 0, -3.5, 1.5)
+      // Markers on the wall, one for every taste.
+      k.within(h.w / 2 - 0.24, 0, -5.4, -90, k => { k.box(0, 0.95, 0.02, 3.7, 1.5, 0.04, 'planks b98a55'); for (let i = 0; i < 12; i++) { const x = -1.42 + (i % 4) * 0.95, y = 1.24 + (i / 4 | 0) * 0.45; k.box(x + 0.02, y - 0.075, 0.09, 0.4, 0.02, 0.1, OAK, FLAT).within(x + 0.05, y, 0.1, 90, gun(inks[(i * 5 + 1) % 6]), { size: 1.75 }) } })
+      counter(k, 3.0, -4.4, -90, { w: 3.0, colour: `planks ${green}`, till: 0.9 })
+      for (const [i, c] of inks.slice(0, 4).entries()) k.within(2.98, 0.56, -5.45 + i * 0.27, 0, k => { k.lathe(0, 0, 0, [[0, 0], [0.09, 0], [0.105, 0.2], [0.09, 0.2], [0.08, 0.12]], 'glass d8ecf0', { sides: 14 }); for (let n = 0; n < 9; n++) k.ball(0.055 * cos(n * 2.4) * (n % 3) / 2, 0.05 + n * 0.014, 0.055 * sin(n * 2.4) * (n % 3) / 2, 0.032, c, { sides: 8 }) })
+      // Three to practise on. They have seen worse.
+      for (const [i, x] of [-3.6, -2.1, -0.6].entries()) k.within(x, 0, -8.1, 0, k => {
+        k.box(0, 0, 0, 0.5, 0.05, 0.4, OAK).bar([0, 0, -0.03], [0, 0.6, -0.03], 0.035, OAK).within(0, 1.05, 0, 0, k => { for (const [r, c] of [[0.55, 'fff6e4'], [0.42, 'c23c34'], [0.29, 'fff6e4'], [0.15, 'c23c34']]) k.drum(0, 0, (0.55 - r) * 0.06, r, 0.05, c, { tip: 90, sides: 30, bevel: 0 }) })
+        for (const [a, r, s] of [[1, 0.38, 0.13], [2.7, 0.3, 0.17], [4.4, 0.42, 0.12], [5.6, 0.2, 0.1]]) k.within(cos(a + i) * r, 1.05 + sin(a + i) * r, 0.085, 0, blot(s, inks[(i * 2 + (a | 0)) % 6], i + a))
+        k.solid(-0.5, -0.2, 0.5, 0.15, 0, 1.6)
+      })
+      for (const [x, y, r, c, n] of [[-4.3, 1.9, 0.3, 'ffc21e', 1], [-2.85, 2.35, 0.36, '2f8fe0', 2], [-1.35, 1.95, 0.32, 'f27aa8', 3], [0.3, 1.4, 0.4, '4db04a', 4], [1.0, 2.3, 0.26, 'ff5d3a', 5], [1.4, 1.2, 0.3, '8a4fc0', 6], [4.0, 2.2, 0.32, 'ffc21e', 8]]) k.within(x, y, -8.755, 0, blot(r, c, n))
+      k.within(-h.w / 2 + 0.24, 0, -4.6, 90, k => { for (const [i, c] of ['ffd84d', '9ae8e4', 'ff9a5a'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['NAP TOWN', 'SHIPMEANT', 'CASUAL\nFRIDAY'][i], { paper: '#' + c, ink: '#2e1e1a', glow: true }) })
+      // A rail of overalls, washed. Mostly.
+      for (const z of [-7.6, -5.9]) k.bar([4.35, 0, z], [4.35, 0.01, z], 0.02, STEEL)
+      sofa(k, -4.1, -1.9, 90, { w: 1.6, colour: `cloth ${green}`, cushions: 'cloth ffc21e' }); plant(k, -4.45, -0.65, 0)
+      for (const [x, z, c] of [[0.9, -7.9, '2f8fe0'], [1.5, -8.1, 'ff5d3a'], [1.25, -7.4, '4db04a']]) k.drum(x, 0, z, 0.26, 0.6, `dirty ${c}`, { sides: 18, solid: true })
+      picture(k, 2.0, 2.0, -8.74, 1.3, 0.62, 'IT WASHES OUT\n(EVENTUALLY)', { paper: '#ffd84a', ink: '#2e1e1a' })
+      for (const [x, z] of [[-1.4, -3.5], [2.2, -2.2], [-2.0, -6.6]]) pendant(k, x, z, { from: 3.3, colour: 'ff5d3a' })
+      k.dog(3.85, -4.0, -90, { name: 'Dab', look: LOOKS.mechanic, doing: { loop: 'talk' }, lines: ['Eight arenas, two and a half minutes each. Whoever paints the most wins. Pick one at the table!', 'Three hits and you are out for a moment. One to the head does it at once.', 'A sponge wipes you clean, the bolt makes you quick, the three balls make you three times the problem.', 'Alone you meet my regulars. They learn. I wish they would learn to pay.'] })
+      k.dog(-0.3, -5.6, 200, { name: 'Smudge', look: LOOKS.guest, doing: { loop: 'talk' }, lines: ['I came in here white all over.', 'That one house in Nap Town? I have never left it alive. Clean, I mean. Never left it clean.'] })
     }
   },
   cottage: {

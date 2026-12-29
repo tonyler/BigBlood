@@ -11,6 +11,7 @@ import { KINDS, nameOf } from '../src/game/kinds.js'
 import { GOODS } from '../src/game/goods.js'
 import { FLAME, MORE, Paws, SPAN, wrap } from '../src/character/paws.js'
 import { shapes } from '../src/character/shapes.js'
+import { marker } from '../src/character/goods.js'
 
 const near = (a, b, tolerance, what = '') => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} is not ${b}`)
 const v = new Float32Array(SOURCE), total = plant(v, new Uint8Array(SHADE * SHADE)), records = v.subarray(0, total * 8)
@@ -327,7 +328,7 @@ test('every item has all it needs, and waits on dry land', () => {
   const all = stock()
   KINDS.forEach((k, n) => {
     const what = k.name
-    assert.ok(k.name && k.radius > 0 && (k.places.length || GOODS.includes(k)), what)
+    assert.ok(k.name && k.radius > 0 && (k.places.length || GOODS.includes(k) || k.game), what)
     assert.equal(all.filter(o => o.kind === n).length, k.places.length, what)
     assert.equal(nameOf(new Item(n)), k.name)
     if (k.worn) return                     // worn on the back, no paw holds it
@@ -362,6 +363,8 @@ test('things lie against the palm, never on the back of the paw', () => {
       const thing = paws.things.find(t => t.held && t.shape !== FLAME)
       if (!thing) continue                    // binoculars at the eyes are not drawn
       const at = new Vector3().setFromMatrixPosition(thing.frame), h = paws.hands[0]
+      // What points ahead has the paw around its grip, the palm to the side of it.
+      if (kind.shape === marker) { assert.ok(palm(h).x < -0.6 && h.clasp.z > 1 && at.distanceTo(h.at) < SPAN * 1.6, kind.name); continue }
       assert.ok(at.clone().sub(h.at).dot(palm(h)) > 0.2 * SPAN, kind.name)
       // What stands upright in a fist shows the palm to the eye.
       if (kind.hold.thick) assert.ok(palm(h).z > 0.25 && h.clasp.z > 1, kind.name)

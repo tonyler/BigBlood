@@ -103,7 +103,7 @@ void main(){
 }`
 
 const soft = { transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor }
-function cards(room, layout, vertexShader, fragmentShader, uniforms, order) {
+export function cards(room, layout, vertexShader, fragmentShader, uniforms, order) {
   const g = new InstancedBufferGeometry(), sets = {}
   g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
   g.setIndex([0, 1, 2, 0, 2, 3])

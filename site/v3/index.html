@@ -151,6 +151,19 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 #ranks.side{left:max(12px,var(--sl,0px));top:calc(62px + var(--st));transform:none;padding:6px 10px;font-size:12.5px}#ranks.side li{grid-template-columns:16px minmax(0,96px);gap:4px;counter-increment:n}#ranks.side li::before{content:counter(n)}#ranks.side :is(i,b){display:none}
 #track{position:fixed;top:calc(62px + var(--st));right:12px;width:min(calc(30*var(--h)),150px);height:auto;aspect-ratio:1;pointer-events:none}
 #ranks i{height:8px;border-radius:4px;background:linear-gradient(90deg,currentColor var(--far),#fff3 var(--far))}
+/* Paintball and dodgeball (src/fighting.js): the aim, the hopper, who got whom, paint on the glasses. */
+#fight{position:fixed;inset:0;pointer-events:none;font-weight:700}#fight>canvas{position:absolute;inset:0;width:100%;height:100%}
+#fight .aim{position:absolute;left:50%;top:50%;--open:0px;--hit:0;--wait:0}#fight .aim i{position:absolute;width:3px;height:10px;margin:-5px 0 0 -1.5px;border-radius:2px;background:#fffdf5;box-shadow:0 0 0 1.5px #2e1e1acc}#fight .aim.on i{background:#ff6a4d}
+#fight .aim i:nth-of-type(1){transform:translateY(calc(-12px - var(--open)))}#fight .aim i:nth-of-type(2){transform:translateY(calc(12px + var(--open)))}#fight .aim i:nth-of-type(3){transform:rotate(90deg) translateY(calc(-12px - var(--open)))}#fight .aim i:nth-of-type(4){transform:rotate(90deg) translateY(calc(12px + var(--open)))}
+#fight .aim u{position:absolute;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fffdf5;box-shadow:0 0 0 1.5px #2e1e1a99}
+#fight .aim b{position:absolute;width:34px;height:34px;margin:-17px;opacity:var(--hit);transform:scale(calc(1.5 - .5*var(--hit)));background:linear-gradient(45deg,#0000 47%,#fff 47% 53%,#0000 53%),linear-gradient(-45deg,#0000 47%,#fff 47% 53%,#0000 53%);-webkit-mask:radial-gradient(#0000 28%,#000 30%);mask:radial-gradient(#0000 28%,#000 30%);filter:drop-shadow(0 0 1px #2e1e1a) drop-shadow(0 0 1px #2e1e1a)}#fight .aim.head b{filter:sepia(1) saturate(9) hue-rotate(-28deg) drop-shadow(0 0 1px #2e1e1a)}
+#fight .feed{position:absolute;right:max(12px,var(--sr));top:calc(62px + var(--st));margin:0;padding:0;list-style:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:13px}#fight .feed li{padding:3px 10px;border-radius:11px;background:#182f2bb8}#fight .feed li.mine{background:#3d8a4ed9}#fight .feed li.me{background:#8a3d3dd9}#fight .feed b::before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:50%;background:var(--of);border:1px solid #2e1e1a}
+#fight .gear{position:absolute;left:max(14px,var(--sl));bottom:max(14px,var(--sb));display:flex;align-items:center;gap:14px;padding:7px 16px;border-radius:20px;background:#182f2bb8;font-size:20px;font-variant-numeric:tabular-nums}#fight .gear[hidden],#fight [hidden]{display:none}
+#fight .life{display:flex;gap:5px}#fight .life i{width:17px;height:17px;border:2px solid #2e1e1a;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#fff3}#fight .life .full{background:#ff6a4d;box-shadow:inset 3px 3px 0 #fff6}
+#fight .shots::before{content:'';display:inline-block;width:13px;height:13px;margin-right:7px;border:2px solid #2e1e1a;border-radius:50%;background:var(--coat)}#fight .luck{display:flex;gap:6px;font-size:13px}#fight .luck:empty{display:none}#fight .luck span{padding:2px 9px;border-radius:10px;background:#fed62e;color:#2e1e1a}
+#fight .out{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:26px;color:#fff6df;-webkit-text-stroke:6px #2e1e1a;paint-order:stroke fill}
+body.paused #fight{display:none}.by-touch #fight .gear{bottom:auto;left:50%;transform:translateX(-50%);top:calc(max(8px,var(--st)) + 2px);font-size:16px;padding:4px 12px;gap:10px}
+#ranks.side.outs li{grid-template-columns:16px minmax(0,96px) 24px}#ranks.side.outs b{display:block}
 #flash{position:fixed;inset:0;z-index:2;background:#fffaf0;pointer-events:none;animation:flash .7s ease-out both}@keyframes flash{0%,25%{opacity:1}100%{opacity:0}}
 #ready:empty{display:none!important}#ready b{font-size:15px;color:#3a2a22}
 #crowd{position:fixed;z-index:1;top:max(12px,var(--st));left:max(12px,var(--sl));max-width:min(230px,calc(30*var(--w)));background:#182f2bb8;border-radius:16px;padding:7px 13px;font-size:13px}
@@ -184,7 +197,7 @@ body.dressing>#crowd,body.dressing>#mic{display:none}
 #turn p{margin:0;color:#fff;background:#193329a8;padding:9px 18px;border-radius:20px}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
-body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#track,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
+body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#track,#fight,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
 /* The phone will not turn: the page does. Its top is the right edge of the screen. */
 .laid{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--w:1dvh;--h:1vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
 .laid #turn{display:none}
@@ -199,6 +212,7 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#tr
 <body class="naming">
 <canvas aria-label="Sunvale walking demo"></canvas>
 <div id="tags" aria-hidden="true"></div>
+<div id="fight" aria-hidden="true" hidden></div>
 <form id="name" autocomplete="off"><h1>Welcome to Sunvale</h1><label>What are you called?<input type="text" maxlength="16" placeholder="Any name you like" enterkeyhint="go" autocomplete="off" autocapitalize="words" spellcheck="false"></label><label class="check"><input type="checkbox">Talk with my microphone</label><button>Enter the valley</button><p>Up to 10 play together. Anyone may walk in, and whoever stands near you hears you. Browsers connect directly, so players could find out each other's internet address.</p><div id="ready"></div></form>
 <details id="crowd" hidden><summary>1 of 10</summary><ul></ul></details>
 <button id="mic" hidden aria-pressed="false" aria-label="Your voice is off (N)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="cross" d="M4 3l16 18" stroke="#ff8a6a" stroke-width="3"/></svg></button>

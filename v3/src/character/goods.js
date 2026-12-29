@@ -138,3 +138,14 @@ export const bear = m => {
 }
 export const fish = m => { orb(m, 0.036, OWN, put(), { long: 2, deep: 0.55, rows: 7, sides: 10, paint: SHINE }); for (const a of [-1, 1]) { slab(m, 0.042, 0.02, 0.005, OWN, put(0.083, a * 0.014, 0, 0, 0, a * 0.7), TINT); orb(m, 0.0055, DARK, put(-0.048, 0.008, a * 0.014), { rows: 3, sides: 5 }) } slab(m, 0.045, 0.02, 0.005, OWN, put(0.004, 0.035, 0, 0, 0, -0.25), TINT) }
 export const hat = m => { spun(m, [[0, -0.045], [0.105, -0.045], [0.108, -0.039], [0.06, -0.036], [0.054, 0.034], [0.04, 0.045], [0, 0.04]], OWN, put(), { sides: 16, paint: TINT }); spun(m, [[0.0608, -0.036], [0.0588, -0.012]], CREAM, put(), { sides: 16 }) }
+// For the paintball place: a grip to close the paw round, a barrel that points away (-z) and a
+// hopper on top, full of balls in the colour of whoever holds it.
+export const marker = m => {
+  const lying = (x, y, z) => put(x, y, z, -PI / 2)
+  slab(m, 0.026, 0.105, 0.036, DARK, put(0, -0.012, 0.004, 0.16)); slab(m, 0.022, 0.012, 0.05, DARK, put(0, 0.01, -0.036)); slab(m, 0.008, 0.026, 0.008, STEEL, put(0, 0.026, -0.03, 0.3), GLOSSY)
+  slab(m, 0.034, 0.038, 0.15, OWN, put(0, 0.056, -0.012), SHINE); slab(m, 0.0355, 0.01, 0.13, DARK, put(0, 0.062, -0.012))
+  can(m, 0.05, 0.24, 0.0125, DARK, lying(0, 0.06, 0), { paint: GLOSSY }); can(m, 0.215, 0.262, 0.0175, OWN, lying(0, 0.06, 0), { paint: SHINE }); can(m, 0.09, 0.115, 0.0175, STEEL, lying(0, 0.06, 0), { paint: GLOSSY })
+  can(m, 0.03, 0.125, 0.023, STEEL, put(0, 0.05, 0.02, PI / 2), { paint: GLOSSY }); orb(m, 0.023, STEEL, put(0, 0.05, 0.145), { rows: 4, sides: 10, paint: GLOSSY })
+  can(m, 0.074, 0.096, 0.012, DARK, put(0, 0, -0.012)); orb(m, 0.042, DARK, put(0, 0.118, -0.004), { tall: 0.72, deep: 1.3, long: 0.9 })
+  for (const [x, z] of [[0, -0.03], [0.018, -0.006], [-0.018, -0.008], [0.002, 0.018], [0.016, 0.026], [-0.016, 0.022]]) orb(m, 0.0135, OWN, put(x, 0.142, z), { rows: 4, sides: 7, paint: SHINE })
+}

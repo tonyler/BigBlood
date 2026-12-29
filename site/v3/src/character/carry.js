@@ -28,7 +28,12 @@ const GRIPS = {
     seat: [0.015, 0.066, 0.012], turn: [Math.PI / 2, -Math.PI / 2, 0]
   },
   Lighter: { use: { at: [0.17, 0.53, 0.30], toes: [-0.5, 0, 0.87], palm: [-0.87, 0, -0.5], curl: 1.15 } },
-  Rope: { hold: { at: [0.215, 0.46, 0.17], toes: [-0.75, 0.15, 0.65], palm: [-0.65, 0, -0.75], curl: 1.1 } }
+  Rope: { hold: { at: [0.215, 0.46, 0.17], toes: [-0.75, 0.15, 0.65], palm: [-0.65, 0, -0.75], curl: 1.1 } },
+  // Out in front of the eyes, so that it points where the dog looks.
+  'Paint marker': {
+    hold: { at: [0.19, 0.47, 0.22], toes: [-0.2, 0.05, 0.98], palm: [-0.96, -0.1, -0.2], elbow: [0.6, -0.7, -0.2], curl: 1 },
+    use: { by: 'eyes', at: [0.1, -0.13, 0.2], toes: [-0.2, 0.05, 0.98], palm: [-0.96, -0.1, -0.2], elbow: [0.6, -0.8, 0], curl: 1 }
+  }
 }
 
 // The eye's space is [right, up, back]; the dog's chest is lower than its eyes and its arms are shorter.

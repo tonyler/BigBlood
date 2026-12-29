@@ -21,10 +21,10 @@ function walk(w, x, z, seconds = 12) {
   }
   return false
 }
-const DOOR = { fire: -1.1, cottage: 0.9, garage: -0.9, karting: -1.2 }
+const DOOR = { fire: -1.1, cottage: 0.9, garage: -0.9, karting: -1.2, paintball: -1.5 }
 
 test('one can walk in and out of every house', () => {
-  assert.equal(HOUSES.length, 17)
+  assert.equal(HOUSES.length, 18)
   for (const h of HOUSES) {
     const d = DOOR[h.key] ?? 0, [ox, oz] = place(h, d, 1.7), [ix, iz] = place(h, d, -1.1), w = stand(ox, oz, 0.1)
     assert.ok(walk(w, ix, iz), `into ${h.key}: at ${w.x.toFixed(2)} ${w.z.toFixed(2)}`)

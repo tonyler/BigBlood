@@ -219,6 +219,10 @@ export const DETAILS = {
     top(k) { cooler(k, -3.4, 3.6, -7); vent(k, 4.2, 3.6, -6.4, 0.5); skylight(k, -1.2, 3.6, -5.6, 2.4, 1.2) },
     fill(k, h, S) { S.clock(k, 0.75, 2.4, -8.74); extinguisher(k, 5.0, 0.85, -8.7); lies(k, 'Wrench', 1.3, 0.57, -7.15, 30); k.ware('Bottle', -2.4, 0.56, -6.95, { hue: 'ffd84a' }); k.ware('Ball', -3.9, 0, -5.9, { hue: 'c23c34' }) }
   },
+  paintball: {
+    top(k) { cooler(k, 3.4, 3.6, -7); vent(k, -4, 3.6, -7.4, 0.5); skylight(k, 0.4, 3.6, -6.6, 2.2, 1.1) },
+    fill(k, h, S) { S.clock(k, 2.9, 2.5, -8.74); extinguisher(k, -4.6, 0.85, -8.7); k.ware('Bottle', 3.5, 0.56, -4.35, { hue: '4db04a' }); k.ware('Ball', -0.6, 0, -7.4, { hue: '2f8fe0' }); k.ware('Ball', -3.9, 0, -4.9, { hue: 'ff5d3a' }) }
+  },
   cottage: {
     top(k, h) { vane(k, 0, 5.85, -h.d + 1.4, 30, INK) },
     out(k, h) {
