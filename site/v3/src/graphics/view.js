@@ -10,6 +10,7 @@ import { Guests, lie } from './guests.js'
 import { Chutes } from './chute.js'
 import { Bouncy } from './course.js'
 import { Skyward } from './skytown.js'
+import { Lures } from './lures.js'
 import { Machines } from './machines.js'
 import { Arena } from './arena.js'
 import { smoke } from './karts.js'
@@ -159,6 +160,7 @@ export class View {
     this.chutes = this.built && new Chutes(this.valley, this.built.signs, this.live)
     this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
     this.skyward = course && new Skyward(this.valley, this.built.signs, course)
+    this.lures = village?.uses && new Lures(this.valley, this.built.signs, village.uses)
     this.icons = new Icons(this.renderer, this.small)
     this.target = new WebGLRenderTarget(4, 4, { samples: quality.samples, stencilBuffer: false, generateMipmaps: false, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) })
     this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = NearestFilter
@@ -261,7 +263,7 @@ export class View {
       return
     }
     this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60); this.valley.deep = !!this.under?.deep
-    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position)
+    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false
