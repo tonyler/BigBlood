@@ -163,17 +163,17 @@ const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z, r.y) < 1 ?
 
 export class Machines {
   constructor(valley, signs, rides) {
-    this.rides = rides; this.valley = valley
+    this.rides = rides; this.valley = valley; this.close = valley.quality.close ** 2
     // The same thing twice is drawn once.
     const drawn = new Map(), of = (draw, turn = 180, key = draw) => { if (!drawn.has(key)) drawn.set(key, made(draw, turn)); return drawn.get(key) }
     this.sets = rides.list.map(ride => {
-      const body = new Group(), own = { ...none(), stands: { value: body.matrixWorld }, size: { value: [ride.half * 0.8, ride.long * 0.8] } }, skin = painted(valley, signs, own, true), add = (g, parent = body) => { const m = new Mesh(g, skin); parent.add(m); return m }
+      const body = new Group(), own = { ...none(), stands: { value: body.matrixWorld }, size: { value: [ride.half * 0.8, ride.long * 0.8] } }, skin = painted(valley, signs, own, true), parts = [], add = (g, parent = body) => { const m = new Mesh(g, skin); parent.add(m); parts.push(m); return m }
       body.matrixAutoUpdate = true
       valley.scene.add(body)
       const shade = new Mesh(new PlaneGeometry(2, 2, NET, NET), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: shadeVert, fragmentShader: shadeFrag, ...soft, uniforms: { weight: { value: 0.5 }, square: { value: 0 } } }))
       shade.frustumCulled = false; shade.renderOrder = 5
       valley.scene.add(shade); valley.lowly.push(shade)
-      const set = { ride, own, body, shade, marks: 0, throws: 0, turn: 0 }, [x, y, z] = ride.seats[0]
+      const set = { ride, own, body, shade, parts, marks: 0, throws: 0, turn: 0 }, [x, y, z] = ride.seats[0]
       const loose = list => list.map(([draw, [x, y, z], pull, rub, far]) => { const m = add(of(draw)); m.position.set(-x, y, -z); return { m, pull, rub, far, a: 0, b: 0, va: 0, vb: 0 } })
       if (ride.family === 'car') {
         const steel = ride.kind === 'truck', dye = draw => steel && ride.coat ? dyed(ride.coat, draw) : draw
@@ -220,7 +220,8 @@ export class Machines {
     for (const set of this.sets) {
       const { ride: r, body, shade, own } = set, u = shade.material.uniforms, away = hypot(r.x - eye.value.x, r.z - eye.value.z)
       body.position.set(r.x, r.y, r.z); body.quaternion.copy(r.turn)
-      body.visible = away < FAR
+      body.visible = away < min(r.family === 'plane' ? FAR : FAR * this.close, this.valley.haze.reach(r.y))
+      if (body.visible) for (const m of set.parts) this.valley.plainer.suit(m, away)
       own.mud.value = r.mud ?? [0, 0.56, 0.67, 0.78][r.dents]
       if (r.cab && away < least) { least = away; roofed = body }
       const under = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]

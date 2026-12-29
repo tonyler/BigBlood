@@ -1,7 +1,10 @@
 // GLSL every painted surface shares: brush noise, the sun, its shadow and the air.
+import { murky } from './haze.js'
+
 export const SUN = [0.86, 0.64, -0.42]
 
 export const brush = /* glsl */`
+${murky}
 float hash(vec2 p){
  vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
 }
@@ -24,10 +27,20 @@ vec3 hazy(vec3 ray){
  float s=.5+.5*dot(ray.xz,sun.xz)/max(.001,length(ray.xz)*length(sun.xz));
  return mix(mix(vec3(.80,.81,.875),vec3(.90,.82,.735),smoothstep(0.,.62,s)),vec3(1.,.875,.665),smoothstep(.55,1.,s));
 }
+// The sky itself, without its clouds. Where a mist lies (see haze.js) it stands higher, as a bank.
+vec3 above(vec3 ray){
+ return mix(hazy(ray),vec3(.33,.504,.642),sqrt(smoothstep(-.09,.64,ray.y))*mix(1.,smoothstep(-.01,.19,ray.y),min(1.,murk*1.5)));
+}
 // Clear close by, then thicker and thicker; it lies deeper in the valleys than on the hills.
 vec3 air(vec3 c,vec3 world,vec3 from){
  vec3 v=world-from;
  float d=length(v),low=exp(-max(world.y,0.)*.035),t=d*(.00115+.00065*low);
+ if(murk>0.){
+  // It ends in just what the sky has behind it.
+  float m=murkAt(world.y);
+  t*=1.+.35*m;d*=1.+m;
+  return mix(c,mix(hazy(v),above(v/max(.001,length(v))),min(1.,murk*1.5)),max(1.-exp(-t*sqrt(t)*.82-.16*t),smoothstep(860.,1420.,d)));
+ }
  return mix(c,hazy(v),max(1.-exp(-t*sqrt(t)*.82-.16*t),smoothstep(900.,1440.,d)));
 }
 `

@@ -1,4 +1,4 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, InstancedMesh, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, Color, CatmullRomCurve3, CustomBlending, FrontSide, GLSL3, InstancedMesh, Matrix4, Mesh, OneMinusSrcAlphaFactor, Scene, ShaderMaterial, DynamicDrawUsage, Frustum, Sphere, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
 import { smooth } from '../world/terrain.js'
 import { stirred } from '../game/items.js'
 import { mood } from '../world/plan.js'
@@ -313,7 +313,7 @@ void main(){
 
 const RINGS = 150, SIDES = 7
 // How far the small things of a village are drawn, inside a house and out of doors, and how far with a line round them, in metres.
-const INDOORS = 18, OUTDOORS = 28, INKED = 8, ONE = new Vector3(1, 1, 1)
+const INDOORS = 18, OUTDOORS = 28, INKED = 8, ONE = new Vector3(1, 1, 1), sight = new Frustum(), ball = new Sphere(new Vector3(), 2)
 const turned = new Matrix4(), hue = Object.assign(new Color(), { set(r, g, b) { this.r = r; this.g = g; this.b = b; return this } })
 
 // Shape, ink line and soft shadow of every small thing, as posed by Paws.
@@ -339,7 +339,8 @@ export class Small {
     this.worldLens = { value: new Matrix4() }; this.handLens = { value: new Matrix4() }
     this.worldEye = { value: new Vector3() }; this.handEye = { value: new Vector3() }
     this.worldSun = { value: sunward }; this.handSun = { value: new Vector3() }
-    this.taps = valley.quality.taps
+    this.taps = valley.quality.taps; this.close = valley.quality.close ?? 1
+    this.shared.murk = valley.uniforms.murk
     this.wear(colours(LOGO), true)
     this.pool = []; this.echoes = []
     this.place = new Matrix4()
@@ -359,7 +360,7 @@ export class Small {
       for (const o of items) {
         if (!o.quiet || o === near) continue
         const x = o.at.x - eye.x, y = o.at.y - eye.y, z = o.at.z - eye.z, d = x * x + y * y + z * z
-        if (d > (o.inside ? INDOORS : OUTDOORS) ** 2) continue
+        if (d > ((o.inside ? INDOORS : OUTDOORS) * this.close) ** 2) continue
         let l = lists.get(o.kind)
         if (!l) lists.set(o.kind, l = [])
         l.push([d, o])
@@ -374,7 +375,7 @@ export class Small {
           for (const m of [s.body, s.ink]) { m.setMatrixAt(i, turned.compose(o.at, o.pose, o.size ?? ONE)); m.setColorAt(i, tinted(hue, o.hue)) }
         })
         s.body.count = l.length
-        const far = l.findIndex(([d]) => d > INKED ** 2)
+        const far = l.findIndex(([d]) => d > (INKED * this.close) ** 2)
         s.ink.count = far < 0 ? l.length : far
         for (const m of [s.body, s.ink]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true
       }
@@ -462,6 +463,7 @@ export class Small {
     const eye = this.worldEye.value.copy(camera.position)
     this.shared.spot.value.copy(eye); this.shared.room.value.set(...mood(walker.x, walker.z, walker.foot))
     this.worldLens.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    sight.setFromProjectionMatrix(this.worldLens.value)
     const { half, aspect } = paws.lens, near = 0.02, far = 4
     this.handLens.value.set(1 / (half * aspect), 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, (far + near) / (near - far), 2 * far * near / (near - far), 0, 0, -1, 0)
     this.handSun.value.copy(paws.sun)
@@ -475,6 +477,13 @@ export class Small {
     if (rope) this.string(rope, pen, eye)
     others.filter(o => o.body.doing.apart && o.body.doing.climb && o.body.doing.climb < 3).slice(0, 2).forEach((o, k) => this.string(o.cord(null), pen, eye, this.ropes[k + 1]))
     for (const e of [...dog ? [...paws.things.filter(e => !e.held), ...dog.things] : paws.things, ...others.flatMap(o => o.things)]) {
+      // What is not in the picture, or a dot on a phone, is left out.
+      if (!e.held) {
+        const p = e.frame.elements, x = p[12], y = p[13], z = p[14]
+        if (this.close < 1 && Math.hypot(x - eye.x, y - eye.y, z - eye.z) > 45 * this.close) continue
+        ball.center.set(x, y, z)
+        if (!sight.intersectsSphere(ball)) continue
+      }
       const flat = e.shape === PART.shadow, wanted = free[flat ? 'flat' : 'solid']++
       let t = this.pool.filter(o => !!o.flat === flat)[wanted]
       if (!t) { t = this.thing(); if (flat) this.disc(t); this.pool.push(t) }

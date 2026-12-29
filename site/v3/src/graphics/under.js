@@ -265,7 +265,7 @@ export class Under {
     this.dark.visible = this.ready && !this.under && !this.peek && gap < 300
     for (const { mesh, ball, lit } of this.chunks) {
       const d = hypot(ball.center.x - eye.x, ball.center.y - eye.y, ball.center.z - eye.z) - ball.radius
-      mesh.visible = this.under ? d < DEEP : lit > 0.02 && d < 420 || this.peek && d < 300
+      mesh.visible = this.under ? d < DEEP : lit > 0.02 && d < (this.valley.light ? 160 : 420) || this.peek && d < 300
     }
   }
 }

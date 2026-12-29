@@ -1004,8 +1004,9 @@ uniform vec3 eye;
 out vec4 color;
 ${brush}
 void main(){
- vec3 ray=normalize(world-eye),haze=hazy(ray);
- vec3 c=mix(haze,vec3(.33,.504,.642),sqrt(smoothstep(-.09,.64,ray.y)));
+ vec3 ray=normalize(world-eye),c=above(ray);
+ // No clouds within the bank of mist, for what lies behind it is not drawn.
+ float open=murk>0.?mix(1.,smoothstep(.07,.24,ray.y),min(1.,murk*1.5)):1.;
  vec2 uv=ray.xz/max(.04,ray.y);
  float h=ray.y+.02*paint(uv*1.2);
  // Wisps follow curved bands above the cloud banks.
@@ -1014,8 +1015,8 @@ void main(){
  float bank=paint(uv*1.26)*.65+paint(uv*3.)*.25+paint(uv*8.)*.1;
  // Right above the horizon the banks would be drawn out into pillars.
  float mass=bank-1.6*abs(h-.175)-.035-.4*smoothstep(.066,.04,ray.y);
- c=mix(c,mix(vec3(.827,.768,.729),vec3(1,.917,.788),smoothstep(.59,.62,mass+.04*ray.x)),smoothstep(.543,.555,mass));
- c=mix(c,vec3(1,.907,.786),smoothstep(.53,.82,streak)*(.095+.84*exp(-abs(stroke.y-.384)*29.)));
+ c=mix(c,mix(vec3(.827,.768,.729),vec3(1,.917,.788),smoothstep(.59,.62,mass+.04*ray.x)),smoothstep(.543,.555,mass)*open);
+ c=mix(c,vec3(1,.907,.786),smoothstep(.53,.82,streak)*(.095+.84*exp(-abs(stroke.y-.384)*29.))*open);
  // The sun the shadows point away from.
  float glow=max(0.,dot(ray,sun));
  c=mix(c,vec3(1.,.90,.70),.34*pow(glow,9.)+.4*pow(glow,90.));

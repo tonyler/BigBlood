@@ -115,9 +115,9 @@ export function cards(room, layout, vertexShader, fragmentShader, uniforms, orde
 
 export class Traces {
   constructor(valley, scene = valley.scene) {
-    const { eye } = valley.uniforms
-    this.air = cards(ROOM, { spot: 4, look: 4, colour: 3 }, airVert, airFrag, { eye }, 12)
-    this.floor = cards(MARKS, { spot: 4, look: 4, lean: 4 }, markVert, markFrag, { eye }, 4)
+    const { eye, murk } = valley.uniforms
+    this.air = cards(ROOM, { spot: 4, look: 4, colour: 3 }, airVert, airFrag, { eye, murk }, 12)
+    this.floor = cards(MARKS, { spot: 4, look: 4, lean: 4 }, markVert, markFrag, { eye, murk }, 4)
     scene.add(this.air.mesh, this.floor.mesh)
     valley.lowly.push(this.air.mesh, this.floor.mesh)
     this.comics = new Comics(valley, cards, scene)

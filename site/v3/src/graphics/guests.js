@@ -27,7 +27,7 @@ export class Guests {
   get busy() { return [...this.list.values()].filter(g => g.dog && g.on && (g.dog.things.length || g.dog.body.doing.climb % 3)).map(g => g.dog) }
   // `lens`: how many times nearer things look than with the usual one.
   update(dt, pen, eye, traces, lens = 1) {
-    let made = false; const until = performance.now() + 3
+    let made = false; const until = performance.now() + 3 * (this.valley.quality?.prep ?? 1)
     for (const [f, g] of this.list) {
       const want = f.look && JSON.stringify(f.look) + (f.pack ?? '')
       if (f.here && want && want !== g.wears && !made) {

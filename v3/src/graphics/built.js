@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three'
 import { PAINTS } from '../world/kit.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
@@ -119,8 +119,10 @@ vec3 movie(vec2 p){
  return c*(.93+.07*hash(vec2(floor(t*18.),floor(p.y*90.))));
 }
 void main(){
+ #ifndef SOLID
  if(mirrored&&world.y<waterY)discard;
  if(gl_FrontFacing==mirrored)discard;
+ #endif
  vec3 n=normalize(facing),f=normalize(flatways),base=tone.rgb,ray=world-eye;
  float far=length(ray),fine=1.-smoothstep(9.,34.,far),ink=.75,shine=0.,own=0.;
  ray/=far;
@@ -256,7 +258,9 @@ void main(){
    float x=fract(p.x*1.7-clock*.55),u=fract(p.x*1.7*2.),y=(fract(rest.y*2.6)-.5)*2.,beat=.7*exp(-pow((u-.5)*18.,2.))*cos((u-.5)*40.);
    base=mix(vec3(.05,.14,.13),vec3(.4,1.,.7),smoothstep(.10,.03,abs(y-beat)))*mix(.5,1.,x);
   }
- }else if(is(BUBBLE)){
+ }
+ #ifndef SOLID
+ else if(is(BUBBLE)){
   float r=length(rest.xy);
   if(r>1.||r<.74&&length(rest.xy-vec2(-.34,.36))>.24)discard;
   base=vec3(.86,1.,1.);own=.9;ink=0.;
@@ -265,7 +269,9 @@ void main(){
   float r=length(at),w=paint(at*2.6+vec2(clock*.11,-clock*.07));
   if(r>1.||w+.35*sin(r*17.-clock*2.6)<.42+.62*r)discard;
   base=vec3(.93,1.,.99);own=.75;ink=0.;
- }else if(is(FISH)){
+ }
+ #endif
+ else if(is(FISH)){
   base=mix(base,vec3(1.,.97,.90),smoothstep(-.25,-.7,f.y)*.8)*(1.-.25*smoothstep(.5,.9,f.y));
  }else if(is(ROCK)){
   // Layers, blots and here and there a crack; on what lies level pebbles and dust.
@@ -347,9 +353,11 @@ export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4(
 
 // The paint for one thing. `own` are the values only it has: its lamps, its mud; what `moves`
 // also has where it `stands`, and half its `size`. `sky`: the light of a mini game's place.
-export const painted = (valley, signs, own = none(), moves = false, sky = null) => new ShaderMaterial({
-  glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, side: DoubleSide,
-  defines: { ...moves && { MOVING: 1 }, ...sky && { ARENA: 1 }, TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own, ...sky }
+// `solid`: only for what has no bubbles or foam and is never seen in the mirror. Nothing of it is
+// punched out, so the graphics chip knows early what is hidden behind and need not paint it.
+export const painted = (valley, signs, own = none(), moves = false, sky = null, solid = false) => new ShaderMaterial({
+  glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, side: solid ? FrontSide : DoubleSide,
+  defines: { ...solid && { SOLID: 1 }, ...moves && { MOVING: 1 }, ...sky && { ARENA: 1 }, TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own, ...sky }
 })
 
 // The lights of the dark houses, in the house's own square: x, y, z, how far they reach, their colour.
@@ -358,7 +366,6 @@ const LAMPS = {
   cabaret: [[-3, 2.2, -2.42, 4.6, [1, 0.72, 0.42]], [3, 2.2, -2.42, 4.6, [1, 0.72, 0.42]], [0, 2.2, -5.6, 4.6, [1, 0.70, 0.46]], [0, 2.5, -9.4, 6.4, [1, 0.62, 0.72]]],
   cinema: [[0, 1.6, -11.4, 8.5, [0.60, 0.62, 0.95]], [-4.4, 1.6, -3, 3.6, [1, 0.70, 0.42]], [4.4, 1.6, -3, 3.6, [1, 0.70, 0.42]], [0, 2.4, -1.6, 4.2, [1, 0.8, 0.55]]]
 }
-const NEAR = 46                      // from here on rooms are drawn; farther off windows are dark
 
 export class Built {
   constructor(valley, village) {
@@ -366,12 +373,13 @@ export class Built {
     const canvas = draw(village.signs, village.used)
     this.signs = new CanvasTexture(canvas)
     this.signs.minFilter = LinearMipmapLinearFilter; this.signs.magFilter = LinearFilter; this.signs.anisotropy = valley.quality.sharp; this.signs.flipY = false
-    const paint = this.paint = painted(valley, this.signs), cast = this.cast = new ShaderMaterial({
+    const paint = this.paint = painted(valley, this.signs), solid = painted(valley, this.signs, none(), false, null, true), cast = this.cast = new ShaderMaterial({
       glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false
     })
     const add = (g, m) => { const o = new Mesh(g, m); o.matrixAutoUpdate = false; o.renderOrder = 0; valley.scene.add(o); return o }
+    const firm = o => { valley.solids.push([o, solid, paint]); return o }
     this.houses = village.houses.map(({ h, shell, inside, blind }) => {
-      const g = geometry(shell), own = LAMPS[h.key] && none(), house = { h, own, shell: add(g, paint), inside: add(geometry(inside), own ? painted(valley, this.signs, own) : paint), blind: add(geometry(blind), paint) }
+      const g = geometry(shell), own = LAMPS[h.key] && none(), house = { h, own, shell: firm(add(g, solid)), inside: add(geometry(inside), own ? painted(valley, this.signs, own, false, null, true) : solid), blind: firm(add(geometry(blind), solid)) }
       const [s, c] = [[0, 1], [1, 0], [0, -1], [-1, 0]][h.turn]
       house.middle = [h.x - s * h.d / 2, h.z - c * h.d / 2]
       if (own) {
@@ -397,14 +405,15 @@ export class Built {
       return ruin
     })
     const g = geometry(village.street)
-    this.street = add(g, paint)
+    this.street = firm(add(g, solid))
     const shade = new Mesh(g, cast)
     shade.matrixAutoUpdate = false
     valley.casting.add(shade)
   }
   // `caves`: whether one is in the caves; `peek`: at a mouth, looking in; `deep`: so far in that nothing of the land above is in sight.
   update(eye, clock, caves, deep, peek) {
-    this.street.visible = !deep
+    const { haze, quality, plainer } = this.valley
+    this.street.visible = !deep && haze.shows(this.street.geometry.boundingSphere, eye)
     const under = !caves && eye.y < 0 && Math.max(Math.abs(eye.x), Math.abs(eye.z)) > 200
     for (const { at, lamps, deep: drowned, under: buried, own, shell, shade, inside, blind } of this.ruins) {
       // What lies at the bottom of the sea only shows to whoever is down there, and from there one does not see far.
@@ -413,15 +422,20 @@ export class Built {
       if (buried) { shell.visible = far < (caves || peek ? 130 : buried === 'seen' ? 50 : -999); inside.visible = far < (caves ? 30 : 0); blind.visible = !inside.visible && shell.visible; continue }
       // From 1500 metres on everything is haze.
       if (deep) { shell.visible = inside.visible = blind.visible = false; continue }
-      shell.visible = shade.visible = drowned ? near : far < (under ? 90 : 1500); inside.visible = near; blind.visible = !near && shell.visible
+      shell.visible = shade.visible = drowned ? near : far < (under ? 90 : Math.min(1500, haze.reach(at[3] + 30))); inside.visible = near; blind.visible = !near && shell.visible
+      if (shell.visible) { plainer.suit(shell, far); plainer.suit(blind, far) }
       // Torches flicker, each in its own way.
       if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
     }
     for (const { h, own, tints, shell, inside, blind, middle } of this.houses) {
-      shell.visible = !deep
-      if (deep) { inside.visible = blind.visible = false; continue }
-      const near = Math.hypot(eye.x - middle[0], eye.z - middle[1]) < NEAR
+      shell.visible = !deep && haze.shows(shell.geometry.boundingSphere, eye)
+      if (!shell.visible) { inside.visible = blind.visible = false; continue }
+      const near = Math.hypot(eye.x - middle[0], eye.z - middle[1]) < quality.rooms
       inside.visible = near; blind.visible = !near
+      const away = Math.hypot(eye.x - shell.geometry.boundingSphere.center.x, eye.y - shell.geometry.boundingSphere.center.y, eye.z - shell.geometry.boundingSphere.center.z) - shell.geometry.boundingSphere.radius * 0.7
+      plainer.suit(shell, away); plainer.suit(blind, away)
+      // The rooms behind the windows get plainer sooner.
+      if (near) plainer.suit(inside, away * 2.5)
       if (!near || !own) continue
       own.lampTint.value.forEach((v, i) => {
         // The club's lights take turns on the beat, the film flickers over the seats.

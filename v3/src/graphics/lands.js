@@ -101,7 +101,7 @@ export class Lands {
     return this.roots.get(key)
   }
   // Chooses the tiles for this frame. `near` is told which quarters of the valley are close by.
-  update(x, y, z, seen, dt = 0) {
+  update(x, y, z, seen, haze = null) {
     this.frame++
     for (const t of this.shown ?? []) { t.body.visible = false; if (t.sea) t.sea.visible = false }
     const shown = this.shown = []
@@ -111,7 +111,7 @@ export class Lands {
     const show = t => {
       t.seen = this.frame
       shown.push(t)
-      if (!seen(t.ball)) return
+      if (haze?.murk && t.from(x, z) > haze.reach(t.high) || !seen(t.ball)) return
       // The deep ground only shows to whoever is under water, and then nothing far off does.
       if (under ? t.from(x, z) < 170 : t.high > -14) t.body.visible = true
       if (t.sea) t.sea.visible = true
@@ -122,7 +122,8 @@ export class Lands {
       if (t.home && size === 200) { if (d < NEAR) { this.fine.push(t); return } } else if (t.home && size < 200) return
       const land = !t.ready || t.high > -3 || t.isles || t.sunk && y < 4
       const cut = t.home ? size > 200 : size > FINE && land && hypot(d, 0.5 * max(0, y - t.high)) < this.split * size
-      if (cut) {
+      // Nor is anything made finer that the mist hides anyway.
+      if (cut && !(t.ready && !t.home && haze?.murk && d > haze.reach(t.high))) {
         const h = size / 2
         t.below ??= [[0, 0], [0, h], [h, 0], [h, h]].map(([a, b]) => new Tile(t.x + a, t.z + b, h))
         // Coarse ones first, so that there is always something to see.

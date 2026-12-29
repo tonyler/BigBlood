@@ -1,0 +1,48 @@
+import { BufferAttribute, BufferGeometry } from 'three'
+import { PAINTS } from '../world/kit.js'
+import { plain } from './plain.js'
+
+// Which houses, cars and planes are drawn how finely: up close as they were built, further away with
+// far fewer triangles. Only where `quality.close` says that the graphics chip needs it, on phones.
+const STEPS = [[24, 0.08], [80, 0.3], [200, 0.8]]    // from so many metres on corners this close together are one
+const WRITTEN = ['sign', 'screen'].map(k => PAINTS.indexOf(k))
+const lists = g => ({ ...Object.fromEntries(['position', 'normal', 'tint', 'look'].map(k => [k, g.attributes[k].array])), index: g.index.array })
+function put(g, { position, normal, tint, look, index }) {
+  const out = new BufferGeometry()
+  out.setAttribute('position', new BufferAttribute(position, 3)); out.setAttribute('normal', new BufferAttribute(normal, 3, true))
+  out.setAttribute('tint', new BufferAttribute(tint, 4, true)); out.setAttribute('look', new BufferAttribute(look, 3))
+  out.setIndex(new BufferAttribute(index, 1))
+  out.boundingSphere = g.boundingSphere
+  return out
+}
+export class Plainer {
+  constructor(on) {
+    this.on = on; this.full = new WeakMap(); this.made = new WeakMap(); this.asked = new Map(); this.count = 0; this.worker = null
+    if (on && typeof document === 'object' && typeof Worker === 'function') try {
+      this.worker = new Worker(new URL('./planer.js', import.meta.url), { type: 'module' })
+      this.worker.onmessage = ({ data: [n, out] }) => { const [g, step] = this.asked.get(n); this.asked.delete(n); this.made.get(g)[step] = put(g, out) }
+      this.worker.onerror = () => { this.worker = null; this.on = false }
+    } catch { this.on = false }
+  }
+  // Gives a mesh the shape that suits its distance. Until that one is ready it keeps a finer one.
+  suit(mesh, away) {
+    if (!this.on) return
+    if (!this.full.has(mesh)) this.full.set(mesh, mesh.geometry)
+    const g = this.full.get(mesh), now = mesh.plain ?? 0
+    // A little later back than there, so that standing at the border nothing changes to and fro.
+    let step = 0
+    STEPS.forEach(([from], k) => { if (away > from - (now > k ? 3 : 0)) step = k + 1 })
+    let made = this.made.get(g)
+    if (step && !made) this.made.set(g, made = [g])
+    if (step && !made[step]) this.make(g, step)
+    while (step && !made[step]) step--
+    mesh.plain = step
+    if (mesh.geometry !== (step ? made[step] : g)) mesh.geometry = step ? made[step] : g
+  }
+  make(g, step) {
+    if (this.asked.size > 3) return           // a few at a time
+    for (const [h, k] of this.asked.values()) if (h === g && k === step) return
+    if (!this.worker) { this.made.get(g)[step] = put(g, plain(lists(g), STEPS[step - 1][1], WRITTEN)); return }
+    this.asked.set(++this.count, [g, step]); this.worker.postMessage([this.count, lists(g), STEPS[step - 1][1], WRITTEN])
+  }
+}

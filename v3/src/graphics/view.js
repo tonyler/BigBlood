@@ -180,7 +180,7 @@ export class View {
     this.ink.add(page)
     this.flat = new OrthographicCamera()
     this.ease = 1             // lowered when the computer cannot keep up
-    this.pace = steady ? null : new Pace()
+    this.pace = steady ? null : new Pace(quality.haze ? { step: 1, late: 0.0195 } : {})
     this.valley.woods.load(new URL('../world/woods.bin', import.meta.url)).catch(() => {})     // without them there is only haze
   }
 
@@ -209,6 +209,7 @@ export class View {
     if (game?.stage) this.arena.enter(game.map, game.stage); else this.arena.leave()
     const away = !!this.arena.stage
     if (this.pace) { this.pace.frame(dt); this.ease = this.pace.ease; this.valley.far = this.quality.plants * this.pace.far }
+    this.valley.haze.from(watch.eye, this.pace?.clear ?? 1)
     this.resize(sheet.wide, sheet.high)
     // Binoculars bring the view closer; the paws keep their own lens.
     // Tall screens see wider.
@@ -259,7 +260,7 @@ export class View {
       this.print(this.arena.scene)
       return
     }
-    this.under?.update(camera.position, dt ? 4 : 60); this.valley.deep = !!this.under?.deep
+    this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60); this.valley.deep = !!this.under?.deep
     this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)

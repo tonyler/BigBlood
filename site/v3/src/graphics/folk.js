@@ -29,7 +29,7 @@ export class Folk {
       this.wait = 12
       this.near = this.people.filter(p => p.d < this.end(p, here) * 1.4 + 20).sort((a, b) => a.d - b.d)
     }
-    const until = performance.now() + 3
+    const until = performance.now() + 3 * (this.valley.quality.prep ?? 1)
     for (const p of this.near) {
       if (!p.dog) {
         // One piece of clothing at a time, then the body, so nothing stutters.
@@ -44,7 +44,7 @@ export class Folk {
   // The mirror of the lake does without them.
   hide(away) { for (const p of this.people) if (p.dog && p.on) p.dog.hide(away) }
   // Those who hold something, for Small to draw.
-  get busy() { return this.people.filter(p => p.on && p.d < 45 && p.dog.things.length).map(p => p.dog) }
+  get busy() { return this.people.filter(p => p.on && p.d < 45 * (this.valley.quality.close ?? 1) && p.dog.things.length).map(p => p.dog) }
   update(dt, camera, walker, pen, zoom = 1) {
     const eye = camera.position, here = houseAt(eye.x, eye.z, eye.y - 0.6)?.key ?? null
     frustum.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))

@@ -227,8 +227,9 @@ const sized = d => {
 // One Huahua standing in the valley.
 export class Dog {
   constructor(scene, valley) {
-    const { sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye } = valley.uniforms
+    const { sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, murk } = valley.uniforms
     this.body = new Body()
+    this.close = valley.quality?.close ?? 1     // how far off it is still drawn finely
     this.frame = new Matrix4()
     this.place = null; this.moved = [0, 0]
     const thing = shape => ({ shape, lit: 0, bites: 0, held: false, on: true, frame: new Matrix4() })
@@ -236,7 +237,7 @@ export class Dog {
     this.held = thing(0); this.fire = thing(FLAME)
     this.flame = new Vector3()       // where its light is
     this.uniforms = {
-      sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, light: { value: sunward }, stand: { value: this.frame }, bones: { value: this.body.matrices },
+      sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, ...murk && { murk }, light: { value: sunward }, stand: { value: this.frame }, bones: { value: this.body.matrices },
       lit: { value: [] }, dim: { value: [] }, blink: { value: 0 }, open: { value: 0 }, wide: { value: 0 }, gaze: { value: new Vector2() }, eyes: { value: 0 }, mouth: { value: 0 }, cheeks: { value: 0 }, room: { value: new Vector4() },
       blaze: { value: false }, belly: { value: false }, socks: { value: false }, patched: { value: false }, spots: { value: false }
     }
@@ -299,10 +300,10 @@ export class Dog {
   // The right mesh for how large it is seen, `d` being its distance; the next finer one is made
   // ahead of time, until the clock says `until`.
   sharpen(d, until) {
-    const { levels } = this, best = UPTO.findIndex(far => d < far), soon = UPTO.findIndex(far => d < far * 1.5)
+    const { levels, close } = this, best = UPTO.findIndex(far => d < far * close), soon = UPTO.findIndex(far => d < far * close * 1.5)
     for (const level of [...levels.some(Boolean) ? [] : [2], best, soon]) while (!levels[level] && performance.now() < until) this.make(level)
     // The finest is large: it goes once the dog is well out of reach.
-    if (levels[0] && d > 60 && levels[2]) { levels[0].dispose(); levels[0] = null }
+    if (levels[0] && d > 60 * close && levels[2]) { levels[0].dispose(); levels[0] = null }
     const use = levels[best] ? best : [0, 1, 2].filter(k => levels[k]).sort((a, b) => Math.abs(a - best) - Math.abs(b - best))[0]
     if (use !== undefined && this.skin.geometry !== levels[use]) this.put(use)
   }
@@ -336,8 +337,8 @@ export class Dog {
     u.blink.value = body.blink; u.open.value = body.open; u.wide.value = body.wide
     u.gaze.value.set(...body.gaze); u.room.value.set(...mood(place.x, place.z, place.y))
     this.line.value = Math.min(1.5, 3.4 / Math.max(away, 0.1)) * pen
-    this.ink.visible = this.shown && away < 40
-    this.disc.visible = this.shown && away < 60
+    this.ink.visible = this.shown && away < 40 * this.close
+    this.disc.visible = this.shown && away < 60 * this.close
     this.carry()
   }
   // What it holds, listed the way Small draws things in the valley, and a flame with its light.

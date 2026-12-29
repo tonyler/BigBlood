@@ -5,6 +5,7 @@ import { plot } from '../src/world/flora.js'
 import { SORTS, TRUNK, blockOf, lobes, pack, unpack } from '../src/world/afar.js'
 import { QUALITY, grade, lower } from '../src/graphics/quality.js'
 import { Pace } from '../src/graphics/pace.js'
+import { Haze } from '../src/graphics/haze.js'
 
 const bytes = readFileSync(new URL('../src/world/woods.bin', import.meta.url)), data = new Uint16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)), many = data.length / 5
 
@@ -45,10 +46,10 @@ test('each computer gets what it can draw', () => {
   assert.equal(grade({ gpu: 'Apple M2', cores: 8 }), 'high')
   assert.equal(grade({ gpu: 'Intel(R) UHD Graphics 620', cores: 8 }), 'mid')
   assert.equal(grade({ gpu: 'Google SwiftShader', cores: 16 }), 'low')
-  assert.equal(grade({ fine: false, gpu: 'Mali-G52', cores: 8, memory: 4 }), 'low')
-  assert.equal(grade({ fine: false, gpu: 'Adreno (TM) 740', cores: 8, memory: 8 }), 'mid')
-  assert.deepEqual(['high', 'mid', 'low'].map(lower), ['mid', 'low', 'low'])
-  for (const q of Object.values(QUALITY)) assert.ok(q.plants < q.woods && q.woods >= 1300)
+  assert.equal(grade({ fine: false, gpu: 'Mali-G52', cores: 8, memory: 4 }), 'pocket')
+  assert.equal(grade({ fine: false, gpu: 'Adreno (TM) 740', cores: 8, memory: 8 }), 'phone')
+  assert.deepEqual(['high', 'mid', 'low', 'phone', 'pocket'].map(lower), ['mid', 'low', 'low', 'pocket', 'pocket'])
+  for (const q of Object.values(QUALITY)) assert.ok(q.plants < q.woods && q.woods >= (q.haze || 1300))
 })
 const run = (pace, cost, seconds) => { for (let t = 0; t < seconds;) { const dt = cost(pace); pace.frame(dt); t += dt } }
 test('a slow computer gives up the plants far out, then sharpness, and a fast one takes them back', () => {
@@ -68,4 +69,21 @@ test('a phone that holds itself at 30 frames a second is not made ugly for nothi
   run(pace, () => 1 / 30, 60)
   assert.equal(pace.plants, 1)
   assert.equal(pace.ease, 1)
+})
+test('a phone short of 60 frames a second gives up some of both at once, and starts one plainer the next time', () => {
+  const pace = new Pace({ late: 0.0195 })
+  run(pace, p => 0.006 + 0.017 * (0.4 * p.far + 0.6 * p.ease ** 2), 60)
+  assert.ok(pace.ease < 1 && pace.clear < 1 && !pace.beaten)
+  assert.ok(0.006 + 0.017 * (0.4 * pace.far + 0.6 * pace.ease ** 2) <= 0.0195)
+  const stuck = new Pace({ late: 0.0195 })
+  run(stuck, () => 1 / 30, 60)
+  assert.ok(stuck.beaten && stuck.ease === 1)
+})
+test('the mist of a phone hides the far ground, not the hilltops, and lies further off from above', () => {
+  const none = new Haze(), haze = new Haze(640)
+  assert.equal(none.reach(0), Infinity)
+  assert.ok(Math.abs(haze.reach(0) - 640) < 1 && haze.reach(120) > 1100)
+  assert.ok(haze.shows({ center: { x: 660, y: 0, z: 0 }, radius: 30 }, { x: 0, z: 0 }) && !haze.shows({ center: { x: 760, y: 0, z: 0 }, radius: 30 }, { x: 0, z: 0 }))
+  haze.from(150); assert.ok(haze.reach(0) > 1000)
+  haze.from(900); assert.equal(haze.reach(0), Infinity)
 })

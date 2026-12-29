@@ -9,7 +9,7 @@ import { geometry, painted } from './built.js'
 // What moves in the village in the sky: the balloon that is the lift, the rafts of the course, the
 // sails of the mill, the airship and the foam of the waterfalls. The plan is world/skytown.js; where
 // things are comes from game/course.js.
-const { sin, cos, PI, hypot, sqrt } = Math
+const { sin, cos, PI, hypot, sqrt, min } = Math
 const CREAM = 'fff3df', OAK = 'planks c08a52', DARK = 'planks 7d5233', GOLD = 'metal f2b632', RED = 'f0604a', SUN = 'ffc53a', TEAL = '35b0a4', BLUE = '4a9fe0', CORD = 'grain d8b878'
 const NEAR = 150, FAR = 1500
 const made = draw => { const k = new Kit(); draw(k); return geometry(k) }
@@ -69,7 +69,7 @@ const foam = k => k.ball(0, 0, 0, 0.3, 'plaster ffffff', { sides: 7, tall: 0.8 }
 
 export class Skyward {
   constructor(valley, signs, course) {
-    this.group = new Group(); this.near = new Group(); this.course = course
+    this.group = new Group(); this.near = new Group(); this.course = course; this.valley = valley
     const paint = painted(valley, signs), add = (draw, to = this.near) => { const m = new Mesh(made(draw), paint); to.add(m); return m }
     const all = course.floats.filter(f => f.kind)
     this.follow = all.filter(f => !['rim', 'cloth', 'ship'].includes(f.kind)).map(f => [f, add(f.kind === 'lift' ? basket : f.kind === 'gate' ? gate : f.kind === 'gang' ? gang(f) : raft(f), f.kind === 'lift' ? this.group : this.near)])
@@ -80,7 +80,7 @@ export class Skyward {
   }
   update(eye) {
     const { t } = this.course, far = hypot(eye.x - SKY[0], eye.z - SKY[1])
-    this.group.visible = far < FAR; this.near.visible = far < NEAR
+    this.group.visible = far < min(FAR, this.valley.haze.reach(SKY[3])); this.near.visible = far < NEAR
     if (!this.group.visible) return
     for (const [f, m] of this.follow) m.position.set(f.at[0] + f.off[0], GROUND + f.at[1] + f.off[1], f.at[2] + f.off[2])
     this.sails.rotation.z = -(t * 0.55 % (2 * PI))

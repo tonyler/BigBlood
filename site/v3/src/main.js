@@ -7,6 +7,7 @@ import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { View } from './graphics/view.js'
+import { Speed } from './graphics/speed.js'
 import { QUALITY, grade as graded, lower, machine } from './graphics/quality.js'
 import { hear, hush, mute, play, playAt, silent, sink, vault, wake } from './audio/sound.js'
 import { houseAt, terra } from './world/plan.js'
@@ -75,6 +76,7 @@ const grade = could ? slow === could ? lower(could) : could : ask.get('quality')
 // In town, beside the truck, with the street ahead.
 Object.assign(walker, { x: 53.4, z: 105, yaw: -1.62, pitch: -0.1, foot: ground(53.4, 105) })
 const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), dusk, town, rides, course)
+const speed = ask.has('speed') && new Speed(view, grade)
 
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing()
@@ -210,6 +212,7 @@ onpagehide = () => { if (inside) company.net.leave() }
 onpageshow = a => { if (a.persisted && inside) company.net.open(company.net.card) }
 // While the player thinks of a name, the clothes of the villagers are sewn, piece by piece.
 const sewing = town.folk.map(f => tidy(f.look))
+let spare = 0                            // phones sew every few frames only
 
 // ---- The backpack's bar ------------------------------------------------------------
 // One square for each thing it carries; the chosen one is in the paw.
@@ -698,6 +701,7 @@ function frame(t) {
   if (page.waits && drawn > 1 || !(page.wide > 0 && page.high > 0)) { last = 0; return }
   drawn++
   const dt = last ? (t - last) / 1000 : 0
+  if (speed) speed.before()
   last = t
   const aspect = page.wide / page.high
   watch.aspect = aspect
@@ -759,10 +763,11 @@ function frame(t) {
   happenings(); race(t)
   if (!arcade.away) smoke(dt)
   view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...!inside && { wave: 1 }, gaze } }, arcade.game)
-  if (inside) { lobby.people(company.friends, company.net); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) } else if (sewing.length && sewn(sewing[0])) sewing.shift()
+  if (inside) { lobby.people(company.friends, company.net); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) } else if (sewing.length && (spare += (view.quality.prep ?? 1) ** 2) >= 1) { spare = 0; if (sewn(sewing[0])) sewing.shift() }
   words(t)
   // Too much for this computer: next time it starts one step plainer.
   if (could && grade === could && t > 40000 && view.pace?.beaten) { try { localStorage.setItem('sunvale-slow', could) } catch { /* private windows may refuse */ } }
+  if (speed) speed.after(dt)
   if (times.length >= 600) times.shift()
   times.push(dt * 1000)
 }
