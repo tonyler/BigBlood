@@ -137,7 +137,7 @@ const NOBODY = [], NOTHING = new BufferGeometry()
 for (const name of ['position', 'normal']) NOTHING.setAttribute(name, new Float32BufferAttribute([0, 0, 0], 3))
 
 export class View {
-  constructor(canvas, records, shade, quality, steady, map, village, rides, course) {
+  constructor(canvas, records, shade, quality, steady, map, village, rides, course, stowing) {
     this.canvas = canvas
     this.quality = quality
     this.steady = steady
@@ -157,7 +157,7 @@ export class View {
         this.traces = new Traces(this.valley, this.live)
         this.arena = new Arena(this.valley, this.live)
       },
-      () => { this.built = village && new Built(this.valley, village) },
+      () => { this.built = village && new Built(this.valley, village, stowing) },
       () => {
         this.under = village && new Under(this.valley, this.built.paint, village.glows ?? [])
         this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
@@ -232,7 +232,7 @@ export class View {
     const gl = renderer.getContext(), auto = renderer.autoClear
     renderer.autoClear = false
     for (const [n, [o, , lens, target]] of todo.entries()) {
-      if (o.geometry === NOTHING) continue
+      if (o.geometry === NOTHING || this.built && !this.built.stowed.here(o.geometry)) continue
       const { visible, frustumCulled, count, geometry } = o, some = geometry.instanceCount
       Object.assign(o, { visible: true, frustumCulled: false }); if (count === 0) o.count = 1; if (some === 0) geometry.instanceCount = 1
       renderer.setRenderTarget(target); renderer.render(o, lens); renderer.setRenderTarget(null)

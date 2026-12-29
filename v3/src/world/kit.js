@@ -38,6 +38,18 @@ export class Kit {
     this.places = more(Float32Array, this.places, 3); this.ways = more(Int8Array, this.ways, 3); this.tints = more(Uint8Array, this.tints, 4); this.looks = more(Float32Array, this.looks, 3)
     this.space = n
   }
+  // Built: no list is longer than it has to be. After `take` they belong to whoever asked for them.
+  fit() {
+    if (this.space !== this.corners) { const { places, ways, tints, looks, corners: n } = this; Object.assign(this, { places: places.slice(0, n * 3), ways: ways.slice(0, n * 3), tints: tints.slice(0, n * 4), looks: looks.slice(0, n * 3), space: n }) }
+    if (Array.isArray(this.index)) this.index = new (this.corners < 65536 ? Uint16Array : Uint32Array)(this.index)
+    return this
+  }
+  take() {
+    const { places: position, ways: normal, tints: tint, looks: look, index } = this.fit()
+    this.places = this.ways = this.tints = this.looks = null
+    this.corners = 0; this.index = []; this.room(1)
+    return { position, normal, tint, look, index }
+  }
   get position() { return this.places.subarray(0, this.corners * 3) }
   get normal() { return this.ways.subarray(0, this.corners * 3) }
   get tint() { return this.tints.subarray(0, this.corners * 4) }

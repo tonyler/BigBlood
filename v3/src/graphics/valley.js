@@ -18,7 +18,7 @@ import * as glsl from './valley.glsl.js'
 import { cactus, fan, flower, palm, puff, rock, tube, tuft } from './models.js'
 import { GREENS } from './greenery.js'
 import { Lands, made } from './lands.js'
-import { leaves, surfaces } from './textures.js'
+import { leaves, once, surfaces } from './textures.js'
 import { BIG, FIRST, SQUARES, Woods, squares } from './woods.js'
 
 const FLOATS = 10                      // base 4, shape 4, bend 2
@@ -177,20 +177,20 @@ export class Valley {
 
     const land = new DataTexture(heights, SIZE, SIZE, RedFormat, FloatType)
     land.minFilter = land.magFilter = NearestFilter
-    land.needsUpdate = true
+    once(land).needsUpdate = true
     const soft = new DataTexture(shade, SHADE, SHADE, RedFormat, UnsignedByteType)
     soft.minFilter = LinearMipmapLinearFilter; soft.magFilter = LinearFilter
     soft.generateMipmaps = true
-    soft.needsUpdate = true
+    once(soft).needsUpdate = true
 
     const plan = new DataTexture(map, PLAN, PLAN, RGBAFormat, UnsignedByteType)
     plan.minFilter = LinearMipmapLinearFilter; plan.magFilter = LinearFilter
     plan.generateMipmaps = true; plan.anisotropy = 4
-    plan.needsUpdate = true
+    once(plan).needsUpdate = true
 
     const dice = new DataTexture(grain(), 256, 256, RGBAFormat, UnsignedByteType)
     dice.minFilter = dice.magFilter = LinearFilter; dice.wrapS = dice.wrapT = RepeatWrapping
-    dice.needsUpdate = true
+    once(dice).needsUpdate = true
 
     // The sun looks down at the walker's surroundings.
     const size = quality.shadow

@@ -7,8 +7,10 @@ import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.
 import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { View } from './graphics/view.js'
+import { stower } from './graphics/stowed.js'
 import { Speed } from './graphics/speed.js'
-import { QUALITY, grade as graded, learn, machine, recall } from './graphics/quality.js'
+import { guard } from './graphics/lost.js'
+import { QUALITY, fell, grade as graded, learn, machine, recall } from './graphics/quality.js'
 import { hear, hush, mute, play, playAt, silent, sink, vault, wake } from './audio/sound.js'
 import { houseAt, terra } from './world/plan.js'
 import { building } from './world/village.js'
@@ -56,6 +58,7 @@ const stick = new Stick($('#stick')), pad = new Pad(), low = new Low()
 
 // ---- The valley ------------------------------------------------------------
 // It takes a while to make. In between the page gets a moment for its picture, see loading.js.
+const stowing = stower()        // looks after big shapes, see graphics/stowed.js
 await loading(0.04, 'Planting the woods')
 const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
 const { records, walls: timber, shade: dusk } = await piecemeal(growing(planted.subarray(0, plant(planted, shade) * 8)), 0.05, 0.1, 'Planting the woods')
@@ -83,9 +86,14 @@ const fine = matchMedia('(pointer:fine)').matches
 const notes = (() => { try { return JSON.parse(localStorage.getItem('sunvale-learned')) } catch { return null } })()
 const could = ask.get('quality') in QUALITY ? null : graded(machine(fine))
 const grade = could ? recall(notes, could, Date.now()) : ask.get('quality')
+let spent = false               // the chip gave up for good
+guard(canvas, {
+  plainer() { if (could) try { localStorage.setItem('sunvale-learned', JSON.stringify(fell(could, grade, Date.now()))) } catch { /* private windows may refuse */ } },
+  giveUp() { spent = true; $('aside').textContent = 'This device ran out of graphics memory. Close other pages and apps, then load Sunvale again.'; document.body.classList.add('failed') }
+})
 // In town, beside the truck, with the street ahead.
 Object.assign(walker, { x: 53.4, z: 105, yaw: -1.62, pitch: -0.1, foot: ground(53.4, 105) })
-const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), await map, town, rides, course)
+const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), await map, town, rides, course, stowing)
 for (const [n, make] of view.parts.entries()) { await loading(0.48 + 0.2 * n / view.parts.length, n < 3 ? 'Painting the hills' : 'Lighting the lamps'); make() }
 await loading(0.68, 'Dressing the Huahuas')
 const speed = ask.has('speed') && new Speed(view, grade)
@@ -400,13 +408,6 @@ canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = a =>
   if (pointers.get(a.pointerId)?.move) stick.free(a.type === 'pointerup')
   pointers.delete(a.pointerId)
 }
-// A phone short of memory may take the picture away, and some never give it back.
-canvas.addEventListener('webglcontextlost', a => {
-  a.preventDefault()
-  setTimeout(() => { if (!document.hidden && performance.now() > 15000 && view.renderer.getContext().isContextLost()) location.reload() }, 3000)
-})
-canvas.addEventListener('webglcontextrestored', () => location.reload())
-
 // ---- Sideways only on phones and tablets --------------------------------------
 // Held upright, the page shows how to turn and the valley waits, unseen and silent.
 const turned = () => { letGo(); hush(page.waits) }
@@ -798,6 +799,6 @@ window.sunvale = {
     return { calls: render.calls, triangles: render.triangles, programs: programs.length, geometries: memory.geometries, textures: memory.textures, size: [view.width, view.height], median: s[s.length >> 1], slow: s[Math.floor(s.length * 0.95)] }
   }
 }
-document.body.classList.remove('failed')
+if (!spent) document.body.classList.remove('failed')
 // The first pictures are drawn behind the card, until they come smoothly.
 arrive(() => drawn, () => page.waits)

@@ -1,6 +1,7 @@
 import { CanvasTexture, LinearMipmapLinearFilter, Vector3 } from 'three'
 import { clamp, ground, slope, smooth, snow } from '../world/terrain.js'
 import { KO } from '../game/ragdoll.js'
+import { once } from './textures.js'
 
 // Pictures out of a comic, drawn once on one sheet: a cloud of strong words, a crash, stars.
 // The sheet has four large squares on top and sixteen small ones below.
@@ -108,7 +109,7 @@ const ROOM = 160, crown = new Vector3(), some = (a, b) => a + (b - a) * Math.ran
 // What shows of a Huahua that falls out of a car or off a plane. Nobody is ever hurt.
 export class Comics {
   constructor(valley, cards, scene = valley.scene) {
-    const sheet = new CanvasTexture(comics())
+    const sheet = once(new CanvasTexture(comics()))
     sheet.minFilter = LinearMipmapLinearFilter; sheet.anisotropy = 4
     this.cards = cards(ROOM, { spot: 4, look: 4, lean: 2 }, vert, frag, { sheet: { value: sheet } }, 14)
     scene.add(this.cards.mesh); valley.lowly.push(this.cards.mesh)

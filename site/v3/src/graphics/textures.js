@@ -3,6 +3,12 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, Repeat
 // Everything leafy, grassy, woody and stony is drawn here once, at start, with a 2D pen.
 // Drawn edges stay sharp up close, where calculated noise only gets softer.
 const { sin, cos, PI } = Math
+// For a picture that never changes: once the graphics chip has it, the page lets go of its own copy.
+export const once = map => {
+  map.onUpdate = () => { const { width, height } = map.image; map.image = { width, height }; map.mipmaps = []; map.onUpdate = null }
+  return map
+}
+
 export function dice(seed) {
   let a = seed >>> 0
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 }
@@ -195,7 +201,7 @@ export function leaves(cell, sharp) {
   map.magFilter = LinearFilter; map.minFilter = LinearMipmapLinearFilter
   map.anisotropy = sharp
   map.needsUpdate = true
-  return map
+  return once(map)
 }
 
 // ---- Surfaces that repeat: meadow, earth, bark and stone, one per colour channel -----------
@@ -316,5 +322,5 @@ export function surfaces(size, sharp) {
   map.generateMipmaps = true
   map.anisotropy = sharp
   map.needsUpdate = true
-  return map
+  return once(map)
 }

@@ -374,7 +374,7 @@ export class Small {
       for (const s of this.still.values()) s.body.count = s.ink.count = 0
       for (const [kind, l] of lists) {
         let s = this.still.get(kind)
-        if (!s || s.room < l.length) { for (const m of s ? [s.body, s.ink] : []) { this.scene.remove(m); m.dispose() } this.still.set(kind, s = this.many(kind, Math.ceil(l.length * 1.5) + 8)) }
+        if (!s || s.room < l.length) { for (const m of s ? [s.body, s.ink] : []) { this.scene.remove(m); m.dispose(); m.material.dispose() } this.still.set(kind, s = this.many(kind, Math.ceil(l.length * 1.5) + 8)) }
         // The nearest first, for only those get a line of ink.
         l.sort((a, b) => a[0] - b[0])
         l.forEach(([, o], i) => {

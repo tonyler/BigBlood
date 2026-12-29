@@ -135,6 +135,7 @@ export function* raising(kit = () => new Kit()) {
     if (under) for (const k of kits) k.indoor = 0.1; else kits[1].indoor = 0.27
     for (const k of kits) { k.matrix.makeTranslation(x, y, z); k.glows = glows }
     build(...kits)
+    for (const k of kits) k.fit()
     const [shell, inside, blind] = kits
     all.push({ name, at: [mx, mz, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, under, glows, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) })
     yield all.length / PLANS.length

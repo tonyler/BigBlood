@@ -3,6 +3,8 @@ import { PAINTS } from '../world/kit.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
 import { draw } from './signs.js'
+import { Stowed } from './stowed.js'
+import { once } from './textures.js'
 
 // Everything put together from the building kit: houses, furniture, signs, cars. One shader
 // knows every paint of the kit, so a whole house is one or two drawings.
@@ -348,14 +350,14 @@ function round(p) {
   for (let i = 0; i < p.length; i += 3) { const u = p[i] - x, v = p[i + 1] - y, w = p[i + 2] - z, l = u * u + v * v + w * w; if (l > r) r = l }
   return new Sphere(new Vector3(x, y, z), Math.sqrt(r))
 }
+// Takes the kit's lists as they are: a kit is empty afterwards.
 export function geometry(kit) {
-  const g = new BufferGeometry()
-  const position = kit.position.slice()
+  const g = new BufferGeometry(), { position, normal, tint, look, index } = kit.take()
   g.setAttribute('position', new BufferAttribute(position, 3))
-  g.setAttribute('normal', new BufferAttribute(kit.normal.slice(), 3, true))
-  g.setAttribute('tint', new BufferAttribute(kit.tint.slice(), 4, true))
-  g.setAttribute('look', new BufferAttribute(kit.look.slice(), 3))
-  g.setIndex(new BufferAttribute(new Uint32Array(kit.index), 1))
+  g.setAttribute('normal', new BufferAttribute(normal, 3, true))
+  g.setAttribute('tint', new BufferAttribute(tint, 4, true))
+  g.setAttribute('look', new BufferAttribute(look, 3))
+  g.setIndex(new BufferAttribute(index, 1))
   g.boundingSphere = round(position)
   return g
 }
@@ -378,18 +380,22 @@ const LAMPS = {
 }
 
 export class Built {
-  constructor(valley, village) {
+  constructor(valley, village, stowing = null) {
     this.valley = valley
     const canvas = draw(village.signs, village.used)
-    this.signs = new CanvasTexture(canvas)
+    this.signs = once(new CanvasTexture(canvas))
     this.signs.minFilter = LinearMipmapLinearFilter; this.signs.magFilter = LinearFilter; this.signs.anisotropy = valley.quality.sharp; this.signs.flipY = false
     const paint = this.paint = painted(valley, this.signs), solid = painted(valley, this.signs, none(), false, null, true), cast = this.cast = new ShaderMaterial({
       glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false
     })
+    // Everybody starts in the village: what is indoors or far away is put away at once, see stowed.js.
+    const stowed = this.stowed = valley.plainer.stowed = new Stowed(stowing), keep = (kit, how) => stowed.keep(geometry(kit), how)
+    // Where far houses are drawn plainer, their full shape may leave the chip.
+    const stays = !valley.plainer.on, off = true
     const add = (g, m) => { const o = new Mesh(g, m); o.matrixAutoUpdate = false; o.renderOrder = 0; valley.scene.add(o); return o }
     const firm = o => { valley.solids.push([o, solid, paint]); return o }
     this.houses = village.houses.map(({ h, shell, inside, blind }) => {
-      const g = geometry(shell), own = LAMPS[h.key] && none(), house = { h, own, shell: firm(add(g, solid)), inside: add(geometry(inside), own ? painted(valley, this.signs, own, false, null, true) : solid), blind: firm(add(geometry(blind), solid)) }
+      const g = keep(shell, { stays }), own = LAMPS[h.key] && none(), house = { h, own, shell: firm(add(g, solid)), inside: add(keep(inside, { off }), own ? painted(valley, this.signs, own, false, null, true) : solid), blind: firm(add(keep(blind, { stays: true }), solid)) }
       const [s, c] = [[0, 1], [1, 0], [0, -1], [-1, 0]][h.turn]
       house.middle = [h.x - s * h.d / 2, h.z - c * h.d / 2]
       if (own) {
@@ -398,7 +404,7 @@ export class Built {
         own.film.value.copy(at(0, 0.62 + 1.075, -h.d))
         house.tints = LAMPS[h.key].map(l => l[4])
       }
-      const shade = new Mesh(g, cast)
+      const shade = house.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
       valley.casting.add(shade)
       valley.lowly.push(house.inside)
@@ -406,7 +412,7 @@ export class Built {
     })
     // Ruins: far off nobody can look in, there a dark board stands in the doors.
     this.ruins = village.ruins.map(({ at, lamps, deep, under, shell, inside, blind }) => {
-      const g = geometry(shell), own = none(), ruin = { at, lamps, deep, under, own, shell: add(g, paint), inside: add(geometry(inside), painted(valley, this.signs, own)), blind: add(geometry(blind), paint) }
+      const away = deep || under || Math.hypot(at[0], at[1]) > 1500, g = keep(shell, { off: away }), own = none(), ruin = { at, lamps, deep, under, own, shell: add(g, paint), inside: add(keep(inside, { off }), painted(valley, this.signs, own)), blind: add(keep(blind, { off: away }), paint) }
       lamps.forEach(([x, y, z, r, tint], i) => { own.lamps.value[i].set(x, y, z, r); own.lampTint.value[i].set(...tint) })
       const shade = ruin.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
@@ -414,7 +420,7 @@ export class Built {
       valley.lowly.push(ruin.shell, ruin.inside, ruin.blind)
       return ruin
     })
-    const g = geometry(village.street)
+    const g = keep(village.street, { stays: true })
     this.street = firm(add(g, solid))
     const shade = new Mesh(g, cast)
     shade.matrixAutoUpdate = false
@@ -422,30 +428,58 @@ export class Built {
   }
   // `caves`: whether one is in the caves; `peek`: at a mouth, looking in; `deep`: so far in that nothing of the land above is in sight.
   update(eye, clock, caves, deep, peek) {
-    const { haze, quality, plainer } = this.valley
+    const { haze, quality, plainer } = this.valley, { stowed } = this
+    // Whether a thing so far away is drawn: if it is `wanted` and its shape is at hand. Within `soon`
+    // metres it is called for. Where a plainer shape is on its way, the full one is not waited for.
+    const has = (mesh, far, wanted, soon) => {
+      const g = mesh.geometry, ready = (wanted || far < soon) && (plainer.on && far > 24 && !stowed.here(g) ? false : stowed.ready(g))
+      return wanted && ready
+    }
+    // Shadows are thrown by the full shape, and only near by. One that comes late is drawn at once.
+    const shades = (shade, far, wanted) => {
+      const close = wanted && far < 120, ready = close && stowed.ready(shade.geometry)
+      if (ready && shade.late) this.valley.sunAt = null
+      shade.late = close && !ready; shade.visible = ready
+    }
+    stowed.tidy()
     this.street.visible = !deep && haze.shows(this.street.geometry.boundingSphere, eye)
     const under = !caves && eye.y < 0 && Math.max(Math.abs(eye.x), Math.abs(eye.z)) > 200
     for (const { at, lamps, deep: drowned, under: buried, own, shell, shade, inside, blind } of this.ruins) {
       // What lies at the bottom of the sea only shows to whoever is down there, and from there one does not see far.
       const far = Math.hypot(eye.x - at[0], eye.z - at[1]) - at[2], near = far < (under ? 48 : 75) && (under || !drowned) && Math.abs(eye.y - at[3]) < 60
       // What is in the caves shows down there, and a little of it to whoever looks into a mouth.
-      if (buried) { shell.visible = far < (caves || peek ? 130 : buried === 'seen' ? 50 : -999); inside.visible = far < (caves ? 30 : 0); blind.visible = !inside.visible && shell.visible; continue }
+      if (buried) {
+        const seen = caves || peek ? 130 : buried === 'seen' ? 50 : -999
+        // Called for a little before it is needed, for unfolding takes a moment.
+        shell.visible = has(shell, far, far < seen, seen + 40)
+        inside.visible = has(inside, far, caves && far < 30, caves ? 60 : -999)
+        blind.visible = !inside.visible && has(blind, far, far < seen, seen + 40)
+        continue
+      }
       // From 1500 metres on everything is haze.
-      if (deep) { shell.visible = inside.visible = blind.visible = false; continue }
-      shell.visible = shade.visible = drowned ? near : far < (under ? 90 : Math.min(1500, haze.reach(at[3] + 30))); inside.visible = near; blind.visible = !near && shell.visible
-      if (shell.visible) { plainer.suit(shell, far); plainer.suit(blind, far) }
+      if (deep) { shell.visible = shade.visible = inside.visible = blind.visible = false; continue }
+      const seen = drowned ? under ? 48 : -999 : under ? 90 : Math.min(1500, haze.reach(at[3] + 30))
+      if (far < seen) { plainer.suit(shell, far); plainer.suit(blind, far) }
+      shell.visible = has(shell, far, far < seen, seen + 40)
+      shades(shade, far, far < seen)
+      inside.visible = has(inside, far, near, 115)
+      blind.visible = !inside.visible && has(blind, far, far < seen, seen + 40)
       // Torches flicker, each in its own way.
       if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
     }
-    for (const { h, own, tints, shell, inside, blind, middle } of this.houses) {
+    for (const { h, own, tints, shell, shade, inside, blind, middle } of this.houses) {
       shell.visible = !deep && haze.shows(shell.geometry.boundingSphere, eye)
-      if (!shell.visible) { inside.visible = blind.visible = false; continue }
-      const near = Math.hypot(eye.x - middle[0], eye.z - middle[1]) < quality.rooms && Math.abs(eye.y - shell.geometry.boundingSphere.center.y) < quality.rooms + shell.geometry.boundingSphere.radius
-      inside.visible = near; blind.visible = !near
+      if (!shell.visible) { shade.visible = inside.visible = blind.visible = false; continue }
+      const off = Math.hypot(eye.x - middle[0], eye.z - middle[1]), near = off < quality.rooms && Math.abs(eye.y - shell.geometry.boundingSphere.center.y) < quality.rooms + shell.geometry.boundingSphere.radius
       const away = Math.hypot(eye.x - shell.geometry.boundingSphere.center.x, eye.y - shell.geometry.boundingSphere.center.y, eye.z - shell.geometry.boundingSphere.center.z) - shell.geometry.boundingSphere.radius * 0.7
       plainer.suit(shell, away); plainer.suit(blind, away)
       // The rooms behind the windows get plainer sooner.
       if (near) plainer.suit(inside, away * 2.5)
+      shell.visible = has(shell, away, true)
+      shades(shade, away, true)
+      // Behind the windows it is dark until the rooms are unfolded, which are called for a little earlier.
+      inside.visible = has(inside, away * 2.5, near) || !near && off < quality.rooms + 25 && has(inside, 0, false, 1)
+      blind.visible = !inside.visible && has(blind, away, true)
       if (!near || !own) continue
       own.lampTint.value.forEach((v, i) => {
         // The club's lights take turns on the beat, the film flickers over the seats.

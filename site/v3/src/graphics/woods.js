@@ -123,7 +123,15 @@ export class Woods {
     const ball = new Sphere(at(...low.map((v, c) => (v + high[c]) / 2)), hypot(...low.map((v, c) => high[c] - v)) / 2 + 8)
     return { meshes, ball }
   }
-  drop(part) { for (const m of part.meshes) { this.scene.remove(m); m.geometry.dispose() } }
+  // The form of a tree belongs to all of its kind: it stays on the chip when one wood goes.
+  drop(part) {
+    for (const m of part.meshes) {
+      const g = m.geometry
+      this.scene.remove(m); g.index = null
+      for (const name in g.attributes) if (name !== 'base' && name !== 'shape') g.deleteAttribute(name)
+      g.dispose()
+    }
+  }
   get shown() { return [...this.parts.values()].flatMap(p => p.meshes.filter(m => m.visible)) }
   // `ms`: how long it may take to put up more of them.
   update(ex, ez, seen, ms) {

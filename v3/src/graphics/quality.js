@@ -41,7 +41,9 @@ export const higher = name => ABOVE[name] ?? name
 // makes the next one plainer, one that went easily all along makes it finer, one step at most; `no` is
 // what was tried and was too much. After two weeks it is forgotten, for the phone may have been hot.
 const WEEKS = 14 * 864e5
-const kept = (notes, could, now) => notes?.could === could && notes.at <= now && now - notes.at < WEEKS && [lower(could), could, higher(could)].includes(notes.grade) ? notes : null
+const kept = (notes, could, now) => notes?.could === could && notes.at <= now && now - notes.at < WEEKS && (notes.fell ? notes.grade in QUALITY : [lower(could), could, higher(could)].includes(notes.grade)) ? notes : null
+// The chip gave up in the middle of a visit, see lost.js: a step plainer, also below what is usual.
+export const fell = (could, grade, now) => ({ could, grade: lower(grade), no: grade, at: now, fell: 1 })
 export const recall = (notes, could, now) => kept(notes, could, now)?.grade ?? could
 // `pace` as in pace.js, `t` milliseconds since the start. The new notes, or null when nothing is new.
 export function learn(notes, { could, grade, pace, t, now }) {

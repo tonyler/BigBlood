@@ -991,11 +991,13 @@ export function* building() {
     b.top?.(shell, h); b.out?.(shell, h); b.fill(inside, h, b.inner, b.trim)
     const more = DETAILS[h.key]
     more.top?.(shell, h, S); more.out?.(shell, h, S); more.fill?.(inside, h, S)
+    for (const k of kits) k.fit()
     houses.push({ h, high, dim: b.indoor ?? 1, shell, inside, blind })
     yield 0.4 * houses.length / HOUSES.length
   }
   const street = kit(null)
   streets(street)
+  street.fit()
   yield 0.45
   const work = raising(() => kit(null))
   let step
