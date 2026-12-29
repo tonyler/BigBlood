@@ -121,3 +121,11 @@ test('a thrown stone stays in the cave', () => {
     assert.ok(o.at.y < -10 && o.at.y > -25 && at.w > -0.8, `stone ${k} lies at ${o.at.toArray()}`)
   }
 })
+
+test('the dark boards at the ends of the ways stand down there, not in the middle of the meadow', async () => {
+  const { Scene } = await import('three'), { Under } = await import('../src/graphics/under.js')
+  const scene = new Scene(); scene.matrixWorldAutoUpdate = false
+  const { dark } = new Under({ scene, lowly: [], uniforms: { caves: {}, cavelight: {}, dug: {}, eye: {} } }, null, [])
+  assert.equal(dark.children.length, 3)
+  for (const m of dark.children) assert.deepEqual(m.matrixWorld.elements.slice(12, 15).map(Math.round), m.position.toArray().map(Math.round))
+})

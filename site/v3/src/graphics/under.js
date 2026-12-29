@@ -200,6 +200,8 @@ export class Under {
     // Boards across the ways, where daylight ends.
     this.dark = new Group(); this.dark.visible = false
     for (const [x, y, z, wide, high, turn] of ENDS) { const m = new Mesh(new PlaneGeometry(wide, high), new MeshBasicMaterial({ color: 0x08080d })); m.position.set(x, y + high / 2 - 1, z); m.rotation.y = turn; this.dark.add(m) }
+    // The scene never works out by itself where things are: without this they would all stand in the middle of the meadow.
+    this.dark.updateMatrixWorld(true)
     valley.scene.add(this.dark); valley.lowly.push(this.dark)
     this.work = this.build()
   }
