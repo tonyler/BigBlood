@@ -52,11 +52,11 @@ export class Ragdoll {
     this.spare += min(dt, 0.1)
     while (this.spare >= STEP) { this.spare -= STEP; this.step(walker) }
     this.read()
-    const [x, y, z] = this.middle(), level = pool(x, z, y), swims = shore(x, z) < 1.2 && level - ground(x, z) > 0.5
+    const [x, y, z] = this.middle(), level = pool(x, z, y), swims = shore(x, z, y) < 1.2 && level - ground(x, z, y) > 0.5
     ;[walker.x, , walker.z] = [x, 0, z]; walker.foot = y - 0.13
     walker.rise = this.rise; walker.go[0] = walker.go[1] = 0; walker.grounded = this.touch
     // In deep water it wakes at once, and swims.
-    if (swims && y < level - 0.05) { this.ends(walker, max(ground(x, z), walker.foot)); walker.rise = max(-4, this.rise * 0.4); this.hits.push(['splash', min(1, abs(this.rise) / 9)]); return }
+    if (swims && y < level - 0.05) { this.ends(walker, max(ground(x, z, y), walker.foot)); walker.rise = max(-4, this.rise * 0.4); this.hits.push(['splash', min(1, abs(this.rise) / 9)]); return }
     this.lies = this.touch && this.speed < 0.9 ? this.lies + dt : max(0, this.lies - dt)
     if (this.lies > 0.9 || this.age > 9 && this.touch || this.age > 20) { this.up = 1e-4; this.from = this.turn.clone(); this.low = [...this.base(x, walker.foot, z)] }
   }
@@ -79,8 +79,8 @@ export class Ragdoll {
   // One point against the ground, the houses, trunks and stones. How hard it hit.
   meets(k, walker) {
     const [x, y, z] = this.p[k], r = ROUND[k]
-    let floor = ground(x, z), u = 0, w = 0, into = 0
-    if (y < floor + r * 1.5) [u, w] = slope(x, z)
+    let floor = ground(x, z, y), u = 0, w = 0, into = 0
+    if (y < floor + r * 1.5) [u, w] = slope(x, z, y)
     for (const box of this.walls.blocks?.near(x, z) ?? []) {
       const top = topAt(box, x, z)
       if (y - r > top || y + r < box[4]) continue

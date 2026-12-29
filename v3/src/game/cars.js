@@ -76,7 +76,7 @@ export class Car extends Ride {
     this.gas = gas
     this.aft = -this.wheel * k.rear * (1 - smooth((fast - 6) / 9))
     // On a hill the tyres bite and the motor carries the weight, until it is a cliff.
-    const tilt = shore(mx, mz) < 1.25 ? 0 : hypot(...slope(mx, mz)), steep = atan(tilt) * 57.3, bites = uy < 0.3 ? 0 : smooth((steep - 9) / 11) * (1 - smooth((steep - k.climbs[0]) / (k.climbs[1] - k.climbs[0])))
+    const tilt = shore(mx, mz, my) < 1.25 ? 0 : hypot(...slope(mx, mz, my)), steep = atan(tilt) * 57.3, bites = uy < 0.3 ? 0 : smooth((steep - 9) / 11) * (1 - smooth((steep - k.climbs[0]) / (k.climbs[1] - k.climbs[0])))
     const stopping = gas * fore < 0 && fast > 0.6 || brake
     this.lit = stopping ? 1 : 0             // the brake lights
     const want = stopping ? 0 : gas > 0 ? k.pull * gas * (1 - (max(0, fore) / k.top) ** 2) : 7 * gas * max(0, 1 + min(0, fore) / k.reverse)
@@ -89,8 +89,8 @@ export class Car extends Ride {
     for (let i = 0; i < 4; i++) {
       const [a, b] = k.wheels[i], ax = rx * a + bx * b - ux * k.middle, ay = ry * a + by * b - uy * k.middle, az = rz * a + bz * b - uz * k.middle
       const x = mx + ax, y = my + ay, z = mz + az
-      let floor = this.carries(x, z, y + 0.1, 0.42), what = terra(x, z), wet = false
-      if (shore(x, z) < 1.25) { const deck = pool(x, z) - 0.62; if (deck > floor) { floor = deck; afloat++; wet = true } if (pool(x, z) < floor + 0.04) what = 'sand' }
+      let floor = this.carries(x, z, y + 0.1, 0.42), what = terra(x, z, y), wet = false
+      if (shore(x, z, y) < 1.25) { const deck = pool(x, z, y) - 0.62; if (deck > floor) { floor = deck; afloat++; wet = true } if (pool(x, z, y) < floor + 0.04) what = 'sand' }
       this.floor[i] = what; mudded += SOFT[what] ?? 0
       const sag = uy > 0.3 ? (floor - y) / max(0.6, uy) : -1, was = this.sag[i]
       this.sag[i] = clamp(sag, -k.droop, k.bump)
@@ -98,7 +98,7 @@ export class Car extends Ride {
       on++
       const more = max(0, this.sag[i] - 0.06), load = clamp(firm * (this.sag[i] + k.droop) + 150 * more * more + k.damp * clamp((this.sag[i] - was) / h, -4, 6), 0, 34)
       push(ux * load, uy * load, uz * load, ax, ay, az)
-      const [u, v] = wet || floor > ground(x, z) + 0.05 ? [0, 0] : slope(x, z), n = 1 / hypot(u, 1, v), nx = -u * n, ny = n, nz = -v * n
+      const [u, v] = wet || floor > ground(x, z, y) + 0.05 ? [0, 0] : slope(x, z, y), n = 1 / hypot(u, 1, v), nx = -u * n, ny = n, nz = -v * n
       if (sag > k.bump) { knock(ax, ay, az, nx, ny, nz, 0.1, 0.1); const d = min(0.1, (sag - k.bump) * 0.35); px += nx * d; py += ny * d; pz += nz * d }
       // Along the wheel, and across it.
       const turned = i < 2 ? this.wheel : this.aft, c = cos(turned), s = sin(turned)
@@ -124,7 +124,7 @@ export class Car extends Ride {
     this.on = on; this.afloat = afloat; this.slip = stopping && !brake ? 0 : spun
 
     // In deep water it floats, whichever way up it is.
-    if (shore(mx, mz) < 1.25) { const deep = pool(mx, mz) - 0.05 - my; if (deep > 0) { fy += min(16, deep * 22); const r = 1 - 1.6 * h; vx *= r; vy *= r; vz *= r; w[0] *= r; w[1] *= r; w[2] *= r } }
+    if (shore(mx, mz, my) < 1.25) { const deep = pool(mx, mz, my) - 0.05 - my; if (deep > 0) { fy += min(16, deep * 22); const r = 1 - 1.6 * h; vx *= r; vy *= r; vz *= r; w[0] *= r; w[1] *= r; w[2] *= r } }
     const a = eased(tx, ty, tz)
     vx += fx * h; vy += fy * h; vz += fz * h
     w[0] += a[0] * h; w[1] += a[1] * h; w[2] += a[2] * h
@@ -152,9 +152,9 @@ export class Car extends Ride {
     let hard = 0, at = null
     for (const [a, b, c] of k.hull) {
       const ax = rx * a + ux * (b - k.middle) + bx * c, ay = ry * a + uy * (b - k.middle) + by * c, az = rz * a + uz * (b - k.middle) + bz * c, x = mx + ax, y = my + ay, z = mz + az
-      const floor = uy < 0.5 ? this.carries(x, z, y, 0.25) : ground(x, z)
+      const floor = uy < 0.5 ? this.carries(x, z, y, 0.25) : ground(x, z, y)
       if (floor <= y) continue
-      const [u, v] = floor > ground(x, z) + 0.05 ? [0, 0] : slope(x, z), n = 1 / hypot(u, 1, v), deep = (floor - y) * n
+      const [u, v] = floor > ground(x, z, y) + 0.05 ? [0, 0] : slope(x, z, y), n = 1 / hypot(u, 1, v), deep = (floor - y) * n
       const into = knock(ax, ay, az, -u * n, n, -v * n, 0.25, 0.4)
       if (into > hard) { hard = into; at = [x, y, z] }
       const d = min(0.12, deep * 0.4); px -= u * n * d; py += n * d; pz -= v * n * d
@@ -201,8 +201,8 @@ export class Car extends Ride {
     this.on = 0; this.w = [0, 0, 0]; this.vy = 0
     this.aft = -this.wheel * k.rear * (1 - smooth((abs(fore) - 6) / 9))
     k.wheels.forEach(([a, b], i) => {
-      const [x, y, z] = this.spot(a, 0, b), sag = this.tipped ? -1 : ground(x, z) - y
-      this.floor[i] = terra(x, z)
+      const [x, y, z] = this.spot(a, 0, b), sag = this.tipped ? -1 : ground(x, z, y) - y
+      this.floor[i] = terra(x, z, y)
       this.sag[i] = clamp(sag, -k.droop, k.bump)
       if (sag > -k.droop) this.on++
     })

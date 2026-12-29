@@ -9,7 +9,7 @@ const { hypot } = Math
 const FAR = 260
 
 // Limp, it lies any which way over the ground below.
-export const lie = (dog, { tumble, dive, support }, { at: [x, y, z], turn } = tumble ?? dive) => dog.stand(x, y, z, Math.PI, Math.min(y, support > -50 ? support : ground(x, z)), turn)
+export const lie = (dog, { tumble, dive, support }, { at: [x, y, z], turn } = tumble ?? dive) => dog.stand(x, y, z, Math.PI, Math.min(y, support > -50 ? support : ground(x, z, y)), turn)
 
 export class Guests {
   constructor(scene, valley) {

@@ -40,7 +40,7 @@ export class Line {
       if (Math.abs(x) > 3 || Math.abs(z) > 3 || walls[a + 4] < 0) continue
       const t = along(x, z, walls[a + 2], walls[a + 3]), cx = walls[a] + walls[a + 2] * t, cz = walls[a + 1] + walls[a + 3] * t
       const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), wide = walls[a + 4], top = walls[a + 5] + t * walls[a + 6]
-      const base = ground(cx, cz), tall = top - base, tree = tall > 1.9
+      const base = ground(cx, cz, foot), tall = top - base, tree = tall > 1.9
       if (d > wide + 0.24 || tall < 0.75 || p.y > top + 0.25 || p.y < base + Math.min(0.45, tall * 0.4)) continue
       const y = tree ? base + tall * 0.66 : top
       if (y < foot + 0.6) continue
@@ -72,7 +72,7 @@ export class Line {
     h.dx = nx; h.dz = nz
     return {
       // At the top the rope is at x and z; at the ground it stands off by `lean`, clear of the roots.
-      rope: { x: h.x + nx * r, z: h.z + nz * r, lean: { x: nx * lean, z: nz * lean } }, x, z, floor: ground(x, z), top: h.y,
+      rope: { x: h.x + nx * r, z: h.z + nz * r, lean: { x: nx * lean, z: nz * lean } }, x, z, floor: ground(x, z, h.y), top: h.y,
       ceiling: h.tree ? h.y - 0.9 : h.y, over: h.tree ? null : { x: h.x + nx * h.wide * 0.35, z: h.z + nz * h.wide * 0.35 }, mount: 0
     }
   }
@@ -98,7 +98,7 @@ export class Line {
       end.at.lerp(from, 1 - this.length / d)
       const out = end.at.clone().sub(from).normalize(), speed = end.speed.dot(out)
       if (speed > 0) end.speed.addScaledVector(out, -speed)
-      end.at.y = Math.max(end.at.y, ground(end.at.x, end.at.z) + end.radius)
+      end.at.y = Math.max(end.at.y, ground(end.at.x, end.at.z, end.at.y) + end.radius)
     }
     this.climb = climb && !climb.mount ? climb : null
     if (end.state === 0 || this.hook) this.wave *= 0.88
@@ -119,7 +119,7 @@ export class Line {
       const p = from.clone().lerp(end.at, t), loop = 4 * t * (1 - t)
       p.y -= sag * loop
       p.addScaledVector(aside, 0.09 * this.wave * loop * Math.sin(t * 11 - end.clock * 16))
-      p.y = Math.max(p.y, Math.min(from.y, ground(p.x, p.z) + 0.014))
+      p.y = Math.max(p.y, Math.min(from.y, ground(p.x, p.z, from.y) + 0.014))
       list.push(p)
     }
     if (!h || h.t < 1) return list

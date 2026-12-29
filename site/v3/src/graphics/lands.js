@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from 'three'
 import { HALF, clamp, hill, soil } from '../world/terrain.js'
 import { ISLANDS, SEA, SUNK, lands, way } from '../world/lands.js'
+import { below } from '../world/under.js'
 import { thick, track } from '../world/thickets.js'
 
 // The lands outside the valley, drawn in square tiles: small ones around the viewer, each ring
@@ -106,7 +107,7 @@ export class Lands {
     const shown = this.shown = []
     this.wish.length = 0
     const wish = (t, rank) => { t.rank = rank; this.wish.push(t) }
-    const under = y < SEA && max(abs(x), abs(z)) > HALF
+    const under = y < SEA && max(abs(x), abs(z)) > HALF && !below(x, z, y)
     const show = t => {
       t.seen = this.frame
       shown.push(t)

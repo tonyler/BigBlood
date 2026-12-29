@@ -7,7 +7,7 @@ import { G, Ride } from './ride.js'
 const { sin, cos, tanh, abs, min, max, hypot, atan2, exp } = Math
 const EVEN = 0.14                       // it lies a little deeper than its level, that carries its weight
 const STEEP = 0.95                       // a bank this steep is a wall
-export const wet = (x, z) => shore(x, z) < 1.25
+export const wet = (x, z, y) => shore(x, z, y) < 1.25
 
 export class Boat extends Ride {
   constructor(kind, name, walls, home, seats, make) {
@@ -29,7 +29,7 @@ export class Boat extends Ride {
   // Where a part of its keel would come to rest: on the water, or on what is higher.
   level(a, b, lift) {
     const c = cos(this.yaw), s = sin(this.yaw), x = this.x + a * c - b * s, z = this.z + a * s + b * c
-    const land = this.carries(x, z, this.y + max(0, -sin(this.pitch) * b), 0.45), water = wet(x, z) ? pool(x, z) - this.make.draft + lift + this.chop(x, z) : -99
+    const land = this.carries(x, z, this.y + max(0, -sin(this.pitch) * b), 0.45), water = wet(x, z, this.y) ? pool(x, z, this.y) - this.make.draft + lift + this.chop(x, z) : -99
     return [max(land, water), water >= land, land, x, z]
   }
   // Small waves: hardly there at rest, a rattle at speed.
@@ -57,7 +57,7 @@ export class Boat extends Ride {
     this.y += this.vy * h
     this.air = touches ? 0 : deep > -0.12 && !was ? 0 : was + h
     if (was > 0.12 && touches && fell < -2.2) {
-      const at = [this.x, mid[1] ? pool(this.x, this.z) : this.y, this.z]
+      const at = [this.x, mid[1] ? pool(this.x, this.z, this.y) : this.y, this.z]
       this.happen(mid[1] ? 'splash' : 'land', min(1.2, -fell / 8), at)
       if (mid[1]) this.vy *= 0.35; else this.vy = max(this.vy, -1)
     }
@@ -79,7 +79,7 @@ export class Boat extends Ride {
     }
     if (land || !flies && !driven) {
       // On the sand: heavy, but whoever gives gas can push it, downhill or on the flat.
-      const [u, w] = slope(this.x, this.z), hill = u * s - w * c, way = gas > 0 ? 1 : -1, rub = (land ? 11 : 5) * h
+      const [u, w] = slope(this.x, this.z, this.y), hill = u * s - w * c, way = gas > 0 ? 1 : -1, rub = (land ? 11 : 5) * h
       f -= G * hill * h * 0.6; side -= G * (u * c + w * s) * h * 0.4
       const v = hypot(f, side), keeps = v > rub ? 1 - rub / v : 0
       f *= keeps; side *= keeps
@@ -118,7 +118,7 @@ export class Boat extends Ride {
       if (into > hard) { hard = into; at = [px, this.y + 0.35, pz] }
     }
     for (const [, , land, x, z] of [bow, stern]) if (land - this.y > 0.3) {
-      const [u, w] = slope(x, z), g = hypot(u, w)
+      const [u, w] = slope(x, z, this.y), g = hypot(u, w)
       if (g > STEEP || land - this.y > 0.8 * e + 0.2) meets(-u / (g || 1), -w / (g || 1), min(0.05, abs(this.speed) * h + 0.004), x, z)
     }
     for (const b of [-e, 0, e]) {

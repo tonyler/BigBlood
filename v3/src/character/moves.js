@@ -73,7 +73,7 @@ export class Doing {
     this.watch(walker, hand, from)
     if (walker.tumble) { this.go[0] = this.go[1] = 0; return { ...limply(walker.tumble), yaw: walker.yaw, wet: walker.immersion, held: held ? held.kind : -1, hue: held?.hue ?? 0xffffff, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
     if (walker.dive) { this.go[0] = this.go[1] = 0; return { ...airily(walker.dive), yaw: walker.yaw, held: held ? held.kind : -1, hue: held?.hue ?? 0xffffff, on: !!held?.on, bites: held?.bites ?? 0, act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears, talk: this.talk } }
-    const { ride, swimming, sliding, vault, leap } = walker, [u, w] = sliding ? slope(walker.x, walker.z) : [0, 0]
+    const { ride, swimming, sliding, vault, leap } = walker, [u, w] = sliding ? slope(walker.x, walker.z, walker.foot) : [0, 0]
     return {
       swim: swimming ? 1 : 0, under: walker.under, slide: sliding || leap ? 1 : 0, tip: leap ? walker.grounded ? 0 : clamp(-walker.rise * 0.1, -0.3, 0.4) : sliding && walker.grounded ? -atan2(u * s - w * c, 1) : 0, sit: move ? move.sit : ride ? 1 : 0, wheel: ride?.seat === 0 && !move ? -(ride.car.wheel ?? 0) : null, cab: move ? move.cab : ride?.car && ride.seat < ride.car.cab ? 1 : 0, astride: ride?.car?.astride && !move ? 1 : 0, bars: ride?.car?.make?.bars ?? null,
       yaw: ride ? ride.yaw : walker.yaw, nod: ride ? clamp(-walker.pitch, -0.7, 0.7) : -walker.pitch, look: ride ? clamp(near(ride.yaw - walker.yaw), -1.25, 1.25) : 0, gaze: [0, 0], pace: move ? move.pace : pace < 0.05 ? 0 : pace, way: move || pace < 0.05 ? 0 : atan2(this.go[0], this.go[1]),

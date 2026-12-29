@@ -1,6 +1,7 @@
 import { REACH } from '../world/lands.js'
 import { BOUND, clamp, ground, keep, pool, shore, slope, snow } from '../world/terrain.js'
 import { tilt, topAt, wayOut } from '../world/blocks.js'
+import { below, roof } from '../world/under.js'
 import { vented } from '../world/air.js'
 import { KO, Ragdoll } from './ragdoll.js'
 import { Dive, HARD } from './sky.js'
@@ -180,7 +181,7 @@ export class Walker {
     const dx = (side * c + forward * s) / n, dz = (side * s - forward * c) / n, x = this.x + dx * (BODY + 0.22), z = this.z + dz * (BODY + 0.22)
     const near = this.walls.blocks?.near(x, z) ?? []
     for (const b of near) {
-      if (b.bounce || !wayOut(b, x, z, 0.05)) continue
+      if (b.bounce || b.rock || !wayOut(b, x, z, 0.05)) continue
       const top = topAt(b, x, z), up = top - this.foot
       if (up < PULL[0] || up > PULL[1] || b[4] > this.foot + TALL + 0.3 && b[4] < top - 0.6) continue
       // Room to stand up there, and nothing over its head here.
@@ -227,7 +228,7 @@ export class Walker {
       x *= stroke; z *= stroke; push = 0.045; brake = 0.025
     } else if (this.momentum && this.grounded) {
       // The ground and the roofs lie as they lie; stairs and floors take no strength.
-      const on = this.support < -50 ? slope(this.x, this.z) : this.deck?.[8] ? tilt(this.deck, this.x, this.z) : FLAT
+      const on = this.support < -50 ? slope(this.x, this.z, this.foot) : this.deck?.[8] ? tilt(this.deck, this.x, this.z) : FLAT
       const [u, w] = on, steep = hypot(u, w), deep = this.snowed, way = hypot(x, z)
       if (way > 0 && steep > 0) {
         // Uphill takes strength, and deep snow holds every paw.
@@ -258,7 +259,7 @@ export class Walker {
   icy() { return this.support > -50 && !!this.deck?.slick }
   // Down the snow on its belly: the slope pulls, the snow hardly brakes, and leaning steers.
   glide(side, forward) {
-    const { go } = this, [u, w] = this.icy() ? tilt(this.deck, this.x, this.z) : slope(this.x, this.z), g = 9.8 * 0.85 * TICK * TICK / (1 + u * u + w * w)
+    const { go } = this, [u, w] = this.icy() ? tilt(this.deck, this.x, this.z) : slope(this.x, this.z, this.foot), g = 9.8 * 0.85 * TICK * TICK / (1 + u * u + w * w)
     if (this.grounded) { go[0] -= u * g; go[1] -= w * g }
     // On ice the paws can paddle a little, so that no hollow holds one.
     if (this.icy()) { go[0] += forward * 0.0006 * Math.sin(this.yaw); go[1] -= forward * 0.0006 * Math.cos(this.yaw) }
@@ -306,7 +307,7 @@ export class Walker {
     if (this.momentum) {
       const icy = this.icy()
       this.snowed = icy ? 1 : this.support > -50 ? 0 : snow(oldX, oldZ)
-      const [u, w] = icy ? tilt(this.deck, oldX, oldZ) : this.snowed > 0.1 ? slope(oldX, oldZ) : [0, 0], fast = hypot(...this.go) * 60
+      const [u, w] = icy ? tilt(this.deck, oldX, oldZ) : this.snowed > 0.1 ? slope(oldX, oldZ, this.foot) : [0, 0], fast = hypot(...this.go) * 60
       // It lies down once it is quick enough or the hill steep enough, and gets up when it stands still.
       this.sliding = (this.crouch || icy) && !this.swimming && (this.sliding ? this.snowed > 0.02 && (fast > 0.5 || hypot(u, w) > 0.12) || !this.grounded : this.grounded && this.snowed > 0.1 && (fast > 2.2 || hypot(u, w) > 0.22))
     }
@@ -319,7 +320,7 @@ export class Walker {
     if (this.crouching && !this.jump && this.rise <= 0 && (this.grounded || this.lift < 0.3)) {
       this.brink(oldX, oldZ)
       support = this.footing(this.x, this.z)
-      if (support <= ground(this.x, this.z)) support = -100
+      if (support <= ground(this.x, this.z, this.foot)) support = -100
     }
     // What a wall or a brink took away is gone: no speed is saved up against it.
     const { go } = this, went = hypot(this.x - oldX, this.z - oldZ), meant = hypot(go[0], go[1])
@@ -329,8 +330,8 @@ export class Walker {
     if (this.stuck > HELP) { this.stuck = 0; if (this.grab(side, forward)) { this.jump = false; return } }
     this.support = support
     if (this.momentum) this.sunk += ((support > -50 ? 0 : 0.16 * snow(this.x, this.z) * (this.sliding ? 0.4 : 1)) - this.sunk) * 0.3
-    const floor = Math.max(support, ground(this.x, this.z) - this.sunk), before = this.foot
-    const wet = shore(this.x, this.z) < 1.25, level = pool(this.x, this.z, this.foot + 0.5), depth = wet ? Math.max(0, level - this.foot) : 0
+    const floor = Math.max(support, ground(this.x, this.z, this.foot) - this.sunk), before = this.foot
+    const wet = shore(this.x, this.z, this.foot) < 1.25, level = pool(this.x, this.z, this.foot + 0.5), depth = wet ? Math.max(0, level - this.foot) : 0
     if (this.momentum) this.swimming = wet && level - floor > (this.swimming ? 0.62 : 0.7) && depth > (this.swimming ? 0.12 : 0.33)
     this.immersion = Math.min(1, depth * 2)
     const foots = this.foot <= floor + 0.07
@@ -390,6 +391,8 @@ export class Walker {
   }
   // A head under a ceiling.
   bump() {
+    const c = roof(this.x, this.z, this.foot) - TALL
+    if (this.foot > c) { this.foot = c; this.rise = 0 }
     for (const b of this.walls.blocks?.near(this.x, this.z) ?? []) {
       if (b[4] < this.foot + TALL * 0.6 || b[4] > this.foot + TALL || !wayOut(b, this.x, this.z, BODY * 0.7)) continue
       this.foot = b[4] - TALL; this.rise = 0
@@ -404,20 +407,21 @@ export class Walker {
     if (Math.abs(this.x - t[0]) < 1e-6 && Math.abs(this.z - t[1]) < 1e-6 && t[3] > 0) return
     t.copyWithin(4, 0, 20)
     t[0] = this.x; t[1] = this.z; t[2] = 0
-    t[3] = shore(this.x, this.z) < 1 && pool(this.x, this.z, this.foot + 0.5) > this.foot ? 1 : 0
+    t[3] = shore(this.x, this.z, this.foot) < 1 && pool(this.x, this.z, this.foot + 0.5) > this.foot ? 1 : 0
   }
 
   // The height that would carry the feet at a spot, without moving the walker.
   footing(px, pz) {
     const w = this.walls
-    let floor = ground(px, pz) - this.sunk
-    for (let a = 0; a < w.length; a += 7) {
+    let floor = ground(px, pz, this.foot) - this.sunk
+    // What grows on the hill has no trunk in the cave under it.
+    if (!below(px, pz, this.foot)) for (let a = 0; a < w.length; a += 7) {
       const x = px - w[a], z = pz - w[a + 1]
       if (Math.abs(x) > 4 || Math.abs(z) > 4) continue
       const t = along(x, z, w[a + 2], w[a + 3]), top = w[a + 5] + t * w[a + 6]
       if (hypot(x - w[a + 2] * t, z - w[a + 3] * t) < Math.abs(w[a + 4]) + BODY && this.foot + STEP_UP >= top) floor = Math.max(floor, top)
     }
-    for (const b of w.blocks?.near(px, pz) ?? []) if (wayOut(b, px, pz, BODY)) { const top = topAt(b, px, pz); if (this.foot + STAIR >= top && this.foot + TALL > b[4]) floor = Math.max(floor, top) }
+    for (const b of w.blocks?.near(px, pz) ?? []) if (!b.rock && wayOut(b, px, pz, BODY)) { const top = topAt(b, px, pz); if (this.foot + STAIR >= top && this.foot + TALL > b[4]) floor = Math.max(floor, top) }
     return floor
   }
 
@@ -437,12 +441,12 @@ export class Walker {
   // At full sprint a tick moves less than 8 cm, well inside a 27 cm body. Push out only
   // along the contact normal, so sliding along a wall keeps its speed.
   resolve(oldX, oldZ) {
-    const w = this.walls, still = w.length, all = still + this.movers.length
+    const w = this.walls, still = w.length, all = still + this.movers.length, deep = below(this.x, this.z, this.foot)
     let support = -100
     for (let pass = 0; pass < 5; pass++) {
       support = -100; this.deck = null
       let moved = false
-      for (let b = 0; b < all; b += 7) {
+      for (let b = deep ? still : 0; b < all; b += 7) {
         const w = b < still ? this.walls : this.movers, a = b < still ? b : b - still, x = this.x - w[a], z = this.z - w[a + 1]
         if (Math.abs(x) > 3 || Math.abs(z) > 3) continue
         const t = along(x, z, w[a + 2], w[a + 3]), dx = x - w[a + 2] * t, dz = z - w[a + 3] * t
@@ -450,7 +454,7 @@ export class Walker {
         if (dx * dx + dz * dz >= r * r) continue
         const top = w[a + 5] + t * w[a + 6]
         if (this.foot + STEP_UP >= top) { support = Math.max(support, top); continue }
-        if (pass === 4) continue
+        if (pass === 4 || deep && top > this.foot + 5) continue
         const d = hypot(dx, dz)
         moved = true
         if (d < 0.00001) continue
@@ -462,6 +466,7 @@ export class Walker {
         const out = wayOut(b, this.x, this.z, BODY)
         if (!out || this.foot + TALL * (1 - 0.35 * this.low) <= b[4]) continue
         const top = topAt(b, this.x, this.z)
+        if (b.rock && this.foot + STAIR >= top) continue
         if (this.foot + STAIR >= top) { if ((this.grounded || this.rise <= Math.max(0, b.speed?.[1] ?? 0)) && top > support) { support = top; this.deck = b } continue }
         if (pass === 4) continue
         moved = true

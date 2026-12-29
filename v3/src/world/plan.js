@@ -1,4 +1,5 @@
 import { FIELDS, HALF, LAKE, SIZE, clamp, crops, ground, pathway, road, shore, slope, smooth, snow, soil, trail } from './terrain.js'
+import { CITY, below } from './under.js'
 import { way } from './lands.js'
 import { vault } from './ruins.js'
 
@@ -43,7 +44,7 @@ export const housed = (x, z) => boxes.reduce((n, b) => min(n, rect(x, z, ...b)),
 export const houseAt = (x, z, y = 0) => { const h = HOUSES[boxes.findIndex(b => rect(x, z, ...b) < 0)]; return h && y < (h.key === 'hangar' ? 5 : 3.6) ? h : null }
 // The light in a house, red green blue, for whoever and whatever is in it. The last number is 0 outdoors.
 const MOOD = { club: [0.62, 0.50, 0.92, 1], cabaret: [0.92, 0.72, 0.70, 1], cinema: [0.62, 0.58, 0.82, 1] }, DAY = [1, 0.975, 0.94, 1], TOMB = [0.82, 0.68, 0.70, 1], OUT = [1, 1, 1, 0]
-export const mood = (x, z, y) => { const h = houseAt(x, z, y); return h ? MOOD[h.key] ?? DAY : vault(x, z, y) ? TOMB : OUT }
+export const mood = (x, z, y) => { const h = houseAt(x, z, y); return h ? MOOD[h.key] ?? DAY : vault(x, z, y) || y !== undefined && below(x, z, y) ? TOMB : OUT }
 
 export const STRIP = { x: 0, z: 161, half: 64, wide: 5 }
 export const CROSS = { x: 0, z: 106, r: 8.6, island: 2.7 }   // the round square with the fountain
@@ -81,7 +82,8 @@ function outside(x, z) {
   return soil(x, z, ground(x, z)).sand > 0.5 ? 'sand' : 'grass'
 }
 // What a place is made of, for feet, wheels and their sounds.
-export function terra(x, z) {
+export function terra(x, z, y) {
+  if (below(x, z, y)) return shore(x, z, y) < 1 ? 'water' : hypot((x - CITY[0]) / CITY[2], (z - CITY[1]) / CITY[3]) < 1 ? 'paving' : 'rock'
   if (shore(x, z) < 1) return 'water'
   if (max(abs(x), abs(z)) >= HALF) return outside(x, z)
   if (street(x, z) < 0) return 'road'

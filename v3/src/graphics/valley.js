@@ -176,7 +176,8 @@ export class Valley {
       land: { value: land }, shade: { value: soft }, plan: { value: plan }, reflection: { value: this.mirror.texture },
       leafMap: { value: leaves(512, quality.sharp) }, surface: { value: surfaces(1024, quality.sharp) },
       grown: { value: this.grown }, hand: { value: new Vector2(quality.plants, quality.woods) },
-      sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size }
+      sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size },
+      caves: { value: null }, cavelight: { value: null }, dug: { value: 0 }          // see under.js
     }
     const paint = (vertexShader, fragmentShader, more = {}) => new ShaderMaterial({
       glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: this.uniforms, side: DoubleSide, ...more,
@@ -298,6 +299,9 @@ export class Valley {
     const mirrored = u.reflectivity.value > 0, wet = 2 * u.waterY.value - ey, reach = this.quality.grass
 
     const seen = ball => inView(ball.center.x - ex, ball.center.y - ey, ball.center.z - ez, ball.radius * scale)
+    if (this.deep) { this.bury(renderer, ex, ey, ez); return }
+    if (this.buried) this.sunAt = null
+    this.buried = false
     this.lands.update(ex, ey, ez, seen)
     this.lands.make(dt ? 3 : 40)
     for (const o of this.land) {
@@ -355,6 +359,18 @@ export class Valley {
       u.mirrored.value = false
       for (const o of shown) o.visible = true
     }
+  }
+
+  // Deep in the caves nothing of the land above is drawn, and nothing of it throws a shadow.
+  bury(renderer, ex, ey, ez) {
+    const none = () => false
+    this.lands.update(ex, ey, ez, none); this.lands.make(1); this.woods.update(ex, ez, none, 1)
+    for (const o of this.land) o.visible = false
+    for (const f of this.flocks) { f.clear(); f.send() }
+    if (this.buried) return
+    this.buried = true; this.casting.visible = false
+    renderer.setRenderTarget(this.sun); renderer.render(this.casting, this.sunCamera)
+    this.casting.visible = true
   }
 
   // What grows in the lands around, square by square. Until a square is planted its trees are the cards of woods.js.

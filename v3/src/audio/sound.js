@@ -18,7 +18,7 @@ const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) =>
 export const level = {grass: .3, dirt: .3, rock: .22, wood: .3, wade: .3, splash: .5, jump: .2, land: .45,
   corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25,
   hiss: .1, beep: .1, strike: .3, click: .3, creak: .22,
-  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2, yap: .13, open: .5, flap: .3, bounce: .4, whoosh: .22, pop: .26, splat: .3, clack: .3}
+  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2, yap: .13, open: .5, flap: .3, bounce: .4, whoosh: .22, pop: .26, splat: .3, clack: .3, drip: .2}
 // Short sounds made from numbers: seconds, then the wave at a moment t with fresh noise n.
 const {sin, exp, PI} = Math
 const made = {
@@ -46,6 +46,8 @@ const made = {
   pop: [.13, (t, n) => (sin(2 * PI * (330 * t - 900 * t * t)) * exp(-t * 34) + n * .5 * exp(-t * 60)) * Math.min(1, t * 600)],
   splat: [.2, (t, n) => (n * .8 * exp(-t * 30) + sin(2 * PI * (190 * t - 300 * t * t)) * .7 * exp(-t * 22) + n * .3 * (sin(t * 260) > .2) * exp(-t * 14)) * Math.min(1, t * 300)],
   clack: [.3, (t, n) => [0, .17].reduce((sum, at, k) => t < at ? sum : sum + (n * .5 + sin(2 * PI * (900 - k * 260) * t)) * exp(-(t - at) * 70), 0)],
+  // A drop falls into a pool.
+  drip: [.26, t => sin(2 * PI * (900 * t + 2600 * t * t)) * exp(-t * 26) * Math.min(1, t * 400) + .4 * (t > .07 ? sin(2 * PI * 1750 * (t - .07)) * exp(-(t - .07) * 40) : 0)],
   tick: [.05, t => sin(2 * PI * 880 * t) * exp(-t * 90)],
   cheer: [1.1, (t, n) => n * sin(PI * t / 1.1) * (.6 + .4 * sin(t * 26 + 2 * sin(t * 9)))]
 }
@@ -55,7 +57,7 @@ function make(name) {
   return buffers[name] = buffer
 }
 const loops = ['leaves', 'water']
-let ctx, master, game, dull, tune, meter, playing = 0, muted = false
+let ctx, master, game, dull, stone, drop = 2, tune, meter, playing = 0, muted = false
 const buffers = {}
 const mix = {}, previous = {}, events = [], talkers = new Map()
 // Where the walker is and faces, updated every frame.
@@ -95,6 +97,11 @@ function start() {
     // Everything the game makes goes through `game`, so voices can stay clear.
     game = ctx.createGain(); dull = ctx.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = 20000; dull.Q.value = .3
     game.connect(dull).connect(master)
+    // What stone throws back: silent until somebody walks into a cave.
+    stone = ctx.createGain(); stone.gain.value = 0
+    const wait = ctx.createDelay(1), soft = ctx.createBiquadFilter(), again = ctx.createGain()
+    wait.delayTime.value = .21; soft.type = 'lowpass'; soft.frequency.value = 1500; again.gain.value = .46
+    dull.connect(stone).connect(wait).connect(soft).connect(again).connect(wait); soft.connect(master)
     tune = ctx.createGain(); tune.connect(game)
     game.gain.value = muted || away() ? 0 : 1
     for (const name in downloads) load(name)
@@ -132,6 +139,15 @@ export function ambience(name, amount, pan = 0) {
 export const desk = () => live() ? {ctx, out: game, piano: buffers.piano, at} : null
 // Under water everything is dull.
 export const sink = deep => { if (ctx) dull.frequency.setTargetAtTime(deep > .5 ? 520 : 20000, ctx.currentTime, .08) }
+
+// In a cave everything comes back from the walls, and somewhere water drips.
+export function vault(deep, dt) {
+  if (!ctx) return
+  stone.gain.setTargetAtTime(deep * .42, ctx.currentTime, .4)
+  if (deep < .5 || (drop -= dt) > 0) return
+  drop = 1.4 + Math.random() * 5
+  play('drip', {gain: .25 + .75 * Math.random(), pan: Math.random() * 1.8 - .9, rate: .75 + .5 * Math.random()})
+}
 
 // ---- Music ----------------------------------------------------------------
 // Original slow piano phrases with long quiet gaps, played from a few sampled

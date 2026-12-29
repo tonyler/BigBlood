@@ -2,6 +2,7 @@ import { clamp, ground, smooth } from '../world/terrain.js'
 import { along } from './walker.js'
 import { KO } from './ragdoll.js'
 import { topAt, wayOut } from '../world/blocks.js'
+import { below, roof } from '../world/under.js'
 
 // Where the picture is taken from: the walker's own eyes, a few steps behind the Huahua,
 // or in front of it while it is being dressed.
@@ -14,10 +15,10 @@ const SUNNY = 1.12
 const PAD = 0.14
 function free(walls, x, y, z, dx, dy, dz, far, pad = PAD) {
   const round = []
-  for (let a = 0; a < walls.length; a += 7) if (walls[a + 4] > 0 && abs(x - walls[a]) < 3 + far + abs(walls[a + 2]) && abs(z - walls[a + 1]) < 3 + far + abs(walls[a + 3])) round.push(a)
+  if (!below(x, z, y)) for (let a = 0; a < walls.length; a += 7) if (walls[a + 4] > 0 && abs(x - walls[a]) < 3 + far + abs(walls[a + 2]) && abs(z - walls[a + 1]) < 3 + far + abs(walls[a + 3])) round.push(a)
   const open = d => {
     const px = x + dx * d, py = y + dy * d, pz = z + dz * d
-    if (py < ground(px, pz) + pad) return false
+    if (py < ground(px, pz, y) + pad || py > roof(px, pz, y) - pad) return false
     for (const a of round) {
       const u = px - walls[a], v = pz - walls[a + 1], t = along(u, v, walls[a + 2], walls[a + 3])
       if (hypot(u - walls[a + 2] * t, v - walls[a + 3] * t) < walls[a + 4] + pad && py < walls[a + 5] + t * walls[a + 6] + pad) return false
@@ -125,7 +126,7 @@ export class Watch {
     this.swivel = swivel * f
     // In a ride the view leans along with it; from outside only a little.
     this.bank = car ? (-car.roll * cos(yaw - car.yaw) + car.pitch * sin(yaw - car.yaw) * 0.8) * (0.9 - 0.65 * o) * (1 - f) * a : 0
-    Object.assign(this, { x, z, yaw, pitch, eye: max(y, ground(x, z) + 0.12) })
+    Object.assign(this, { x, z, yaw, pitch, eye: max(y, ground(x, z, walker.foot + 0.5) + 0.12) })
   }
   // Eyes sit on a body: they dip with every footfall, sway over the standing leg, lean into
   // turns, and sink when it lands. Seen from outside nothing shakes, and hardly anything
@@ -169,7 +170,7 @@ export class Watch {
 
     const own = (1 - smooth(this.out)) * (1 - smooth(this.front)) * (calm ? 0 : 1) / (paws.zoom * paws.zoom)
     this.x += x * c * own; this.z += x * s * own
-    this.eye = max(this.eye + y * own, ground(this.x, this.z) + 0.12)
+    this.eye = max(this.eye + y * own, ground(this.x, this.z, walker.foot + 0.5) + 0.12)
     this.pitch += nod * own; this.yaw += look * own; this.roll = roll * own + (calm ? 0.3 : 1) * this.bank
   }
 }

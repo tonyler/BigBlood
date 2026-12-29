@@ -1,5 +1,6 @@
 import { plant, SHADE } from './world/plants.js'
 import { dig, ground } from './world/terrain.js'
+import { cave } from './world/under.js'
 import { grow } from './world/beyond.js'
 import { Walker } from './game/walker.js'
 import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.js'
@@ -7,7 +8,7 @@ import { KINDS, nameOf } from './game/kinds.js'
 import { Paws } from './character/paws.js'
 import { View } from './graphics/view.js'
 import { QUALITY, grade as graded, lower, machine } from './graphics/quality.js'
-import { hear, hush, mute, play, playAt, silent, sink, wake } from './audio/sound.js'
+import { hear, hush, mute, play, playAt, silent, sink, vault, wake } from './audio/sound.js'
 import { houseAt, terra } from './world/plan.js'
 import { village } from './world/village.js'
 import { Crowns } from './world/crowns.js'
@@ -195,7 +196,7 @@ function enter(name, talk = false) {
   document.body.classList.remove('naming')
   lobby.close(plain(name))
   // Not all on one spot.
-  const turn = Math.random() * 6.28, far = 0.4 + Math.random() * 1.4; walker.x += Math.cos(turn) * far; walker.z += Math.sin(turn) * far; walker.foot = ground(walker.x, walker.z)
+  const turn = Math.random() * 6.28, far = 0.4 + Math.random() * 1.4; walker.x += Math.cos(turn) * far; walker.z += Math.sin(turn) * far; walker.foot = ground(walker.x, walker.z, walker.foot)
   company.net.open({ name: lobby.name, look: closet.look })
   lobby.microphone(false)
   if (talk) speak(true)
@@ -620,7 +621,7 @@ function surface(who) {
   if (aloft(who.foot)) return 'wood'
   // Tiles and tar outside, boards indoors.
   if (who.support > -50) return walls.blocks.near(who.x, who.z).length ? who.foot > 3.6 ? 'rock' : 'wood' : null
-  return Math.abs(who.z) < 54 && Math.abs(who.x) < 57 ? null : FLOORS[terra(who.x, who.z)] ?? null
+  return Math.abs(who.z) < 54 && Math.abs(who.x) < 57 ? null : FLOORS[terra(who.x, who.z, who.foot)] ?? null
 }
 const state = new Float32Array(68)
 function listen(dt) {
@@ -631,7 +632,7 @@ function listen(dt) {
   // Whoever is seen walking is heard: the paws' own steps, or those of the dog from outside.
   const { body } = view.me
   state[60] = watch.shown ? 2 * (body.steps + body.phase) + 0.5 : paws.stride
-  sink(walker.under)
+  sink(walker.under); vault(walker.foot < -5 && cave(walker.x, walker.z) > 0 && ground(walker.x, walker.z) > walker.foot + 3 ? 1 : 0, dt)
   hear(state, () => records, dt, surface(walker))
 }
 
@@ -771,7 +772,7 @@ requestAnimationFrame(frame)
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
   walker, course, parkour, racing, paintball, dodgeball, arcade, games, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
-  stand(x, z, yaw = 0, pitch = 0) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z), rise: 0 }) },
+  stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)
     return { calls: render.calls, triangles: render.triangles, programs: programs.length, geometries: memory.geometries, textures: memory.textures, size: [view.width, view.height], median: s[s.length >> 1], slow: s[Math.floor(s.length * 0.95)] }

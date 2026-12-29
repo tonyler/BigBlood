@@ -413,8 +413,8 @@ export class Paws {
     }
     // Soft shadows that lean with the slope, tight under what touches the ground.
     const dark = (x, y, z, wide) => {
-      const g = ground(x, z), fade = 1 - smooth((y - g - 0.1) / 1.6), w = wide * (1.6 - 0.6 * fade) * 0.5
-      const sx = (ground(x + 0.1, z) - ground(x - 0.1, z)) * 5, sz = (ground(x, z + 0.1) - ground(x, z - 0.1)) * 5
+      const g = ground(x, z, y), fade = 1 - smooth((y - g - 0.1) / 1.6), w = wide * (1.6 - 0.6 * fade) * 0.5
+      const sx = (ground(x + 0.1, z, y) - ground(x - 0.1, z, y)) * 5, sz = (ground(x, z + 0.1, y) - ground(x, z - 0.1, y)) * 5
       out.push({ shape: PART.shadow, lit: fade, bites: 0, held: false, frame: new Matrix4().makeBasis(vec(w, w * sx, 0), Y, vec(0, w * sz, w)).setPosition(x, g + 0.012, z) })
     }
     for (let s = 0; s < 2; s++) {

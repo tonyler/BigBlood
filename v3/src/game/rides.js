@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three'
 import { clamp, ground, keep, pool, shore, slope, smooth } from '../world/terrain.js'
 import { DECK } from '../world/lands.js'
+import { roof } from '../world/under.js'
 import { terra } from '../world/plan.js'
 import { AFLOAT, along } from './walker.js'
 import { mounting, sample } from './mount.js'
@@ -73,7 +74,7 @@ export class Plane extends Ride {
   get pull() { return this.power * (1 - 0.13 * this.dents) }
   // On its wheels, or on the water like a duck.
   roam(h, off, gas, steer, brake, aim) {
-    const { x, z } = this, what = terra(x, z), bed = this.rests(x, z), land = this.carries(x, z, this.y, 0.5), flat = bed > ground(x, z) + 0.1, [u, w] = flat ? [0, 0] : slope(x, z), s = sin(this.yaw), c = cos(this.yaw), up = u * s - w * c
+    const { x, z } = this, what = terra(x, z, this.y), bed = this.rests(x, z), land = this.carries(x, z, this.y, 0.5), flat = bed > ground(x, z, this.y) + 0.1, [u, w] = flat ? [0, 0] : slope(x, z, this.y), s = sin(this.yaw), c = cos(this.yaw), up = u * s - w * c
     this.afloat = bed > land + 0.02 ? 1 : 0
     // On the planks in the sky it brakes by itself and keeps to the middle, or it would roll off.
     const deck = this.decked, held = deck && gas <= 0 && !this.wreck
@@ -86,7 +87,7 @@ export class Plane extends Ride {
     const level = smooth((this.s - 4) / 4), k = min(1, h * 6), tilt = this.wreck ? 0.26 : 0
     this.path = atan2(up, 1)
     // It stands on what is under its wheels, its tail and its lower wing.
-    const high = (a, b) => ground(this.x + c * a + s * b, this.z + s * a - c * b), nose = flat || this.afloat ? 0 : atan2(high(0, 0.95) - high(0, -2.7), 3.65), bend = flat || this.afloat ? 0 : atan2(high(1.6, 0.4) - high(-1.6, 0.4), 3.2)
+    const high = (a, b) => ground(this.x + c * a + s * b, this.z + s * a - c * b, this.y), nose = flat || this.afloat ? 0 : atan2(high(0, 0.95) - high(0, -2.7), 3.65), bend = flat || this.afloat ? 0 : atan2(high(1.6, 0.4) - high(-1.6, 0.4), 3.2)
     this.pitch += (nose + (this.afloat || this.wreck ? 0.02 : 0.15) * (1 - level) - this.pitch) * k; this.roll += (tilt - bend - this.roll) * k
     // Too steep to stand on: it slides down.
     const steep = hypot(u, w)
@@ -145,9 +146,9 @@ export class Plane extends Ride {
   }
   get decked() { return abs(this.x - DECK.x) < DECK.wide / 2 && abs(this.z - DECK.z) < DECK.long / 2 && abs(this.y - DECK.y) < 1.5 }
   brushes() { const { crowns } = this.walls; return !!crowns && (crowns.has(...this.spot(0, 1, -1.6)) || crowns.has(...this.spot(-2.6, 1.4, -0.5)) || crowns.has(...this.spot(2.6, 1.4, -0.5))) }
-  under(x, z) { return max(this.carries(x, z, this.y, 0.5), shore(x, z) < 1 ? pool(x, z) : -99) }
+  under(x, z) { return max(this.carries(x, z, this.y, 0.5), shore(x, z, this.y) < 1 ? pool(x, z, this.y) : -99) }
   // Where its wheels come to rest: in the water it swims.
-  rests(x, z) { return max(this.carries(x, z, this.y, 0.5), shore(x, z) < 1.25 ? pool(x, z) - SITS : -99) }
+  rests(x, z) { return max(this.carries(x, z, this.y, 0.5), shore(x, z, this.y) < 1.25 ? pool(x, z, this.y) - SITS : -99) }
   // Which parts are in the ground now, or in the water: [how deep, normal, part, whether wet].
   // All of it out again, however it is twisted.
   clear(water) {
@@ -163,9 +164,9 @@ export class Plane extends Ride {
   buried(water) { let up = 0; for (const [deep, n] of this.touching(water)) up = max(up, deep / n[1]); return up }
   *touching(water) {
     for (const part of PARTS) {
-      const [x, y, z] = this.spot(part[0], part[1], part[2]), low = y - part[3], land = this.carries(x, z, low, 0.3), wet = shore(x, z) < 1 ? pool(x, z) - water : -99, floor = max(land, wet)
+      const [x, y, z] = this.spot(part[0], part[1], part[2]), low = y - part[3], land = this.carries(x, z, low, 0.3), wet = shore(x, z, y) < 1 ? pool(x, z, y) - water : -99, floor = max(land, wet)
       if (low >= floor + part[3]) continue
-      const [u, w] = wet > land || land > ground(x, z) + 0.05 ? [0, 0] : slope(x, z), l = hypot(u, w, 1)
+      const [u, w] = wet > land || land > ground(x, z, low) + 0.05 ? [0, 0] : slope(x, z, low), l = hypot(u, w, 1)
       const deep = (floor - y) / l + part[3]
       if (deep > 0) yield [deep, [-u / l, 1 / l, -w / l], part, wet > land]
     }
@@ -251,7 +252,7 @@ export class Plane extends Ride {
     } else this.rested = max(0, this.rested - h)
     if (this.rested) {
       // Rubbing on the ground slows it down, and it comes to stand on its wheels.
-      const s = sin(this.yaw), c = cos(this.yaw), [u, w] = wet ? [0, 0] : slope(this.x, this.z), fast = hypot(this.vx, this.vz), rub = min(fast, (wet ? 4 : 7.5) * h)
+      const s = sin(this.yaw), c = cos(this.yaw), [u, w] = wet ? [0, 0] : slope(this.x, this.z, this.y), fast = hypot(this.vx, this.vz), rub = min(fast, (wet ? 4 : 7.5) * h)
       if (fast) { this.vx -= this.vx / fast * rub; this.vz -= this.vz / fast * rub }
       const k = min(1, h * 5), nod = atan2(u * s - w * c, 1) + 0.1, lean = (this.wreck ? 0.26 : 0) - atan2(u * c + w * s, 1)
       this.whirls = this.whirls.map(k => k * (1 - 5 * h))
@@ -303,6 +304,16 @@ export class Plane extends Ride {
         else { this.vx = v[0]; this.vz = v[2]; this.stop(n, into, part) }
         if (this.loose) return
       }
+    }
+    // In a cave there is a ceiling too.
+    for (const part of [PARTS[10], PARTS[8], PARTS[9], PARTS[5]]) {
+      const [px, py, pz] = this.spot(part[0], part[1], part[2]), deep = py + 0.15 - roof(px, pz, this.y + 0.5)
+      if (deep <= 0) continue
+      this.y -= deep
+      if (this.loose) { this.vy = min(this.vy, 0); continue }
+      const v = this.moves()
+      if (this.flying && v[1] > 0) this.hit([0, -1, 0], v[1], part)
+      if (this.loose) return
     }
     // On the ground the valley's edge holds it, unless it came down behind that.
     const [x, z] = keep(this.x, this.z, 2), far = hypot(x - this.x, z - this.z)
@@ -374,7 +385,7 @@ export class Rides {
     const [x, y, w] = car.family !== 'plane' && car.tipped ? [car.x, car.y + 1, car.z] : car.spot(side * (car.half + 0.45), sy + 0.35, z), [ax, , az] = car.spot(side, 0, 0)
     if (car.who[seat] === 'me') car.who[seat] = null
     walker.ride = null
-    Object.assign(walker, { x, foot: max(y, ground(x, w) + 0.1), z: w, rise: 0, jerk: 0, lift: 1 })
+    Object.assign(walker, { x, foot: max(y, ground(x, w, y) + 0.1), z: w, rise: 0, jerk: 0, lift: 1 })
     walker.pitch = clamp(walker.pitch, -0.3, 0.2)
     const up = car.flying ? this.climbs(car) + 1.5 : max(0, car.vy) + 2.6
     // With air enough below it dives; else it goes over and over at once.

@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three'
 import { clamp, ground, keep, pool, shore, smooth } from '../world/terrain.js'
 import { topAt, wayOut } from '../world/blocks.js'
+import { below } from '../world/under.js'
 import { AFLOAT, along } from './walker.js'
 
 // What every ride has in common: where it is, its seats and doors, and what it runs into.
@@ -22,7 +23,7 @@ export class Ride {
     this.who = seats.map(() => null)       // who sits where: 'me', a friend's id, or nobody
     this.turn = new Quaternion()
     this.events = []                        // what happened, for eyes and ears: [name, x, y, z, how hard]
-    this.beside = []; this.asked = [1e9, 0] // walls near by, looked up again every few metres
+    this.beside = []; this.asked = [1e9, 0, false] // walls near by, looked up again every few metres
     this.left = 0           // time since somebody last sat in it
     this.waits = 150; this.sight = 45      // alone so many seconds, with nobody so near, it goes home
     this.reset()
@@ -42,7 +43,7 @@ export class Ride {
   leaning(q) { return q.copy(this.turn).multiply(one.setFromAxisAngle(Y, this.yaw)) }
   get speed() { return this.vx * sin(this.yaw) - this.vz * cos(this.yaw) }
   // Whether it stands on something high over the ground.
-  get aloft() { return this.y - ground(this.x, this.z) > 3 }
+  get aloft() { return this.y - ground(this.x, this.z, this.y) > 3 }
   get mine() { return this.who[0] === 'me' }
   happen(name, hard = 1, at = [this.x, this.y + 0.6, this.z]) { this.events.push([name, ...at, hard]) }
   // Doors: walk up from any side, the first free seat is offered.
@@ -62,9 +63,9 @@ export class Ride {
       const [px, , pz] = this.spot(x, 0, z), at = keep(px, pz)
       if (inside && (at[0] !== px || at[1] !== pz)) continue
       // Out of a boat one steps onto a jetty, if there is one on any side; high up, onto the island.
-      let foot = this.family === 'boat' ? this.carries(px, pz, this.y, 1.3) : this.aloft ? this.carries(px, pz, this.y, 0.5) : ground(px, pz)
-      const swims = shore(px, pz) < 1.25 && pool(px, pz) - AFLOAT > foot
-      if (swims) foot = pool(px, pz) - AFLOAT
+      let foot = this.family === 'boat' ? this.carries(px, pz, this.y, 1.3) : this.aloft ? this.carries(px, pz, this.y, 0.5) : ground(px, pz, this.y)
+      const swims = shore(px, pz, this.y) < 1.25 && pool(px, pz, this.y) - AFLOAT > foot
+      if (swims) foot = pool(px, pz, this.y) - AFLOAT
       let free = abs(foot - this.y) < most
       this.look(px, pz)
       for (const b of this.walls.blocks?.near(px, pz) ?? []) if (wayOut(b, px, pz, 0.28) && b[4] < foot + 0.95) { const top = topAt(b, px, pz); if (top < foot + 0.34) foot = max(foot, top); else free = false }
@@ -81,8 +82,10 @@ export class Ride {
     return [x + s * r * cos(a), y + 0.44 - s * r * sin(a) * 0.85, z - 0.285]
   }
   look(x, z) {
-    if (hypot(x - this.asked[0], z - this.asked[1]) < 2.5) return
-    this.asked = [x, z]; this.beside = []
+    const deep = below(x, z, this.y)
+    if (hypot(x - this.asked[0], z - this.asked[1]) < 2.5 && deep === this.asked[2]) return
+    this.asked = [x, z, deep]; this.beside = []
+    if (deep) return                       // no trunks in a cave
     const w = this.walls
     for (let a = 0; a < w.length; a += 7) if (w[a + 4] > 0 && abs(w[a] - x) < 9 && abs(w[a + 1] - z) < 9) this.beside.push(w.slice(a, a + 7))
   }
@@ -100,7 +103,7 @@ export class Ride {
   }
   // How high something carries a wheel at a place: the ground, a floor, a low stone or log.
   carries(x, z, y, step = 0.36) {
-    let floor = ground(x, z)
+    let floor = ground(x, z, y)
     for (const b of this.walls.blocks?.near(x, z) ?? []) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) { const top = topAt(b, x, z); if (top < y + step && top > floor) floor = top }
     for (const w of this.beside) { const dx = x - w[0], dz = z - w[1], t = along(dx, dz, w[2], w[3]), top = w[5] + t * w[6]; if (top < y + step && top > floor && hypot(dx - w[2] * t, dz - w[3] * t) < w[4]) floor = top }
     return floor

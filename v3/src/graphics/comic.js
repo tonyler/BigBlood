@@ -140,7 +140,7 @@ export class Comics {
       traces.cloud('dust', x, who.tumble?.at[1] ?? who.foot, z, 16, { wide: 0.5, size: 0.22, rise: 1.6, life: 1.1 })
     } else if (kind === KO.splat) {
       // It stays where it happened: the blot, lines and dust over the ground, and the dog's own shape in it.
-      const px = who.x, pz = who.z, floor = Math.max(ground(px, pz), who.support), flat = floor > ground(px, pz) + 0.05, lean = flat ? [0, 0] : slope(px, pz), dust = snow(px, pz) > 0.15 ? 'snow' : 'dust'
+      const px = who.x, pz = who.z, floor = Math.max(ground(px, pz, who.foot), who.support), flat = floor > ground(px, pz, who.foot) + 0.05, lean = flat ? [0, 0] : slope(px, pz, who.foot), dust = snow(px, pz) > 0.15 ? 'snow' : 'dust'
       this.add(SPLAT, 0.42, 1.25, { x: px, y: floor + 1.3, z: pz, squash: 1, turn: some(-0.1, 0.1) })
       this.add(RING, 1.15, 0.45, { x: px, y: floor + 0.06, z: pz, lies: lean, turn: some(0, 6) })
       this.add(RING, 0.7, 0.34, { x: px, y: floor + 0.07, z: pz, lies: lean, turn: some(0, 6) })

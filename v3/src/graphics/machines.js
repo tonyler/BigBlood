@@ -159,7 +159,7 @@ const blurFrag = `uniform float weight;in vec2 at;out vec4 color;void main(){flo
 const blurVert = 'out vec2 at;void main(){at=position.xy;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position*.87,1.);}'
 
 // What is below a ride at a place: the ground, the water, or a floor that would carry it.
-const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z) < 1 ? pool(x, z) : -99)
+const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z, r.y) < 1 ? pool(x, z, r.y) : -99)
 
 export class Machines {
   constructor(valley, signs, rides) {
@@ -273,7 +273,7 @@ export class Machines {
       if (r.sag[i] <= -droop + 0.01) continue
       const hard = what === 'road' || what === 'paving' || what === 'rock'
       // Tyres press into soft ground, and paint the road when they slide.
-      if (press && (!hard || r.slip > 0.4 || drift > 0.4) && what !== 'water' && abs(y - ground(x, z)) < 0.3) this.mark(traces, what, x, z, r, hard)
+      if (press && (!hard || r.slip > 0.4 || drift > 0.4) && what !== 'water' && abs(y - ground(x, z, y)) < 0.3) this.mark(traces, what, x, z, r, hard)
       for (let j = 0; j < n; j++) if (i > 1 || random() < 0.35) this.throw(traces, what, x, y, z, r, s, c, hard, drift)
     }
   }
@@ -288,16 +288,16 @@ export class Machines {
     const alone = r.who.every(w => w === null) && !r.aground && !r.air
     set.rocks = (set.rocks ?? 1) + ((alone ? 1 : 0) - (set.rocks ?? 1)) * min(1, dt * 4)
     if (set.rocks > 0.01) { const t = clock + r.home[0]; body.position.y += 0.022 * sin(t * 1.4) * set.rocks; body.rotateZ(0.03 * sin(t * 1.1) * set.rocks); body.rotateX(0.014 * sin(t * 0.8 + 1) * set.rocks) }
-    if (hypot(r.x - traces.eye.x, r.z - traces.eye.z) > 90 || shore(r.x, r.z) >= 1.25) return
-    const fast = hypot(r.vx, r.vz), level = pool(r.x, r.z), way = fast > 0.5 ? atan2(r.vx, -r.vz) : r.yaw, big = r.kind === 'boat' ? 1.6 : 1
+    if (hypot(r.x - traces.eye.x, r.z - traces.eye.z) > 90 || shore(r.x, r.z, r.y) >= 1.25) return
+    const fast = hypot(r.vx, r.vz), level = pool(r.x, r.z, r.y), way = fast > 0.5 ? atan2(r.vx, -r.vz) : r.yaw, big = r.kind === 'boat' ? 1.6 : 1
     if (r.air || r.y > level + 0.1) { set.marks = 1; return }
     set.marks += fast * dt; set.throws += fast * dt * (traces.calm ? 0.4 : 1)
     if (fast > 1.2 && set.marks > 0.8 * big) {
       set.marks = 0
       const much = min(1, fast / 9), [x, , z] = r.spot(0, 0, r.long * 0.8)
-      if (shore(x, z) < 0.9) traces.mark(4, x, z, way, (0.4 + 0.25 * much) * big, 0.8 * big, 0.35 + 0.5 * much, level + 0.01)
+      if (shore(x, z, r.y) < 0.9) traces.mark(4, x, z, way, (0.4 + 0.25 * much) * big, 0.8 * big, 0.35 + 0.5 * much, level + 0.01)
       // Two lines that run out to the sides.
-      if (fast > 4) for (const s of [-1, 1]) { const [x, , z] = r.spot(s * r.half * 0.9, 0, r.long * 0.3); if (shore(x, z) < 0.9) traces.mark(5, x, z, way, 0.17 * big, 0.8 * big, 0.6 * much, level + 0.012, s * 0.9) }
+      if (fast > 4) for (const s of [-1, 1]) { const [x, , z] = r.spot(s * r.half * 0.9, 0, r.long * 0.3); if (shore(x, z, r.y) < 0.9) traces.mark(5, x, z, way, 0.17 * big, 0.8 * big, 0.6 * much, level + 0.012, s * 0.9) }
     }
     const throws = min(4, floor(set.throws / 0.55))
     if (!throws) return
@@ -327,13 +327,13 @@ export class Machines {
     }
   }
   mark(traces, what, x, z, r, hard) {
-    traces.mark(1, x, z, hypot(r.vx, r.vz) > 0.5 ? atan2(r.vx, -r.vz) : r.yaw, 0.13, 0.2, hard ? 0.5 : what === 'grass' ? 0.42 + 0.4 * min(1, r.slip + (r.drift ?? 0) * 0.2) : what === 'snow' ? 0.85 : 0.5)
+    traces.mark(1, x, z, hypot(r.vx, r.vz) > 0.5 ? atan2(r.vx, -r.vz) : r.yaw, 0.13, 0.2, hard ? 0.5 : what === 'grass' ? 0.42 + 0.4 * min(1, r.slip + (r.drift ?? 0) * 0.2) : what === 'snow' ? 0.85 : 0.5, null, 0, r.y)
   }
   throw(traces, what, x, y, z, r, s, c, hard, drift) {
     const back = r.slip > 0.1 ? 2.5 + 3 * r.slip : abs(r.speed) * 0.12, way = r.gas < 0 ? 1 : -1, side = (random() - 0.5) * 1.6 + (r.drift > 1 ? 0.6 : 0), v = [way * s * back + c * side + r.vx * 0.3, 1.2 + random() * (0.6 + back * 0.6), -way * c * back + s * side + r.vz * 0.3]
     const fast = r.slip > 0.25 || drift > 0.3 || abs(r.speed) > 7
     if (!fast && random() < 0.7) return
-    if (what === 'water') traces.spray('water', x, pool(x, z), z, 2, 1.5 + abs(r.speed) * 0.25, { v: [r.vx * 0.4, 0.6, r.vz * 0.4], size: 0.035, floor: pool(x, z) - 0.05 })
+    if (what === 'water') traces.spray('water', x, pool(x, z, y), z, 2, 1.5 + abs(r.speed) * 0.25, { v: [r.vx * 0.4, 0.6, r.vz * 0.4], size: 0.035, floor: pool(x, z, y) - 0.05 })
     else if (what === 'snow') traces.cloud('snow', x, y, z, 1, { v, wide: 0.12, size: 0.16, rise: 0.8, life: 0.9 })
     else if (hard) { if (r.slip > 0.4 || drift > 0.5) traces.cloud('pale', x, y, z, 1, { v: [v[0] * 0.2, 0.3, v[2] * 0.2], wide: 0.1, size: 0.16, rise: 0.5, life: 0.9 }) }
     else {
@@ -358,7 +358,7 @@ export class Machines {
     if (r.wreck) { if (set.throws > (set.burnt < 12 ? 0.07 : 0.22)) { set.throws = 0; const at = r.spot(0, 1, -1.6); traces.cloud('smoke', ...at, 1, { wide: 0.25, size: 0.34, rise: 1.5, life: 1.8 }); if (set.burnt < 12 && random() < 0.5) traces.cloud('fire', ...at, 1, { wide: 0.2, size: 0.16, rise: 1.2, life: 0.5 }) } return }
     // A dented engine smokes, more after the second crash.
     if (r.dents && r.blades > 0.1 && set.throws > (r.dents > 1 ? 0.06 : 0.12)) { set.throws = 0; traces.cloud(r.dents > 1 ? 'smoke' : 'pale', ...r.spot(0.1, 1.2, -1.5), 1, { v: [-r.vx * 0.05, 0.3, -r.vz * 0.05], wide: 0.12, size: r.dents > 1 ? 0.24 : 0.16, rise: 0.8, life: 1.3 }) }
-    const low = r.y - ground(r.x, r.z)
+    const low = r.y - ground(r.x, r.z, r.y)
     if (r.blades > 0.5 && low < 0.2 && set.throws > 0.09) { set.throws = 0; if (random() < abs(r.speed) / 9 + 0.15) traces.cloud('dust', ...r.spot((random() - 0.5) * 1.2, 0.1, 1), 1, { v: [-r.vx * 0.1, 0.2, -r.vz * 0.1], wide: 0.25, size: 0.16, rise: 0.5, life: 0.9 }) }
     // Engine starting coughs a little smoke; in a tight turn the tips draw lines in the air.
     if (r.power > 0.05 && r.blades < 0.4 && set.throws > 0.1) { set.throws = 0; traces.cloud('smoke', ...r.spot(0.35, 0.85, -1.5), 1, { v: [0, 0.1, 0], wide: 0.05, size: 0.09, rise: 0.4, life: 0.8 }) }
@@ -366,7 +366,7 @@ export class Machines {
   }
   // Something happened: a bump, a splash, a hard landing.
   event(traces, r, [name, x, y, z, hard]) {
-    if (name === 'splash') { const top = pool(x, z); if (r.family === 'boat') { traces.spray('water', x, top, z, floor(14 + 40 * hard), 2 + 3.4 * hard, { v: [r.vx * 0.5, 0, r.vz * 0.5], size: 0.05, wide: r.half + 0.2, floor: top - 0.1 }); traces.cloud('water', x, top, z, floor(4 + 8 * hard), { v: [r.vx * 0.4, 0, r.vz * 0.4], wide: r.half + 0.2, size: 0.2 + 0.18 * hard, rise: 1.4, life: 0.9 }) }
+    if (name === 'splash') { const top = pool(x, z, y); if (r.family === 'boat') { traces.spray('water', x, top, z, floor(14 + 40 * hard), 2 + 3.4 * hard, { v: [r.vx * 0.5, 0, r.vz * 0.5], size: 0.05, wide: r.half + 0.2, floor: top - 0.1 }); traces.cloud('water', x, top, z, floor(4 + 8 * hard), { v: [r.vx * 0.4, 0, r.vz * 0.4], wide: r.half + 0.2, size: 0.2 + 0.18 * hard, rise: 1.4, life: 0.9 }) }
       else { traces.spray('water', x, top, z, 60, 6, { size: 0.06, wide: 0.8, floor: top - 0.1 }); traces.cloud('water', x, top, z, 14, { wide: 0.9, size: 0.45, rise: 2, life: 1.1 }) } }
     if (name === 'wreck') { traces.cloud('smoke', x, y, z, 14, { wide: 0.6, size: 0.4, rise: 2, life: 1.6 }); traces.cloud('fire', x, y, z, 6, { wide: 0.4, size: 0.3, rise: 1.8, life: 0.5 }); traces.spray(tint(r), x, y, z, 22, 5, { kind: CLOD, size: 0.07, wide: 0.5, floor: y - 1 }) }
     if (name === 'crash' && r.family === 'plane' && hard > 0.8) { traces.spray(tint(r), x, y, z, 14, 4, { kind: CLOD, size: 0.06, wide: 0.4, floor: y - 1 }); traces.cloud('dust', x, y, z, 8, { wide: 0.8, size: 0.32, rise: 1, life: 1 }) }

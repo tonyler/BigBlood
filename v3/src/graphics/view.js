@@ -17,6 +17,8 @@ import { HALF, pool, shore, smooth } from '../world/terrain.js'
 import { DOMES } from '../world/air.js'
 import { aloft } from '../world/arenas.js'
 import { Pace } from './pace.js'
+import { Under } from './under.js'
+import { cavern, inRealm, onMap } from './cavern.glsl.js'
 import { page as sheet } from '../sideways.js'
 import { CHOICES, colours } from '../character/looks.js'
 
@@ -31,6 +33,7 @@ uniform float glass,reach,deep,clock,dim,sunk,salt;
 uniform vec3 eye;
 uniform mat3 turn;
 uniform vec4 dome;
+${cavern}
 in vec2 at;
 out vec4 color;
 float depth(vec2 p){return 1.-texture(depthMap,p).r;}
@@ -55,8 +58,22 @@ void main(){
  float x=depth(at+vec2(stroke.x,0))+depth(at-vec2(stroke.x,0))-2.*z;
  float y=depth(at+vec2(0,stroke.y))+depth(at-vec2(0,stroke.y))-2.*z;
  float edge=smoothstep(.095,.38,max(abs(x),abs(y))/(z+.00018));
- float weight=.265+.32*smoothstep(.00024,.0016,z);
- if(lamp.w>0.&&1.-z<1.){
+ float weight=.265+.32*smoothstep(.00024,.0016,z),pen=sampleColor.a;
+ // In the caves it is as light as what shines there.
+ vec3 lit=vec3(1);
+ bool dark=false;
+ if(dug>1.5&&1.-z>=1.)lit=vec3(.03,.034,.058);
+ if(dug>0.&&1.-z<1.){
+  vec3 v=spot(1.-z),p=eye+turn*v;
+  if(${inRealm('p.xz')}){
+   vec4 t=texture(caves,${onMap('p.xz')});
+   if(p.y<t.b){
+    dark=true;lit=cavern(p,v,t);
+    if(pen>.93){lit=mix(lit,vec3(1),.92);pen=.25;}
+   }
+  }
+ }
+ if(lamp.w>0.&&1.-z<1.&&!dark){
   // Light carried in the paw: strongest where the eye looks, gone after a few steps.
   vec3 p=spot(1.-z),d=p-lamp.xyz;
   float far=length(d),aim=smoothstep(.55,.97,-normalize(p).z);
@@ -68,7 +85,8 @@ void main(){
   c+=(c*lampColour*1.5+lampColour*.05)*glow*dim;
   c=min(c,mix(c,vec3(1.,.95,.82),.5));
  }
- c=mix(c,vec3(.09,.061,.123),sampleColor.a*weight*edge*(.75+.25*paper));
+ c=mix(c,vec3(.09,.061,.123),pen*weight*edge*(.75+.25*paper));
+ c*=lit;
  if(sunk>0.){
   // Under water: far things drown in green, light plays from above. The sea is clearer than the
   // lake, and in it stand great bubbles of air, where nothing drowns.
@@ -133,6 +151,7 @@ export class View {
     this.traces = new Traces(this.valley, this.live)
     this.arena = new Arena(this.valley, this.live)
     this.built = village && new Built(this.valley, village)
+    this.under = village && new Under(this.valley, this.built.paint, village.glows ?? [])
     this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
     this.guests = new Guests(this.live, this.valley)
     this.rivals = new Guests(this.live, this.valley)      // who drives against the player, see game/race.js
@@ -146,7 +165,8 @@ export class View {
     this.paper = {
       pigment: { value: this.target.texture }, depthMap: { value: this.target.depthTexture }, lamp: { value: new Vector4() }, lampColour: { value: new Vector3() },
       reach: { value: 1 }, sight: { value: new Vector3() }, near: { value: new Vector2(0.035, 1600) }, glass: { value: 0 }, deep: { value: 0 }, clock: { value: 0 }, dim: { value: 0 },
-      sunk: { value: 0 }, salt: { value: 0 }, eye: { value: this.camera.position }, turn: { value: new Matrix3() }, dome: { value: new Vector4() }
+      sunk: { value: 0 }, salt: { value: 0 }, eye: { value: this.camera.position }, turn: { value: new Matrix3() }, dome: { value: new Vector4() },
+      caves: this.valley.uniforms.caves, cavelight: this.valley.uniforms.cavelight, dug: this.valley.uniforms.dug, flame: { value: 0 }, beam: { value: new Vector4() }, beamway: { value: new Vector4() }, torches: { value: [0, 1, 2, 3].map(() => new Vector4()) }
     }
     const full = new BufferGeometry()
     full.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
@@ -204,7 +224,7 @@ export class View {
     camera.rotation.set(watch.pitch, -watch.yaw, watch.roll)
     camera.updateMatrixWorld()
     // In the air at the bottom of the sea the eye is dry, but what lies beyond is not.
-    const wet = !aloft(watch.eye) && shore(watch.x, watch.z) < 1.25, level = pool(watch.x, watch.z, watch.eye), down = wet ? level - watch.eye : 0, salt = Math.max(Math.abs(watch.x), Math.abs(watch.z)) > HALF
+    const wet = !aloft(watch.eye) && shore(watch.x, watch.z, watch.eye) < 1.25, level = pool(watch.x, watch.z, watch.eye), down = wet ? level - watch.eye : 0, salt = Math.max(Math.abs(watch.x), Math.abs(watch.z)) > HALF && !this.under?.under
     p.deep.value = smooth(down / 0.05); p.clock.value = clock % 1000
     p.sunk.value = wet && level < -50 ? 1 : p.deep.value; p.salt.value = salt ? 1 : 0
     p.dim.value = Math.max(0, salt ? Math.min(0, watch.eye) * -0.16 : down)
@@ -229,6 +249,8 @@ export class View {
       // Weaker than in one's own eyes: the dog stands right beside it, in the middle of the picture.
       p.lamp.value.set(at.x, at.y, at.z, me.things.includes(me.fire) ? lamp.strength * 0.3 : 0)
     }
+    p.flame.value = lamp.strength
+    this.shine(walker, others, away)
     this.traces.dog('me', walker, dt); if (!away) this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
     if (away) {
@@ -237,7 +259,8 @@ export class View {
       this.print(this.arena.scene)
       return
     }
-    this.built?.update(camera.position, clock); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position)
+    this.under?.update(camera.position, dt ? 4 : 60); this.valley.deep = !!this.under?.deep
+    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false
@@ -249,6 +272,19 @@ export class View {
     this.small.echo([])
     me.show(watch.shown)
     this.print(this.valley.scene)
+  }
+  // What else shines down there: the lamps of what the walker drives, and the flames others carry.
+  shine(walker, others, away) {
+    const { beam, beamway, torches } = this.paper, ride = walker.ride?.car, view = this.camera.matrixWorldInverse, v = new Vector3()
+    beam.value.w = 0
+    if (away || !this.under?.ready) { for (const t of torches.value) t.w = 0; return }
+    if (ride) {
+      const s = Math.sin(ride.yaw), c = -Math.cos(ride.yaw), nose = (ride.long ?? 1.6) * 0.9, tip = ride.pitch ?? 0
+      v.set(ride.x + s * nose, ride.y + 0.9, ride.z + c * nose).applyMatrix4(view); beam.value.set(v.x, v.y, v.z, 1)
+      v.set(s * Math.cos(tip), Math.sin(tip) - 0.04, c * Math.cos(tip)).normalize().transformDirection(view); beamway.value.set(v.x, v.y, v.z, 0)
+    }
+    const near = others.filter(d => d.fire?.visible !== false && d.fire && d.things?.includes(d.fire)).slice(0, 4)
+    torches.value.forEach((t, i) => { const d = near[i]; if (d) { v.copy(d.flame).applyMatrix4(view); t.set(v.x, v.y, v.z, 1) } else t.w = 0 })
   }
   print(scene) {
     const { renderer } = this

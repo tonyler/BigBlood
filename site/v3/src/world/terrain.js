@@ -1,5 +1,6 @@
 import { perlin2 } from './noise.js'
 import { level } from './air.js'
+import { below, bottom, mere } from './under.js'
 import { REACH, SEA, clamp, cold, inland, lands, smooth, way, wild } from './lands.js'
 
 // The land: a 400 m square of metre cells. The meadow in the middle is the first Sunvale's;
@@ -20,7 +21,8 @@ export const trail = z => 4.8 * Math.sin(z * 0.145) + 1.5 * Math.sin(z * 0.31)
 export const road = z => trail(z) * (1 - smooth((z - 54) / 14))
 
 // Shared shoreline field for the shallow pools and their reed beds. Below 1 is water.
-export const shore = (x, z) => outland(x, z) ? clamp(1 + 1.7 * (ground(x, z) - SEA), 0, 4) : brim(x, z)
+// `y`: how high whoever asks is, for there are caves under the hills, with water of their own.
+export const shore = (x, z, y) => !outland(x, z) ? brim(x, z) : below(x, z, y) ? clamp(1 + 1.7 * (ground(x, z, y) - (mere(x, z) ?? -99)), 0, 4) : clamp(1 + 1.7 * (land(x, z) - SEA), 0, 4)
 function brim(x, z) {
   if (z > 50) {
     const a = (x - LAKE.x) / LAKE.k, b = (z - LAKE.z) / LAKE.k, c = a + 0.58 * Math.sin(b * 0.86)
@@ -32,7 +34,7 @@ function brim(x, z) {
   return (u * u * 0.024 + dz * dz * 0.038) * (1 + 0.12 * Math.sin(x * 1.14 + z * 0.44))
 }
 // How high the water stands. Who says how high it is itself, `y`, is told of the air at the bottom of the sea as well.
-export const pool = (x, z = 0, y = SEA + 1) => outland(x, z) ? level(x, z, y) : z > 50 ? LAKE.y : x < 0 ? -2.46 : 0.6
+export const pool = (x, z = 0, y = SEA + 1) => outland(x, z) ? below(x, z, y) ? mere(x, z) ?? -99 : level(x, z, y) : z > 50 ? LAKE.y : x < 0 ? -2.46 : 0.6
 export const crops = (x, z) =>
   (Math.abs(x - 8) < 6 && Math.abs(z + 20) < 5.5) || (Math.abs(x + 24) < 6 && Math.abs(z - 14) < 5.5)
 
@@ -115,8 +117,13 @@ function tile(i, j) {
 }
 const node = (x, z) => heights[clamp(x + HALF, 0, SIZE - 1) * SIZE + clamp(z + HALF, 0, SIZE - 1)]
 
-// Match the two triangles of each square.
-export function ground(x, z) {
+// What carries one there. Whoever is under the land says how high it is, `y`, and gets the floor of the cave.
+export function ground(x, z, y) {
+  const h = land(x, z)
+  return outland(x, z) ? bottom(x, z, h, y) : h
+}
+// The land itself. Match the two triangles of each square.
+export function land(x, z) {
   if (outland(x, z)) {
     const i = Math.floor(x / TILE), j = Math.floor(z / TILE), high = tile(i, j), p = (x - i * TILE) / STEP, q = (z - j * TILE) / STEP
     const a = Math.min(ROW - 2, Math.floor(p)), b = Math.min(ROW - 2, Math.floor(q)), u = p - a, w = q - b, k = a * ROW + b
@@ -130,7 +137,7 @@ export function ground(x, z) {
 }
 
 // Which way the ground rises, in metres per metre.
-export const slope = (x, z) => [(ground(x + 0.5, z) - ground(x - 0.5, z)), (ground(x, z + 0.5) - ground(x, z - 0.5))]
+export const slope = (x, z, y) => [(ground(x + 0.5, z, y) - ground(x - 0.5, z, y)), (ground(x, z + 0.5, y) - ground(x, z - 0.5, y))]
 // How deep the snow lies, 0 to 1. It starts lower on the north side; trodden snow is firm.
 export function snow(x, z) {
   if (z > -58) return 0
@@ -140,7 +147,7 @@ export function snow(x, z) {
   return north * smooth((y - 16) / 3) * (0.3 + 0.7 * smooth((pathway(x, z)[0] - 0.9) / 1.2))
 }
 // What lies outside: how much of each land, and how sandy. Beaches, river banks and the desert are sand.
-export function soil(x, z, high = ground(x, z)) {
+export function soil(x, z, high = land(x, z)) {
   const { desert, jungle } = lands(x, z), near = smooth((3.1 - high) / 1.3) * smooth((Math.max(Math.abs(x), Math.abs(z)) - 190) / 60)
   return { desert, jungle, sand: Math.max(smooth((desert - 0.42) / 0.16), near * (inland(x, z) < 190 ? 1 : 0.8)) }
 }

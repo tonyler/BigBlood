@@ -143,9 +143,9 @@ export class Traces {
   }
   // A mark on the ground: `kind` 0 a paw, 1 a tyre, 2 a groove, 3 a whole dog; on the water 4 is
   // foam and 5 a wave that `runs` to the right so many metres a second.
-  mark(kind, x, z, yaw, wide, long, strong, high = null, runs = 0) {
-    const [u, w] = high === null ? slope(x, z) : [0, 0], white = snow(x, z)
-    this.marks[this.next] = { kind, x, y: (high ?? ground(x, z)) + 0.012, z, u, w, yaw, wide, long, strong, white: kind > 3 || white > 0.15 ? 1 : 0, t: 0, life: kind > 3 ? kind > 4 ? 3.2 : 4.5 : 70, runs }
+  mark(kind, x, z, yaw, wide, long, strong, high = null, runs = 0, near) {
+    const [u, w] = high === null ? slope(x, z, near) : [0, 0], white = snow(x, z)
+    this.marks[this.next] = { kind, x, y: (high ?? ground(x, z, near)) + 0.012, z, u, w, yaw, wide, long, strong, white: kind > 3 || white > 0.15 ? 1 : 0, t: 0, life: kind > 3 ? kind > 4 ? 3.2 : 4.5 : 70, runs }
     this.next = (this.next + 1) % MARKS
   }
 
@@ -184,13 +184,13 @@ export class Traces {
       const long = speed > 3 ? 0.62 : who.crouching ? 0.28 : 0.4
       if (w.step > long) {
         w.step = 0; w.side = -w.side
-        const a = went > 0.0005 ? Math.atan2(dx, -dz) : who.yaw, px = x + cos(a) * w.side * 0.085, pz = z + sin(a) * w.side * 0.085, kind = terra(px, pz)
+        const a = went > 0.0005 ? Math.atan2(dx, -dz) : who.yaw, px = x + cos(a) * w.side * 0.085, pz = z + sin(a) * w.side * 0.085, kind = terra(px, pz, foot)
         if (white > 0.12) {
           this.mark(0, px, pz, a, 0.082, 0.095, 0.55 + 0.4 * white)
           this.cloud('snow', px, foot + 0.03, pz, speed > 2.6 ? 3 : 1, { wide: 0.05, size: 0.055, rise: 0.4 + speed * 0.12, life: 0.55 })
         } else if (who.support > -50) { /* Floors and stones take no marks. */ }
-        else if (kind === 'sand') this.mark(0, px, pz, a, 0.075, 0.09, 0.34)
-        else if (kind === 'earth') { this.mark(0, px, pz, a, 0.07, 0.085, 0.2); if (speed > 3) this.cloud('dust', px, foot, pz, 1, { wide: 0.04, size: 0.05, rise: 0.4, life: 0.5 }) }
+        else if (kind === 'sand') this.mark(0, px, pz, a, 0.075, 0.09, 0.34, null, 0, foot)
+        else if (kind === 'earth') { this.mark(0, px, pz, a, 0.07, 0.085, 0.2, null, 0, foot); if (speed > 3) this.cloud('dust', px, foot, pz, 1, { wide: 0.04, size: 0.05, rise: 0.4, life: 0.5 }) }
       }
     }
     w.wet = wet; w.rise = who.rise ?? 0
@@ -206,7 +206,7 @@ export class Traces {
       b.v[0] *= k; b.v[1] = b.v[1] * k + b.pull * h; b.v[2] *= k
       b.x += b.v[0] * h; b.y += b.v[1] * h; b.z += b.v[2] * h
       if (b.floor !== null && b.y < b.floor && b.v[1] < 0) return false
-      if (b.kind === BUBBLE && shore(b.x, b.z) < 1.2 && b.y > pool(b.x, b.z, b.y)) return false
+      if (b.kind === BUBBLE && shore(b.x, b.z, b.y) < 1.2 && b.y > pool(b.x, b.z, b.y)) return false
       b.size += b.grow * h
       return true
     })

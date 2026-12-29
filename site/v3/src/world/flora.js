@@ -1,5 +1,6 @@
 import { HALF, TILE, clamp, ground, slope, snow, soil } from './terrain.js'
 import { cleared, OASIS, SITES, inland, lands, lift, river, way } from './lands.js'
+import { mouth } from './under.js'
 import { KIND, barriers, limbs } from './plants.js'
 import { BRUSH, low, stand, thick, track, TRAIL } from './thickets.js'
 
@@ -29,8 +30,8 @@ function kept(most, grow) {
   get.put = (i, j, one) => { all.set(i * 4096 + j, one) }
   return get
 }
-// Room that nothing may grow into: ways, the places of the ruins, the river, the sea.
-const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && SITES.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5
+// Room that nothing may grow into: ways, the places of the ruins, the mouths of the caves, the river, the sea.
+const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && SITES.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5 && !mouth(x, z, room)
 
 // `trees`: what of it shows from far away, for woods.bin.
 export function plot(i, j, trees = []) {
@@ -114,7 +115,7 @@ export const turf = kept(320, (i, j) => {
     if (bare > 0.12 + 0.5 * r || way(x, z)[0] < 1.7 + 0.5 * t || wild && track(x, z) < TRAIL * (0.55 + 0.6 * t)) continue
     if (hypot(...slope(x, z)) > 0.72 || icy && snow(x, z) > 0.05) continue
     if (cleared(x, z) && ground(x, z) > 1.2 && abs(z + 20) < 2.2 || lift(x, z) < 0) continue
-    if (SITES.some(([a, b, far]) => hypot(x - a, z - b) < far * 0.55)) continue
+    if (SITES.some(([a, b, far]) => hypot(x - a, z - b) < far * 0.55) || mouth(x, z)) continue
     v.push(x, high - 0.045, z, 13 + 18 * r * r, (0.18 + 0.235 * t) * (1 + 0.5 * jungle), 0.08 + clamp(max(jungle, 0.75 * dark, 0.4 * share.woods), 0, 1), KIND.grass, t)
   }
   return new Float32Array(v)

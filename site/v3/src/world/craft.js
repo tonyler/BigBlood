@@ -266,4 +266,12 @@ export const hanging = (k, x, y, z, make, { reach = 0.7, h = 0.5, w = 0.5, colou
 export const paw = (k, x, y, z, size, colour, { deep = 0.05 } = {}) => k.within(x, y, z, 0, k => { k.lathe(0, -0.12, 0, [[0.3, 0], [0.26, deep], [0, deep]], colour, { tip: 90, sides: 18 }); for (const [a, b, r] of [[-0.33, 0.12, 0.11], [-0.13, 0.32, 0.125], [0.13, 0.32, 0.125], [0.33, 0.12, 0.11]]) k.lathe(a, b, 0, [[r, 0], [r * 0.85, deep], [0, deep]], colour, { tip: 90, sides: 12 }) }, { size })
 export const logs = turned((k, { w = 1.4, rows = 4 }) => { for (let r = 0; r < rows; r++) for (let i = 0, n = round(w / 0.17) - r % 2; i < n; i++) { const x = (i + 0.5 - n / 2) * 0.17; k.drum(x, 0.085 + r * 0.147, -0.2, 0.083, 0.4, 'grain 7a5236', { tip: 90, sides: 8, ...FLAT }).lathe(x, 0.085 + r * 0.147, 0.202, [[0.072, 0], [0, 0]], 'e0b880', { tip: 90, sides: 8 }).lathe(x, 0.085 + r * 0.147, 0.204, [[0.03, 0], [0, 0]], 'c89860', { tip: 90, sides: 6 }) } k.solid(-w / 2, -0.2, w / 2, 0.2, 0, rows * 0.147 + 0.02) })
 export const stairs = turned((k, { w = 0.8, n = 3, colour = 'planks a8743f' }) => { for (let i = 0; i < n; i++) k.box(0, 0, -i * 0.24, w, (i + 1) * 0.16, 0.24, colour, { solid: true }) })
+// A post with arms, one below the other, that point at places in the world.
+export const post = (k, x, y, z, arms) => k.within(x, y, z, 0, k => {
+  k.bar([0, 0, 0], [0, 1.9, 0], 0.045, OAK).solid(-0.06, -0.06, 0.06, 0.06, 0, 1.9)
+  arms.forEach(([text, a, b], i) => k.within(0, 1.55 - i * 0.27, 0, Math.atan2(z - b, a - x) * 180 / PI, k => {
+    k.box(0.42, 0, 0, 0.8, 0.2, 0.035, 'planks b98a55').board([[0.82, 0], [0.98, 0.1], [0.82, 0.2]], -0.0175, 0.0175, 'b98a55')
+    for (const s of [1, -1]) k.within(0.42, 0.1, s * 0.02, s > 0 ? 0 : 180, k => k.sign(0, 0, 0, 0.74, 0.17, text, { paper: '#b98a55', ink: '#3a2418' }))
+  }))
+})
 export { GOLD, INK, FLAT }

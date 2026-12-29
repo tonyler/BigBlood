@@ -59,8 +59,8 @@ export class Dive {
     walker.rise = v[1]
     const support = walker.resolve(x, z), wall = hypot(walker.x - x - v[0] * h, walker.z - z - v[2] * h) / h
     walker.foot += v[1] * h
-    const level = pool(walker.x, walker.z, walker.foot + 0.5), floor = max(support, ground(walker.x, walker.z))
-    if (shore(walker.x, walker.z) < 1.2 && level - ground(walker.x, walker.z) > 0.5 && walker.foot < level - 0.05) {
+    const level = pool(walker.x, walker.z, walker.foot + 0.5), floor = max(support, ground(walker.x, walker.z, walker.foot))
+    if (shore(walker.x, walker.z, walker.foot) < 1.2 && level - ground(walker.x, walker.z, walker.foot) > 0.5 && walker.foot < level - 0.05) {
       // Into the water, and it swims.
       const into = abs(v[1])
       this.ends(walker); walker.rise = max(-4, v[1] * 0.4); walker.go[0] = v[0] * 0.2 / 60; walker.go[1] = v[2] * 0.2 / 60

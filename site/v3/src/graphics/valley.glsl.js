@@ -1,6 +1,7 @@
 import { HALF } from '../world/terrain.js'
 import { ROOF } from '../game/cars.js'
 import { brush, shadow } from './paint.js'
+import { inRealm, onMap } from './cavern.glsl.js'
 
 // ---- Where things are ------------------------------------------------------
 const place = /* glsl */`
@@ -232,7 +233,8 @@ export const landFrag = /* glsl */`
 in vec3 world,vNormal;
 in vec4 vLay;
 uniform vec3 eye;
-uniform sampler2D surface;
+uniform sampler2D surface,caves;
+uniform float dug;
 out vec4 color;
 ${brush}
 ${shadow}
@@ -241,6 +243,13 @@ ${cold}
 ${outland}
 void main(){
  vec2 p=world.xz;
+ // Where one can go down there is no land.
+ vec3 face=cross(dFdx(world),dFdy(world));
+ if(dug>0.&&${inRealm('p')}){
+  float hole=texture(caves,${onMap('p')}).r;
+  // Nor do the aprons of its tiles hang down into a mouth.
+  if(hole>0.||hole>-1.6&&abs(face.y)<.12*length(face))discard;
+ }
  float d=distance(world,eye);
  vec3 c=outland(world,normalize(vNormal),vLay,texture(surface,p*.42),texture(surface,mat2(.8,-.6,.6,.8)*p*.137),d);
  c*=mix(vec3(1),vec3(.45,.484,.653),d<90.?hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)*.94:0.);

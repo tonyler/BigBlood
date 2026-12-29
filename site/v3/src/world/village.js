@@ -2,7 +2,7 @@ import { Matrix4 } from 'three'
 import { HOUSES, CROSS, STRIP } from './plan.js'
 import { Kit, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
-import { FLAT, GOLD, INK, barrel, basket, bike, bottled, brackets, bulbs, bunting, cart, casing, ceiling, chimney, column, cooler, cornice, crown, curtains, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, lantern, lintel, locker, logs, notice, paw, pegs, porch, quoins, radiator, ropes, sack, sconce, shade, shutter, sink, skylight, stairs, tank, tiled, truss, vane, vent, wainscot, wheelchair } from './craft.js'
+import { FLAT, GOLD, INK, barrel, basket, bike, bottled, brackets, bulbs, bunting, cart, casing, ceiling, chimney, column, cooler, cornice, crown, curtains, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, lantern, lintel, locker, logs, notice, paw, pegs, porch, post, quoins, radiator, ropes, sack, sconce, shade, shutter, sink, skylight, stairs, tank, tiled, truss, vane, vent, wainscot, wheelchair } from './craft.js'
 import { DETAILS } from './details.js'
 import { LAKE, ground, road } from './terrain.js'
 import { OASIS, SITES } from './lands.js'
@@ -910,15 +910,6 @@ const BUILD = {
 // A board on two legs in the street.
 const board = (k, text) => { for (const s of [-1, 1]) k.box(0, 0, s * 0.13, 0.62, 0.85, 0.03, DARK, { tip: -s * 12 }); k.within(0, 0.43, 0.15, 0, k => k.sign(0, 0, 0.018, 0.54, 0.7, text, { paper: '#33303a', ink: '#fff0c8', size: 0.1 }), { tip: -12 }); k.solid(-0.3, -0.2, 0.3, 0.2, 0, 0.8) }
 
-// A post with arms, one below the other, that point at places in the world.
-const post = (k, x, y, z, arms) => k.within(x, y, z, 0, k => {
-  k.bar([0, 0, 0], [0, 1.9, 0], 0.045, OAK).solid(-0.06, -0.06, 0.06, 0.06, 0, 1.9)
-  arms.forEach(([text, a, b], i) => k.within(0, 1.55 - i * 0.27, 0, Math.atan2(z - b, a - x) * 180 / PI, k => {
-    k.box(0.42, 0, 0, 0.8, 0.2, 0.035, 'planks b98a55').board([[0.82, 0], [0.98, 0.1], [0.82, 0.2]], -0.0175, 0.0175, 'b98a55')
-    for (const s of [1, -1]) k.within(0.42, 0.1, s * 0.02, s > 0 ? 0 : 180, k => k.sign(0, 0, 0, 0.74, 0.17, text, { paper: '#b98a55', ink: '#3a2418' }))
-  }))
-})
-
 // ---- Streets ---------------------------------------------------------------------------
 function streets(k) {
   const tub = (x, z) => k.within(x, 1, z, 0, k => { k.lathe(0, 0, 0, [[0, 0], [0.4, 0], [0.5, 0.42], [0.54, 0.42], [0.54, 0.5], [0.44, 0.5], [0.42, 0.42], [0, 0.42]], 'slabs c8bfae', { sides: 8 }).solid(-0.42, -0.42, 0.42, 0.42, 0, 0.5); for (let i = 0; i < 9; i++) k.ball(0.26 * sin(i * 2.4), 0.56 + 0.05 * (i % 3), 0.26 * cos(i * 2.4), 0.17, 'leaf 5c9a45', { sides: 9 }).ball(0.32 * sin(i * 2.4 + 0.5), 0.70 + 0.03 * (i % 3), 0.32 * cos(i * 2.4 + 0.5), 0.05, ['e8574a', 'f6c945', 'ffffff', 'f3a0c0'][i % 4], { sides: 7 }) })
@@ -1001,5 +992,5 @@ export function village() {
   streets(street)
   const old = ruins(() => kit(null))
   const used = sheet(shared.signs)
-  return { houses, street, ruins: old, used, ...shared }
+  return { houses, street, ruins: old, glows: old.flatMap(r => r.glows), used, ...shared }
 }

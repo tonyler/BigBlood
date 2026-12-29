@@ -267,6 +267,15 @@ void main(){
   base=vec3(.93,1.,.99);own=.75;ink=0.;
  }else if(is(FISH)){
   base=mix(base,vec3(1.,.97,.90),smoothstep(-.25,-.7,f.y)*.8)*(1.-.25*smoothstep(.5,.9,f.y));
+ }else if(is(ROCK)){
+  // Layers, blots and here and there a crack; on what lies level pebbles and dust.
+  float flat_=smoothstep(.55,.85,f.y),warp=volume(rest*.45)*2.4,layer=paint(vec2(rest.y*1.9+warp,dot(rest.xz,vec2(.11,.07)))),blot=volume(rest*1.1+7.)-.5,v=volume(rest*.83+17.);
+  base*=1.+(.34*(layer-.5)+.10*(paint(vec2(rest.y*7.+warp*3.,3.+rest.x*.2))-.5)*fine)*(1.-flat_)+.22*blot;
+  float crack=abs(v-.5)+.02*volume(rest*6.);
+  base*=1.-.42*smoothstep(.022,.010,crack)*(1.-smoothstep(6.,26.,far))*(1.-.6*flat_);
+  vec2 q=p*2.3,c=floor(q),e=fract(q)-.5-.5*(vec2(hash(c),hash(c+7.))-.5);
+  float each=hash(c+3.),r=.05+.17*each*each;
+  if(flat_>0.&&each>.45){float stone=smoothstep(r+px*2.,r-px*2.,length(e*vec2(1.,1.2)));base=mix(base,base*mix(.72,1.32,smoothstep(-.1,.12,e.y+e.x)),stone*flat_*fine);}
  }else base*=1.+.04*grit*fine;
  // Dried earth creeps up from the wheels.
  if(is(DIRTY)){
@@ -275,7 +284,12 @@ void main(){
   base=mix(base,mix(vec3(.45,.33,.21),vec3(.58,.45,.30),volume(rest*9.)),on*.95);shine*=1.-on;
  }
  vec3 c;
- if(tone.a>.02){
+ if(tone.a>.02&&tone.a<.2){
+  // In the caves: how light it is there is only looked up in the end, see view.js. What shines tells so by its ink.
+  c=base*(.84+.17*n.y+.13*dot(n,vec3(.52,.2,.58)));
+  c=mix(c,vec3(1.,.97,.9),shine*.5);
+  if(own>.6)ink=1.;
+ }else if(tone.a>.02){
   // Rooms keep their own light: soft from above, warm patches where the sun comes in. Below .3 there is no sun at all.
   float inside=smoothstep(.3,1.,tone.a),k=.80+.10*n.y+.11*smoothstep(-.03,.05,dot(n,vec3(.52,.62,.58)))+.06*smoothstep(.5,.6,dot(n,vec3(.52,.62,.58)));
   float low=world.y-1.05;
@@ -373,12 +387,12 @@ export class Built {
       return house
     })
     // Ruins: far off nobody can look in, there a dark board stands in the doors.
-    this.ruins = village.ruins.map(({ at, lamps, deep, shell, inside, blind }) => {
-      const g = geometry(shell), own = none(), ruin = { at, lamps, deep, own, shell: add(g, paint), inside: add(geometry(inside), painted(valley, this.signs, own)), blind: add(geometry(blind), paint) }
+    this.ruins = village.ruins.map(({ at, lamps, deep, under, shell, inside, blind }) => {
+      const g = geometry(shell), own = none(), ruin = { at, lamps, deep, under, own, shell: add(g, paint), inside: add(geometry(inside), painted(valley, this.signs, own)), blind: add(geometry(blind), paint) }
       lamps.forEach(([x, y, z, r, tint], i) => { own.lamps.value[i].set(x, y, z, r); own.lampTint.value[i].set(...tint) })
       const shade = ruin.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
-      valley.casting.add(shade)
+      if (!under) valley.casting.add(shade)
       valley.lowly.push(ruin.shell, ruin.inside, ruin.blind)
       return ruin
     })
@@ -388,17 +402,24 @@ export class Built {
     shade.matrixAutoUpdate = false
     valley.casting.add(shade)
   }
-  update(eye, clock) {
-    const under = eye.y < 0 && Math.max(Math.abs(eye.x), Math.abs(eye.z)) > 200
-    for (const { at, lamps, deep, own, shell, shade, inside, blind } of this.ruins) {
+  // `caves`: whether one is in the caves; `peek`: at a mouth, looking in; `deep`: so far in that nothing of the land above is in sight.
+  update(eye, clock, caves, deep, peek) {
+    this.street.visible = !deep
+    const under = !caves && eye.y < 0 && Math.max(Math.abs(eye.x), Math.abs(eye.z)) > 200
+    for (const { at, lamps, deep: drowned, under: buried, own, shell, shade, inside, blind } of this.ruins) {
       // What lies at the bottom of the sea only shows to whoever is down there, and from there one does not see far.
-      const far = Math.hypot(eye.x - at[0], eye.z - at[1]) - at[2], near = far < (under ? 48 : 75) && (under || !deep) && Math.abs(eye.y - at[3]) < 60
+      const far = Math.hypot(eye.x - at[0], eye.z - at[1]) - at[2], near = far < (under ? 48 : 75) && (under || !drowned) && Math.abs(eye.y - at[3]) < 60
+      // What is in the caves shows down there, and a little of it to whoever looks into a mouth.
+      if (buried) { shell.visible = far < (caves || peek ? 130 : buried === 'seen' ? 50 : -999); inside.visible = far < (caves ? 30 : 0); blind.visible = !inside.visible && shell.visible; continue }
       // From 1500 metres on everything is haze.
-      shell.visible = shade.visible = deep ? near : far < (under ? 90 : 1500); inside.visible = near; blind.visible = !near && shell.visible
+      if (deep) { shell.visible = inside.visible = blind.visible = false; continue }
+      shell.visible = shade.visible = drowned ? near : far < (under ? 90 : 1500); inside.visible = near; blind.visible = !near && shell.visible
       // Torches flicker, each in its own way.
       if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
     }
-    for (const { h, own, tints, inside, blind, middle } of this.houses) {
+    for (const { h, own, tints, shell, inside, blind, middle } of this.houses) {
+      shell.visible = !deep
+      if (deep) { inside.visible = blind.visible = false; continue }
       const near = Math.hypot(eye.x - middle[0], eye.z - middle[1]) < NEAR
       inside.visible = near; blind.visible = !near
       if (!near || !own) continue

@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three'
 import { HALF, clamp, ground, keep, pool, shore, smooth, trail } from '../world/terrain.js'
 import { along } from './walker.js'
 import { topAt, wayOut } from '../world/blocks.js'
+import { below, roof } from '../world/under.js'
 import { KINDS, ROCK } from './kinds.js'
 export { CORN, ROCK } from './kinds.js'
 import { Line } from './rope.js'
@@ -121,8 +122,8 @@ export function socketWalls() {
 const belly = (top, radius) => radius < 0 ? top + 1.8 * radius : -1000
 // Is a ball of this radius inside a solid or the hill?
 export function blocked(p, r, walls) {
-  if (p.y - r < ground(p.x, p.z) - 0.005) return true
-  for (let a = 0; a < walls.length; a += 7) {
+  if (p.y - r < ground(p.x, p.z, p.y) - 0.005) return true
+  if (!below(p.x, p.z, p.y)) for (let a = 0; a < walls.length; a += 7) {
     const x = p.x - walls[a], z = p.z - walls[a + 1]
     if (Math.abs(x) > 3 || Math.abs(z) > 3) continue
     const t = along(x, z, walls[a + 2], walls[a + 3]), dx = x - walls[a + 2] * t, dz = z - walls[a + 3] * t
@@ -149,7 +150,7 @@ export function fly(o, walls) {
   const h = 1 / 240, r = o.radius, was = o.at.y - r, p = o.at, v = o.speed, { floats } = KINDS[o.kind]
   let thud = 0, touching = false, gravity = 12
   const level = pool(Math.abs(p.x) > HALF ? p.x : p.x < 8 ? -1 : 1, p.z, p.y)
-  if (shore(p.x, p.z) < 1.25 && was < level) {
+  if (shore(p.x, p.z, p.y) < 1.25 && was < level) {
     const sunk = clamp((level - was) / (2 * r), 0, 1)
     // Corn floats, the rest sinks slowly.
     gravity *= floats ? 1 - 1.6 * sunk : 1 - 0.55 * sunk
@@ -204,10 +205,12 @@ export function fly(o, walls) {
       if (hit < 0) { thud = max(thud, -hit); v.x -= 1.2 * hit * nx; v.z -= 1.2 * hit * nz; o.spin *= -0.5 }
     }
   }
-  const g = ground(p.x, p.z)
+  const top = roof(p.x, p.z, p.y - r) - r
+  if (p.y > top) { p.y = top; if (v.y > 0) { thud = max(thud, v.y); v.y *= -0.2 } }
+  const g = ground(p.x, p.z, p.y)
   if (p.y - r < g) {
     p.y = g + r
-    const n = vec(ground(p.x - 0.15, p.z) - ground(p.x + 0.15, p.z), 0.3, ground(p.x, p.z - 0.15) - ground(p.x, p.z + 0.15)).normalize()
+    const n = vec(ground(p.x - 0.15, p.z, p.y) - ground(p.x + 0.15, p.z, p.y), 0.3, ground(p.x, p.z - 0.15, p.y) - ground(p.x, p.z + 0.15, p.y)).normalize()
     const hit = v.dot(n)
     if (hit < 0) {
       thud = Math.max(thud, -hit)
@@ -322,7 +325,7 @@ export class Hand {
     this.pack = null
     for (const far of [0.7, 0.45, 0.2, 0]) {
       o.at.set(walker.x + look.x * far, 0, walker.z + look.z * far)
-      o.at.y = max(ground(o.at.x, o.at.z), walker.foot) + o.radius + 0.12
+      o.at.y = max(ground(o.at.x, o.at.z, walker.foot), walker.foot) + o.radius + 0.12
       if (!blocked(o.at, o.radius, this.walls)) break
     }
     o.speed.set(0, 0, 0)

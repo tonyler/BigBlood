@@ -1,3 +1,5 @@
+import { stones } from './under.js'
+
 // Square things to bump into and to stand on: walls, floors, counters, stairs, roofs.
 // Each is a box [x0, z0, x1, z1, low, top, rise along x, rise along z]. A list of walls
 // carries them as `walls.blocks`, so whoever knows the walls knows these too.
@@ -11,6 +13,7 @@ export class Blocks {
   constructor(boxes = []) {
     this.cells = new Map()
     this.none = []
+    this.rocks = new Map()       // the caves' own stone, joined to what stands there
     for (const b of boxes) this.add(b)
   }
   // `reach`: how far it moves about its place, along x and z. Its numbers may then change.
@@ -19,10 +22,17 @@ export class Blocks {
     for (let i = Math.floor((b[0] - 1 - rx) / CELL); i <= Math.floor((b[2] + 1 + rx) / CELL); i++) for (let j = Math.floor((b[1] - 1 - rz) / CELL); j <= Math.floor((b[3] + 1 + rz) / CELL); j++) {
       const k = i * 1000 + j
       if (!this.cells.has(k)) this.cells.set(k, [])
+      this.rocks.delete(k)
       this.cells.get(k).push(b)
     }
   }
-  near(x, z) { return this.cells.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) ?? this.none }
+  near(x, z) {
+    const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = i * 1000 + j, own = this.cells.get(k) ?? this.none
+    if (j < 35 || i < -23 || j > 71 || i > 36) return own
+    let all = this.rocks.get(k)
+    if (!all) { const rock = stones(i, j); this.rocks.set(k, all = rock.length ? [...own, ...rock] : own) }
+    return all
+  }
 }
 // How high a box is under a point: stairs rise from one end to the other, roofs follow their shape.
 export const topAt = (b, x, z) => b[5]

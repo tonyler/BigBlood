@@ -65,7 +65,7 @@ function foot(k, rock, roll, tint, many, clear) {
 // Far off nobody can look in: a dark board stands a little inside the mouth.
 const plug = (k, x, y, z, r, turn, colour) => k.within(x, y, z, turn, k => k.board(Array.from({ length: 12 }, (_, i) => [r * cos(i / 6 * PI), r * sin(i / 6 * PI)]), 0, 0.05, colour))
 // A chest of planks, its lid open.
-function chest(k, x, y, z, turn, wood = 'planks 8a5a34') {
+export function chest(k, x, y, z, turn, wood = 'planks 8a5a34') {
   k.within(x, y, z, turn, k => {
     k.box(0, 0, 0, 1.0, 0.44, 0.62, wood, { bevel: 0.03 }).box(0, 0.4, 0, 0.88, 0.05, 0.5, 'metal f2bc3c', { bevel: 0 })
     for (const s of [-1, 1]) k.box(s * 0.36, 0, 0, 0.1, 0.46, 0.66, 'metal c99a3c', { bevel: 0.01 })
@@ -77,7 +77,7 @@ function chest(k, x, y, z, turn, wood = 'planks 8a5a34') {
 
 const GLOW = 1, LEAF = 11, WET = 13
 // A mushroom that shines: a pale stem, light under the cap, spots on it. Large ones can be stood on, and throw one up.
-function mushroom(k, x, y, z, r, tall, [cap, rim, gill], salt = 1, { lean = [0.1 * sin(salt * 3), 0.1 * cos(salt * 5)], spots = r > 0.35, sides = r > 0.5 ? 14 : 6, bounce = 0 } = {}) {
+export function mushroom(k, x, y, z, r, tall, [cap, rim, gill], salt = 1, { lean = [0.1 * sin(salt * 3), 0.1 * cos(salt * 5)], spots = r > 0.35, sides = r > 0.5 ? 14 : 6, bounce = 0 } = {}) {
   const [a, b, c] = [cap, rim, gill].map(rgb), stem = rgb('efe6da'), foot = rgb('b8a8b0'), w = r * 0.24, h = r * 0.62
   turned(k, x, y, z, [[w * 1.5, -0.15, foot], [w * 1.05, tall * 0.2, foot], [w * 0.85, tall * 0.6, stem], [w * 1.1, tall, stem]], r > 0.5 ? 9 : 4, { lean })
   const cx = x + lean[0] * tall, cz = z + lean[1] * tall
@@ -88,9 +88,9 @@ function mushroom(k, x, y, z, r, tall, [cap, rim, gill], salt = 1, { lean = [0.1
     k.solid(x - w, z - w, x + w, z + w, y - 0.2, y + tall)
   }
 }
-const BLUE = ['2fd8cf', '8ffff0', 'd8fff6'], PINK = ['f05fb8', 'ffa8dc', 'ffe4f4'], GOLDEN = ['ff9a3c', 'ffd070', 'fff2c8'], LILAC = ['9a6af0', 'c8a4ff', 'f0e4ff']
+export const BLUE = ['2fd8cf', '8ffff0', 'd8fff6'], PINK = ['f05fb8', 'ffa8dc', 'ffe4f4'], GOLDEN = ['ff9a3c', 'ffd070', 'fff2c8'], LILAC = ['9a6af0', 'c8a4ff', 'f0e4ff']
 // Crystals that grow out of one place, leaning away from each other.
-function crystals(k, x, y, z, size, [dark, light], salt = 1, many = 6) {
+export function crystals(k, x, y, z, size, [dark, light], salt = 1, many = 6) {
   const a = rgb(dark), b = rgb(light)
   for (let i = 0; i < many; i++) {
     const t = i * 2.4 + salt, s = size * (i ? 0.45 + 0.4 * ((i * 0.618 + salt * 0.31) % 1) : 1), r = s * 0.17, d = i ? size * 0.3 : 0, far = i ? 0.5 : 0.08
@@ -104,9 +104,9 @@ function stump(k, x, y, z, r, tall, side, top, { sides = 7, salt = 1, rough = 0.
   k.solid(x - r * 0.8, z - r * 0.8, x + r * 0.8, z + r * 0.8, y - 0.5, y + tall)
 }
 // A sheet of still water, seen from above.
-const water = (k, x, y, z, r, colour, sides = 20) => turned(k, x, y, z, [[r, 0, rgb(colour), WET], [0, 0.001, rgb(colour), WET]], sides)
+export const water = (k, x, y, z, r, colour, sides = 20) => turned(k, x, y, z, [[r, 0, rgb(colour), WET], [0, 0.001, rgb(colour), WET]], sides)
 // Leaves that hang down from `y`, `long` metres.
-function creeper(k, x, y, z, long, turn, colour, salt = 1, wide = 1) {
+export function creeper(k, x, y, z, long, turn, colour, salt = 1, wide = 1) {
   k.within(x, y, z, turn, k => {
     const n = max(2, Math.round(long / 0.34))
     k.bar([0, 0.1, 0], [0.06 * sin(salt), -long, 0], 0.018, 'grain 5a6a34', 4)

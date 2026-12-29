@@ -9,6 +9,7 @@ import { HAMLETS } from './hamlets.js'
 import { CAVES } from './caves.js'
 import { SUNKEN } from './sunken.js'
 import { SKYTOWN } from './skytown.js'
+import { DEPTHS } from './depths.js'
 import { tidy } from '../character/looks.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, ROPE } from '../game/kinds.js'
 
@@ -121,18 +122,19 @@ const PLANS = [
   { name: 'great', site: ONE, build: great, rooms: HALL, lamps: [[-2, 5.3, -5.6, 9.5, TORCH], [2, 5.3, -5.4, 9.5, TORCH], [0, 5.6, 4.4, 9, [0.95, 0.66, 0.36]], [0, 4.6, -17, 13, TORCH]] },
   { name: 'labyrinth', site: TWO, build: labyrinth, rooms: MAZE, lamps: [[0, 3.8, -1, 7, TORCH], [-6, 3.5, -5, 8, TORCH], [6, 3.5, -5, 8, TORCH], [0, 3.5, 7, 9, TORCH]] },
   { name: 'small', site: THREE, build: small, rooms: [], lamps: [] },
-  ...JUNGLE, ...HARBOUR, ...HAMLETS, ...CAVES, ...SUNKEN, ...SKYTOWN
+  ...JUNGLE, ...HARBOUR, ...HAMLETS, ...CAVES, ...SUNKEN, ...SKYTOWN, ...DEPTHS
 ]
 // Whether a place lies in a room of the ruins, where no daylight comes.
 export const vault = (x, z, y) => PLANS.some(({ site: [a, b, r, high], rooms }) => abs(x - a) < r && abs(z - b) < r && rooms.some(v => x - a > v[0] && x - a < v[2] && z - b > v[1] && z - b < v[3] && y - high > v[4] - 0.3 && y - high < v[5]))
 // `kit` makes an empty kit for the pictures; walls, wares and signs go where it says.
 export function ruins(kit = () => new Kit()) {
-  return PLANS.map(({ name, site: [x, z, , y], build, lamps, wide, deep }) => {
-    const kits = [kit(), kit(), kit()]
-    kits[1].indoor = 0.27
-    for (const k of kits) k.matrix.makeTranslation(x, y, z)
+  return PLANS.map(({ name, site: [x, z, , y], build, lamps, wide, deep, middle, under }) => {
+    const kits = [kit(), kit(), kit()], glows = [], [mx, mz] = middle ?? [x, z]
+    // Down in the caves everything is as dark as the place it stands in.
+    if (under) for (const k of kits) k.indoor = 0.1; else kits[1].indoor = 0.27
+    for (const k of kits) { k.matrix.makeTranslation(x, y, z); k.glows = glows }
     build(...kits)
     const [shell, inside, blind] = kits
-    return { name, at: [x, z, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) }
+    return { name, at: [mx, mz, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, under, glows, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) }
   })
 }
