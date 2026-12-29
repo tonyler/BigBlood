@@ -41,6 +41,7 @@ import { KO } from './game/ragdoll.js'
 import { FLAGS } from './world/course.js'
 import { Course, clock } from './game/course.js'
 import { Parkour } from './game/parkour.js'
+import { Stages } from './game/stages.js'
 import { Race } from './game/race.js'
 import { Paintball } from './game/paintball.js'
 import { Dodgeball } from './game/dodgeball.js'
@@ -127,8 +128,9 @@ const company = new Company({ walker, hand, items, rides, spots, guests: view.gu
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
 const arcade = company.arcade = new Arcade({ walker, games: { parkour, race: racing, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
 const score = new Score($('#count'), $('#ranks')), track = new Track($('#track')), fighting = new Fighting($('#fight')), flash = $('#flash')
+const stages = new Stages(arcade.games)
 const games = new Games($('#arcade'), {
-  arcade,
+  arcade, stages,
   open() { letGo(); if (menu.open) menu.show(false); document.body.classList.add('paused'); document.exitPointerLock?.() },
   close() { document.body.classList.remove('paused'); catchMouse() }
 })
@@ -792,7 +794,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, course, parkour, racing, paintball, dodgeball, arcade, games, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, course, parkour, racing, paintball, dodgeball, arcade, games, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

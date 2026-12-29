@@ -1,4 +1,5 @@
 import { AHEAD, MAPS, build, layOut } from '../world/parkour.js'
+import { Plan } from '../world/kit.js'
 import { THEMES } from '../world/arenas.js'
 
 // One dog on one map of the parkour shop: what moves there moves by the clock on the wall, so
@@ -27,7 +28,7 @@ export class Parkour {
   // Everything of a map, made when it is first asked for.
   get(map) {
     if (this.built.has(map)) return this.built.get(map)
-    const way = layOut(map), kit = build(way, map.theme, map.key), { walls } = this
+    const way = layOut(map), kit = build(way, map.theme, map.key, new Plan()), { walls } = this
     for (const b of kit.solids) walls.blocks.add(b)
     const movers = way.decks.filter(d => d.kind === 'float' || d.kind === 'blink').map((d, i) => {
       const b = [d.x - d.hx, d.z - d.hz, d.x + d.hx, d.z + d.hz, d.top - d.thick, d.top, 0, 0], f = { deck: d, b, off: [0, 0, 0], there: 1 }
@@ -38,7 +39,7 @@ export class Parkour {
     for (const { b, speed } of way.belts) { b.speed = speed; b.went = [0, 0, 0] }
     // Where the things that hit are, in the world.
     const spot = (o, up) => { const { deck: d, along = 0 } = o, [fx, fz] = AHEAD[d.h]; return { ...o, f: [fx, fz], r: [-fz, fx], at: [d.x + fx * along, d.top + up, d.z + fz * along] } }
-    const all = { way, kit, movers, sweepers: way.sweepers.map(s => spot(s, s.high)), swings: way.swings.map(s => spot(s, s.up)), fists: way.fists.map(s => spot(s, 0)) }
+    const all = { kind: 'parkour', map, way, kit, movers, sweepers: way.sweepers.map(s => spot(s, s.high)), swings: way.swings.map(s => spot(s, s.up)), fists: way.fists.map(s => spot(s, 0)) }
     this.built.set(map, all)
     return all
   }

@@ -16,7 +16,9 @@ const look = (camera, x, y, z, yaw) => {
   return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
 }
 
-test('nobody of the village appears or goes within sight', () => {
+test('nobody of the village appears or goes within sight', t => {
+  // Clothes are made for a few milliseconds a frame. Here a clock of its own counts, so that a busy computer changes nothing; what it costs is for check/browser.mjs.
+  let clock = 0; t.mock.method(performance, 'now', () => clock += 0.02)
   const folk = new Folk(new Scene(), valley, town, QUALITY.low.folk), camera = new PerspectiveCamera(54, 16 / 9, 0.035, 1600)
   camera.rotation.order = 'YXZ'
   for (let k = 0; k < 400; k++) { look(camera, 0, 2, -40, Math.PI); folk.update(1 / 60, camera, { x: 0, z: -40, eye: 2 }, 1) }

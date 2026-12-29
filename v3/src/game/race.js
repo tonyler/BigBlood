@@ -1,4 +1,4 @@
-import { LAPS, MAPS, build, grid, layOut, place } from '../world/race.js'
+import { LAPS, MAPS, grid, layOut, place } from '../world/race.js'
 import { THEMES } from '../world/arenas.js'
 import { tidy } from '../character/looks.js'
 import { Quaternion } from 'three'
@@ -57,7 +57,7 @@ export class Race {
   least(map) { return map.par * 0.6 }
   get(map) {
     if (this.built.has(map)) return this.built.get(map)
-    const way = layOut(map), all = { way, kit: build(map), movers: [], sweepers: [], swings: way.swings, fists: [] }
+    const way = layOut(map), all = { kind: 'race', map, way, movers: [], sweepers: [], swings: way.swings, fists: [] }
     this.built.set(map, all)
     return all
   }

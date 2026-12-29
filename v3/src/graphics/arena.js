@@ -1,7 +1,8 @@
 import { BackSide, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
-import { Kit, sheet } from '../world/kit.js'
+import { Kit } from '../world/kit.js'
+import { drawn } from '../game/stages.js'
 import { THEMES, seeded } from '../world/arenas.js'
-import { geometry, none, painted } from './built.js'
+import { geometry, none, painted, shaped } from './built.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
 import { draw } from './signs.js'
@@ -201,12 +202,12 @@ export class Arena {
   enter(map, stage) {
     if (this.stage === stage) return
     this.leave()
-    const { valley, scene } = this, T = THEMES[map.theme], C = T.hits, { way, kit } = stage
+    const { valley, scene } = this, T = THEMES[map.theme], C = T.hits, { way } = stage, { lists, about, signs: marks, used } = stage.drawn ?? drawn(stage)
     this.stage = stage
     const v = value => ({ value }), sky = this.sky = {
       skyTop: v(tint(T.sky[0])), skyLow: v(tint(T.sky[1])), skyMist: v(tint(T.mist)), inShade: v(tint(T.shade)), inLight: v(tint(T.day)), fromBelow: v(T.glow ? tint(T.glow) : new Vector3()), thickness: v(T.thick)
     }
-    const signs = this.signs = new CanvasTexture(draw(kit.signs, sheet(kit.signs)))
+    const signs = this.signs = new CanvasTexture(draw(marks, used))
     signs.minFilter = LinearMipmapLinearFilter; signs.magFilter = LinearFilter; signs.anisotropy = valley.quality.sharp; signs.flipY = false
     const paint = this.paint = painted(valley, signs, none(), false, sky)
     this.group = new Group(); this.shades = new Group(); this.shapes = []
@@ -215,8 +216,10 @@ export class Arena {
       if (casts) { m.shade = new Mesh(g, casting); m.shade.matrixAutoUpdate = false; this.shades.add(m.shade) }
       return m
     }
-    add(stage.shape ??= geometry(kit))
-    this.shapes.length = 0                                    // the big one is kept for the next time
+    // The big one. Its lists go to the graphics chip and are let go: who comes back gets new ones.
+    const big = add(shaped(lists, about)).geometry
+    stage.drawn = null
+    for (const a of [...Object.values(big.attributes), big.index]) a.onUpload(function () { this.array = null })
     this.movers = stage.movers.map(f => {
       const d = f.deck, m = add(made(k => T.skin(k, d.w, d.d, { thick: d.thick, i: d.i, rnd: seeded('m' + d.i), small: true, down: d.thick + 0.45 })))
       m.turn = -d.h * PI / 2
@@ -258,7 +261,6 @@ export class Arena {
     this.scene.remove(this.group); this.casting.remove(this.shades)
     for (const g of this.shapes) g.dispose()
     this.splats?.dispose()
-    this.stage.shape?.dispose()
     for (const m of [this.paint, this.floor.material, this.dome.material, this.signs]) m.dispose()
     this.stage = this.karts = this.splats = this.balls = null; this.valley.sunAt = null
   }

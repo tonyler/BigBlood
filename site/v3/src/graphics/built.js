@@ -1,5 +1,5 @@
-import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Sphere, Vector3, Vector4 } from '../../vendor/three.core.js'
-import { PAINTS } from '../world/kit.js'
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Vector3, Vector4 } from '../../vendor/three.core.js'
+import { PAINTS, round } from '../world/kit.js'
 import { faces, floorOf } from './cover.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
@@ -342,24 +342,17 @@ void main(){
  #endif
 }`
 
-// The ball and the box around all corners, as three.js works them out, only faster.
-function round(p) {
-  if (!p.length) return [new Sphere(new Vector3(), 0), new Box3(new Vector3(), new Vector3())]
-  let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9, r = 0
-  for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (z < c) c = z; if (z > f) f = z }
-  const x = (a + d) / 2, y = (b + e) / 2, z = (c + f) / 2, box = new Box3(new Vector3(a, b, c), new Vector3(d, e, f))
-  for (let i = 0; i < p.length; i += 3) { const u = p[i] - x, v = p[i + 1] - y, w = p[i + 2] - z, l = u * u + v * v + w * w; if (l > r) r = l }
-  return [new Sphere(new Vector3(x, y, z), Math.sqrt(r)), box]
-}
 // Takes the kit's lists as they are: a kit is empty afterwards.
-export function geometry(kit) {
-  const g = new BufferGeometry(), { position, normal, tint, look, index } = kit.take()
+export const geometry = kit => shaped(kit.take())
+// The same from the lists themselves; `about`: the ball and the box around them, where they are known.
+export function shaped({ position, normal, tint, look, index }, about = round(position)) {
+  const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(position, 3))
   g.setAttribute('normal', new BufferAttribute(normal, 3, true))
   g.setAttribute('tint', new BufferAttribute(tint, 4, true))
   g.setAttribute('look', new BufferAttribute(look, 3))
   g.setIndex(new BufferAttribute(index, 1))
-  ;[g.boundingSphere, g.boundingBox] = round(position)
+  ;[g.boundingSphere, g.boundingBox] = about
   return g
 }
 export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4()) }, lampTint: { value: [0, 1, 2, 3].map(() => new Vector3()) }, film: { value: new Vector3() }, mud: { value: 0 } })

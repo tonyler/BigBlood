@@ -1,4 +1,4 @@
-import { Kit } from './kit.js'
+import { Kit, Plan } from './kit.js'
 import { THEMES, placeOf, seeded } from './arenas.js'
 
 // The fields of the paintball shop: small places with walls to hide behind, stairs to climb and
@@ -481,10 +481,14 @@ export const PAINT = [
 PAINT.forEach((m, i) => { m.at = placeOf(FIRST + i); m.field = true })
 
 // ---- All of a field ---------------------------------------------------------------------
-const built = new Map()
+// What one bumps into there, once for all: `kit` has no shapes. For those there is `build`.
+const known = new Map()
 export function layOut(map) {
-  if (built.has(map)) return built.get(map)
-  const k = new Kit(), rnd = seeded(map.key), T = THEMES[map.theme], [ox, oy, oz] = map.at, [w, d] = map.size, starts = [], gifts = [], floor = oy - T.deep
+  if (!known.has(map)) known.set(map, build(map, new Plan()))
+  return known.get(map)
+}
+export function build(map, k = new Kit()) {
+  const rnd = seeded(map.key), T = THEMES[map.theme], [ox, oy, oz] = map.at, [w, d] = map.size, starts = [], gifts = [], floor = oy - T.deep
   const set = { start(x, z, y = 0) { const p = k.spot(x, y, z); starts.push([p[0], p[1], p[2], atan2(ox - p[0], p[2] - oz)]) }, gift(x, z, y = 0) { gifts.push(k.spot(x, y, z)) } }
   k.within(ox, oy, oz, 0, k => {
     map.draw(k, set, rnd)
@@ -498,9 +502,7 @@ export function layOut(map) {
     put.push([x, z, r]); i++
     k.within(x, oy, z, 0, k => draw(k, rnd, T.deep))
   }
-  const all = { kit: k, starts, gifts, way: { middle: [ox, oy, oz], floor, flags: [], belts: [] }, box: [ox - w / 2, oz - d / 2, ox + w / 2, oz + d / 2] }
-  built.set(map, all)
-  return all
+  return { kit: k, starts, gifts, way: { middle: [ox, oy, oz], floor, flags: [], belts: [] }, box: [ox - w / 2, oz - d / 2, ox + w / 2, oz + d / 2] }
 }
 // A fence with a net, and above it nothing one sees but nothing one gets through.
 function edge(k, w, d, T, map) {

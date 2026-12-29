@@ -134,9 +134,9 @@ function field(map, wide, high) {
 
 export class Games {
   // `catchMouse()` gives the mouse back to the game, `letGo()` lets go of everything held down.
-  constructor(root, { arcade, open, close }) {
-    Object.assign(this, { root, arcade, told: open, closed: close })
-    this.open = false; this.mode = ''; this.kind = 'parkour'; this.sort = 'All'; this.map = null; this.seen = ''
+  constructor(root, { arcade, stages, open, close }) {
+    Object.assign(this, { root, arcade, stages, told: open, closed: close })
+    this.open = false; this.mode = ''; this.kind = 'parkour'; this.sort = 'All'; this.map = null; this.seen = ''; this.todo = []; this.busy = false
   }
   // A time, or whatever else a game counts.
   says(v, kind = this.kind) { return this.arcade.games[kind].show?.(v) ?? clock(v) }
@@ -151,7 +151,19 @@ export class Games {
     this.root.querySelector('.card[aria-pressed=true]')?.scrollIntoView({ block: 'center' })
   }
   hide() { if (!this.open) return; this.open = false; this.root.hidden = true; document.activeElement?.blur?.(); this.closed() }
-  play(together) { const { kind, map } = this; this.hide(); this.arcade.play(kind, map, together) }
+  // The place itself is made ready while one still chooses, see game/stages.js. Whoever is faster than that waits a moment.
+  async play(together) {
+    const { kind, map, stages } = this
+    if (this.waits) return
+    if (!stages.ready(kind, map)) {
+      const { activeElement: b } = document, going = b?.tagName === 'BUTTON' && this.root.contains(b) ? b : null, word = going?.textContent
+      this.waits = true; if (going) going.textContent = 'One moment…'
+      await stages.want(kind, map)
+      this.waits = false; if (going) going.textContent = word
+      if (!this.open || this.map !== map || this.kind !== kind) return
+    }
+    this.hide(); this.arcade.play(kind, map, together)
+  }
   // The arrow keys and the Escape key.
   key(a) {
     if (a.code === 'Escape') { a.preventDefault(); this.hide(); return }
@@ -169,12 +181,22 @@ export class Games {
     if (top) this.list.scrollTop = top
   }
   draw() {
+    this.todo.length = 0
     this.seen = JSON.stringify([this.arcade.waiting().map(([f, k, m]) => [f.id, f.name, k, m.key]), this.mode === 'result' && this.arcade.ranks().map(r => [r.name, r.done, r.done && r.time]), Object.keys(this.arcade.tops).length])
-    if (this.mode === 'shop') this.shop(); else this.result()
+    if (this.mode === 'shop') { this.shop(); this.stages.want(this.kind, this.map) } else this.result()
   }
   stars(map) { const s = el('span', 'stars'); s.innerHTML = Array.from({ length: 5 }, (_, i) => star.replace('<svg', `<svg class="${i < map.stars ? 'on' : ''}"`)).join(''); s.setAttribute('aria-label', LEVEL[map.stars]); return s }
   medal(n) { const m = el('span', 'medal'); m.innerHTML = coin(n); m.title = PRIZE[n]; return m }
-  image(map) { const from = picture(map), to = el('canvas'); to.width = from.width; to.height = from.height; to.getContext('2d').drawImage(from, 0, 0); return to }
+  // A map that was never seen before is drawn in a frame of its own, or a shop full of them would stop the game.
+  image(map) {
+    const to = el('canvas'), fill = () => { const from = picture(map); to.width = from.width; to.height = from.height; to.getContext('2d').drawImage(from, 0, 0) }
+    if (drawn.has(map)) { fill(); return to }
+    to.width = 384; to.height = 216
+    this.todo.push([map, fill])
+    const next = () => { this.busy = this.open && this.todo.length > 0; if (this.busy) { this.todo.shift()[1](); requestAnimationFrame(next) } }
+    if (!this.busy) { this.busy = true; requestAnimationFrame(next) }
+    return to
+  }
   shop() {
     const { arcade, kind } = this, { title, what } = SHOPS[kind], head = el('header'), name = el('div', 'name'), tabs = el('div', 'tabs'), body = el('div', 'body'), list = this.list = el('div', 'cards'), cup = arcade.cup(kind), wait = arcade.waiting().filter(w => w[1] === kind)
     name.append(el('strong', '', title), el('span', '', what))
@@ -220,6 +242,7 @@ export class Games {
     if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? this.says(x.time) : going)); list.append(li) } box.append(list) }
     else box.append(this.table(r.cup ? 'Cup of the day' : SHOPS[kind].best ?? 'Best times', arcade.table(kind, map, r.cup)))
     const go = el('div', 'go'), maps = this.maps, after = maps[(maps.indexOf(map) + 1) % maps.length]
+    this.stages.want(kind, after)
     go.append(button(together ? 'Once more together' : 'Again', () => { this.hide(); arcade.again() }, 'first solo'), button('Next ' + one, () => { this.map = after; this.play(together) }), button(`All ${one}s`, () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
     box.append(go)
     this.root.replaceChildren(box)

@@ -56,8 +56,25 @@ export class Ways {
       this.nodes.push(...cell); this.cells.push(cell)
     }
     for (const n of this.nodes) this.link(n)
-    this.g = new Float32Array(this.nodes.length); this.from = new Int32Array(this.nodes.length); this.seen = new Int32Array(this.nodes.length); this.round = 0
+    for (const n of this.nodes) n.by = null
+    this.ready()
   }
+  // As plain lists of numbers, which another thread hands over in no time, and back again.
+  packed() {
+    const { nodes, wide, deep, box } = this, all = nodes.flatMap(n => n.links)
+    return { wide, deep, box, spots: Float64Array.from(nodes.flatMap(n => [n.x, n.y, n.z])), cells: Int32Array.from(nodes, n => n.j * wide + n.i), slope: Uint8Array.from(nodes, n => +n.slope), many: Uint8Array.from(nodes, n => n.links.length), to: Int32Array.from(all, l => l[0]), long: Float64Array.from(all, l => l[1]), how: Int8Array.from(all, l => l[2]) }
+  }
+  static from({ wide, deep, box, spots, cells, slope, many, to, long, how }, solids) {
+    const w = Object.assign(Object.create(Ways.prototype), { solids, wide, deep, box, nodes: [], cells: Array.from({ length: wide * deep }, () => []) })
+    let l = 0
+    for (let id = 0; id < cells.length; id++) {
+      const links = [], n = { x: spots[id * 3], y: spots[id * 3 + 1], z: spots[id * 3 + 2], i: cells[id] % wide, j: floor(cells[id] / wide), by: null, links, id, slope: !!slope[id] }
+      for (const end = l + many[id]; l < end; l++) links.push([to[l], long[l], how[l]])
+      w.nodes.push(n); w.cells[cells[id]].push(n)
+    }
+    return w.ready()
+  }
+  ready() { const { length } = this.nodes; this.g = new Float32Array(length); this.from = new Int32Array(length); this.seen = new Int32Array(length); this.round = 0; return this }
   at(i, j) { return i < 0 || j < 0 || i >= this.wide || j >= this.deep ? [] : this.cells[j * this.wide + i] }
   // Is there room for a dog that stands there?
   free(by, x, y, z, r = BODY - 0.03) { return !by.some(b => b[4] < y + TALL && topAt(b, min(b[2], max(b[0], x)), min(b[3], max(b[1], z))) > y + STEP && wayOut(b, x, z, r)) }

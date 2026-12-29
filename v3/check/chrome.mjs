@@ -41,12 +41,17 @@ wire.onmessage = ({ data }) => {
 // Frames only come when they are asked for, so that every run sees the same (`__now`: one at once, whose dots can still be read). `blind(true)`: everything is
 // done as always, also handed to the graphics chip, only that no dots are drawn. Without a real chip those
 // take nearly all the time. `__paints`: how many paints were made ready for the chip so far; a new one stops the picture.
+// `__chip`: how many bytes of shapes the chip holds.
 const gate = `{let q=[],t=0;const real=requestAnimationFrame.bind(window)
 const all=()=>{const c=q;q=[];for(const f of c)f(t)}
 window.requestAnimationFrame=f=>{if(!window.sunvale)real(n=>{if(!window.sunvale){t=n;all()}});return q.push(f)}
 window.__now=ms=>{t+=ms;all()}
 window.__step=async(n=1,ms=33)=>{for(let i=0;i<n;i++){__now(ms);await new Promise(r=>setTimeout(r,0))}}
 window.__paints=0;const G=WebGL2RenderingContext.prototype,link=G.linkProgram;G.linkProgram=function(p){window.__paints++;link.call(this,p)}
+window.__chip=0;const sizes=new WeakMap(),on={},{bindBuffer:bind,bufferData:fill,deleteBuffer:drop}=G
+G.bindBuffer=function(t,b){on[t]=b;bind.call(this,t,b)}
+G.bufferData=function(t,d,...more){const b=on[t],n=typeof d==='number'?d:d?.byteLength??0;if(b){window.__chip+=n-(sizes.get(b)??0);sizes.set(b,n)}fill.call(this,t,d,...more)}
+G.deleteBuffer=function(b){if(b){window.__chip-=sizes.get(b)??0;sizes.delete(b)}drop.call(this,b)}
 const own={},names=['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','clear','blitFramebuffer']
 window.blind=on=>{const gl=sunvale.view.renderer.getContext();for(const n of names){own[n]??=gl[n];gl[n]=on?()=>{}:own[n]}}}`
 export async function page(quality, more = '') {

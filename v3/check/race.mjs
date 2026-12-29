@@ -26,16 +26,19 @@ const inside = async (TIMES, seed) => {
   // What is handed to the chip.
   const gl = V.renderer.getContext(); let sent = 0
   for (const name of ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D']) { const real = gl[name].bind(gl); gl[name] = (...a) => { const l = a.findLast(x => x?.byteLength), at = a.indexOf(l); sent += l ? typeof a.at(-1) === 'number' && name === 'bufferSubData' && a.length > 4 ? a.at(-1) * l.BYTES_PER_ELEMENT : l.byteLength : 0; return real(...a) } }
+  // Which question to the chip had to wait for an answer.
+  let wait = ['', 0]
+  for (const name of ['linkProgram', 'getProgramParameter', 'getProgramInfoLog', 'getShaderPrecisionFormat', 'getParameter', 'getError', 'readPixels', 'finish', 'checkFramebufferStatus', 'texImage2D', 'texSubImage2D', 'texStorage2D', 'generateMipmap', 'bufferData', 'drawElements', 'drawElementsInstanced', 'drawArrays', 'drawArraysInstanced', 'getActiveUniform', 'getActiveAttrib', 'getUniformLocation', 'clear', 'invalidateFramebuffer', 'blitFramebuffer', 'clientWaitSync', 'getQueryParameter']) { const real = gl[name]?.bind(gl); if (real) gl[name] = (...a) => { const t = performance.now(), r = real(...a), ms = performance.now() - t; if (ms > wait[1]) wait = [name, ms]; return r } }
   // Five steps, one picture.
   const draw = V.draw.bind(V); let step = 0, row = null
   V.draw = (...a) => {
     if (++step % TIMES) return
     for (const k in parts) parts[k] = 0
-    sent = 0
+    sent = 0; wait = ['', 0]
     const t = performance.now(); draw(...a); const ms = performance.now() - t, { render } = V.renderer.info
     let bare = 0          // squares around one's feet where nothing is planted yet
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = Math.floor(w.x / TILE) + i, b = Math.floor(w.z / TILE) + j; if (Math.abs(a * TILE + TILE / 2) > 200 || Math.abs(b * TILE + TILE / 2) > 200) if (land((a + 0.5) * TILE, (b + 0.5) * TILE) > 0 && !flora.has(a, b)) bare++ }
-    row = { ms, how: R.how, at: [w.x, w.foot, w.z].map(Math.round), ...!V.arena.stage && { house: V.built.late, rock: V.under.late, land: valley.lands.late, bare: V.under.deep ? 0 : bare }, paints: __paints, calls: render.calls, k: Math.round(render.triangles / 1000), sent, parts: Object.entries(parts).filter(p => p[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ') }
+    row = { ms, wait: wait[1] > 3 ? `${wait[0]} ${wait[1].toFixed(0)}` : '', how: R.how, at: [w.x, w.foot, w.z].map(Math.round), ...!V.arena.stage && { house: V.built.late, rock: V.under.late, land: valley.lands.late, bare: V.under.deep ? 0 : bare }, paints: __paints, calls: render.calls, k: Math.round(render.triangles / 1000), sent, parts: Object.entries(parts).filter(p => p[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ') }
   }
   // In real time: what other threads get ready has no more time for it than it would have in play.
   R.picture = async () => {
@@ -84,7 +87,7 @@ const inside = async (TIMES, seed) => {
     caves: async n => { free(); const way = among([...WAYS, ...HILLWAYS]).map(([x, z, f]) => [x, z, f]); if (roll() < 0.5) way.reverse(); const [x, z, f] = way[0]; s.stand(x, z, 0, 0, f + 1); await go(null, way.slice(1), n) },
     'car in the caves': async n => { const way = WAYS[1].map(([x, z, f]) => [x, z, f]), car = s.rides.list[0]; board(car, 146, 590, 0); await go(car, way, n) },
     boat: async n => { const car = among(s.rides.list.filter(r => r.family === 'boat')); board(car, 470, 110, 1.57, 0); await go(car, [[620, 150], [560, -120], [760, 40], [640, 420]], n) },
-    'mini game': async n => { free(); const [kind, g] = among(Object.entries(s.arcade.games)); s.arcade.play(kind, among(g.maps)); R.how = kind; for (let i = 0; i < Math.min(n, 90); i++) { key('KeyW'); w.yaw += span(-0.1, 0.1); mischief(); await R.picture() } s.arcade.leave() }
+    'mini game': async n => { free(); const [kind, g] = among(Object.entries(s.arcade.games)); const map = among(g.maps); await s.stages.want(kind, map); s.arcade.play(kind, map); R.how = kind; for (let i = 0; i < Math.min(n, 90); i++) { key('KeyW'); w.yaw += span(-0.1, 0.1); mischief(); await R.picture() } s.arcade.leave() }
   }
   const order = ['dog', 'car', 'caves', 'plane', 'mini game', 'boat', 'car in the caves', 'dog', 'plane']
   let turn = 0
@@ -100,7 +103,8 @@ try {
   await p.run(`await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='Check';f.requestSubmit();await __step(3);blind(true)`)
   await p.run(`await (${inside})(${TIMES},${seed})`)
   await p.run('while(s.view.rest?.length)await __step(1);await race.run(60);race.rows.length=0;race.metres=0')
-  const paints = await p.run('while(s.view.rest?.length)await __step(1);return __paints'), held = [await p.held()]
+  // Without a real chip all paints are still being made at this point: that is over first, or it would be blamed on the race.
+  const paints = await p.run('while(s.view.rest?.length)await __step(1);const g=s.view.renderer.getContext();g.finish();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4));race.rows.length=0;return __paints'), held = [await p.held()]
   let rows = []
   for (let n = 0; n < many; n += many / 8) {
     await p.run(`await race.run(${many / 8})`)
@@ -118,9 +122,9 @@ try {
   say(`thousand bytes to the chip:          ${spread(r => r.sent / 1000)}`)
   for (const [name, off] of [['a house or ruin', r => r.house ?? 1e9], ['land', r => r.land ?? 1e9]]) for (const near of [60, 150, 400]) say(`${name} not there yet within ${near} m: ${rows.filter(r => off(r) < near).length} pictures`)
   say(`rock of the caves not there yet: ${rows.filter(r => r.rock).length} pictures, trees around one's feet: ${rows.filter(r => r.bare).length}`)
-  say('Slowest:'); for (const r of [...rows].sort((a, b) => b.ms - a.ms).slice(0, 12)) say(`  ${r.ms.toFixed(0)} ms, ${r.how}, ${r.at}: ${r.parts}; ${(r.sent / 1000).toFixed(0)} KB`)
+  say('Slowest:'); for (const r of [...rows].sort((a, b) => b.ms - a.ms).slice(0, 12)) say(`  ${r.ms.toFixed(0)} ms, ${r.how}, ${r.at}: ${r.parts}; ${r.wait}; ${(r.sent / 1000).toFixed(0)} KB`)
   const by = {}; for (const r of rows) (by[r.how] ??= []).push(r)
-  for (const [how, l] of Object.entries(by)) { const o = l.map(r => r.ms).sort((a, b) => a - b); say(`  ${how}: ${l.length} pictures, ${o[o.length >> 1].toFixed(1)} ms, 99%: ${o[Math.floor(o.length * 0.99)].toFixed(1)}; late: ${l.filter(r => r.house < 150 || r.rock || r.land < 400).length}`) }
+  for (const [how, l] of Object.entries(by)) { const o = l.map(r => r.ms).sort((a, b) => a - b); say(`  ${how}: ${l.length} pictures, ${o[o.length >> 1].toFixed(1)} ms, 99%: ${o[Math.floor(o.length * 0.99)].toFixed(1)}; late: ${l.filter(r => (r.house ?? 1e9) < 150 || r.rock || (r.land ?? 1e9) < 400).length}`) }
   const made = rows.at(-1).paints - paints
   must(made === 0, `${made} paints were only made while playing`)
   must(!p.errors.length, `${p.errors.length} errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`)

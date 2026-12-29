@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
+import { Box3, Euler, Matrix4, Quaternion, Sphere, Vector3 } from 'three'
 import { KINDS, kindOf } from '../game/kinds.js'
 
 // A box of building bricks for houses, furniture and machines. Every call adds a shape to
@@ -234,6 +234,37 @@ export class Kit {
     return this
   }
   use(word, does, x, y, z, reach = 1.1) { this.uses.push({ word, does, at: this.spot(x, y, z), reach }); return this }
+}
+
+// Only what one bumps into, climbs or sits on: the same calls, and nothing is drawn. For whoever
+// has to know a place at once, long before anybody sees it.
+export class Plan extends Kit {
+  corner() { return 0 }
+  face() { return this }
+  board() { return this }
+  bar() { return this }
+  sign() { return this }
+  box(x, y, z, w, h, d, colour, { solid = false, turn = 0, tip = 0, roll = 0 } = {}) {
+    if (!solid) return this
+    if (turn || tip || roll) return this.within(x, y, z, turn, () => this.box(0, 0, 0, w, h, d, colour, { solid }), { tip, roll })
+    return this.solid(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, y + h)
+  }
+  lathe(x, y, z, line, colour, { solid = false, tip = 0, roll = 0, turn = 0 } = {}) {
+    if (!solid) return this
+    if (tip || roll || turn) return this.within(x, y, z, turn, () => this.lathe(0, 0, 0, line, colour, { solid }), { tip, roll })
+    const r = max(...line.map(q => q[0])) * 0.85
+    return this.solid(x - r, z - r, x + r, z + r, y, y + line[line.length - 1][1])
+  }
+}
+
+// The ball and the box around all corners, as three.js works them out, only faster.
+export function round(p) {
+  if (!p.length) return [new Sphere(new Vector3(), 0), new Box3(new Vector3(), new Vector3())]
+  let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9, r = 0
+  for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (z < c) c = z; if (z > f) f = z }
+  const x = (a + d) / 2, y = (b + e) / 2, z = (c + f) / 2, box = new Box3(new Vector3(a, b, c), new Vector3(d, e, f))
+  for (let i = 0; i < p.length; i += 3) { const u = p[i] - x, v = p[i + 1] - y, w = p[i + 2] - z, l = u * u + v * v + w * w; if (l > r) r = l }
+  return [new Sphere(new Vector3(x, y, z), Math.sqrt(r)), box]
 }
 
 // Finds a place for every sign on one square sheet: rows of the same height, filled from the left.

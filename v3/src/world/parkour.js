@@ -108,8 +108,8 @@ export class Way {
 }
 
 // Draws a settled way and all around it, and gives the kit: shapes, solids, ropes, signs.
-export function build(way, theme, word) {
-  const k = new Kit(), rnd = seeded(word), T = THEMES[theme], C = T.hits
+export function build(way, theme, word, k = new Kit()) {
+  const rnd = seeded(word), T = THEMES[theme], C = T.hits
   for (const d of way.decks) {
     const turn = -d.h * 90, how = { thick: d.thick, i: d.i, rnd, small: !!d.small, icy: d.icy && !d.slope, down: d.free ? d.top - way.floor : d.thick + 0.45 }
     if (d.kind === 'float' || d.kind === 'blink') continue

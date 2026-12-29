@@ -180,13 +180,15 @@ export class Fight {
 
   get(map) {
     if (this.built.has(map)) return this.built.get(map)
-    const field = layOut(map), all = { way: field.way, kit: field.kit, movers: [], sweepers: [], swings: [], fists: [], field, ways: null }
+    const field = layOut(map), all = { kind: 'fight', map, way: field.way, movers: [], sweepers: [], swings: [], fists: [], field, ways: null }
     for (const b of field.kit.solids) { b.unseen = b[4] < map.at[1] - 20 && b[5] > map.at[1] + 13; this.walls.blocks.add(b) }
     this.built.set(map, all)
     return all
   }
   enter(map, walker) {
     this.map = map; this.stage = this.get(map); this.walker = walker; this.running = false
+    // The ways through a place are a heavy list: only those of the last one are kept.
+    if (this.last !== this.stage) { if (this.last) this.last.ways = this.last.reached = this.last.open = null; this.last = this.stage }
     const { field } = this.stage
     this.solids = field.kit.solids; this.starts = field.starts; this.floor = map.at[1] - 8
     if (!this.together) this.finds()
@@ -196,7 +198,7 @@ export class Fight {
   // The ways are only worked out for those who need them.
   finds() {
     const { stage, map } = this
-    stage.ways ??= new Ways(stage.field.kit.solids, stage.field.box, map.at[1] - 2)
+    stage.ways ??= stage.drawn?.ways ? Ways.from(stage.drawn.ways, stage.field.kit.solids) : new Ways(stage.field.kit.solids, stage.field.box, map.at[1] - 2)
     this.ways = stage.ways; stage.reached ??= this.ways.reach(this.ways.near(...this.starts[0])); this.reached = stage.reached
     this.open = stage.open ??= this.ways.nodes.filter(n => this.reached.has(n.id))
   }

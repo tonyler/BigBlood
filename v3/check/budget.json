@@ -1,4 +1,22 @@
 { "levels": {
-  "pocket": { "objects": 60, "lists": 150, "places": {} },
-  "phone": { "objects": 60, "lists": 150, "places": {} }
+  "pocket": { "objects": 60, "lists": 185, "places": {
+    "village": [180, 1090],
+    "square": [145, 1160],
+    "jungle": [60, 340],
+    "snow": [60, 270],
+    "in the caves": [140, 410],
+    "pyramids": [45, 130],
+    "sky village": [55, 440],
+    "over the valley": [100, 380]
+  } },
+  "phone": { "objects": 60, "lists": 185, "places": {
+    "village": [195, 1210],
+    "square": [155, 1360],
+    "jungle": [70, 430],
+    "snow": [60, 280],
+    "in the caves": [205, 430],
+    "pyramids": [50, 160],
+    "sky village": [70, 530],
+    "over the valley": [100, 380]
+  } }
 } }
