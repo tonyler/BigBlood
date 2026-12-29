@@ -357,7 +357,7 @@ export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4(
 // punched out, so the graphics chip knows early what is hidden behind and need not paint it.
 export const painted = (valley, signs, own = none(), moves = false, sky = null, solid = false) => new ShaderMaterial({
   glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, side: solid ? FrontSide : DoubleSide,
-  defines: { ...solid && { SOLID: 1 }, ...moves && { MOVING: 1 }, ...sky && { ARENA: 1 }, TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own, ...sky }
+  defines: { ...valley.uniforms.grain && { DICED: 1 }, ...solid && { SOLID: 1 }, ...moves && { MOVING: 1 }, ...sky && { ARENA: 1 }, TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own, ...sky }
 })
 
 // The lights of the dark houses, in the house's own square: x, y, z, how far they reach, their colour.
@@ -430,7 +430,7 @@ export class Built {
     for (const { h, own, tints, shell, inside, blind, middle } of this.houses) {
       shell.visible = !deep && haze.shows(shell.geometry.boundingSphere, eye)
       if (!shell.visible) { inside.visible = blind.visible = false; continue }
-      const near = Math.hypot(eye.x - middle[0], eye.z - middle[1]) < quality.rooms
+      const near = Math.hypot(eye.x - middle[0], eye.z - middle[1]) < quality.rooms && Math.abs(eye.y - shell.geometry.boundingSphere.center.y) < quality.rooms + shell.geometry.boundingSphere.radius
       inside.visible = near; blind.visible = !near
       const away = Math.hypot(eye.x - shell.geometry.boundingSphere.center.x, eye.y - shell.geometry.boundingSphere.center.y, eye.z - shell.geometry.boundingSphere.center.z) - shell.geometry.boundingSphere.radius * 0.7
       plainer.suit(shell, away); plainer.suit(blind, away)

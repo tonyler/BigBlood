@@ -84,13 +84,12 @@ float carved(vec2 q){
 }
 // Stone breaks in blocks. x: how a block leans to the light, y: how far its edge is.
 vec2 blocks(vec2 q){
- vec2 i=floor(q-.5),best=vec2(0);float one=9.,two=9.;
+ vec2 i=floor(q-.5),best=vec2(0),lean=vec2(0);float one=9.,two=9.;
  for(int a=0;a<4;a++){
-  vec2 c=i+vec2(a&1,a>>1),o=c+.5+.62*(vec2(hash(c),hash(c+41.3))-.5)-q;
+  vec2 c=i+vec2(a&1,a>>1);vec4 roll=dice(c);vec2 o=c+.5+.62*(roll.rg-.5)-q;
   float l=dot(o,o);
-  if(l<one){two=one;one=l;best=c;}else if(l<two)two=l;
+  if(l<one){two=one;one=l;best=c;lean=roll.ba-.5;}else if(l<two)two=l;
  }
- vec2 lean=vec2(hash(best+7.7),hash(best+19.1))-.5;
  return vec2(lean.x+.7*dot(lean,q-best-.5),sqrt(two)-sqrt(one));
 }
 // Stone in the light. n: which way the slope looks, warm: the colour of the land it lies in.
@@ -243,6 +242,7 @@ ${cold}
 ${outland}
 void main(){
  vec2 p=world.xz;
+ #ifdef DUG
  // Where one can go down there is no land.
  vec3 face=cross(dFdx(world),dFdy(world));
  if(dug>0.&&distance(world,eye)<410.&&${inRealm('p')}){
@@ -250,6 +250,7 @@ void main(){
   // Nor do the aprons of its tiles hang down into a mouth.
   if(hole>0.||hole>-1.6&&abs(face.y)<.12*length(face))discard;
  }
+ #endif
  float d=distance(world,eye);
  vec3 c=outland(world,normalize(vNormal),vLay,texture(surface,p*.42),texture(surface,mat2(.8,-.6,.6,.8)*p*.137),d);
  c*=mix(vec3(1),vec3(.45,.484,.653),d<90.?hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)*.94:0.);

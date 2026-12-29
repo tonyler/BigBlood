@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from 'three'
 import { HALF, clamp, hill, soil } from '../world/terrain.js'
 import { ISLANDS, SEA, SUNK, lands, way } from '../world/lands.js'
-import { below } from '../world/under.js'
+import { PLACES, below } from '../world/under.js'
 import { thick, track } from '../world/thickets.js'
 
 // The lands outside the valley, drawn in square tiles: small ones around the viewer, each ring
@@ -84,7 +84,8 @@ class Tile {
 }
 
 export class Lands {
-  // `ground` and `sea` are what they are painted with; `split`: how eagerly tiles are cut up.
+  // `ground` and `sea` are what they are painted with, `ground` twice: for land no cave leads into, which
+  // hides what is behind it from the start, and for the land above the caves. `split`: how eagerly tiles are cut up.
   constructor(scene, ground, sea, split) {
     Object.assign(this, { ground, sea, split })
     this.group = new Group(); this.waters = new Group()
@@ -114,6 +115,8 @@ export class Lands {
       if (haze?.murk && t.from(x, z) > haze.reach(t.high) || !seen(t.ball)) return
       // The deep ground only shows to whoever is under water, and then nothing far off does.
       if (under ? t.from(x, z) < 170 : t.high > -14) t.body.visible = true
+      // The nearest first: they save painting the hills behind them.
+      t.body.renderOrder = 2 + min(0.9, 0.0004 * t.from(x, z))
       if (t.sea) t.sea.visible = true
     }
     const visit = t => {
@@ -154,7 +157,7 @@ export class Lands {
       if (!rows.next().done) continue
       this.work = null
       const add = (group, material, order) => { const m = new Mesh(tile.shape, material); m.frustumCulled = m.visible = m.matrixAutoUpdate = false; m.renderOrder = order; group.add(m); return m }
-      tile.body = add(this.group, this.ground, 2)
+      tile.body = add(this.group, this.ground[+PLACES.some(p => tile.x < p.x1 && tile.x + tile.size > p.x0 && tile.z < p.z1 && tile.z + tile.size > p.z0)], 2)
       if (tile.low < SEA && !tile.home) tile.sea = add(this.waters, this.sea, 3)
       tile.seen = this.frame
       this.tiles.add(tile)

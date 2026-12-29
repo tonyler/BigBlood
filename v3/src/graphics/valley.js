@@ -2,7 +2,7 @@ import {
   BufferGeometry, BufferAttribute, DataTexture, DepthTexture, DoubleSide, FloatType, GLSL3, Group, InstancedBufferGeometry,
   InstancedInterleavedBuffer, InterleavedBufferAttribute, LessEqualCompare, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
   NearestFilter, OrthographicCamera, RedFormat, Scene, ShaderMaterial, SphereGeometry, CircleGeometry, BackSide, UnsignedByteType,
-  UnsignedIntType, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
+  RepeatWrapping, UnsignedIntType, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
 } from 'three'
 import { HALF, PONDS, SIZE, TILE, clamp, ground, heights } from '../world/terrain.js'
 import { PLAN, chart } from '../world/plan.js'
@@ -11,7 +11,7 @@ import { TURF, brush, flora, turf } from '../world/flora.js'
 import { ask } from '../world/gardener.js'
 import { BRUSH } from '../world/thickets.js'
 import { bends, flex } from '../game/springs.js'
-import { SUN } from './paint.js'
+import { SUN, grain } from './paint.js'
 import { Haze } from './haze.js'
 import { Plainer } from './plainer.js'
 import * as glsl from './valley.glsl.js'
@@ -101,13 +101,30 @@ function blurred(from, n) {
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { let s = 0; for (let k = -2; k <= 2; k++) s += w[k + 2] * row[c(a + k) * n + b]; out[a * n + b] = s }
   return out
 }
+// The triangles of a square of `n` by `n` metres, one corner a metre, with only every so many corners used
+// inside. Its edges keep them all, so squares of any two kinds meet without a gap.
+export function woven(n, step) {
+  const side = n + 1, e = [], quad = (a, b, c, d) => e.push(a, b, c, c, b, d)
+  if (step === 1) { for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) quad(a * side + b, a * side + b + 1, (a + 1) * side + b, (a + 1) * side + b + 1); return e }
+  for (let a = step; a < n - step; a += step) for (let b = step; b < n - step; b += step) quad(a * side + b, a * side + b + step, (a + step) * side + b, (a + step) * side + b + step)
+  // Between the edge and the wide mesh a strip on each side: `t` runs along it.
+  for (const at of [(t, in_) => in_ * side + t, (t, in_) => (n - in_) * side + t, (t, in_) => t * side + in_, (t, in_) => t * side + n - in_]) {
+    let i = 0, j = step
+    while (i < n || j < n - step) {
+      if (i < n && (j >= n - step || i < j + step / 2)) e.push(at(i, 0), at(i + 1, 0), at(j, step)), i++
+      else e.push(at(j, step), at(i, 0), at(j + step, step)), j += step
+    }
+  }
+  return e
+}
+// How wide the mesh of the valley's ground is, and from how many metres on. Triangles smaller than a
+// dot cost a graphics chip more than anything else: from high up the whole valley was made of them.
+const WEAVE = [1, 2, 5, 10], WIDER = [90, 190, 420]
 function terrain() {
   const n = SIZE, h = (a, b) => heights[clamp(a, 0, n - 1) * n + clamp(b, 0, n - 1)], v = new Vector3(), side = PATCH + 1, patches = []
   // Mountains are lit by their shape at large: the light of every single triangle would show as teeth.
   const broad = blurred(heights, n), wide = (a, b) => broad[clamp(a, 0, n - 1) * n + clamp(b, 0, n - 1)]
-  const e = new Uint16Array(PATCH * PATCH * 6)
-  for (let a = 0, k = 0; a < PATCH; a++) for (let b = 0; b < PATCH; b++) for (const o of [0, 1, side, side, 1, side + 1]) e[k++] = a * side + b + o
-  const index = new BufferAttribute(e, 1)
+  const weaves = WEAVE.map(step => new BufferAttribute(new Uint16Array(woven(PATCH, step)), 1))
   for (let u = 0; u < n - 1; u += PATCH) for (let w = 0; w < n - 1; w += PATCH) {
     const p = new Float32Array(side * side * 3), up = new Float32Array(side * side * 3)
     for (let c = 0, i = 0; c < side; c++) for (let d = 0; d < side; d++, i += 3) {
@@ -127,9 +144,18 @@ function terrain() {
     g.setAttribute('position', new BufferAttribute(p, 3))
     g.setAttribute('normal', new BufferAttribute(up, 3))
     g.setAttribute('lay', new BufferAttribute(lay, 4, true))
-    g.setIndex(index)
+    g.setIndex(weaves[0])
     g.computeBoundingSphere()
-    patches.push(g)
+    // The same corners with fewer triangles. A pool needs its banks as they are.
+    const c = PATCH / 2, pool = PONDS.some(q => Math.max(Math.abs(q.x - u + HALF - c), Math.abs(q.z - w + HALF - c)) < c + 9 * (q.k ?? 1))
+    patches.push(weaves.map((weave, k) => {
+      if (!k) return g
+      if (pool && k > 1) return null
+      const wide = new BufferGeometry()
+      for (const name of ['position', 'normal', 'lay']) wide.setAttribute(name, g.attributes[name])
+      wide.setIndex(weave); wide.boundingSphere = g.boundingSphere
+      return wide
+    }))
   }
   return patches
 }
@@ -162,6 +188,10 @@ export class Valley {
     plan.generateMipmaps = true; plan.anisotropy = 4
     plan.needsUpdate = true
 
+    const dice = new DataTexture(grain(), 256, 256, RGBAFormat, UnsignedByteType)
+    dice.minFilter = dice.magFilter = LinearFilter; dice.wrapS = dice.wrapT = RepeatWrapping
+    dice.needsUpdate = true
+
     // The sun looks down at the walker's surroundings.
     const size = quality.shadow
     this.sun = new WebGLRenderTarget(size, size, { depthTexture: new DepthTexture(size, size, UnsignedIntType), stencilBuffer: false, generateMipmaps: false })
@@ -181,7 +211,7 @@ export class Valley {
     this.uniforms = {
       eye: { value: new Vector3() }, clock: { value: 0 }, cab: { value: new Matrix4() }, cabs: { value: 0 }, mirrored: { value: false }, waterY: { value: 0 }, reflectivity: { value: 0 }, murk: { value: 0 },
       tracks: { value: Array.from({ length: 6 }, () => new Vector4()) }, viewport: { value: new Vector2(1, 1) },
-      land: { value: land }, shade: { value: soft }, plan: { value: plan }, reflection: { value: this.mirror.texture },
+      land: { value: land }, shade: { value: soft }, plan: { value: plan }, grain: { value: dice }, reflection: { value: this.mirror.texture },
       leafMap: { value: leaves(512, quality.sharp) }, surface: { value: surfaces(1024, quality.sharp) },
       grown: { value: this.grown }, hand: { value: new Vector2(quality.plants, quality.woods) },
       sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size },
@@ -189,7 +219,7 @@ export class Valley {
     }
     const paint = (vertexShader, fragmentShader, more = {}) => new ShaderMaterial({
       glslVersion: GLSL3, vertexShader, fragmentShader, uniforms: this.uniforms, side: DoubleSide, ...more,
-      defines: { TAPS: quality.taps, NEAR: quality.blades.toFixed(1), ...more.defines }
+      defines: { DICED: 1, TAPS: quality.taps, NEAR: quality.blades.toFixed(1), ...more.defines }
     })
     const mesh = (g, m, order) => {
       const o = new Mesh(g, m)
@@ -199,8 +229,8 @@ export class Valley {
       return o
     }
     const soil = paint(glsl.groundVert, glsl.groundFrag)
-    this.land = terrain().map(g => { const o = mesh(g, soil, 2); o.ball = g.boundingSphere; return o })
-    this.lands = new Lands(this.scene, paint(glsl.landVert, glsl.landFrag), paint(glsl.seaVert, glsl.seaFrag, { transparent: true, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: ZeroFactor }), quality.split)
+    this.land = terrain().map(kinds => { const o = mesh(kinds[0], soil, 2); o.kinds = kinds.filter(Boolean); o.ball = kinds[0].boundingSphere; o.weave = 0; return o })
+    this.lands = new Lands(this.scene, [paint(glsl.landVert, glsl.landFrag), paint(glsl.landVert, glsl.landFrag, { defines: { DUG: 1 } })], paint(glsl.seaVert, glsl.seaFrag, { transparent: true, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: ZeroFactor }), quality.split)
     this.sky = mesh(new SphereGeometry(1, 24, 16), paint(glsl.skyVert, glsl.skyFrag, { side: BackSide }), 9)
     // The pools and the lake, slightly larger than their banks.
     this.water = new Group()
@@ -319,12 +349,24 @@ export class Valley {
     this.buried = false
     this.lands.update(ex, ey, ez, seen, haze)
     this.lands.make(dt ? this.lands.busy > 10 ? 3 : 3 * prep : 40)   // bare sky below would be worse than a late frame
+    const spare = this.light ? this.quality.close : 1.5
     for (const o of this.land) {
       const { center: c, radius } = o.ball
+      const near = Math.max(0, Math.hypot(c.x - ex, c.y - ey, c.z - ez) - radius) / zoom
+      o.renderOrder = 2 + Math.min(0.9, 0.0004 * near)
+      // A little later back than there, so that nothing flickers at the border.
+      while (o.weave < WIDER.length && near > WIDER[o.weave] * spare) o.weave++
+      while (o.weave && near < WIDER[o.weave - 1] * spare - 8) o.weave--
+      o.geometry = o.kinds[Math.min(o.weave, o.kinds.length - 1)]
       o.visible = this.lands.close(c.x, c.z) && (inView(c.x - ex, c.y - ey, c.z - ez, radius * scale) || mirrored && inView(c.x - ex, wet - c.y, c.z - ez, radius * scale))
     }
     for (const f of this.flocks) f.clear()
-    const { far } = this, whole = d => d < (far - SWELL) ** 2 ? 1 : clamp((far - Math.sqrt(d)) / SWELL, 0.05, 1), sunk = (d, end) => d < end * end * 0.5 ? 1 : clamp((end - Math.sqrt(d)) / (end * 0.29), 0.05, 1)
+    // High in the air the plants below are far away as well: they are cards sooner, so a plane has time for
+    // what it flies up to. It follows slowly, for a cliff's edge comes at once.
+    const above = this.light ? Math.max(0, ey - ground(ex, ez) - 18) : 0
+    this.above = dt && this.above !== undefined ? this.above + clamp(above - this.above, -40 * dt, 40 * dt) : above
+    const far = this.above ? Math.sqrt(Math.max(1, this.far ** 2 - (1.4 * this.above) ** 2)) : this.far
+    const whole = d => d < Math.max(0, far - SWELL) ** 2 ? 1 : clamp((far - Math.sqrt(d)) / SWELL, 0.05, 1), sunk = (d, end) => d < end * end * 0.5 ? 1 : clamp((end - Math.sqrt(d)) / (end * 0.29), 0.05, 1)
     u.hand.value.x = far
     this.woods.update(ex, ez, seen, dt ? 2 * prep : 400)
     for (let i = 0; i < v.length;) {
@@ -365,9 +407,10 @@ export class Valley {
       // Blossom along the trail, and a daisy tuft here and there in the meadow.
       if (d < 961 && (tint > 1 || tint * 53 % 1 > 0.955)) this.flowers.add(v, at, bx, bz, tall)
     }
-    this.outside(ex, ey, ez, dt, inView, scale, zoom, whole, sunk, open ? feet : null)
+    this.outside(ex, ey, ez, dt, far, inView, scale, zoom, whole, sunk, open ? feet : null)
     for (const f of this.flocks) f.send()
-    this.castShadows(renderer, ex, ez)
+    // From up there nobody can make out a shadow on the ground.
+    if (this.above > 40 && this.shaded) this.sunAt = null; else { this.castShadows(renderer, ex, ez); this.shaded = true }
     if (mirrored) {
       u.mirrored.value = true
       const shown = [...this.lowly, ...this.woods.shown].filter(o => o.visible)
@@ -394,9 +437,9 @@ export class Valley {
   }
 
   // What grows in the lands around, square by square. Until a square is planted its trees are the cards of woods.js.
-  outside(ex, ey, ez, dt, inView, scale, zoom, whole, sunk, feet) {
-    const { far, growth } = this, { floor, max, min, abs, hypot, sqrt } = Math, middle = TILE / 2, split = this.quality.plants / 4 * zoom
-    if (max(abs(ex), abs(ez)) + far < HALF - 30) return
+  outside(ex, ey, ez, dt, far, inView, scale, zoom, whole, sunk, feet) {
+    const { growth } = this, { floor, max, min, abs, hypot, sqrt } = Math, middle = TILE / 2, split = this.quality.plants / 4 * zoom
+    if (far < 25 || max(abs(ex), abs(ez)) + far < HALF - 30) return
     const later = []
     let changed = false
     for (const [a, b] of AROUND) {

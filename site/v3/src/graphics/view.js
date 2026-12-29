@@ -14,7 +14,7 @@ import { Lures } from './lures.js'
 import { Machines } from './machines.js'
 import { Arena } from './arena.js'
 import { smoke } from './karts.js'
-import { HALF, pool, shore, smooth } from '../world/terrain.js'
+import { HALF, ground, pool, shore, smooth } from '../world/terrain.js'
 import { DOMES } from '../world/air.js'
 import { aloft } from '../world/arenas.js'
 import { Pace } from './pace.js'
@@ -262,7 +262,7 @@ export class View {
       this.print(this.arena.scene)
       return
     }
-    this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60); this.valley.deep = !!this.under?.deep
+    this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60, dt && this.quality.haze ? camera.position.y - ground(camera.position.x, camera.position.z) : 0); this.valley.deep = !!this.under?.deep
     this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)

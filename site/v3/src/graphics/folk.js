@@ -17,7 +17,7 @@ export class Folk {
   constructor(scene, valley, village, far) {
     this.scene = scene; this.valley = valley; this.far = far
     this.people = village.folk.map((who, turn) => ({ ...who, wears: who.look, house: who.house?.key ?? who.house ?? null, dog: null, on: false, d: Infinity, late: 0, turn, look: 0, nod: 0, says: 0, face: 0 }))
-    this.near = []; this.wait = 0
+    this.near = []; this.wait = 0; this.hold = 0
   }
   // Say something: the mouth moves for this many seconds.
   speak(who, seconds) { const p = this.people.find(p => p.name === who.name); if (p) p.says = seconds }
@@ -29,11 +29,17 @@ export class Folk {
       this.wait = 12
       this.near = this.people.filter(p => p.d < this.end(p, here) * 1.4 + 20).sort((a, b) => a.d - b.d)
     }
-    const until = performance.now() + 3 * (this.valley.quality.prep ?? 1)
+    const { prep = 1 } = this.valley.quality, start = performance.now(), until = start + 3 * prep
+    if (this.hold > 0) this.hold--
     for (const p of this.near) {
       if (!p.dog) {
-        // One piece of clothing at a time, then the body, so nothing stutters.
-        if (!sewn(p.wears = tidy(p.wears))) return
+        // One piece of clothing at a time, then the body, so nothing stutters. A phone rests after
+        // each for as many frames as it was too long for one, less so for who is close already.
+        if (this.hold > 0) continue
+        if (!sewn(p.wears = tidy(p.wears))) {
+          if (prep < 1) this.hold = min(20, (performance.now() - start) / (3 * prep)) * (p.d < 30 ? 0.3 : 1)
+          return
+        }
         p.dog = new Dog(this.scene, this.valley); p.dog.wear(p.wears, '', true)
         if (p.statue) p.dog.uniforms.lit.value.forEach((v, i) => { if (i !== 1) v.set(0.93, 0.76, 0.36) })
       }

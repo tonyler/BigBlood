@@ -252,11 +252,13 @@ export class Under {
   }
   // How bright daylight is at a place down there.
   daylit(x, z) { const own = realm(x, z); if (!own) return 0; const i = Math.round(x) - own.x0 + own.col, j = Math.round(z) - own.z0; return this.day && i >= 0 && j >= 0 && i < W && j < D ? this.day[i * D + j] : 0 }
-  update(eye, ms) {
+  // `high`: metres above the ground.
+  update(eye, ms, high = 0) {
     const gap = min(...PLACES.map(p => hypot(max(0, p.x0 - eye.x, eye.x - p.x1), max(0, p.z0 - eye.z, eye.z - p.z1))))
     this.under = below(eye.x, eye.z, eye.y)
     // Whoever is down there already waits for the stone, nobody else does.
-    if (this.work) { const until = performance.now() + (this.under ? ms * 3 : gap < 150 ? ms : ms * 0.4); while (performance.now() < until) if (this.work.next().done) { this.work = null; break } }
+    // In the air there is enough else to do, and nothing of them to be seen.
+    if (this.work && !(high > 25)) { const until = performance.now() + (this.under ? ms * 3 : gap < 150 ? ms : ms * 0.4); while (performance.now() < until) if (this.work.next().done) { this.work = null; break } }
     // Far from every mouth nothing of the world above can be seen.
     this.deep = this.under && this.ready && this.daylit(eye.x, eye.z) < 0.01
     this.uniforms.dug.value = this.ready && gap < 700 ? this.deep ? 2 : 1 : 0

@@ -84,6 +84,24 @@ test('the mist of a phone hides the far ground, not the hilltops, and lies furth
   assert.equal(none.reach(0), Infinity)
   assert.ok(Math.abs(haze.reach(0) - 640) < 1 && haze.reach(120) > 1100)
   assert.ok(haze.shows({ center: { x: 660, y: 0, z: 0 }, radius: 30 }, { x: 0, z: 0 }) && !haze.shows({ center: { x: 760, y: 0, z: 0 }, radius: 30 }, { x: 0, z: 0 }))
-  haze.from(150); assert.ok(haze.reach(0) > 1000)
+  haze.from(150); assert.ok(haze.reach(0) > 800)
   haze.from(900); assert.equal(haze.reach(0), Infinity)
+})
+
+test('the coarser kinds of ground cover a square just once and keep every corner at its edges', async () => {
+  const { woven } = await import('../src/graphics/valley.js'), n = 50, side = n + 1
+  const sizes = [1, 2, 5, 10].map(step => {
+    const e = woven(n, step), edge = new Set()
+    let area = 0
+    for (let i = 0; i < e.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => [e[i + k] / side | 0, e[i + k] % side]), twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+      assert.ok(twice, 'no triangle is only a line')
+      area += Math.abs(twice) / 2
+      for (const [x, z] of [a, b, c]) if (x === 0 || z === 0 || x === n || z === n) edge.add(x * side + z)
+    }
+    assert.equal(area, n * n)
+    assert.equal(edge.size, 4 * n)
+    return e.length / 3
+  })
+  assert.ok(sizes[0] === 5000 && sizes[1] < 1500 && sizes[2] < 450 && sizes[3] < 300, sizes.join())
 })

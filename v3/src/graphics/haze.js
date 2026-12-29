@@ -9,7 +9,7 @@ export class Haze {
   constructor(near = 0) { this.near = near; this.murk = 0; this.from(0) }
   // From above one sees further. `clear`: 1, less when the computer cannot keep up.
   from(high, clear = 1) {
-    const end = this.near ? min(END, this.near * clear + 3.2 * max(0, high - 14)) : END
+    const end = this.near ? min(END, this.near * clear + 1.6 * max(0, high - 14)) : END
     this.murk = END / end - 1
   }
   // Up to how many metres away something shows whose top is this high.

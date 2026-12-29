@@ -3,15 +3,34 @@ import { murky } from './haze.js'
 
 export const SUN = [0.86, 0.64, -0.42]
 
+// `hash` below for the cells 0 to 255 each way, and three more throws of the dice for each.
+export function grain() {
+  const fract = v => v - Math.floor(v), hash = (x, y) => { let a = fract(x * 0.1031), b = fract(y * 0.1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fract((a + b) * c) }
+  const out = new Uint8Array(256 * 256 * 4)
+  for (let j = 0, k = 0; j < 256; j++) for (let i = 0; i < 256; i++) for (const by of [0, 41.3, 7.7, 19.1]) out[k++] = 255 * hash(i + by, j + by) + 0.5
+  return out
+}
+
 export const brush = /* glsl */`
 ${murky}
 float hash(vec2 p){
  vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
 }
+#ifdef DICED
+// The same noise rolled once and kept in a picture: the graphics chip blends its four neighbours in one look.
+uniform sampler2D grain;
+vec4 dice(vec2 cell){return textureLod(grain,(cell+.5)/256.,0.);}
+float paint(vec2 p){
+ vec2 a=floor(p),f=p-a;f=f*f*(3.-2.*f);
+ return textureLod(grain,(a+f+.5)/256.,0.).r;
+}
+#else
+vec4 dice(vec2 cell){return vec4(hash(cell),hash(cell+41.3),hash(cell+7.7),hash(cell+19.1));}
 float paint(vec2 p){
  vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);
 }
+#endif
 // Interpolate adjacent slices so marks wrap around curved surfaces.
 float volume(vec3 p){
  float h=floor(p.z);
