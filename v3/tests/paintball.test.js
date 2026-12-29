@@ -78,3 +78,14 @@ test('results: more outs are better, and medals follow the goals of a map', () =
   assert.ok(new Set(m.goals.map(v => g.medal(m, v))).size === 3 && !g.medal(m, m.goals[0] - 1))
   assert.equal(g.show(1), '1 out'); assert.equal(g.show(7), '7 outs')
 })
+
+test('a splat has its own size from the start, whatever the time of day', async () => {
+  const { Splats } = await import('../src/graphics/splats.js'), { Group, Matrix4 } = await import('three')
+  const s = new Splats(() => ({ matrix: new Matrix4() }), new Group(), {}, 5, []), age = s.marks.sets.look.array
+  // The games count the seconds from 1970, a whole number of which does not fit into 32 bits.
+  for (let k = 0; k < 200; k++) {
+    const t = 1798500000 + k * 1.37, mark = { at: [1400, 1001, -1800], n: [0, 1, 0], size: 0.3, hue: '2f8fe0', seed: 1, turn: 0 }, game = { marks: [mark], balls: [], gifts: [] }
+    s.update(game, t); assert.equal(age[1], 0, `${t}`)
+    s.update(game, t + 0.5); assert.ok(abs(age[1] - 0.5) < 0.001, `${t}: ${age[1]}`)
+  }
+})

@@ -6,7 +6,7 @@ import { brush, heaven, shadow } from './paint.js'
 import { cards } from './traces.js'
 
 // Paint in the air and on the walls, and what lies about to be found, see game/paintball.js.
-const { sin, min } = Math
+const { sin, min, max } = Math
 const ROOM = 420, BALLS = 200
 const made = draw => { const k = new Kit(); draw(k); return geometry(k) }
 const seen = new Map()
@@ -25,7 +25,7 @@ void main(){
  // On a wall the picture's own up is up, so that paint runs down.
  side=normalize(cross(a,n));over=cross(n,side);
  steep=1.-smoothstep(.5,.8,abs(n.y));seed=look.x;age=look.y;tone=colour;
- float turn=look.z*(1.-steep),s=sin(turn),c=cos(turn),grow=1.-pow(1.-min(1.,age*7.),3.);
+ float turn=look.z*(1.-steep),s=sin(turn),c=cos(turn),grow=1.-pow(1.-clamp(age*7.,0.,1.),3.);
  at=position.xy*vec2(1.,1.35)-vec2(0.,.35);
  vec2 q=mat2(c,s,-s,c)*at*spot.w*(.35+.65*grow);
  world=spot.xyz+n*.006+side*q.x+over*q.y;
@@ -114,13 +114,15 @@ const GIFT = {
 const PAD = k => { k.drum(0, 0, 0, 0.34, 0.05, 'fff6dc', { sides: 26, bevel: 0.015 }); k.drum(0, 0.05, 0, 0.25, 0.012, '2e2a33', { sides: 26, bevel: 0 }) }
 
 const m = new Matrix4(), v = new Vector3()
+// When a splat was made is kept in full: the games' clock counts from 1970, and in half the digits
+// it is up to a minute off. A splat from the future grew larger than the whole place.
 export class Splats {
   // `add(geometry, casts)` puts a shape on the stage, `u` has the colours of its sky.
   constructor(add, group, u, taps, gifts) {
     this.marks = cards(ROOM, { spot: 4, look: 4, up: 3, colour: 3 }, splatVert, splatFrag, u, 3)
     this.marks.mesh.material.defines = { TAPS: taps }
     this.balls = cards(BALLS, { spot: 4, go: 3, colour: 3 }, ballVert, ballFrag, u, 11)
-    this.born = new Float32Array(ROOM); this.got = new Array(ROOM)
+    this.born = new Float64Array(ROOM); this.got = new Array(ROOM)
     group.add(this.marks.mesh, this.balls.mesh)
     const shapes = Object.fromEntries(Object.entries(GIFT).map(([key, draw]) => [key, made(draw)])), pad = made(PAD)
     this.gifts = gifts.map(([x, y, z]) => {
@@ -138,7 +140,7 @@ export class Splats {
         this.got[i] = s; this.born[i] = t; fresh = true
         spot.setXYZW(i, ...s.at, s.size); up.setXYZ(i, ...s.n); colour.setXYZ(i, ...rgb(s.hue)); look.setXYZW(i, s.seed + (i * 0.37) % 5, 0, s.turn, 0)
       }
-      look.setY(i, t - this.born[i])
+      look.setY(i, max(0, t - this.born[i]))
     })
     if (fresh) spot.needsUpdate = up.needsUpdate = colour.needsUpdate = true
     look.needsUpdate = true

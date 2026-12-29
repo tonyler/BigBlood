@@ -165,6 +165,11 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 #fight .out{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:26px;color:#fff6df;-webkit-text-stroke:6px #2e1e1a;paint-order:stroke fill}
 body.paused #fight{display:none}.by-touch #fight .gear{bottom:auto;left:50%;transform:translateX(-50%);top:calc(max(8px,var(--st)) + 2px);font-size:16px;padding:4px 12px;gap:10px}
 #ranks.side.outs li{grid-template-columns:16px minmax(0,96px) 24px}#ranks.side.outs b{display:block}
+/* On a phone the thumbs need the corners: of the ranks only the first and one's own, who got whom
+   between the aim and the buttons, the time right under the hopper. */
+.by-touch #ranks.side{top:calc(46px + var(--st));padding:3px 10px}.by-touch #ranks.side li:not(.mine,:first-child,.mine:first-child + li){height:0;padding:0;visibility:hidden}
+.by-touch #fight .feed{right:calc(max(10px,var(--sr)) + var(--k,1)*min(1px,.27*var(--h))*134);font-size:12px}.by-touch #fight .feed li:nth-last-child(n+3){display:none}
+.by-touch.fighting #hud{bottom:auto;top:calc(max(8px,var(--st)) + 37px)}.by-touch.fighting #lap{font-size:15px}.fighting #tags{-webkit-mask:linear-gradient(#0000 70px,#000 90px);mask:linear-gradient(#0000 70px,#000 90px)}
 #flash{position:fixed;inset:0;z-index:2;background:#fffaf0;pointer-events:none;animation:flash .7s ease-out both}@keyframes flash{0%,25%{opacity:1}100%{opacity:0}}
 #ready:empty{display:none!important}#ready b{font-size:15px;color:#3a2a22}
 #crowd{position:fixed;z-index:1;top:max(12px,var(--st));left:max(12px,var(--sl));max-width:min(230px,calc(30*var(--w)));background:#182f2bb8;border-radius:16px;padding:7px 13px;font-size:13px}

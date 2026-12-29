@@ -20,7 +20,7 @@ export class Fighting {
   put(key, value, write) { if (this.seen[key] !== value) { this.seen[key] = value; write(value) } }
   show(game, phase, wide, high) {
     const { root } = this, on = !!game
-    this.put('on', on, v => { root.hidden = !v })
+    this.put('on', on, v => { root.hidden = !v; document.body.classList.toggle('fighting', v) })
     if (!on) return
     const { me, t } = game, live = !me.down && phase !== 'done'
     this.put('aim', live, v => { this.aim.hidden = !v })
