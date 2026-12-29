@@ -113,6 +113,10 @@ function dig(tile) {
 let next = 0
 export function digging(many = 1) { for (; many > 0 && next < done.length; next++) if (!done[next]) { dig(next); many-- } return next < done.length }
 
+// Or somebody else has dug it all: the maps as they are, see graphics/carver.js.
+export const maps = () => ({ open, low, over, shaft, top })
+export function dug(all) { for (const [k, map] of Object.entries(maps())) map.set(all[k]); done.fill(1); next = done.length }
+
 // What the last asked place is like.
 export const at = { w: SOLID, f: 0, c: 0, v: SOLID }
 export function cave(x, z) {

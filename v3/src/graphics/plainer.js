@@ -12,7 +12,7 @@ function put(g, { position, normal, tint, look, index }) {
   out.setAttribute('position', new BufferAttribute(position, 3)); out.setAttribute('normal', new BufferAttribute(normal, 3, true))
   out.setAttribute('tint', new BufferAttribute(tint, 4, true)); out.setAttribute('look', new BufferAttribute(look, 3))
   out.setIndex(new BufferAttribute(index, 1))
-  out.boundingSphere = g.boundingSphere
+  out.boundingSphere = g.boundingSphere; out.boundingBox = g.boundingBox
   // The chip keeps its own copy.
   for (const a of [...Object.values(out.attributes), out.index]) a.onUpload(() => { a.array = null })
   return out

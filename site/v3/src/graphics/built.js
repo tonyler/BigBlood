@@ -1,5 +1,6 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Sphere, Vector3, Vector4 } from '../../vendor/three.core.js'
+import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Sphere, Vector3, Vector4 } from '../../vendor/three.core.js'
 import { PAINTS } from '../world/kit.js'
+import { faces, floorOf } from './cover.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
 import { draw } from './signs.js'
@@ -73,7 +74,7 @@ in float gloom;
 uniform vec3 eye;
 uniform float clock,waterY,mud;
 uniform bool mirrored;
-uniform sampler2D signs;
+uniform sampler2D signs;uniform float sheet;
 uniform vec4 lamps[4];
 uniform vec3 lampTint[4],film;
 out vec4 color;
@@ -190,7 +191,7 @@ void main(){
   base*=1.-.42*(smoothstep(.16,.0,lip)*step(0.,lip)+step(lip,0.)*.45)*mix(.35,1.,fine);
   base*=.90+.14*w;
  }else if(is(SIGN)){
-  base=texture(signs,at*vec2(1.,SHEET)).rgb;own=tone.b>.998?.9:0.;ink=.35;
+  base=texture(signs,at*vec2(1.,sheet)).rgb;own=tone.b>.998?.9:0.;ink=.35;
  }else if(is(CHECKS)){
   vec2 q=p*max(at.x,1.),g=abs(fract(q)-.5);
   float odd=mod(floor(q.x)+floor(q.y),2.);
@@ -341,14 +342,14 @@ void main(){
  #endif
 }`
 
-// The ball around all corners, as three.js works it out, only faster.
+// The ball and the box around all corners, as three.js works them out, only faster.
 function round(p) {
-  if (!p.length) return new Sphere(new Vector3(), 0)
+  if (!p.length) return [new Sphere(new Vector3(), 0), new Box3(new Vector3(), new Vector3())]
   let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9, r = 0
   for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (z < c) c = z; if (z > f) f = z }
-  const x = (a + d) / 2, y = (b + e) / 2, z = (c + f) / 2
+  const x = (a + d) / 2, y = (b + e) / 2, z = (c + f) / 2, box = new Box3(new Vector3(a, b, c), new Vector3(d, e, f))
   for (let i = 0; i < p.length; i += 3) { const u = p[i] - x, v = p[i + 1] - y, w = p[i + 2] - z, l = u * u + v * v + w * w; if (l > r) r = l }
-  return new Sphere(new Vector3(x, y, z), Math.sqrt(r))
+  return [new Sphere(new Vector3(x, y, z), Math.sqrt(r)), box]
 }
 // Takes the kit's lists as they are: a kit is empty afterwards.
 export function geometry(kit) {
@@ -358,7 +359,7 @@ export function geometry(kit) {
   g.setAttribute('tint', new BufferAttribute(tint, 4, true))
   g.setAttribute('look', new BufferAttribute(look, 3))
   g.setIndex(new BufferAttribute(index, 1))
-  g.boundingSphere = round(position)
+  ;[g.boundingSphere, g.boundingBox] = round(position)
   return g
 }
 export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4()) }, lampTint: { value: [0, 1, 2, 3].map(() => new Vector3()) }, film: { value: new Vector3() }, mud: { value: 0 } })
@@ -369,9 +370,11 @@ export const none = () => ({ lamps: { value: [0, 1, 2, 3].map(() => new Vector4(
 // punched out, so the graphics chip knows early what is hidden behind and need not paint it.
 export const painted = (valley, signs, own = none(), moves = false, sky = null, solid = false) => new ShaderMaterial({
   glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, side: solid ? FrontSide : DoubleSide,
-  defines: { ...valley.uniforms.grain && { DICED: 1 }, ...solid && { SOLID: 1 }, ...moves && { MOVING: 1 }, ...sky && { ARENA: 1 }, TAPS: valley.quality.taps, SHEET: (2048 / signs.image.height).toFixed(1) }, uniforms: { ...valley.uniforms, signs: { value: signs }, ...own, ...sky }
+  defines: { ...valley.uniforms.grain && { DICED: 1 }, ...solid && { SOLID: 1 }, ...moves && { MOVING: 1 }, ...sky && { ARENA: 1 }, TAPS: valley.quality.taps }, uniforms: { ...valley.uniforms, signs: { value: signs }, sheet: { value: 2048 / signs.image.height }, ...own, ...sky }
 })
 
+// From how far away a house still hides something worth the trouble.
+const HIDES = 220
 // The lights of the dark houses, in the house's own square: x, y, z, how far they reach, their colour.
 const LAMPS = {
   club: [[-2.2, 2.5, -3.4, 5.2, [0.69, 0.42, 1]], [2.8, 2.5, -3.4, 5.2, [0.35, 0.85, 1]], [-2.2, 2.5, -9.2, 5.4, [1, 0.31, 0.63]], [2.8, 2.5, -9.2, 5.4, [0.42, 1, 0.6]]],
@@ -389,13 +392,14 @@ export class Built {
       glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false
     })
     // Everybody starts in the village: what is indoors or far away is put away at once, see stowed.js.
-    const stowed = this.stowed = valley.plainer.stowed = new Stowed(stowing), keep = (kit, how) => stowed.keep(geometry(kit), how)
+    const stowed = this.stowed = valley.plainer.stowed = new Stowed(stowing), keep = (kit, how) => stowed.keep(geometry(kit), how), wide = kit => faces(kit.position, kit.index)
     // Where far houses are drawn plainer, their full shape may leave the chip.
     const stays = !valley.plainer.on, off = true
     const add = (g, m) => { const o = new Mesh(g, m); o.matrixAutoUpdate = false; o.renderOrder = 0; valley.scene.add(o); return o }
     const firm = o => { valley.solids.push([o, solid, paint]); return o }
     this.houses = village.houses.map(({ h, shell, inside, blind }) => {
-      const g = keep(shell, { stays }), own = LAMPS[h.key] && none(), house = { h, own, shell: firm(add(g, solid)), inside: add(keep(inside, { off }), own ? painted(valley, this.signs, own, false, null, true) : solid), blind: firm(add(keep(blind, { stays: true }), solid)) }
+      const veils = [shell, inside, blind].map(wide)
+      const g = keep(shell, { stays }), own = LAMPS[h.key] && none(), house = { h, own, veils, shell: firm(add(g, solid)), inside: add(keep(inside, { off }), own ? painted(valley, this.signs, own, false, null, true) : solid), blind: firm(add(keep(blind, { stays: true }), solid)) }
       const [s, c] = [[0, 1], [1, 0], [0, -1], [-1, 0]][h.turn]
       house.middle = [h.x - s * h.d / 2, h.z - c * h.d / 2]
       if (own) {
@@ -412,7 +416,8 @@ export class Built {
     })
     // Ruins: far off nobody can look in, there a dark board stands in the doors.
     this.ruins = village.ruins.map(({ at, lamps, deep, under, shell, inside, blind }) => {
-      const away = deep || under || Math.hypot(at[0], at[1]) > 1500, g = keep(shell, { off: away }), own = none(), ruin = { at, lamps, deep, under, own, shell: add(g, paint), inside: add(keep(inside, { off }), painted(valley, this.signs, own)), blind: add(keep(blind, { off: away }), paint) }
+      const veils = deep || under ? [] : [wide(shell), new Float32Array(0), wide(blind), ...(shell.veils ?? []).map(floorOf)]
+      const away = deep || under || Math.hypot(at[0], at[1]) > 1500, g = keep(shell, { off: away }), own = none(), ruin = { at, lamps, deep, under, own, veils, shell: add(g, paint), inside: add(keep(inside, { off }), painted(valley, this.signs, own)), blind: add(keep(blind, { off: away }), paint) }
       lamps.forEach(([x, y, z, r, tint], i) => { own.lamps.value[i].set(x, y, z, r); own.lampTint.value[i].set(...tint) })
       const shade = ruin.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
@@ -428,13 +433,15 @@ export class Built {
   }
   // `caves`: whether one is in the caves; `peek`: at a mouth, looking in; `deep`: so far in that nothing of the land above is in sight.
   update(eye, clock, caves, deep, peek) {
-    const { haze, quality, plainer } = this.valley, { stowed } = this
+    const { haze, quality, plainer } = this.valley, { stowed } = this, soon = 40 + this.valley.ahead
     // Whether a thing so far away is drawn: if it is `wanted` and its shape is at hand. Within `soon`
     // metres it is called for. Where a plainer shape is on its way, the full one is not waited for.
     const has = (mesh, far, wanted, soon) => {
-      const g = mesh.geometry, ready = (wanted || far < soon) && (plainer.on && far > 24 && !stowed.here(g) ? false : stowed.ready(g))
+      const g = mesh.geometry, ready = (wanted || far < soon) && (plainer.on && far > 24 + this.valley.ahead && !stowed.here(g) ? false : stowed.ready(g))
+      if (wanted && !ready) this.late = Math.min(this.late, far)
       return wanted && ready
     }
+    this.late = Infinity      // how far off the nearest thing is that should show and does not yet, for check/race.mjs
     // Shadows are thrown by the full shape, and only near by. One that comes late is drawn at once.
     const shades = (shade, far, wanted) => {
       const close = wanted && far < 120, ready = close && stowed.ready(shade.geometry)
@@ -442,7 +449,9 @@ export class Built {
       shade.late = close && !ready; shade.visible = ready
     }
     stowed.tidy()
+    const { center: mid, radius } = this.street.geometry.boundingSphere, out = Math.hypot(eye.x - mid.x, eye.y - mid.y, eye.z - mid.z) - radius
     this.street.visible = !deep && haze.shows(this.street.geometry.boundingSphere, eye)
+    if (this.street.visible) plainer.suit(this.street, out)
     const under = !caves && eye.y < 0 && Math.max(Math.abs(eye.x), Math.abs(eye.z)) > 200
     for (const { at, lamps, deep: drowned, under: buried, own, shell, shade, inside, blind } of this.ruins) {
       // What lies at the bottom of the sea only shows to whoever is down there, and from there one does not see far.
@@ -450,20 +459,21 @@ export class Built {
       // What is in the caves shows down there, and a little of it to whoever looks into a mouth.
       if (buried) {
         const seen = caves || peek ? 130 : buried === 'seen' ? 50 : -999
+        if (far < seen + soon) { plainer.suit(shell, far); plainer.suit(blind, far) }
         // Called for a little before it is needed, for unfolding takes a moment.
-        shell.visible = has(shell, far, far < seen, seen + 40)
-        inside.visible = has(inside, far, caves && far < 30, caves ? 60 : -999)
-        blind.visible = !inside.visible && has(blind, far, far < seen, seen + 40)
+        shell.visible = has(shell, far, far < seen, seen + soon)
+        inside.visible = has(inside, far, caves && far < 30, caves ? 20 + soon : -999)
+        blind.visible = !inside.visible && has(blind, far, far < seen, seen + soon)
         continue
       }
       // From 1500 metres on everything is haze.
       if (deep) { shell.visible = shade.visible = inside.visible = blind.visible = false; continue }
       const seen = drowned ? under ? 48 : -999 : under ? 90 : Math.min(1500, haze.reach(at[3] + 30))
-      if (far < seen) { plainer.suit(shell, far); plainer.suit(blind, far) }
-      shell.visible = has(shell, far, far < seen, seen + 40)
+      if (far < seen + soon) { plainer.suit(shell, far); plainer.suit(blind, far) }
+      shell.visible = has(shell, far, far < seen, seen + soon)
       shades(shade, far, far < seen)
-      inside.visible = has(inside, far, near, 115)
-      blind.visible = !inside.visible && has(blind, far, far < seen, seen + 40)
+      inside.visible = has(inside, far, near, 75 + soon)
+      blind.visible = !inside.visible && has(blind, far, far < seen, seen + soon)
       // Torches flicker, each in its own way.
       if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
     }
@@ -487,6 +497,32 @@ export class Built {
           : h.key === 'cinema' && !i ? 0.75 + 0.25 * Math.sin(clock * 9) * Math.sin(clock * 5.3) : 1
         v.set(...tints[i]).multiplyScalar(k)
       })
+    }
+  }
+  // What of it hides things from this eye, and which of it is hidden: see cover.js.
+  veil(cover) {
+    // From near to far: what is hidden itself hides nothing more. The order of the last picture is almost right.
+    const all = this.order ??= [...this.houses, ...this.ruins].filter(h => h.veils.length)
+    for (const h of all) { const { center: c, radius: r } = h.shell.geometry.boundingSphere; h.far = Math.hypot(c.x - cover.ex, c.y - cover.ey, c.z - cover.ez) - r }
+    for (let i = 1; i < all.length; i++) { const h = all[i]; let j = i; for (; j && all[j - 1].far > h.far; j--) all[j] = all[j - 1]; all[j] = h }
+    for (const { shell, inside, blind, veils, far } of all) {
+      if (far > HIDES) break
+      if (!shell.visible) continue
+      const { boundingSphere: { center: c, radius: r }, boundingBox } = shell.geometry
+      if (!cover.sees(c.x, c.y, c.z, r) || cover.within(boundingBox)) continue
+      const whose = ++cover.last
+      cover.veil(veils[0], whose)
+      if (inside.visible) cover.veil(veils[1], whose); else if (blind.visible) cover.veil(veils[2], whose)
+      for (let i = 3; i < veils.length; i++) cover.veil(veils[i], whose)
+    }
+  }
+  behind(off) {
+    off.box(this.street, this.street.geometry.boundingBox)
+    for (const { shell, inside, blind } of [...this.houses, ...this.ruins]) for (const o of [shell, inside, blind]) if (o.visible) {
+      const c = o.geometry.boundingSphere.center, { eye } = this.valley.uniforms
+      // The nearest first: they save painting what is behind them.
+      o.renderOrder = 0.0005 * Math.min(1500, Math.hypot(c.x - eye.value.x, c.y - eye.value.y, c.z - eye.value.z)) + (o === shell ? 0 : 0.002)
+      off.box(o, o.geometry.boundingBox)
     }
   }
 }

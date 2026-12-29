@@ -11,6 +11,7 @@ import { Chutes } from './chute.js'
 import { Bouncy } from './course.js'
 import { Skyward } from './skytown.js'
 import { Lures } from './lures.js'
+import { Hiding } from './cover.js'
 import { Machines } from './machines.js'
 import { Arena } from './arena.js'
 import { smoke } from './karts.js'
@@ -197,6 +198,7 @@ export class View {
     page.frustumCulled = false
     this.ink.add(page)
     this.flat = new OrthographicCamera()
+    this.hiding = new Hiding()
     this.ease = 1             // lowered when the computer cannot keep up
     this.pace = this.steady ? null : new Pace(quality.haze ? { step: 1, late: 0.0195 } : {})
     this.valley.woods.load(new URL('../world/woods.bin', import.meta.url)).catch(() => {})     // without them there is only haze
@@ -211,6 +213,10 @@ export class View {
     const add = (o, ...to) => { if (o.material && !seen.has(o.material)) { seen.add(o.material); todo.push([o, ...to]) } }
     for (const [scene, lens, target] of [[valley.scene, camera, this.target], [valley.casting, valley.sunCamera, valley.sun], [ink, flat, null], [this.arena.scene, camera, this.target]]) scene.traverse(o => add(o, scene, lens, target))
     // Some of the valley's are only put on once something is in sight.
+    // Those of the mini games follow while one already plays, see `later`. Where the chip makes one at a
+    // time, that would stop the picture: then they are made here.
+    const { paints } = this.arena
+    if (parallel) this.rest = [...paints]; else for (const o of paints) add(o, this.arena.scene, camera, this.target)
     for (const paint of valley.paints) add(new Mesh(NOTHING, paint), valley.scene, camera, this.target)
     // Some chips work on many at once, by themselves: they are asked for all and looked in on. With the
     // others one waits for each, so it goes one by one and the page can move in between.
@@ -245,6 +251,25 @@ export class View {
     renderer.autoClear = auto
   }
 
+  // Gets one more paint ready in the background, a little of it with each picture: first the chip makes
+  // it on the side, then something unseen is drawn with it.
+  later() {
+    const { rest, renderer, camera, target, arena } = this, o = rest[0]
+    if (!this.making) {
+      const { programs } = renderer.info, known = programs.length
+      renderer.setRenderTarget(target); renderer.compile(o, camera, arena.scene); renderer.setRenderTarget(null)
+      this.making = { made: programs.slice(known), since: 0 }
+      return
+    }
+    if (this.making.made.some(p => !p.isReady()) || ++this.making.since < 3) return
+    for (const p of this.making.made) p.getUniforms()
+    const { autoClear } = renderer
+    renderer.autoClear = false
+    renderer.setRenderTarget(target); renderer.render(o, camera); renderer.setRenderTarget(null)
+    renderer.autoClear = autoClear
+    this.making = null; rest.shift()
+  }
+
   // Put a look, and perhaps the backpack, on the walker's Huahua, and its coat on the paws the walker sees.
   dress(look, pack = false) {
     this.me.wear(look, pack)
@@ -269,6 +294,7 @@ export class View {
     const { renderer, camera } = this
     if (game?.stage) this.arena.enter(game.map, game.stage); else this.arena.leave()
     const away = !!this.arena.stage
+    if (this.rest?.length && dt) this.later()
     if (this.pace) { this.pace.frame(dt); this.ease = this.pace.ease; this.valley.far = this.quality.plants * this.pace.far }
     this.valley.haze.from(watch.eye, this.pace?.clear ?? 1)
     this.resize(sheet.wide, sheet.high)
@@ -321,6 +347,7 @@ export class View {
       this.print(this.arena.scene)
       return
     }
+    this.valley.moving(camera.position, dt)
     this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60, dt && this.quality.haze ? camera.position.y - ground(camera.position.x, camera.position.z) : 0); this.valley.deep = !!this.under?.deep
     this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt)
     // The pond shows the walker, whoever's eyes the picture is taken from.
@@ -333,7 +360,9 @@ export class View {
     this.folk?.hide(false); this.guests.hide(false)
     this.small.echo([])
     me.show(watch.shown)
+    const back = this.hiding.look(camera, this.valley, this.built, this.machines, this.folk, this.guests, this.skyward)
     this.print(this.valley.scene)
+    back()
   }
   // What else shines down there: the lamps of what the walker drives, and the flames others carry.
   shine(walker, others, away) {

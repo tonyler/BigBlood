@@ -224,7 +224,7 @@ export class Machines {
       if (body.visible) for (const m of set.parts) this.valley.plainer.suit(m, away)
       own.mud.value = r.mud ?? [0, 0.56, 0.67, 0.78][r.dents]
       if (r.cab && away < least) { least = away; roofed = body }
-      const under = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]
+      const under = set.low = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]
       this.lay(set, w * (1 + high * 0.02), l * (1 + high * 0.02))
       u.weight.value = (plane ? 0.42 : 0.62) / (1 + high * 0.05); u.square.value = plane ? 0 : 1
       if (plane) this.plane(set, dt, traces, clock); else if (r.family === 'boat') this.boat(set, dt, traces, clock); else this.car(set, dt, traces)
@@ -234,6 +234,13 @@ export class Machines {
     cabs.value = roofed ? 1 : 0
     if (roofed) cab.value.copy(roofed.matrixWorld).invert()
     for (const [x, y, z] of this.valley.crushed.splice(0)) traces.spray('grass', x, y + 0.25, z, 3, 1.6, { v: [0, 0.8, 0], kind: CLOD, size: 0.035, wide: 0.25, floor: y })
+  }
+  behind(off) {
+    for (const { ride: r, body, shade, low } of this.sets) {
+      const w = r.family === 'plane' ? 5 : 3.6
+      off.bounds(body, r.x - w, r.y - 1.2, r.z - w, r.x + w, r.y + 3.6, r.z + w)
+      off.bounds(shade, r.x - w, low - 2, r.z - w, r.x + w, low + 2, r.z + w)
+    }
   }
   // The shadow stays on the ground, or on the water, and grows pale when the plane climbs.
   lay(set, w, l) {

@@ -68,6 +68,8 @@ export class Kit {
     return this
   }
   spot(x, y, z) { at.set(x, y, z).applyMatrix4(this.matrix); return [at.x, at.y, at.z] }
+  // Something that hides whatever is behind it, for cover.js: a flat round of corners, inside of what one sees.
+  screen(corners) { (this.veils ??= []).push(corners.map(c => this.spot(...c))) }
   // Where something that faces `turn` degrees here looks in the valley, as a walker's yaw.
   yaw(turn) { up.set(sin(turn * PI / 180), 0, cos(turn * PI / 180)).transformDirection(this.matrix); return Math.atan2(up.x, -up.z) }
 

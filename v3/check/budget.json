@@ -1,0 +1,4 @@
+{ "levels": {
+  "pocket": { "objects": 60, "lists": 150, "places": {} },
+  "phone": { "objects": 60, "lists": 150, "places": {} }
+} }

@@ -1,6 +1,7 @@
 import { HALF } from '../world/terrain.js'
 import { ROOF } from '../game/cars.js'
 import { brush, shadow } from './paint.js'
+import { GROWS } from './models.js'
 import { inRealm, onMap } from './cavern.glsl.js'
 
 // ---- Where things are ------------------------------------------------------
@@ -323,7 +324,8 @@ void main(){
  gl_Position=project(world);
 }`
 
-// Crowns and bushes: cards of drawn leaves seated around a dark leafy core.
+// Crowns and bushes: cards of drawn leaves seated around a dark leafy core. What is behind the dot of
+// shape.z tells how far it has turned into its next plainer shape, see LEAVES in models.js.
 export const leafVert = /* glsl */`
 in vec4 base,shape,seat;
 in vec2 bend;
@@ -337,8 +339,9 @@ out float dark;
 flat out float tint,cell,deep;
 void main(){
  tint=shape.w;
- bool bush=shape.z==17.,fir=!bush&&tint<0.,core=seat.w==0.;
- vec3 radii=vec3(base.w,shape.xy),axis=core?position:seat.xyz;
+ bool bush=floor(shape.z)==17.,fir=!bush&&tint<0.,core=seat.w==0.;
+ float turned=fract(shape.z),own=fract(position.z),wide=position.z<1.?seat.w+${GROWS}*turned:seat.w*(1.-turned);
+ vec3 radii=vec3(base.w,shape.xy),axis=core?mix(position,seat.xyz,turned):seat.xyz;
  float spin=tint*37.+base.x*3.1+base.z*1.7;
  axis.xz=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*axis.xz;
  vec3 anchor=axis;
@@ -365,17 +368,17 @@ void main(){
  if(core){
   at=.5+.46*vec2(dot(axis,across),-dot(axis,up));
  }else{
-  float roll=fract(position.z*7.3+tint*13.),half_=seat.w*(poplar?radii.x*1.05:(radii.x+radii.y+radii.z)/3.)*(.86+.3*roll);
-  // Seats well behind the core are never seen.
-  if(dot(normalize(axis),look)<-.45)half_=0.;
+  float roll=fract(own*7.3+tint*13.),half_=wide*(poplar?radii.x*1.05:(radii.x+radii.y+radii.z)/3.)*(.86+.3*roll);
+  // Seats well behind the core are never seen; on the way there they get smaller.
+  half_*=smoothstep(-.62,-.36,dot(normalize(axis),look));
   if(fir){
    vec3 out_=normalize(vec3(axis.x,0,axis.z)+vec3(1e-4,0,0));
    up=normalize(out_+vec3(0,-.42-.3*axis.y,0));
    across=normalize(cross(up,look)+vec3(0,1e-3,0));
-   half_=seat.w*radii.x*(1.08-.42*axis.y)*(.86+.3*roll);
+   half_*=radii.x*(1.08-.42*axis.y)*3./(radii.x+radii.y+radii.z);
    local-=up*half_*.45;
    across*=.8;
-  }else if(bush&&position.z<.17){
+  }else if(bush&&own<.17){
    // Fern fronds arch out between the leaves.
    cell=6.;
    up=normalize(axis*.9+vec3(0,.75,0));
@@ -385,11 +388,11 @@ void main(){
   }else{
    vec3 face=normalize(look+axis*.5);
    across=normalize(cross(vec3(0,1,0),face)+vec3(1e-4,0,0));up=cross(face,across);
-   float turn=(position.z-.5)*2.;
+   float turn=(own-.5)*2.;
    vec3 a=across*cos(turn)+up*sin(turn);
    up=up*cos(turn)-across*sin(turn);across=a;
   }
-  float gust=sin(clock*1.72-dot(base.xz,vec2(.89,.41))+position.z*9.);
+  float gust=sin(clock*1.72-dot(base.xz,vec2(.89,.41))+own*9.);
   up+=across*.055*gust;
   vec3 off=(across*position.x+up*position.y);
   local+=off*half_;
@@ -696,7 +699,9 @@ ${handing}
 #endif
 out vec3 world,vNormal,vTone;
 out float thin;
+flat out float turned;
 void main(){
+ turned=fract(shape.z);
  float a=shape.w*47.+base.x,s=sin(a),c=cos(a),gust=sin(clock*1.72-dot(base.xz,vec2(.89,.41))+sway*2.)+.4*sin(clock*3.1+position.x*4.+base.z);
  mat2 turn=mat2(c,-s,s,c);
  vec3 local=position,n=normal/vec3(base.w,shape.x,shape.y)*base.w;
@@ -706,7 +711,7 @@ void main(){
  world=base.xyz+local*vec3(base.w,shape.x,shape.y);
  vNormal=normalize(n);vTone=tone*(.90+.20*fract(shape.w*13.));thin=sway;
  // Ferns turn to copper in autumn.
- if(shape.z==40.&&shape.w>1.)vTone=vec3(vTone.g*1.18,vTone.r*.95+.10*vTone.g,vTone.b*.6);
+ if(floor(shape.z)==40.&&shape.w>1.)vTone=vec3(vTone.g*1.18,vTone.r*.95+.10*vTone.g,vTone.b*.6);
 #ifdef FAR
  float much=afar(base.xz);
  world=mix(base.xyz,world,much);
@@ -719,6 +724,7 @@ ${finish}
 export const plantFrag = /* glsl */`
 in vec3 world,vNormal,vTone;
 in float thin;
+flat in float turned;
 uniform vec3 eye;
 uniform bool mirrored;
 uniform float waterY;
@@ -728,6 +734,8 @@ ${brush}
 ${shadow}
 void main(){
  if(inCab(world))discard;
+ // On the way from its fine shape, below a half, to the plain one each dot belongs to one of them.
+ if(turned>0.){float dot_=fract(52.98292*fract(dot(floor(gl_FragCoord.xy),vec2(.0671106,.0058372))));if(turned<.5?dot_<(turned-.01)/.48:dot_>=(turned-.51)/.48)discard;}
  if(mirrored&&world.y<waterY)discard;
  vec3 ray=normalize(world-eye),n=normalize(vNormal);
  bool leaf=thin>.001;

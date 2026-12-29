@@ -1,5 +1,5 @@
 import {
-  BufferGeometry, BufferAttribute, DataTexture, DepthTexture, DoubleSide, FloatType, GLSL3, Group, InstancedBufferGeometry,
+  Box3, BufferGeometry, BufferAttribute, DataTexture, DepthTexture, DoubleSide, FloatType, GLSL3, Group, InstancedBufferGeometry,
   InstancedInterleavedBuffer, InterleavedBufferAttribute, LessEqualCompare, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
   NearestFilter, OrthographicCamera, RedFormat, Scene, ShaderMaterial, SphereGeometry, CircleGeometry, BackSide, UnsignedByteType,
   RepeatWrapping, UnsignedIntType, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
@@ -15,9 +15,10 @@ import { SUN, grain } from './paint.js'
 import { Haze } from './haze.js'
 import { Plainer } from './plainer.js'
 import * as glsl from './valley.glsl.js'
-import { cactus, fan, flower, palm, puff, rock, tube, tuft } from './models.js'
+import { cactus, fan, flower, palm, puff, puffs, rock, tube, tuft } from './models.js'
 import { GREENS } from './greenery.js'
 import { Lands, made } from './lands.js'
+import { under } from './cover.js'
 import { leaves, once, surfaces } from './textures.js'
 import { BIG, FIRST, SQUARES, Woods, squares } from './woods.js'
 
@@ -48,7 +49,7 @@ class Flock {
     g.setAttribute('bend', new InterleavedBufferAttribute(this.buffer, 2, 8))
     this.mesh = new Mesh(g, material)
     this.mesh.frustumCulled = false
-    this.n = 0
+    this.n = 0; this.turn = 0             // how far what is added is on its way to its plainer shape, below 1
   }
   clear() { this.n = 0 }
   // `tall`: what is left of its height, after something heavy went over it.
@@ -58,7 +59,7 @@ class Flock {
     if (this.n >= this.room) return
     const d = this.data, o = this.n++ * FLOATS
     d[o] = v[i]; d[o + 1] = v[i + 1]; d[o + 2] = v[i + 2]; d[o + 3] = v[i + 3]
-    d[o + 4] = v[i + 4]; d[o + 5] = v[i + 5]; d[o + 6] = v[i + 6]; d[o + 7] = v[i + 7]
+    d[o + 4] = v[i + 4]; d[o + 5] = v[i + 5]; d[o + 6] = v[i + 6] + this.turn; d[o + 7] = v[i + 7]
     d[o + 8] = bx; d[o + 9] = bz
     if (tall < 1) { d[o + 4] *= tall; if (v[i + 6] !== KIND.grass) { const g = ground(v[i], v[i + 2]); d[o + 1] = g + (v[i + 1] - g) * tall } }
     if (full !== 1 && whole) { d[o + 3] *= full; d[o + 4] *= full; d[o + 5] *= full } else if (full < 1) { const g = ground(v[i], v[i + 2]); d[o + 1] = g + (v[i + 1] - g) * full; d[o + 3] *= full; d[o + 4] *= full; d[o + 5] *= full }
@@ -75,7 +76,12 @@ class Flock {
 
 // Kinds that are parts of a tree or stand as one in woods.js.
 const WHOLE = new Set([KIND.crown, KIND.bulk, KIND.limb, KIND.vines, KIND.liana, KIND.palm, KIND.bamboo, KIND.kapok, KIND.fig, KIND.willow])
-const SWELL = 20, BLEND = 14            // metres in which a tree takes over from its card, and fine leaves from plain ones
+// From where to where, in metres, each shape of a crown turns into the next one of LEAVES.
+export const TURNS = [[8, 18], [22, 42], [45, 70]]
+const SWELL = 20            // metres in which a tree takes over from its card
+// Up to where, in metres, a tree has its whole crown; over the last WANES of them that turns into a few big
+// lobes. Those have another outline, so it happens where a tree is small in the picture, and slowly.
+export const CROWNED = plants => Math.min(74, 0.6 * plants), WANES = 0.45
 
 // position holds [row, blade, 0]; the shader grows the rest.
 // `few`: with half the bends, for a plant further off.
@@ -148,6 +154,10 @@ function terrain() {
     g.computeBoundingSphere()
     // The same corners with fewer triangles. A pool needs its banks as they are.
     const c = PATCH / 2, pool = PONDS.some(q => Math.max(Math.abs(q.x - u + HALF - c), Math.abs(q.z - w + HALF - c)) < c + 9 * (q.k ?? 1))
+    g.boundingBox = new Box3().setFromBufferAttribute(g.attributes.position)
+    // What of it hides things, see cover.js.
+    // Near by every ten metres, further off every twenty-five: there it is a few dots high.
+    g.veils = [10, 25].map(wide => under(u - HALF, w - HALF, 1, side, (c, d) => p[(c * side + d) * 3 + 1], wide))
     patches.push(weaves.map((weave, k) => {
       if (!k) return g
       if (pool && k > 1) return null
@@ -167,6 +177,7 @@ export class Valley {
     this.haze = new Haze(quality.haze)
     this.light = quality.close < 1                       // a graphics chip that must be spared, see the end of `home`
     this.plainer = new Plainer(this.light)
+    this.ahead = 0; this.was = null                       // see `moving`
     this.solids = []                                      // [mesh, its paint, its paint in the mirror], see built.js
     this.springs = new Float32Array(records.length / 2)
     this.flat = new Float32Array(records.length / 8)     // 1 under a car, then it gets up again
@@ -256,14 +267,14 @@ export class Valley {
     const strip = ribbons(), balls = [new SphereGeometry(1, 28, 18), new SphereGeometry(1, 12, 8)]
     // Most detail within reach, plainer shapes far away.
     const crowns = total('crown', 'shrub') + 7000, timber = total('trunk', 'limb', 'root', 'log', 'rail', 'post') + 4000, rocks = total('rock') + 900
-    const puffs = [puff(46, 0.38, [12, 8]), puff(18, 0.56, [10, 6]), puff(9, 0.74, [8, 5])], tubes = [tube(18, 12, true), tube(8, 5, true)]
+    const lumps = puffs(), tubes = [tube(18, 12, true), tube(8, 5, true)]
     const flock = (shape, material, room, order) => {
       const f = new Flock(shape, material, room)
       f.mesh.renderOrder = order
       this.scene.add(f.mesh)
       return f
     }
-    this.crowns = [flock(puffs[0], leaf, 1400, 1), flock(puffs[1], leaf, crowns, 1), flock(puffs[2], leaf, crowns, 4), flock(puff(6, 0.92, [5, 3]), leaf, crowns, 4)]
+    this.crowns = lumps.map((shape, k) => flock(shape, leaf, k ? crowns : 2000, k < 2 ? 1 : 4))
     this.timber = [flock(tubes[0], bark, 700, 0), flock(tubes[1], bark, timber, 1)]
     this.rocks = [1, 2, 3].map(seed => flock(rock(seed), stone, rocks, 1))
     this.pebbles = flock(rock(7, 7), stone, rocks, 4)
@@ -303,18 +314,43 @@ export class Valley {
   }
 
   // Which flock draws a record, `d` being its squared distance.
+  // THE RULE: nothing green changes its shape at once, for in a dense wood something always would, with
+  // every step one takes. Crowns grow into their next shape, see LEAVES in models.js; of other plants the
+  // finer shape goes dot by dot while the plainer comes: both are drawn for a while, the second is `also`.
   home(kind, d, tint, at) {
+    this.also = null
+    if (kind === KIND.crown || kind === KIND.shrub || kind === KIND.bulk) return this.leaves(d, kind === KIND.bulk ? 2 : 0)
     const green = this.greens[kind]
-    if (green) return green[d < (GREENS[kind].plain ?? 1e9) ** 2 ? 0 : 1]
-    if (kind === KIND.bulk) return this.crowns[this.light && d > 6400 ? 3 : 2]
-    if (kind === KIND.crown || kind === KIND.shrub) return this.crowns[d < 260 ? 0 : d < 2000 ? 1 : this.light && d > 4900 ? 3 : 2]
+    if (green) return green[1] ? this.either(green, d, GREENS[kind].plain) : green[0]
     if (kind === KIND.rock) return d < 1500 ? this.rocks[(at >> 3) % 3] : this.pebbles
     if (kind === KIND.corn) return this.light && d > 196 ? this.stalks : this.corn
     if (kind === KIND.pad || kind === KIND.petal || kind === KIND.ear) return this.trinkets[d < 50 ? 0 : 1]
-    if (kind === KIND.palm) return this.palms[d < 1600 ? 0 : 1]
+    if (kind === KIND.palm) return this.either(this.palms, d, 40)
     if (kind === KIND.cactus) return this.cacti
-    if (kind === KIND.leafy) return this.fans[d < 260 ? 0 : 1]
-    return this.light && d > 4900 && (kind === KIND.trunk || kind === KIND.limb) ? this.poles : this.timber[d < 200 ? 0 : 1]
+    if (kind === KIND.leafy) return this.either(this.fans, d, 16)
+    return this.light && (kind === KIND.trunk && d > 4900 || kind === KIND.limb && d > 1300) ? this.poles : this.timber[d < 200 ? 0 : 1]
+  }
+
+  leaves(d, finest) {
+    const r = Math.sqrt(d), last = this.light ? 3 : 2
+    let k = finest
+    while (k < last && r >= TURNS[k][1]) k++
+    const flock = this.crowns[k]
+    flock.turn = k < last ? 0.999 * clamp((r - TURNS[k][0]) / (TURNS[k][1] - TURNS[k][0]), 0, 1) : 0
+    return flock
+  }
+  either([fine, plain], d, from) {
+    const r = Math.sqrt(d), wide = 1 + 0.16 * from, part = (r - from + wide) / (2 * wide)
+    if (part <= 0) { fine.turn = 0; return fine }
+    if (part >= 1) { plain.turn = 0; return plain }
+    fine.turn = 0.01 + 0.48 * part; plain.turn = 0.51 + 0.48 * part
+    this.also = plain
+    return fine
+  }
+  // Has it drawn as `home` says.
+  plant(d, v, i, bx, bz, tall, full, whole) {
+    this.home(v[i + 6], d, v[i + 7], i).add(v, i, bx, bz, tall, full, whole)
+    this.also?.add(v, i, bx, bz, tall, full, whole)
   }
 
   // How far off a stone is still drawn: on phones a small one goes before a big one.
@@ -323,6 +359,14 @@ export class Valley {
   // Picks what can be seen, bends what is touched and lays the shadows.
   // `feet` is who walks through the grass, when that is not where the eye is.
   // `open` leaves out the grass between the two.
+  // How many metres further than usual to get things ready: what comes near within a good second.
+  moving(eye, dt) {
+    const { was } = this, gone = was && dt > 0 ? Math.hypot(eye.x - was.x, eye.y - was.y, eye.z - was.z) : 0
+    // Whoever is put somewhere else has not gone there.
+    const far = gone < 90 ? Math.min(300, gone / Math.max(dt, 1 / 60) * 1.2) : 0
+    this.ahead = Math.max(far, this.ahead * Math.exp(-dt * 1.5))
+    this.was = { x: eye.x, y: eye.y, z: eye.z }
+  }
   update(renderer, camera, walker, clock, dt, zoom = 1, feet = walker, open = false) {
     const u = this.uniforms, { v, springs } = this
     const ex = walker.x, ey = walker.eye, ez = walker.z
@@ -404,7 +448,7 @@ export class Valley {
         let full = tree ? whole(d) : end === far || kind === KIND.rock ? sunk(d, end) : 1
         // The leaves of a tree far away: every other lump goes and the rest grow into its place.
         if (this.light && kind === KIND.crown) { const k = clamp((Math.sqrt(d) / zoom - 52) / 22, 0, 1); full *= at & 8 ? 1 - k : 1 + 0.24 * k; if (full <= 0) continue }
-        this.home(kind, d / (zoom * zoom), tint, at).add(v, at, bx, bz, tall, full, tree || this.light && kind === KIND.crown)
+        this.plant(d / (zoom * zoom), v, at, bx, bz, tall, full, tree || this.light && kind === KIND.crown)
         continue
       }
       this.tufts.add(v, at, bx, bz, tall)
@@ -429,6 +473,14 @@ export class Valley {
     }
   }
 
+  veil(cover) {
+    this.lands.veil(cover)
+    for (const { visible, ball: { center: c, radius }, kinds: [g] } of this.land) if (visible && g.boundingBox.max.y - g.boundingBox.min.y > 2 && cover.sees(c.x, c.y, c.z, radius) && !cover.within(g.boundingBox)) cover.veil(g.veils[Math.hypot(c.x - cover.ex, c.z - cover.ez) - radius > 60 ? 1 : 0], 1)
+  }
+  behind(off) {
+    this.lands.behind(off); this.woods.behind(off)
+    for (const o of this.land) if (o.visible) off.box(o, o.kinds[0].boundingBox)
+  }
   // Deep in the caves nothing of the land above is drawn, and nothing of it throws a shadow.
   bury(renderer, ex, ey, ez) {
     const none = () => false
@@ -443,7 +495,7 @@ export class Valley {
 
   // What grows in the lands around, square by square. Until a square is planted its trees are the cards of woods.js.
   outside(ex, ey, ez, dt, far, inView, scale, zoom, whole, sunk, feet) {
-    const { growth } = this, { floor, max, min, abs, hypot, sqrt } = Math, middle = TILE / 2, split = this.quality.plants / 4 * zoom
+    const { growth } = this, { floor, max, min, abs, hypot, sqrt } = Math, middle = TILE / 2, split = CROWNED(this.quality.plants) * zoom, half = split * WANES / 2
     if (far < 25 || max(abs(ex), abs(ez)) + far < HALF - 30) return
     const later = []
     let changed = false
@@ -473,19 +525,19 @@ export class Valley {
           at = next - 8
           if (d > far * far || !inView(x, v[first - 7] - ey, z, v[first - 5] * scale)) continue
           // Either its few big lobes or its whole crown; in between the ones grow into the others.
-          const size = whole(d) * young, r = sqrt(deep), near = min(1, (split - r) / BLEND * 2), plain = min(1, (r - split + BLEND) / BLEND * 2)
+          const size = whole(d) * young, r = sqrt(deep), near = min(1, (split - r) / half), plain = min(1, (r - split) / half + 2)
           if (near <= 0 && v[first + 6] === KIND.trunk) this.poles.add(v, first, 0, 0, 1, size)
-          else this.home(v[first + 6], deep / (zoom * zoom), v[first + 7], first).add(v, first, 0, 0, 1, size, true)
-          if (plain > 0) for (let k = first + 8; k < crown; k += 8) this.crowns[2].add(v, k, 0, 0, 1, size * plain, true)
+          else this.plant(deep / (zoom * zoom), v, first, 0, 0, 1, size, true)
+          if (plain > 0) for (let k = first + 8; k < crown; k += 8) this.plant(deep / (zoom * zoom), v, k, 0, 0, 1, size * plain, true)
           if (near > 0) for (let k = crown; k < next; k += 8) {
             const kind = v[k + 6], x = v[k] - ex, z = v[k + 2] - ez, d = x * x + z * z + lift, end = kind === KIND.crown || kind === KIND.willow ? 1e4 : kind === KIND.vines ? 70 : 60
-            if (d < end * end && inView(x, v[k + 1] - ey, z, 4.5 * scale)) this.home(kind, d / (zoom * zoom), v[k + 7], k).add(v, k, 0, 0, 1, size * near * (end > 1e3 ? 1 : sunk(d, end)), true)
+            if (d < end * end && inView(x, v[k + 1] - ey, z, 4.5 * scale)) this.plant(d / (zoom * zoom), v, k, 0, 0, 1, size * near * (end > 1e3 ? 1 : sunk(d, end)), true)
           }
           continue
         }
         const own = WHOLE.has(kind) || kind === KIND.cactus || kind === KIND.trunk && v[at + 4] >= 0.6
         const end = min(far, kind === KIND.limb || kind === KIND.root ? 60 : kind === KIND.log || kind === KIND.trunk && !own ? 90 : kind === KIND.leafy ? 110 : kind === KIND.rock ? this.pebbled(v[at + 3], far, zoom) : GREENS[kind]?.end ?? far)
-        if (deep < end * end && inView(x, v[at + 1] - ey, z, 4.5 * scale)) this.home(kind, deep / (zoom * zoom), v[at + 7], at).add(v, at, 0, 0, 1, young * (own && end === far ? whole(d) : sunk(deep, end)), own)
+        if (deep < end * end && inView(x, v[at + 1] - ey, z, 4.5 * scale)) this.plant(deep / (zoom * zoom), v, at, 0, 0, 1, young * (own && end === far ? whole(d) : sunk(deep, end)), own)
       }
     }
     this.until = undefined
@@ -502,7 +554,7 @@ export class Valley {
         const kind = v[at + 6], x = v[at] - ex, z = v[at + 2] - ez, h = max(0, ey - v[at + 1] - 5), d = x * x + z * z + h * h, end = min(deep, GREENS[kind]?.end ?? deep)
         if (d >= end * end || thin && d > 400 && (at >> 3) % 3 === 0 || !inView(x, v[at + 1] - ey, z, 2 * scale)) continue
         if (feet && between(v, at, feet, ex, ez, 0.75 * v[at + 3])) continue
-        this.home(kind, d / (zoom * zoom), v[at + 7], at).add(v, at, 0, 0, 1, clamp((end - Math.sqrt(d)) / 9, 0.05, 1))
+        this.plant(d / (zoom * zoom), v, at, 0, 0, 1, clamp((end - Math.sqrt(d)) / 9, 0.05, 1))
       }
     }
     const near = 36, soon = performance.now() + 2.5 * this.quality.prep

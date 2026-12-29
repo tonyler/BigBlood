@@ -24,6 +24,7 @@ export class Guests {
     for (const f of friends) if (!this.list.has(f)) this.list.set(f, { dog: null, wears: '' })
   }
   hide(away) { for (const g of this.list.values()) if (g.dog && g.on) g.dog.hide(away) }
+  behind(off) { for (const [f, { dog, on }] of this.list) if (dog && on) off.dog(dog, f.x, f.foot, f.z) }
   get busy() { return [...this.list.values()].filter(g => g.dog && g.on && (g.dog.things.length || g.dog.body.doing.climb % 3)).map(g => g.dog) }
   // `lens`: how many times nearer things look than with the usual one.
   update(dt, pen, eye, traces, lens = 1) {

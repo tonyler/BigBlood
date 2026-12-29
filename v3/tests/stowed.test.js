@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BufferAttribute, BufferGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, Scene, Vector3 } from 'three'
 import { Stowed } from '../src/graphics/stowed.js'
 import { press, unfold } from '../src/graphics/stower.js'
 import { village } from '../src/world/village.js'
 import { Kit } from '../src/world/kit.js'
 import { geometry } from '../src/graphics/built.js'
+import { land } from '../src/world/terrain.js'
 
 // The thread that presses and unfolds, only in this one.
 class Thread {
@@ -70,4 +71,29 @@ test('BUDGET: the village and the ruins take no more memory than they have to', 
   assert.ok(bytes < 90e6, `${(bytes / 1e6).toFixed(1)} million bytes`)
   const k = kits.find(k => k.corners > 900), list = k.places, g = geometry(k)
   assert.ok(g.attributes.position.array === list && k.corners === 0 && k.places.length < 9, 'a kit hands its lists over and keeps nothing')
+})
+test('the rock of the caves is put away when it is made, called for before one sees it, and let go of again', async () => {
+  const { Under } = await import('../src/graphics/under.js'), { DOORS } = await import('../src/world/under.js')
+  const stowed = new Stowed(new Thread()), uniforms = Object.fromEntries(['caves', 'cavelight', 'dug', 'eye'].map(k => [k, { value: new Vector3() }]))
+  await until(() => stowed.awake)
+  const valley = { uniforms, scene: new Scene(), lowly: [], plainer: { stowed }, ahead: 0, light: true }, under = new Under(valley, null, [])
+  // All of it, without waiting for the picture.
+  const [x, z] = DOORS[0], home = { x: 0, y: 30, z: 0 }, door = { x, y: land(x, z) + 1, z }
+  while (!under.done) { under.update(home, 400); await rest(0) }
+  const rock = under.chunks.map(c => c.mesh.geometry), size = () => stowed.report()
+  assert.ok(rock.length > 100, `${rock.length} pieces`)
+  await until(() => size().lists === 0 && [...stowed.all.values()].every(o => o.pressed))
+  assert.ok(size().all < 14e6 && size().pressed < 9e6, `${size().all} bytes of rock, ${size().pressed} pressed`)
+  assert.ok(under.chunks.every(c => !c.mesh.visible) && size().chip === 0, 'nobody is near, so none of it lies about')
+  // Somebody runs there: at the mouth everything one sees is there already.
+  let late = 0
+  for (let far = 200; far > 0; far -= 3) { under.update({ x: door.x, y: door.y + far * 0.1, z: door.z - far }, 0); late += far < 170 ? under.late : 0; await rest(4) }
+  assert.equal(late, 0, 'a hole in the rock')
+  assert.ok(under.chunks.some(c => c.mesh.visible))
+  // And away again.
+  for (const o of stowed.all.values()) if (o.lists) drawn(o.g)
+  for (const o of stowed.all.values()) o.used = -100
+  under.update(home, 0)
+  for (let i = 0; i < 400; i++) { stowed.next = 0.001; stowed.tidy() }
+  assert.equal(size().chip + size().lists, 0)
 })

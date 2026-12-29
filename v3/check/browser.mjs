@@ -1,0 +1,55 @@
+// npm run check [quality,…]: plays what is built in ../site in a real Chrome and compares what it costs
+// with budget.json. GitHub runs it before anything goes live. It counts what is drawn and what is held,
+// for those are the same on every computer; how fast that is can only be told on real devices.
+// SAY=1 only tells and never fails; for CHROME and SITE see chrome.mjs.
+import { readFileSync } from 'node:fs'
+import { end, page, within } from './chrome.mjs'
+
+const budget = JSON.parse(readFileSync(new URL('budget.json', import.meta.url), 'utf8')), levels = process.argv[2]?.split(',') ?? Object.keys(budget.levels)
+const wrong = [], begun = Date.now(), say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a)
+const must = (fine, what) => { if (!fine) { wrong.push(what); say('  TOO MUCH OR BROKEN:', what) } }
+
+within(20)
+const PLACES = {
+  village: [53.4, 105, -1.62], square: [3, 105, 0], jungle: [-760, -120, 0.5], snow: [-250, -330, 0], 'in the caves': [-108, 393, 0, -20], pyramids: [60, 690, 0],
+  'sky village': [-40, 345, 0, 97], 'over the valley': [-60, 250, 2.6, 120]
+}
+try {
+  for (const level of levels) {
+    const most = budget.levels[level], p = await page(level), t = Date.now()
+    await p.until('return !!window.sunvale', 400, 'Loading')
+    say(`${level}: loaded in ${((Date.now() - t) / 1000).toFixed(0)} s`)
+    await p.run(`const f=document.querySelector('#name');if(!f)throw Error('no name card');window.s=sunvale;window.w=s.walker;window.gl=s.view.renderer.getContext();window.go=async(x,z,yaw,foot)=>{blind(true);s.stand(x,z,yaw,0);if(foot)w.foot=foot;w.go[0]=w.go[1]=0;let i=0;const V=s.view.valley,open=()=>V.plainer.asked.size+V.plainer.stowed.asked.size+s.view.under.late;for(;i<200&&(i<8||open());i++){await __step(3);await new Promise(r=>setTimeout(r,50))}blind(false);await __step(2);if(open())throw Error('still not ready after '+i*3+' frames: '+[V.plainer.asked.size,V.plainer.stowed.asked.size,s.view.under.late])};window.missing=()=>{const V=s.view,h=V.hiding,shot=on=>{h.on=on;const b=h.look(V.camera,V.valley,V.built,V.machines,V.folk,V.guests,V.skyward);V.print(V.valley.scene);b();const p=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);V.renderer.setRenderTarget(null);gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,p);return p};shot(false);const a=shot(true),b=shot(false);let n=0;for(let i=0;i<a.length;i+=4)if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>8)n++;h.on=true;return n};window.cost=async()=>{let a=0,b=0;for(let i=0;i<4;i++){s.view.valley.sunAt=null;await __step(1);const r=s.report();a=Math.max(a,r.calls);b=Math.max(b,r.triangles)}return[a,b]}`)
+    await p.run(`await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='Check';f.requestSubmit();await __step(3)`)
+    must(await p.run(`return !document.body.classList.contains('failed')&&!!s.company`), `${level}: one can go in with a name`)
+    await p.run('blind(true)')
+    await p.until('await __step(1);return s.view.under.done', 200, 'Carving the caves')
+    say('  inside, and the caves are carved')
+    const ready = `while(s.view.rest?.length)await __step(1);return __paints`, paints = await p.run(ready)
+    for (const [name, spot] of Object.entries(PLACES)) {
+      const [calls, triangles, missing] = await p.run(`await go(${spot});return[...await cost(),missing()]`), [c, k] = most.places[name] ?? [0, 0]
+      say(`  ${name}: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})`)
+      must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
+      must(missing < 4, `${level}, ${name}: ${missing} dots differ because something in sight counts as hidden; see THE RULE in cover.js`)
+    }
+    // Every mini game opens, and everything is given back afterwards.
+    const tour = `blind(true);for(const [kind,g] of Object.entries(s.arcade.games)){s.arcade.play(kind,g.maps[0]);await __step(4);if(!s.view.arena.stage)throw Error(kind+' does not open');s.arcade.leave();await __step(3)}await go(3,105,0);`
+    await p.run(tour); const first = await p.run('return s.report()')
+    await p.run(tour + tour); const then = await p.run('return{...s.report(),made:__paints}')
+    must(then.geometries <= first.geometries + 6 && then.textures <= first.textures, `${level}: in and out of the mini games leaves ${then.geometries - first.geometries} shapes and ${then.textures - first.textures} pictures behind`)
+    must(then.made === paints, `${level}: ${then.made - paints} paints were only made while playing, which stops the picture; prepare() in view.js must know them`)
+    const [objects, lists] = await p.held()
+    say(`  held: ${objects.toFixed(0)} MB objects (at most ${most.objects}), ${lists.toFixed(0)} MB lists (at most ${most.lists}), ${then.geometries} shapes, ${then.programs} paints`)
+    must(objects <= most.objects, `${level}: ${objects.toFixed(1)} MB of objects, at most ${most.objects}`); must(lists <= most.lists, `${level}: ${lists.toFixed(1)} MB of lists, at most ${most.lists}`)
+    must(!p.errors.length, `${level}: ${p.errors.length} errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`)
+    if (level === levels[0]) {
+      // The picture is taken away, as phones do: the page must start again by itself.
+      await p.run(`window.old=1;s.view.renderer.getContext().getExtension('WEBGL_lose_context').loseContext()`)
+      await p.until('return !window.old&&!!window.sunvale', 400, 'After the picture was lost'); say('  lost picture: the page came back by itself')
+    }
+    await p.close()
+  }
+} catch (e) { wrong.push(String(e.message ?? e)); say('  FAILED:', e.message) }
+if (wrong.length) console.log(`\nThe speed rules in AGENTS.md are broken:\n- ${wrong.join('\n- ')}\nMake it lighter. Raising budget.json needs measurements before and after, and the owner's word.`)
+else console.log('\nAll within budget.')
+await end(wrong.length && !process.env.SAY ? 1 : 0)

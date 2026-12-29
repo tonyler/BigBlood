@@ -49,6 +49,7 @@ export class Folk {
   }
   // The mirror of the lake does without them.
   hide(away) { for (const p of this.people) if (p.dog && p.on) p.dog.hide(away) }
+  behind(off) { for (const { dog, on, at: [x, y, z] } of this.people) if (dog && on) off.dog(dog, x, y, z) }
   // Those who hold something, for Small to draw.
   get busy() { return this.people.filter(p => p.on && p.d < 45 * (this.valley.quality.close ?? 1) && p.dog.things.length).map(p => p.dog) }
   update(dt, camera, walker, pen, zoom = 1) {

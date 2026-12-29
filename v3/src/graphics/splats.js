@@ -117,11 +117,16 @@ const m = new Matrix4(), v = new Vector3()
 // When a splat was made is kept in full: the games' clock counts from 1970, and in half the digits
 // it is up to a minute off. A splat from the future grew larger than the whole place.
 export class Splats {
+  // Its two paints, for whoever gets them ready beforehand.
+  static paints(u, taps) { const { marks, balls } = Splats.cards(u, taps, 1, 1); return [marks, balls].map(c => { c.g.dispose(); return c.mesh.material }) }
+  static cards(u, taps, room, many) {
+    const marks = cards(room, { spot: 4, look: 4, up: 3, colour: 3 }, splatVert, splatFrag, u, 3)
+    marks.mesh.material.defines = { TAPS: taps }
+    return { marks, balls: cards(many, { spot: 4, go: 3, colour: 3 }, ballVert, ballFrag, u, 11) }
+  }
   // `add(geometry, casts)` puts a shape on the stage, `u` has the colours of its sky.
   constructor(add, group, u, taps, gifts) {
-    this.marks = cards(ROOM, { spot: 4, look: 4, up: 3, colour: 3 }, splatVert, splatFrag, u, 3)
-    this.marks.mesh.material.defines = { TAPS: taps }
-    this.balls = cards(BALLS, { spot: 4, go: 3, colour: 3 }, ballVert, ballFrag, u, 11)
+    Object.assign(this, Splats.cards(u, taps, ROOM, BALLS))
     this.born = new Float64Array(ROOM); this.got = new Array(ROOM)
     group.add(this.marks.mesh, this.balls.mesh)
     const shapes = Object.fromEntries(Object.entries(GIFT).map(([key, draw]) => [key, made(draw)])), pad = made(PAD)

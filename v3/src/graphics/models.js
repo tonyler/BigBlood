@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, SphereGeometry, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, Ray, SphereGeometry, Vector3 } from 'three'
 import { dice } from './textures.js'
 
 // Shapes that are planted many times over.
@@ -12,18 +12,44 @@ function build(index, attributes) {
 
 // A lobe of a crown: leaf cards seated around a dark leafy core. `seat` holds a card's
 // direction and size; size 0 marks the core, whose `position` is a point on a unit ball.
-export function puff(cards, size, core) {
-  const position = [], seat = [], index = [], roll = dice(5)
-  const ball = new SphereGeometry(1, core[0], core[1]), p = ball.attributes.position
-  for (let k = 0; k < p.count; k++) { position.push(p.getX(k), p.getY(k), p.getZ(k)); seat.push(0, 0, 0, 0) }
-  index.push(...ball.index.array)
-  for (let j = 0; j < cards; j++) {
-    const y = 1 - 2 * (j + 0.5) / cards, r = sqrt(1 - y * y), a = j * 2.39996, turn = roll(), k = position.length / 3
-    for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { position.push(u, v, turn); seat.push(r * sin(a), y, r * cos(a), size) }
-    index.push(k, k + 1, k + 2, k + 2, k + 1, k + 3)
+//
+// THE RULE: a crown never changes at once. LEAVES are its shapes from fine to plain: how many cards, how
+// big, and its core. The cards of a plainer one are among those of the finer one, at the same seats. On the
+// way there (see `leaves` in valley.js) the shader lets those that go shrink away, `position.z` 2 and
+// more, lets the others grow by GROWS, and flattens the core to the plainer one, which lies in its `seat`.
+// So at the moment when one takes the other's place they look the same. See tests/leaves.test.js.
+export const LEAVES = [[46, 0.38, [12, 8]], [18, 0.56, [10, 6]], [9, 0.74, [8, 5]], [6, 0.92, [5, 3]]], GROWS = 0.18
+// The seats, those that stay longest first: the first 6, 9 and 18 leave no larger gap than as many would that are
+// spread evenly for themselves (55, 53 and 35 degrees; found by trying).
+const STAY = [7, 3, 41, 26, 37, 22, 28, 27, 1, 16, 19, 5, 25, 12, 39, 23, 21, 43]
+const SEATS = (() => {
+  const n = LEAVES[0][0], roll = dice(5), all = Array.from({ length: n }, (_, j) => { const y = 1 - 2 * (j + 0.5) / n, r = sqrt(1 - y * y), a = j * 2.39996; return [r * sin(a), y, r * cos(a), roll()] })
+  return [...STAY.map(j => all[j]), ...all.filter((_, j) => !STAY.includes(j))]
+})()
+// Where the lines from the middle through these points meet a ball of fewer pieces.
+function onto(p, [a, b]) {
+  const ball = new SphereGeometry(1, a, b), q = ball.attributes.position, e = ball.index.array, ray = new Ray(), hit = new Vector3(), corner = k => new Vector3().fromBufferAttribute(q, k), out = []
+  for (let k = 0; k < p.count; k++) {
+    ray.direction.fromBufferAttribute(p, k).normalize()
+    let best = ray.direction.clone()
+    for (let j = 0; j < e.length; j += 3) if (ray.intersectTriangle(corner(e[j]), corner(e[j + 1]), corner(e[j + 2]), false, hit) && (best.length() > 0.99999 || hit.length() > best.length())) best = hit.clone()
+    out.push(best.x, best.y, best.z, 0)
   }
+  return out
+}
+export function puff(cards, size, core, next) {
+  const position = [], seat = [], index = []
+  const ball = new SphereGeometry(1, core[0], core[1]), p = ball.attributes.position
+  position.push(...p.array); seat.push(...onto(p, next?.[2] ?? core))
+  index.push(...ball.index.array)
+  SEATS.slice(0, cards).forEach(([x, y, z, turn], j) => {
+    const k = position.length / 3
+    for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { position.push(u, v, turn + (next && j >= next[0] ? 2 : 0)); seat.push(x, y, z, size) }
+    index.push(k, k + 1, k + 2, k + 2, k + 1, k + 3)
+  })
   return build(index, { position: [position, 3], seat: [seat, 4] })
 }
+export const puffs = () => LEAVES.map(([cards, size, core], k) => puff(cards, size, core, LEAVES[k + 1]))
 
 // Trunks, limbs, roots and logs: [turn 0..1, along -1..1, 2 on the wall / 1 and 0 on the end caps].
 export function tube(sides, rings, caps) {

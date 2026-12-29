@@ -78,6 +78,7 @@ export class Skyward {
     this.foam = FALLS.map(at => Array.from({ length: 5 }, (_, i) => [at, i / 5, add(foam)])).flat()
     this.group.add(this.near); valley.scene.add(this.group)
   }
+  behind(off) { if (this.near.visible) { const [x, z, , y] = SKY; off.bounds(this.near, x - 60, y - 40, z - 70, x + 60, y + 40, z + 70) } }
   update(eye) {
     const { t } = this.course, far = hypot(eye.x - SKY[0], eye.z - SKY[1])
     this.group.visible = far < min(FAR, this.valley.haze.reach(SKY[3])); this.near.visible = far < NEAR

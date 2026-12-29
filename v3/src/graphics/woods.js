@@ -120,8 +120,10 @@ export class Woods {
       m.renderOrder = order; m.to = to
       this.scene.add(m); meshes.push(m)
     })
+    // A crown reaches further than its middle, and sways.
+    const box = [...low.map(v => v - 8), ...high.map(v => v + 8)]
     const ball = new Sphere(at(...low.map((v, c) => (v + high[c]) / 2)), hypot(...low.map((v, c) => high[c] - v)) / 2 + 8)
-    return { meshes, ball }
+    return { meshes, ball, box }
   }
   // The form of a tree belongs to all of its kind: it stays on the chip when one wood goes.
   drop(part) {
@@ -133,12 +135,14 @@ export class Woods {
     }
   }
   get shown() { return [...this.parts.values()].flatMap(p => p.meshes.filter(m => m.visible)) }
+  behind(off) { for (const { meshes, box } of this.parts.values()) if (meshes.some(m => m.visible)) off.bounds(meshes, ...box) }
   // `ms`: how long it may take to put up more of them.
   update(ex, ez, seen, ms) {
     const end = this.hand.y
-    for (const { meshes, ball } of this.parts.values()) {
-      const d = meshes.length ? hypot(ball.center.x - ex, ball.center.z - ez) : 1e9, there = d - ball.radius < end && seen(ball)
-      for (const m of meshes) m.visible = there && d - ball.radius < end * m.to
+    for (const { meshes, ball, box } of this.parts.values()) {
+      // Metres to the nearest tree, not to the edge of the ball around them all: that is much wider.
+      const d = meshes.length ? hypot(max(box[0] - ex, 0, ex - box[3]), max(box[2] - ez, 0, ez - box[5])) : 1e9, there = d < end && seen(ball)
+      for (const m of meshes) m.visible = there && d < end * m.to
     }
     if (!this.data) return
     const until = performance.now() + ms, wish = [], from = v => floor(v / WIDE + MANY / 2)

@@ -3,6 +3,7 @@ import { HALF, clamp, hill, soil } from '../world/terrain.js'
 import { ISLANDS, SEA, SUNK, lands, way } from '../world/lands.js'
 import { PLACES, below } from '../world/under.js'
 import { thick, track } from '../world/thickets.js'
+import { under } from './cover.js'
 
 // The lands outside the valley, drawn in square tiles: small ones around the viewer, each ring
 // further out twice as wide with the same number of corners. They are made a few rows a frame,
@@ -41,6 +42,8 @@ class Tile {
     // Whether the valley's own square is in it.
     this.home = x < HALF && z < HALF && x + size > -HALF && z + size > -HALF
     this.isles = ISLANDS.some(([a, b, r]) => a + r + 30 > x && a - r - 30 < x + size && b + r + 30 > z && b - r - 30 < z + size)
+    // Whether a cave leads in from it.
+    this.dug = PLACES.some(p => x < p.x1 && x + size > p.x0 && z < p.z1 && z + size > p.z0)
     // Whether a city lies in it, at the bottom of the bay.
     this.sunk = SUNK.some(([a, b, r]) => a + r > x && a - r < x + size && b + r > z && b - r < z + size)
   }
@@ -76,6 +79,8 @@ class Tile {
     const c = this.size / 2
     this.ball.center.set(this.x + c, (least + most) / 2, this.z + c)
     this.ball.radius = hypot(c, c, (most - least) / 2)
+    // What of it hides things, see cover.js. Where a cave leads in there may be a hole.
+    this.veil = most > 0 && !this.dug ? under(this.x, this.z, step, SIDE, (a, b) => p[(a * SIDE + b) * 3 + 1]) : null
     const g = this.shape = new BufferGeometry()
     g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(up, 3)); g.setAttribute('lay', new BufferAttribute(lay, 4, true))
     g.setIndex(index)
@@ -106,15 +111,16 @@ export class Lands {
     this.frame++
     for (const t of this.shown ?? []) { t.body.visible = false; if (t.sea) t.sea.visible = false }
     const shown = this.shown = []
+    this.late = Infinity                 // how near there is no land at all yet, for check/race.mjs
     this.wish.length = 0
     const wish = (t, rank) => { t.rank = rank; this.wish.push(t) }
-    const under = y < SEA && max(abs(x), abs(z)) > HALF && !below(x, z, y)
+    const drowned = y < SEA && max(abs(x), abs(z)) > HALF && !below(x, z, y)
     const show = t => {
       t.seen = this.frame
       shown.push(t)
       if (haze?.murk && t.from(x, z) > haze.reach(t.high) || !seen(t.ball)) return
       // The deep ground only shows to whoever is under water, and then nothing far off does.
-      if (under ? t.from(x, z) < 170 : t.high > -14) t.body.visible = true
+      if (drowned ? t.from(x, z) < 170 : t.high > -14) t.body.visible = true
       // The nearest first: they save painting the hills behind them.
       t.body.renderOrder = 2 + min(0.9, 0.0004 * t.from(x, z))
       if (t.sea) t.sea.visible = true
@@ -134,11 +140,18 @@ export class Lands {
         if (whole || t.home) { for (const c of t.below) visit(c); return }
         for (const c of t.below) if (!c.ready) wish(c, d / size + 0.4)
       }
-      if (t.ready) show(t); else wish(t, d / size)
+      if (t.ready) show(t); else { wish(t, d / size); this.late = min(this.late, d) }
     }
     this.fine = []
     for (let i = floor((x - FAR) / ROOT); i <= floor((x + FAR) / ROOT); i++) for (let j = floor((z - FAR) / ROOT); j <= floor((z + FAR) / ROOT); j++) { const t = this.root(i, j); if (t.from(x, z) < FAR) visit(t) }
     if (this.frame % 60 === 0) this.tidy()
+  }
+  veil(cover) { for (const t of this.shown) if (t.body.visible && t.veil && t.high - t.low > 2 && cover.sees(t.ball.center.x, t.ball.center.y, t.ball.center.z, t.ball.radius) && !cover.behind(t.x, t.low - 0.6 - t.size * 0.03, t.z, t.x + t.size, t.high, t.z + t.size)) cover.veil(t.veil, 1) }
+  behind(off) {
+    for (const t of this.shown) {
+      if (t.body.visible) off.bounds(t.body, t.x, t.low - 0.6 - t.size * 0.03, t.z, t.x + t.size, t.high, t.z + t.size)
+      if (t.sea?.visible) off.bounds(t.sea, t.x, SEA - 1, t.z, t.x + t.size, SEA + 1, t.z + t.size)
+    }
   }
   // Is this corner of the valley close enough for its own fine land?
   close(x, z) { return this.fine.some(t => x >= t.x && z >= t.z && x < t.x + t.size && z < t.z + t.size) }
@@ -157,7 +170,7 @@ export class Lands {
       if (!rows.next().done) continue
       this.work = null
       const add = (group, material, order) => { const m = new Mesh(tile.shape, material); m.frustumCulled = m.visible = m.matrixAutoUpdate = false; m.renderOrder = order; group.add(m); return m }
-      tile.body = add(this.group, this.ground[+PLACES.some(p => tile.x < p.x1 && tile.x + tile.size > p.x0 && tile.z < p.z1 && tile.z + tile.size > p.z0)], 2)
+      tile.body = add(this.group, this.ground[+tile.dug], 2)
       if (tile.low < SEA && !tile.home) tile.sea = add(this.waters, this.sea, 3)
       tile.seen = this.frame
       this.tiles.add(tile)

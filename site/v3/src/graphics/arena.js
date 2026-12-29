@@ -1,4 +1,4 @@
-import { BackSide, CanvasTexture, DoubleSide, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3 } from '../../vendor/three.core.js'
+import { BackSide, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3 } from '../../vendor/three.core.js'
 import { Kit, sheet } from '../world/kit.js'
 import { THEMES, seeded } from '../world/arenas.js'
 import { geometry, none, painted } from './built.js'
@@ -176,6 +176,9 @@ const cloth = (one, two) => k => k.board([[0, 0], [0.95, 0.26], [0, 0.52]], -0.0
 // One stripe of a running floor, pointing ahead.
 const chevron = (w, colour) => k => { for (const s of [-1, 1]) k.within(s * w * 0.21, 0, 0, s * -28, k => k.box(0, 0, 0, w * 0.46, 0.014, 0.17, colour, { bevel: 0 })) }
 
+// The sky and the floor of a place, and what is above it: each a paint of its own.
+const flat = (fragmentShader, uniforms, more) => new ShaderMaterial({ glslVersion: GLSL3, vertexShader: plainVert, fragmentShader, uniforms, ...more })
+const floorPaint = (kind, u, taps) => flat(floorFrag, u, { defines: { GROUND: GROUNDS.indexOf(kind), TAPS: taps } }), domePaint = u => flat(skyFrag, u, { side: BackSide, depthWrite: false })
 const casting = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false })
 
 export class Arena {
@@ -184,6 +187,15 @@ export class Arena {
     this.scene = new Scene(); this.casting = new Scene()
     this.scene.matrixWorldAutoUpdate = this.casting.matrixWorldAutoUpdate = false
     this.stage = null; this.sunAt = null; this.tick = 0
+    // One of every paint that any map needs. They are never let go: view.js has them ready before
+    // anybody opens a mini game, and so the picture does not stand still when one begins.
+    const { uniforms, quality: { taps } } = valley, nine = new BufferAttribute(new Float32Array(9), 3), bare = new BufferGeometry().setAttribute('position', nine), dot = bare.clone().setAttribute('normal', nine), blank = { image: { height: 2048 } }
+    this.paints = [painted(valley, blank, none(), false, {}), domePaint(uniforms), ...GROUNDS.map(kind => floorPaint(kind, uniforms, taps)), casting, ...Splats.paints(uniforms, taps)].map((paint, i, { length }) => {
+      // three.js makes another one for shapes that have no normals.
+      const o = new Mesh(i < length - 2 ? dot : bare, paint); o.frustumCulled = o.matrixAutoUpdate = false
+      if (paint.uniforms.signs) paint.uniforms.signs.value = null
+      return o
+    })
   }
   // Puts up the stage of a map, and takes down the last one.
   enter(map, stage) {
@@ -230,12 +242,12 @@ export class Arena {
     this.flags = way.flags.map(() => { const m = add(made(cloth(T.flag, 'fff8ea'))); m.up = 0; m.pop = 9; return m })
 
     const u = { ...valley.uniforms, ...sky, sunLight: v(tint(T.sky[2])), cloudy: v(T.clouds ?? 0), starry: v(T.stars ?? 0), sunny: v(T.sun ?? 0), one: v(tint(T.ground[1])), two: v(tint(T.ground[2])), middle: v(new Vector3(...way.middle)) }
-    const plain = (g, fragmentShader, more) => { const m = new Mesh(g, new ShaderMaterial({ glslVersion: GLSL3, vertexShader: plainVert, fragmentShader, uniforms: u, ...more })); m.matrixAutoUpdate = false; m.frustumCulled = false; this.group.add(m); this.shapes.push(g); return m }
+    const plain = (g, paint) => { const m = new Mesh(g, paint); m.matrixAutoUpdate = false; m.frustumCulled = false; this.group.add(m); this.shapes.push(g); return m }
     this.balls = map.court ? new Balls(add, stage.field.gifts) : null
     this.splats = map.field && !map.court ? new Splats(add, this.group, u, valley.quality.taps, stage.field.gifts) : null
-    this.floor = plain(new PlaneGeometry(1400, 1400).rotateX(-PI / 2), floorFrag, { defines: { GROUND: GROUNDS.indexOf(T.ground[0]), TAPS: valley.quality.taps } })
+    this.floor = plain(new PlaneGeometry(1400, 1400).rotateX(-PI / 2), floorPaint(T.ground[0], u, valley.quality.taps))
     this.floor.matrix.setPosition(way.middle[0], way.floor, way.middle[2])
-    this.dome = plain(new SphereGeometry(1, 32, 20), skyFrag, { side: BackSide, depthWrite: false })
+    this.dome = plain(new SphereGeometry(1, 32, 20), domePaint(u))
     this.dome.renderOrder = 9
     scene.add(this.group, this.live); this.casting.add(this.shades)
     this.sunAt = null

@@ -23,7 +23,7 @@ export function shore(s, x, z, u, w) { let t = 0; while (holds(s, x - s.x + u * 
 const GRASS = [paint('leaf 6fb84a'), paint('leaf 8fcf4e'), paint('leaf 57a34a')], SOIL = paint('9c6644'), ROCKS = [paint('c79a78'), paint('a98292'), paint('7b6a94')]
 // `hole` leaves a round place in the middle free, for a floor of stone.
 export function island(k, s) {
-  k.within(s.x, s.y, s.z, 0, k => { turf(k, s); root(k, s); ledges(k, s) })
+  k.within(s.x, s.y, s.z, 0, k => { turf(k, s); root(k, s); ledges(k, s); k.screen?.(Array.from({ length: 24 }, (_, i) => { const [x, z] = rim(s, i / 24 * TAU, 0.9); return [x, -0.25, z] })) })
 }
 function turf(k, s) {
   const long = s.long ?? 1, n = max(18, round(s.r * (1 + long) * 1.75)), hole = s.hole ?? 0, rows = max(3, ceil((s.r - hole) * max(1, long * 0.6) / 1.7)), first = k.position.length / 3
