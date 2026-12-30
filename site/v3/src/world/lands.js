@@ -1,6 +1,6 @@
 import { perlin2 } from './noise.js'
 
-// The lands around the valley, four kilometres across: the coast in the east with its bay and
+// The lands around the valley, two and a half kilometres across: the coast in the east with its bay and
 // islands, woods in the south with a small desert in their midst, jungle in the west, snowy
 // mountains in the north. All of it is a formula, so nothing is loaded and everybody walks on the same ground.
 const { abs, hypot, max, min, sqrt } = Math
@@ -8,13 +8,19 @@ export const clamp = (v, a, b) => v < a ? a : v > b ? b : v
 export const smooth = t => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x) }
 
 export const SEA = 0                   // the one height of all water outside the valley
-export const REACH = 1950              // so far out one can go, on foot, on wheels or in the air
-const DEEP = -22
+// The world is a ball: ROUND metres in any of the four directions and one is back where one was. Nobody
+// is told: it is all open sea out there, with a fog in which one passes from one side to the other
+// (see round.js). REACH: half of it, so far everything lies from the valley.
+export const ROUND = 3200, REACH = ROUND / 2
+export const wrap = v => v > REACH ? v - ROUND : v < -REACH ? v + ROUND : v
+// The nearest of all the places that are the same as `v`, seen from `me`.
+export const nearest = (v, me) => v + ROUND * Math.round((me - v) / ROUND)
+const DEEP = -22, COAST = 1150
 
 // Where the land rises out of the bay: x, z, how wide, how high.
 export const ISLANDS = [
   [520, -30, 24, 2.6], [560, 150, 34, 5], [650, 60, 72, 13], [700, -330, 62, 9], [830, -160, 112, 36],
-  [880, 240, 88, 11], [1090, 40, 150, 27], [1190, 400, 120, 19], [1250, -330, 96, 14], [1420, 120, 60, 8]
+  [880, 240, 88, 11], [1090, 40, 150, 27], [1120, 420, 110, 19], [1130, -330, 96, 14], [960, -30, 40, 8]
 ]
 // Level places for what is built out there: x, z, how wide, how high.
 export const SITES = [[60, 640, 84, 5], [-110, 790, 58, 6], [215, 800, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10],
@@ -81,7 +87,9 @@ export function lands(x, z) {
 // Metres from the sea, negative out in it, without the islands.
 const cape = z => 420 + 1180 * smooth((abs(z - 30) - 250) / 520)
 export function inland(x, z) {
-  const round = 1800 - (x ** 4 + z ** 4) ** 0.25 + 60 * perlin2(43, x * 0.003, z * 0.003)
+  const out = max(abs(x), abs(z))
+  // Where the two sides meet the sea is deep everywhere.
+  const round = COAST - (x ** 4 + z ** 4) ** 0.25 + 60 * perlin2(43, x * 0.003, z * 0.003) - 200 * smooth((out - REACH + 140) / 80)
   if (x < 200) return round
   const bend = (cape(z + 4) - cape(z - 4)) / 8
   return min(round, (cape(z) - x + 34 * perlin2(44, x * 0.007, z * 0.007) + 9 * perlin2(45, x * 0.03, z * 0.03)) / hypot(1, bend))

@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from '../../vendor/three.core.js'
-import { clamp, ground, keep, pool, shore, smooth } from '../world/terrain.js'
+import { clamp, ground, pool, shore, smooth } from '../world/terrain.js'
 import { topAt, wayOut } from '../world/blocks.js'
 import { below } from '../world/under.js'
 import { AFLOAT, along } from './walker.js'
@@ -56,12 +56,11 @@ export class Ride {
   // with no room at all one climbs onto the roof.
   exit(seat) {
     // Behind the plane's wings, not with the nose in them.
-    const [sx, , z0] = this.seats[seat], sz = this.family === 'plane' ? max(z0, 1.2) : z0, w = this.half + 0.42, [hx, hz] = keep(this.x, this.z), inside = hypot(hx - this.x, hz - this.z) < 2
+    const [sx, , z0] = this.seats[seat], sz = this.family === 'plane' ? max(z0, 1.2) : z0, w = this.half + 0.42
     const places = [[sx < 0 ? -w : w, sz], [sx < 0 ? w : -w, sz], [-w, 1.2], [w, 1.2], [-w, -1.2], [w, -1.2], [0, this.long + 0.5], [0, -this.long - 0.5]]
     let wet = null
     for (const most of [1.2, 2.4]) for (const [x, z] of places) {
-      const [px, , pz] = this.spot(x, 0, z), at = keep(px, pz)
-      if (inside && (at[0] !== px || at[1] !== pz)) continue
+      const [px, , pz] = this.spot(x, 0, z)
       // Out of a boat one steps onto a jetty, if there is one on any side; high up, onto the island.
       let foot = this.family === 'boat' ? this.carries(px, pz, this.y, 1.3) : this.aloft ? this.carries(px, pz, this.y, 0.5) : ground(px, pz, this.y)
       const swims = shore(px, pz, this.y) < 1.25 && pool(px, pz, this.y) - AFLOAT > foot

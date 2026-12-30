@@ -103,7 +103,7 @@ test('the plane takes off, turns, comes down on the strip and lets its pilot out
   rides.leave(walker); assert.ok(walker.ride.way.out)
 })
 
-test('the plane never leaves the world and never goes into the ground', () => {
+test('the plane never flies too high and never goes into the ground', () => {
   const { walker, rides, plane, go, board, heard } = garage()
   board(plane)
   // Off it goes from all over the valley, at whatever is there.
@@ -111,15 +111,15 @@ test('the plane never leaves the world and never goes into the ground', () => {
   const any = () => (seed = seed * 16807 % 2147483647) / 2147483647
   for (let n = 0; n < 60; n++) {
     plane.reset(); plane.dents = n % 3
-    // Every third one far out, close to where the world ends.
-    const far = n % 3 ? 0 : 1860, x = any() * 300 - 150 + (n % 2 ? far : 0) * (n % 4 < 2 ? 1 : -1), z = any() * 300 - 150 + (n % 2 ? 0 : far) * (n % 4 < 2 ? 1 : -1), yaw = any() * 6.28, up = 3 + any() * 30
+    // Every third one far out, where the two sides of the world meet.
+    const far = n % 3 ? 0 : 1560, x = any() * 300 - 150 + (n % 2 ? far : 0) * (n % 4 < 2 ? 1 : -1), z = any() * 300 - 150 + (n % 2 ? 0 : far) * (n % 4 < 2 ? 1 : -1), yaw = any() * 6.28, up = 3 + any() * 30
     Object.assign(plane, { x, z, y: Math.max(ground(x, z), pool(x, z)) + up, yaw, path: 0, s: 14, power: 0.9, flying: true })
     walker.yaw = yaw; walker.pitch = 0.3 - any() * 1.2
     let deepest = 0
     for (let k = 0; k < 60 * 9; k++) {
       go(1 / 60, { gas: 1 }); plane.pose()
       for (const [a, b, c] of [[0, 0.95, -2.3], [0, 0.62, 2.7], [-2.85, 0.8, -0.35], [2.85, 0.8, -0.35], [-3.3, 1.95, -0.55], [3.3, 1.95, -0.55], [0, 0.95, 0]]) { const [px, py, pz] = plane.spot(a, b, c); deepest = Math.max(deepest, ground(px, pz) - py) }
-      assert.ok(Math.abs(plane.x) < REACH + 50 && Math.abs(plane.z) < REACH + 50 && plane.y < CEILING + 12, `${[plane.x, plane.y, plane.z]}`)
+      assert.ok(Math.abs(plane.x) < REACH + 400 && Math.abs(plane.z) < REACH + 400 && plane.y < CEILING + 12, `${[plane.x, plane.y, plane.z]}`)
     }
     assert.ok(deepest < 0.35, `flight ${n} from ${[x, z, yaw].map(Math.round)}: ${deepest} m in the ground, ${heard.slice(-6)}`)
   }

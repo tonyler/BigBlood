@@ -1,7 +1,7 @@
 import { perlin2 } from './noise.js'
 import { level } from './air.js'
 import { below, bottom, mere } from './under.js'
-import { REACH, SEA, clamp, cold, inland, lands, smooth, way, wild } from './lands.js'
+import { SEA, clamp, cold, inland, lands, smooth, way, wild, wrap } from './lands.js'
 
 // The land: a 400 m square of metre cells. The meadow in the middle is the first Sunvale's;
 // north of it a trail climbs the snowy mountain, south of it lies the village. What lies beyond
@@ -125,6 +125,7 @@ export function ground(x, z, y) {
 // The land itself. Match the two triangles of each square.
 export function land(x, z) {
   if (outland(x, z)) {
+    x = wrap(x); z = wrap(z)
     const i = Math.floor(x / TILE), j = Math.floor(z / TILE), high = tile(i, j), p = (x - i * TILE) / STEP, q = (z - j * TILE) / STEP
     const a = Math.min(ROW - 2, Math.floor(p)), b = Math.min(ROW - 2, Math.floor(q)), u = p - a, w = q - b, k = a * ROW + b
     return u + w < 1 ? high[k] * (1 - u - w) + high[k + ROW] * u + high[k + 1] * w : high[k + ROW + 1] * (u + w - 1) + high[k + ROW] * (1 - w) + high[k + 1] * (1 - u)
@@ -151,5 +152,3 @@ export function soil(x, z, high = land(x, z)) {
   const { desert, jungle } = lands(x, z), near = smooth((3.1 - high) / 1.3) * smooth((Math.max(Math.abs(x), Math.abs(z)) - 190) / 60)
   return { desert, jungle, sand: Math.max(smooth((desert - 0.42) / 0.16), near * (inland(x, z) < 190 ? 1 : 0.8)) }
 }
-// Where one can go on foot or on wheels: everywhere, up to the open sea.
-export function keep(x, z, pad = 0) { const end = REACH - pad; return [clamp(x, -end, end), clamp(z, -end, end)] }

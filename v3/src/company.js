@@ -55,7 +55,7 @@ export class Company {
       const [i, name, ...at] = data, r = this.rides.list[i]
       // Noises come from whoever drives, and not too many of them.
       if (!r || !BANGS.includes(name) || !at.every(Number.isFinite) || this.fleet.facts[i].by !== id || r.events.length > 12) return
-      r.events.push([name, clamp(at[0], -2100, 2100), clamp(at[1], -60, 420), clamp(at[2], -2100, 2100), clamp(at[3], 0, 1.5), true])
+      r.events.push([name, clamp(at[0], -2100, 2100), clamp(at[1], -60, 900), clamp(at[2], -2100, 2100), clamp(at[3], 0, 1.5), true])
     }
   }
   // Something happened to a ride of this player's: others see and hear it as well.
@@ -63,7 +63,7 @@ export class Company {
   // Before the rides and the walker move: where everybody else is.
   before(dt) {
     this.clock += dt; this.self()
-    for (const f of this.friends) f.update(dt, this.rides)
+    for (const f of this.friends) f.update(dt, this.rides, this.walker)
     this.rides.eyes = this.friends.filter(f => f.here)
     this.bumped = null
     this.fleet.seats(this.friends, this.walker, r => { this.bumped = r })

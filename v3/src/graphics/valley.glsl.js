@@ -3,15 +3,17 @@ import { ROOF } from '../game/cars.js'
 import { brush, shadow } from './paint.js'
 import { GROWS } from './models.js'
 import { inRealm, onMap } from './cavern.glsl.js'
+import { RADIUS, rounded } from './globe.js'
 
 // ---- Where things are ------------------------------------------------------
 const place = /* glsl */`
 uniform vec3 eye;
 uniform bool mirrored;
 uniform float waterY;
+${rounded}
 vec4 project(vec3 world){
  if(mirrored)world.y=2.*waterY-world.y;
- return projectionMatrix*viewMatrix*vec4(world,1.);
+ return projectionMatrix*viewMatrix*vec4(rounded(world),1.);
 }
 `
 // What the far woods and the plants near by share. `grown`: the squares that have been planted, 1 each;
@@ -272,20 +274,22 @@ in float depth;
 uniform vec3 eye;
 uniform float clock;
 uniform vec4 tracks[6];
+uniform vec2 roll;
 out vec4 color;
 ${cabin}
 ${brush}
 ${shadow}
 void main(){
  if(depth<-.03||inCab(world))discard;
- vec2 p=world.xz;
+ // Whoever goes round the world takes the waves along, see game/round.js.
+ vec2 p=world.xz+roll;
  vec3 ray=normalize(world-eye);
  float d=distance(world,eye),calm=1.-smoothstep(40.,420.,d),level=eye.y<world.y?-1.:1.;
  vec2 wave=(vec2(paint(p*vec2(1.1,2.6)+clock*.42),paint(p*vec2(2.7,1.2)-clock*.47))-.5)*.75*calm;
  wave+=(vec2(paint(p*.17+clock*.13),paint(p.yx*.15-clock*.11))-.5)*.62;
  float rings=0.;
  for(int i=0;i<6;i++){
-  vec2 offset=p-tracks[i].xy;
+  vec2 offset=world.xz-tracks[i].xy;
   float age=tracks[i].z,phase=length(offset)-age*1.84,wake=tracks[i].w*(1.-smoothstep(.47,1.,age))*exp(-phase*phase*46.);
   wave+=offset/max(.05,length(offset))*wake*sin(phase*29.)*.42;
   rings+=wake*max(0.,cos(phase*29.));
@@ -321,7 +325,7 @@ ${place}
 out vec3 world;
 void main(){
  world=eye+position*1550.;
- gl_Position=project(world);
+ gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`
 
 // Crowns and bushes: cards of drawn leaves seated around a dark leafy core. What is behind the dot of
@@ -1026,6 +1030,18 @@ void main(){
  float mass=bank-1.6*abs(h-.175)-.035-.4*smoothstep(.066,.04,ray.y);
  c=mix(c,mix(vec3(.827,.768,.729),vec3(1,.917,.788),smoothstep(.59,.62,mass+.04*ray.x)),smoothstep(.543,.555,mass)*open);
  c=mix(c,vec3(1,.907,.786),smoothstep(.53,.82,streak)*(.095+.84*exp(-abs(stroke.y-.384)*29.))*open);
+ // From high above, where the world is a ball, the day is only a glow around it, and then come the stars.
+ if(ball>0.){
+  float k=ball*${RADIUS.toFixed(2)},up=asin(clamp(ray.y,-1.,1.))+acos(1./(1.+max(0.,eye.y)*ball)),out_=smoothstep(.35,1.,k);
+  vec3 night=mix(vec3(.075,.10,.24),vec3(.018,.022,.075),smoothstep(.2,1.3,up));
+  // One star at most in each cell of a net around us.
+  vec3 r=abs(ray);vec2 net=(r.x>r.y&&r.x>r.z?ray.yz/ray.x+3.:r.y>r.z?ray.xz/ray.y+7.:ray.xy/ray.z+11.)*34.;
+  vec4 roll4=dice(floor(net));
+  float star=smoothstep(.16,.02,distance(fract(net),.2+.6*roll4.xy))*smoothstep(.72,1.,roll4.z);
+  night+=vec3(1.,.95,.85)*star*smoothstep(.12,.6,up);
+  vec3 rim=mix(hazy(ray),vec3(.36,.56,.80),smoothstep(0.,.10,up));
+  c=mix(c,mix(rim,night,smoothstep(.015,.42,up)),out_);
+ }
  // The sun the shadows point away from.
  float glow=max(0.,dot(ray,sun));
  c=mix(c,vec3(1.,.90,.70),.34*pow(glow,9.)+.4*pow(glow,90.));

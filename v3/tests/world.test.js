@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Block, SOURCE, floats, wasm } from './original.js'
-import { CLIMB, LAKE, ground, hill, keep, pool, shore, slope, snow } from '../src/world/terrain.js'
+import { CLIMB, LAKE, ground, hill, pool, shore, slope, snow } from '../src/world/terrain.js'
 import { SHADE, barriers, plant } from '../src/world/plants.js'
 
 const v = new Float32Array(SOURCE), shade = new Uint8Array(SHADE * SHADE)
@@ -50,7 +50,6 @@ test('the mountain can be climbed on foot, through snow, to the top', () => {
   for (let k = 1; k < CLIMB.length; k++) for (let t = 0; t <= 1; t += 0.05) {
     const [ax, az] = CLIMB[k - 1], [bx, bz] = CLIMB[k], x = ax + (bx - ax) * t, z = az + (bz - az) * t
     assert.ok(Math.hypot(...slope(x, z)) < 0.95, `too steep at ${x}, ${z}`)
-    assert.deepEqual(keep(x, z), [x, z])
   }
   const [x, z] = CLIMB.at(-1)
   assert.ok(ground(x, z) > 33 && snow(x, z) > 0.2 && snow(x + 4, z + 3) > 0.9)

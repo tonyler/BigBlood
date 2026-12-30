@@ -1,5 +1,4 @@
-import { REACH } from '../world/lands.js'
-import { BOUND, clamp, ground, keep, pool, shore, slope, snow } from '../world/terrain.js'
+import { BOUND, clamp, ground, pool, shore, slope, snow } from '../world/terrain.js'
 import { tilt, topAt, wayOut } from '../world/blocks.js'
 import { below, roof, slick } from '../world/under.js'
 import { vented } from '../world/air.js'
@@ -9,7 +8,6 @@ import { Dive, HARD } from './sky.js'
 const TICK = 1 / 60, BODY = 0.27, STEP_UP = 0.045
 // How much of the way to the wanted speed is made in a tick: setting off, stopping, in the air.
 const PUSH = 0.15, BRAKE = 0.2, FLY = 0.05
-const EDGE = REACH            // the open sea around the lands
 const TALL = 0.95             // a Huahua, ears down
 const STAIR = 0.34            // how high a step it takes in its stride, in houses
 // Afloat: how deep the paws hang, how fast it paddles and dives, how long one breath lasts.
@@ -247,13 +245,8 @@ export class Walker {
     this.x += go[0]; this.z += go[1]
     this.fence()
   }
-  // The valley has an edge. Who came down behind it with the plane may walk back in.
-  fence() {
-    const [x, z] = keep(this.x, this.z), far = hypot(x - this.x, z - this.z)
-    this.stray = this.momentum && (this.stray || far > 3) && far > 0
-    if (this.stray) { this.x = clamp(this.x, -EDGE, EDGE); this.z = clamp(this.z, -EDGE, EDGE); return }
-    [this.x, this.z] = this.momentum ? [x, z] : [clamp(this.x, -BOUND, BOUND), clamp(this.z, -BOUND, BOUND)]
-  }
+  // The first valley had an edge. The world has none, see round.js.
+  fence() { if (!this.momentum) { this.x = clamp(this.x, -BOUND, BOUND); this.z = clamp(this.z, -BOUND, BOUND) } }
 
   // The floor of a cave can be ice: there one lies down and slides, wanted or not.
   icy() { return this.support > -50 ? !!this.deck?.slick : this.grounded && slick(this.x, this.z, this.foot) }

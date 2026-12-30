@@ -1,10 +1,12 @@
-import { clamp, ground, keep, pool, shore, slope, smooth } from '../world/terrain.js'
+import { ROUND } from '../world/lands.js'
+import { clamp, ground, pool, shore, slope, smooth } from '../world/terrain.js'
 import { G, Ride } from './ride.js'
 
 // Boats: a hull that lies on the water, lifts its nose when it runs, slides wide in turns and
 // jumps off every edge. On a beach it slides to a stop, and can be pushed off again.
 // All of that is one `Boat`; a new one is a new set of numbers. Its keel is at y = 0.
-const { sin, cos, tanh, abs, min, max, hypot, atan2, exp } = Math
+const { sin, cos, tanh, abs, min, max, hypot, atan2, exp, PI } = Math
+const W = 2 * PI / ROUND              // one wave all round the world
 const EVEN = 0.14                       // it lies a little deeper than its level, that carries its weight
 const STEEP = 0.95                       // a bank this steep is a wall
 export const wet = (x, z, y) => shore(x, z, y) < 1.25
@@ -32,8 +34,8 @@ export class Boat extends Ride {
     const land = this.carries(x, z, this.y + max(0, -sin(this.pitch) * b), 0.45), water = wet(x, z, this.y) ? pool(x, z, this.y) - this.make.draft + lift + this.chop(x, z) : -99
     return [max(land, water), water >= land, land, x, z]
   }
-  // Small waves: hardly there at rest, a rattle at speed.
-  chop(x, z) { return (0.012 + 0.045 * this.fast) * (sin(x * 0.55 + z * 0.31 + this.clock * 1.3) + 0.6 * sin(z * 0.83 - x * 0.21 - this.clock * 1.7)) }
+  // Small waves: hardly there at rest, a rattle at speed. They fit round the world without a seam.
+  chop(x, z) { return (0.012 + 0.045 * this.fast) * (sin((x * 280 + z * 158) * W + this.clock * 1.3) + 0.6 * sin((z * 423 - x * 107) * W - this.clock * 1.7)) }
   tick(h, { gas = 0, steer = 0, brake = 0, aim = null } = {}) {
     const k = this.make, s = sin(this.yaw), c = cos(this.yaw)
     this.clock = (this.clock + h) % 1000
@@ -125,8 +127,6 @@ export class Boat extends Ride {
       const [px, py, pz] = this.spot(0, 0.3, b)
       for (const [nx, nz, out] of this.hits(px, pz, k.half * 0.92, py + 0.32, py + 0.75)) meets(nx, nz, (out + 1e-4) * 0.6, px - nx * k.half, pz - nz * k.half)
     }
-    const [x, z] = keep(this.x, this.z, 3), far = hypot(x - this.x, z - this.z)
-    if (far) meets((x - this.x) / far, (z - this.z) / far, far, this.x, this.z)
     this.thud = max(0, (this.thud ?? 0) - h)
     if (hard > 1.8 && !this.thud) { this.happen('crash', min(1.4, hard / 10), at); this.thud = 0.3 }
 

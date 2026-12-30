@@ -296,7 +296,7 @@ export class View {
     const away = !!this.arena.stage
     if (this.rest?.length && dt) this.later()
     if (this.pace) { this.pace.frame(dt); this.ease = this.pace.ease; this.valley.far = this.quality.plants * this.pace.far }
-    this.valley.haze.from(watch.eye, this.pace?.clear ?? 1)
+    this.valley.haze.from(watch.eye, this.pace?.clear ?? 1, watch.x, watch.z); this.valley.globe.from(away ? 0 : watch.eye)
     this.resize(sheet.wide, sheet.high)
     // Binoculars bring the view closer; the paws keep their own lens.
     // Tall screens see wider.
@@ -360,7 +360,7 @@ export class View {
     this.folk?.hide(false); this.guests.hide(false)
     this.small.echo([])
     me.show(watch.shown)
-    const back = this.hiding.look(camera, this.valley, this.built, this.machines, this.folk, this.guests, this.skyward)
+    const { globe } = this.valley, back = globe.k ? globe.look(this.valley.scene, this.valley.inView, 2.4 / Math.min(1, camera.aspect)) : this.hiding.look(camera, this.valley, this.built, this.machines, this.folk, this.guests, this.skyward)
     this.print(this.valley.scene)
     back()
   }

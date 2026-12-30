@@ -21,6 +21,7 @@ A change that breaks one of these does not go live. `npm test` and `npm run chec
 7. **One address, one game.** The page picks the level for the device by itself and gets lighter by itself when a phone is hot (`view.pace`). New effects take part in that.
 8. **Playing together stays small.** At most 10 players in a valley; only what changed is sent, and a thing has one owner at a time. The clients in `tests/company.test.js` must agree at the end. See [the limits](docs/multiplayer-limits.md).
 9. **Five times as fast must not hurt.** `npm run race` in `v3/` rushes through the whole map at five times the speed, with jumps, throws, caves, flights and mini games. Nothing may come late, no paint may be made on the way, and memory stays level. That speed is for the test only: players keep the speeds in `tests/speeds.test.js`, which only the owner changes.
+10. **The world is round, and nothing may give it away.** The land closes on itself every 3200 m (`wrap`, `nearest`, `image`); whatever stands or moves outside is carried across by `game/round.js`, and its paint places it with `project()` or `rounded()`, so that it bends with the ground when seen from high up. `tests/round.test.js` watches this.
 
 ## Read only the relevant spec
 

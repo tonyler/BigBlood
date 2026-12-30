@@ -13,6 +13,7 @@ export function grain() {
 
 export const brush = /* glsl */`
 ${murky}
+uniform float ball;
 float hash(vec2 p){
  vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
 }
@@ -53,7 +54,8 @@ vec3 above(vec3 ray){
 // Clear close by, then thicker and thicker; it lies deeper in the valleys than on the hills.
 vec3 air(vec3 c,vec3 world,vec3 from){
  vec3 v=world-from;
- float d=length(v),low=exp(-max(world.y,0.)*.035),t=d*(.00115+.00065*low);
+ // Seen as a ball (see globe.js) the world lies clear.
+ float d=length(v),low=exp(-max(world.y,0.)*.035),t=d*(.00115+.00065*low)*(1.-300.*ball);
  if(murk>0.){
   // It ends in just what the sky has behind it.
   float m=murkAt(world.y);

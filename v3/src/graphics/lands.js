@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, GLBufferAttribute, Group, Mesh, Sphere, Vector3 } from 'three'
 import { HALF, clamp, hill, soil } from '../world/terrain.js'
-import { ISLANDS, SEA, SUNK, lands, way } from '../world/lands.js'
+import { ISLANDS, REACH, ROUND, SEA, SUNK, lands, way, wrap } from '../world/lands.js'
 import { PLACES, below } from '../world/under.js'
 import { thick, track } from '../world/thickets.js'
 import { under } from './cover.js'
@@ -12,7 +12,7 @@ import { under } from './cover.js'
 // is one drawing. The page keeps no copy of them.
 const { abs, floor, hypot, max, min } = Math
 export const FAR = 1500                // there everything has turned into haze
-const FINE = 50, ROOT = 800, CELLS = 25, SIDE = CELLS + 1, RING = SIDE + 2, NEAR = 430, MANY = 330
+const FINE = 50, ROOT = 800, CELLS = 25, SIDE = CELLS + 1, RING = SIDE + 2, NEAR = 430, MANY = 330, OVER = 700
 const SKIRT = 4 * SIDE
 
 // Every tile has the same triangles, with a hem hanging down all around that hides the gaps.
@@ -104,6 +104,8 @@ class Tile {
   constructor(x, z, size) {
     Object.assign(this, { x, z, size, below: null, body: null, sea: null, ready: false, low: 0, high: 0, seen: 0 })
     this.ball = new Sphere(new Vector3(), 0)
+    // Beyond the middle of the open water the other side of the world follows: the same land, laid here once more.
+    const { shift } = Object.assign(this, { shift: [x, z].map(v => wrap(v + size / 2) - v - size / 2) }); x += shift[0]; z += shift[1]
     // Whether the valley's own square is in it.
     this.home = x < HALF && z < HALF && x + size > -HALF && z + size > -HALF
     this.isles = ISLANDS.some(([a, b, r]) => a + r + 30 > x && a - r - 30 < x + size && b + r + 30 > z && b - r - 30 < z + size)
@@ -118,7 +120,7 @@ class Tile {
     const step = this.size / CELLS, high = new Float32Array(RING * RING), n = CORNERS
     const p = new Float32Array(n * 3), up = new Float32Array(n * 3), lay = new Uint8Array(n * 4), v = new Vector3()
     for (let a = 0, k = 0; a < RING; a++) {
-      for (let b = 0; b < RING; b++) high[k++] = hill(this.x + (a - 1) * step, this.z + (b - 1) * step)
+      for (let b = 0; b < RING; b++) high[k++] = hill(this.x + this.shift[0] + (a - 1) * step, this.z + this.shift[1] + (b - 1) * step)
       yield
     }
     let least = 1e9, most = -1e9
@@ -127,7 +129,7 @@ class Tile {
         const k = (a + 1) * RING + b + 1, x = this.x + a * step, z = this.z + b * step, h = high[k]
         p[i * 3] = x; p[i * 3 + 1] = h; p[i * 3 + 2] = z
         v.set(high[k - RING] - high[k + RING], 2 * step, high[k - 1] - high[k + 1]).normalize().toArray(up, i * 3)
-        made(x, z, h, lay, i * 4, this.size < 300 ? step : 0)
+        made(x + this.shift[0], z + this.shift[1], h, lay, i * 4, this.size < 300 ? step : 0)
         if (h < least) least = h
         if (h > most) most = h
       }
@@ -202,8 +204,7 @@ export class Lands {
       const cut = t.home ? size > 200 : size > FINE && land && hypot(d, 0.5 * max(0, y - t.high)) < this.split * size
       // Nor is anything made finer that the mist hides anyway.
       if (cut && !(t.ready && !t.home && haze?.murk && d > haze.reach(t.high))) {
-        const h = size / 2
-        t.below ??= [[0, 0], [0, h], [h, 0], [h, h]].map(([a, b]) => new Tile(t.x + a, t.z + b, h))
+        this.parts(t)
         // Coarse ones first, so that there is always something to see.
         const whole = t.below.every(c => c.ready || c.home && (c.size > 200 || c.from(x, z) < NEAR))
         if (whole || t.home) { for (const c of t.below) visit(c); return }
@@ -212,10 +213,29 @@ export class Lands {
       if (t.ready) show(t); else { wish(t, d / size); this.late = min(this.late, d) }
     }
     this.fine = []
-    for (let i = floor((x - FAR) / ROOT); i <= floor((x + FAR) / ROOT); i++) for (let j = floor((z - FAR) / ROOT); j <= floor((z + FAR) / ROOT); j++) { const t = this.root(i, j); if (t.from(x, z) < FAR) visit(t) }
+    this.around(x, z, FAR, visit)
+    // Near the middle of the open water one will be over on the other side at once: what shows there is made ready.
+    const near = v => abs(v) > REACH - 400 ? [v, v - Math.sign(v) * ROUND] : [v]
+    if (!drowned) for (const a of near(x)) for (const b of near(z)) if (a !== x || b !== z) this.scout(a, b, y, wish)
     for (const b of this.books) b.show()
     if (this.frame % 60 === 0) this.tidy()
   }
+  // The same choice for a place one is not at yet, without showing anything.
+  scout(x, z, y, wish) {
+    const visit = t => {
+      const { size } = t, d = t.from(x, z)
+      if (d > OVER) return
+      t.seen = this.frame
+      if (!t.ready) return wish(t, 1 + d / size)
+      if (size <= FINE || !(t.high > -3 || t.isles) || hypot(d, 0.5 * max(0, y - t.high)) >= this.split * size) return
+      for (const c of this.parts(t)) visit(c)
+    }
+    this.around(x, z, OVER, visit)
+  }
+  around(x, z, far, visit) {
+    for (let i = floor((x - far) / ROOT); i <= floor((x + far) / ROOT); i++) for (let j = floor((z - far) / ROOT); j <= floor((z + far) / ROOT); j++) { const t = this.root(i, j); if (t.from(x, z) < far) visit(t) }
+  }
+  parts(t) { const h = t.size / 2; return t.below ??= [[0, 0], [0, h], [h, 0], [h, h]].map(([a, b]) => new Tile(t.x + a, t.z + b, h)) }
   veil(cover) { for (const t of this.shown) if (t.body.visible && t.veil && t.high - t.low > 2 && cover.sees(t.ball.center.x, t.ball.center.y, t.ball.center.z, t.ball.radius) && !cover.behind(t.x, t.low - 0.6 - t.size * 0.03, t.z, t.x + t.size, t.high, t.z + t.size)) cover.veil(t.veil, 1) }
   behind(off) {
     for (const t of this.shown) {

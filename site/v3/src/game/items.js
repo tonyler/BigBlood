@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from '../../vendor/three.core.js'
-import { HALF, clamp, ground, keep, pool, shore, smooth, trail } from '../world/terrain.js'
+import { HALF, clamp, ground, pool, shore, smooth, trail } from '../world/terrain.js'
 import { along } from './walker.js'
 import { topAt, wayOut } from '../world/blocks.js'
 import { below, roof } from '../world/under.js'
@@ -163,9 +163,6 @@ export function fly(o, walls) {
   }
   v.y -= gravity * h
   p.addScaledVector(v, h)
-  const [kx, kz] = keep(p.x, p.z)
-  if (kx !== p.x) { p.x = kx; v.x *= -0.2 }
-  if (kz !== p.z) { p.z = kz; v.z *= -0.2 }
   for (let a = 0; a < walls.length; a += 7) {
     const x = p.x - walls[a], z = p.z - walls[a + 1]
     if (Math.abs(x) > 3 || Math.abs(z) > 3) continue

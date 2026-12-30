@@ -7,6 +7,7 @@ import { draw } from './signs.js'
 import { SHADES } from './plainer.js'
 import { Stowed } from './stowed.js'
 import { once } from './textures.js'
+import { rounded } from './globe.js'
 
 // Everything put together from the building kit: houses, furniture, signs, cars. One shader
 // knows every paint of the kit, so a whole house is one or two drawings.
@@ -16,6 +17,8 @@ in vec4 tint;
 in vec3 look;
 uniform bool mirrored;
 uniform float waterY,clock;
+uniform vec3 eye;
+${rounded}
 ${kinds}
 out vec3 world,rest,facing,flatways;
 out vec4 tone;
@@ -62,7 +65,7 @@ void main(){
  #endif
  vec3 p=world;
  if(mirrored)p.y=2.*waterY-p.y;
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*viewMatrix*vec4(rounded(p),1.);
 }`
 const frag = /* glsl */`
 in vec3 world,rest,facing,flatways;

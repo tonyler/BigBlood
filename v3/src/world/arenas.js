@@ -13,7 +13,7 @@
 const { sin, cos, PI, min, max, floor, round, abs } = Math
 export const HIGH = 1000, SIDE = 200
 export const placeOf = i => [1000 + i % 5 * SIDE, HIGH, -1800 + floor(i / 5) * SIDE]
-export const aloft = foot => foot > 600                      // nobody is up here but players of a mini game
+export const aloft = foot => foot > 850                      // nobody is up here but players of a mini game; planes stay below CEILING, see rides.js
 
 // The same numbers for the same word, so that everybody sees the same place.
 export function seeded(word) {

@@ -67,10 +67,12 @@ export class Under {
     else if (this.work && !(high > 25)) for (const until = performance.now() + (this.under ? ms * 3 : gap < 150 ? ms : ms * 0.4); performance.now() < until;) { const { done, value } = this.work.next(); if (value) this.take(value); if (done) { this.take(['end']); break } }
     // Far from every mouth nothing of the world above can be seen.
     this.deep = this.under && this.ready && this.daylit(eye.x, eye.z) < 0.01
-    this.uniforms.dug.value = this.ready && gap < 700 ? this.deep ? 2 : 1 : 0
+    // From so high the mouths are no more than dots, and boards that do not bend with the world stand in the sky.
+    const low = eye.y < 170
+    this.uniforms.dug.value = this.ready && gap < 700 && (low || this.under) ? this.deep ? 2 : 1 : 0
     // Whoever stands at a mouth sees all the way down; from further off the ways end in the dark.
-    this.peek = !this.under && this.ready && DOORS.some(([a, b, r]) => hypot(eye.x - a, eye.z - b) < r + 40)
-    this.dark.visible = this.ready && !this.under && !this.peek && gap < 300
+    this.peek = !this.under && low && this.ready && DOORS.some(([a, b, r]) => hypot(eye.x - a, eye.z - b) < r + 40)
+    this.dark.visible = this.ready && !this.under && !this.peek && low && gap < 300
     // Called for well before it is seen, the sooner the faster somebody moves: unfolding takes a moment.
     const soon = AHEAD + this.valley.ahead, bright = this.valley.light ? 160 : 420
     const coming = this.under || this.peek || DOORS.some(([a, b, r]) => hypot(eye.x - a, eye.z - b) < r + 40 + soon)

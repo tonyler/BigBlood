@@ -4,6 +4,9 @@ import { AWAY, HELD, LOOSE, REST, STOWED, WORN } from './items.js'
 import { KINDS } from './kinds.js'
 import { things } from './things.js'
 import { near } from './rides.js'
+import { image } from './round.js'
+import { REACH, nearest } from '../world/lands.js'
+import { aloft } from '../world/arenas.js'
 import { limply } from './ragdoll.js'
 import { airily } from './sky.js'
 
@@ -99,14 +102,18 @@ export class Friend {
     this.borne = [0, 0]; this.shift = [0, 0, 0]; this.from = [0, 0, 0]; this.own = [0, 0]; this.on = null; this.key = null
   }
   // Where it is now and what it does, in the words the dogs and their traces understand.
-  update(dt, rides) {
+  // `me`: whoever looks; across the seam of the world a friend is seen on the nearer side, see round.js.
+  update(dt, rides, me = null) {
     const now = this.reel.tick(dt)
     this.here = !!now
     if (!now) return
-    const [a, b, k] = now, n = {}
+    const [a, late, k] = now, n = {}, high = aloft(late.foot) || aloft(a.foot)
+    // Whoever passed over it between two pictures went on by a few metres only.
+    const b = high ? late : { ...late, x: nearest(late.x, a.x), z: nearest(late.z, a.z) }
     // Farther than one can run: it was put somewhere else, so there is nothing in between.
     const far = hypot(b.x - a.x, b.z - a.z) > 4 + 60 * (b.t - a.t)
     for (const [name, , , how] of FIELDS) n[name] = far || !how ? b[name] : how === GLIDE ? a[name] + (b[name] - a[name]) * k : a[name] + near(b[name] - a[name]) * k
+    if (me && !high) { n.x = image(n.x, me.x); n.z = image(n.z, me.z) }
     this.on = a.float && a.float === b.float && !n.car && !n.down && !n.sky ? { i: n.float - 1, off: [n.offX, n.offY, n.offZ] } : null
     const quiet = this.reel.silent > 1.2
     if (quiet) { n.pace = n.talk = 0; this.wake = false } else this.wake = true
@@ -147,6 +154,8 @@ export class Friend {
     const w = smooth(this.since / 0.15)
     for (let i = 0; i < 3; i++) shift[i] = this.from[i] + ((off ? off[i] - on.off[i] : 0) - this.from[i]) * w
     this.x += shift[0]; this.foot += shift[1]; this.z += shift[2]
+    // Seen on the other side of the seam all at once: those were no steps either.
+    for (let i = 0; i < 2; i++) if (abs(at[i] - this.at0[i]) > REACH) this.at0[i] = nearest(this.at0[i], at[i])
     for (const [i, v] of [this.x, this.z].entries()) { this.own[i] += at[i] - this.at0[i]; this.borne[i] = v - this.own[i] }
     this.at0 = at
     if (this.car?.seats[this.at] && !this.mounts) [this.x, this.foot, this.z] = this.car.spot(...this.car.seats[this.at])
@@ -218,7 +227,7 @@ export class Shared {
     fact.count = m.n; fact.by = id
     o.line?.coil(); o.on = false; o.pose = null; o.stand(!!m.u)
     o.bites = clamp(floor(+m.b || 0), 0, 9)
-    o.at.set(clamp(m.p[0], -2100, 2100), clamp(m.p[1], -60, 420), clamp(m.p[2], -2100, 2100))
+    o.at.set(clamp(m.p[0], -2100, 2100), clamp(m.p[1], -60, 900), clamp(m.p[2], -2100, 2100))
     o.speed.set(...m.v.map(v => clamp(v, -20, 20)))
     o.clock = 0
     if (o.slots && nums(m.c, o.slots.length)) {
@@ -286,7 +295,7 @@ export class Fleet {
   play(r, fact, dt) {
     const now = fact.reel.tick(dt)
     if (!now) return
-    const [a, b, k] = now, jump = hypot(b.a[0] - a.a[0], b.a[2] - a.a[2]) > 12
+    const [a, late, k] = now, b = { a: late.a.map((v, i) => i === 0 || i === 2 ? nearest(v, a.a[i]) : v) }, jump = hypot(b.a[0] - a.a[0], b.a[2] - a.a[2]) > 12
     r.unpack(b.a.map((v, i) => jump || i > 10 ? v : i > 2 && i < 6 ? a.a[i] + near(v - a.a[i]) * k : a.a[i] + (v - a.a[i]) * k))
     r.ghost?.(dt)
     r.pose()

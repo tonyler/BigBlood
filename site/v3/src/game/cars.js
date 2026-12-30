@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from '../../vendor/three.core.js'
-import { clamp, ground, keep, pool, shore, slope, smooth } from '../world/terrain.js'
+import { clamp, ground, pool, shore, slope, smooth } from '../world/terrain.js'
 import { terra } from '../world/plan.js'
 import { DRAG, GRIP, Ride, SOFT } from './ride.js'
 
@@ -162,14 +162,12 @@ export class Car extends Ride {
     if (hard > 2.2 && (this.thud = this.thud ?? 0) <= 0) { this.happen('crash', min(1.4, hard / 8), at); this.thud = 0.25 }
     this.thud = max(0, (this.thud ?? 0) - h)
 
-    // Houses, trunks, rocks, other rides and the valley's edge.
+    // Houses, trunks, rocks, and other rides.
     const walled = (nx, nz, deep, ax, az) => {
       px += nx * (deep + 1e-4) * 0.6; pz += nz * (deep + 1e-4) * 0.6
       const into = knock(ax, 0.05, az, nx, 0, nz, 0.3, 0.12)
       if (into > 1.6) this.happen('crash', min(1.4, into / 9), [mx + ax - nx, my + 0.1, mz + az - nz])
     }
-    const [kx, kz] = keep(mx, mz, 1.2)
-    if (kx !== mx || kz !== mz) { const dx = kx - mx, dz = kz - mz, d = hypot(dx, dz); walled(dx / d, dz / d, d, 0, 0) }
     for (const b of [-1.3, 0, 1.3]) for (const [nx, nz, deep] of this.hits(mx + bx * b, mz + bz * b, this.half, my + by * b - 0.2, my + by * b + 0.9)) walled(nx, nz, deep, bx * b, bz * b)
 
     // Standing still means standing still, also on a slope.

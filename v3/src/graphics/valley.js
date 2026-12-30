@@ -13,6 +13,7 @@ import { BRUSH } from '../world/thickets.js'
 import { bends, flex } from '../game/springs.js'
 import { SUN, grain } from './paint.js'
 import { Haze } from './haze.js'
+import { Globe } from './globe.js'
 import { Plainer } from './plainer.js'
 import * as glsl from './valley.glsl.js'
 import { cactus, fan, flower, palm, puff, puffs, rock, tube, tuft } from './models.js'
@@ -221,7 +222,7 @@ export class Valley {
     this.growth = new Float32Array(SQUARES * SQUARES)    // the same, 0 to 1, for the squares outside
     this.mirror = new WebGLRenderTarget(quality.mirror || 4, quality.mirror * 2 / 3 || 4, { stencilBuffer: false, generateMipmaps: false })
     this.uniforms = {
-      eye: { value: new Vector3() }, clock: { value: 0 }, cab: { value: new Matrix4() }, cabs: { value: 0 }, mirrored: { value: false }, waterY: { value: 0 }, reflectivity: { value: 0 }, murk: { value: 0 },
+      eye: { value: new Vector3() }, clock: { value: 0 }, cab: { value: new Matrix4() }, cabs: { value: 0 }, mirrored: { value: false }, waterY: { value: 0 }, reflectivity: { value: 0 }, murk: { value: 0 }, ball: { value: 0 }, roll: { value: new Vector2() },
       tracks: { value: Array.from({ length: 6 }, () => new Vector4()) }, viewport: { value: new Vector2(1, 1) },
       land: { value: land }, shade: { value: soft }, plan: { value: plan }, grain: { value: dice }, reflection: { value: this.mirror.texture },
       leafMap: { value: leaves(512, quality.sharp) }, surface: { value: surfaces(1024, quality.sharp) },
@@ -229,6 +230,7 @@ export class Valley {
       sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size },
       caves: { value: null }, cavelight: { value: null }, dug: { value: 0 }          // see under.js
     }
+    this.globe = new Globe(this.uniforms.ball); this.globe.eye = this.uniforms.eye.value
     this.paints = []                                      // all there are, for `prepare` in view.js
     const paint = (vertexShader, fragmentShader, more = {}) => {
       const m = new ShaderMaterial({
@@ -378,7 +380,8 @@ export class Valley {
     const m = camera.matrixWorld.elements, up = camera.projectionMatrix.elements
     const rx = m[0] * up[0], ry = m[1] * up[0], rz = m[2] * up[0], ux = m[4] * up[5], uy = m[5] * up[5], uz = m[6] * up[5], fx = -m[8], fy = -m[9], fz = -m[10]
     const narrow = Math.min(1, camera.aspect), scale = 2.4 / narrow
-    const inView = (x, y, z, pad) => {
+    const { globe } = this, ball = globe.k > 0, inView = this.inView = (x, y, z, pad) => {
+      if (ball) [x, y, z] = globe.place(x, y, z)
       const w = x * fx + y * fy + z * fz + pad, a = x * rx + y * ry + z * rz, b = x * ux + y * uy + z * uz
       return a < w && -a < w && b < w && -b < w
     }
@@ -393,7 +396,7 @@ export class Valley {
     const { haze } = this, { prep } = this.quality
     u.murk.value = haze.murk
     if (haze.murk) u.hand.value.y = Math.min(this.quality.woods, haze.reach(55))
-    const seen = ball => haze.shows(ball, walker) && inView(ball.center.x - ex, ball.center.y - ey, ball.center.z - ez, ball.radius * scale)
+    const seen = ball => haze.shows(ball, walker) && (!globe.k || Math.hypot(ball.center.x - ex, ball.center.z - ez) - ball.radius < globe.reach(ball.center.y + ball.radius)) && inView(ball.center.x - ex, ball.center.y - ey, ball.center.z - ez, ball.radius * scale)
     if (this.deep) { this.bury(renderer, ex, ey, ez); return }
     if (this.buried) this.sunAt = null
     this.buried = false

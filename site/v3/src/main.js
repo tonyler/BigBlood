@@ -48,6 +48,7 @@ import { Paintball } from './game/paintball.js'
 import { Dodgeball } from './game/dodgeball.js'
 import { Arcade } from './game/arcade.js'
 import { aloft } from './world/arenas.js'
+import { Round } from './game/round.js'
 import { Games, Score, SHOPS, Track } from './games.js'
 import { event as kicked } from './graphics/karts.js'
 import { burst } from './graphics/splats.js'
@@ -101,7 +102,7 @@ await loading(0.68, 'Dressing the Huahuas')
 const speed = ask.has('speed') && new Speed(view, grade)
 
 // ---- The player's own Huahua ----------------------------------------------------
-const watch = new Watch(walls), acting = new Doing()
+const watch = new Watch(walls), acting = new Doing(), round = new Round({ walker, rides, watch, traces: () => view.traces })
 let inside = false                 // whether the player gave a name and is in
 const closet = new Closet($('#closet'), $('#moves'), { wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look }) }, close: () => dressing(false), behind: on => { watch.outside = on } })
 // Seen from behind when the player likes that, and in a kart. Who aims looks through its own eyes
@@ -777,6 +778,7 @@ function frame(t) {
   if (walker.tumble || walker.dive) watch.outside = tumbled = true
   else if (tumbled) { tumbled = false; watch.outside = outside() }
   company.settle(course.floats, dt, parkour.stage?.way.floats)
+  if (round.update(company.friends)) view.valley.uniforms.roll.value.set(...round.roll)
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car && walker.ride.car.family !== 'plane') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
   if (walker.tumble || walker.dive) press = { up: press.up, calm: press.calm }

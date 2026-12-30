@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three'
-import { clamp, ground, keep, pool, shore, slope, smooth } from '../world/terrain.js'
+import { clamp, ground, pool, shore, slope, smooth } from '../world/terrain.js'
 import { DECK } from '../world/lands.js'
 import { below, cave, roof } from '../world/under.js'
 import { terra } from '../world/plan.js'
@@ -20,7 +20,7 @@ const level = new Quaternion(), mix = (a, b, t) => a + (b - a) * t
 // It flies where one looks: the nose follows the eyes at once, the wings lean by themselves. It
 // always glides on and never stalls; more gas is only faster. Boost for a dash.
 const LIFTS = 8.5, SLOW = 10, FAST = 20, BOOST = 9
-export const CEILING = 240, RIM = 1880
+export const CEILING = 700
 // What of it can touch something: x, y, z, how round, and whether it may (wheels, belly, tail).
 const PARTS = [
   [-0.62, 0.26, -0.95, 0.26, 1], [0.62, 0.26, -0.95, 0.26, 1], [0, 0.62, 2.74, 0.1, 1], [0, 0.95, 0.2, 0.45, 1], [0, 0.95, -2, 0.5, 0], [0, 1.5, 2.55, 0.15, 0],
@@ -109,15 +109,12 @@ export class Plane extends Ride {
     if (!held && this.s > LIFTS && (this.s > 15 || !aim || aim.pitch > -0.02)) { this.flying = true; this.path = max(0.06, this.path); this.happen('lift') }
   }
   fly(h, off, aim, gas) {
-    const floor = this.under(this.x, this.z), high = this.y - floor, edge = max(abs(this.x), abs(this.z)), quick = this.shaken ? 0.45 : 1
+    const floor = this.under(this.x, this.z), high = this.y - floor, quick = this.shaken ? 0.45 : 1
     let turn = off, want = aim ? clamp(aim.pitch + 0.05, -1.15, 1) : -0.22
-    // Far out over the sea the world ends: it comes about by itself.
-    this.edge = edge > RIM
-    if (this.edge) turn = clamp(near(atan2(-this.x, this.z) - this.yaw), -1, 1) * 1.6
     if (this.y > CEILING) want = min(want, (CEILING - this.y) * 0.06)
     // Close to the ground it levels out, so landing is a matter of less power.
     if (high < 6 && want < 0) want = max(want, -0.05 - high * 0.07)
-    const guide = this.edge ? null : this.guide(aim)
+    const guide = this.guide(aim)
     if (guide) { turn = mix(turn, guide.turn, guide.much); want = mix(want, guide.want, guide.much) }
     // Round it goes, as quickly as one looks; faster means wider.
     const most = clamp(24 / max(this.s, 12), 0.8, 1.7)
@@ -337,9 +334,6 @@ export class Plane extends Ride {
       if (this.flying && v[1] > 0) this.hit([0, -1, 0], v[1], part)
       if (this.loose) return
     }
-    // On the ground the valley's edge holds it, unless it came down behind that.
-    const [x, z] = keep(this.x, this.z, 2), far = hypot(x - this.x, z - this.z)
-    if (!this.flying && far && far < 1.5) { this.x = x; this.z = z; this.s *= 0.9 }
   }
   // At home on the airfield somebody mends it.
   mend(h) {

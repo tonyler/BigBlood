@@ -10,7 +10,7 @@ import { Valley } from '../src/graphics/valley.js'
 import { door, pillars, truck, wheel } from '../src/graphics/truck.js'
 import { buggy, tyre } from '../src/graphics/buggy.js'
 import { KIND } from '../src/world/plants.js'
-import { ground, keep, shore, slope } from '../src/world/terrain.js'
+import { ground, shore, slope } from '../src/world/terrain.js'
 import { fights } from './sheets.js'
 
 const { sin, cos, abs, max, min, hypot, atan, atan2, PI } = Math
@@ -48,8 +48,8 @@ test('it climbs steep hills, and mountains still stop it', () => {
     const u = a / s, v = b / s, yaw = atan2(u, -v), X = x - u * 5, Z = z - v * 5
     let top = 0, clear = hypot(...slope(X, Z)) < 0.5 && shore(X, Z) >= 1.4
     for (let d = 0; d <= 12 && clear; d++) {
-      const px = x + u * d, pz = z + v * d, k = keep(px, pz, 1.2)
-      if (hypot(k[0] - px, k[1] - pz) > 0.01 || shore(px, pz) < 1.4) clear = false
+      const px = x + u * d, pz = z + v * d
+      if (shore(px, pz) < 1.4) clear = false
       top = max(top, ground(px + u, pz + v) - ground(px, pz))
     }
     const deg = atan(top) * 180 / PI, bin = deg > 25 && deg < 40 ? done.hill : deg > 60 ? done.cliff : null
