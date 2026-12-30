@@ -174,7 +174,11 @@ test('the things worth finding are within reach, and every dog has room', () => 
     for (const d of folk) { cave(d.at[0], d.at[2]); assert.ok(at.w > 0.8 && abs(d.at[1] - at.f) < 0.06); assert.ok(d.lines.every(l => l.length < 120)) }
     for (const [, x, y, z] of wares) { cave(x, z); assert.ok(at.w > 0.3 && y > at.f - 0.05 && y < at.f + 3.8, `${name} ${[x, y - high, z]}`) }
   }
-  for (const [, x, y, z] of shared.wares) if (HILLS.some(([a, b]) => hypot(x - a, z - b) < 100) && !below(x, z, y)) assert.ok(y > land(x, z) - 0.05 && y < land(x, z) + 0.9)
+  for (const [, x, y, z] of shared.wares) if (HILLS.some(([a, b]) => hypot(x - a, z - b) < 100) && !below(x, z, y)) {
+    // On the land, or on something that stands there: a stage, a desk, an organ pipe.
+    const lies = shared.solids.some(b => x > b[0] - 0.1 && x < b[2] + 0.1 && z > b[1] - 0.1 && z < b[3] + 0.1 && y > b[5] - 0.1 && y < b[5] + 0.3)
+    assert.ok(y > land(x, z) - 0.05 && (y < land(x, z) + 0.9 || lies), `${[x, y, z]}`)
+  }
 })
 test('at every mouth lies a yawning dog of stone: seen from afar, nothing in front of it, and nothing of it in the way', () => {
   const dogs = DEPTHS.filter(p => p.name.startsWith('yawning dog')); assert.deepEqual(dogs.flatMap(d => d.dogs), MOUTHS.map((_, n) => n), 'one at each')

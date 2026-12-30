@@ -11,7 +11,7 @@ const { sin, cos, PI, max, min, sqrt, abs, hypot, atan2 } = Math
 const INK = '2c2430', LEAF = 'leaf 5f9a4f'
 const flat = n => { const p = ISLANDS[n]; return [p[0], p[1], p[4], p[5]] }
 export const CHESS = flat(15), RAIL = flat(14), POINT = flat(16), REPLY = flat(17), BOTTLE = flat(18), ROOM = flat(19), WASH = flat(20), SKYEYE = flat(12)
-export const [CHEWED, FENCE, SMELLS] = SPOTS.slice(8)
+export const [CHEWED, FENCE, SMELLS] = SPOTS.slice(8, 11)
 const board = (k, x, y, z, w, h, text, more) => k.box(x, 0, z, 0.09, y + h / 2, 0.09, OAK).box(x, y - h / 2 - 0.03, z + 0.05, w + 0.1, h + 0.06, 0.05, OAK).sign(x, y, z + 0.085, w, h, text, { paper: '#fff4dc', ink: '#3a3050', ...more })
 
 // ---- The Unfinished Game -----------------------------------------------------------------

@@ -41,7 +41,9 @@ const EVEN = [[258, 392, 20, 8.7]]
 // Places with a soul, see places.js: a giant asleep, a bus, stones that wait, a picnic, a drive-in, a castle of sand, a very small village.
 export const SPOTS = [[-810, -330, 26, 10.5], [-900, 360, 16, 10.6], [-380, 420, 20, 7.9], [880, 175, 26, 3.6], [900, -290, 28, 5.7], [60, 950, 24, 1.9], [250, -960, 17, 8.8], [-905, -224, 11, 2.4, 5],
   // A chewed tree, a fence without sides, a library: see isles.js.
-  [-1025, -50, 12, 13.8], [475, 725, 12, 3.1], [-375, 650, 13, 7.6]]
+  [-1025, -50, 12, 13.8], [475, 725, 12, 3.1], [-375, 650, 13, 7.6],
+  // Hot springs, a swimming club, a court, a contest, a lift, a hall, a kite, a field, a shed, a museum, a queue: see souls.js.
+  [-664, 317, 13, 2.4], [365, 411, 15, 9.3], [335, 240, 13, 3.3], [-25, -250, 14, 38.1], [-213, -239, 16, 29.9], [-537, -889, 14, 26.1], [550, 450, 12, 2.9], [-136, 325, 13, 8.7], [361, -251, 15, 2.6], [-672, 206, 14, 4.6], [527, -736, 15, 10.2]]
 // Not the castle, which stands on the beach on a shelf of sand, nor the houses between the pools.
 const LEVELS = [...SITES, ...EVEN, ...SPOTS.filter(p => p[3] > 2 && !p[4])]
 // Hills like all the others, with grass, trees and snow on them: x, z, how wide the foot, how high it

@@ -1,7 +1,7 @@
 import { perlin2 } from './noise.js'
 import { level } from './air.js'
 import { below, bottom, mere } from './under.js'
-import { SEA, clamp, cold, inland, lands, smooth, way, wild, wrap } from './lands.js'
+import { SEA, SPOTS, clamp, cold, inland, lands, smooth, way, wild, wrap } from './lands.js'
 
 // The land: a 400 m square of metre cells. The meadow in the middle is the first Sunvale's;
 // north of it a trail climbs the snowy mountain, south of it lies the village. What lies beyond
@@ -76,6 +76,7 @@ function vale(x, z) {
   const path = pathway(x, z), near = path[0], high = path[1], beside = 1 - smooth((near - 1.8) / 6)
   return beside > 0 ? rock + (Math.max(meadow, high) - rock) * beside : rock
 }
+const RIM = SPOTS.filter(([x, z, r]) => Math.max(Math.abs(x), Math.abs(z)) - r < 320)
 // The valley's rim goes over into the lands behind it, and three ways lead out through it.
 export function hill(x, z) {
   const edge = Math.max(Math.abs(x), Math.abs(z)), far = smooth((edge - 150) / 170)
@@ -83,6 +84,8 @@ export function hill(x, z) {
   if (far > 0) high += (wild(x, z) - high) * far
   // No water in the hills themselves.
   if (edge > 150 && Math.hypot(x, z) < 345) high = Math.max(high, 1.5 - 30 * (1 - smooth((edge - 150) / 40)))
+  // What stands in these hills stands level: what lies further out is made so in lands.js.
+  if (far > 0 && far < 1) for (const [a, b, r, h] of RIM) { const d = Math.hypot(x - a, z - b); if (d < r + 24) high += (h - high) * (1 - smooth((d - r) / 24)) }
   const road = way(x, z), near = road[0], side = road[2]
   return near < side + 4 ? high + (road[1] - high) * (1 - smooth((near - 3) / side)) : high
 }

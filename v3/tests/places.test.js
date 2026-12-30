@@ -4,6 +4,8 @@ import { village } from '../src/world/village.js'
 import { CLAWS, ISLANDS, ISLE, SPOTS, SUMMIT } from '../src/world/lands.js'
 import { PLACES as FIRST } from '../src/world/places.js'
 import { BOTTLE, CHESS, CHEWED, FENCE, ISLES, POINT, RAIL, REPLY, ROOM, SKYEYE, SMELLS, WASH } from '../src/world/isles.js'
+import { BOWS, CONTEST, COURT, FIELD, HOWL, KITE, LIFT, PADDLE, PIPES, QUEUE, ROPES, SOULS, SPRINGS, STALKS, WAITING, WEATHER, bow, pipe, stalk, wait } from '../src/world/souls.js'
+import { ruins } from '../src/world/ruins.js'
 import { ground } from '../src/world/terrain.js'
 import { plot } from '../src/world/flora.js'
 import { TILE } from '../src/world/terrain.js'
@@ -11,7 +13,7 @@ import { Blocks, topAt } from '../src/world/blocks.js'
 import { Spots } from '../src/game/spots.js'
 import { Walker } from '../src/game/walker.js'
 
-const PLACES = [...FIRST, ...ISLES]
+const PLACES = [...FIRST, ...ISLES, ...SOULS]
 const town = village(), spots = new Spots(town), walls = new Float32Array(0), { hypot, max, atan2, abs, sin, cos, PI } = Math
 walls.blocks = new Blocks(town.solids)
 const [GIANT, BUS, STONES, PICNIC, CINEMA, CASTLE, CRUMBS, MARSH] = SPOTS, END = ISLANDS[8], TOP = [SUMMIT[0], SUMMIT[1], 9, SUMMIT[2]]
@@ -61,7 +63,7 @@ function climb(w, v, seconds = 14) {
 const vine = (site, x, z) => spots.vines.find(v => hypot(v.at[0] - site[0] - x, v.at[1] - site[1] - z) < 0.3)
 
 test('every place stands on level ground, on dry land, and no tree grows through it', () => {
-  assert.equal(PLACES.length, 26)
+  assert.equal(PLACES.length, 37)
   for (const { name, site: [x, z, r, high] } of PLACES) {
     for (let a = 0; a < 12; a++) for (const d of name === 'top of the top' ? [0, 0.5] : [0, 0.5, 0.9]) { const h = ground(x + r * d * sin(a * PI / 6), z + r * d * cos(a * PI / 6)); assert.ok(abs(h - high) < 0.15, `${name}: ${h} instead of ${high}`) }
     const grown = []; for (let i = Math.floor((x - r) / TILE); i <= (x + r) / TILE; i++) for (let j = Math.floor((z - r) / TILE); j <= (z + r) / TILE; j++) plot(i, j, grown)
@@ -174,9 +176,61 @@ test('in under the nose into the library, and up onto its shelves', () => {
   const v = vine(SMELLS, 3.2, -5.3), w = start(SMELLS, 3.2, -4.7); assert.ok(v); climb(w, v); assert.ok(w.foot > SMELLS[3] + 4.7, spot(w)); assert.equal(go(w, at(SMELLS, [[0.4, -6]]), 6), '')
 })
 
+test('over the stones, the back and the towel to the orange, which throws', () => {
+  const w = start(SPRINGS, 7, 9.4); w.x = SPRINGS[0] + 0.4; assert.equal(hops(w, SPRINGS, [[0.4, 7], [5.6, 1.4], [5.2, -0.9], [4.1, -2.6], [1.8, -3], [0, -1.4], [0, -0.6]]), ''); assert.ok(w.foot > SPRINGS[3] + 5, spot(w))
+  hop(w, SPRINGS[0], SPRINGS[1] + 0.4, 3); assert.ok(thrown(w) > SPRINGS[3] + 9, spot(w))
+})
+test('up both ropes of the diving tower, and from the high board into the balls', () => {
+  const v = vine(PADDLE, -10.3, 0), u = vine(PADDLE, -7.55, 0.65); assert.ok(v && u); const w = start(PADDLE, -10.9, 0); climb(w, v); assert.ok(w.foot > PADDLE[3] + 4.1, spot(w))
+  assert.equal(go(w, at(PADDLE, [[-6.9, 0.65]]), 8), ''); climb(w, u); assert.ok(w.foot > PADDLE[3] + 8.1, spot(w))
+  assert.equal(go(w, at(PADDLE, [[-8.6, -0.75], [-4.8, -0.75]]), 10), ''); hop(w, PADDLE[0] - 2, PADDLE[1] - 0.75, 4); assert.ok(thrown(w) > PADDLE[3] + 2.8, spot(w))
+})
+test('over the law books onto the bench of the judge, and the evidence goes off', () => {
+  const w = start(COURT, 4.9, 2.6); assert.equal(hops(w, COURT, [[4.9, 0.6], [4.8, -1.1], [2.8, -1.5], [1.4, -1.5]]), ''); assert.ok(w.foot > COURT[3] + 2.2, spot(w))
+  hop(w, COURT[0], COURT[1] - 1.6, 3); assert.ok(thrown(w) > COURT[3] + 6, spot(w))
+})
+test('up the snowballs and the scarf onto the hat of the favourite', () => {
+  const w = start(CONTEST, 4.6, -0.8); assert.equal(hops(w, CONTEST, [[4.6, -2.8], [4.9, -4.7], [3.8, -6.3], [1.7, -7], [0, -7.25], [0, -6.4], [0, -5.7]]), ''); assert.ok(w.foot > CONTEST[3] + 5.9, spot(w))
+  hop(w, CONTEST[0], CONTEST[1] - 4.8, 3); assert.ok(thrown(w) > CONTEST[3] + 12, spot(w))
+})
+test('chair by chair up to Nowhere', () => {
+  const w = start(LIFT, -7.6, 2.2); assert.equal(hops(w, LIFT, [...Array.from({ length: 8 }, (_, i) => [-7.6 + i * 2.1, 0]), [9.8, 0]]), ''); assert.ok(w.foot > LIFT[3] + 7.4, spot(w))
+})
+test('up the pipes of the organ, and the lowest note throws', () => {
+  const w = start(HOWL, pipe(0)[0] + 1.6, pipe(0)[1] + 1.6); assert.equal(hops(w, HOWL, Array.from({ length: PIPES - 1 }, (_, i) => pipe(i))), ''); assert.ok(w.foot > HOWL[3] + 9, spot(w))
+  hop(w, HOWL[0] + pipe(PIPES - 1)[0], HOWL[1] + pipe(PIPES - 1)[1], 3); assert.ok(thrown(w) > HOWL[3] + 15, spot(w))
+})
+test('bow by bow up the tail of the kite, and to its nose', () => {
+  const w = start(KITE, bow(0)[0] - 1.6, bow(0)[1] + 1.6); assert.equal(hops(w, KITE, Array.from({ length: BOWS }, (_, i) => bow(i))), ''); assert.equal(hops(w, KITE, [[-4, 0], [0, 0], [4.4, 0]]), ''); assert.ok(w.foot > KITE[3] + 15.5, spot(w))
+})
+test('up the sunflowers, and the highest throws', () => {
+  const w = start(FIELD, stalk(0)[0] + 1.6, stalk(0)[1]); assert.equal(hops(w, FIELD, Array.from({ length: STALKS - 1 }, (_, i) => stalk(i))), ''); assert.ok(w.foot > FIELD[3] + 5.5, spot(w))
+  hop(w, FIELD[0] + stalk(STALKS - 1)[0], FIELD[1] + stalk(STALKS - 1)[1], 3); assert.ok(thrown(w) > FIELD[3] + 11, spot(w))
+})
+test('over the rainbow, under it, and from its top onto the cloud', () => {
+  const w = start(WEATHER, -12.6, 2); assert.equal(go(w, at(WEATHER, [[0, 2]]), 14), ''); assert.ok(w.foot > WEATHER[3] + 5.4, spot(w)); assert.equal(go(w, at(WEATHER, [[12.4, 2]]), 14), ''); assert.ok(w.foot < WEATHER[3] + 0.6, spot(w))
+  assert.equal(go(start(WEATHER, 0, 5), at(WEATHER, [[0, 0]]), 6), ''); const c = start(WEATHER, -12.6, 1.4); assert.equal(go(c, at(WEATHER, [[0, 1.4]]), 14), ''); hop(c, WEATHER[0], WEATHER[1] - 1.8, 3); assert.ok(thrown(c) > WEATHER[3] + 9, spot(c))
+})
+test('up the rope that works, and along the longest one to the far post', () => {
+  const v = vine(ROPES, 5, 0.55); assert.ok(v); const w = start(ROPES, 5, 1.2); climb(w, v); assert.ok(w.foot > ROPES[3] + 4.4, spot(w)); assert.equal(go(w, at(ROPES, [[0, -0.4], [-7, -0.4], [-13.6, -0.4]]), 20), ''); assert.ok(w.foot > ROPES[3] + 5, spot(w))
+})
+test('over the heads of the queue to the roof of the window, and up to the number', () => {
+  const w = start(QUEUE, wait(0)[0], wait(0)[1] + 1.5); assert.equal(hops(w, QUEUE, [...Array.from({ length: WAITING }, (_, i) => wait(i)), [-7.2, 1.6]]), ''); assert.ok(w.foot > QUEUE[3] + 3, spot(w))
+  const v = vine(QUEUE, 1.6, -4), c = start(QUEUE, 2.2, -4); assert.ok(v); climb(c, v); assert.ok(c.foot > QUEUE[3] + 9.7, spot(c))
+})
+
 test('every sign of the world can be painted, the posters too', async () => {
   const { draw } = await import('../src/graphics/signs.js'), nothing = () => pen, pen = new Proxy(nothing, { get: (_, k) => k === 'measureText' ? () => ({ width: 10, actualBoundingBoxAscent: 5, actualBoundingBoxDescent: 1 }) : nothing, set: () => true })
   globalThis.document = { createElement: () => ({ getContext: () => pen }) }
   for (const s of town.signs) assert.doesNotThrow(() => draw([s], town.used), `${s.draw ?? 'sign'}: ${s.text}`)
   delete globalThis.document
+})
+// A face without a direction gets no light and is black: the underside of the kite was.
+test('No wall, roof or cloth of any building is black for want of a direction', () => {
+  const bad = []
+  for (const b of ruins()) for (const part of ['shell', 'inside', 'blind']) {
+    const { index, ways } = b[part] ?? {}
+    if (index?.some(t => !ways[t * 3] && !ways[t * 3 + 1] && !ways[t * 3 + 2])) bad.push(`${b.name} (${part})`)
+  }
+  assert.deepEqual(bad, [])
 })
