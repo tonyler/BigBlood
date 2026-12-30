@@ -5,9 +5,11 @@ import { grow } from '../src/world/beyond.js'
 import { village } from '../src/world/village.js'
 import { SPARE } from '../src/world/flora.js'
 import { Blocks } from '../src/world/blocks.js'
+import { Ages } from '../src/game/ages.js'
 import { Course } from '../src/game/course.js'
-import { laid, socketWalls, stock } from '../src/game/items.js'
+import { Heart } from '../src/game/heart.js'
 import { Rides } from '../src/game/rides.js'
+import { laid, socketWalls, stock } from '../src/game/items.js'
 
 // The same valley as in the page, without a picture: what is solid, what lies about, what moves.
 export function world() {
@@ -18,5 +20,13 @@ export function world() {
   const walls = new Float32Array([...timber, ...socketWalls(), ...new Float32Array(SPARE * 7)])
   walls.blocks = new Blocks([...town.solids, ...posts])
   const items = stock(); items.push(...laid(town.wares))
-  return { walls, town, items, course: new Course(walls), rides: new Rides(walls).list, start: { x: 53.4, z: 105, foot: ground(53.4, 105), yaw: -1.62 } }
+  const course = new Course(walls), floats = course.floats.map(f => {
+    const all = Array.from({ length: 900 }, (_, i) => f.path(i * 1.37)), ends = i => all.reduce(([a, b], v) => [Math.min(a, v[i]), Math.max(b, v[i])], [1e9, -1e9])
+    const [[x0, x1], [y0, y1], [z0, z1]] = [0, 1, 2].map(ends)
+    return [f.b[0] + x0 - 5, f.b[4] + y0 - 5, f.b[1] + z0 - 5, f.b[2] + x1 + 5, f.b[5] + y1 + 5, f.b[3] + z1 + 5]
+  })
+  // Rides sink into their springs in the first seconds. Every page sees that, so it is done here as well.
+  const parked = new Rides(walls).list.map(r => { for (let n = 0; n < 240; n++) r.update(1 / 60, {}); return r.pack() })
+  // The doors in the mountain stand in the ground of all valleys; how far each is open is up to its judge.
+  return { walls, town, items, course, floats, parked, ages: new Ages(walls), heart: new Heart(walls), start: { x: 53.4, z: 105, foot: ground(53.4, 105), yaw: -1.62 } }
 }

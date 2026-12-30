@@ -1,4 +1,6 @@
 import { Mic, Net } from './net.js'
+import { JUDGE, Wire } from './wire.js'
+import { Caller, put } from './game/steps.js'
 import { Fleet, Friend, OFTEN, Shared, attend, picture, read } from './game/friends.js'
 import { nameOf } from './game/kinds.js'
 import { clamp } from './world/terrain.js'
@@ -10,28 +12,76 @@ const { abs, floor, hypot, min } = Math
 const BANGS = ['crash', 'land', 'splash', 'wreck', 'touch', 'fresh', 'lift', 'horn', 'leaves', 'door']
 
 export class Company {
+  // `referee`: { at, ask }, the address of one, see wire.js; without it players talk to each other directly.
   // `floorAt` names the ground under a friend, for the sound of its steps.
-  constructor({ walker, hand, items, rides, spots, guests, room, floorAt, status }) {
-    Object.assign(this, { walker, hand, rides, guests, floorAt })
+  constructor({ walker, hand, items, rides, spots, guests, room, floorAt, status, referee = null, Line }) {
+    Object.assign(this, { walker, hand, rides, spots, guests, floorAt })
     this.friends = []
     this.mic = new Mic()
     this.shared = new Shared(items, hand); this.fleet = new Fleet(rides)
-    this.net = new Net({
+    const on = {
       status, come: id => this.come(id), gone: id => this.gone(id), sound: (id, stream) => { const f = this.get(id); if (f) { f.stream = stream; f.voice?.stop(); f.voice = null } },
       hello: (id, { name, look }) => Object.assign(this.get(id) ?? {}, { name, look }), heard: (kind, id, data) => this.heard(kind, id, data)
-    }, room)
+    }
+    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), back: m => this.back(m), door: m => this.door?.(m.left) }, referee, Line) : new Net(on, room)
+    this.boss = this.fleet.sure = !!referee
+    this.loose = ''
+    this.caller = referee ? new Caller(walker, data => this.net.raw(data), { why: () => this.why(), release: () => this.release() }) : null
     this.next = 0; this.clock = 0; this.me = { x: 0, z: 0, foot: 0, talk: 0 }
     this.bumped = null
     spots.taken = ({ at }) => this.friends.some(f => f.here && f.ride && hypot(f.x - at[0], f.z - at[2]) < 0.45 && abs(f.foot - at[1]) < 0.7)
   }
+  // The time of day, the same for all who play together.
+  now() { return this.boss ? this.net.now() : Date.now() / 1000 }
+  // The key that uses things did something to the dog itself.
+  asks() { if (this.caller) this.caller.use = true }
+
+  // ---- With a referee, see server/judge.js ----
+  // What the dog does besides walking.
+  why() {
+    const { walker: w, rides } = this, { ride } = w
+    if (this.arcade?.away) { this.loose = ''; return { why: 'away' } }
+    if (ride?.car) { this.loose = 'fall'; return { why: 'ride', i: rides.list.indexOf(ride.car), seat: ride.seat } }
+    if (ride?.chair) return { why: 'sit' }
+    // A rope of the valley hangs where the referee knows it, but not one that a dog holds.
+    if (w.climb && w.climb.pace !== 1.5) return { why: 'rope' }
+    if (rides.knocked) this.loose = 'hit'
+    if (this.loose && (w.tumble || w.dive || !w.grounded && !w.swimming)) return { why: this.loose }
+    this.loose = ''
+    return null
+  }
+  release() {
+    const { ride } = this.walker
+    if (ride?.car?.who[ride.seat] === 'me') ride.car.who[ride.seat] = null
+    this.walker.ride = null; this.loose = ''; this.rides.knocked = 0
+  }
+  begins({ state, yaw, era, things, door }) {
+    const { walker, shared, arcade } = this
+    this.self()
+    // In a mini game it goes back to where the referee has it when the game is over.
+    if (arcade?.away) arcade.home = [state.n[0], state.n[1], state.n[2], yaw]
+    else { const fresh = !this.met; this.release(); put(walker, state); if (fresh) walker.yaw = yaw }
+    this.met = true
+    this.caller.begin(era)
+    const known = new Set(things.map(m => m.i))
+    this.truth(things.filter(m => !(m.by === this.net.id && shared.mine(m.i))))
+    // What happened while nobody listened: it says yes or no.
+    for (const m of shared.all()) if (!known.has(m.i) || m.h) this.net.send('thing', m)
+    if (door > 0) this.door?.(door)
+  }
+  truth(things) { for (const m of things) this.shared.told(JUDGE, m, true) }
+  back({ i, a }) { const r = this.rides.list[i], fact = this.fleet.facts[i]; if (!r) return; if (r.who[0] !== 'me') { fact.by = JUDGE; r.theirs = true } r.unpack(a); r.vx = r.vz = 0; r.pose() }
+
   get(id) { return this.friends.find(f => f.id === id) }
   // The net may know this player's own name a moment later than the first friend is there.
   self() { this.shared.id = this.fleet.id = this.net.id }
   come(id) {
     this.self()
     this.friends.push(new Friend(id))
-    for (const m of this.shared.all()) this.net.send('thing', m, id)
-    for (const m of this.fleet.tell(this.clock, true)) this.net.send('ride', m)
+    if (!this.boss) {
+      for (const m of this.shared.all()) this.net.send('thing', m, id)
+      for (const m of this.fleet.tell(this.clock, true)) this.net.send('ride', m)
+    }
     this.arcade?.greet(id)
     this.guests.keep(this.friends)
   }
@@ -40,16 +90,16 @@ export class Company {
     if (!f) return
     f.voice?.stop(); this.arcade?.gone(id)
     this.friends = this.friends.filter(other => other !== f)
-    for (const m of this.shared.left(id, f, heir)) this.net.send('thing', m)
+    if (!this.boss) for (const m of this.shared.left(id, f, heir)) this.net.send('thing', m)
     this.fleet.left(id, heir)
     this.guests.keep(this.friends)
   }
   heard(kind, id, data) {
     const f = this.get(id)
-    if (!f) return
-    if (kind === 'go') { const p = read(data); if (p) f.reel.add(p) }
-    else if (kind === 'thing') this.shared.told(id, data)
-    else if (kind === 'ride') this.fleet.told(id, data)
+    if (!f && !(this.boss && id === JUDGE)) return
+    if (kind === 'go') { const p = read(data); if (p) f?.reel.add(p) }
+    else if (kind === 'thing') this.shared.told(id, data, this.boss)
+    else if (kind === 'ride') this.fleet.told(id, data, this.boss)
     else if (kind === 'game') this.arcade?.heard(id, data)
     else if (Array.isArray(data) && data.length === 6) {
       const [i, name, ...at] = data, r = this.rides.list[i]
@@ -81,7 +131,7 @@ export class Company {
     Object.assign(me, { x: walker.x, z: walker.z, foot: walker.foot, talk: this.mic.loud })
     this.guests.talkers = [me, ...friends.filter(f => f.here)]
     const changed = this.shared.changes()
-    if (!friends.length) return doing
+    if (this.boss) { if (this.net.up) this.caller.flush(); else return doing } else if (!friends.length) return doing
     for (const m of changed) net.send('thing', m)
     if (this.clock >= this.next) { this.next = this.clock + OFTEN; net.send('go', picture(this.clock, walker, doing, this.rides)) }
     for (const m of this.fleet.tell(this.clock)) net.send('ride', m)

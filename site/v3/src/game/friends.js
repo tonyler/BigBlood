@@ -41,6 +41,9 @@ const FIELDS = [
 const other = new Quaternion()
 const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'hue', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack', 'float', 'cord', 'touch'])
 
+// Where in a picture each of these numbers is.
+export const AT = Object.fromEntries(FIELDS.map(([name], i) => [name, i]))
+
 // One picture of the walker's own dog, small enough to send twelve times a second.
 export function picture(t, walker, doing, rides) {
   const { ride, tumble, dive } = walker, [ropeX, ropeZ] = doing.rope ?? [0, 0], [leanX, leanZ] = Array.isArray(doing.lean) ? doing.lean : [0, 0], [goalX, goalY, goalZ] = doing.goal
@@ -70,6 +73,20 @@ export function read(data) {
 export function numbers(data) {
   const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : null
   return !bytes || bytes.length % 4 || bytes.length > 400 ? null : new Float32Array(bytes.slice().buffer)
+}
+// Most of a picture is nought: which numbers are not, eight in a byte, and then only those.
+const EIGHTHS = Math.ceil(FIELDS.length / 8)
+export function thin(all, head = 0) {
+  const some = all.filter(v => v !== 0), bytes = new Uint8Array(head + EIGHTHS + some.length * 4)
+  all.forEach((v, i) => { if (v !== 0) bytes[head + (i >> 3)] |= 1 << (i & 7) })
+  bytes.set(new Uint8Array(some.buffer), head + EIGHTHS)
+  return bytes
+}
+export function thick(bytes) {
+  const all = new Float32Array(FIELDS.length), some = numbers(bytes.subarray(EIGHTHS))
+  let n = 0
+  for (let i = 0; i < all.length; i++) if (bytes[i >> 3] & 1 << (i & 7)) all[i] = some?.[n++] ?? NaN
+  return all
 }
 // Names are shown, never read as anything else.
 export const plain = name => [...String(name ?? '').normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ')].slice(0, 16).join('').trim() || 'Huahua'
@@ -221,16 +238,18 @@ export class Shared {
     // A backpack comes after the things in it.
     return list.sort((a, b) => !!this.items[a].slots - !!this.items[b].slots || a - b).map(i => this.tell(i))
   }
+  mine(i) { return this.kind(this.items[i]) === MINE }
   // Everything this player answers for, for someone new.
   all() { return this.store.roused.map(o => this.number(o)).filter(i => this.facts[i].by === MINE).sort((a, b) => !!this.items[a].slots - !!this.items[b].slots || a - b).map(i => this.tell(i)) }
-  told(id, m) {
+  // `sure`: a referee said so (server/judge.js), and then there is nothing to weigh.
+  told(id, m, sure = false) {
     const o = this.items[m?.i], fact = this.facts[m?.i], nums = (l, n) => Array.isArray(l) && l.length === n && l.every(Number.isFinite)
     if (!o || !Number.isInteger(m.n) || m.n < 1 || m.n > 1e9 || ![APART, FLIES, LIES, PUT].includes(m.k) || !nums(m.p, 3) || !nums(m.v, 3) || !nums(m.s, 2)) return false
     const own = fact.by === MINE ? this.id : fact.by
-    if (m.n < fact.count || m.n === fact.count && own !== null && id > own) return false
+    if (!sure && (m.n < fact.count || m.n === fact.count && own !== null && id > own)) return false
     // Friends whose wire broke took it for dropped. Who still has it keeps it, and says so again,
     // unless somebody else has it by now.
-    if (!m.h && this.kind(o) === MINE) { fact.count = m.n; fact.was = ''; fact.now = -1; return false }
+    if (!sure && !m.h && this.kind(o) === MINE) { fact.count = m.n; fact.was = ''; fact.now = -1; return false }
     this.hand.yield(o)
     // What still lay where the village put it leaves that place first, and what stands on it comes down.
     if (o.quiet) o.state = REST
@@ -291,11 +310,11 @@ export class Fleet {
     })
     return list
   }
-  told(id, data) {
+  told(id, data, sure = false) {
     const list = numbers(data), i = list?.[0], r = this.rides.list[i], fact = this.facts[i]
     if (!r || list.length !== TELL + fact.size || !list.every(Number.isFinite)) return false
     const [, count, t] = list, own = fact.by === MINE ? this.id : fact.by
-    if (count < fact.count || count === fact.count && own !== null && id > own) return false
+    if (!sure && (count < fact.count || count === fact.count && own !== null && id > own)) return false
     if (fact.by !== id) { fact.reel = new Reel(); fact.by = id; r.theirs = true }
     fact.count = count
     const a = [...list.subarray(TELL)].map(v => clamp(v, -2100, 2100))
@@ -317,7 +336,7 @@ export class Fleet {
   seats(friends, walker, moved) {
     for (const r of this.rides.list) r.who = r.who.map((who, seat) => {
       const guests = friends.filter(f => f.here && f.car === r && f.at === seat).map(f => f.id).sort()
-      if (who === 'me' && !(guests.length && guests[0] < this.id)) return 'me'
+      if (who === 'me' && (this.sure || !(guests.length && guests[0] < this.id))) return 'me'
       if (who === 'me') moved(r, seat)
       return guests[0] ?? null
     })

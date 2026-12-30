@@ -5,7 +5,8 @@ is no game server in the live game. This page says what that can and cannot do.
 
 **Newest owner decision (30 December 2026): the server becomes the absolute referee.** Its core is
 built and tested in `v3/server/`, see [the referee](#the-referee-v3server). It is not joined to the
-live game yet and runs nowhere in public: that needs the owner's word.
+live game yet and runs nowhere in public: that needs the owner's word. A private test copy
+(`node server/copy.js` in `v3/`) plays the whole game with it.
 
 ## What was tested (29 December 2026)
 
@@ -83,7 +84,10 @@ own dog at once and does the last steps again after a correction.
 | `server/world.js` | the valley without a picture: about 12 s to build and 240 MB, once for all valleys |
 | `server/judge.js` | one valley: up to 20 dogs, things, seats, what each player is told |
 | `server/serve.js` | the wire (WebSocket): `node server/serve.js`, on this computer only unless `HOST` and `PAGES` say otherwise; limits for size, number and origin of messages |
+| `server/copy.js` | the test copy: the built game and a referee on one port, on this computer only; `?lag=150&shake=40` imitates a slow, uneven line |
+| `src/wire.js` | the page's side of the wire, in the place of `src/net.js`. Used only when the page has `window.sunvaleReferee`, which only the test copy sets |
 | `tests/judge.test.js` | honest players on good and bad lines, and the cheats |
+| `tests/wire.test.js` | whole pages and a referee together, on slow and broken lines |
 
 **Tested:** honest dogs are never corrected, also on uneven lines, when swimming and after falls. Put
 right or refused: standing elsewhere, living faster than time, flying, taking from afar, two owners of
@@ -94,9 +98,9 @@ imitated players in one process.
 **Rules for changes:** what moves a dog happens inside `Walker.beat`, with nothing from `Math.random`,
 the clock or the picture. Otherwise both sides end up in different places and the test says so.
 
-**Not done yet:** joining it to the page; vehicles are only held to their top speed, the driver's page
-still works out the rest; moving platforms are allowed a metre of difference until both sides share one
-clock; backpack, rope, parachute, hits and results of the mini games; players at real distance.
+**Not done yet:** joining it to the live page. In mini games, vehicles, falls out of them and on ropes
+the referee only watches the limits; it does not yet work out the result itself. Voices still go to
+the whole valley.
 
 ## When a server would be worth it
 
