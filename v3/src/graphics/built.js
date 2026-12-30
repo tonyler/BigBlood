@@ -475,11 +475,11 @@ export class Built {
       // From 1500 metres on everything is haze; small things are not to be made out long before (`reach`).
       if (deep) { shell.visible = shade.visible = inside.visible = blind.visible = false; continue }
       const seen = drowned ? under ? 48 : -999 : under ? 90 : Math.min(reach, haze.reach(at[3] + 30))
-      if (far < seen + soon) { plainer.suit(shell, far); plainer.suit(blind, far) }
+      if (far < seen + soon) { plainer.suit(shell, far, blind); if (!shell.whole) plainer.suit(blind, far) }
       shell.visible = has(shell, far, far < seen, seen + soon)
       shades(shade, far, far < seen)
       inside.visible = has(inside, far, near, 75 + soon)
-      blind.visible = !inside.visible && has(blind, far, far < seen, seen + soon)
+      blind.visible = !inside.visible && !shell.whole && has(blind, far, far < seen, seen + soon)
       // Torches flicker, each in its own way.
       if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
     }
@@ -488,14 +488,14 @@ export class Built {
       if (!shell.visible) { shade.visible = inside.visible = blind.visible = false; continue }
       const off = Math.hypot(eye.x - middle[0], eye.z - middle[1]), near = off < quality.rooms && Math.abs(eye.y - shell.geometry.boundingSphere.center.y) < quality.rooms + shell.geometry.boundingSphere.radius
       const away = Math.hypot(eye.x - shell.geometry.boundingSphere.center.x, eye.y - shell.geometry.boundingSphere.center.y, eye.z - shell.geometry.boundingSphere.center.z) - shell.geometry.boundingSphere.radius * 0.7
-      plainer.suit(shell, away); plainer.suit(blind, away)
+      plainer.suit(shell, away, blind); if (!shell.whole) plainer.suit(blind, away)
       // The rooms behind the windows get plainer sooner.
       if (near) plainer.suit(inside, away * 2.5)
       shell.visible = has(shell, away, true)
       shades(shade, away, true)
       // Behind the windows it is dark until the rooms are unfolded, which are called for a little earlier.
       inside.visible = has(inside, away * 2.5, near) || !near && off < quality.rooms + 25 && has(inside, 0, false, 1)
-      blind.visible = !inside.visible && has(blind, away, true)
+      blind.visible = !inside.visible && !shell.whole && has(blind, away, true)
       if (!near || !own) continue
       own.lampTint.value.forEach((v, i) => {
         // The club's lights take turns on the beat, the film flickers over the seats.

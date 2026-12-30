@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { BufferAttribute, BufferGeometry } from 'three'
 import { plain } from '../src/graphics/plain.js'
+import { Plainer, joined } from '../src/graphics/plainer.js'
 
 // A flat sheet of n by n squares, `side` metres wide.
 const sheet = (n, side, kind = 0) => {
@@ -27,4 +29,21 @@ test('what is written on something is left as it was', () => {
 test('things of another colour never melt together', () => {
   const full = sheet(1, 0.01); full.tint.set([10, 10, 250, 255], 0); full.tint.set([10, 250, 10, 255], 4)
   assert.equal(plain(full, 0.8).position.length / 3, 3)
+})
+// Far off the dark boards of a house are part of its walls: one call instead of two.
+test('two shapes in the same place become one, with nothing lost', () => {
+  const a = sheet(3, 2), b = sheet(2, 1); b.tint.fill(9)
+  const both = joined([a, b]), n = a.position.length / 3
+  assert.equal(both.index.length, a.index.length + b.index.length)
+  assert.deepEqual([...both.index.slice(a.index.length)], [...b.index].map(i => i + n))
+  assert.deepEqual([...both.position.slice(n * 3)], [...b.position]); assert.equal(both.tint[n * 4], 9)
+  assert.ok(Math.abs(area(both) - 5) < 1e-6)
+})
+test('from the last step on a mesh holds its partner, before that it does not', () => {
+  const g = l => { const o = new BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['tint', 4], ['look', 3]]) o.setAttribute(k, new BufferAttribute(l[k], n)); return o.setIndex(new BufferAttribute(l.index, 1)) }
+  const p = new Plainer(true), shell = { geometry: g(sheet(4, 4)) }, blind = { geometry: g(sheet(4, 4, 1)) }, full = shell.geometry
+  p.suit(shell, 10, blind); assert.equal(shell.geometry, full); assert.ok(!shell.whole)
+  p.suit(shell, 100, blind); assert.ok(shell.geometry !== full && !shell.whole); const alone = shell.geometry.index.count
+  p.suit(shell, 300, blind); assert.ok(shell.whole); assert.ok(shell.geometry.index.count > 0 && [...shell.geometry.attributes.look.array].includes(1), 'the boards are in it')
+  p.suit(shell, 100, blind); assert.ok(!shell.whole); assert.equal(shell.geometry.index.count, alone)
 })

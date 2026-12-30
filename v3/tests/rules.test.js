@@ -14,7 +14,7 @@ test('Nothing goes live without the tests, the budget and the build that matches
   assert.equal(JSON.parse(read('v3/package.json')).scripts.check, 'node check/browser.mjs')
 })
 test('Every place has a budget on every level for phones', () => {
-  const { levels } = JSON.parse(read('v3/check/budget.json')), places = ['village', 'square', 'jungle', 'snow', 'in the caves', 'pyramids', 'sky village', 'over the valley']
+  const { levels } = JSON.parse(read('v3/check/budget.json')), places = ['village', 'square', 'jungle', 'snow', 'in the caves', 'pyramids', 'sky village', 'over the valley', 'village from afar']
   for (const level of ['pocket', 'phone']) {
     const { objects, lists, places: all } = levels[level]
     assert.ok(objects > 0 && objects <= 60 && lists > 0 && lists <= 185, `${level}: memory`)

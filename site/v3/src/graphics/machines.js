@@ -1,9 +1,11 @@
-import { GLSL3, Group, Mesh, PlaneGeometry, ShaderMaterial } from '../../vendor/three.core.js'
+import { GLSL3, Group, Matrix3, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from '../../vendor/three.core.js'
 import { rounded } from './globe.js'
 import { Kit } from '../world/kit.js'
 import { ground, pool, shore } from '../world/terrain.js'
 import { TYRE } from '../game/rides.js'
-import { geometry, none, painted } from './built.js'
+import { geometry, none, painted, shaped } from './built.js'
+import { plain } from './plain.js'
+import { STEPS, WRITTEN, joined } from './plainer.js'
 import { CLOD } from './traces.js'
 import { AERIAL, DICE, HINGE, NOD, aerial, backing, braking, dice, door, doorglass, dyed, glass, nod, pillars, soft, steering, truck, wheel, windows } from './truck.js'
 import { FLAG, buggy, stopping, tyre } from './buggy.js'
@@ -162,6 +164,17 @@ const blurVert = `uniform vec3 eye;${rounded}out vec2 at;void main(){at=position
 // What is below a ride at a place: the ground, the water, or a floor that would carry it.
 const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z, r.y) < 1 ? pool(x, z, r.y) : -99)
 
+// All that is always there of a machine in one plain shape, the way it stands: far off nobody sees a wheel turn.
+const WHOLE = STEPS[1][0] + 8
+function whole({ parts, blade }) {
+  const some = parts.filter(m => m !== blade && m.visible), at = new Vector3(), way = new Matrix3()
+  const lists = some.map(({ geometry: { attributes: { position, normal, tint, look }, index }, matrix }) => {
+    const p = position.array.slice(), n = normal.array.slice(); way.setFromMatrix4(matrix)
+    for (let i = 0; i < p.length; i += 3) { at.fromArray(p, i).applyMatrix4(matrix).toArray(p, i); at.fromArray(n, i).applyMatrix3(way).toArray(n, i) }
+    return { position: p, normal: n, tint: tint.array, look: look.array, index: index.array }
+  })
+  return new Mesh(shaped(plain(joined(lists), STEPS[1][1], WRITTEN)), some[0].material)
+}
 export class Machines {
   constructor(valley, signs, rides) {
     this.rides = rides; this.valley = valley; this.close = valley.quality.close ** 2
@@ -222,7 +235,10 @@ export class Machines {
       const { ride: r, body, shade, own } = set, u = shade.material.uniforms, away = hypot(r.x - eye.value.x, r.z - eye.value.z)
       body.position.set(r.x, r.y, r.z); body.quaternion.copy(r.turn)
       body.visible = away < min(r.family === 'plane' ? FAR : FAR * this.close, this.valley.haze.reach(r.y))
-      if (body.visible) for (const m of set.parts) this.valley.plainer.suit(m, away)
+      // Far off, where phones draw everything plainer, the body, wheels and doors are one shape and one call.
+      const one = !!set.whole && away > WHOLE - (set.whole.visible ? 3 : 0)
+      if (set.whole && set.whole.visible !== one) { set.whole.visible = one; for (const m of set.parts) if (m !== set.blade) m.layers.mask = one ? 0 : 1 }
+      if (body.visible) for (const m of set.parts) if (!one || m === set.blade) this.valley.plainer.suit(m, away)
       own.mud.value = r.mud ?? [0, 0.56, 0.67, 0.78][r.dents]
       if (r.cab && away < least) { least = away; roofed = body }
       const under = set.low = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]
@@ -230,6 +246,7 @@ export class Machines {
       u.weight.value = (plane ? 0.42 : 0.62) / (1 + high * 0.05); u.square.value = plane ? 0 : 1
       if (plane) this.plane(set, dt, traces, clock); else if (r.family === 'boat') this.boat(set, dt, traces, clock); else this.car(set, dt, traces)
       body.updateMatrixWorld(true)            // the valley's scene leaves this to whoever moves
+      if (set.whole === undefined) { set.whole = this.valley.plainer.on ? whole(set) : null; if (set.whole) { set.whole.visible = false; body.add(set.whole) } }
     }
     // Nothing that grows shows inside a roofed car. There is one such room at a time: the nearest.
     cabs.value = roofed ? 1 : 0

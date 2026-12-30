@@ -7,7 +7,8 @@
     "in the caves": [140, 410],
     "pyramids": [45, 130],
     "sky village": [55, 440],
-    "over the valley": [100, 380]
+    "over the valley": [100, 380],
+    "village from afar": [205, 760]
   } },
   "phone": { "objects": 60, "lists": 185, "places": {
     "village": [195, 1210],
@@ -17,6 +18,7 @@
     "in the caves": [205, 430],
     "pyramids": [50, 160],
     "sky village": [70, 530],
-    "over the valley": [100, 380]
+    "over the valley": [100, 380],
+    "village from afar": [225, 930]
   } }
 } }
