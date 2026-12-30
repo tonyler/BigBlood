@@ -5,7 +5,7 @@
 import { arrows, arch, pole, trampoline } from './course.js'
 import { Kit } from './kit.js'
 import { THEMES, placeOf, seeded } from './arenas.js'
-const { sin, cos, PI, max, min, abs, sqrt, floor, round, atan, hypot } = Math
+const { sin, cos, PI, max, min, abs, sqrt, floor, ceil, round, atan, hypot } = Math
 const AHEAD = [[0, -1], [1, 0], [0, 1], [-1, 0]]                  // headings: north, east, south, west
 const EVERY = 2.6
 const punch = p => p < 0.05 ? p / 0.05 : p < 0.2 ? 1 : p < 0.5 ? 1 - (p - 0.2) / 0.3 : p > 0.84 ? 0.05 * (0.5 + 0.5 * sin(p * 260)) : 0
@@ -16,17 +16,18 @@ export class Way {
     this.decks = []; this.floats = []; this.sweepers = []; this.swings = []; this.fists = []; this.belts = []; this.ropes = []; this.flags = []
     this.h = 0; this.n = 0
   }
-  get last() { return this.decks[this.decks.length - 1] }
+  get last() { return this.tip ?? this.decks[this.decks.length - 1] }
   // A platform: `gap` metres on from the edge of the last one, w across, d along the way.
   pad({ gap = 1.4, w = 2.4, d = 2.4, up = 0, side = 0, kind = 'pad', thick, ...more } = {}) {
     const [fx, fz] = AHEAD[this.h], [rx, rz] = [-fz, fx], l = this.last, east = abs(fx) > 0.5
     const s = this.light, far = gap > 0.6 ? gap * (1 + (s - 1) * 0.72) : gap, high = up > 0 && gap <= 0.6 && up <= 0.34 ? up : up > 0 ? up * (1 + (s - 1) * 0.62) : up
-    const go = l ? (east ? l.hx : l.hz) + far + d / 2 : 0
-    const deck = { x: (l?.x ?? 0) + fx * go + rx * side, z: (l?.z ?? 0) + fz * go + rz * side, top: (l ? l.top - (l.slope ?? 0) : 0) + high, w, d, h: this.h, hx: (east ? d : w) / 2, hz: (east ? w : d) / 2, kind, i: this.n++, leg: this.flags.length - 1, thick: thick ?? (gap < 0.3 && high > 0.34 ? high + 0.35 : 0.5), ...more }
+    const on = l ? (east ? l.hx : l.hz) + far + d / 2 : 0
+    const deck = { x: (l?.x ?? 0) + fx * on + rx * side, z: (l?.z ?? 0) + fz * on + rz * side, top: (l ? l.top - (l.slope ?? 0) : 0) + high, w, d, h: this.h, hx: (east ? d : w) / 2, hz: (east ? w : d) / 2, kind, i: this.n++, go: (l?.go ?? -1) + 1, leg: this.flags.length - 1, thick: thick ?? (gap < 0.3 && high > 0.34 ? high + 0.35 : 0.5), ...more }
     this.decks.push(deck)
+    if (this.tip) { deck.lane = this.lane; this.tip = deck }
     return this
   }
-  start() { return this.pad({ w: 4.4, d: 5, kind: 'flag' }).marks() }
+  start(o = {}) { return this.pad({ w: 4.4, d: 5, kind: 'flag', ...o }).marks() }
   // From here on to the right (1) or to the left (-1).
   turn(way) { this.h = (this.h + way + 4) % 4; this.last.arrow = this.h; return this }
   // Several alike; `zig` swings them from side to side.
@@ -34,7 +35,7 @@ export class Way {
   stairs(n, up = 0.3, o = {}) { return this.hop(n, { gap: 0, up, d: 0.9, w: 2.2, thick: 0.6, small: true, ...o }) }
   // Upwards round and round: two platforms a side.
   spiral(n, way = 1, o = {}) { for (let i = 0; i < n; i++) { this.pad({ gap: 1.3, w: 2, d: 2, up: 0.72, ...o }); if (i % 2) this.turn(way) } return this }
-  flag() { return this.pad({ gap: 1.4, w: 3.4, d: 3.4, kind: 'flag' }).marks() }
+  flag(o = {}) { return this.pad({ gap: 1.4, w: 3.4, d: 3.4, kind: 'flag', ...o }).marks() }
   marks() { const l = this.last; l.leg = this.flags.length; l.arrow = this.h; this.flags.push({ deck: l }); return this }
   // Platforms that go to and fro: metres to the side, up and ahead, `pace` radians a second.
   float({ side = 0, rise = 0, ahead = 0, pace = 1.2, late = 0, round: ring = 0, ...o } = {}) {
@@ -88,7 +89,40 @@ export class Way {
     l.top = from.top + up; l.rope = true; this.ropes.push({ deck: l, from })
     return this
   }
-  finish() { this.pad({ gap: 1.4, w: 4.6, d: 4.6, kind: 'finish' }); return this }
+  finish(o = {}) { this.pad({ gap: 1.4, w: 4.6, d: 4.6, kind: 'finish', ...o }); return this }
+  // Several ways side by side from one wide platform to the next, so that a crowd does not stand in a queue.
+  // Each is [metres it needs across, the way itself, without a turn]. Whatever ends too early or too low gets
+  // more platforms, until all of them end level.
+  lanes(list, { w, d = 7, gap = 1.5, ...o } = {}) {
+    const from = this.last, [fx, fz] = AHEAD[this.h], across = list.reduce((n, [room]) => n + room, 0), first = this.decks.length
+    const on = e => (e.x - from.x) * fx + (e.z - from.z) * fz + (e === from ? 0 : e.d / 2), low = e => e.top - (e.slope ?? 0), wide = 1 + (this.light - 1) * 0.72, steep = 1 + (this.light - 1) * 0.62
+    // The platform they leave from is as wide as all of them, also after a turn.
+    const turned = from.h % 2 !== this.h % 2, more = across - (turned ? from.d : from.w)
+    if (more > 0) {
+      const [ax, az] = AHEAD[from.h]
+      if (turned) { from.d += more; from.x += ax * more / 2; from.z += az * more / 2 } else from.w += more
+      const east = abs(ax) > 0.5; from.hx = (east ? from.d : from.w) / 2; from.hz = (east ? from.w : from.d) / 2
+    }
+    let at = -across / 2
+    const ends = list.map(([room, told], k) => {
+      const side = at + room / 2; at += room; this.lane = k
+      this.tip = { ...from, x: from.x - fz * side, z: from.z + fx * side, slope: 0, top: low(from) }
+      told(this); return { k, side, tip: this.tip }
+    })
+    const top = max(...ends.map(e => low(e.tip))), steps = e => ceil((top - low(e.tip) - 0.35) / 0.75), far = max(...ends.map(e => on(e.tip) + max(0, steps(e)) * 2.7))
+    for (const e of ends) {
+      const rest = far - on(e.tip), up = top - low(e.tip), n = rest < 1.1 ? 0 : max(1, round(rest / 3.7), steps(e)), gap = n && min(1.3 * wide, rest / n * 0.36)
+      this.lane = e.k; this.tip = e.tip
+      const drift = (e.side - ((e.tip.x - from.x) * -fz + (e.tip.z - from.z) * fx)) / max(1, n)
+      for (let i = 0; i < n; i++) this.pad({ gap: gap > 0.6 * wide ? gap / wide : min(0.6, gap), d: rest / n - gap, w: 2.2, up: up > 0 ? up / n / steep : up / n, side: drift })
+    }
+    // How far along each platform is, in steps of the longest of them.
+    const all = ends.map(e => this.decks.slice(first).filter(q => q.lane === e.k)), most = max(...all.map(q => q.length))
+    for (const lane of all) lane.forEach((q, i) => { q.go = from.go + (i + 1) / (lane.length + 1) * (most + 1); q.of = list.length; q.from = from.i })
+    this.tip = { x: from.x + fx * far, z: from.z + fz * far, hx: 0, hz: 0, top, go: from.go + most }
+    this.pad({ gap, w: w ?? max(8, across), d, kind: 'flag', ...o }); delete this.tip.lane; this.tip = null
+    return this.marks()
+  }
 
   // Everything is told: into the middle of its place, and what follows from it.
   settle([ox, oy, oz], deep) {
@@ -101,7 +135,7 @@ export class Way {
     this.middle = [ox, oy, oz]
     for (const d of decks) d.free = !decks.some(o => o !== d && o.top < d.top - 0.2 && abs(o.x - d.x) < o.hx + d.hx && abs(o.z - d.z) < o.hz + d.hz)
     const on = d => [d.x - d.hx, d.z - d.hz, d.x + d.hx, d.z + d.hz]
-    this.flags = this.flags.map(({ deck: d }, i) => { const [fx, fz] = AHEAD[d.arrow]; return { at: [d.x - fx * 0.6, d.top, d.z - fz * 0.6], yaw: d.arrow * PI / 2, on: on(d), pole: [d.x - (fx + -fz) * 1.35, d.z - (fz + fx) * 1.35], deck: d.i, fall: min(...decks.filter(o => o.leg === i).map(o => o.top - (o.slope ?? 0) - abs(o.path?.(0) ? 1 : 0))) - 2.4 } })
+    this.flags = this.flags.map(({ deck: d }, i) => { const [fx, fz] = AHEAD[d.arrow]; const [wide, long] = d.arrow % 2 === d.h % 2 ? [d.w, d.d] : [d.d, d.w]; return { at: [d.x - fx * 0.6, d.top, d.z - fz * 0.6], room: wide < 7 ? null : [wide / 2 - 1.3, long / 2 - 1.3], yaw: d.arrow * PI / 2, on: on(d), pole: [d.x - (fx + -fz) * 1.35, d.z - (fz + fx) * 1.35], deck: d.i, fall: min(...decks.filter(o => o.leg === i).map(o => o.top - (o.slope ?? 0) - abs(o.path?.(0) ? 1 : 0))) - 2.4 } })
     this.goal = { on: on(this.last), high: this.last.top, deck: this.last.i }
     return this
   }
@@ -279,9 +313,76 @@ export const MAPS = [
     .wall(1.7, { d: 1.5 }).wall(1.7, { d: 1.5 }).beam(7, { w: 0.34 }).turn(-1).balls(4, { w: 0.55, pace: 2.2 }).pad({ gap: 1.8 }).flag()
     .belt(6, -2.8).boxers(4, { w: 1.1 }).hop(2, { gap: 2.9, w: 1.5, d: 1.5 }).turn(1).flag()
     .spiral(6, -1, { gap: 1.8, w: 1.5, d: 1.5, up: 0.8 }).pad({ gap: 2 }).flag()
-    .float({ side: 2.4, pace: 1.7, gap: 1.7, w: 1.5, d: 1.5 }).float({ side: -2.4, pace: 1.7, gap: 1.8, w: 1.5, d: 1.5, late: 0.35 }).blink(3, { stay: 0.45, every: 3, gap: 1.6, up: 0.4 }).pad({ gap: 1.8 }).finish() }
+    .float({ side: 2.4, pace: 1.7, gap: 1.7, w: 1.5, d: 1.5 }).float({ side: -2.4, pace: 1.7, gap: 1.8, w: 1.5, d: 1.5, late: 0.35 }).blink(3, { stay: 0.45, every: 3, gap: 1.6, up: 0.4 }).pad({ gap: 1.8 }).finish() },
+  // For a crowd: wide platforms, and several ways side by side. Twenty have room on each of them.
+  { key: 'walkies20', name: 'Walkies for Twenty', theme: 'toys', stars: 1, par: 38, crowd: 20, about: 'One dog is a walk. Twenty dogs are a parade.', make: c => c
+    .start({ w: 17, d: 8 })
+    .lanes([[5.5, c => c.hop(4, { gap: 1.2, w: 2.8, d: 2.6 })], [5.5, c => c.beam(5, { w: 1.1 }).pad({ gap: 0.7 }).beam(5, { w: 1.1 })], [5.5, c => c.hop(5, { gap: 1.3, zig: 0.9, w: 2.4 })]])
+    .lanes([[5, c => c.belt(7, 1.6).pad({ gap: 1 }).belt(5, 1.6)], [6, c => c.sweep({ speed: 0.9, high: 0.26 }).hop(2, { gap: 1.3 })], [5, c => c.stairs(4).hop(3, { gap: 1.3 })]]).turn(1)
+    .lanes([[6.5, c => c.float({ side: 1.3, gap: 1.2, w: 2.6, d: 2.4 }).float({ side: -1.3, gap: 1.3, w: 2.6, d: 2.4, late: 0.3 }).pad()], [5, c => c.hop(3, { gap: 1.5, up: 0.4 })], [5, c => c.spring(2).hop(2, { gap: 1.4 })]]).turn(1)
+    .lanes([[8, c => c.slide(10, 3, { w: 6 })], [8, c => c.slide(10, 3, { w: 6 })]], { gap: 0.1 })
+    .sweep({ w: 13, d: 13, speed: 0.55, high: 0.26 })
+    .lanes([[4.5, c => c.hop(4, { gap: 1.4, zig: 0.8 })], [4.5, c => c.blink(5, { lag: 0.8, stay: 0.72 })], [4.5, c => c.beam(6, { w: 0.9 }).pad({ gap: 0.7 })]]).finish({ w: 13, d: 7 }) },
+  { key: 'buffet', name: 'All You Can Leap', theme: 'kitchen', stars: 2, par: 44, crowd: 20, about: 'Open buffet. Twenty paws at every plate, and somebody is swinging the pasta.', make: c => c
+    .start({ w: 18, d: 8 })
+    .lanes([[5, c => c.stairs(5).hop(3, { gap: 1.5 })], [6, c => c.sweep({ speed: 1.1 }).pad({ gap: 1.5 }).sweep({ speed: -1.1 })], [6, c => c.hop(5, { gap: 1.7, w: 2, d: 2, zig: 1, up: 0.25 })]])
+    .lanes([[8.6, c => c.balls(3, { w: 1.3 }).pad({ gap: 1.2 })], [8.6, c => c.boxers(3, { w: 1.8 }).pad({ gap: 1.4 })]]).turn(-1)
+    .lanes([[3, c => c.blink(6, { lag: 0.8, late: 0, stay: 0.68 })], [3, c => c.blink(6, { lag: 0.8, late: 0.33, stay: 0.68 })], [3, c => c.blink(6, { lag: 0.8, late: 0.66, stay: 0.68 })], [5, c => c.belt(7, -1.4).pad({ gap: 1.3 }).belt(6, -1.4)]]).turn(-1)
+    .lanes([[5, c => c.rope(3.6).hop(2, { gap: 1.6 })], [5, c => c.wall(1.3).wall(1.3).hop(3, { gap: 1.5 })], [5, c => c.spring(3).hop(2, { gap: 1.7 })]])
+    .sweep({ w: 13, d: 13, speed: 0.75 })
+    .lanes([[6.5, c => c.float({ side: 1.5, gap: 1.4, w: 2.2 }).float({ side: 1.5, gap: 1.4, w: 2.2, late: 0.5 }).pad()], [4.5, c => c.beam(7, { w: 0.6 }).pad({ gap: 0.8 })], [5, c => c.hop(4, { gap: 1.9, up: -0.4 })]]).finish({ w: 14, d: 7 }) },
+  { key: 'stampede', name: 'Stampede!', theme: 'jungle', stars: 2, par: 54, crowd: 20, about: 'Somebody yelled "squirrel". There was no squirrel.', make: c => c
+    .start({ w: 18, d: 8 })
+    .lanes([[5, c => c.hop(5, { gap: 1.8, zig: 1, w: 2 })], [5, c => c.beam(6, { w: 0.7 }).beam(6, { w: 0.7, gap: 1.3 })], [7.5, c => c.boxers(3, { w: 1.9 }).pad({ gap: 1.4 })]])
+    .lanes([[5, c => c.rope(4).hop(2, { gap: 1.6 })], [5, c => c.rope(4).hop(2, { gap: 1.6 })], [5, c => c.hop(6, { gap: 1.4, up: 0.66, w: 2, d: 2 })]]).turn(1)
+    .lanes([[8.6, c => c.balls(4, { w: 1.2 })], [6.5, c => c.float({ side: 1.6, gap: 1.4 }).float({ side: -1.6, gap: 1.5 }).float({ side: 1.6, gap: 1.5 }).pad()]]).turn(1)
+    .lanes([[5, c => c.hop(4, { gap: 2, up: -0.5, zig: 0.8 })], [5, c => c.stairs(3).beam(5, { w: 0.7 }).hop(2, { gap: 1.6 })], [5, c => c.blink(5, { lag: 0.8, stay: 0.66 })]])
+    .lanes([[6, c => c.sweep({ speed: 1.2 }).hop(2, { gap: 1.7 })], [6, c => c.sweep({ speed: -1.2 }).hop(2, { gap: 1.7 })], [5, c => c.spring(2.6).pad({ gap: 1.6 })]]).turn(-1)
+    .lanes([[5, c => c.hop(4, { gap: 1.9 })], [5, c => c.belt(6, -1.7).pad().belt(5, -1.7)], [5, c => c.hop(4, { gap: 1.9, zig: 1 })]]).finish({ w: 14, d: 7 }) },
+  { key: 'letitslide', name: 'Let It Slide', theme: 'frost', stars: 2, par: 40, crowd: 20, about: 'Up is work. Down is twenty dogs and no brakes.', make: c => c
+    .start({ w: 18, d: 8 })
+    .lanes([[5, c => c.stairs(6).hop(2, { gap: 1.4 }).stairs(4)], [5, c => c.wall(1.3).hop(2, { gap: 1.4 }).wall(1.3)], [5, c => c.hop(5, { gap: 1.4, up: 0.6 })]])
+    .lanes([[5, c => c.spring(3).hop(2, { gap: 1.5 })], [5, c => c.rope(3.6).hop(2, { gap: 1.5 })], [5, c => c.hop(6, { gap: 1.3, up: 0.6, w: 2, d: 2 })]]).turn(1)
+    .lanes([[6.5, c => c.slide(16, 6, { w: 5 })], [6.5, c => c.slide(16, 6, { w: 5 })]], { gap: 0.1, d: 9 }).turn(1)
+    .lanes([[5, c => c.ice(6, { w: 2.4 }).ice(5, { w: 2.2, gap: 1.4 })], [6, c => c.sweep({ speed: 1, icy: true }).pad({ gap: 1.5 }).ice(4)], [5, c => c.hop(4, { gap: 1.8, w: 2, d: 2 })]])
+    .lanes([[6.5, c => c.float({ side: 1.5, gap: 1.4, w: 2.4 }).pad({ gap: 1.4 }).ice(5)], [5, c => c.blink(5, { lag: 0.8, stay: 0.66 })], [5, c => c.beam(7, { w: 0.8, icy: true }).pad()]]).turn(-1)
+    .lanes([[6.5, c => c.slide(12, 4, { w: 5 })], [6.5, c => c.slide(12, 4, { w: 5 })]], { gap: 0.1, d: 8 }).finish({ w: 13, d: 8 }) },
+  { key: 'armada', name: 'Twenty Dogs on a Dead Man\'s Chest', theme: 'pirate', stars: 3, par: 46, crowd: 20, about: 'Yo ho ho and a bottle of gravy.', make: c => c
+    .start({ w: 18, d: 8 })
+    .lanes([[5, c => c.beam(6, { w: 0.5 }).pad({ gap: 1.7 }).beam(5, { w: 0.5 })], [5, c => c.hop(4, { gap: 2.2, w: 1.8, d: 1.8, zig: 0.9 })], [7, c => c.float({ side: 1.9, gap: 1.5, w: 1.9 }).float({ side: -1.9, gap: 1.6, w: 1.9 }).pad({ gap: 1.5 })]])
+    .lanes([[5, c => c.rope(4.4).pad({ gap: 1.8 })], [5, c => c.rope(4.4).pad({ gap: 1.8 })], [5, c => c.wall(1.5).wall(1.5).wall(1.4).pad({ gap: 1.8 })]]).turn(-1)
+    .lanes([[8.6, c => c.balls(4, { w: 0.8 }).pad({ gap: 1.6 })], [8.6, c => c.boxers(4, { w: 1.3 }).pad({ gap: 1.7 })]])
+    .lanes([[5, c => c.hop(4, { gap: 2.3, up: -0.5, w: 1.8, d: 1.8 })], [5, c => c.beam(6, { w: 0.4, up: -0.3 }).pad({ gap: 1.8 }).pad({ gap: 1.8, up: -0.6 })], [5, c => c.blink(5, { lag: 0.8, stay: 0.58, gap: 1.4 })]]).turn(-1)
+    .sweep({ w: 13, d: 13, speed: 0.9 })
+    .lanes([[6, c => c.sweep({ speed: 1.5 }).pad({ gap: 1.8 }).pad({ gap: 1.8 })], [5, c => c.spring(3, { gap: 2 }).pad({ gap: 1.8 })], [6, c => c.float({ ahead: 1.3, gap: 2.3 }).pad({ gap: 2 }).float({ ahead: 1.3, gap: 2.2 })]]).finish({ w: 15, d: 7 }) },
+  { key: 'rushhour', name: 'Rush Hour', theme: 'roofs', stars: 3, par: 55, crowd: 20, about: 'Take the roofs, they said. There will be no traffic, they said.', make: c => c
+    .start({ w: 18, d: 8 })
+    .lanes([[6, c => c.hop(3, { gap: 2.3, w: 3, d: 2.8, up: 0.4 })], [5, c => c.beam(7, { w: 0.55 }).pad({ gap: 1.6 })], [5, c => c.wall(1.5).pad({ gap: 1.8 }).pad({ gap: 2 })]])
+    .lanes([[7.5, c => c.boxers(4, { w: 1.5 })], [7.5, c => c.boxers(4, { w: 1.5 })]]).turn(1)
+    .lanes([[3, c => c.blink(6, { lag: 0.8, stay: 0.58, late: 0 })], [3, c => c.blink(6, { lag: 0.8, stay: 0.58, late: 0.25 })], [3, c => c.blink(6, { lag: 0.8, stay: 0.58, late: 0.5 })], [3, c => c.blink(6, { lag: 0.8, stay: 0.58, late: 0.75 })]])
+    .sweep({ w: 14, d: 14, speed: 0.95 }).pad({ w: 14, d: 4, gap: 1.6 }).turn(1)
+    .lanes([[5, c => c.rope(4.4).pad({ gap: 2 })], [5, c => c.spring(3.6, { gap: 2 }).pad({ gap: 1.8 })], [6, c => c.float({ rise: 1.4, gap: 1.6 }).pad({ gap: 1.6, up: 1 }).wall(1.4)]])
+    .lanes([[5, c => c.hop(4, { gap: 2.4, w: 2, d: 2, up: -0.5 })], [8.6, c => c.balls(4, { w: 0.9, pace: 2 })]]).turn(-1)
+    .lanes([[5, c => c.belt(6, -2.2).pad({ gap: 1.6 }).belt(5, -2.2)], [6.5, c => c.float({ side: 1.9, gap: 1.6, pace: 1.4 }).float({ side: 1.9, gap: 1.6, pace: 1.4, late: 0.5 }).pad({ gap: 1.6 })], [5, c => c.hop(4, { gap: 2.4, w: 2, d: 2 })]]).finish({ w: 15, d: 7 }) },
+  { key: 'meltdown', name: 'Group Meltdown', theme: 'lava', stars: 4, par: 40, crowd: 20, about: 'Twenty friends go in. Twenty excuses come out.', make: c => c
+    .start({ w: 18, d: 8 })
+    .lanes([[5, c => c.hop(5, { gap: 2.4, w: 1.6, d: 1.6, up: 0.3 })], [3.4, c => c.blink(6, { lag: 0.8, stay: 0.5, every: 3.4 })], [3.4, c => c.blink(6, { lag: 0.8, stay: 0.5, every: 3.4, late: 0.5 })], [5, c => c.beam(7, { w: 0.4 }).pad({ gap: 1.8 })]])
+    .lanes([[8.6, c => c.balls(4, { w: 0.65, pace: 2.1 }).pad({ gap: 1.5 })], [8.6, c => c.boxers(4, { w: 1.2 }).pad({ gap: 1.8 })]]).turn(-1)
+    .lanes([[5, c => c.wall(1.6, { d: 1.7 }).wall(1.6, { d: 1.7 }).wall(1.6, { d: 1.7 })], [5, c => c.rope(4.8)], [5, c => c.spring(3.4, { gap: 2 }).pad({ gap: 1.8, up: 0.8 })]])
+    .sweep({ w: 14, d: 14, speed: 1.2 }).turn(-1)
+    .lanes([[7, c => c.float({ side: 2.1, pace: 1.5, gap: 1.6, w: 1.6, d: 1.6 }).float({ side: -2.1, pace: 1.5, gap: 1.7, w: 1.6, d: 1.6, late: 0.4 }).pad({ gap: 1.7 })], [6, c => c.sweep({ speed: 1.9 }).pad({ gap: 2.2 }).pad({ gap: 2.2 })], [5, c => c.belt(6, -2.6).belt(6, -2.6)]])
+    .lanes([[5, c => c.hop(4, { gap: 2.7, w: 1.7, d: 1.7 })], [5, c => c.blink(5, { lag: 0.8, stay: 0.5, every: 3.2, gap: 1.4 })], [5, c => c.beam(5, { w: 0.36 }).beam(5, { w: 0.36, gap: 1.6 })]]).finish({ w: 15, d: 7 }) },
+  { key: 'space', name: 'Space for Everybody', theme: 'moon', stars: 2, par: 71, crowd: 20, about: 'There is a lot of it. Bring your friends and a jacket.', make: c => c
+    .start({ w: 18, d: 8 })
+    .lanes([[5, c => c.hop(4, { gap: 1.6, up: 0.4, w: 2.6, d: 2.6 })], [5, c => c.wall(1.3).pad({ gap: 1.6 }).pad({ gap: 1.6 })], [6.5, c => c.float({ side: 1.5, pace: 0.8, gap: 1.3, w: 2.6, d: 2.4 }).pad({ gap: 1.4 })]])
+    .lanes([[5, c => c.spring(4.5, { gap: 2 })], [5, c => c.spring(4.5, { gap: 2 })], [5, c => c.spring(4.5, { gap: 2 })]]).turn(1)
+    .sweep({ w: 14, d: 14, speed: 0.6 })
+    .lanes([[5, c => c.hop(4, { gap: 2, up: -0.6 })], [8.6, c => c.balls(3, { w: 1.2, pace: 1.5 }).pad({ gap: 1.4 })]]).turn(1)
+    .lanes([[3.2, c => c.blink(5, { every: 5, late: 0 })], [3.2, c => c.blink(5, { every: 5, late: 0.33 })], [3.2, c => c.blink(5, { every: 5, late: 0.66 })], [6, c => c.sweep({ speed: 0.9 }).pad({ gap: 1.6 })]])
+    .lanes([[5, c => c.hop(4, { gap: 2, zig: 1.2 })], [5, c => c.pad({ gap: 1.6 }).beam(7, { w: 0.9 }).pad({ gap: 1 })], [6.5, c => c.float({ rise: 1.6, gap: 1.5, pace: 0.9, w: 2.4, d: 2.4 }).pad({ gap: 1.5 })]]).finish({ w: 15, d: 7 }) }
 ]
-MAPS.forEach((m, i) => { m.place = placeOf(i) })
+// The first two dozen stand together, then come the race tracks and the fields.
+MAPS.forEach((m, i) => { m.place = placeOf(i < 24 ? i : 30 + i) })
 export function layOut(map) {
   const T = THEMES[map.theme], way = new Way(T.g)
   map.make(way)

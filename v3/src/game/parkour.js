@@ -5,7 +5,7 @@ import { THEMES } from '../world/arenas.js'
 // One dog on one map of the parkour shop: what moves there moves by the clock on the wall, so
 // that all players see the same; bars, balls and gloves knock dogs over; a fall brings them
 // back to the last flag while the time runs on.
-const { sin, cos, hypot, min, max, abs, sign } = Math
+const { sin, cos, hypot, min, max, abs, sign, floor, random } = Math
 const on = ([a, b, c, d], w, r = 0.12) => w.x > a - r && w.x < c + r && w.z > b - r && w.z < d + r
 export const GONE = -500                                      // where a tile is while it is not there
 
@@ -57,17 +57,22 @@ export class Parkour {
   // To the start; several players stand side by side.
   ready(walker, place = 0, of = 1) {
     this.flag = this.reached = this.falls = 0; this.time = 0; this.running = false
-    this.to(walker, (place - (of - 1) / 2) * min(0.85, 3.4 / of))
+    const { room } = this.stage.way.flags[0]
+    if (!room) { this.to(walker, (place - (of - 1) / 2) * min(0.85, 3.4 / of)); return }
+    // Many of them, in rows.
+    const row = min(of, floor(room[0] * 2) + 1)
+    this.to(walker, place % row - (row - 1) / 2, floor(place / row) * 1.1 - 0.5)
   }
   go(t) { this.running = true; this.since = t; this.time = 0; this.safe = 0.5 }
-  to(walker, aside = 0) {
+  to(walker, aside = 0, behind = 0) {
     const { at: [x, y, z], yaw } = this.stage.way.flags[this.flag]
     walker.tumble = walker.dive = walker.climb = walker.ride = null
-    Object.assign(walker, { x: x + cos(yaw) * aside, z: z + sin(yaw) * aside, foot: y, yaw, pitch: -0.16, rise: 0, grounded: true, leap: 0, vault: null, jerk: 0, lift: 0, low: 0 })
+    Object.assign(walker, { x: x + cos(yaw) * aside - sin(yaw) * behind, z: z + sin(yaw) * aside + cos(yaw) * behind, foot: y, yaw, pitch: -0.16, rise: 0, grounded: true, leap: 0, vault: null, jerk: 0, lift: 0, low: 0 })
     walker.go[0] = walker.go[1] = walker.drift[0] = walker.drift[1] = 0
     this.safe = 0.7
   }
-  back(walker) { this.to(walker); this.falls++; this.tell('back', walker) }
+  // Where many play, they come back all over the platform and not all on one spot.
+  back(walker) { const { room } = this.stage.way.flags[this.flag]; this.to(walker, ...room ? [(random() * 2 - 1) * room[0], (random() * 2 - 1) * room[1] - 0.6] : []); this.falls++; this.tell('back', walker) }
   tell(what, { x, foot, z }, n = 0) { this.events.push([what, x, foot, z, n]) }
 
   move(t, dt, anew = false) {
@@ -96,21 +101,21 @@ export class Parkour {
     const { way } = this.stage, { flags, goal, decks } = way
     if (walker.foot < flags[this.flag].fall || abs(walker.x - way.middle[0]) > 96 || abs(walker.z - way.middle[2]) > 96) { this.back(walker); return }
     if (this.running && walker.grounded && !walker.tumble && !walker.climb) {
-      for (let i = this.reached + 1; i < decks.length; i++) { const d = decks[i]; if (!d.path && !d.slope && abs(walker.foot - d.top) < 0.4 && abs(walker.x - d.x) < d.hx + 0.1 && abs(walker.z - d.z) < d.hz + 0.1) this.reached = i }
+      for (const d of decks) { if (d.go > this.reached && !d.path && !d.slope && abs(walker.foot - d.top) < 0.4 && abs(walker.x - d.x) < d.hx + 0.1 && abs(walker.z - d.z) < d.hz + 0.1) this.reached = d.go }
       for (let i = flags.length - 1; i > this.flag; i--) if (abs(walker.foot - flags[i].at[1]) < 0.2 && on(flags[i].on, walker)) { this.flag = i; this.tell('flag', walker, i) }
-      if (on(goal.on, walker) && abs(walker.foot - goal.high) < 0.2) { this.running = false; this.reached = decks.length - 1; this.tell('finish', walker); return this.time }
+      if (on(goal.on, walker) && abs(walker.foot - goal.high) < 0.2) { this.running = false; this.reached = decks.at(-1).go; this.tell('finish', walker); return this.time }
     }
     if (!walker.tumble && !walker.dive && !this.safe) this.hits(walker)
   }
   // What stands on the screen while it goes on.
   line(time) { return `${time} · ${this.flag}/${this.stage.way.flags.length - 1} flags` }
-  get far() { return this.stage ? this.reached / (this.stage.way.decks.length - 1) : 0 }
+  get far() { return this.stage ? this.reached / this.stage.way.decks.at(-1).go : 0 }
   throws(walker, v, hard) { walker.thrown(v); walker.hits.push(['hit', hard]); this.safe = 1.2; this.tell('hit', walker) }
   hits(walker) {
     const { t, stage } = this, { x, z, foot: y } = walker, tall = 0.88 - 0.3 * walker.low
     for (const s of stage.sweepers) {
       const dx = x - s.at[0], dz = z - s.at[2], low = s.at[1]
-      if (abs(dx) > 4 || abs(dz) > 4 || y > low + 0.1 || y + tall < low - 0.12) continue
+      if (abs(dx) > s.long + 2 || abs(dz) > s.long + 2 || y > low + 0.1 || y + tall < low - 0.12) continue
       const a = s.turn(t), u = cos(a), w = -sin(a), far = max(-s.long, min(s.long, dx * u + dz * w))
       if (hypot(dx - far * u, dz - far * w) < 0.33) { const way = (sign(far) || 1) * sign(s.speed); this.throws(walker, [w * way * 3.6 + dx * 0.5, 2.6, -u * way * 3.6 + dz * 0.5], 0.8); return }
     }
