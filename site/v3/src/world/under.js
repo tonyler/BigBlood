@@ -158,6 +158,21 @@ export function hole(x, z) { if (cave(x, z) < -2) return -9; const h = land(x, z
 
 // The places in front of the mouths [x, z, r], and whether nothing may grow at a place because of them.
 export const DOORS = [[20, 374, 11], [120, 558, 15], [260, 405, 8], [-554, 311, 14], [-686, 293, 14], [287, -368, 14], [193, -470, 14], [248, -359, 6]]
+// The mouths as passages from outside to inside, and where in each of them the sky ends: there lie the
+// yawning dogs of stone (see yawners.js). Where: x, z, the way out as a unit u, w, how wide, how high the land lies.
+export const MOUTHS = [WAYS[0], WAYS[1], WAYS[3], HILLWAYS[0], [...HILLWAYS[1]].reverse(), HILLWAYS[4], [...HILLWAYS[5]].reverse(), [...CHUTE].reverse()]
+let all = null
+export const lips = () => all ??= MOUTHS.map(way => {
+  for (let k = 1; k < way.length; k++) {
+    const [ax, az, , r] = way[k - 1], [bx, bz, , q] = way[k], l = hypot(bx - ax, bz - az), u = (ax - bx) / l, w = (az - bz) / l
+    for (let d = 0; d < l; d += 0.5) { const x = ax - u * d, z = az - w * d; if (cave(x, z) < 0.5) continue; const { c, f } = at, h = land(x, z); if (f < h - 2 && c < h - 0.05) return { x, z, u, w, r: mix(r, q, d / l), y: h, f } }
+  }
+})
+// Whether nothing tall may stand there: where such a dog lies, and before it, so that it is seen from afar.
+export const gazes = (x, z, room = 0) => PLACES.some(p => x > p.x0 - 50 && z > p.z0 - 50 && x < p.x1 + 50 && z < p.z1 + 50) && lips().some(({ x: a, z: b, u, w, r }) => {
+  const out = (x - a) * u + (z - b) * w, side = abs((z - b) * u - (x - a) * w)
+  return out > -2.6 * r - room && out < 46 && side < r * 1.7 + 1.5 + room + max(0, out - r) * 0.16
+})
 // Whether the floor is ice there, for whoever stands on it at a height of `y`.
 export function slick(x, z, y) {
   if (z > -340 || z < -404 || x < 210 || x > 262 || !below(x, z, y)) return false

@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import { Kit } from '../src/world/kit.js'
 import { ruins } from '../src/world/ruins.js'
 import { KNOLLS } from '../src/world/knolls.js'
+import { DEPTHS } from '../src/world/depths.js'
 import { HILLS } from '../src/world/lands.js'
 import { plot } from '../src/world/flora.js'
 import { TILE, ground, land, snow } from '../src/world/terrain.js'
 import { Blocks } from '../src/world/blocks.js'
-import { CHUTE, DEN, GEMS, HILLWAYS, ICE, LANES, PLACES, ROOTS, SHRINE, at, below, cave, hole, roof, slick } from '../src/world/under.js'
+import { CHUTE, DEN, GEMS, HILLWAYS, ICE, LANES, MOUTHS, PLACES, ROOTS, SHRINE, at, below, cave, gazes, hole, lips, roof, slick } from '../src/world/under.js'
 import { Spots } from '../src/game/spots.js'
 import { Walker } from '../src/game/walker.js'
 import { Plane, Truck, near } from '../src/game/rides.js'
@@ -42,7 +43,7 @@ test('from outside they are hills like the others: smooth ground with trees on i
     assert.ok(trees.filter(t => hypot(t.x - x, t.z - z) < r).length > 12, `only ${trees.filter(t => hypot(t.x - x, t.z - z) < r).length} trees on the hill at ${x} ${z}`)
     for (const t of trees) if (hypot(t.x - x, t.z - z) < r + 20) assert.ok(hole(t.x, t.z) < 0, 'a tree over a hole')
     // One walks up one side and down the other.
-    const w = put(x - 20, z + 88); assert.equal(go(w, [[x + 18, z + 14], [x + 40, z - 70]], 120, 3), ''); assert.ok(abs(w.foot - land(w.x, w.z)) < 0.6)
+    const w = put(x - 44, z + 88); assert.equal(go(w, [[x + 18, z + 14], [x + 40, z - 70]], 120, 3), ''); assert.ok(abs(w.foot - land(w.x, w.z)) < 0.6)
   }
   assert.ok(snow(HILLS[2][0], HILLS[2][1]) > 0.8)
 })
@@ -174,4 +175,19 @@ test('the things worth finding are within reach, and every dog has room', () => 
     for (const [, x, y, z] of wares) { cave(x, z); assert.ok(at.w > 0.3 && y > at.f - 0.05 && y < at.f + 3.8, `${name} ${[x, y - high, z]}`) }
   }
   for (const [, x, y, z] of shared.wares) if (HILLS.some(([a, b]) => hypot(x - a, z - b) < 100) && !below(x, z, y)) assert.ok(y > land(x, z) - 0.05 && y < land(x, z) + 0.9)
+})
+test('at every mouth lies a yawning dog of stone: seen from afar, nothing in front of it, and nothing of it in the way', () => {
+  const dogs = DEPTHS.filter(p => p.name.startsWith('yawning dog')); assert.equal(dogs.length, MOUTHS.length)
+  for (const [n, { x, z, u, w, r, y }] of lips().entries()) {
+    assert.deepEqual(dogs[n].middle, [x, z])
+    const own = { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], songs: [], smokes: [] }; dogs[n].build(new Kit(own))
+    assert.ok(own.solids.length >= 6 && Math.max(...own.solids.map(s => s.y1 ?? s[5] ?? 0)) - y > r * 0.9, 'as high as a house')
+    // Walk in from thirty metres before it, on the tongue, without a bump.
+    const from = [x + u * (r + 22), z + w * (r + 22)], to = [x - u * 6, z - w * 6]
+    // Up the slide nobody walks: it is ice, and leads out.
+    if (n === MOUTHS.length - 1) { const g = put(...to); g.foot = (cave(...to), at.f); assert.equal(go(g, [from]), ''); continue }
+    const g = put(...from); assert.equal(go(g, [to]), '', dogs[n].name); assert.ok(g.foot < land(...to) - 1.5, `${dogs[n].name}: ${told(g)}`)
+    // No tree between it and whoever comes.
+    for (let d = r; d < 40; d += 4) assert.ok(gazes(x + u * d, z + w * d))
+  }
 })

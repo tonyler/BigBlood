@@ -7,6 +7,7 @@ import { GOLD, torch } from './relics.js'
 import { boulder, dice, rgb, tooth } from './rock.js'
 import { tidy } from '../character/looks.js'
 import { BINOCULARS, LIGHTER, ROPE } from '../game/kinds.js'
+import { yawners } from './yawners.js'
 import { HALLS, SUN, floorOf, glow, lamppost, wallOf, worms } from './hollows.js'
 import { KNOLLS } from './knolls.js'
 
@@ -246,5 +247,5 @@ const passages = [...WAYS, ...HILLWAYS].map((way, n) => {
 
 export const DEPTHS = [
   { name: 'underpaw', site: [CITY[0], CITY[1], CITY[2], CITY[4]], wide: CITY[2], build: city },
-  ...HALLS, ...KNOLLS, ...passages
+  ...HALLS, ...KNOLLS, ...passages, ...yawners()
 ].map(o => ({ rooms: [], lamps: [], under: !o.open && (['ramp', 'runway', 'neck', 'shroomwood', 'old shrine', 'ice hall', 'shrine east', 'shrine west', 'ice south', 'ice north', 'slide'].includes(o.name) ? 'seen' : true), ...o }))

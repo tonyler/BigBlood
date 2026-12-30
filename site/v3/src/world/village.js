@@ -945,14 +945,14 @@ function streets(k) {
   post(k, 3.9, 1, 97.0, [['DODGEBALL', -25.6, 107], ['PARKOUR', 53.5, 104], ['KARTS', 61.5, 108], ['PAINTBALL', 65.5, 104]])
   // The ways out: to the sea, into the desert, into the jungle.
   post(k, 63.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
-  post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
+  post(k, 16.2, 1, 166.4, [['CAVES', 20, 374], ['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
   post(k, -28.4, 1, 108.6, [['JUNGLE', -300, 132], ['VILLAGE', 0, 106]])
   // In the jungle: before the rope bridge.
   { const x = 408.5, z = 109.4; post(k, x, ground(x, z), z, [['BOATS', 436, 112], ['VILLAGE', 260, 112]]) }
   { const x = -524.5, z = -14.6; post(k, x, ground(x, z), z, [['TEMPLE', -634, -20], ['TREE CAMP', SITES[4][0], SITES[4][1]], ['VILLAGE', -300, 132]]) }
   // Where the ways to the hamlets branch off.
-  { const [, , , , , WOODS, SEA, ALPS, REEDS] = SITES; for (const [x, z, arms] of [[17.4, 326.6, [['BARKWOOD', WOODS[0], WOODS[1] - 80], ['PYRAMIDS', 40, 440], ['VILLAGE', 6, 262]]], [326.6, 104.6, [['SALTPAW', SEA[0], SEA[1]], ['BEACH', 398, 110], ['VILLAGE', 262, 122]]], [-441.6, 63.6, [['HOWLHORN', -400, 20], ['BONGO BEND', -540, 45], ['TEMPLE', -500, -8], ['VILLAGE', -300, 132]]]]) post(k, x, ground(x, z), z, arms) }
-  k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'Want to play? Dodgeball is west of the fountain, in the red brick hall. The other games are east.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at a jetty. South, pyramids.', 'West, a camp in the trees and an old temple. Follow the posts.'] }, 1)
+  { const [, , , , , WOODS, SEA, ALPS, REEDS] = SITES; for (const [x, z, arms] of [[17.4, 326.6, [['CAVES', 20, 374], ['BARKWOOD', WOODS[0], WOODS[1] - 80], ['PYRAMIDS', 40, 440], ['VILLAGE', 6, 262]]], [326.6, 104.6, [['SALTPAW', SEA[0], SEA[1]], ['BEACH', 398, 110], ['VILLAGE', 262, 122]]], [-441.6, 63.6, [['SHRINE CAVE', -554, 311], ['HOWLHORN', -400, 20], ['BONGO BEND', -540, 45], ['TEMPLE', -500, -8], ['VILLAGE', -300, 132]]]]) post(k, x, ground(x, z), z, arms) }
+  k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'Want to play? Dodgeball is west of the fountain, in the red brick hall. The other games are east.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at a jetty. South, pyramids.', 'West, a camp in the trees and an old temple. Follow the posts.', 'The caves? Find a stone dog as big as a house, yawning. Walk in over the tongue. There are eight of them.'] }, 1)
 }
 
 // ---- All of it ---------------------------------------------------------------------------
