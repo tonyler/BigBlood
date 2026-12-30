@@ -114,3 +114,24 @@ test('a friend shows up as a kart, and nonsense from one is not believed', () =>
   for (const bad of [null, [], 'kart', Array(13).fill(0), Array(13).fill('1'), Array(13).fill(NaN)]) b.r.heard('eve', bad)
   assert.equal(b.r.guests.size, 1); b.r.gone('ann'); assert.equal(b.r.guests.size, 0)
 })
+
+test('a drift: a press hops, steering while it is held locks the way, it charges in steps, and let go it pushes', () => {
+  const k = fresh(MAPS[0]); drive(k, 1.6, { gas: 1 })
+  let seen = drive(k, 0.1, { gas: 1, brake: 1 }); assert.ok(seen.some(e => e[0] === 'hop') && k.lifts > 0.1 && !k.slide && k.ground)
+  drive(k, 0.15, { gas: 1, brake: 1, steer: 1 }); assert.equal(k.slide, 1)
+  assert.ok(!drive(k, 0.1, { gas: 1, brake: 1, steer: -1 }).some(e => e[0] === 'hop'), 'held on it hops once'); assert.equal(k.slide, 1, 'the way of a drift is locked')
+  // With the thumb right over it holds every long bend of every track, and a mild one with hardly any thumb at all.
+  let d, seen2 = 0
+  const into = (m, way, b, much) => { const side = Math.sign(way.list[b].bend); d = fresh(m, way); d.sit(b * way.step, 0); d.vx = Math.sin(d.yaw) * 20; d.vz = -Math.cos(d.yaw) * 20; d.wish = side; seen2++; const e = drive(d, 0.85, { gas: 1, brake: 1, steer: side * much }); assert.ok(d.slide === side && !e.some(e => e[0] === 'crash'), `${m.name}: into the rail at ${b}`) }
+  for (const m of MAPS) { const way = layOut(m), l = way.list; for (let b = 0; b < l.length; b += 4) if ([0, 6, 12, 18].every(n => { const p = l[(b + n) % l.length]; return !p.gap && p.bend * Math.sign(l[b].bend) > 0.03 })) into(m, way, b, 1) }
+  assert.ok(seen2 > 20)
+  const nap = MAPS.find(m => m.key === 'nap'); into(nap, layOut(nap), 140, 0.05)
+  d.charge = 0.7; seen = drive(d, 0.2, { gas: 1, brake: 1, steer: 0.05 }); assert.ok(seen.some(e => e[0] === 'spark'))
+  assert.ok(drive(d, 1 / 60, { gas: 1 }).some(e => e[0] === 'push') && !d.slide)
+})
+
+test('a press just after the edge is a trick, and pushes on landing', () => {
+  const m = MAPS.find(m => layOut(m).jumps.length), way = layOut(m), at = way.jumps[0].edge * way.step
+  const jump = trick => { const k = fresh(m, way); k.sit(at - 14, 0); k.push = 1.3; const seen = drive(k, 3, k => ({ gas: 1, brake: trick && !k.ground && k.up > 0.05 && k.up < 0.2 ? 1 : 0 })); return [k, seen.filter(e => ['trick', 'push'].includes(e[0])).map(e => e[0])] }
+  assert.deepEqual(jump(true)[1], ['trick', 'push']); assert.deepEqual(jump(false)[1], []); assert.ok(abs(jump(true)[0].twirl) < 0.1)
+})

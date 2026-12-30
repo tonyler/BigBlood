@@ -8,6 +8,7 @@ import { layOut } from '../world/fields.js'
 // that find their way through it by themselves, who is out, and where one comes back.
 const { sin, cos, hypot, min, max, abs, atan2, floor, random, PI } = Math
 export const DOWN = 1.9, SAFE = 1.6                           // seconds on the ground, and seconds nothing sticks after that
+const NONE = [0, 0]
 const CREDIT = 5                                              // who pushed: so long ago at most
 export const near = a => { a %= 2 * PI; return a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a }
 const clamp = (v, lo, hi) => min(hi, max(lo, v))
@@ -293,6 +294,23 @@ export class Fight {
     let first = 1, some = false
     for (const o of this.fighters) if (!o.mine && o.body && !o.down) { const m = meets(eye, to, o.body); if (m && m.t < first) { first = m.t; some = true } }
     return some && clear(this.solids, eye, eye.map((v, i) => v + (to[i] - v) * first * 0.98))
+  }
+  // A thumb is slower than a mouse: who shoots, or is about to, is turned gently towards the dog it
+  // nearly looks at. Never fast, never through a wall, and a thumb that wants away always wins.
+  nudge(dt, dx = 0, dy = 0) {
+    const f = this.me.body, wants = this.fire || hypot(dx, dy) > 0.002
+    if (!f || this.me.down || !wants) return NONE
+    const eye = eyes(f), speed = this.quick ?? 36; let best = null, least = this.fire ? 0.2 : 0.1
+    for (const o of this.fighters) {
+      if (o.mine || !o.body || o.down) continue
+      const at = chest(o.body), far = hypot(at[0] - eye[0], at[2] - eye[2]), go = o.body.go, t = far / speed
+      if (far > (this.reach ?? 40) || far < 0.6) continue
+      const x = at[0] + (go?.[0] ?? 0) * 60 * t * 0.7 - eye[0], z = at[2] + (go?.[1] ?? 0) * 60 * t * 0.7 - eye[2], a = near(atan2(x, -z) - f.yaw), b = f.pitch - atan2(at[1] - eye[1], far), off = hypot(a, b * 0.7)
+      if (off < least && clear(this.solids, eye, at)) { least = off; best = [a, b] }
+    }
+    if (!best) return NONE
+    const most = (this.fire ? 1.3 : 0.5) * dt, pull = v => clamp(v * min(1, dt * 7), -most, most), [a, b] = best
+    return [dx * a < 0 && abs(dx) > 0.01 ? 0 : pull(a), dy * b < 0 && abs(dy) > 0.01 ? 0 : pull(b)]
   }
   acts() { }
   gives() { return false }

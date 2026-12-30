@@ -89,3 +89,16 @@ test('a splat has its own size from the start, whatever the time of day', async 
     s.update(game, t + 0.5); assert.ok(abs(age[1] - 0.5) < 0.001, `${t}: ${age[1]}`)
   }
 })
+
+test('a thumb is helped towards the dog it nearly looks at, gently, and never held back', () => {
+  const { g, w } = game(PAINT[0]), foe = g.fighters.find(o => o.bot), f = foe.body
+  g.solids = []; for (const o of g.fighters) if (o.bot && o !== foe) o.down = 1e9
+  foe.down = 0; Object.assign(f, { x: w.x, z: w.z - 12, foot: w.foot, go: [0, 0] }); w.yaw = 0.12; w.pitch = 0
+  assert.deepEqual(g.nudge(1 / 60), [0, 0], 'nothing without a wish')
+  g.fire = true; const [a] = g.nudge(1 / 60); assert.ok(a < 0 && a > -0.03)
+  assert.equal(g.nudge(1 / 60, 0.05)[0], 0, 'who looks away is let go')
+  for (let i = 0; i < 60; i++) { const [a, b] = g.nudge(1 / 60); w.yaw += a; w.pitch -= b }
+  assert.ok(abs(w.yaw) < 0.02 && g.looks())
+  w.yaw = 0.6; assert.deepEqual(g.nudge(1 / 60), [0, 0], 'too far off')
+  g.solids = [[w.x - 2, w.z - 6, w.x + 2, w.z - 5, w.foot - 1, w.foot + 4]]; w.yaw = 0.1; assert.deepEqual(g.nudge(1 / 60), [0, 0], 'not through a wall')
+})

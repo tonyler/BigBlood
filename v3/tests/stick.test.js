@@ -24,3 +24,10 @@ test('a thumb taken away by the system never locks, sideways never runs, and hig
   // At the wheel a thumb a little askew drives straight on.
   s.grab(120, 280); s.move(130, 225); assert.equal(s.read(true).x, 0); assert.ok(s.read().x > 0)
 })
+test('in a kart only left and right count, turning back works at once, and pulled straight back it brakes', () => {
+  const s = new Stick(thing()); s.wheel = true
+  s.grab(120, 280); s.move(176, 330); assert.deepEqual(s.read(true), { x: 1, y: 0 }, 'a thumb that steers and sinks does not brake')
+  s.move(300, 280); assert.equal(s.read(true).x, 1); s.move(230, 280); assert.ok(s.read(true).x < 0.2, 'the ring came along'); s.move(180, 280); assert.ok(s.read(true).x < -0.9)
+  s.grab(120, 200); s.move(125, 262); assert.equal(s.read(true).y, -1)
+  s.grab(120, 280); s.move(120, 160); s.free(true); assert.ok(!s.locked && s.read(true).x === 0)
+})

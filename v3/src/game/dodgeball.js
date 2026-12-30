@@ -83,7 +83,7 @@ export class Dodger extends Bot {
 export class Dodgeball extends Fight {
   constructor(walls) {
     super(walls, DODGE, { crew: CREW, long: LONG, coats: COATS })
-    this.name = 'Dodgeball'; this.verb = 'bonked'; this.Bot = Dodger
+    this.name = 'Dodgeball'; this.verb = 'bonked'; this.quick = FAST; this.reach = 15; this.Bot = Dodger
     this.balls = []; this.throws = 0
     this.ball = inPaw(); this.hand = new Hand([this.ball], walls); this.hand.held = null; this.hand.clock = 9
     this.fire = false; this.held = false; this.flash = this.kick = 0

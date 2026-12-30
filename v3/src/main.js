@@ -43,6 +43,7 @@ import { Course, clock } from './game/course.js'
 import { Parkour } from './game/parkour.js'
 import { Stages } from './game/stages.js'
 import { Race } from './game/race.js'
+import { SLIDES } from './game/kart.js'
 import { Paintball } from './game/paintball.js'
 import { Dodgeball } from './game/dodgeball.js'
 import { Arcade } from './game/arcade.js'
@@ -190,13 +191,14 @@ function fights(what, x, y, z, n) {
   if (what === 'over') { play('horn', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
 }
 // What happens to a kart, the player's own or another one.
-const KARTS = { crash: ['crash', 0.35], bump: ['bounce', 0.5], land: ['land', 0.45], push: ['whoosh', 0.8, 1.35], pad: ['whoosh', 0.9, 1.6], start: ['whoosh', 1.1, 1.2], back: ['whoosh', 0.7], hit: ['bounce', 1], horn: ['horn', 0.4, 1.25], smoke: ['thud', 0.6], scrape: ['skid', 0.12] }
+const KARTS = { crash: ['crash', 0.35], bump: ['bounce', 0.5], land: ['land', 0.45], push: ['whoosh', 0.8, 1.35], pad: ['whoosh', 0.9, 1.6], start: ['whoosh', 1.1, 1.2], back: ['whoosh', 0.7], hop: ['bounce', 0.3, 1.5], trick: ['whoosh', 0.8, 1.9], hit: ['bounce', 1], horn: ['horn', 0.4, 1.25], smoke: ['thud', 0.6], scrape: ['skid', 0.12] }
 function kart(k) {
   for (const e of k.events.splice(0)) {
     const [name, gain, rate] = KARTS[e[0]] ?? [], own = k === racing.kart
     kicked(view.traces, k, e)
+    if (own && e[0] === 'spark') play('beep', { gain: 0.7, rate: 1 + e[4] * 0.9 })
     if (own && ['crash', 'land', 'hit', 'bump', 'push', 'pad'].includes(e[0])) feel(e[4])
-    if (name && (own || !['push', 'scrape'].includes(e[0]))) playAt(name, e[1], e[3], gain * Math.min(1, 0.4 + e[4] * 0.6) * (own ? 1 : 0.5), rate)
+    if (name && (own || !['push', 'scrape', 'hop'].includes(e[0]))) playAt(name, e[1], e[3], gain * Math.min(1, 0.4 + e[4] * 0.6) * (own ? 1 : 0.5), rate)
   }
 }
 // In a mini game the same keys ask for other things: to begin at once, to begin again.
@@ -359,7 +361,18 @@ jumpButton.addEventListener('pointerdown', () => { walker.jump = true })
 holds(useButton, 'use')
 useButton.addEventListener('pointerdown', () => { press.use = true })
 $('#dog').onclick = () => dressing(true)
-act.onpointerdown = () => { press[action()[1]] = true }
+// What throws a driver out or ends a race takes a longer press, so no thumb does it by mistake.
+const HOLD = 450
+let holding = 0
+const lets = () => { clearTimeout(holding); holding = 0; act.classList.remove('filling') }
+act.onpointerdown = () => {
+  const deed = action()[1]
+  if (!guarded()) { press[deed] = true; return }
+  lets(); act.classList.add('filling')
+  holding = setTimeout(() => { lets(); if (guarded() && action()[1] === deed) { press[deed] = true; navigator.vibrate?.(25) } }, HOLD)
+}
+act.addEventListener('pointerup', () => { if (holding) { chat.firstChild.textContent = action()[0]; chat.lastChild.textContent = 'Keep the button pressed'; spoken = performance.now() + 1800 } })
+for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) act.addEventListener(end, lets)
 toss.onpointerdown = () => { if (arcade.game?.reload) arcade.game.reload(); else press.down = true }
 toss.onpointerup = () => { press.up = true }
 toss.onpointercancel = () => { press.calm = true }
@@ -546,6 +559,7 @@ function action() {
   if (line) return walker.climb ? ['Let go', 'interact'] : line.climbable(walker) ? ['Climb', 'interact'] : ['Drop', 'drop']
   return fits && !charging ? ['Put in', 'interact'] : ['Drop', 'drop']
 }
+const guarded = () => { const [word] = action(); return word === 'Get out' || word === 'Restart' && arcade.phase === 'play' }
 // Falling with a parachute still folded.
 const opens = () => walker.chute && !arcade.away && (walker.dive ? walker.dive.kind === 1 : !walker.grounded && !walker.ride && !walker.climb && !walker.tumble && !walker.swimming && walker.lift > 2)
 // Without touch buttons a key has to be named: only for what is in reach, and once in each kind of ride.
@@ -553,7 +567,7 @@ const KEYS = {
   car: [['gas', 'drive'], ['look', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   wheel: [['gas', 'drive'], ['move', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   boat: [['gas', 'sail'], ['look', 'steer'], ['jump', 'slow down'], ['horn', 'horn'], ['interact', 'jump off']],
-  kart: [['gas', 'drive'], ['turn', 'steer'], ['jump', 'hold in a bend to slide, let go for a push'], ['view', 'view']],
+  kart: [['gas', 'drive'], ['turn', 'steer'], ['jump', 'hold in a bend to drift, let go for a push'], ['view', 'view']],
   plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['interact', 'jump out']],
   sky: [['look', 'turn'], ['move', 'dive, slow down, drift']], pull: [['jump', 'open the parachute']], chute: [['look', 'turn'], ['move', 'faster, brake, drift']]
 }
@@ -604,17 +618,24 @@ function words(t) {
   const horn = walker.ride?.seat === 0 && car && car.family !== 'plane'
   document.body.classList.toggle('riding', !!car)
   document.body.classList.toggle('steering', walker.ride?.seat === 0)
+  document.body.classList.toggle('karting', car?.family === 'kart')
+  document.body.classList.toggle('guarded', guarded())
   jumpButton.hidden = !!car?.flying                    // nothing to brake with up there
   boost.hidden = car?.family !== 'plane' || walker.ride.seat !== 0
-  useButton.hidden = arcade.away ? !horn && !(fight && (fight !== dodgeball || fight.me.ball || fight.danger)) : horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
+  useButton.hidden = arcade.away ? !horn && !fight : horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
   if (device.by !== 'touch') return
   // In the air the same button does what comes next.
-  const [does, drawn] = car?.family === 'kart' ? ['Slide', 'slide'] : car ? ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
+  const [does, drawn] = car?.family === 'kart' ? ['Drift', 'slide'] : car ? ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
   paint(jumpButton, does, drawn)
   if (lowButton.stays !== low.stays) { lowButton.stays = low.stays; lowButton.setAttribute('aria-pressed', low.stays) }
   const [word] = action(), [badge, what] = word === 'Drop' ? ['drop', held] : ['Pick up', 'Put on'].includes(word) ? ['take', hand.near] : []
   paint(act, word, DRAWS[word], what, badge)
-  if (fight) { if (fight.reload) { paint(useButton, 'Shoot', 'splat'); paint(toss, 'Reload', 'load') } else paint(useButton, fight.me.ball ? 'Throw' : 'Catch', fight.me.ball ? 'ball' : 'take'); return }
+  if (car?.family === 'kart') {
+    // The ring round the button fills like the sparks at the wheels, and takes their colour.
+    const level = SLIDES.filter(s => car.charge > s).length, from = level ? SLIDES[level - 1] : 0, full = level === SLIDES.length ? 1 : (car.charge - from) / (SLIDES[level] - from)
+    jumpButton.style.setProperty('--full', car.slide ? Math.round(full * 20) / 20 : 0); jumpButton.dataset.level = car.slide ? level : 0
+  }
+  if (fight) { useButton.classList.toggle('waits', fight === dodgeball && !fight.me.ball && !fight.danger); if (fight.reload) { paint(useButton, 'Shoot', 'splat'); paint(toss, 'Reload', 'load') } else paint(useButton, fight.me.ball ? 'Throw' : 'Catch', fight.me.ball ? 'ball' : 'take'); return }
   if (held) paint(toss, 'Throw', '', held, 'throw')
   if (horn) paint(useButton, 'Horn', 'horn')
   else if (use) { const now = held.on && use.stop || use.word; paint(useButton, now, now === 'Talk' ? 'radio' : DRAWS[now]) }
@@ -686,7 +707,7 @@ function controller(dt, t) {
   if (car) {
     pad.dash = false
     if (hit.has('y')) press.use = true
-    if (held.has('rb') || held.has('ls')) does.add('run')
+    if (held.has('rb') || held.has('ls')) does.add(car.family === 'kart' ? 'up' : 'run')
     return
   }
   if (held.has('b')) does.add('low')
@@ -730,12 +751,15 @@ function frame(t) {
   walker.up = down('Space', 'up') > 0
   // A thumb gets a little help: the view turns slower on whom one could hit.
   if (arcade.game?.aimed && device.by !== 'keys') { dx *= 0.6; dy *= 0.6 }
+  if (arcade.game?.inside && device.by !== 'keys' && arcade.phase === 'play' && playing()) { const [a, b] = arcade.game.nudge(dt, dx, dy); dx += a; dy += b }
   // Through binoculars the same turn of the hand moves the view less.
   dx /= paws.zoom; dy /= paws.zoom
   const rode = !!walker.ride?.car
+  stick.wheel = own?.family === 'kart'
   let { x, y } = stick.read(!!own)
-  // One thumb is enough for a kart: it drives by itself, and the thumb pulled back brakes.
-  if (own?.family === 'kart' && device.by === 'touch' && arcade.phase !== 'count') { x = Math.max(-1, Math.min(1, x * 1.35)); y = y < -0.55 ? -1 : 1 }
+  // One thumb is enough for a kart: it drives by itself, and the thumb pulled straight back brakes.
+  // The other thumb drifts; what it does besides must not turn the view, or the kart would follow.
+  if (stick.wheel && device.by === 'touch') { dx = dy = 0; if (arcade.phase !== 'count') y = y < 0 ? -1 : 1 }
   const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false

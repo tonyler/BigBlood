@@ -7,7 +7,8 @@ const RING = 56, LOCK = 112, RUN = 1.12
 export class Stick {
   constructor(el) {
     this.el = el
-    this.knob = el.querySelector('i'); this.held = false; this.locked = false; this.x = this.y = 0; this.far = 0; this.ready = false
+    this.knob = el.querySelector('i'); this.held = false; this.locked = false; this.x = this.y = this.side = 0; this.far = 0; this.ready = false
+    this.wheel = false                                        // in a kart it is a wheel: only left and right count
     this.up = LOCK
   }
   grab(px, py) {
@@ -21,10 +22,13 @@ export class Stick {
   }
   move(px, py) {
     if (!this.held) return
+    // Pushed too far, the ring comes along, so turning the other way works at once.
+    if (this.wheel) { const over = px - this.from[0] - sign(px - this.from[0]) * RING * 1.1; if (abs(px - this.from[0]) > RING * 1.1) { this.from[0] += over; this.el.style.left = this.from[0] + 'px' } }
     const u = (px - this.from[0]) / RING, w = (this.from[1] - py) / RING, l = max(1, hypot(u, w))
     this.x = u / l; this.y = w / l
     this.far = w > 0.4 && abs(u) < w * 2 ? hypot(u, w) : 0
-    this.ready = w * RING > this.up - 20 && abs(u) * RING < 48
+    this.side = max(-1, min(1, u))
+    this.ready = !this.wheel && w * RING > this.up - 20 && abs(u) * RING < 48
     this.show()
   }
   // `let go` at the lock and it holds; a thumb the system took away does not count.
@@ -51,6 +55,8 @@ export class Stick {
   // At the wheel a thumb pushed up means straight on, even when it is a little askew.
   read(steers) {
     if (this.locked) return { x: 0, y: 1 }
+    // A kart: how far sideways, whatever the thumb does up and down; back only when it is pulled straight back.
+    if (this.wheel) { const v = this.held ? this.side : 0, a = max(0, abs(v) - 0.1) / 0.8; return { x: sign(v) * min(1, a ** 1.25), y: this.y < -0.8 && abs(v) < 0.5 ? -1 : 0 } }
     const near = steers ? 0.24 : 0.08, soft = v => abs(v) < near ? 0 : sign(v) * (abs(v) - near) / (1 - near)
     return { x: soft(this.x), y: soft(this.y) }
   }

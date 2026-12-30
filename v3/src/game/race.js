@@ -156,7 +156,7 @@ export class Race {
     if (t < this.next && this.next - t < 1) return null
     this.next = t + TALK
     const k = this.kart, r = v => Math.round(v * 1000) / 1000
-    return [r(t % 1e5), r(k.x), r(k.y), r(k.z), r(k.yaw + k.twirl), r(k.pitch), r(k.roll), r(k.wheel), r(k.vx), r(k.vz), r(k.s), k.slide, k.push > 0 ? 1 : 0]
+    return [r(t % 1e5), r(k.x), r(k.y + k.lifts), r(k.z), r(k.yaw + k.twirl), r(k.pitch), r(k.roll), r(k.wheel), r(k.vx), r(k.vz), r(k.s), k.slide, k.push > 0 ? 1 : 0]
   }
   gone(id) { this.guests.delete(id) }
   heard(id, a) {

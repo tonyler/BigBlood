@@ -97,7 +97,7 @@ export class Karts {
       // The engine shakes it a little; a hard landing presses it down.
       k.dip = (k.dip ?? 0) * Math.exp(-dt * 9)
       const shake = 0.004 * sin(k.x * 7 + set.roll * 9) * min(1, abs(k.u) / 9) - 0.05 * k.dip
-      base.compose(at.set(k.x, k.y, k.z), k.turn, one)
+      base.compose(at.set(k.x, k.y + (k.lifts ?? 0), k.z), k.turn, one)
       const far = Math.hypot(k.x - eye.x, k.z - eye.z) > FAR, put = (mesh, x, y, z) => { mesh.visible = true; if (mesh.shade) mesh.shade.visible = true; mesh.matrix.copy(base).multiply(m.setPosition(x, y, z)) }
       m.identity(); put(set.body, 0, shake, 0); set.body.geometry = far ? set.whole : set.near
       if (far) { for (const w of [set.hold, set.rear, ...set.front.map(w => w[1])]) w.visible = false; continue }
@@ -127,6 +127,9 @@ export function event(traces, k, [name, x, y, z, hard]) {
   if (name === 'crash' || name === 'bump') traces.spray([0.98, 0.86, 0.5], x, y, z, floor(4 + hard * 8), 2 + hard * 2, { size: 0.02, floor: y - 0.5 })
   if (name === 'land') traces.cloud('pale', x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.7, size: 0.2, rise: 0.8, life: 0.6 })
   if (name === 'back') traces.cloud('pale', x, y, z, 9, { wide: 0.5, size: 0.28, rise: 0.8, life: 0.7 })
+  // A new step of the drift: a ring of sparks off both hind wheels.
+  if (name === 'spark') for (const s of [-1, 1]) traces.spray(SPARK[Math.round(hard * 3)], ...k.spot(s * 0.5, 0.08, 0.72), 9, 3.4, { v: [k.vx * 0.8, 0.6, k.vz * 0.8], size: 0.032, wide: 0.1 })
+  if (name === 'trick') traces.spray([1, 0.92, 0.45], x, y, z, 10, 3, { v: [k.vx * 0.9, 0.5, k.vz * 0.9], size: 0.03, wide: 0.3 })
   if (name === 'smoke') traces.cloud('smoke', x, y, z, 10, { wide: 0.5, size: 0.3, rise: 1, life: 1.1 })
   if (name === 'hit') traces.spray([1, 0.86, 0.3], x, y + 0.4, z, 14, 3.4, { size: 0.03, floor: y - 0.5 })
 }
