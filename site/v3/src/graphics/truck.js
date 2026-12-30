@@ -1,5 +1,6 @@
 import { CustomBlending, GLSL3, OneMinusSrcAlphaFactor, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor } from '../../vendor/three.core.js'
 import { paint } from '../world/kit.js'
+import { rounded } from './globe.js'
 import { ROOF } from '../game/cars.js'
 
 // The drawing of the steel truck, piece by piece: a few big folded sheets of steel, and the small
@@ -249,9 +250,9 @@ export const pillars = k => both(s => { k.bar([s * (wide(belt(0.15)) - 0.016), b
 export const doorglass = s => k => pane(k, [top(0.13), roof(0.13), roof(-0.79), top(-0.62)].map(([z, y]) => [s * (wide(y) - 0.012), y, z]), [s, 0, 0])
 export const soft = { transparent: true, depthWrite: false, side: 2, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor }
 // From outside it is dark and shows the sky with two bright stripes; from inside it is hardly there.
-export const glass = eye => new ShaderMaterial({
-  glslVersion: GLSL3, ...soft, uniforms: { eye },
-  vertexShader: 'out vec3 world,way,here;void main(){here=position;vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;way=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*p;}',
+export const glass = ({ eye, ball }) => new ShaderMaterial({
+  glslVersion: GLSL3, ...soft, uniforms: { eye, ball },
+  vertexShader: `uniform vec3 eye;${rounded}out vec3 world,way,here;void main(){here=position;vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;way=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*vec4(rounded(world),1.);}`,
   fragmentShader: `uniform vec3 eye;in vec3 world,way,here;out vec4 color;void main(){
  vec3 n=normalize(way),v=normalize(eye-world);float d=dot(n,v),out_=step(0.,d),f=pow(1.-abs(d),3.);
  vec3 r=reflect(-v,n);vec3 sky=r.y<0.?vec3(.50,.55,.38):mix(vec3(.93,.91,.84),vec3(.50,.72,.88),smoothstep(0.,.55,r.y));

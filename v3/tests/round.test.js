@@ -81,3 +81,16 @@ test('one sees that it is a ball only from very high up', () => {
   // Half way round it hangs right below, on the other side of the ball.
   close(globe.place(ROUND / 2, -700, 0)[1], -700 - 2 * RADIUS, 'the far side', 5)
 })
+test('up there a plane and the dog in it stay one, and what flies further off keeps its size', () => {
+  const globe = new Globe({}), spot = (...p) => [...globe.place(...p)]
+  for (const y of [180, 260, 350, 480, 700, 1200]) {
+    globe.from(y)
+    // Close by, all of it is where it is.
+    for (const p of [[0, -1, -6], [5, 0.4, -7], [-5, 1.8, -7], [0, -3, 30]]) spot(...p).forEach((v, i) => close(v, p[i], `close by, ${y} m up`))
+    // A friend's plane, seen from far: as wide and as far as it is.
+    if (y > 440) for (const d of [120, 200, 400]) { const a = spot(d, 0, -5), b = spot(d, 0, 5); assert.ok(Math.abs(b[2] - a[2] - 10) < 0.6, `${b[2] - a[2]} wide`); assert.ok(Math.abs(a[0] - d) < d * 0.12, `${a[0]} instead of ${d}`) }
+  }
+  // Nothing on the way out jumps.
+  globe.from(700)
+  for (const y of [-700, -400, 0]) for (let d = 1, was = spot(0, y, 0); d < 900; d++) { const at = spot(d, y, 0); assert.ok(Math.hypot(at[0] - was[0], at[1] - was[1]) < 2.6, `${d}, ${y}`); was = at }
+})

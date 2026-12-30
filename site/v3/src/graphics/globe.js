@@ -10,14 +10,22 @@ export const RADIUS = ROUND / (2 * Math.PI)
 const FROM = 170, TO = 480             // metres up: there it starts to curve, there it is a ball
 export const curve = high => smooth((high - FROM) / (TO - FROM)) / RADIUS
 
+// Two things keep their shape up there. What is close to the eye is drawn where it is: the plane one flies,
+// the dog in it and what it holds are one, whatever paints them. And what flies, `lofty`, is as far apart
+// as it is up there, not as the ground below it is.
+const NEAR = 50, OPEN = 180, LOW = 130, HIGH = 300
+const lofty = y => y > LOW ? y * smooth((y - LOW) / (HIGH - LOW)) : 0
+
 // `ball`: one over the radius in metres, 0 while everything is flat. Needs `eye`.
 export const rounded = /* glsl */`
 uniform float ball;
 vec3 rounded(vec3 p){
  if(ball<=0.)return p;
- vec2 out_=p.xz-eye.xz;
- float d=length(out_),a=min(d*ball,3.1),s=sin(.5*a);
- return vec3(eye.xz+out_/max(d,.001)*sin(a)*(1./ball+p.y),p.y*cos(a)-2.*s*s/ball).xzy;
+ vec3 far=p-eye;
+ float open=smoothstep(${NEAR}.,${OPEN}.,length(far));
+ if(open<=0.)return p;
+ float d=length(far.xz),a=min(d/(1./ball+p.y*smoothstep(${LOW}.,${HIGH}.,p.y)),3.1),s=sin(.5*a);
+ return mix(p,vec3(eye.xz+far.xz/max(d,.001)*sin(a)*(1./ball+p.y),p.y*cos(a)-2.*s*s/ball).xzy,open);
 }
 `
 export class Globe {
@@ -27,12 +35,12 @@ export class Globe {
   place(x, y, z) {
     const { k, high, at } = this
     if (!k) { at[0] = x; at[1] = y; at[2] = z; return at }
-    const d = hypot(x, z), a = min(d * k, 3.1), s = sin(a / 2), up = y + high, out = sin(a) * (1 / k + up) / max(d, 0.001)
-    at[0] = x * out; at[1] = up * cos(a) - 2 * s * s / k - high; at[2] = z * out
+    const open = smooth((hypot(x, y, z) - NEAR) / (OPEN - NEAR)), d = hypot(x, z), up = y + high, a = min(d / (1 / k + lofty(up)), 3.1), s = sin(a / 2), out = sin(a) * (1 / k + up) / max(d, 0.001)
+    at[0] = x + (x * out - x) * open; at[1] = y + (up * cos(a) - 2 * s * s / k - high - y) * open; at[2] = z + (z * out - z) * open
     return at
   }
   // How far along the ground something can be whose top is so high, before the ball itself hides it.
-  reach(top) { const { k, high } = this; return k ? (acos(1 / (1 + high * k)) + acos(1 / (1 + max(0, top) * k))) / k : Infinity }
+  reach(top) { const { k, high } = this; return k ? (acos(1 / (1 + high * k)) + acos(1 / (1 + max(0, top) * k))) * (1 / k + lofty(top)) : Infinity }
   // three.js looks for things where they would be on flat ground. While it is not, this leaves out what cannot be
   // seen, and gives back what puts everything as it was.
   look(scene, inView, scale) {

@@ -6,6 +6,7 @@ import { STRANDS, dressing } from '../character/wardrobe.js'
 import { FLAME, partOf } from '../character/paws.js'
 import { AWAY } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
+import { rounded } from './globe.js'
 import { brush, shadow } from './paint.js'
 import { sunward } from './valley.js'
 import { mood } from '../world/plan.js'
@@ -21,6 +22,8 @@ uniform float hull;
 uniform vec2 viewport;
 uniform bool mirrored;
 uniform float waterY;
+uniform vec3 eye;
+${rounded}
 ${shadow}
 out vec3 still,placed,facing;
 out vec4 mark;
@@ -37,6 +40,7 @@ void main(){
  mat4 lens=projectionMatrix*viewMatrix;
  vec3 p=placed;
  if(mirrored)p.y=2.*waterY-p.y;
+ p=rounded(p);
  gl_Position=lens*vec4(p,1);
  if(hull!=0.){
   vec3 f=facing;
@@ -230,7 +234,7 @@ const sized = d => {
 // One Huahua standing in the valley.
 export class Dog {
   constructor(scene, valley) {
-    const { sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, murk } = valley.uniforms
+    const { sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, murk, ball } = valley.uniforms
     this.body = new Body()
     this.close = valley.quality?.close ?? 1     // how far off it is still drawn finely
     this.frame = new Matrix4()
@@ -240,7 +244,7 @@ export class Dog {
     this.held = thing(0); this.fire = thing(FLAME)
     this.flame = new Vector3()       // where its light is
     this.uniforms = {
-      sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, ...murk && { murk }, light: { value: sunward }, stand: { value: this.frame }, bones: { value: this.body.matrices },
+      sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, ...murk && { murk }, ...ball && { ball }, light: { value: sunward }, stand: { value: this.frame }, bones: { value: this.body.matrices },
       lit: { value: [] }, dim: { value: [] }, blink: { value: 0 }, open: { value: 0 }, wide: { value: 0 }, gaze: { value: new Vector2() }, eyes: { value: 0 }, mouth: { value: 0 }, cheeks: { value: 0 }, room: { value: new Vector4() },
       blaze: { value: false }, belly: { value: false }, socks: { value: false }, patched: { value: false }, spots: { value: false }
     }

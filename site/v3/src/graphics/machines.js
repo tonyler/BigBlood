@@ -1,4 +1,5 @@
 import { GLSL3, Group, Mesh, PlaneGeometry, ShaderMaterial } from '../../vendor/three.core.js'
+import { rounded } from './globe.js'
 import { Kit } from '../world/kit.js'
 import { ground, pool, shore } from '../world/terrain.js'
 import { TYRE } from '../game/rides.js'
@@ -156,7 +157,7 @@ const shadeVert = 'out vec2 at;void main(){at=uv*2.-1.;vec4 p=viewMatrix*vec4(po
 const shadeFrag = `uniform float weight,square;in vec2 at;out vec4 color;void main(){vec2 q=abs(at);float d=mix(length(at),max(q.x,q.y)*.7+.3*length(at),square);color=vec4(.13,.10,.18,weight*(1.-smoothstep(.45,1.,d)));}`
 const NET = 8, FAR = 700                 // so many metres away it is a dot
 const blurFrag = `uniform float weight;in vec2 at;out vec4 color;void main(){float r=length(at);color=vec4(mix(vec3(.80,.62,.40),vec3(.98,.80,.3),smoothstep(.86,.9,r)),weight*(1.-smoothstep(.95,1.,r))*smoothstep(.1,.25,r));}`
-const blurVert = 'out vec2 at;void main(){at=position.xy;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position*.87,1.);}'
+const blurVert = `uniform vec3 eye;${rounded}out vec2 at;void main(){at=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(rounded((modelMatrix*vec4(position*.87,1.)).xyz),1.);}`
 
 // What is below a ride at a place: the ground, the water, or a floor that would carry it.
 const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z, r.y) < 1 ? pool(x, z, r.y) : -99)
@@ -186,7 +187,7 @@ export class Machines {
         if (steel) {
           set.doors = [1, -1].map(s => add(made(dye(door(s))))); set.ajar = [0, 0]
           add(of(pillars))
-          const clear = glass(valley.uniforms.eye), see = (draw, parent) => { const m = new Mesh(made(draw), clear); m.renderOrder = 9; parent.add(m); valley.lowly.push(m) }
+          const clear = glass(valley.uniforms), see = (draw, parent) => { const m = new Mesh(made(draw), clear); m.renderOrder = 9; parent.add(m); valley.lowly.push(m) }
           see(windows, body); set.doors.forEach((d, i) => see(doorglass(i ? -1 : 1), d))
           set.backs = add(of(backing))
           set.loose = loose([[nod, NOD, 330, 5, 0.5], [dice, DICE, 60, 1.6, 1], [aerial, AERIAL, 150, 2.2, 0.35]])
@@ -199,13 +200,13 @@ export class Machines {
         add(made(boat(ride.coat)))
         set.helm = add(of(steering, 0)); set.helm.position.set(x, y + 0.44, z - 0.285)
         set.motor = add(made(motor(ride.coat))); set.motor.position.set(-MOTOR[0], MOTOR[1], -MOTOR[2])
-        const m = new Mesh(made(screen), glass(valley.uniforms.eye)); m.renderOrder = 9; body.add(m); valley.lowly.push(m)
+        const m = new Mesh(made(screen), glass(valley.uniforms)); m.renderOrder = 9; body.add(m); valley.lowly.push(m)
         set.loose = loose([[aerial, PENNANT, 150, 2.2, 0.4]])
       } else {
         add(made(flown(ride.coat, plane, rides.list.filter(r => r.family === 'plane').indexOf(ride) + 1)))
-        const clear = new Mesh(of(panes), glass(valley.uniforms.eye)); clear.renderOrder = 9; body.add(clear); valley.lowly.push(clear)
+        const clear = new Mesh(of(panes), glass(valley.uniforms)); clear.renderOrder = 9; body.add(clear); valley.lowly.push(clear)
         set.blade = add(of(propeller)); set.blade.position.set(0, 0.95, -1.97)
-        set.blur = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: blurVert, fragmentShader: blurFrag, ...soft, uniforms: { weight: { value: 0 } } }))
+        set.blur = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: blurVert, fragmentShader: blurFrag, ...soft, uniforms: { eye: valley.uniforms.eye, ball: valley.uniforms.ball, weight: { value: 0 } } }))
         set.blur.position.set(0, 0.95, -1.99); set.blur.renderOrder = 11; body.add(set.blur)
         set.rudder = add(made(flown(ride.coat, rudder))); set.rudder.position.set(0, 0.95, 2.62)
         set.lift = add(of(flap)); set.lift.position.set(0, 1.03, 2.55)
