@@ -32,8 +32,8 @@ export function lob(from, to, fast = FAST, g = PULL) {
 }
 
 export class Paintball extends Fight {
-  constructor(walls) {
-    super(walls, PAINT, { crew: CREW, long: LONG, coats: COATS })
+  constructor(walls, built) {
+    super(walls, PAINT, { crew: CREW, long: LONG, coats: COATS }, built)
     this.name = 'Paintball'
     this.balls = []                                           // in the air
     this.marks = []; this.marked = 0                          // on the walls: a ring, the oldest go first
@@ -60,11 +60,11 @@ export class Paintball extends Fight {
     bot.aims = game => {
       const f = bot.sees && bot.foe?.body
       if (!f) return null
-      const at = bot.skill > 0.45 && !(bot.foe.id.charCodeAt(4) % 2) ? eyes(f) : chest(f), t = hypot(at[0] - bot.x, at[2] - bot.z) / FAST, by = f.go ? [f.go[0] * 60, f.go[1] * 60] : [0, 0], k = 0.4 + 0.6 * bot.skill
+      const at = bot.skill > 0.45 && !(bot.foe.bot && bot.foe.id.charCodeAt(4) % 2) ? eyes(f) : chest(f), t = hypot(at[0] - bot.x, at[2] - bot.z) / FAST, by = f.go ? [f.go[0] * 60, f.go[1] * 60] : [0, 0], k = 0.4 + 0.6 * bot.skill
       return [at[0] + by[0] * t * k, at[1] + PULL * t * t / 2, at[2] + by[1] * t * k]
     }
   }
-  reload(o = this.me) { if (o.ammo < FULL && !o.load && !o.down) { o.load = this.t + RELOAD; if (o.mine) this.events.push(['reload', o.body.x, o.body.foot, o.body.z, 0]) } }
+  reload(o = this.me) { if (o.ammo < FULL && !o.load && !o.down) { o.load = this.at(o) + RELOAD; if (o.mine) this.events.push(['reload', o.body.x, o.body.foot, o.body.z, 0]) } }
   // What the screen shows of it, see fighting.js.
   gear(t) {
     const { me } = this
@@ -80,7 +80,7 @@ export class Paintball extends Fight {
   }
   // One ball, or three; false when it is not time for that yet.
   shoots(o) {
-    const { t } = this, f = o.body
+    const t = this.at(o), f = o.body
     if (o.down || t < o.next || o.load || f.tumble || f.vault) return false
     if (o.ammo <= 0) { this.reload(o); return false }
     o.ammo--; o.safe = 0; o.next = t + (o.rapid > t ? PACE / 2 : PACE)
@@ -90,12 +90,12 @@ export class Paintball extends Fight {
     if (hit(this.solids, eye, from)) from = eye
     let to = eye.map((v, i) => v + way[i] * 40)
     const wall = hit(this.solids, eye, to); let far = wall ? wall.t : 1
-    for (const e of this.fighters) if (e !== o && e.body && !e.down) { const m = meets(eye, to, e.body); if (m && m.t < far) far = m.t }
+    for (const e of this.fighters) if (e !== o && e.body && !e.down) { const m = meets(eye, to, this.seen(e, o)); if (m && m.t < far) far = m.t }
     to = eye.map((v, i) => v + way[i] * 40 * max(0.04, far))
     const d = to.map((v, i) => v - from[i]), l = hypot(...d) || 1, v = d.map(k => k / l * FAST)
     // A little spread, so that nobody sits in a corner far away and never misses.
     for (const turn of o.three > t ? [-0.055, 0, 0.055] : [0]) {
-      const a = turn + (random() - 0.5) * 0.012, x = v[0] * cos(a) - v[2] * sin(a), z = v[0] * sin(a) + v[2] * cos(a), y = v[1] + (random() - 0.5) * 0.3
+      const a = turn + (this.luck(o) - 0.5) * 0.012, x = v[0] * cos(a) - v[2] * sin(a), z = v[0] * sin(a) + v[2] * cos(a), y = v[1] + (this.luck(o) - 0.5) * 0.3
       this.balls.push({ x: from[0], y: from[1], z: from[2], vx: x, vy: y, vz: z, by: o, t: 0, n: this.marked + this.balls.length })
       if (o.mine && this.together) this.said.push(['f', ...from.map(round), round(x), round(y), round(z)])
     }
@@ -104,28 +104,32 @@ export class Paintball extends Fight {
     return true
   }
   update(t, walker, dt) {
-    this.kick *= Math.exp(-dt * 14); this.flash = max(0, this.flash - dt * 5)
+    this.fades(t, dt)
     this.t = t
-    for (const o of this.fighters) if (o.load && t >= o.load) { o.load = 0; o.ammo = FULL }
+    for (const o of this.fighters) this.loads(o)
     if (this.stage && this.fire && this.phase !== 'count' && this.phase !== 'done') this.shoots(this.me)
-    this.drops = this.drops.filter(d => t - d[4] < 5)
     return super.update(t, walker, dt)
   }
+  // What is on the screen only.
+  fades(t, dt) { this.kick *= Math.exp(-dt * 14); this.flash = max(0, this.flash - dt * 5); this.drops = this.drops.filter(d => t - d[4] < 5) }
+  loads(o) { if (o.load && this.at(o) >= o.load) { o.load = 0; o.ammo = FULL } }
   gives(o, g) {
     const kind = kindOf(g)
-    if (kind === 'sponge') { if (!o.hurt) return false; o.hurt = 0; if (o.mine) this.drops.length = 0 } else o[kind] = this.t + BOOST
+    if (kind === 'sponge') { if (!o.hurt) return false; o.hurt = 0; if (o.mine) this.drops.length = 0 } else o[kind] = this.at(o) + BOOST
     if (o.mine) this.events.push(['got', ...g.at, kind])
     return true
   }
   flies(dt) {
     for (const b of this.balls) {
+      // At a referee it may be thrown between two of its steps.
+      if (b.born > this.t) continue
       const from = [b.x, b.y, b.z]
       b.t += dt; b.vy -= PULL * dt
       const to = [b.x + b.vx * dt, b.y + b.vy * dt, b.z + b.vz * dt], wall = hit(this.solids, from, to)
       let who = null, first = wall ? wall.t : 1.001, head = false
       for (const o of this.fighters) {
         if (o === b.by || !o.body || o.down || o.body.tumble) continue
-        const m = meets(from, to, o.body)
+        const m = meets(from, to, this.seen(o, b.by))
         if (m && m.t < first) { first = m.t; who = o; head = m.head }
       }
       const at = from.map((v, i) => v + (to[i] - v) * min(1, first))

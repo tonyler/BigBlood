@@ -1,5 +1,7 @@
 // Copies the game and its one library into site/v3, and its page to the site root, which GitHub Pages serves as is.
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { renew } from './scripts/stamp.mjs'
+await renew()
 const here = new URL('./', import.meta.url), out = new URL('../site/v3/', here), three = new URL('./node_modules/three/', here)
 await rm(out, { recursive: true, force: true })
 await mkdir(new URL('vendor/', out), { recursive: true })

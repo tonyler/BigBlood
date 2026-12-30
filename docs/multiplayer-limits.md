@@ -1,14 +1,90 @@
 # Playing together: how it works and where it ends
 
-Players in Sunvale talk directly, browser to browser (WebRTC, through the library Trystero). There
-is no game server in the live game. This page says what that can and cannot do.
+**In the live game a server is the referee** (owner decision, 30 December 2026). A page can only ask;
+what is true is worked out on the server and told to everybody. All that players tell each other goes
+through it too. Only sound goes from browser to browser, and only between dogs that stand close together.
+When the referee cannot be reached one plays on alone, and the page tries again by itself.
 
-**Newest owner decision (30 December 2026): the server becomes the absolute referee.** Its core is
-built and tested in `v3/server/`, see [the referee](#the-referee-v3server). It is not joined to the
-live game yet and runs nowhere in public: that needs the owner's word. A private test copy
-(`node server/copy.js` in `v3/`) plays the whole game with it.
+## The referee (`v3/server/`)
 
-## What was tested (29 December 2026)
+A page sends what its player presses, sixty small wishes a second in twenty messages
+(`src/game/steps.js`). The server moves the dog with the game's own code (`Walker.beat`), tells
+everybody where it is, and puts a page right that ends up more than 5 cm elsewhere. The page moves its
+own dog at once and does the last steps again after a correction.
+
+| What | Who decides | Where |
+| --- | --- | --- |
+| Walking, jumping, climbing, swimming, falling, how fast time goes | the referee, tick by tick | `judge.js` |
+| Things: who has one, how far a paw reaches, how hard it is thrown, where it lands | the referee; the thrower's page may differ by half a metre where it lands | `judge.js` |
+| Vehicles, boats and planes: the way they go, who sits where, who is run over | the referee, tick by tick | `drivers.js` |
+| Kart races: start, laps, time, place, the dogs of the village | the referee, tick by tick | `races.js` |
+| Paintball and dodgeball: every ball, hit, refill and point, the clock, the dogs of the village | the referee, tick by tick | `fights.js` |
+| Parkour: start, flags and time | the referee, tick by tick | `games.js` |
+| Ropes, chairs, doors in the mountain | the referee | `ropes.js`, `seats.js`, `judge.js` |
+| Who may hear whom | the referee; the sound itself never goes through it | `voices.js` |
+| Looks, names, how a dog holds its paws and head, dust and sounds | the page; it changes nothing that counts, and only known looks are passed on | |
+
+| Other files | What they do |
+| --- | --- |
+| `server/world.js` | the valley without a picture: built once for all valleys |
+| `server/serve.js` | the wire (WebSocket): `node server/serve.js`, on this computer only unless `HOST` and `PAGES` say otherwise; limits for size, number and origin of messages |
+| `server/copy.js` | the test copy: the built game and a referee on one port, on this computer only; `?lag=150&shake=40` imitates a slow, uneven line |
+| `server/update.sh` | puts this version on the server; the version before comes back when the new one does not answer |
+| `server/nginx.conf` | the way from the internet, for the web server in front of it |
+| `src/wire.js`, `src/referee.js` | the page's side of the wire, and where the referee is |
+| `tests/judge`, `games`, `races`, `fights`, `drive`, `ropes`, `voices` | honest players on good and bad lines, and the cheats |
+| `tests/wire`, `serve` | whole pages and a referee together, on slow and broken lines |
+| `check/together.mjs` | two real Chrome pages and a referee; cheats from the browser's console |
+
+**Page and referee must be the very same version** (`SPEAKS`, `STAMP`): a page that is older reads that it
+should reload. So every change of the game goes to the server as well: `npm run build`, commit,
+`server/update.sh`, push.
+
+**Rules for changes:** what moves a dog, a ride or a ball happens inside the shared ticks, with nothing
+from `Math.random`, the clock or the picture. Otherwise both sides end up in different places and the
+tests say so. Whatever is new and counts is decided at the referee first.
+
+## What was measured (30 December 2026)
+
+- **Honest players are left alone.** Bots that play honestly, 25 seconds at 80 ms: no corrections in paintball
+  and dodgeball. In two real Chrome pages at 80 ms the page and the referee are 0.000 m apart after walking,
+  in the parkour and in a truck.
+- **Cheats from the console do nothing:** jumping 200 m, shooting up, a truck that jumps 300 m, laps, balls,
+  points. The page is put right.
+- **Cost on the shared server** (busy with other work at that time): ten players at once, of whom eight each play
+  paintball with dogs of the village in a round of their own, take 32 % of one core while the bots kept only a
+  third of the pace; reckoned up to the full pace no more than 87 %. The memory was 390 MB.
+- So the server has limits (`LIMITS` in `serve.js`): **24 players in all valleys, 8 fights at once, 12 lines from
+  one address**, and when it is at work for more than three quarters of its time it takes nobody new and begins
+  no more rounds. Who plays already, or comes back, goes first.
+
+**Not tested:** real phones, players in different homes and countries, more than ten at once.
+
+## Where it ends
+
+1. **Helpers that press the right keys.** A program that aims or steers better than a person sends only what
+   a person could send. The referee cannot tell. The page also has to know where the others are, so a changed
+   page can show them behind walls.
+2. **No accounts.** Names are free, one person can be several players, and somebody who was sent away can
+   come back.
+3. **Nothing is recorded.** A quarrel about a result cannot be looked up later, and best times stay only in
+   the browser of each player.
+4. **The code is public, and so are the answers in it**, such as where the treasure lies.
+5. **One server, shared with other projects.** When it is overloaded, attacked with masses of traffic or
+   restarted, everybody plays alone until it is back. A restart ends the rounds that are being played.
+6. **Ten players in a valley, 24 on the whole server.** The eleventh is sent on to the next valley; the 25th plays
+   alone until there is room. More needs a server of its own.
+7. **A line that dies is noticed after 12 to 25 seconds.** The place and what one carries are kept for a minute more.
+8. **Voices need a direct way between two browsers.** Strict networks do not allow one without a relay
+   (TURN), and none is set up. Two who hear each other can learn each other's internet address. Muting is
+   done on one's own side.
+9. **Nobody from outside has tried to break it yet.** Before money hangs on a result: accounts, recordings,
+   a server of its own and a paid attack by strangers.
+
+## Without the referee: what was tested (29 December 2026)
+
+A page that comes from anywhere but the live address still works without a server (`src/net.js`): players
+then talk directly, browser to browser (WebRTC, through the library Trystero).
 
 **Whole clients on played wires** (`v3/tests/company.test.js`, runs with `npm test`): 2, 5 and 10
 clients with the game's own code for friends, things, rides, scores and voice, on wires that are up
@@ -46,63 +122,3 @@ What each walking player sends (counted, without voice): 24 kbit/s with 2 player
 
 **Not tested:** players in different homes and countries, phone networks, more than one real
 computer at a time.
-
-## Limits that come with having no server
-
-1. **Ten players in a valley, six public valleys.** Everybody sends everything to everybody, so work
-   and data grow with each player. The eleventh is sent on to the next valley.
-2. **Some networks do not let two browsers meet.** Strict company, school or phone networks need a
-   relay for the traffic (TURN). None is set up. Such players see only some friends, or play alone.
-   Two players may then see different company in the same valley.
-3. **Finding each other needs public relays run by strangers** (Nostr). If they are down or slow,
-   nobody finds anybody; the game goes on alone. Browsers also ask public servers of Google and
-   Cloudflare (STUN) how they can be reached.
-4. **A connection that just dies is noticed after about 13 seconds.** Until then that dog sleeps
-   where it stood. Closing the page says goodbye, and that is seen within a second.
-5. **Nobody is a referee.** Every number that arrives is checked against its limits, but a changed
-   game can still claim a thing, a hit or a time that never was. Times are friendly bragging, not a
-   ranking to give prizes for.
-6. **Nothing outlives the valley.** When the last player leaves, things lie where the village put
-   them. Best times stay only in each player's own browser.
-7. **Friends can learn each other's internet address,** as with every direct connection.
-8. **A voice goes to all friends in the valley,** and gets quiet with distance only on the other
-   side. The game plays nobody farther than 18 metres (except by radio), but a changed game could.
-   So: a voice in the valley is public to the up to nine others in it. Muting a friend is done on
-   one's own side.
-9. **Old and new pages do not meet.** When the messages change, the number in `v3/src/net.js` goes
-   up, so that a page that was left open cannot disturb the others. Reloading helps.
-
-## The referee (`v3/server/`)
-
-A page may only ask. It sends what its player presses, sixty small wishes a second in twenty messages
-(`src/game/steps.js`). The server moves the dog with the game's own code (`Walker.beat`), tells
-everybody where it is, and puts a page right that ends up more than 5 cm elsewhere. The page moves its
-own dog at once and does the last steps again after a correction.
-
-| File | What it does |
-| --- | --- |
-| `server/world.js` | the valley without a picture: about 12 s to build and 240 MB, once for all valleys |
-| `server/judge.js` | one valley: up to 20 dogs, things, seats, what each player is told |
-| `server/serve.js` | the wire (WebSocket): `node server/serve.js`, on this computer only unless `HOST` and `PAGES` say otherwise; limits for size, number and origin of messages |
-| `server/copy.js` | the test copy: the built game and a referee on one port, on this computer only; `?lag=150&shake=40` imitates a slow, uneven line |
-| `src/wire.js` | the page's side of the wire, in the place of `src/net.js`. Used only when the page has `window.sunvaleReferee`, which only the test copy sets |
-| `tests/judge.test.js` | honest players on good and bad lines, and the cheats |
-| `tests/wire.test.js` | whole pages and a referee together, on slow and broken lines |
-
-**Tested:** honest dogs are never corrected, also on uneven lines, when swimming and after falls. Put
-right or refused: standing elsewhere, living faster than time, flying, taking from afar, two owners of
-one thing, throws that are too hard, vehicles that jump, nonsense, floods, foreign pages. Twenty
-running dogs cost 0.12 to 0.16 s of processor time for a second of play on the build computer, with
-imitated players in one process.
-
-**Rules for changes:** what moves a dog happens inside `Walker.beat`, with nothing from `Math.random`,
-the clock or the picture. Otherwise both sides end up in different places and the test says so.
-
-**Not done yet:** joining it to the live page. In mini games, vehicles, falls out of them and on ropes
-the referee only watches the limits; it does not yet work out the result itself. Voices still go to
-the whole valley.
-
-## When a server would be worth it
-
-More than ten at once, prizes or rankings that must be right, a world that remembers, or many
-players on networks that block direct connections (for that alone, a TURN relay is enough).

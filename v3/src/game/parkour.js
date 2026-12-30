@@ -5,8 +5,9 @@ import { THEMES } from '../world/arenas.js'
 // One dog on one map of the parkour shop: what moves there moves by the clock on the wall, so
 // that all players see the same; bars, balls and gloves knock dogs over; a fall brings them
 // back to the last flag while the time runs on.
-const { sin, cos, hypot, min, max, abs, sign, floor, random } = Math
+const { sin, cos, hypot, min, max, abs, sign, floor } = Math
 const on = ([a, b, c, d], w, r = 0.12) => w.x > a - r && w.x < c + r && w.z > b - r && w.z < d + r
+const KEPT = ['flag', 'reached', 'falls', 'running', 'since', 'safe', 't', 'time']
 export const GONE = -500                                      // where a tile is while it is not there
 
 // How much of a tile is there: 1 it is, less than 1 it trembles and will soon be gone, 0 gone.
@@ -16,13 +17,15 @@ export function there(d, t) {
 }
 
 export class Parkour {
-  constructor(walls, spots) {
+  // `built`: the maps that are there already, when several play on the same ones, see server/games.js.
+  constructor(walls, spots, built = new Map()) {
     this.walls = walls; this.spots = spots
-    this.built = new Map()
+    this.built = built; this.chance = Math.random
     this.map = null; this.t = 0; this.safe = 0; this.flag = 0; this.time = 0; this.reached = 0
     this.running = false; this.falls = 0
     // What the arcade asks of every game, see arcade.js.
-    this.name = 'Parkour'; this.maps = MAPS; this.low = true; this.medal = medal
+    // `steps`: with a referee it goes tick by tick on both sides, see steps.js.
+    this.name = 'Parkour'; this.steps = true; this.maps = MAPS; this.low = true; this.medal = medal
     this.events = []                                          // [what, x, y, z, number] for eyes and ears
   }
   // Everything of a map, made when it is first asked for.
@@ -72,11 +75,23 @@ export class Parkour {
     this.safe = 0.7
   }
   // Where many play, they come back all over the platform and not all on one spot.
-  back(walker) { const { room } = this.stage.way.flags[this.flag]; this.to(walker, ...room ? [(random() * 2 - 1) * room[0], (random() * 2 - 1) * room[1] - 0.6] : []); this.falls++; this.tell('back', walker) }
+  back(walker) { const { room } = this.stage.way.flags[this.flag]; this.to(walker, ...room ? [(this.chance(0) * 2 - 1) * room[0], (this.chance(1) * 2 - 1) * room[1] - 0.6] : []); this.falls++; this.tell('back', walker) }
   tell(what, { x, foot, z }, n = 0) { this.events.push([what, x, foot, z, n]) }
 
+  // Where this dog stands in the game, for the referee and its page to agree on.
+  keep() { const { flag, reached, falls, running, since, safe, t, time } = this; return { flag, reached, falls, running, since, safe, t, time } }
+  put(kept) { for (const k of KEPT) this[k] = kept[k] }
+  // Between two ticks a dog is drawn on its way, and so is what it stands on. The next tick puts it right.
+  shown(late) {
+    const t = this.t - late
+    for (const f of this.stage.movers) if (f.deck.path) f.off = f.b.off = f.deck.path(t)
+    this.stage.t = NaN
+  }
+
   move(t, dt, anew = false) {
-    this.t = t
+    // Somebody else on this map had it at another moment: back to where it was for this dog.
+    if (!anew && this.stage.t !== this.t) this.move(this.t, 0, true)
+    this.t = this.stage.t = t
     for (const f of this.stage.movers) {
       const { deck: d, b } = f
       if (d.path) {

@@ -54,7 +54,7 @@ export class Bot extends Walker {
       const dx = f.x - this.x, dz = f.z - this.z, far = hypot(dx, dz), off = abs(near(atan2(dx, -dz) - this.yaw))
       if (far > 45 || off > 1.05 && far > 2.6 && this.alarm !== o) continue
       if (!clear(game.solids, eye, chest(f)) && !clear(game.solids, eye, eyes(f))) continue
-      const cost = far * (o === this.foe ? 0.6 : 1) * (o.mine ? 1.05 : 1)
+      const cost = far * (o === this.foe ? 0.6 : 1) * (o.bot ? 1 : 1.05)
       if (cost < least) { least = cost; best = o }
     }
     if (best && best !== this.foe) { this.foe = best; this.since = game.t }
@@ -158,10 +158,11 @@ export class Bot extends Walker {
 
 // The game itself, as arcade.js wants it, without what is thrown or shot in it.
 export class Fight {
-  constructor(walls, maps, { crew, long, coats }) {
-    Object.assign(this, { walls, maps, crew, long, coats })
+  // `built`: the places that are drawn already, for those who share them: the rounds of a referee, see server/fights.js.
+  constructor(walls, maps, { crew, long, coats }, built = new Map()) {
+    Object.assign(this, { walls, maps, crew, long, coats, built })
     this.inside = true                                        // through one's own eyes
-    this.low = false; this.built = new Map()
+    this.low = false
     this.map = this.stage = null; this.phase = ''; this.t = 0; this.running = this.together = false
     this.me = this.fighter('me', { mine: true, name: 'You', coat: coats[0] })
     this.fighters = [this.me]; this.racers = []; this.gifts = []
@@ -169,6 +170,13 @@ export class Fight {
     this.said = []; this.id = () => ''; this.mates = () => []
   }
   fighter(id, more) { return { id, name: '', body: null, outs: 0, falls: 0, hurt: 0, down: 0, safe: 0, by: null, hitAt: 0, coat: this.coats[1], ...more } }
+  // Of whom is decided here what happens to it, and who takes up what it walks over. A friend says it itself.
+  rules(o) { return !!(o.mine || o.bot) }
+  picks(o) { return this.rules(o) }
+  // The clock its paws go by, the body as whoever shot at it saw it, and the chance in a shot.
+  at() { return this.t }
+  seen(o) { return o.body }
+  luck() { return random() }
   get time() { return this.me.outs }
   get far() { return min(1, this.me.outs / 60) }
   get falls() { return this.me.falls }
@@ -189,7 +197,7 @@ export class Fight {
   enter(map, walker) {
     this.map = map; this.stage = this.get(map); this.walker = walker; this.running = false
     // The ways through a place are a heavy list: only those of the last one are kept.
-    if (this.last !== this.stage) { if (this.last) this.last.ways = this.last.reached = this.last.open = null; this.last = this.stage }
+    if (this.last !== this.stage) { if (this.last && !this.last.kept) this.last.ways = this.last.reached = this.last.open = null; this.last = this.stage }
     const { field } = this.stage
     this.solids = field.kit.solids; this.starts = field.starts; this.floor = map.at[1] - 8
     if (!this.together) this.finds()
@@ -212,14 +220,24 @@ export class Fight {
     this.gifts = this.stage.field.gifts.map((at, n) => ({ at, n, count: 0, gone: 0 }))
     this.fighters = [this.me]
     this.racers = []
-    if (!this.together) this.crew.forEach((c, n) => {
+    if (!this.together) this.dogs(walker.g)
+    const seen = this.corners()
+    this.fighters.forEach((o, n) => { Object.assign(o, { outs: 0, falls: 0 }); this.place(o, this.starts[seen[(n + (this.together ? i : 0)) % seen.length]]) })
+  }
+  // In which order the places to start from are given away.
+  corners() {
+    const order = this.starts.map((_, n) => (n * 5 + (this.together ? 0 : this.draw())) % this.starts.length), seen = [...new Set(order)]
+    for (let n = 0; seen.length < this.starts.length; n++) if (!seen.includes(n)) seen.push(n)
+    return seen
+  }
+  draw() { return floor(random() * 97) }
+  // The dogs of the village that play along when nobody else does.
+  dogs(g) {
+    this.crew.forEach((c, n) => {
       const bot = new (this.Bot ?? Bot)(this.walls, 'crew' + n, { ...c, skill: clamp(c.skill + (this.map.stars - 3) * 0.09, 0, 1) })
-      bot.g = walker.g; this.racers.push(bot); this.arm(bot, n)
+      bot.g = g; this.racers.push(bot); this.arm(bot, n)
       this.fighters.push(this.fighter(bot.id, { name: c.name, body: bot, bot: true, coat: this.coats[1 + n % (this.coats.length - 1)] }))
     })
-    const order = this.starts.map((_, n) => (n * 5 + (this.together ? 0 : floor(random() * 97))) % this.starts.length), seen = [...new Set(order)]
-    for (let n = 0; seen.length < this.starts.length; n++) if (!seen.includes(n)) seen.push(n)
-    this.fighters.forEach((o, n) => { Object.assign(o, { outs: 0, falls: 0 }); this.place(o, this.starts[seen[(n + (this.together ? i : 0)) % seen.length]]) })
   }
   arm() { }
   turn(phase) { this.phase = phase }
@@ -261,9 +279,9 @@ export class Fight {
     for (const o of this.fighters) {
       const f = o.body
       if (!f) continue
-      if (o.down) { if (t >= o.down) { if (o.mine || o.bot) this.back(o); else o.down = 0 } }
+      if (o.down) { if (t >= o.down) { if (this.rules(o)) this.back(o); else o.down = 0 } }
       // Over the edge: whoever had just been hit was pushed, they will say.
-      else if ((o.mine || o.bot) && f.foot < this.floor) this.outs(o, t - o.hitAt < CREDIT ? o.by : null, [0, -2, 0])
+      else if (this.rules(o) && f.foot < this.floor) this.outs(o, t - o.hitAt < CREDIT ? o.by : null, [0, -2, 0])
       if (f.tumble && !o.down && o.bot) f.tumble = null
     }
     if (this.phase !== 'count') for (const o of this.fighters) if (o.bot) {
@@ -274,8 +292,8 @@ export class Fight {
     }
     for (const g of this.gifts) {
       if (g.gone) { if (t >= g.gone) { g.gone = 0; g.count++ } continue }
-      for (const o of this.fighters) if (o.body && !o.down && (o.mine || o.bot) && hypot(o.body.x - g.at[0], o.body.z - g.at[2]) < 0.7 && abs(o.body.foot - g.at[1]) < 0.9 && this.gives(o, g)) {
-        this.takes(g)
+      for (const o of this.fighters) if (this.picks(o) && this.gets(o, g)) {
+        this.takes(g, o)
         if (o.mine && this.together) this.said.push(['p', g.n])
         break
       }
@@ -312,6 +330,8 @@ export class Fight {
     const most = (this.fire ? 1.3 : 0.5) * dt, pull = v => clamp(v * min(1, dt * 7), -most, most), [a, b] = best
     return [dx * a < 0 && abs(dx) > 0.01 ? 0 : pull(a), dy * b < 0 && abs(dy) > 0.01 ? 0 : pull(b)]
   }
+  // It walks over a gift and has a use for it.
+  gets(o, g) { return !!o.body && !o.down && hypot(o.body.x - g.at[0], o.body.z - g.at[2]) < 0.7 && abs(o.body.foot - g.at[1]) < 0.9 && this.gives(o, g) }
   acts() { }
   gives() { return false }
   takes(g) { g.gone = this.t + 15; this.events.push(['gift', ...g.at, g.n]) }

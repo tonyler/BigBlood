@@ -62,7 +62,9 @@ export function picture(t, walker, doing, rides) {
   }
   if (tumble) { const { turn, limbs } = tumble; Object.assign(all, { down: 1, limp: tumble.limp, head: tumble.head, foot: tumble.at[1], tx: turn.x, ty: turn.y, tz: turn.z, tw: turn.w }); limbs.forEach((v, i) => all[LIMBS[i]] = v); all.x = tumble.at[0]; all.z = tumble.at[2] }
   if (dive) { const { turn, at } = dive; Object.assign(all, { sky: dive.kind, x: at[0], foot: at[1], z: at[2], tx: turn.x, ty: turn.y, tz: turn.z, tw: turn.w }) }
-  return Float32Array.from(FIELDS, ([name, least, most]) => clamp(+(all[name] ?? 0) || 0, least, most))
+  const out = new Float32Array(FIELDS.length)
+  for (let i = 0; i < out.length; i++) { const f = FIELDS[i]; out[i] = clamp(+(all[f[0]] ?? 0) || 0, f[1], f[2]) }
+  return out
 }
 // Bytes from a friend: a picture, or null when it is none.
 export function read(data) {
@@ -75,11 +77,13 @@ export function numbers(data) {
   return !bytes || bytes.length % 4 || bytes.length > 400 ? null : new Float32Array(bytes.slice().buffer)
 }
 // Most of a picture is nought: which numbers are not, eight in a byte, and then only those.
-const EIGHTHS = Math.ceil(FIELDS.length / 8)
+const EIGHTHS = Math.ceil(FIELDS.length / 8), few = new Float32Array(FIELDS.length)
 export function thin(all, head = 0) {
-  const some = all.filter(v => v !== 0), bytes = new Uint8Array(head + EIGHTHS + some.length * 4)
-  all.forEach((v, i) => { if (v !== 0) bytes[head + (i >> 3)] |= 1 << (i & 7) })
-  bytes.set(new Uint8Array(some.buffer), head + EIGHTHS)
+  let n = 0
+  for (let i = 0; i < all.length; i++) if (all[i] !== 0) few[n++] = all[i]
+  const bytes = new Uint8Array(head + EIGHTHS + n * 4)
+  for (let i = 0; i < all.length; i++) if (all[i] !== 0) bytes[head + (i >> 3)] |= 1 << (i & 7)
+  bytes.set(new Uint8Array(few.buffer, 0, n * 4), head + EIGHTHS)
   return bytes
 }
 export function thick(bytes) {
@@ -298,6 +302,7 @@ export class Fleet {
   // Pictures of the rides this player answers for, when it is time: [Float32Array].
   tell(t, all = false) {
     const list = []
+    if (this.sure) return list              // the referee does
     this.rides.list.forEach((r, i) => {
       const fact = this.facts[i]
       if (r.mine && fact.by !== MINE) { fact.by = MINE; fact.count++; r.remote = null; r.theirs = false }
@@ -315,10 +320,13 @@ export class Fleet {
     if (!r || list.length !== TELL + fact.size || !list.every(Number.isFinite)) return false
     const [, count, t] = list, own = fact.by === MINE ? this.id : fact.by
     if (!sure && (count < fact.count || count === fact.count && own !== null && id > own)) return false
+    // The own one goes here first, see drive.js.
+    if (sure && r.mine) return true
     if (fact.by !== id) { fact.reel = new Reel(); fact.by = id; r.theirs = true }
     fact.count = count
     const a = [...list.subarray(TELL)].map(v => clamp(v, -2100, 2100))
     fact.reel.add({ t, a })
+    if (sure && !r.remote) { fact.glide ??= this.rides.drive?.glide(); fact.starts = true; r.coasts = false }
     r.remote ??= dt => this.play(r, fact, dt)
     return true
   }
@@ -326,9 +334,12 @@ export class Fleet {
     const now = fact.reel.tick(dt)
     if (!now) return
     const [a, late, k] = now, b = { a: late.a.map((v, i) => i === 0 || i === 2 ? nearest(v, a.a[i]) : v) }, jump = hypot(b.a[0] - a.a[0], b.a[2] - a.a[2]) > 12
+    const seen = fact.starts && fact.glide?.sees(r)
     r.unpack(b.a.map((v, i) => jump || i > 10 ? v : i > 2 && i < 6 ? a.a[i] + near(v - a.a[i]) * k : a.a[i] + (v - a.a[i]) * k))
     r.ghost?.(dt)
     r.pose()
+    if (seen) fact.glide.from(seen, r)
+    fact.starts = false; fact.glide?.adds(r, dt)
     // Long nothing: it stands where it is, and anybody may take it from here.
     if (fact.reel.silent > 4) r.remote = null
   }

@@ -17,6 +17,8 @@ export const CUE = { take: 1, drop: 2, throw: 3, store: 4, refuse: 5, bite: 6, d
 const { min, max } = Math
 const vec = (x, y, z) => new Vector3(x, y, z)
 
+// The loose end of a rope.
+export const strand = kind => ({ kind, state: REST, at: vec(0, 0, 0), speed: vec(0, 0, 0), radius: 0.03, turn: 0, spin: 0, clock: 0 })
 export class Item {
   constructor(kind = ROCK) {
     this.kind = kind
@@ -35,7 +37,7 @@ export class Item {
     this.radius = KINDS[kind].radius
     this.turn = KINDS[kind].lies
     this.on = false                // in use: raised, lit, talking or pulling
-    this.line = KINDS[kind].line ? new Line({ kind, state: REST, at: vec(0, 0, 0), speed: vec(0, 0, 0), radius: 0.03, turn: 0, spin: 0, clock: 0 }) : null
+    this.line = KINDS[kind].line ? new Line(strand(kind)) : null
     this.spin = 0; this.clock = 0; this.bites = 0
     this.socket = 0; this.slot = 0
     this.slots = KINDS[kind].carries ? Array(KINDS[kind].carries).fill(null) : null
@@ -246,9 +248,18 @@ function slide(o) {
   o.turn = o.socket === 0 ? (o.slot - 1) * 0.3 * t : o.slot * 2.1 * t
 }
 
+// One tick of a thrown rope's end. It can only catch in flight, not while it is dragged back.
+export function flight(line, walls, foot, cue = () => {}) {
+  const { end } = line
+  for (let k = 0; k < 4 && end.state === LOOSE && !line.hook; k++) {
+    if (!line.pulling && !line.hauled && line.catch(walls, foot)) { cue(CUE.caught); return }
+    if (fly(end, walls) > 1.5) cue(CUE.thud)
+  }
+}
+
 export class Hand {
   constructor(items, walls) {
-    this.items = items; this.walls = walls
+    this.items = items; this.walls = walls; this.brink = brink
     this.held = null
     this.charge = 0; this.charging = false
     this.near = null          // the item in reach
@@ -392,11 +403,7 @@ export class Hand {
   }
   reel(line, walker) {
     const { end } = line, { held } = this
-    for (let k = 0; k < 4 && end.state === LOOSE && !line.hook; k++) {
-      // It can only catch in flight, not while it is dragged back.
-      if (!line.pulling && !line.hauled && line.catch(this.walls, walker.foot)) { this.signal(CUE.caught); break }
-      if (fly(end, this.walls) > 1.5) this.signal(CUE.thud)
-    }
+    flight(line, this.walls, walker.foot, cue => this.signal(cue))
     const back = line.tick(held.at, walker.climb)
     if (line.hook && line.strain > 0.55) { line.loosen(held.at); end.state = LOOSE; line.hauled = Math.max(line.hauled, 0.01); this.signal(CUE.loose) }
     if (back) { line.coil(); held.on = false; this.signal(CUE.store) }
@@ -426,7 +433,7 @@ export class Hand {
     const eye = vec(walker.x, walker.eye, walker.z)
     if (press.calm) { this.charge = 0; this.charging = false }
     const busy = this.charging
-    this.edge = this.held?.line && !this.held.line.out ? brink(walker) : null   // where a rope could be let down
+    this.edge = this.held?.line && !this.held.line.out ? this.brink(walker) : null   // where a rope could be let down
     if (this.pack && !press.lost) {
       const n = this.slots?.length ?? 0
       if (press.unpack) this.held?.line?.out ? this.signal(CUE.busy) : this.unpack(walker, look)

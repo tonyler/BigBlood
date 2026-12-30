@@ -231,6 +231,18 @@ export function place(way, s, q = 0, fork = null, ahead = 0) {
   const { list, many, step } = way, n = ((s / step) % many + many) % many, i = floor(n)
   return between(list[i % many], list[(i + 1) % many], n - i, q)
 }
+// How sharply it turns there, and nothing else: drivers ask that all the time.
+export function turns(way, s, fork = null, ahead = 0) {
+  let a, b, t
+  if (fork) {
+    const n = fork.list.length, k = along(way, s, fork)[0] + ahead / way.step
+    if (k >= 0 && k < n - 1) { a = fork.list[floor(k)]; b = fork.list[floor(k) + 1]; t = k - floor(k); return a.bend + (b.bend - a.bend) * t }
+    s = k < 0 ? fork.s0 + k * way.step : fork.s1 + (k - n + 1) * way.step
+  } else s += ahead
+  const { list, many, step } = way, n = ((s / step) % many + many) % many, i = floor(n)
+  a = list[i % many]; b = list[(i + 1) % many]; t = n - i
+  return a.bend + (b.bend - a.bend) * t
+}
 function between(a, b, t, q) {
   const mix = (u, v) => u + (v - u) * t
   const fx = mix(a.fx, b.fx), fz = mix(a.fz, b.fz), l = hypot(fx, fz)

@@ -69,9 +69,9 @@ test('a chair: sits down, gets up', () => {
   const net = setup(), a = net.page('A'), b = net.page('Bb'); net.run(0.5)
   const seat = a.spots.seats[0]; net.put([a, seat.at[0] + 0.9, seat.at[2] + 0.4, seat.at[1]])
   a.spots.sit(a.walker, seat); net.run(2)
-  assert.equal(net.at(a).free?.why, 'sit'); assert.ok(b.company.friends[0].doing)
+  assert.equal(net.at(a).free, null); assert.equal(net.at(a).seat?.i, 0); assert.deepEqual([net.at(a).place.x, net.at(a).place.foot, net.at(a).place.z], seat.at); assert.ok(b.company.friends[0].doing)
   a.spots.rise(a.walker); net.run(2)
-  assert.equal(net.at(a).free, null); near(a.walker, net.at(a).w, 0.1); clean(net, a)
+  assert.equal(net.at(a).seat, null); near(a.walker, net.at(a).w, 0.1); clean(net, a)
 })
 test('the line breaks: one plays on alone and comes back to its place with what it carries', () => {
   const net = setup(), a = net.page('A'), b = net.page('Bb'); net.run(0.5)

@@ -24,7 +24,7 @@ const home = `http://127.0.0.1:${server.address().port}/`
 const chrome = process.env.CHROME ?? ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync)
 if (!chrome) { console.error('No Chrome found: set CHROME to its path.'); process.exit(1) }
 const folder = await mkdtemp(join(tmpdir(), 'sunvale-'))
-const child = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${folder}`, '--no-first-run', '--no-sandbox', '--mute-audio', '--disable-dev-shm-usage', '--disable-background-networking', '--disable-extensions', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--window-size=480,222', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+const child = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${folder}`, '--no-first-run', '--no-sandbox', '--mute-audio', '--disable-dev-shm-usage', '--disable-background-networking', '--disable-extensions', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--window-size=480,222', ...process.env.FLAGS?.split(' ') ?? [], 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
 export const end = async code => { child.kill(); server.close(); server.closeAllConnections?.(); await new Promise(r => setTimeout(r, 500)); await rm(folder, { recursive: true, force: true, maxRetries: 5 }).catch(() => {}); process.exit(code) }
 for (const sign of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sign, () => end(1))
 export const within = minutes => setTimeout(() => { console.error(`It took more than ${minutes} minutes.`); end(1) }, minutes * 60000).unref()
@@ -55,7 +55,7 @@ G.deleteBuffer=function(b){if(b){window.__chip-=sizes.get(b)??0;sizes.delete(b)}
 const own={},names=['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','clear','blitFramebuffer']
 window.blind=on=>{const gl=sunvale.view.renderer.getContext();for(const n of names){own[n]??=gl[n];gl[n]=on?()=>{}:own[n]}
 const many=gl.getExtension('WEBGL_multi_draw');if(many){const n='multiDrawElementsWEBGL';own[n]??=many[n].bind(many);many[n]=on?()=>{}:own[n]}}}`
-export async function page(quality, more = '') {
+export async function page(quality, more = '', from = home) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
   const ask = (method, params) => send(method, params, sessionId), errors = []
   heard.push(m => {
@@ -75,6 +75,6 @@ export async function page(quality, more = '') {
   // Everything the page holds, for a closer look: written as a heap snapshot.
   const snapshot = async file => { let text = ''; const f = m => { if (m.sessionId === sessionId && m.method === 'HeapProfiler.addHeapSnapshotChunk') text += m.params.chunk }; heard.push(f); await ask('HeapProfiler.takeHeapSnapshot', { reportProgress: false }); heard.splice(heard.indexOf(f), 1); await writeFile(file, text) }
   const held = async () => { await ask('HeapProfiler.collectGarbage'); const h = await ask('Runtime.getHeapUsage'); return [h.usedSize / 1e6, h.backingStorageSize / 1e6] }
-  await ask('Page.navigate', { url: `${home}?quality=${quality}&valley=check${more}` })
+  await ask('Page.navigate', { url: `${from}?quality=${quality}&valley=check${more}` })
   return { run, until, held, snapshot, ask, errors, close: () => send('Target.closeTarget', { targetId }) }
 }

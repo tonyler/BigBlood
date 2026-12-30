@@ -32,6 +32,7 @@ import { tidy } from './character/looks.js'
 import { Closet } from './closet.js'
 import { Bag } from './bag.js'
 import { Company } from './company.js'
+import { referee } from './referee.js'
 import { Lobby } from './lobby.js'
 import { page } from './sideways.js'
 import { Stick } from './stick.js'
@@ -50,7 +51,9 @@ import { Race } from './game/race.js'
 import { SLIDES } from './game/kart.js'
 import { Paintball } from './game/paintball.js'
 import { Dodgeball } from './game/dodgeball.js'
+import { told } from './game/fights.js'
 import { Arcade } from './game/arcade.js'
+import { Refereed } from './game/refereed.js'
 import { aloft } from './world/arenas.js'
 import { Round } from './game/round.js'
 import { Games, Score, SHOPS, Track } from './games.js'
@@ -86,7 +89,9 @@ const thicket = new Thicket(walls)
 const spots = new Spots(town), rides = new Rides(walls)
 spots.rides = rides.list
 items.push(...laid(town.wares))
-const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), paintball = new Paintball(walls), dodgeball = new Dodgeball(walls)
+const room = (ask.get('valley') ?? '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 24)
+const judge = referee(room)                  // null: no referee, see referee.js
+const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), paintball = new (judge ? told(Paintball) : Paintball)(walls), dodgeball = new (judge ? told(Dodgeball) : Dodgeball)(walls)
 const ages = new Ages(walls)                 // the five basins behind it, see game/ages.js
 const heart = new Heart(walls)               // the door in the mountain, see game/heart.js
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
@@ -132,11 +137,11 @@ function dressing(on) {
 // ---- Everybody else -------------------------------------------------------------------
 // The valley waits behind a name: whoever gives one, any one, is in. ?valley=word is a
 // valley of one's own, for whoever knows the word.
-const company = new Company({ walker, hand, items, rides, spots, guests: view.guests, room: (ask.get('valley') ?? '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 24), status() {}, referee: window.sunvaleReferee, floorAt: f => surface(f) ?? (Math.abs(f.z) < 54 ? 'grass' : 'dirt') })
+const company = new Company({ walker, hand, items, rides, spots, course, guests: view.guests, room, status() {}, referee: judge, floorAt: f => surface(f) ?? (Math.abs(f.z) < 54 ? 'grass' : 'dirt') })
 company.door = left => { heart.until = heart.time + left }
 // ---- Mini games ------------------------------------------------------------------------
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
-const arcade = company.arcade = new Arcade({ walker, games: { parkour, race: racing, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
+const arcade = company.arcade = new (company.boss ? Refereed : Arcade)({ company, walker, games: { parkour, race: racing, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
 const score = new Score($('#count'), $('#ranks')), track = new Track($('#track')), fighting = new Fighting($('#fight')), flash = $('#flash')
 const stages = new Stages(arcade.games)
 const games = new Games($('#arcade'), {
@@ -144,10 +149,11 @@ const games = new Games($('#arcade'), {
   open() { letGo(); if (menu.open) menu.show(false); document.body.classList.add('paused'); document.exitPointerLock?.() },
   close() { document.body.classList.remove('paused'); catchMouse() }
 })
-for (const g of [paintball, dodgeball]) { g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
+for (const g of [paintball, dodgeball]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
 // A white blink between two places.
 const blink = () => { flash.style.animation = 'none'; void flash.offsetWidth; flash.style.animation = '' ; flash.hidden = false }
 flash.onanimationend = () => { flash.hidden = true }
+company.tight = () => tell('The village', 'Too many games are going on just now. Join somebody, or try again in a minute.', performance.now())
 let ending = 0
 function playGames(t, dt) {
   arcade.update(dt)
@@ -335,7 +341,7 @@ const USE = ['KeyF', 'right', 'use']
 // Looking away stops the dog, and it keeps what it holds.
 function letGo() { keys.clear(); pointers.clear(); walker.jump = false; dx = dy = 0; stick.free(); stick.lock(false); low.stays = false; press.calm = true }
 onblur = letGo
-document.onvisibilitychange = () => { if (document.hidden) press.calm = true }
+document.onvisibilitychange = () => { if (document.hidden) press.calm = true; else company.net.wakes?.() }
 // Escape gives the mouse back, and that is when a player wants the menu.
 document.onpointerlockchange = () => { if (!document.pointerLockElement) { freed = performance.now(); press.calm = true; if (inside && !watch.dressing && !games.open && device.by !== 'touch') pause(true) } }
 
@@ -790,7 +796,7 @@ function frame(t) {
   const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
-  walker.now = arcade.away ? 0 : company.now(); company.before(dt); pair.before(arcade.away ? [] : company.friends)
+  walker.now = arcade.away && !arcade.judged ? 0 : company.now(); company.before(dt); pair.before(arcade.away ? [] : company.friends)
   if (!arcade.away) thicket.update(walker.x, walker.z)
   spots.update(walker, dt)
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, turned: Math.abs(dx) + Math.abs(dy) > 0 })

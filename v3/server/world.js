@@ -6,6 +6,7 @@ import { village } from '../src/world/village.js'
 import { SPARE } from '../src/world/flora.js'
 import { Blocks } from '../src/world/blocks.js'
 import { Ages } from '../src/game/ages.js'
+import { Crowns } from '../src/world/crowns.js'
 import { Course } from '../src/game/course.js'
 import { Heart } from '../src/game/heart.js'
 import { Rides } from '../src/game/rides.js'
@@ -14,11 +15,12 @@ import { laid, socketWalls, stock } from '../src/game/items.js'
 // The same valley as in the page, without a picture: what is solid, what lies about, what moves.
 export function world() {
   const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
-  const { walls: timber } = grow(planted.subarray(0, plant(planted, shade) * 8))
+  const { records, walls: timber } = grow(planted.subarray(0, plant(planted, shade) * 8))
   dig()
   const town = village(), posts = town.folk.filter(f => !f.doing?.sit).map(({ at: [x, y, z] }) => [x - 0.12, z - 0.12, x + 0.12, z + 0.12, y, y + 0.9, 0, 0])
   const walls = new Float32Array([...timber, ...socketWalls(), ...new Float32Array(SPARE * 7)])
   walls.blocks = new Blocks([...town.solids, ...posts])
+  walls.crowns = new Crowns(records)
   const items = stock(); items.push(...laid(town.wares))
   const course = new Course(walls), floats = course.floats.map(f => {
     const all = Array.from({ length: 900 }, (_, i) => f.path(i * 1.37)), ends = i => all.reduce(([a, b], v) => [Math.min(a, v[i]), Math.max(b, v[i])], [1e9, -1e9])

@@ -20,12 +20,15 @@ export class Line {
     this.wave = 0                // how much the flight still shakes it
     this.hang = null             // where it was let down over an edge, see pair.js
     this.climb = null            // where it hangs tight under a climber
+    this.casts = 0               // how often it was thrown or let down, and from where and how fast the last time
+    this.sent = null
   }
   cast(from, speed, loose) {
     this.out = true
     this.hook = this.hang = null
     this.length = 0.8
     this.strain = this.hauled = 0
+    this.casts++; this.sent = { at: from.toArray(), v: speed.toArray() }
     this.end.at.copy(from); this.end.speed.copy(speed); this.end.state = loose; this.end.clock = 0
     this.wave = 1
     this.climb = null

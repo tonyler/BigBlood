@@ -11,9 +11,18 @@ const { min, max, floor, round } = Math
 export const COUNT = 3, SOON = 20, OFTEN = 0.5
 const QUIET = 4                                               // after so many silent seconds a player is out
 export const PHASES = ['', 'wait', 'count', 'play', 'done']
-const day = t => { const d = new Date(t * 1000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() }
+export const day = t => { const d = new Date(t * 1000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() }
 const KEY = 'sunvale.arcade'
 const shop = { read() { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null } }, write(all) { try { localStorage.setItem(KEY, JSON.stringify(all)) } catch { /* private windows may refuse */ } } }
+
+// The map everybody is asked to try today: another one each day, the same for all.
+export const cupOf = (maps, t) => { const d = new Date(t * 1000); return maps[floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) * 7 % maps.length] }
+// Back to where one stood before the game.
+export function home(walker, [x, foot, z, yaw]) {
+  walker.tumble = walker.dive = walker.climb = walker.ride = null
+  Object.assign(walker, { x, foot, z, yaw, pitch: -0.05, rise: 0, grounded: true, leap: 0, vault: null, jerk: 0, lift: 0 })
+  walker.go[0] = walker.go[1] = walker.drift[0] = walker.drift[1] = 0
+}
 
 export class Arcade {
   // `send(message, to)` tells the others; `friends()` lists them.
@@ -35,8 +44,7 @@ export class Arcade {
   get away() { return !!this.game }
   // Nobody walks while it counts; the time after is for the first step.
   get frozen() { return this.phase === 'count' }
-  // The map everybody is asked to try today: another one each day, the same for all.
-  cup(kind) { const { maps } = this.games[kind], n = floor(Date.UTC(...(d => [d.getFullYear(), d.getMonth(), d.getDate()])(new Date(this.now() * 1000))) / 864e5); return maps[n * 7 % maps.length] }
+  cup(kind) { return cupOf(this.games[kind].maps, this.now()) }
   key(kind, map, today = false) { return kind + '/' + map.key + (today ? '/' + day(this.now()) : '') }
   // The best ones of a map, or of today: [[time, name, mine]], the best first.
   table(kind, map, today = false) {
@@ -58,11 +66,7 @@ export class Arcade {
   }
   leave() {
     if (!this.game) return
-    const { walker } = this, [x, foot, z, yaw] = this.home
-    this.game.leave(walker)
-    walker.tumble = walker.dive = walker.climb = walker.ride = null
-    Object.assign(walker, { x, foot, z, yaw, pitch: -0.05, rise: 0, grounded: true, leap: 0, vault: null, jerk: 0, lift: 0 })
-    walker.go[0] = walker.go[1] = walker.drift[0] = walker.drift[1] = 0
+    this.game.leave(this.walker); home(this.walker, this.home)
     this.game = this.map = null; this.kind = ''; this.together = false
     this.turn('')
     this.events.push(['leave'])
@@ -115,10 +119,12 @@ export class Arcade {
   }
   gone(id) { this.others.delete(id); this.game?.gone?.(id) }
 
+  quiet(t) { for (const [id, o] of this.others) if (t - o.at > QUIET) this.others.delete(id) }
+
   // ---- One frame -----------------------------------------------------------
   update(dt) {
     const t = this.now(), { game, walker } = this
-    for (const [id, o] of this.others) if (t - o.at > QUIET) this.others.delete(id)
+    this.quiet(t)
     if (!game) { if (this.next === 0) { this.next = -1; this.send(['out']) } return }
     const value = game.update(t, walker, dt)
     if (value != null) this.finish(value)
@@ -131,9 +137,7 @@ export class Arcade {
     if (this.phase === 'count') {
       // Those far apart may begin in the same moment, each by itself: the smallest number is the round of all.
       if (this.together) for (const f of this.mates()) { const o = this.others.get(f.id); if (o.phase === 'count' && o.together && o.round < this.round) { this.round = o.round; this.next = 0 } }
-      const left = Math.ceil(this.until - t)
-      if (left < this.told) { this.told = left; if (left > 0) this.events.push(['count', left]) }
-      if (left <= 0) { game.go(t); this.turn('play'); this.events.push(['go']) }
+      if (this.counts(t)) { game.go(t); this.turn('play'); this.events.push(['go']) }
     }
     const said = this.together && game.says?.(t)
     if (said) this.send(['say', this.kind, said])
@@ -142,6 +146,8 @@ export class Arcade {
       this.send(['on', this.kind, this.map.key, PHASES.indexOf(this.phase), this.together ? 1 : 0, round(game.far * 1000) / 1000, round((this.result?.time ?? game.time) * 100) / 100, this.round])
     }
   }
+  // Three, two, one. True when it is time to go.
+  counts(t) { const left = Math.ceil(this.until - t); if (left < this.told) { this.told = left; if (left > 0) this.events.push(['count', left]) } return left <= 0 }
   // Seconds until a game with company starts by itself, or null.
   get soon() { return this.phase === 'wait' && this.full ? max(0, Math.ceil(SOON - this.now() + this.full)) : null }
   // The game is over for this player, with that time or score.

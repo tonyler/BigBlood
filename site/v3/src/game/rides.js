@@ -6,6 +6,7 @@ import { VAULT, below, cave, roof } from '../world/under.js'
 import { terra } from '../world/plan.js'
 import { AFLOAT, along } from './walker.js'
 import { mounting, sample } from './mount.js'
+import { chance } from './ragdoll.js'
 import { DRAG, G, Ride, near } from './ride.js'
 import { Buggy, Truck } from './cars.js'
 import { Jet, Launch } from './boats.js'
@@ -236,8 +237,9 @@ export class Plane extends Ride {
     ;[this.vx, this.vy, this.vz] = v
     this.boost = 0
     this.loose = true; this.flying = false; this.power = 0; this.s = 0; this.spin = 0; this.fallen = this.rested = 0
-    const much = clamp(hard / 9, 0.1, 1.2), side = part[0] ? sign(part[0]) : random() < 0.5 ? -1 : 1
-    this.whirls = [side * much * 2.4, -much * (1.5 + random()), -side * much * (2.5 + 2 * random())]
+    const fate = this.fated && chance(this.x, this.y, this.z, ...v), luck = fate ? () => fate() + 0.5 : random
+    const much = clamp(hard / 9, 0.1, 1.2), side = part[0] ? sign(part[0]) : luck() < 0.5 ? -1 : 1
+    this.whirls = [side * much * 2.4, -much * (1.5 + luck()), -side * much * (2.5 + 2 * luck())]
   }
   // A cartoon tumble that ends right side up: over the ground, down the hill, or on the water.
   tumble(h) {
@@ -394,7 +396,7 @@ export class Rides {
   // Up to the door, over the sill, onto the seat: `way` is that path, see mount.js.
   board(walker, ride, seat) {
     if (ride.who[seat] !== null) return false
-    ride.who[seat] = 'me'
+    ride.who[seat] = walker.me ?? 'me'
     walker.ride = { seat, car: ride, yaw: walker.yaw, lean: new Quaternion(), grips: null, since: 0, still: 9, hand: 0, was: ride.yaw, sat: 0, way: null }
     walker.go[0] = walker.go[1] = walker.rise = 0
     walker.climb = null
@@ -417,7 +419,7 @@ export class Rides {
   jump(walker, fast) {
     const { car, seat } = walker.ride, [sx, sy, sz] = car.seats[seat], side = sx > 0 ? 1 : -1, z = car.family === 'plane' ? 1.3 : sz
     const [x, y, w] = car.family !== 'plane' && car.tipped ? [car.x, car.y + 1, car.z] : car.spot(side * (car.half + 0.45), sy + 0.35, z), [ax, , az] = car.spot(side, 0, 0)
-    if (car.who[seat] === 'me') car.who[seat] = null
+    if (car.who[seat] === (walker.me ?? 'me')) car.who[seat] = null
     walker.ride = null
     Object.assign(walker, { x, foot: max(y, ground(x, w, y) + 0.1), z: w, rise: 0, jerk: 0, lift: 1 })
     walker.pitch = clamp(walker.pitch, -0.3, 0.2)
@@ -442,7 +444,7 @@ export class Rides {
     const { ride } = walker, { car, seat, goal, way } = ride, end = car.spot(...way.at(-1).at)
     // The ride may have drifted away with the door open.
     const at = hypot(end[0] - goal[0], end[2] - goal[2]) < 0.4 ? goal : car.exit(seat)
-    if (car.who[seat] === 'me') car.who[seat] = null
+    if (car.who[seat] === (walker.me ?? 'me')) car.who[seat] = null
     walker.ride = null
     Object.assign(walker, { x: at[0], foot: at[1], z: at[2], rise: 0, jerk: 0 })
     walker.pitch = max(-0.3, min(0.2, walker.pitch))
@@ -474,54 +476,65 @@ export class Rides {
     if (!out && ride.still) { const k = 1 - exp(-dt * 4.5); walker.yaw += near(car.yaw - walker.yaw) * k; walker.pitch += ((car.family === 'plane' ? 0.02 : -0.12) - walker.pitch) * k }
   }
   // `ask` is what the player wants: gas, steer, brake, and whether the view was turned by hand.
-  update(dt, walker, { gas = 0, steer = 0, brake = 0, boost = 0, turned = false } = {}) {
+  update(dt, walker, ask = {}) {
+    // With a referee the player's own ride goes in whole ticks, see drive.js.
+    if (this.drive) this.drive.runs(dt, walker, ask)
     const { ride } = walker, mine = ride?.car
     // `guest` is the player's kart in a race: it belongs to no place in the valley.
     for (const r of this.guest ? [...this.list, this.guest] : this.list) {
       if (r.remote) { r.remote(dt); continue }
-      let input = {}
-      if (r.mine && mine === r && ride.seat === 0 && !ride.way) {
-        if (r.family === 'plane') { walker.yaw += steer * dt * 1.4; input = { gas, brake, steer: 0, boost, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
-        else if (r === this.guest) {
-          // The view stays behind a kart, unless the hand on the mouse steers.
-          ride.free = turned ? 0.5 : max(0, (ride.free ?? 0) - dt)
-          ride.hand = steer || !ride.free || r.stun || r.dizzy || r.pilot ? 0.7 : 0
-          input = { gas, steer, brake, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
-        } else {
-          // Let go of the keys, it first runs out of its turn; only then the eyes lead again.
-          ride.hand = steer ? 0.7 : turned || abs(r.spin) < 0.04 ? 0 : max(0, ride.hand - dt)
-          input = { gas, steer, brake, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
-        }
-      }
-      r.update(dt, input)
-      if (r === this.guest) continue
-      // Left behind somewhere, it is brought home when nobody looks.
-      const alone = r.who.every(w => w === null), astray = hypot(r.x - r.home[0], r.z - r.home[1]) > 6
-      r.left = alone && (astray || r.wreck) ? r.left + dt : 0
-      if (r.left > (r.wreck ? r.waits / 3 : r.decked ? r.waits * 4 : r.waits) && !r.theirs && !this.eyes.some(e => hypot(e.x - r.x, e.z - r.z) < r.sight) && hypot(walker.x - r.x, walker.z - r.z) > r.sight) { r.reset(); r.left = 0 }
+      if (this.drive?.does(r, mine)) continue
+      r.update(dt, r.mine && mine === r && ride.seat === 0 && !ride.way ? this.wants(dt, walker, ask) : {})
+      if (r !== this.guest) this.homes(r, dt, [walker])
     }
-    if (ride?.car) {
-      const turn = near(mine.yaw - ride.was)
-      ride.was = mine.yaw; ride.since += dt
-      ride.still = turned ? 0 : ride.still + dt
-      const pilot = mine.family === 'plane' && ride.seat === 0 && !mine.loose, driver = mine.family !== 'plane' && ride.seat === 0
-      if (ride.way) walker.yaw += turn
-      else if (driver) {
-        // It goes where the driver looks. Steered by keys, the eyes turn along and look ahead again.
-        if (ride.hand) walker.yaw += turn + near(mine.yaw - walker.yaw) * (1 - exp(-dt * 3))
-        if (ride.still > 1.4 && abs(mine.speed) > 1.5) walker.pitch += (-0.12 - walker.pitch) * (1 - exp(-dt * 1.3))
-      } else if (!pilot) {
-        // The eyes turn along, and look ahead again after a while.
-        walker.yaw += abs(turn) < 1 ? turn : near(mine.yaw - walker.yaw)
-        if (ride.still > 1.4 && abs(mine.speed) > 1.5) { const k = 1 - exp(-dt * 2.2); walker.yaw += near(mine.yaw - walker.yaw) * k; walker.pitch += (-0.12 - walker.pitch) * k * 0.6 }
-      } else if (abs(near(walker.yaw - mine.yaw)) > 2.4) walker.yaw = mine.yaw + 2.4 * sign(near(walker.yaw - mine.yaw))
-      if (mine.loose) walker.pitch += (-0.2 - walker.pitch) * min(1, dt * 3)
-      this.place(walker, dt)
-      if (ride.way && ride.clock >= ride.way.at(-1).t) { if (ride.way.out) this.out(walker); else { ride.way = null; ride.since = 0; this.place(walker) } }
-    }
+    if (ride?.car) this.seated(dt, walker, ask.turned)
     this.doors(walker.ride)
     this.walls(walker, dt)
   }
+  // What the driver asks of the ride, by keys and by looks.
+  wants(dt, walker, { gas = 0, steer = 0, brake = 0, boost = 0, turned = false }) {
+    const { ride } = walker, r = ride.car
+    if (r.family === 'plane') { walker.yaw += steer * dt * 1.4; return { gas, brake, steer: 0, boost, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
+    if (r === this.guest) {
+      // The view stays behind a kart, unless the hand on the mouse steers.
+      ride.free = turned ? 0.5 : max(0, (ride.free ?? 0) - dt)
+      ride.hand = steer || !ride.free || r.stun || r.dizzy || r.pilot ? 0.7 : 0
+    } else {
+      // Let go of the keys, it first runs out of its turn; only then the eyes lead again.
+      ride.hand = steer ? 0.7 : turned || abs(r.spin) < 0.04 ? 0 : max(0, ride.hand - dt)
+    }
+    return { gas, steer, brake, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
+  }
+  // Left behind somewhere, it is brought home when nobody looks: neither of these, nor a friend.
+  homes(r, dt, near) {
+    const alone = r.who.every(w => w === null), astray = hypot(r.x - r.home[0], r.z - r.home[1]) > 6, far = e => hypot(e.x - r.x, e.z - r.z) > r.sight
+    r.left = alone && (astray || r.wreck) ? r.left + dt : 0
+    if (r.left <= (r.wreck ? r.waits / 3 : r.decked ? r.waits * 4 : r.waits) || r.theirs || !this.eyes.every(far) || !near.every(far)) return false
+    r.reset(); r.left = 0
+    return true
+  }
+  // Whoever sits in one: the eyes turn along, and the way in or out goes on.
+  seated(dt, walker, turned) {
+    const { ride } = walker, mine = ride.car, turn = near(mine.yaw - ride.was)
+    ride.was = mine.yaw; ride.since += dt
+    ride.still = turned ? 0 : ride.still + dt
+    const pilot = mine.family === 'plane' && ride.seat === 0 && !mine.loose, driver = mine.family !== 'plane' && ride.seat === 0
+    if (ride.way) walker.yaw += turn
+    else if (driver) {
+      // It goes where the driver looks. Steered by keys, the eyes turn along and look ahead again.
+      if (ride.hand) walker.yaw += turn + near(mine.yaw - walker.yaw) * (1 - exp(-dt * 3))
+      if (ride.still > 1.4 && abs(mine.speed) > 1.5) walker.pitch += (-0.12 - walker.pitch) * (1 - exp(-dt * 1.3))
+    } else if (!pilot) {
+      // The eyes turn along, and look ahead again after a while.
+      walker.yaw += abs(turn) < 1 ? turn : near(mine.yaw - walker.yaw)
+      if (ride.still > 1.4 && abs(mine.speed) > 1.5) { const k = 1 - exp(-dt * 2.2); walker.yaw += near(mine.yaw - walker.yaw) * k; walker.pitch += (-0.12 - walker.pitch) * k * 0.6 }
+    } else if (abs(near(walker.yaw - mine.yaw)) > 2.4) walker.yaw = mine.yaw + 2.4 * sign(near(walker.yaw - mine.yaw))
+    if (mine.loose) walker.pitch += (-0.2 - walker.pitch) * min(1, dt * 3)
+    this.place(walker, dt)
+    // With a referee the ticks say when one is in or out.
+    if (!this.drive && ride.way && ride.clock >= ride.way.at(-1).t) this.arrives(walker)
+  }
+  arrives(walker) { const { ride } = walker; if (ride.way.out) this.out(walker); else { ride.way = null; ride.since = 0; this.place(walker) } }
   // The truck's doors: open while somebody passes them.
   doors(ride) {
     for (const r of this.list) r.ajar = [0, 0]
@@ -529,27 +542,37 @@ export class Rides {
     const { car, way, clock, seat } = ride ?? {}
     if (car?.kind === 'truck' && way && seat < 2 && clock > way.open[0] && clock < way.open[1]) car.ajar[way.side < 0 ? 0 : 1] = 1
   }
+  bars(r, list) {
+    const c = r.long - r.half, u = sin(r.yaw) * c, w = -cos(r.yaw) * c
+    list.push(r.x, r.z, u, w, r.half, r.y + r.roof, 0)
+    for (const [x, y, z, half, round] of r.wings ?? []) {
+      const a = r.spot(x - half, y, z), b = r.spot(x + half, y, z)
+      list.push((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, (b[0] - a[0]) / 2, (b[2] - a[2]) / 2, round, (a[1] + b[1]) / 2, (b[1] - a[1]) / 2)
+    }
+  }
   // For whoever walks they are walls that move, and that push.
   walls(walker, dt) {
     const list = [], mine = walker.ride?.car
     this.knocked = 0
     for (const r of this.list) if (r !== mine && !r.gone && !r.flying && !r.loose) {
-      const c = r.long - r.half, u = sin(r.yaw) * c, w = -cos(r.yaw) * c
-      list.push(r.x, r.z, u, w, r.half, r.y + r.roof, 0)
-      for (const [x, y, z, half, round] of r.wings ?? []) {
-        const a = r.spot(x - half, y, z), b = r.spot(x + half, y, z)
-        list.push((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, (b[0] - a[0]) / 2, (b[2] - a[2]) / 2, round, (a[1] + b[1]) / 2, (b[1] - a[1]) / 2)
-      }
-      if (walker.ride || walker.tumble || walker.dive) continue
-      const dx = walker.x - r.x, dz = walker.z - r.z, t = along(dx, dz, u, w), a = dx - u * t, b = dz - w * t, d = hypot(a, b) || 1, fast = hypot(r.vx, r.vz)
-      if (fast > 3 && d < r.half + 0.34 && walker.foot < r.y + 1.2 && walker.foot > r.y - 0.6 && a * r.vx + b * r.vz > -0.2 && walker.grounded) {
-        // Run over? No: up in the air, and nobody is hurt.
-        if (fast > 7) { walker.thrown([r.vx * 0.9 + a / d * 2, min(7, 3 + fast * 0.22), r.vz * 0.9 + b / d * 2], true); this.knocked = fast; continue }
-        walker.rise = min(5, 2.6 + fast * 0.18); walker.grounded = false
-        walker.go[0] = r.vx * 0.9 / 60 + a / d * 0.03; walker.go[1] = r.vz * 0.9 / 60 + b / d * 0.03
-        this.knocked = fast
-      }
+      this.bars(r, list)
+      const hit = this.runs(r, walker)
+      if (!hit) continue
+      if (this.drive) this.drive.struck(walker, hit); else tossed(walker, hit)
+      this.knocked = hit.fast
     }
     if (walker.movers.length !== list.length) walker.movers = new Float32Array(list); else walker.movers.set(list)
   }
+  // Does it run into whoever walks there? `more`: with so much room to spare.
+  runs(r, walker, more = 0) {
+    if (walker.ride || walker.tumble || walker.dive) return null
+    const c = r.long - r.half, u = sin(r.yaw) * c, w = -cos(r.yaw) * c, dx = walker.x - r.x, dz = walker.z - r.z, t = along(dx, dz, u, w), a = dx - u * t, b = dz - w * t, d = hypot(a, b) || 1, fast = hypot(r.vx, r.vz)
+    return fast > 3 && d < r.half + 0.34 + more && walker.foot < r.y + 1.2 + more && walker.foot > r.y - 0.6 - more && a * r.vx + b * r.vz > -0.2 - more * fast && walker.grounded ? { fast, vx: r.vx, vz: r.vz, a: a / d, b: b / d, d } : null
+  }
+}
+// Run over? No: up in the air, and nobody is hurt.
+export function tossed(walker, { fast, vx, vz, a, b }) {
+  if (fast > 7) { walker.thrown([vx * 0.9 + a * 2, min(7, 3 + fast * 0.22), vz * 0.9 + b * 2], true); return }
+  walker.rise = min(5, 2.6 + fast * 0.18); walker.grounded = false
+  walker.go[0] = vx * 0.9 / 60 + a * 0.03; walker.go[1] = vz * 0.9 / 60 + b * 0.03
 }

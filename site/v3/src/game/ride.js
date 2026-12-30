@@ -25,6 +25,8 @@ export class Ride {
     this.events = []                        // what happened, for eyes and ears: [name, x, y, z, how hard]
     this.beside = []; this.asked = [1e9, 0, false] // walls near by, looked up again every few metres
     this.left = 0           // time since somebody last sat in it
+    // With a referee, see drive.js: `fated`, chance falls alike on both sides; `judged`, this one is the referee's own.
+    this.fated = this.judged = false
     this.waits = 150; this.sight = 45      // alone so many seconds, with nobody so near, it goes home
     this.reset()
   }
@@ -44,7 +46,7 @@ export class Ride {
   get speed() { return this.vx * sin(this.yaw) - this.vz * cos(this.yaw) }
   // Whether it stands on something high over the ground.
   get aloft() { return this.y - ground(this.x, this.z, this.y) > 3 }
-  get mine() { return this.who[0] === 'me' }
+  get mine() { return this.who[0] === 'me' || !!this.judged && this.who[0] !== null }
   happen(name, hard = 1, at = [this.x, this.y + 0.6, this.z]) { this.events.push([name, ...at, hard]) }
   // Doors: walk up from any side, the first free seat is offered.
   doors() {

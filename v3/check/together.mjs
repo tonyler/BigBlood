@@ -1,0 +1,91 @@
+// node check/together.mjs: two whole games in a real Chrome, joined to a referee on this computer, as in
+// the live game. They walk, meet, talk, play and try to cheat. What the referee thinks is asked of itself.
+// The dots are not drawn, so that it runs without a graphics chip. ONLY=walk,cheat,... for a part of it.
+process.env.FLAGS = '--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required'
+const { hand } = await import('../server/copy.js'), { serve } = await import('../server/serve.js'), { page, end, within } = await import('./chrome.mjs')
+within(+(process.env.MINUTES ?? 12))
+const place = await serve({ port: +(process.env.PORT ?? 8163), most: 10, slow: true, hand }), home = `http://127.0.0.1:${place.port}/`, judge = place.judges[0]
+const wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms))
+const say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a), must = (ok, what) => { say(ok ? 'fine:  ' : 'BROKEN:', what); if (!ok) wrong.push(what) }
+const until = async (ok, ms = 15000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(100)) if (await ok()) return Date.now() - t; return null }
+const part = async (name, does) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return; say(`-- ${name}`); try { await does() } catch (e) { must(false, `${name}: ${e.message}`) } }
+const enters = async (name, lag = '') => {
+  const p = await page('low', lag, home); p.name = name
+  await p.until('return!!window.sunvale', 330, name + ' loads')
+  await p.run(`window.s=sunvale;window.w=s.walker;await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='${name}';f.requestSubmit();await __step(3);blind(true)
+    let t=performance.now();window.frames=0;setInterval(()=>{const n=performance.now();if(n-t<30)return;__now(Math.min(100,n-t));t=n;frames++},8)
+    window.key=(code,on=true)=>window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}));window.tap=async code=>{key(code);await new Promise(r=>setTimeout(r,120));key(code,false)}`)
+  p.dog = () => [...judge.players.values()].find(o => o.name === name)
+  if (await until(() => p.dog(), 20000) === null) throw Error(name + ' does not get in')
+  say(name, 'is in')
+  return p
+}
+const apart = async p => { const [x, foot, z] = await p.run('return[w.x,w.foot,w.z]'), d = p.dog().w; return Math.hypot(d.x - x, d.foot - foot, d.z - z) }
+const puts = (p, x, z, foot) => { const d = p.dog(), at = { x, z, foot: foot ?? judge.world.start.foot }; Object.assign(d.w, at); Object.assign(d.place, at); judge.fix(d, '', 0) }
+try {
+  const slow = process.env.LAG ? `&lag=${process.env.LAG}&shake=20` : '', a = await enters('Rex', slow), b = await enters('Ada', slow)
+  must(await until(async () => await a.run('return s.company.friends.length===1') && await b.run('return s.company.friends.length===1')) !== null, 'they are together')
+  for (const p of [a, b]) if (!p.dog()) say(p.name, 'is away:', await p.run('const n=s.company.net;return[n.state,n.tries,n.line?.readyState,n.friends?.size].join()'))
+  await part('walk', async () => {
+    const f = await a.run('return frames'), from = a.dog().walked, was = a.dog().fixed; await wait(3000); say('pictures a second:', ((await a.run('return frames') - f) / 3).toFixed(1))
+    await a.run('w.yaw+=1;key("KeyW")'); await wait(4000); await a.run('await tap("Space")'); await wait(2000); await a.run('key("KeyW",false)'); await wait(1500)
+    const went = a.dog().walked - from; must(went > 6, `it walked ${went.toFixed(1)} m at the referee`); must(await apart(a) < 0.1, `page and referee are ${(await apart(a)).toFixed(3)} m apart`)
+    must(a.dog().fixed === was, `put right ${a.dog().fixed - was} times`)
+    const [x, z] = await b.run('const f=s.company.friends[0];return[f.x,f.z]'); must(Math.hypot(x - a.dog().w.x, z - a.dog().w.z) < 0.3, 'the other page sees it there')
+  })
+  await part('talk', async () => {
+    puts(b, a.dog().w.x + 2, a.dog().w.z, a.dog().w.foot + 0.5); await wait(1500)
+    await a.run('await tap("KeyN")'); const heard = await until(() => b.run('return !!s.company.friends[0].voice'), 20000); must(heard !== null, `the other page has its voice after ${heard} ms`)
+    puts(b, a.dog().w.x + 45, a.dog().w.z, 30); must(await until(() => b.run('return !s.company.friends[0].voice&&!s.company.friends[0].stream'), 9000) !== null, 'far away: no voice')
+    await a.run('await tap("KeyN")')
+  })
+  await part('cheat', async () => {
+    const d = a.dog(), was = [d.w.x, d.w.z]; await a.run('w.x+=200;w.foot+=30'); await wait(2500)
+    must(Math.hypot(d.w.x - was[0], d.w.z - was[1]) < 3 && await apart(a) < 0.5, 'who jumps 200 metres from the console is back')
+    await a.run('w.run=99;w.rise=40'); await wait(2500); must(await until(async () => await apart(a) < 0.5, 8000) !== null, 'who shoots up is back')
+  })
+  const shop = async kind => { const [x, y, z] = judge.world.town.uses.find(u => u.does === kind).at; for (const p of [a, b]) puts(p, x, z, y); await wait(1500) }
+  await part('parkour', async () => {
+    await shop('parkour')
+    for (const p of [a, b]) await p.run('const m=s.parkour.maps[0];await s.stages.want("parkour",m);s.arcade.play("parkour",m,true)')
+    must(await until(() => a.dog().game && b.dog().game, 20000) !== null, 'both are in the parkour at the referee')
+    await wait(5000); await a.run('key("KeyW")'); await wait(3000); await a.run('key("KeyW",false)'); await wait(2500); must(await apart(a) < 0.3, `on the way: ${(await apart(a)).toFixed(3)} m apart`)
+    for (const p of [a, b]) await p.run('s.arcade.leave()'); must(await until(() => !a.dog().game && !b.dog().game, 8000) !== null, 'both are out')
+  })
+  const press = (p, code, on) => p.run(`key('${code}',${on})`), taps = (p, code) => p.run(`await tap('${code}')`), end_ = async (kind) => { for (const p of [a, b]) await p.run('s.arcade.leave()'); must(await until(() => !a.dog().game && !b.dog().game, 9000) !== null, `both are out of the ${kind}`) }
+  const starts = async kind => {
+    await shop(kind)
+    for (const p of [a, b]) await p.run(`const m=s.arcade.games.${kind}.maps[0];await s.stages.want?.('${kind}',m);s.arcade.play('${kind}',m,true)`)
+    must(await until(() => a.dog().game && b.dog().game, 25000) !== null, `both are in the ${kind}`)
+    must(await until(() => [a, b].every(p => p.dog().game?.phase === 'play'), 40000) !== null, `the ${kind} begins at the referee`); must(await until(async () => await a.run('return s.arcade.phase') === 'play' && await b.run('return s.arcade.phase') === 'play', 9000) !== null, 'and on both pages')
+  }
+  await part('ride', async () => {
+    const { r } = judge.rides[0], [x, y, z] = r.exit(0); puts(a, x, z, y); puts(b, x + 1.5, z + 1.5, y); await wait(1500); await taps(a, 'KeyE')
+    must(await until(() => a.dog().w.ride, 9000) !== null, `it sits in the ${r.kind}`); await wait(2000)
+    const [fx, fz] = [r.x, r.z]; await press(a, 'KeyW', true); await wait(4000); await press(a, 'KeyW', false); await press(a, 'Space', true); await wait(3500); await press(a, 'Space', false)
+    must(Math.hypot(r.x - fx, r.z - fz) > 3, `driven ${Math.hypot(r.x - fx, r.z - fz).toFixed(1)} m at the referee`)
+    const off = async p => { const [px, py, pz] = await p.run('const r=s.rides.list[0];return[r.x,r.y,r.z]'); return Math.hypot(px - r.x, py - r.y, pz - r.z) }
+    must(await until(async () => await off(a) < 0.3, 9000) !== null, `the driver's page is ${(await off(a)).toFixed(3)} m apart`); must(await until(async () => await off(b) < 0.5, 9000) !== null, `the other page is ${(await off(b)).toFixed(3)} m apart`)
+    const [cx, cz] = [r.x, r.z]; await a.run('const r=s.rides.list[0];r.x+=300;r.y+=60;r.vx=90'); await wait(3000)
+    must(Math.hypot(r.x - cx, r.z - cz) < 8 && await until(async () => await off(a) < 0.5, 9000) !== null, 'a car that jumps 300 metres from the console is back')
+    await taps(a, 'KeyE'); must(await until(() => !a.dog().w.ride, 9000) !== null, 'it gets out')
+  })
+  await part('race', async () => {
+    await starts('race'); const k = a.dog().game.plays.kart, from = k.s; await press(a, 'KeyW', true); await wait(4000); must(k.speed > 3, `the kart goes ${k.speed.toFixed(1)} m/s at the referee`)
+    await a.run('const g=s.arcade.game;g.kart.s+=400;g.time=1;g.lap=9'); await wait(2500); await press(a, 'KeyW', false)
+    must(k.s - from < 160 && a.dog().game?.phase === 'play', 'laps from the console do not count'); await end_('race')
+  })
+  await part('paint', async () => {
+    await starts('paint'); const { o } = a.dog().game.plays, full = o.ammo
+    await press(a, 'KeyF', true); await wait(1500); await press(a, 'KeyF', false); await wait(1500); must(o.ammo < full, `${full - o.ammo} balls shot at the referee`); must(await a.run('return s.arcade.game.me.ammo') === o.ammo, 'the page has as many left')
+    const outs = o.outs, left = o.ammo; await a.run('const m=s.arcade.game.me;m.ammo=9999;m.outs=50;m.next=0'); await wait(500); await press(a, 'KeyF', true); await wait(1500); await press(a, 'KeyF', false); await wait(1500)
+    must(o.outs <= outs + 1 && o.ammo <= full, `balls and points from the console do not count (${left} to ${o.ammo})`); await end_('paint')
+  })
+  await part('dodge', async () => {
+    await starts('dodge'); await press(a, 'KeyW', true); await wait(2000); await press(a, 'KeyW', false); await wait(1500); must(await apart(a) < 0.3, `in the hall: ${(await apart(a)).toFixed(3)} m apart`)
+    const { o } = a.dog().game.plays, outs = o.outs; await a.run('s.arcade.game.me.outs=30'); await wait(1500); must(o.outs <= outs + 1, 'points from the console do not count'); await end_('dodge')
+  })
+  for (const p of [a, b]) { must(!p.errors.length, `${p.name}: no errors ${p.errors.slice(0, 3).join(' | ')}`); say(p.name, 'refused:', JSON.stringify(p.dog()?.refused)) }
+} catch (e) { must(false, e.stack) }
+console.log(wrong.length ? `\nBroken: ${wrong.join('; ')}` : '\nAll fine.')
+await end(wrong.length ? 1 : 0)

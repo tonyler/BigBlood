@@ -81,17 +81,17 @@ export class Dodger extends Bot {
 }
 
 export class Dodgeball extends Fight {
-  constructor(walls) {
-    super(walls, DODGE, { crew: CREW, long: LONG, coats: COATS })
+  constructor(walls, built) {
+    super(walls, DODGE, { crew: CREW, long: LONG, coats: COATS }, built)
     this.name = 'Dodgeball'; this.verb = 'bonked'; this.quick = FAST; this.reach = 15; this.Bot = Dodger
     this.balls = []; this.throws = 0
     this.ball = inPaw(); this.hand = new Hand([this.ball], walls); this.hand.held = null; this.hand.clock = 9
-    this.fire = false; this.held = false; this.flash = this.kick = 0
+    this.fire = this.me.held = false; this.flash = this.kick = 0
     this.free(this.me)
   }
   free(o) { Object.assign(o, { ball: null, wind: 0, grab: -9, tired: 0 }) }
   enter(map, walker) { super.enter(map, walker); this.spread() }
-  leave(walker) { super.leave(walker); this.balls = []; this.free(this.me); this.hand.held = null; this.hand.charge = 0; this.fire = this.held = false }
+  leave(walker) { super.leave(walker); this.balls = []; this.free(this.me); this.hand.held = null; this.hand.charge = 0; this.fire = this.me.held = false }
   // All balls where they belong.
   spread() { this.balls = this.stage.field.gifts.map(([x, y, z], n) => ({ n, home: [x, y + SIZE, z], x, y: y + SIZE, z, vx: 0, vy: 0, vz: 0, by: null, from: null, hot: false, still: true, idle: 0, took: -9, throw: 0, turn: [0, 0] })) }
   ready(walker, i, of) { super.ready(walker, i, of); this.gifts = []; this.spread(); for (const o of this.fighters) { this.free(o); this.shows(o) } }
@@ -100,7 +100,7 @@ export class Dodgeball extends Fight {
   shows(o) {
     if (o.mine) { this.hand.held = o.ball ? this.ball : null; this.hand.charge = o.wind } else if (o.bot) { o.body.hand.held = o.ball ? o.body.item : null; o.body.hand.charge = o.wind; o.body.armed = !!o.ball }
   }
-  place(o, at) { super.place(o, at); o.wind = 0; o.grab = -9; if (o.mine) this.fire = this.held = false; this.shows(o) }
+  place(o, at) { super.place(o, at); o.wind = 0; o.grab = -9; o.held = false; if (o.mine) this.fire = false; this.shows(o) }
   waits() { const { me, t } = this; return me.ball ? round(me.wind) : 0 }
   gear() { const { me } = this; return { life: null, shots: me.ball ? me.wind > 0 ? 'Let go!' : 'Hold to throw' : 'Walk over a ball', luck: [] } }
 
@@ -110,7 +110,7 @@ export class Dodgeball extends Fight {
     this.events.push([o.mine ? 'got' : 'take', b.x, b.y, b.z, 'ball'])
     if (o.mine) { this.ball.speed.set(0, 0, 0); this.hand.start.set(0.12, -0.5, 0.7); this.hand.clock = 0; this.hand.signal(CUE.take); if (this.together) this.said.push(['g', b.n]) } else if (o.bot) this.cues(o, CUE.take)
   }
-  cues(o, cue) { o.body.hand.cue = cue; o.body.hand.cues++ }
+  cues(o, cue) { if (!o.body.hand) return; o.body.hand.cue = cue; o.body.hand.cues++ }
   loses(o) {
     const { ball: b } = o
     if (!b) return
@@ -128,10 +128,10 @@ export class Dodgeball extends Fight {
     if (hit(this.solids, eye, from.map((v, i) => v + (v - eye[i]) * 0.5))) from = eye
     // Where the eye looks, as far as one can throw: the ball goes a little higher, so it gets there.
     const range = 13, end = eye.map((v, i) => v + way[i] * range), wall = hit(this.solids, eye, end); let far = wall ? wall.t : 1
-    for (const e of this.fighters) if (e !== o && e.body && !e.down) { const m = meets(eye, end, e.body, 0.05); if (m && m.t < far) far = m.t }
+    for (const e of this.fighters) if (e !== o && e.body && !e.down) { const m = meets(eye, end, this.seen(e, o), 0.05); if (m && m.t < far) far = m.t }
     const [vx, vy, vz] = lob(from, eye.map((v, i) => v + way[i] * range * max(0.08, far)), fast, FALL)
     this.sends(o, b, [...from, vx, vy, vz])
-    o.ball = null; o.wind = 0; o.safe = 0; o.tired = this.t + 0.3; this.shows(o)
+    o.ball = null; o.wind = 0; o.safe = 0; o.tired = this.at(o) + 0.3; this.shows(o)
     if (o.mine) { this.kick = 1; this.ball.speed.set(vx, vy, vz); this.hand.signal(CUE.throw); if (this.together) this.said.push(['t', b.n, ...[...from, vx, vy, vz].map(round)]) } else this.cues(o, CUE.throw)
     return true
   }
@@ -142,17 +142,24 @@ export class Dodgeball extends Fight {
 
   // ---- Frame by frame ----------------------------------------------------------
   update(t, walker, dt) {
-    this.kick *= exp(-dt * 10); this.flash = max(0, this.flash - dt * 5); this.t = t
+    this.fades(t, dt); this.t = t
     const { me } = this, live = this.stage && this.phase !== 'count' && this.phase !== 'done' && !me.down
-    if (live && me.ball) {
-      if (this.fire && (me.wind > 0 || !this.held)) me.wind = min(1, max(0.02, me.wind + dt / WIND))
-      else if (!this.fire && me.wind > 0) this.hurls(me)
-    } else if (live && this.fire && !this.held && t > me.tired) { me.grab = t; me.tired = t + TIRED; this.hand.signal(CUE.take) }
-    this.held = this.fire; this.hand.clock += dt
+    if (me.mine) { if (live) this.paws(me, this.fire, dt); else me.held = this.fire }
     if (this.stage) this.shows(me)
     if (this.late) for (const l of this.late.splice(0)) if (t < l[0]) this.late.push(l); else if (!(me.caught > l[0] - 0.7) && this.running) this.outs(me, l[1], l[2])
     return super.update(t, walker, dt)
   }
+  fades(t, dt) { this.kick *= exp(-dt * 10); this.flash = max(0, this.flash - dt * 5); this.hand.clock += dt }
+  // A player's own paws: hold to swing, let go to throw, or try to catch with nothing in them.
+  paws(o, fire, dt) {
+    const t = this.at(o)
+    if (o.ball) {
+      if (fire && (o.wind > 0 || !o.held)) o.wind = min(1, max(0.02, o.wind + dt / WIND))
+      else if (!fire && o.wind > 0) this.hurls(o)
+    } else if (fire && !o.held && t > o.tired) { o.grab = t; o.tired = t + TIRED; this.tries(o) }
+    o.held = fire
+  }
+  tries() { this.hand.signal(CUE.take) }
   // A dog swings when it sees somebody near enough, and lets go when it looks right at them.
   acts(o, dt) {
     const { body: b } = o, foe = b.sees && b.foe?.body
@@ -168,13 +175,15 @@ export class Dodgeball extends Fight {
     const { t } = this
     for (const b of this.balls) {
       if (b.by) { if (!b.by.body || b.by.ball !== b) b.by = null; else { const f = b.by.body; b.x = f.x; b.y = f.foot + 0.5; b.z = f.z } continue }
+      if (b.born > t) continue
       if (!b.still) this.moves(b, dt)
       // Forgotten somewhere, or over the edge: back to where it lay.
-      if (b.y < this.floor || (b.idle += dt) > LOST && hypot(b.x - b.home[0], b.z - b.home[2]) > 0.5) { [b.x, b.y, b.z] = b.home; Object.assign(b, { vx: 0, vy: 0, vz: 0, hot: false, still: true, idle: 0, from: null }); this.events.push(['gift', b.x, b.y, b.z, 0]) }
+      if (this.stray(b, dt)) { [b.x, b.y, b.z] = b.home; Object.assign(b, { vx: 0, vy: 0, vz: 0, hot: false, still: true, idle: 0, from: null }); this.events.push(['gift', b.x, b.y, b.z, 0]) }
       if (b.hot || this.phase === 'count' || this.phase === 'done') continue
-      for (const o of this.fighters) if ((o.mine || o.bot) && this.reaches(o, b)) { this.takesBall(o, b); break }
+      for (const o of this.fighters) if (this.picks(o) && this.reaches(o, b)) { this.takesBall(o, b); break }
     }
   }
+  stray(b, dt) { return b.y < this.floor || (b.idle += dt) > LOST && hypot(b.x - b.home[0], b.z - b.home[2]) > 0.5 }
   // Walking over a ball is enough, no key for it, whatever the paws were just doing.
   reaches(o, b) {
     const f = o.body
@@ -222,22 +231,24 @@ export class Dodgeball extends Fight {
         if (ny > 0.5) {
           b.hot = false
           const rub = exp(-(v < -0.9 ? 0.12 : 0.9 * h)); b.vx *= rub; b.vz *= rub
-          if (v > -0.9 && ny > 0.999 && hypot(b.vx, b.vz) < 0.16) { b.still = true; b.vx = b.vy = b.vz = 0; if (b.from?.mine && this.together) this.said.push(['r', b.n, round(b.x), round(b.y), round(b.z)]) }
+          if (v > -0.9 && ny > 0.999 && hypot(b.vx, b.vz) < 0.16) { b.still = true; b.vx = b.vy = b.vz = 0; this.rests(b) }
         }
       }
     }
     b.turn[0] += b.vx * dt / SIZE; b.turn[1] += b.vz * dt / SIZE
     if (loud > 1.2) this.events.push(['thud', b.x, b.y, b.z, loud])
   }
+  rests(b) { if (b.from?.mine && this.together) this.said.push(['r', b.n, round(b.x), round(b.y), round(b.z)]) }
   meetsBall(b, from) {
     let who = null, first = 1.001
-    for (const o of this.fighters) { if (o === b.from || !o.body || o.down || o.body.tumble) continue; const m = meets(from, [b.x, b.y, b.z], o.body, SIZE * 0.85); if (m && m.t < first) { first = m.t; who = o } }
+    for (const o of this.fighters) { if (o === b.from || !o.body || o.down || o.body.tumble) continue; const m = meets(from, [b.x, b.y, b.z], this.seen(o, b.from), SIZE * 0.85); if (m && m.t < first) { first = m.t; who = o } }
     return who
   }
+  faces({ body: f }, b) { return -(sin(f.yaw) * b.vx - cos(f.yaw) * b.vz) / (hypot(b.vx, b.vz) || 1) > 0.35 }
   // Whether this one has its paws open, and looks where the ball comes from.
   catches(o, b) {
-    const f = o.body, l = hypot(b.vx, b.vz) || 1
-    return !o.ball && this.t - o.grab >= 0 && this.t - o.grab < CATCH && -(sin(f.yaw) * b.vx - cos(f.yaw) * b.vz) / l > 0.35
+    const since = this.at(o) - o.grab
+    return !o.ball && since >= 0 && since < CATCH && this.faces(o, b)
   }
   // True when the ball ends here.
   strikes(b, o) {
@@ -257,9 +268,10 @@ export class Dodgeball extends Fight {
     if (by?.mine) { this.flash = 1.4; this.events.push(['hit', b.x, b.y, b.z, 1]); if (!o.bot) this.said.push(['h', o.id, b.n]) }
     if (o.bot || o.mine && by?.bot) this.outs(o, by, v)
     this.events.push(['bonk', b.x, b.y, b.z, 0])
-    Object.assign(b, { hot: false, vx: -b.vx * 0.3, vy: 2.6, vz: -b.vz * 0.3 })
+    this.bounces(b)
     return false
   }
+  bounces(b) { Object.assign(b, { hot: false, vx: -b.vx * 0.3, vy: 2.6, vz: -b.vz * 0.3 }) }
 
   // ---- Between players ---------------------------------------------------------
   gone(id) { const o = this.fighters.find(p => !p.mine && p.id === id); if (o) this.loses(o); super.gone(id) }

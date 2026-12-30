@@ -1,13 +1,18 @@
 import { randomBytes } from 'node:crypto'
 import { TICK, Walker } from '../src/game/walker.js'
-import { ASK, does, put, state, unpack } from '../src/game/steps.js'
+import { ASK, RIDING, does, put, state, unpack } from '../src/game/steps.js'
 import { AWAY, HELD, LOOSE, REST, STOWED, fly } from '../src/game/items.js'
 import { KINDS } from '../src/game/kinds.js'
 import { AT, numbers, plain, thin } from '../src/game/friends.js'
 import { Ages } from '../src/game/ages.js'
 import { DUCKED, HEAD } from '../src/game/pair.js'
+import { Course } from '../src/game/course.js'
+import { Cords } from './ropes.js'
+import { Seats } from './seats.js'
+import { Voices } from './voices.js'
 import { Heart } from '../src/game/heart.js'
 import { Rides } from '../src/game/rides.js'
+import { Drivers } from './drivers.js'
 import { Spots } from '../src/game/spots.js'
 import { tidy } from '../src/character/looks.js'
 import { aloft } from '../src/world/arenas.js'
@@ -17,6 +22,8 @@ import { Thicket } from '../src/world/flora.js'
 import { REACH, nearest } from '../src/world/lands.js'
 import { over } from '../src/game/round.js'
 import { ground } from '../src/world/terrain.js'
+import { Games } from './games.js'
+import { Races } from './races.js'
 
 // The referee of one valley. A page sends what its player presses, sixty small wishes a second; the
 // dog is moved here, by the game's own rules, and what comes out is the truth for everybody. A page that
@@ -33,15 +40,16 @@ export const RULES = {
   arm: 2.6,                            // metres to a thing it takes, from its middle
   carries: 14,                         // things one dog can have with it
   throws: 9.5,                         // metres a second, the hardest throw
-  lands: 2.5,                          // metres a thing may come down from where it does here
+  lands: 0.5,                          // metres a thing may come down from where it does here; 60 honest throws: 0.17 at most
   strikes: 20,                         // nonsense until the door closes
-  rides: { car: 24, boat: 25, plane: 48 }, // metres a second: tests/speeds.test.js, with room for falling and slopes
+  words: { thing: [120, 20], game: [40, 10] }, // how many at once, and how many more in a second; what is over that is not passed on
+  dresses: 1,                          // seconds between two looks that others are told
   // What is not worked out here, but watched: metres a second, how much of a jump may be in it, for how long, and how far from where it began.
-  free: { ride: [90, 9, 1e9, 1e9], fall: [75, 9, 150, 1e9], hit: [32, 4, 30, 250], rope: [5, 3.2, 120, 16], sit: [6, 1.6, 1e9, 2.6], away: [0, 0, 1e9, 3] },
+  free: { away: [0, 0, 1e9, 3] },
   sees: 60,                            // metres; who is farther away than this is told less often
   nap: 60                              // seconds a place is kept for whoever lost the line
 }
-const STEPS = 1, PICTURE = 2, RIDE = 3, BASKET = 'put', CARRIED = 'away', FLIES = 'flies', LIES = 'lies'
+const STEPS = 1, PICTURE = 2, BASKET = 'put', CARRIED = 'away', FLIES = 'flies', LIES = 'lies'
 const short = v => Math.round(v * 1000) / 1000
 const finite = (...all) => all.every(Number.isFinite)
 const apart = (a, b) => hypot(nearest(a.x, b.x) - b.x, nearest(a.z, b.z) - b.z)
@@ -52,18 +60,22 @@ export class Judge {
     Object.assign(this, { world, tell, clock, most, players: new Map(), naps: new Map(), last: null, beat: 0 })
     this.changed = new Map()            // number -> what became of that thing; of all others the village knows
     this.flying = new Set()
-    const { list } = this.fleet = new Rides(world.walls)
-    list.forEach((r, i) => { r.unpack(world.parked[i]); r.pose() })
-    this.rides = list.map(r => ({ r, last: null, at: 0, spare: 12, frame: null, size: r.pack().length }))
+    this.fleet = new Rides(world.walls); this.road = new Drivers(this); this.rides = this.road.list
     this.heart = new Heart(null); this.ages = new Ages(null); this.ages.look = () => this.basins(); this.told = 0
+    this.cords = new Cords(this); this.seats = new Seats(this); this.voices = new Voices(this)
     this.plates = [0, 0]                // until when each is held to be pressed
     this.movers = new Float32Array(0); this.stirs()
+    this.games = new Games(this); this.races = new Races(this)
+    this.tight = () => false           // is there too much to do already for one more round? The server knows
     this.notes = []                    // what was refused, for whoever looks after the place
   }
   note(p, what, ...more) { p.refused[what] = (p.refused[what] ?? 0) + 1; this.notes.push([+this.clock().toFixed(2), p.id, what, ...more]); if (this.notes.length > 5000) this.notes.splice(0, 1000) }
   // `key`: what this page was told when it was here a moment ago. Then it comes back to its place.
   join(name, key = '') {
     this.wake(this.clock())
+    // It is back over a new line before anybody noticed that the old one is dead.
+    const twin = key && [...this.players.values()].find(o => o.key === key)
+    if (twin) this.leave(twin.id, true)
     if (this.players.size >= this.most) return null
     const { world } = this, nap = this.naps.get(key), used = new Set([...this.players.values()].map(o => o.no))
     this.naps.delete(key)
@@ -79,12 +91,13 @@ export class Judge {
     }
     const now = this.clock(); let no = 1
     while (used.has(no)) no++
-    Object.assign(p, { no, name: plain(name), next: 0, expect: 0, era: p.era + 1, queue: [], credit: RULES.saved, at: now, free: null, ride: null, picture: null, seen: now, moves: 0, place: { x: p.w.x, foot: p.w.foot, z: p.w.z } })
-    put(p.w, { ...state(p.w), slip: null })
+    Object.assign(p, { no, name: plain(name), next: 0, expect: 0, asked: 0, era: p.era + 1, hard: p.era + 1, lost: false, due: null, lag: 0.05, queue: [], credit: RULES.saved, at: now, free: null, ride: null, cord: null, seat: null, picture: null, seen: now, moves: 0, place: { x: p.w.x, foot: p.w.foot, z: p.w.z } })
+    put(p.w, { ...state(p.w), slip: null, climb: null }); this.races.seat(p)
     this.players.set(p.id, p)
     for (const other of this.players.values()) if (other !== p) this.tell(other.id, { t: 'come', id: p.id, no, name: p.name, look: p.look })
-    this.tell(p.id, { t: 'you', id: p.id, no, key: p.key, era: p.era, state: state(p.w), yaw: p.w.yaw, now, door: this.heart.until - this.heart.time, others: [...this.players.values()].filter(o => o !== p).map(o => ({ id: o.id, no: o.no, name: o.name, look: o.look })), things: this.truth([...this.changed.keys()]) })
-    this.rides.forEach(f => { if (f.frame) this.tell(p.id, f.frame) })
+    this.tell(p.id, { t: 'you', id: p.id, no, key: p.key, era: p.era, state: state(p.w), g: this.games.kept(p), yaw: p.w.yaw, now, door: this.heart.until - this.heart.time, others: [...this.players.values()].filter(o => o !== p).map(o => ({ id: o.id, no: o.no, name: o.name, look: o.look })), things: this.truth([...this.changed.keys()]), ropes: this.cords.all() })
+    this.road.greet(p)
+    this.games.greets(p)
     return p
   }
   // `back`: it may only have lost the line. What it carries stays with it for a while.
@@ -92,32 +105,34 @@ export class Judge {
     const p = this.players.get(id)
     if (!p) return
     this.out(p)
+    if (p.cord) this.cords.drops(p, this.clock())
+    this.voices.leaves(p)
     this.players.delete(id)
     this.all({ t: 'gone', id })
-    const heir = [...this.players.keys()].sort()[0] ?? null
-    for (const f of this.rides) if (f.last === id) f.last = heir
     if (back) this.naps.set(p.key, { p, until: this.clock() + RULES.nap }); else this.lets(p)
   }
+  knows(key) { return key !== '' && (this.naps.has(key) || [...this.players.values()].some(o => o.key === key)) }
   wake(now) { for (const [key, nap] of this.naps) if (now > nap.until) { this.naps.delete(key); this.lets(nap.p) } }
-  lets(p) { for (const [i, o] of this.changed) if (o.by === p.id) this.falls(i, p.w.x, p.w.foot + 0.5, p.w.z, true) }
+  lets(p) { this.games.leaves(p); for (const [i, o] of this.changed) if (o.by === p.id) this.falls(i, p.w.x, p.w.foot + 0.5, p.w.z, true) }
   all(message, but = null) { for (const id of this.players.keys()) if (id !== but) this.tell(id, message) }
 
-  // Bytes are steps, pictures and rides; words ask for something. False when this page should be sent away.
+  // Bytes are steps and pictures; words ask for something. False when this page should be sent away.
   hear(id, data) {
     const p = this.players.get(id), now = this.clock()
     if (!p) return false
     if (typeof data !== 'string') {
       const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data
       if (bytes[0] === PICTURE) return this.picture(p, bytes, now)
-      if (bytes[0] === RIDE) return this.drives(p, bytes, now)
       const m = bytes[0] === STEPS ? unpack(bytes) : null
       if (!m) return this.strikes(p, 'nonsense')
-      if (m.era !== p.era) return true         // from before it was put right: it will do these again
+      if (m.era < p.hard || m.era > p.era) return true // from before it was put right: it will do these again
       if (m.first !== p.expect) { this.fix(p, 'order'); return true }
       const fair = abs(m.now - now) < RULES.clock
       if (m.now && !fair) this.note(p, 'clock', +(m.now - now).toFixed(1))
       m.steps.forEach((s, k) => { s.now = fair ? m.now + k * TICK : now })
-      m.steps[m.steps.length - 1].claim = m.at
+      // How long its words take, without the ups and downs.
+      if (fair) p.lag += (max(0, min(0.4, now - m.steps.at(-1).now)) - p.lag) * 0.1
+      Object.assign(m.steps[m.steps.length - 1], { claim: m.at, era: m.era })
       p.queue.push(...m.steps); p.expect += m.steps.length
       if (p.queue.length > RULES.waiting) this.fix(p, 'too fast'); else this.catches(p, now)
       return true
@@ -126,9 +141,17 @@ export class Judge {
     try { m = JSON.parse(data) } catch { /* nonsense */ }
     if (!m || typeof m !== 'object') return this.strikes(p, 'nonsense')
     if (m.t === 'free' || m.t === 'walks') {
-      if (m.e !== p.era) return true
+      if (!(m.e >= p.hard && m.e <= p.era)) return true
       p.queue.push({ m }); this.catches(p, now)
-    } else if (m.t === 'say') return this.says(p, m, now)
+    } else if (m.t === 'game') { if (!this.games.fine(m)) return this.strikes(p, 'nonsense'); p.queue.push({ m }); this.catches(p, now) }
+    else if (m.t === 'rope' || m.t === 'sit' || m.t === 'up') {
+      if (m.t === 'sit' && !(m.e >= p.hard && m.e <= p.era)) return true
+      if (p.queue.length > RULES.waiting) return this.strikes(p, 'too many words')
+      p.queue.push({ m }); this.catches(p, now)
+    } else if (m.t === 'mic') return this.voices.mic(p, m.on, now)
+    else if (m.t === 'voice') return this.voices.says(p, m, now)
+    else if (m.t === 'say') return this.says(p, m, now)
+    else if (m.t === 'echo') this.games.echoes(p, m.n, now)
     else if (m.t === 'ping' && Number.isFinite(m.at)) this.tell(id, { t: 'pong', at: m.at, now })
     else return this.strikes(p, 'nonsense')
     return true
@@ -136,17 +159,33 @@ export class Judge {
   strikes(p, why) { this.note(p, why); return ++p.strikes < RULES.strikes }
   // What players tell each other in words.
   says(p, { k, d, to }, now) {
+    if (Object.hasOwn(RULES.words, k) && !this.spares(p, k, now)) {
+      this.note(p, 'too many words')
+      if (k === 'thing' && this.item(d?.i)) this.tell(p.id, { t: 'truth', things: this.truth([d.i]) })
+      return true
+    }
     if (k === 'card') {
-      p.name = plain(d?.name); p.look = tidy(d?.look)
-      this.all({ t: 'say', k, id: p.id, d: { name: p.name, look: p.look } }, p.id)
+      p.name = plain(d?.name); p.look = tidy(d?.look); p.dressed = true
+      this.dresses(p, now)
     } else if (k === 'thing') return this.thing(p, d, now)
-    else if (k === 'bang') {
-      // Only whoever answers for a ride makes it bang.
-      if (Array.isArray(d) && d.length === 6 && this.rides[d[0]]?.last === p.id) this.all({ t: 'say', k, id: p.id, d }, p.id)
-    } else if (k === 'game') {
+    else if (k === 'game') {
+      // Of the games it judges the referee tells the others itself.
+      if (p.game || !Array.isArray(d) || this.games.judges(d[1])) return true
       if (to === undefined) this.all({ t: 'say', k, id: p.id, d }, p.id); else if (this.players.has(to) && to !== p.id) this.tell(to, { t: 'say', k, id: p.id, d })
     } else return this.strikes(p, 'nonsense')
     return true
+  }
+
+  spares(p, k, now) {
+    const [most, more] = RULES.words[k], s = (p.words ??= {})[k] ??= { left: most, at: now }
+    s.left = min(most, s.left + max(0, now - s.at) * more); s.at = now
+    return s.left >= 1 && (s.left--, true)
+  }
+  // A new look costs every other page some work, so nobody changes it for them ten times a second.
+  dresses(p, now) {
+    if (!p.dressed || now - (p.toldLook ?? -1e9) < RULES.dresses) return
+    p.dressed = false; p.toldLook = now
+    this.all({ t: 'say', k: 'card', id: p.id, d: { name: p.name, look: p.look } }, p.id)
   }
 
   // From time to time, twenty times a second or so. What a page asks for is mostly done at once, see `hear`.
@@ -154,7 +193,10 @@ export class Judge {
     const now = this.clock(), dt = this.last === null ? 0 : max(0, min(1, now - this.last))
     this.last = now; this.beat++
     this.doors(dt)
-    for (const p of this.players.values()) { this.catches(p, now); if (p.free) this.watches(p, now); this.shows(p, now) }
+    for (const p of this.players.values()) { this.catches(p, now); if (p.free) this.watches(p, now); this.shows(p, now); this.dresses(p, now) }
+    this.road.step(dt, now)
+    this.games.step(now)
+    this.cords.step(now, dt); this.voices.step(now)
     this.fall(dt)
     if (this.naps.size) this.wake(now)
   }
@@ -163,7 +205,11 @@ export class Judge {
     p.credit = min(RULES.saved, p.credit + max(0, now - p.at) / TICK); p.at = now
     while (p.queue.length || p.w.tumble) {
       const m = p.queue[0]?.m
-      if (m && (!p.w.tumble || p.free || m.why === 'hit' || m.why === 'away')) { p.queue.shift(); if (m.t === 'free') this.frees(p, m, now); else this.walks(p, m, now); continue }
+      if (m?.t === 'game') { p.queue.shift(); this.games.asks(p, m, now); continue }
+      if (m?.t === 'rope') { p.queue.shift(); this.cords.asks(p, m, now); continue }
+      if (m?.t === 'up') { p.queue.shift(); this.seats.rises(p); continue }
+      if (m?.t === 'sit') { p.queue.shift(); if (!this.seats.sits(p, m.i, now)) this.fix(p, 'sit', 0, true); continue }
+      if (m && (!p.w.tumble || p.free || m.why === 'away')) { p.queue.shift(); if (m.t === 'free') this.frees(p, m, now); else this.walks(p, m, now); continue }
       if (p.credit < 1) break
       p.credit--
       if (p.w.tumble) this.limp(p); else this.once(p, p.queue.shift(), now)
@@ -173,41 +219,48 @@ export class Judge {
     const { w, run } = p
     p.next++
     if (p.free) { this.note(p, 'steps in ' + p.free.why); return }
+    // Whoever walks, or gets in somewhere, has got up.
+    if (p.seat) this.seats.rises(p)
+    const game = this.games.of(p)
+    if (game?.kart) { this.races.once(p, s, now); return }
+    if (!game && s.does & RIDING) { this.road.once(p, s); return }
+    if (p.ride) { this.fix(p, 'order'); return }
     if (s.does & ASK.use) this.uses(p)
-    p.trees.update(w.x, w.z)
-    const x = w.x, z = w.z, near = this.near(w)
-    this.around(p)
-    if (near) this.floats(s.now)
+    const x = w.x, z = w.z, near = !game && this.near(w)
+    if (game) this.games.before(p, s); else { p.trees.update(x, z); this.around(p, s.now); if (near) this.floats(s.now) }
     run.t = s.now; run.plays(w, TICK)
-    w.carried()
+    if (!game) w.carried()
     // A parachute opens for whoever has one, and only a friend who is there can be held on to.
     if (s.does & ASK.chute && !this.wears(p, 'chute')) s.does &= ~ASK.chute
-    if (s.does & ASK.held && !this.others(p, 4)) s.does &= ~ASK.held
-    if (!w.tumble) does(w, s)
-    this.round(w)
+    if (s.does & ASK.held && !this.others(p, 3.4)) s.does &= ~ASK.held
+    if (!w.tumble) does(w, s, !game && s.does & ASK.rope ? () => this.cords.grips(p, s.now) : null, game)
+    if (game) this.games.after(p, now); else { this.round(w); this.road.walked(p, s, now) }
+    if (p.cord) this.cords.flies(p)
     const went = min(1, hypot(w.x - x, w.z - z))
     p.walked += went; p.moves += went
     p.place.x = w.x; p.place.foot = w.foot; p.place.z = w.z
     w.hits.length = 0
     for (const e of run.events.splice(0)) if (e[0] === 'finish') this.all({ t: 'time', id: p.id, seconds: Math.round(run.last * 100) / 100 })
-    if (!s.claim) return
+    if (!s.claim || s.era !== p.era) return
     const off = hypot(nearest(s.claim[0], w.x) - w.x, s.claim[1] - w.foot, nearest(s.claim[2], w.z) - w.z)
     p.off = max(p.off ?? 0, off)
-    if (off > RULES.off && !w.tumble && off > (near || this.stirred(p) ? RULES.moving : RULES.off)) this.fix(p, 'place', off)
+    if (off > RULES.off && !w.tumble && off > (near || !game && this.stirred(p) ? RULES.moving : RULES.off)) this.fix(p, 'place', off)
   }
   // The ground is one for all valleys: before anybody moves, what moves in this one is put where it is here.
-  around(p) {
-    const { heart, ages } = this.world, { w } = p
-    heart.leaf[4] = this.heart.leaf[4]; heart.snow[5] = this.heart.snow[5]; ages.leaf[4] = this.ages.leaf[4]
-    w.movers = this.movers
+  here() { const { heart, ages } = this.world; heart.leaf[4] = this.heart.leaf[4]; heart.snow[5] = this.heart.snow[5]; ages.leaf[4] = this.ages.leaf[4] }
+  around(p, t = this.clock()) {
+    const { w } = p
+    this.here()
+    w.movers = this.road.walls(p, t) ?? this.movers
     w.mates.length = 0
-    for (const o of this.players.values()) if (o !== p && !o.free && abs(o.w.x - w.x) < 3 && abs(o.w.z - w.z) < 3 && o.w.grounded && !o.w.tumble && !o.w.dive && !o.w.swimming && hypot(...o.w.go) * 60 < 0.5) w.mates.push({ x: o.w.x, z: o.w.z, top: o.w.foot + HEAD + (DUCKED - HEAD) * o.w.low })
+    for (const o of this.players.values()) if (o !== p && !o.free && !o.ride && !o.seat && abs(o.w.x - w.x) < 3 && abs(o.w.z - w.z) < 3 && o.w.grounded && !o.w.tumble && !o.w.dive && !o.w.swimming && hypot(...o.w.go) * 60 < 0.5) w.mates.push({ x: o.w.x, z: o.w.z, top: o.w.foot + HEAD + (DUCKED - HEAD) * o.w.low })
   }
-  others(p, far) { for (const o of this.players.values()) if (o !== p && abs(o.place.foot - p.w.foot) < 4 && hypot(o.place.x - p.w.x, o.place.z - p.w.z) < far) return true; return false }
+  // A friend on its own feet that is near enough to hold on to.
+  others(p, far) { for (const o of this.players.values()) if (o !== p && !o.free && !o.seat && !o.w.tumble && !o.w.dive && abs(o.place.foot - p.w.foot) < 3 && hypot(o.place.x - p.w.x, o.place.z - p.w.z) < far) return true; return false }
   // Is something close that was not quite there on the player's own screen: a ride, a friend to stand on, a door on its way?
   stirred({ w }) {
     for (const o of w.mates) if (hypot(o.x - w.x, o.z - w.z) < 1.2) return true
-    for (const { r } of this.rides) if (hypot(r.x - w.x, r.z - w.z) < 14 && (hypot(r.vx, r.vz) > 0.2 || r.family === 'boat')) return true
+    for (const { r } of this.road.awake) if (abs(r.x - w.x) < 14 && abs(r.z - w.z) < 14) return true
     const { heart, ages } = this, turns = v => v > 0 && v < 1
     if ((turns(heart.up) || turns(heart.away) || turns(ages.up)) && abs(w.x - DOOR.x) < 90 && abs(w.z - DOOR.z) < 160) return true
     return false
@@ -215,33 +268,36 @@ export class Judge {
   // A limp dog wants nothing: it falls here as it does on its own page, by the same chance, and what the
   // player wants after getting up waits until it is up here too.
   limp(p) {
-    const { w } = p, { x, z } = w
-    p.trees.update(x, z)
+    const { w } = p, { x, z } = w, game = this.games.of(p)
+    if (game) { this.games.limp(p); if (!w.tumble) { this.games.stands(p); return } } else p.trees.update(x, z)
     w.tumble.update(TICK, w); w.low *= 0.9; w.slide *= 0.9; w.jerk *= 0.9; w.jump = false; w.lift = 0
     const went = min(1, hypot(w.x - x, w.z - z))
-    this.round(w)
+    if (!game) this.round(w)
     p.walked += went; p.moves += went; p.place.x = w.x; p.place.foot = w.foot; p.place.z = w.z
   }
   round(w) { if (abs(w.x) > REACH || abs(w.z) > REACH) { w.x += over(w.x); w.z += over(w.z) } }
   // What the interact key does to the dog itself: off a rope, back to the flag, onto a hanging rope.
   uses(p) {
     const { w, run, spots } = p
-    if (run.fallen) { run.back(w); return }
+    if (run.fallen && !p.game) { run.back(w); return }
     if (w.climb) { w.climb = null; return }
     spots.look(w)
     if (spots.near?.vine) spots.grab(w, spots.near.vine)
   }
   // `force`: also what it does besides walking is over, its seat for instance.
-  fix(p, why, off, force = false) {
-    if (off > 0.5 || why !== 'place') this.note(p, why, off && +off.toFixed(2))
+  // `drop`: nor what it did after that. `why` nothing: not wrong, but put somewhere, as at the start of a mini game.
+  fix(p, why, off, force = false, drop = false) {
+    if (why && (off > 0.5 || why !== 'place')) this.note(p, why, off && +off.toFixed(2))
     // Who sent more than there was time for loses it; all others do the waiting ticks again.
-    p.era++; if (why === 'too fast') p.next = p.expect
-    p.queue = []; p.fixed++; p.expect = p.next
-    if (force) { this.out(p); p.free = null }
-    const s = { ...state(p.w), slip: force ? null : state(p.w).slip }
-    if (!p.free) put(p.w, s)
-    this.tell(p.id, { t: 'fix', upto: p.next, era: p.era, state: s, force })
+    p.hard = ++p.era; if (why === 'too fast') p.next = p.expect
+    p.queue = p.queue.filter(({ m }) => m?.t === 'game' || m?.t === 'rope'); if (why) p.fixed++; p.expect = p.next
+    if (force) { this.out(p); this.seats.rises(p); p.free = null }
+    const s = force ? { ...state(p.w), slip: null, climb: null } : state(p.w)
+    if (!p.free && !p.ride) { put(p.w, s); this.races.seat(p) }
+    this.tell(p.id, { t: 'fix', upto: p.next, era: p.era, state: s, force, drop, q: p.asked, g: this.games.kept(p), ...!why && { quiet: 1 }, ...p.ride && this.road.now(p) })
   }
+  // It did nothing wrong, but cannot know this as exactly: how it was after tick `upto`. Its ticks go on.
+  soft(p, upto, more) { p.era++; this.tell(p.id, { t: 'fix', soft: true, upto, era: p.era, ...more }) }
 
   // ---- What is not walking: watched, not worked out ----
   frees(p, m, now) {
@@ -249,26 +305,16 @@ export class Judge {
     if (!rule || !Array.isArray(m.at) || m.at.length !== 3 || !finite(...m.at)) { this.strikes(p, 'nonsense'); this.fix(p, 'free', 0, true); return }
     const at = { x: m.at[0], foot: m.at[1], z: m.at[2] }
     let no = ''
-    if (m.why === 'ride') { no = this.board(p, m.i, m.seat) } else {
-      const car = p.ride
-      if (m.why === 'fall' && !car) no = 'fall from nowhere'
-      if (m.why === 'fall' && car && apart(at, car.r) + abs(at.foot - car.r.y) > 11) no = 'far from its ride'
-      if (m.why === 'hit' && !this.rides.some(({ r }) => hypot(r.vx, r.vz) > 2 && apart(r, p.place) < 16)) no = 'hit by nothing'
-      if (m.why === 'rope' && !this.ropes(p)) no = 'no rope'
-      if (m.why === 'sit' && !p.spots.seats.some(q => hypot(q.at[0] - p.place.x, q.at[2] - p.place.z) < 2 && abs(q.at[1] - p.place.foot) < 1.6)) no = 'no seat'
-      if (car) this.out(p)
-      if (!no && m.why !== 'away' && m.why !== 'fall' && this.gap(at, p.place) > (was || m.why === 'hit' ? 3 : 1.5)) no = 'elsewhere'
-      if (!no && m.why === 'fall') Object.assign(p.place, at)
-    }
+    this.seats.rises(p); this.out(p)
+    if (p.game) no = 'in a game'; else if (m.why !== 'away' && this.gap(at, p.place) > (was ? 3 : 1.5)) no = 'elsewhere'
     if (no) { this.note(p, m.why + ': ' + no); this.fix(p, 'free', 0, true); return }
-    if (w.tumble || w.dive || w.climb || w.vault) put(w, { ...state(w), slip: null })
+    if (w.tumble || w.dive || w.climb || w.vault) put(w, { ...state(w), slip: null, climb: null, dive: null })
     p.free = { why: m.why, rule, from: { ...p.place }, since: now, at: now, spare: rule[1] }
   }
   gap(a, b) { return hypot(nearest(a.x, b.x) - b.x, a.foot - b.foot, nearest(a.z, b.z) - b.z) }
   // Goes there, if one can have come so far in that time.
   goes(p, at, now) {
     const { free } = p
-    if (free.why === 'ride') { const { r } = p.ride; return this.gap(at, { x: r.x, foot: r.y, z: r.z }) < 9 }
     if (free.why === 'away') return this.gap(at, p.place) < 3
     const [fast, jump, , far] = free.rule, d = this.gap(at, p.place)
     free.spare = min(jump + fast * 0.4, free.spare + (now - free.at) * fast); free.at = now
@@ -284,26 +330,16 @@ export class Judge {
     const fine = s && Array.isArray(s.n) && s.n.length === state(p.w).n.length && finite(...s.n) && s.n.every(v => abs(v) < 1e4) && Array.isArray(s.f) && s.f.length === 6 && [s.go, s.drift].every(v => Array.isArray(v) && v.length === 2 && finite(...v) && hypot(...v) < 0.6)
     if (!fine) { this.strikes(p, 'nonsense'); this.fix(p, 'free', 0, true); return }
     if (!p.free) { this.fix(p, 'order'); return }
-    const { ride } = p, at = { x: s.n[0], foot: s.n[1], z: s.n[2] }
-    if (s.n[3] > 7 || !this.goes(p, at, now)) { this.note(p, p.free.why + ' ends elsewhere', +this.gap(at, p.place).toFixed(1)); if (!ride) this.stays(p); this.fix(p, 'free', 0, true); return }
-    if (ride) { this.out(p); Object.assign(p.place, at) }
+    const at = { x: s.n[0], foot: s.n[1], z: s.n[2] }
+    if (s.n[3] > 7 || !this.goes(p, at, now)) { this.note(p, p.free.why + ' ends elsewhere', +this.gap(at, p.place).toFixed(1)); this.stays(p); this.fix(p, 'free', 0, true); return }
     p.free = null
-    put(p.w, { ...s, slip: null })
+    put(p.w, { ...s, slip: null, climb: null, dive: null })
   }
-  ropes(p) { for (const o of this.changed.values()) if (o.by && KINDS[o.kind].line) { const q = this.players.get(o.by); if (q && this.gap(q.place, p.place) < 16) return true } return false }
   wears(p, worn) { for (const o of this.changed.values()) if (o.by === p.id && KINDS[o.kind].worn === worn) return true; return false }
 
   // The platforms are where the clock says. They are only asked where somebody is close to where one ever gets.
   near(w) { return this.world.floats.some(b => w.x > b[0] && w.x < b[3] && w.foot > b[1] && w.foot < b[4] && w.z > b[2] && w.z < b[5]) }
-  floats(t) {
-    for (const f of this.world.course.floats) {
-      const { b, off } = f, now = f.path(t), was = f.path(t - TICK), jump = abs(now[0] - was[0]) + abs(now[1] - was[1]) + abs(now[2] - was[2]) > (f.most ?? 1.2)
-      const [dx, dy, dz] = now.map((v, i) => v - off[i])
-      b[0] += dx; b[2] += dx; b[4] += dy; b[5] += dy; b[1] += dz; b[3] += dz
-      f.off = b.off = now
-      for (let i = 0; i < 3; i++) { b.went[i] = jump ? 0 : now[i] - was[i]; b.speed[i] = b.went[i] / TICK }
-    }
-  }
+  floats(t) { for (const f of this.world.course.floats) Course.puts(f, t) }
 
   // ---- Things: one owner at a time, and only within reach. Who has them, where they fly and lie ----
   item(i) {
@@ -322,6 +358,9 @@ export class Judge {
     if (!o || ![CARRIED, FLIES, LIES, BASKET].includes(m.k) || !nums(m.p, 3, 2100) || !nums(m.v, 3, 60) || !nums(m.s, 2, 9) || o.c && !(nums(m.c, o.c.length, 1e6) && m.c.every(Number.isInteger))) return this.strikes(p, 'nonsense')
     const { i } = m, arm = RULES.arm + p.queue.length * 0.12 + (p.ride ? 9 : p.free ? 2 : 0), from = { x: p.place.x, y: p.place.foot + 0.5, z: p.place.z }
     const far = ({ x, y, z }) => hypot(nearest(x, from.x) - from.x, y - from.y, nearest(z, from.z) - from.z), mine = this.has(o) === p.id, at = { x: m.p[0], y: m.p[1], z: m.p[2] }
+    // Its own page saw it come down. Here it may still be on its way: it is looked at when it lies.
+    if (m.k === LIES && o.k === FLIES && o.last === p.id && o.state === LOOSE && this.flying.has(i)) { o.said = m; return true }
+    o.said = null
     let no = ''
     if (m.k === CARRIED) {
       if (!mine) no = this.has(o) || o.inn !== null ? 'taken' : far(o.at) > arm ? 'too far' : [...this.changed.values()].filter(q => q.by === p.id).length >= RULES.carries ? 'full' : ''
@@ -356,7 +395,7 @@ export class Judge {
   outOf(i, but = -1) { const { inn } = this.item(i); if (inn !== null && inn !== but) { const { c } = this.item(inn); c.forEach((j, k) => { if (j === i) c[k] = -1 }) } }
   falls(i, x, y, z, tell) {
     const o = this.item(i)
-    Object.assign(o, { by: null, inn: null, k: FLIES, state: LOOSE, clock: 0, rests: 0, n: o.n + 1, last: null }); o.at.set(x, y, z); o.speed.set(0, 0, 0)
+    Object.assign(o, { by: null, inn: null, k: FLIES, state: LOOSE, clock: 0, rests: 0, n: o.n + 1, last: null, said: null }); o.at.set(x, y, z); o.speed.set(0, 0, 0)
     this.flying.add(i)
     if (tell) this.all({ t: 'say', k: 'thing', id: 'referee', d: this.about(i) })
   }
@@ -368,6 +407,8 @@ export class Judge {
       o.rests += dt
       if (o.state === LOOSE && o.rests < 40) continue
       if (o.state === LOOSE) o.state = REST
+      const said = o.said, by = this.players.get(o.last); o.said = null
+      if (said && by) { this.thing(by, said, this.clock()); if (!this.flying.has(i)) continue }
       // Whoever threw it says first where it lies; when nothing comes, it lies where it lies here.
       o.after = (o.after ?? 0) + dt
       if (o.after < 1.5 && this.players.has(o.last)) continue
@@ -376,53 +417,16 @@ export class Judge {
     }
   }
 
-  // ---- Rides: the driver's page still works them out. Here only what cannot be is refused. ----
+  // ---- Rides: see drivers.js ----
   // Where they stand they are walls for whoever walks.
-  stirs() { const none = { ride: {}, movers: new Float32Array(0) }; this.fleet.walls(none, 0); this.movers = none.movers }
-  board(p, i, seat) {
-    const f = this.rides[i], from = p.ride
-    if (!f || !Number.isInteger(seat) || !(seat >= 0 && seat < f.r.seats.length)) return 'nonsense'
-    if (from?.r === f.r && from.seat === seat) return ''
-    const { r } = f, no = r.who[seat] ? 'taken' : !from && (p.w.tumble || p.w.dive) ? 'busy' : this.gap(p.place, { x: r.x, foot: r.y, z: r.z }) > r.long + 3.5 ? 'too far' : hypot(r.vx, r.vz) > 6 && from?.r !== r ? 'too fast' : ''
-    if (no) return no
-    this.out(p)
-    r.who[seat] = p.id; p.ride = { r, i, seat }
-    if (!seat) { f.last = p.id; f.at = this.clock(); f.spare = 6 }
-    return ''
-  }
+  stirs() { this.movers = this.road.stands() }
   // Beside its seat, on its feet.
-  out(p) {
-    const { ride } = p
-    if (!ride) return
-    const [x, foot, z] = ride.r.exit(ride.seat)
-    ride.r.who[ride.seat] = null; p.ride = null
-    p.place = { x, foot, z }; this.stays(p)
-  }
-  drives(p, bytes, now) {
-    const list = numbers(bytes.subarray(4)), f = this.rides[list?.[0]]
-    if (!f || list.length !== 3 + f.size || !finite(...list)) return this.strikes(p, 'nonsense')
-    const { r } = f, a = [...list.subarray(3)].map(v => max(-2100, min(2100, v)))
-    // It may only just be getting in: what waits comes first.
-    if (p.queue.length && f.last !== p.id) return true
-    if (f.last !== p.id || r.who[0] && r.who[0] !== p.id) { this.back(p, f, 'not its driver'); return true }
-    const top = RULES.rides[r.family], far = this.gap({ x: a[0], foot: a[1], z: a[2] }, { x: r.x, foot: r.y, z: r.z }), [hx, hz] = r.home
-    // Left alone it goes home by itself. Otherwise it may save up a few metres for a late message, never more.
-    const home = r.who.every(w => w === null) && hypot(a[0] - hx, a[2] - hz) < 4
-    f.spare = min(top * 0.6, f.spare + (now - f.at) * top); f.at = now
-    if (!home && (far > f.spare || a[1] < ground(a[0], a[2], a[1]) - 2.5 || a[1] > 840)) { this.back(p, f, 'ride too fast', +far.toFixed(1)); return true }
-    if (!home) f.spare -= far
-    r.unpack(a); r.pose(); this.stirs()
-    for (const o of this.players.values()) if (o.ride?.r === r) { o.place.x = r.x; o.place.foot = r.y; o.place.z = r.z }
-    f.frame = new Uint8Array(bytes); f.frame[1] = p.no
-    this.all(f.frame, p.id)
-    return true
-  }
-  back(p, f, why, ...more) { this.note(p, why, ...more); this.tell(p.id, { t: 'back', i: this.rides.indexOf(f), a: f.r.pack().map(short) }) }
+  out(p) { if (p.ride) this.road.out(p) }
 
   // ---- The doors in the mountain ----
   doors(dt) {
     const { heart, ages } = this, nobody = { x: 1e6, z: 1e6, foot: 0 }, all = []
-    for (const p of this.players.values()) if (!p.free || p.free.why !== 'away') all.push({ ...p.place, touch: 0 })
+    for (const p of this.players.values()) if (!p.game && p.free?.why !== 'away') all.push({ ...p.place, touch: 0 })
     heart.update(dt, nobody, all, this.fleet.list); ages.update(dt, null, all)
     heart.events.length = ages.events.length = 0
   }
@@ -466,13 +470,14 @@ export class Judge {
   // Where it says it is only stands when that is so, and it sits only where it has a seat.
   places(p, a, now) {
     const { w, free } = p, at = { x: a[AT.x], foot: a[AT.foot], z: a[AT.z] }, limp = w.tumble || w.dive || a[AT.down] || a[AT.sky]
-    if (free?.why === 'away') { if (!aloft(at.foot)) this.stands(a, p.place); a[AT.car] = a[AT.chair] = 0; p.view = { x: a[AT.x], foot: a[AT.foot], z: a[AT.z] }; return }
-    if (free && !p.queue.length) {
-      if (!this.goes(p, at, now)) { this.stands(a, p.place); if (free.why !== 'ride') { this.stays(p); this.fix(p, free.why + ' too fast', 0, true) } }
+    if (free?.why === 'away') { if (!aloft(at.foot) || this.games.bars(at)) this.stands(a, p.place); a[AT.car] = a[AT.chair] = 0; p.view = { x: a[AT.x], foot: a[AT.foot], z: a[AT.z] }; return }
+    if (p.seat && !p.queue.length) this.seats.shows(p, a, now)
+    else if (p.ride) { if (this.gap(at, p.place) > 9) this.stands(a, p.place) } else if (free && !p.queue.length) {
+      if (!this.goes(p, at, now)) { this.stands(a, p.place); this.stays(p); this.fix(p, free.why + ' too fast', 0, true) }
     } else if (this.gap(at, p.place) > (limp ? 3 : 0.35 + p.queue.length * 0.12)) this.stands(a, p.place)
     a[AT.car] = p.ride ? p.ride.i + 1 : 0; a[AT.seat] = p.ride ? p.ride.seat : 0
-    if (free?.why !== 'sit') a[AT.chair] = 0
-    if (a[AT.cord] && !this.ropes(p)) a[AT.cord] = 0
+    if (!p.seat) a[AT.chair] = 0
+    this.cords.shows(p, a)
     a[AT.touch] = this.touches(p, a[AT.touch])
     p.view = { x: a[AT.x], foot: a[AT.foot], z: a[AT.z] }
   }
@@ -487,7 +492,7 @@ export class Judge {
   shows(p, now) {
     if (p.moves < 1 || now - p.seen < 1.5) return
     p.picture ??= new Float32Array(Object.keys(AT).length)
-    this.stands(p.picture, p.place); p.picture[AT.t] += now - p.seen
+    this.stands(p.picture, p.place); p.picture[AT.t] += now - p.seen; p.picture[AT.car] = p.ride ? p.ride.i + 1 : 0; p.picture[AT.seat] = p.ride ? p.ride.seat : 0
     p.seen = now; p.moves = 0; p.view = { ...p.place }
     this.note(p, 'hides'); this.shown(p)
   }

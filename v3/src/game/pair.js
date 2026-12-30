@@ -93,12 +93,13 @@ export class Pair {
       if (f.line?.out) f.line.holds(w.walls, w)
     }
     // Whoever holds the rope holds it as long as it likes.
-    if (climb?.by) { const line = climb.by.here && climb.by.line; if (climb.mount <= 0 && (!line?.out || line.kind < CORD.hooked || line.hang && hypot(line.hang.x - climb.rope.x, line.hang.z - climb.rope.z) > 0.6)) { w.climb = null; return } }
+    // With a referee it is the referee that says when it ends, see ropes.js.
+    if (climb?.by && !climb.key) { const line = climb.by.here && climb.by.line; if (climb.mount <= 0 && (!line?.out || line.kind < CORD.hooked || line.hang && hypot(line.hang.x - climb.rope.x, line.hang.z - climb.rope.z) > 0.6)) { w.climb = null; return } }
     if (climb || w.ride || w.tumble || w.dive || w.slip) return
     let best = 9
     for (const f of friends) {
-      const rope = f.here && f.line?.out && f.line.offers(w), d = rope && hypot(rope.rope.x - w.x, rope.rope.z - w.z)
-      if (rope && d < best) { best = d; this.near = Object.assign(rope, { by: f }) }
+      const line = f.rope === undefined ? f.line : f.rope, rope = f.here && line?.out && line.offers(w), d = rope && hypot(rope.rope.x - w.x, rope.rope.z - w.z)
+      if (rope && d < best) { best = d; this.near = Object.assign(rope, { by: f }, line.key && { key: line.key }) }
     }
   }
   // Takes hold of it.

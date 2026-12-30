@@ -27,6 +27,14 @@ export class Course {
     this.safe = 0                          // seconds during which nothing hits
     this.events = []                       // [what, x, y, z] for eyes and ears
   }
+  // Where a moving platform is at a time, and how fast, whatever it did before.
+  static puts(f, t, dt = 1 / 60) {
+    const { b, off } = f, now = f.path(t), was = f.path(t - dt), jump = abs(now[0] - was[0]) + abs(now[1] - was[1]) + abs(now[2] - was[2]) > (f.most ?? 1.2)
+    const [dx, dy, dz] = now.map((v, i) => v - off[i])
+    b[0] += dx; b[2] += dx; b[4] += dy; b[5] += dy; b[1] += dz; b[3] += dz
+    f.off = b.off = now
+    for (let i = 0; i < 3; i++) { b.went[i] = jump ? 0 : now[i] - was[i]; b.speed[i] = b.went[i] / dt }
+  }
   // Before the walker's own update; `t` is the time of day in seconds.
   update(t, walker, dt) {
     this.t = t

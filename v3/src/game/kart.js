@@ -1,5 +1,5 @@
 import { clamp } from '../world/terrain.js'
-import { EDGE, find, place } from '../world/race.js'
+import { EDGE, find, place, turns } from '../world/race.js'
 import { Ride, near } from './ride.js'
 
 // A kart of the race shop. It knows one thing only, the line of its track: where the road is, how
@@ -12,6 +12,8 @@ export const WIDE = 0.62, REACH = 0.8                         // half its width,
 const HOP = 0.3, HIGH = 0.3, TRICK = [0.5, 0.7]            // seconds and metres of a hop; how soon after take-off, and the push it earns
 const PULL = 15, BACK = 7, G = 15, TURN = [2.35, 1.5]
 const OTHER = {}
+// All that decides its next tick, besides the road under it.
+const KEPT = ['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz', 'spin', 'pitch', 'roll', 'wheel', 'wish', 'gas', 'whirl', 'drift', 'slip', 's', 'u', 'up', 'ground', 'slide', 'charge', 'push', 'dizzy', 'twirl', 'stun', 'hop', 'trick', 'asked', 'level', 'falls', 'warm', 'held', 'pace', 'sink', 'scrape']
 const SEATS = [[0, 0.2, 0.3]], WHEEL = { steer: 0.7 }
 
 export class Kart extends Ride {
@@ -38,6 +40,9 @@ export class Kart extends Ride {
     this.rests(1)
     this.pose()
   }
+  // For a page and its referee to agree on, see `keep` in race.js. `slides`: what its driver has in mind, when that is not the player.
+  keep() { const s = { at: { ...this.at }, fork: this.way.forks.indexOf(this.fork), slides: this.pilot ? this.pilot.slides : null }; for (const k of KEPT) s[k] = this[k]; return s }
+  put(s) { for (const k of KEPT) this[k] = s[k]; this.at = { ...s.at }; this.fork = this.way.forks[s.fork] ?? null; if (this.pilot) this.pilot.slides = s.slides; this.pose() }
   get speed() { return this.u }
   get lap() { return floor(max(0, this.s) / this.way.long) }
   pose() { const { yaw } = this; this.yaw = yaw + (this.twirl ?? 0); super.pose(); this.yaw = yaw }
@@ -201,19 +206,19 @@ function past(way, here, u, q, limit) {
 }
 const takes = (skill, lane, lap, i) => { const x = sin((lane * 7.3 + 3.1) * (lap * 1.7 + 1) + i * 2.4) * 43758.5; return x - floor(x) < (skill - 0.6) * 1.3 }
 export function driver({ lane = 0, skill = 1, way, forks = null }) {
-  const seen = {}
-  let slides = 0
-  return (kart, h) => {
+  const it = (kart, h) => {
     const { s, u, at } = kart, ahead = 5.5 + 0.40 * max(0, u)
     // Some rounds one of them takes the fork; the better the driver, the more often.
-    const lap = floor(s / way.long), here = s - lap * way.long, f = kart.fork ?? way.forks.find((f, i) => here > f.s0 - 30 && here < f.s0 + f.from * way.step && (forks ?? takes(skill, lane, lap, i))), look = (d, q) => kart.fork ? place(way, s, q, f, d) : f ? place(way, f.s0, q, f, here - f.s0 + d) : place(way, s + d, q)
+    const lap = floor(s / way.long), here = s - lap * way.long, f = kart.fork ?? way.forks.find((f, i) => here > f.s0 - 30 && here < f.s0 + f.from * way.step && (forks ?? takes(skill, lane, lap, i))), look = (d, q) => kart.fork ? place(way, s, q, f, d) : f ? place(way, f.s0, q, f, here - f.s0 + d) : place(way, s + d, q), curve = d => kart.fork ? turns(way, s, f, d) : f ? turns(way, f.s0, f, here - f.s0 + d) : turns(way, s + d)
     const p = look(ahead), limit = p.half - 1.25
     // How the road turns, over the next metres.
     let bend = 0, sharp = 0
-    for (let d = 0; d <= 26; d += 2) { const b = look(d + 2).bend; if (d < 16) bend += b / 8; const may = (0.93 + 0.07 * skill) * (TURN[0] + 0.0319) / (abs(b) + 0.0354), slow = Math.sqrt(may * may + 2 * 11 * d); if (!d || slow < sharp) sharp = slow }
+    for (let d = 0; d <= 26; d += 2) { const b = curve(d + 2); if (d < 16) bend += b / 8; const may = (0.93 + 0.07 * skill) * (TURN[0] + 0.0319) / (abs(b) + 0.0354), slow = Math.sqrt(may * may + 2 * 11 * d); if (!d || slow < sharp) sharp = slow }
     const inside = clamp(bend * 34, -1, 1) * limit * 0.62, spread = (f ? min(1, 0.35 * p.half / 4) : 1) * lane * (1 - 0.55 * min(1, abs(bend) * 14)), q = past(way, here, u, clamp(inside + spread, -limit, limit), limit), to = look(ahead, q)
     const yaw = Math.atan2(to.x - kart.x, -(to.z - kart.z)), off = near(yaw - kart.yaw), fast = sharp * (kart.ice ? 0.93 : 1)
-    slides = abs(bend) > 0.052 && u > 15 && skill > 0.5 && sign(off) === sign(bend) ? min(1, slides + h * 4) : max(0, slides - h * 5)
-    return { gas: u > fast + 2.5 ? -1 : u > fast + 0.6 ? 0 : 1, steer: clamp(off * 2.6 - kart.spin * 0.2, -1, 1) || 0.001, brake: slides > 0.6 && at.rail ? 1 : 0 }
+    it.slides = abs(bend) > 0.052 && u > 15 && skill > 0.5 && sign(off) === sign(bend) ? min(1, it.slides + h * 4) : max(0, it.slides - h * 5)
+    return { gas: u > fast + 2.5 ? -1 : u > fast + 0.6 ? 0 : 1, steer: clamp(off * 2.6 - kart.spin * 0.2, -1, 1) || 0.001, brake: it.slides > 0.6 && at.rail ? 1 : 0 }
   }
+  it.slides = 0
+  return it
 }

@@ -21,7 +21,7 @@ const TIES = [
 const RISES = 0.75                      // how long getting up takes
 const m = new Matrix4(), a = new Vector3(), b = new Vector3(), c = new Vector3(), q = new Quaternion()
 // Askew by chance, but the same chance for the same fall: the referee on a server has to see it end where the player does.
-const chance = (...n) => { let s = n.reduce((h, v) => Math.imul(h ^ round(v * 100), 16777619), 2166136261) >>> 0; return () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 1831565813 >>> 0; return ((s ^ s >>> 13) >>> 0) / 4294967296 - 0.5 } }
+export const chance = (...n) => { let s = n.reduce((h, v) => Math.imul(h ^ round(v * 100), 16777619), 2166136261) >>> 0; return () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 1831565813 >>> 0; return ((s ^ s >>> 13) >>> 0) / 4294967296 - 0.5 } }
 export const KO = { swear: 1, stars: 2, splat: 3 }
 
 export class Ragdoll {

@@ -61,19 +61,18 @@ test('a thing: only within reach, one owner, thrown no harder than a dog can, an
   const c = judge.item(bag).c.map((_, k) => k ? -1 : i)
   thing(net, b, bag, 'away', { c }); assert.equal(judge.item(i).inn, null); assert.equal(judge.item(i).by, a.net.id)
 })
-test('a seat is for one and within reach, a ride does not outrun its engine and has one driver', () => {
+test('a seat is for one and within reach, and where a ride is no page can say', () => {
   const net = setup(), a = net.page('A'), b = net.page('Bb'); net.run(1)
-  const { judge } = net, i = judge.rides.findIndex(f => f.r.family === 'plane'), { r } = judge.rides[i], sit = p => ask(net, p, { t: 'free', e: net.at(p).era, why: 'ride', i, seat: 0, at: [r.x, r.y, r.z] })
-  sit(a); assert.equal(net.at(a).ride, null, 'too far away'); net.run(1)
-  const [x, foot, z] = r.exit(0); net.put([a, x, z, foot], [b, x + 0.3, z, foot])
-  sit(a); sit(b); assert.equal(r.who[0], a.net.id); assert.equal(net.at(b).ride, null)
-  const drive = (p, by) => { const { rides: own } = p, q = own.list[i]; q.unpack(r.pack()); by(q); const list = new Float32Array([i, 1, 1, ...q.pack()]), m = new Uint8Array(4 + list.byteLength); m[0] = 3; m.set(new Uint8Array(list.buffer), 4); return ask(net, p, m) }
-  const was = r.x
-  net.at(a).refused = {}; net.at(b).refused = {}
-  for (let n = 0; n < 30; n++) { net.now += 0.1; drive(a, q => { q.z -= 2.8; q.y += 0.5 }) }
-  assert.deepEqual(net.at(a).refused, {}, 'an honest flight')
-  drive(a, q => { q.x += 500 }); assert.ok(Math.abs(r.x - was) < 1); assert.equal(net.at(a).refused['ride too fast'], 1)
-  drive(b, () => {}); assert.equal(net.at(b).refused['not its driver'], 1)
+  const { judge } = net, i = judge.rides.findIndex(f => f.r.family === 'plane'), { r } = judge.rides[i], was = [r.x, r.y, r.z], stands = () => assert.deepEqual([r.x, r.y, r.z].map(v => Math.round(v * 100)), was.map(v => Math.round(v * 100)))
+  a.rides.board(a.walker, a.rides.list[i], 0); net.run(0.5); assert.equal(net.at(a).ride, null, 'too far away'); assert.equal(a.walker.ride, null); assert.equal(net.at(a).refused['ride: too far'], 1)
+  const [x, foot, z] = r.exit(0); net.put([a, x, z, foot], [b, x + 0.3, z, foot]); net.run(1); net.clean(a, b)
+  for (const p of [a, b]) p.rides.board(p.walker, p.rides.list[i], 0)
+  net.run(1); assert.equal(r.who[0], a.net.id); assert.equal(net.at(b).ride, null); assert.equal(b.walker.ride, null); assert.equal(net.at(b).refused['ride: taken'], 1); assert.ok(net.at(b).fixed < 3 && !net.at(b).refused['not its ride'], JSON.stringify(net.at(b).refused))
+  // The way pages without a referee tell where a ride is, and that they sit, fall or were hit.
+  const drive = (p, by) => { const q = p.rides.list[i], old = q.pack(); by(q); const list = new Float32Array([i, 1, 1, ...q.pack()]), m = new Uint8Array(4 + list.byteLength); q.unpack(old); m[0] = 3; m.set(new Uint8Array(list.buffer), 4); return ask(net, p, m) }
+  for (const p of [a, b]) { net.at(p).refused = {}; drive(p, q => { q.x += 0.5 }); drive(p, q => { q.y += 500 }); assert.equal(net.at(p).refused.nonsense, 2) }
+  for (const why of ['ride', 'fall', 'hit']) ask(net, b, { t: 'free', e: net.at(b).era, why, i, seat: 0, at: [r.x, r.y + 50, r.z] })
+  assert.equal(net.at(b).free, null); assert.equal(r.who[0], a.net.id); stands()
 })
 test('the door with two plates does not open for one dog that says so', () => {
   const net = setup(), a = net.page('A'), b = net.page('Bb'); net.run(1)

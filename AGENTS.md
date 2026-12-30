@@ -31,7 +31,7 @@ A change that breaks one of these does not go live. `npm test` and `npm run chec
 - [graphics.md](graphics.md): art and performance.
 - [characters.md](characters.md), [world.md](world.md), [gameplay.md](gameplay.md): feature design.
 - [docs/renderer.md](docs/renderer.md): architecture.
-- [docs/multiplayer-limits.md](docs/multiplayer-limits.md): playing together without a server, what was tested, where it ends, and the referee server in `v3/server/` (built, not yet joined to the live game).
+- [docs/multiplayer-limits.md](docs/multiplayer-limits.md): playing together, the referee server in `v3/server/` that decides everything that counts, what was tested and where it ends. **Read it before changing anything that moves, hits, scores or is carried**: page and referee must be the same version, so a change also goes to the server (`v3/server/update.sh`).
 - [docs/phone-test.md](docs/phone-test.md): the round to play on real Android phones, and its results.
 - [docs/community-mcp.md](docs/community-mcp.md): JSON object creator.
 - [docs/zoning/README.md](docs/zoning/README.md): land plots and protected places. Whoever builds something new in the world runs `tests/zoning.test.js`.

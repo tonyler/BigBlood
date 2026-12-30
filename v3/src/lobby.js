@@ -42,7 +42,7 @@ export class Lobby {
   // Who is here. Built again only when something changed.
   people(friends, net) {
     const here = friends.length + 1
-    const note = { looking: 'Looking for others…', alone: 'You are the first one here', offline: 'Playing alone: no connection', old: 'The game was made new meanwhile: load this page again', apart: 'Somebody is here, but your networks do not let you meet. Being on the same Wi-Fi helps.', full: 'This valley is full: playing alone', together: '' }[net.state]
+    const note = { looking: 'Looking for others…', alone: 'You are the first one here', offline: 'Playing alone: no connection', old: 'The game was made new meanwhile: load this page again', apart: 'Somebody is here, but your networks do not let you meet. Being on the same Wi-Fi helps.', full: 'All valleys are full: playing alone until there is room', together: '' }[net.state]
     const key = JSON.stringify([net.state, net.valley, friends.map(f => [f.id, f.name, f.muted, f.talk > 0.06, f.wake])])
     if (key === this.shown) return
     this.shown = key
