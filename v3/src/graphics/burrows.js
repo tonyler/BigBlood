@@ -100,13 +100,13 @@ export class Burrows {
     if ((this.look -= dt) > 0 && this.at) return
     this.look = 0.25
     const near = list => { let best = 1e9, one = list[0]; for (const o of list) { const d = hypot(o.x - eye.x, o.z - eye.z); if (d < best) { best = d; one = o } } return [one, hypot(best, eye.y - one.y)] }
-    const [hole, far] = near(this.holes ??= [...BURROWS, ...DEEP].map(([x, z], i) => ({ x, z, y: ground(x, z), told: i < BURROWS.length }))), [out, off] = near(this.outs ??= EXITS.map(([, x, z]) => ({ x, z, y: ground(x, z) })))
+    const [hole, far] = near(this.holes ??= [...BURROWS, ...DEEP].map(([x, z, , , y], i) => ({ x, z, y: ground(x, z, y), told: i < BURROWS.length }))), [out, off] = near(this.outs ??= EXITS.map(([, x, z, , y]) => ({ x, z, y: ground(x, z, y) })))
     this.hole.visible = far < NEAR; this.heap.visible = off < NEAR; this.birds.visible = hole.told && far > HUSH && far < CALLS
     if (hole !== this.at) { this.at = hole; this.lay(this.hole, hole); this.birds.position.set(hole.x, hole.y + 15, hole.z); this.birds.updateMatrixWorld(true) }
     if (out !== this.out) { this.out = out; this.lay(this.heap, out) }
   }
   lay(mesh, { x, y, z }) {
-    const [u, w] = slope(x, z)
+    const [u, w] = slope(x, z, y)
     mesh.geometry = this.shapes[soil(x, z)]
     mesh.position.set(x, y, z); mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(-u, 1, -w).normalize()); mesh.updateMatrixWorld(true)
   }

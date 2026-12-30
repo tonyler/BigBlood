@@ -34,10 +34,12 @@ const FIELDS = [
   // Which float it stands on, counted from 1, and how far that was from its middle.
   ['float', 0, 99], ['offX', -20, 20, GLIDE], ['offY', -20, 20, GLIDE], ['offZ', -20, 20, GLIDE],
   // Its rope, see CORD in pair.js, and where that ends, seen from the dog.
-  ['cord', 0, 3], ['endX', -12, 12, GLIDE], ['endY', -12, 12, GLIDE], ['endZ', -12, 12, GLIDE]
+  ['cord', 0, 3], ['endX', -12, 12, GLIDE], ['endY', -12, 12, GLIDE], ['endZ', -12, 12, GLIDE],
+  // Its paw on a plate in the heart of the mountain, see heart.js.
+  ['touch', 0, 3]
 ]
 const other = new Quaternion()
-const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'hue', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack', 'float', 'cord'])
+const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'hue', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack', 'float', 'cord', 'touch'])
 
 // One picture of the walker's own dog, small enough to send twelve times a second.
 export function picture(t, walker, doing, rides) {
@@ -130,7 +132,7 @@ export class Friend {
     this.car = car; this.at = n.seat; this.mounts = !!car && !sits
     Object.assign(this, { x: n.x, foot: n.foot, z: n.z, yaw: n.yaw, lift: n.lift, rise: n.rise, under: n.under, immersion: n.wet, support: n.support, grounded: !n.aloft && !n.swim && !n.climb, swimming: !!n.swim, sliding: !!n.slide, crouching: n.low > 0.5, pack: WEAR[n.pack], radio: !!n.on && KINDS[n.held]?.name === 'Radio', talk: n.talk })
     this.ride = sits ? this.seat : null
-    this.oof = n.oof; this.oofs = n.oofs
+    this.oof = n.oof; this.oofs = n.oofs; this.touch = quiet ? 0 : n.touch
     this.line.heard(this, n.cord, [n.endX, n.endY, n.endZ])
     this.tumble = n.down ? this.falls(a, b, k, n) : null
     this.dive = n.sky ? this.falls(a, b, k, n) : null

@@ -5,6 +5,7 @@ import { growing } from './world/beyond.js'
 import { Walker } from './game/walker.js'
 import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.js'
 import { KINDS, nameOf } from './game/kinds.js'
+import { Heart } from './game/heart.js'
 import { Paws } from './character/paws.js'
 import { View } from './graphics/view.js'
 import { stower } from './graphics/stowed.js'
@@ -85,6 +86,7 @@ const spots = new Spots(town), rides = new Rides(walls)
 spots.rides = rides.list
 items.push(...laid(town.wares))
 const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), paintball = new Paintball(walls), dodgeball = new Dodgeball(walls)
+const heart = new Heart(walls)               // the door in the mountain, see game/heart.js
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
 const fine = matchMedia('(pointer:fine)').matches
 // As fine as this device can draw it, and as the last visit taught, see graphics/quality.js.
@@ -99,6 +101,7 @@ guard(canvas, {
 // In town, beside the truck, with the street ahead.
 Object.assign(walker, { x: 53.4, z: 105, yaw: -1.62, pitch: -0.1, foot: ground(53.4, 105) })
 const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), await map, town, rides, course, stowing)
+view.heart = heart
 for (const [n, make] of view.parts.entries()) { await loading(0.48 + 0.2 * n / view.parts.length, n < 3 ? 'Painting the hills' : 'Lighting the lamps'); make() }
 await loading(0.68, 'Dressing the Huahuas')
 const speed = ask.has('speed') && new Speed(view, grade)
@@ -467,7 +470,7 @@ function meet(t) {
   else if (spot === LENT) { if (pair.take()) play('creak') }
   else if (spot?.vine) { spots.grab(walker, spot.vine); play('creak') }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
-  else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else games.show('shop', spot.use.does); return }
+  else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else games.show('shop', spot.use.does); return }
   else if (spot?.folk) {
     const line = spots.line(spot.folk), time = 1.4 + line.length * 0.055
     chat.firstChild.textContent = spot.folk.name; chat.lastChild.textContent = line
@@ -496,12 +499,18 @@ function race(t) {
 }
 const at = n => { const { at: [x, y, z] } = FLAGS[n]; return [x, y + 1, z] }
 const lap = $('#lap')
+// The door in the mountain: stone on stone, a plate that goes in, and one that comes back alone.
+const HEART = {
+  press: [['clack', 1.4, 0.7], ['beep', 1.6, 0.9]], miss: [['beep', 1.2, 0.5], ['clack', 0.8, 0.5]], open: [['beep', 2, 1.35], ['crash', 0.7, 0.35, 120], ['land', 1, 0.5, 1300]],
+  close: [['crash', 0.45, 0.3], ['land', 1.2, 0.45, 1300]], snow: [['splash', 0.7, 0.45], ['land', 1, 0.6, 250]]
+}
 // What happened to the rides, for eyes and ears.
 const LOUD = { horn: ['horn', 0.4], crash: ['crash', 0.4], land: ['land', 0.5], splash: ['splash', 0.6], wreck: ['crash', 0.6], touch: ['land', 0.35], fresh: ['stow', 0.7], leaves: ['grass', 0.6], door: ['door', 0.5] }
 const NOISES = { open: 'open', fold: 'flap', bounce: 'bounce', leap: 'whoosh', flop: 'land', grab: 'stow', hit: 'bounce' }
 const SHAKES = { splash: 0.5, bounce: 0.35, flop: 0.6, hit: 0.9, thud: 1, open: 0.7, grab: 0.2 }
 const feel = hard => { if (device.by === 'pad' && menu.set.shake) pad.shake(hard) }
 function happenings() {
+  for (const [what, x, z] of heart.events.splice(0)) for (const [name, gain, rate, late = 0] of HEART[what]) setTimeout(() => playAt(name, x, z, gain, rate), late)
   for (const r of rides.list) for (const e of r.events.splice(0)) {
     company.bang(r, e)
     view.machines.event(view.traces, r, e)
@@ -778,6 +787,7 @@ function frame(t) {
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, turned: Math.abs(dx) + Math.abs(dy) > 0 })
   if (own) walker.jump = false
   if (rode && !walker.ride) watch.outside = outside()
+  if (!arcade.away) heart.update(dt, walker, company.friends, rides.list)
   course.update(Date.now() / 1000, walker, dt)
   playGames(t, dt)
   if (arcade.frozen) walker.jump = false
@@ -805,7 +815,7 @@ function frame(t) {
   watch.jolt(walker, paws, dt, calm.matches)
   company.mic.hear()
   acting.talk = company.mic.loud
-  const doing = company.after(dt, { ...acting.read(walker, grip, dt), dance: dancing ? 1 : 0, calm: calm.matches })
+  const doing = company.after(dt, { ...acting.read(walker, grip, dt), dance: dancing ? 1 : 0, calm: calm.matches, touch: heart.touch })
   bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.()); howl(walker, walker.now)
   happenings(); race(t)
   if (!arcade.away) smoke(dt)
@@ -828,7 +838,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, course, parkour, racing, paintball, dodgeball, arcade, games, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, heart, course, parkour, racing, paintball, dodgeball, arcade, games, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

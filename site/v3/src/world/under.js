@@ -1,6 +1,7 @@
 import { perlin2 } from './noise.js'
 import { land } from './terrain.js'
 import { HILLS } from './lands.js'
+import { SUMMIT } from './mountain.js'
 
 // The dark under the hills south of the village. Like the land above it, it is asked for metre by
 // metre, but every place has a floor and a ceiling: feet, wheels, wings and the picture all read the
@@ -18,7 +19,11 @@ export const BONES = [78, 470, 20, 13, -36, 14], TEMPLE = [-74, 486, 17, 13, -34
 const [, [JX, JZ, , JY], [SX, SZ, , SY]] = HILLS
 export const SHRINE = [JX, JZ, 25, 18, 3, 14], GEMS = [JX + 26, JZ - 29, 10.5, 8, 4, 8], ROOTS = [JX + 9, JZ + 32, 9.5, 8, 3, 7]
 export const ICE = [SX + 8, SZ - 2, 21, 16, 18, 14.5], DEN = [SX - 27, SZ + 18, 7, 6, 33, 4.6]
-export const ROOMS = [CITY, HOLLOW, MINE, GROVE, BONES, TEMPLE, CRYSTAL, HOARD, VEIN, NOOK, SHRINE, GEMS, ROOTS, ICE, DEN]
+// In the heart of the highest mountain: where the hole at its top ends, two nooks for two dogs, the hall, and what is behind it.
+const [MX, MZ] = SUMMIT
+export const LANDING = [MX, MZ - 50, 11, 9, 36, 11], NOOKS = [-1, 1].map(s => [MX + s * 8, MZ - 30.5, 2.6, 2.6, 36, 5.2])
+export const THRONE = [MX, MZ - 6, 20, 16, 31, 15], VAULT = [MX, MZ + 36, 16, 12, 27, 10]
+export const ROOMS = [CITY, HOLLOW, MINE, GROVE, BONES, TEMPLE, CRYSTAL, HOARD, VEIN, NOOK, SHRINE, GEMS, ROOTS, ICE, DEN, LANDING, ...NOOKS, THRONE, VAULT]
 export const WAYS = [
   // Down from the way to the south, wide enough for a truck, or for a pilot with a steady paw.
   [[18, 374, 10.4, 6, 8], [6, 375, 8, 6.2, 8], [-14, 377, 2, 6.4, 8], [-34, 382, -4.5, 6.4, 8], [-54, 388, -11.5, 6.4, 8.5], [-74, 392, -18.6, 7, 9.5], [-88, 393, -21, 7.5, 11]],
@@ -54,8 +59,15 @@ export const HILLWAYS = [
   from(SX, SZ, SY, [[50, 54, -3.5, 10.5, 13], [30, 32, -5, 10, 13], [14, 8, -6, 10.5, 13.5]]),
   from(SX, SZ, SY, [[4, -10, -6, 10.5, 13.5], [-24, -31, -5, 10, 13], [-50, -53, 1.8, 10.5, 13]]),
   from(SX, SZ, SY, [[-8, -1, -6, 2.6, 3.8], [-27, -8, -1.8, 2.3, 3.4], [-41, 1, 3, 2.2, 3.2], [-38, 13, 6.6, 2.2, 3.2], [-30, 18, 8.8, 2.4, 3.4]]),
-  CHUTE
+  CHUTE,
+  // Through the mountain: past the door, from the hall to the vault, out at the foot, and to each nook its own long way round.
+  from(MX, MZ, 0, [[0, -44, 36, 2.4, 4.4], [0, -36, 34.4, 2, 4], [0, -26, 32.4, 2, 4], [0, -19, 31, 3, 5]]),
+  from(MX, MZ, 0, [[0, 7, 31, 3.4, 6], [0, 17, 29, 3.6, 6], [0, 27, 27, 4.6, 7]]),
+  from(MX, MZ, 0, [[0, 45, 27, 4.6, 7], [-3, 64, 27, 4.6, 7], [-3, 84, 26.6, 4.6, 7], [-6, 104, 26.2, 4.6, 6.4], [-8, 116, 26, 4.8, 6], [-9, 125, 26, 5.2, 6]]),
+  ...[-1, 1].map(s => from(MX, MZ, 0, [[s * 8, -47, 36, 1.9, 3.4], [s * 16, -40, 36, 1.7, 3], [s * 15, -31.5, 36, 1.7, 3], [s * 9, -30.5, 36, 1.9, 3.4]]))
 ]
+export const [LOCK, NECK, ROAR, ...DETOURS] = HILLWAYS.slice(8)
+for (const way of [LOCK, NECK, ROAR, ...DETOURS]) way.dark = true      // nothing glows there: whoever wants to see brings a light
 // Where planes come through both hills: from one mouth to the other nothing may stand in the way.
 export const LANES = [HILLWAYS[0].concat(HILLWAYS[1]), HILLWAYS[4].concat(HILLWAYS[5])]
 for (const way of [...LANES, ...[0, 1, 4, 5].map(n => HILLWAYS[n])]) way.wings = true
@@ -66,11 +78,11 @@ export const MERES = [[222, 312, 14, 12, -18.55, 4.2], [-6, 436, 9, 6.5, -26.45,
 // of the hills. On the maps below they lie side by side; `col` is where a square begins, `cap` is higher than all of it.
 export const REALM = [-180, 286, 288, 572]
 const square = (x, z, far, col, cap) => ({ x0: x - far, z0: z - far, x1: x + far, z1: z + far, col, cap })
-export const PLACES = [{ x0: REALM[0], z0: REALM[1], x1: REALM[2], z1: REALM[3], col: 0, cap: 16 }, square(JX, JZ, 84, 480, 31), square(SX, SZ, 84, 672, 50)]
-export const W = 672 + 169, D = REALM[3] - REALM[1] + 1
+export const PLACES = [{ x0: REALM[0], z0: REALM[1], x1: REALM[2], z1: REALM[3], col: 0, cap: 16 }, square(JX, JZ, 84, 480, 31), square(SX, SZ, 84, 672, 50), { x0: MX - 37, z0: MZ - 78, x1: MX + 37, z1: MZ + 130, col: 864, cap: 50 }]
+export const W = 864 + 75, D = REALM[3] - REALM[1] + 1
 // Which of them a place is in, and which one a column of the maps belongs to.
 export function realm(x, z) { for (let n = 0; n < PLACES.length; n++) { const p = PLACES[n]; if (x >= p.x0 && z >= p.z0 && x < p.x1 && z < p.z1) return p } return null }
-export const owner = i => PLACES[i < PLACES[1].col ? 0 : i < PLACES[2].col ? 1 : 2]
+export const owner = i => PLACES.findLast(p => i >= p.col)
 // At each metre: how far from the wall, floor, ceiling, how far inside a shaft, the land above.
 export const open = new Float32Array(W * D), low = new Float32Array(W * D), over = new Float32Array(W * D), shaft = new Float32Array(W * D), top = new Float32Array(W * D)
 const T = 16, TW = ceil(W / T), TD = ceil(D / T), done = new Uint8Array(TW * TD)
@@ -159,10 +171,10 @@ export function mere(x, z) { for (const [a, b, rx, rz, level] of MERES) if (hypo
 export function hole(x, z) { if (cave(x, z) < -2) return -9; const h = land(x, z), { w, c, v, f } = at; return min(w, max(c - h, v), (h - f) * 2) }
 
 // The places in front of the mouths [x, z, r], and whether nothing may grow at a place because of them.
-export const DOORS = [[20, 374, 11], [120, 558, 15], [260, 405, 8], [JX + 66, JZ + 11, 14], [JX - 66, JZ - 7, 14], [SX + 47, SZ + 52, 14], [SX - 47, SZ - 50, 14], [SX + 8, SZ + 61, 6]]
+export const DOORS = [[20, 374, 11], [120, 558, 15], [260, 405, 8], [JX + 66, JZ + 11, 14], [JX - 66, JZ - 7, 14], [SX + 47, SZ + 52, 14], [SX - 47, SZ - 50, 14], [SX + 8, SZ + 61, 6], [MX - 8.5, MZ + 119, 8]]
 // The mouths as passages from outside to inside, and where in each of them the sky ends: there is the
 // broken edge of the land (see mouths.js). Where: x, z, the way out as a unit u, w, how wide, how high the land lies.
-export const MOUTHS = [WAYS[0], WAYS[1], WAYS[3], HILLWAYS[0], [...HILLWAYS[1]].reverse(), HILLWAYS[4], [...HILLWAYS[5]].reverse(), [...CHUTE].reverse()]
+export const MOUTHS = [WAYS[0], WAYS[1], WAYS[3], HILLWAYS[0], [...HILLWAYS[1]].reverse(), HILLWAYS[4], [...HILLWAYS[5]].reverse(), [...CHUTE].reverse(), [...ROAR].reverse()]
 let all = null
 export const lips = () => all ??= MOUTHS.map(way => {
   for (let k = 1; k < way.length; k++) {

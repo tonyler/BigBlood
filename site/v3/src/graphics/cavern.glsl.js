@@ -1,9 +1,9 @@
 import { D, PLACES, W } from '../world/under.js'
 
 // Where a place of the world lies on the maps of the caves, see under.js.
-// They lie side by side there: the hill in the north, the one in the west, and all the rest.
-const [ALL, WEST, NORTH] = PLACES, f = v => `(${v.toFixed(1)})`
-const pick = (p, of) => `(${p}.y<0.?${f(of(NORTH))}:${p}.x<-400.?${f(of(WEST))}:${f(of(ALL))})`
+// They lie side by side there: the highest mountain, the hill in the north, the one in the west, and all the rest.
+const [ALL, WEST, NORTH, HORN] = PLACES, f = v => `(${v.toFixed(1)})`
+const pick = (p, of) => `(${p}.y<0.?(${p}.x>${f(HORN.x0 - 40)}?${f(of(HORN))}:${f(of(NORTH))}):${p}.x<-400.?${f(of(WEST))}:${f(of(ALL))})`
 export const inRealm = p => `(${PLACES.map(o => `${p}.x>${f(o.x0)}&&${p}.x<${f(o.x1)}&&${p}.y>${f(o.z0)}&&${p}.y<${f(o.z1)}`).join('||')})`
 export const onMap = p => `vec2((${p}.y-${pick(p, o => o.z0)}+.5)/${f(D)},(${p}.x-${pick(p, o => o.x0 - o.col)}+.5)/${f(W)})`
 

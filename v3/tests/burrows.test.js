@@ -11,6 +11,8 @@ import { cave } from '../src/world/under.js'
 
 const { hypot, sin, cos, floor } = Math
 const step = (w, n, side = 0, ahead = 0) => { for (let i = 0; i < n; i++) w.update(1 / 60, side, ahead) }
+// One way out lies inside a mountain, see mountain.test.js; all the others are out in the open.
+const OUTSIDE = EXITS.filter(e => e[4] === undefined)
 
 test('nobody on foot is ever far from a ride, a hamlet or a burrow', () => {
   const out = [...Object.entries(HOMES).filter(([k]) => !/jet|lake|river|boat/.test(k)).map(([, v]) => v), ...LINE.map(l => l.home), ...BURROWS]
@@ -24,7 +26,7 @@ test('nobody on foot is ever far from a ride, a hamlet or a burrow', () => {
 })
 
 test('every hole lies dry, fairly level and in the open, and nothing grows in it or where one flies out', () => {
-  for (const [x, z] of [...BURROWS, ...EXITS.map(e => [e[1], e[2]])]) {
+  for (const [x, z] of [...BURROWS, ...OUTSIDE.map(e => [e[1], e[2]])]) {
     const where = `${x} ${z}`
     assert.ok(ground(x, z) >= 1 && shore(x, z) > 2, `${where} is wet`)
     assert.ok(hypot(...slope(x, z)) < 0.45, `${where} is steep: ${hypot(...slope(x, z)).toFixed(2)}`)
@@ -65,7 +67,7 @@ test('the referee knows about it', () => {
 })
 
 test('they come out in every kind of land, never in the snow of the peak', () => {
-  assert.equal(new Set(BURROWS.map(b => b[2])).size, EXITS.length, 'every way out is used')
+  assert.equal(new Set(BURROWS.map(b => b[2])).size, OUTSIDE.length, 'every way out is used')
   const kinds = new Set(BURROWS.map(([x, z]) => { const l = { ...lands(x, z) }; return Object.keys(l).sort((a, b) => l[b] - l[a])[0] })); assert.equal(kinds.size, 5)
   assert.ok(BURROWS.every(([x, z]) => snow(x, z) < 0.3) && SITES.length > 8)
 })

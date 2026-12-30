@@ -2,6 +2,7 @@ import { DataUtils } from 'three'
 import { PAINTS } from './kit.js'
 import { perlin2 } from './noise.js'
 import { HILLS, lands } from './lands.js'
+import { SUMMIT } from './mountain.js'
 import { BONES, CITY, CRYSTAL, D, DEN, GEMS, GROVE, HOARD, HOLLOW, MINE, NOOK, ROOTS, TEMPLE, VEIN, W, digging, low, open, over, owner, realm, shaft, slick, top } from './under.js'
 
 // Carves the stone of the caves and works out how light it is in them. Their floor has the very
@@ -24,7 +25,8 @@ const STONES = [
   [TEMPLE, 'a8a070', '7c7c62', 'a09468'], [CRYSTAL, '5c94a4', '4a6c94', '64808e'], [HOARD, 'b08a5a', '8a6648', 'a8885c'], [VEIN, 'b4824a', '80563c', '8c6a4a'], [NOOK, '8f9a7c', '6c7660', '84806a'],
   [GEMS, '9a8cc0', '6f6298', '8a7fa4'], [ROOTS, 'b0966e', '7f6a50', '9a8260'], [DEN, 'c4ecfc', '86c2ee', 'd8ecf6'],
   // The hills have a stone of their own: moss and sand, and ice.
-  [[HILLS[1][0], HILLS[1][1], 90, 90, 9, 90], 'b4b290', '868c74', 'a49a72'], [[HILLS[2][0], HILLS[2][1], 90, 90, 24, 90], 'a4dafa', '64aae6', 'cfe8f6']
+  [[HILLS[1][0], HILLS[1][1], 90, 90, 9, 90], 'b4b290', '868c74', 'a49a72'], [[HILLS[2][0], HILLS[2][1], 90, 90, 24, 90], 'a4dafa', '64aae6', 'cfe8f6'],
+  [[SUMMIT[0], SUMMIT[1] + 26, 45, 120, 20, 40], '7c88a4', '525c78', '8c98b0']
 ].map(([o, ...c]) => [o, ...c.map(hex)])
 const DEEPER = ['8a8799', '676579', '7c7886'].map(hex), UPPER = ['b09c84', '8c7a6c', 'a58a68'].map(hex), MOSS = hex('7f9a4c'), SAND = hex('eec48c'), SNOW = hex('f0f6fc'), ICY = hex('eefaff')
 // What lies on the edge of a hole: moss, or in the desert sand, or snow.

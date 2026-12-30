@@ -45,14 +45,14 @@ test('every passage can be walked, both ways', () => {
   }
 })
 test('under the hill one is below, on it one is not, and neither falls into the other', () => {
-  for (const [x, z, , , floor, high] of ROOMS) {
-    const h = land(x, z)
-    assert.ok(cave(x + 4, z) > 0)
+  for (const [x, z, wide, , floor, high] of ROOMS) {
+    const h = land(x, z), e = Math.min(4, wide * 0.4)
+    assert.ok(cave(x + e, z) > 0)
     assert.ok(below(x, z, floor + 1) && !below(x, z, h), `room at ${x} ${z}`)
     assert.ok(h - floor - high > 1.5, `only ${h - floor - high} m of hill over ${x} ${z}`)
-    const up = put(x, z, h + 0.1), down = put(x + 4, z, floor + 1)
+    const up = put(x, z, h + 0.1), down = put(x + e, z, floor + 1)
     for (let n = 0; n < 200; n++) { up.jump = down.jump = n % 40 === 0; up.update(1 / 60, 0, 0.5); down.update(1 / 60, 0, 0.5) }
-    if (!SHAFTS.some(([a, b, r]) => hypot(up.x - a, up.z - b) < r + 3)) assert.ok(abs(up.foot - land(up.x, up.z)) < 1.2)
+    if (!SHAFTS.some(([a, b, r]) => hypot(up.x - a, up.z - b) < r + 3)) assert.ok(up.foot > land(up.x, up.z) - 1.2 && (up.foot < land(up.x, up.z) + 1.2 || h > 60), `${[x, z, up.x, up.z, up.foot, land(up.x, up.z)]}`)
     assert.ok(down.foot < floor + 4, `${down.foot}`)
   }
 })

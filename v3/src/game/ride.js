@@ -29,8 +29,8 @@ export class Ride {
     this.reset()
   }
   reset() {
-    const [x, z, yaw] = this.home
-    Object.assign(this, { x, z, yaw, y: ground(x, z), vx: 0, vz: 0, vy: 0, spin: 0, pitch: 0, roll: 0, calm: 0 })
+    const [x, z, yaw, y = ground(x, z)] = this.home
+    Object.assign(this, { x, z, yaw, y, vx: 0, vz: 0, vy: 0, spin: 0, pitch: 0, roll: 0, calm: 0 })
     this.asked[0] = 1e9
     this.pose()
   }

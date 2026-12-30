@@ -10,7 +10,7 @@ import { HILLS } from '../src/world/lands.js'
 import { plot } from '../src/world/flora.js'
 import { TILE, ground, land } from '../src/world/terrain.js'
 import { Blocks } from '../src/world/blocks.js'
-import { CHUTE, DEN, GEMS, HILLWAYS, ICE, LANES, MOUTHS, PLACES, ROOTS, SHRINE, at, below, cave, hole, lips, roof, slick } from '../src/world/under.js'
+import { CHUTE, DEN, GEMS, HILLWAYS, ICE, LANES, MOUTHS, PLACES, ROAR, ROOTS, SHRINE, at, below, cave, hole, lips, roof, slick } from '../src/world/under.js'
 import { Spots } from '../src/game/spots.js'
 import { Walker } from '../src/game/walker.js'
 import { Plane, Truck, near } from '../src/game/rides.js'
@@ -163,7 +163,7 @@ test('nobody gets through the rock, and there is hill enough over it', () => {
   }
 })
 test('the hills open only at their mouths, at the end of the slide and over the shrine', () => {
-  const doors = [HILLWAYS[0][0], HILLWAYS[1].at(-1), HILLWAYS[4][0], HILLWAYS[5].at(-1)].map(([x, z]) => [x, z, 34]).concat([[...CHUTE.at(-1).slice(0, 2), 18], [SHRINE[0] - 2, SHRINE[1] - 9, 7]])
+  const doors = [HILLWAYS[0][0], HILLWAYS[1].at(-1), HILLWAYS[4][0], HILLWAYS[5].at(-1), ROAR.at(-1)].map(([x, z]) => [x, z, 34]).concat([[...CHUTE.at(-1).slice(0, 2), 18], [SHRINE[0] - 2, SHRINE[1] - 9, 7]])
   for (const { x0, z0, x1, z1 } of PLACES.slice(1)) for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) if (hole(x, z) > 0) assert.ok(doors.some(([a, b, r]) => hypot(a - x, b - z) < r), `a hole at ${x} ${z}`)
 })
 test('the things worth finding are within reach, and every dog has room', () => {
@@ -193,7 +193,7 @@ test('a mouth is a hole in the land: nothing marks it from afar, and one walks r
   for (const [n, { x, z, u, w, r }] of lips().entries()) {
     const from = [x + u * (r + 22), z + w * (r + 22)], to = [x - u * 6, z - w * 6]
     // Up the slide nobody walks: it is ice, and leads out.
-    if (n === MOUTHS.length - 1) { const g = put(...to); g.foot = (cave(...to), at.f); assert.equal(go(g, [from]), ''); continue }
+    if (n === 7) { const g = put(...to); g.foot = (cave(...to), at.f); assert.equal(go(g, [from]), ''); continue }
     const g = put(...from); assert.equal(go(g, [to]), '', `mouth ${n}`); assert.ok(g.foot < land(...to) - 1.5, `${n}: ${told(g)}`)
   }
 })

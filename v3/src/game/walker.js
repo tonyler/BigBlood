@@ -392,7 +392,7 @@ export class Walker {
       else if (this.leap) this.leap = Math.max(0, this.leap - TICK / 0.42)
       if (support > -50 && this.momentum) this.jerk += clamp(this.foot - before - 0.06, 0, STAIR)
     } else this.grounded = false
-    if (this.grounded && this.momentum && !this.arena && support < -50) { const hole = burrow(this.x, this.z); if (hole) { this.falls(hole); return } }
+    if (this.grounded && this.momentum && !this.arena && support < -50) { const hole = burrow(this.x, this.z, this.foot); if (hole) { this.falls(hole); return } }
     for (let j = 0; j < 6; j++) this.tracks[j * 4 + 2] += TICK
     if (this.grounded || depth > 0) this.contact()
     this.lift = this.foot - floor
@@ -401,11 +401,11 @@ export class Walker {
   // Into a burrow. It is at the other end at once, only deep in the ground, so that the land there is
   // ready when it comes out and nobody sees it lie about meanwhile.
   falls([x, z, to, seconds]) {
-    const [, a, b, yaw] = EXITS[to], far = nearest(a, x) - x, wide = nearest(b, z) - z
-    this.slip = { t: 0, seconds, yaw, lean: 0, from: [x, z] }
+    const [, a, b, yaw, deep] = EXITS[to], far = nearest(a, x) - x, wide = nearest(b, z) - z
+    this.slip = { t: 0, seconds, yaw, lean: 0, from: [x, z], deep }
     this.hits.push(['burrow', 1])
     this.bears(far, wide); this.x = x + far; this.z = z + wide
-    this.foot = ground(this.x, this.z) - BURIED
+    this.foot = ground(this.x, this.z, deep) - BURIED
     this.leap = this.wish = this.late = this.rise = this.lift = 0; this.grounded = this.sliding = this.crouching = this.jump = false
     this.go[0] = this.go[1] = this.drift[0] = this.drift[1] = 0; this.deck = null; this.support = -100
   }
@@ -414,7 +414,7 @@ export class Walker {
     s.t += TICK / s.seconds; s.lean += (clamp(side, -1, 1) - s.lean) * 0.06; this.jump = false
     if (s.t < 1) return
     this.slip = null
-    this.foot = ground(this.x, this.z) + 0.1; this.rise = 5.4; this.yaw = s.yaw; this.pitch = 0
+    this.foot = ground(this.x, this.z, s.deep) + 0.1; this.rise = 5.4; this.yaw = s.yaw; this.pitch = 0
     this.drift[0] = Math.sin(s.yaw) * 0.045; this.drift[1] = -Math.cos(s.yaw) * 0.045   // thrown: that lasts until it lands
     this.hits.push(['out', 1])
   }

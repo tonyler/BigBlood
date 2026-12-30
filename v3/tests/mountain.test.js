@@ -5,6 +5,7 @@ import { village } from '../src/world/village.js'
 import { Blocks } from '../src/world/blocks.js'
 import { ground } from '../src/world/terrain.js'
 import { BASE, CAMP, GUST, HIGH_HOLE, ROAD, SUMMIT, TRACK, WALLS, spot, winding } from '../src/world/mountain.js'
+import { below } from '../src/world/under.js'
 import { EXITS } from '../src/world/burrows.js'
 import { CORD, Pair, brink } from '../src/game/pair.js'
 import { Friend, picture, read } from '../src/game/friends.js'
@@ -125,7 +126,7 @@ test('three rocks at the top hide a hole, and it leads down', () => {
   const w = put(X - 1, Z - 1); w.chute = false
   assert.ok(!walk(w, ...HIGH_HOLE, 8, 0.1) && w.slip, told(w))
   for (let n = 0; n < 60 * 12 && w.slip; n++) w.update(1 / 60, 0, 0)
-  const [, x, z] = EXITS.find(e => e[0] === 'howlhorn'); assert.ok(hypot(w.x - x, w.z - z) < 4, told(w))
+  const [, x, z] = EXITS.find(e => e[0] === 'heart'); assert.ok(hypot(w.x - x, w.z - z) < 4 && w.foot < 40 && below(w.x, w.z, w.foot), told(w))
 })
 test('nothing grows on the horn that one could climb or throw a rope at', () => {
   const grown = []
