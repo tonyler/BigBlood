@@ -1,0 +1,1034 @@
+{
+  "schemaVersion": 1,
+  "planet": {
+    "id": "sunvale",
+    "name": "Sunvale",
+    "units": "metres",
+    "axes": "x east, z south, y up",
+    "wrapMetres": 3200,
+    "range": "x and z from -1600 up to 1600; the planet closes on itself in both directions",
+    "seaLevelY": 0,
+    "terrainSource": {
+      "repository": "https://github.com/tonyler/BigBlood",
+      "path": "v3/src/world/terrain.js",
+      "commit": "f7d609f0941922e7296f4b2f433bf09a2ba37298"
+    }
+  },
+  "rules": {
+    "default": "Everything that is not inside a plot of this file is public and not buildable, on the ground, below it and in the air.",
+    "ids": "An ID is given once. It is never changed, renumbered or used again; a plot that is given up stays here as \"retired\".",
+    "boundary": "A box lies in a plot when min <= box <= max on x and z, and between lowestY and highestY.",
+    "height": "maxBuildingHeight is measured from heightDatumY, the highest ground of the plot when it was surveyed. It does not move when the ground is built on.",
+    "trees": "Trees inside a plot may be cleared. survey.trees counts them.",
+    "survey": "Measured every half metre of a plot. access.route leads from the road to the gate, its last point; walkToRoadMetres is its length. roadDistanceMetres runs from the plot to the edge of the protected strip of access.road.",
+    "maxSlope": 0.2,
+    "roadFromCentreMetres": 8,
+    "landmarkMetres": 25,
+    "waterMetres": 20,
+    "betweenPlotsMetres": 4
+  },
+  "zones": {
+    "residential": {
+      "name": "Homes",
+      "maxBuildingHeight": 8,
+      "uses": ["home", "garden", "workshop at home"]
+    },
+    "commercial": {
+      "name": "Businesses and entertainment",
+      "maxBuildingHeight": 12,
+      "uses": ["shop", "café or restaurant", "studio or office", "entertainment venue", "gallery"]
+    },
+    "community": {
+      "name": "Community headquarters",
+      "maxBuildingHeight": 18,
+      "uses": ["headquarters of a team, validator or DAO", "meeting hall", "event ground", "shared workshop", "public garden"]
+    }
+  },
+  "roles": {
+    "manager": "may build, and may name and remove builders",
+    "builder": "may build"
+  },
+  "plots": [
+    {
+      "id": "sunvale-r-001",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "village",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [23, 71],
+        "max": [39, 87]
+      },
+      "areaSquareMetres": 256,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 6,
+      "heightDatumY": 1,
+      "highestY": 7,
+      "lowestY": -0.05,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-village-shops",
+        "route": [[21.8, 104], [21.8, 88.6], [31, 88.6], [31, 87]]
+      },
+      "survey": {
+        "lowestGroundY": 0.95,
+        "highestGroundY": 1,
+        "maxSlope": 0.09,
+        "trees": 0,
+        "walkToRoadMetres": 26.2,
+        "roadDistanceMetres": 2
+      }
+    },
+    {
+      "id": "sunvale-r-002",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "village",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [43, 71],
+        "max": [59, 87]
+      },
+      "areaSquareMetres": 256,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 6,
+      "heightDatumY": 1,
+      "highestY": 7,
+      "lowestY": -0.07,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-village-shops",
+        "route": [[21.8, 104], [21.8, 88.6], [51, 88.6], [51, 87]]
+      },
+      "survey": {
+        "lowestGroundY": 0.94,
+        "highestGroundY": 1,
+        "maxSlope": 0.11,
+        "trees": 0,
+        "walkToRoadMetres": 46.2,
+        "roadDistanceMetres": 2
+      }
+    },
+    {
+      "id": "sunvale-r-003",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "village",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-70, 130],
+        "max": [-54, 146]
+      },
+      "areaSquareMetres": 256,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 6,
+      "heightDatumY": 1.13,
+      "highestY": 7.13,
+      "lowestY": 0,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-62, 121.4], [-62, 130]]
+      },
+      "survey": {
+        "lowestGroundY": 1,
+        "highestGroundY": 1.13,
+        "maxSlope": 0.2,
+        "trees": 0,
+        "walkToRoadMetres": 8.6,
+        "roadDistanceMetres": 0.3
+      }
+    },
+    {
+      "id": "sunvale-r-004",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [312, 50],
+        "max": [328, 66]
+      },
+      "areaSquareMetres": 256,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 4.64,
+      "highestY": 12.64,
+      "lowestY": 2.39,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[339, 58], [328, 58]]
+      },
+      "survey": {
+        "lowestGroundY": 3.39,
+        "highestGroundY": 4.63,
+        "maxSlope": 0.18,
+        "trees": 1,
+        "walkToRoadMetres": 11,
+        "roadDistanceMetres": 1.27
+      }
+    },
+    {
+      "id": "sunvale-r-005",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [312, 26],
+        "max": [332, 46]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 4.44,
+      "highestY": 12.44,
+      "lowestY": 2.25,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[342, 36], [332, 36]]
+      },
+      "survey": {
+        "lowestGroundY": 3.26,
+        "highestGroundY": 4.44,
+        "maxSlope": 0.16,
+        "trees": 0,
+        "walkToRoadMetres": 10,
+        "roadDistanceMetres": 0.81
+      }
+    },
+    {
+      "id": "sunvale-r-006",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [312, 2],
+        "max": [332, 22]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 5.25,
+      "highestY": 13.25,
+      "lowestY": 2.33,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[342, 12], [332, 12]]
+      },
+      "survey": {
+        "lowestGroundY": 3.34,
+        "highestGroundY": 5.24,
+        "maxSlope": 0.15,
+        "trees": 1,
+        "walkToRoadMetres": 10,
+        "roadDistanceMetres": 2
+      }
+    },
+    {
+      "id": "sunvale-r-007",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [312, -22],
+        "max": [332, -2]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 5.43,
+      "highestY": 13.43,
+      "lowestY": 2.51,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[342, -12], [332, -12]]
+      },
+      "survey": {
+        "lowestGroundY": 3.52,
+        "highestGroundY": 5.43,
+        "maxSlope": 0.15,
+        "trees": 0,
+        "walkToRoadMetres": 10,
+        "roadDistanceMetres": 2
+      }
+    },
+    {
+      "id": "sunvale-r-008",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [352, 46],
+        "max": [372, 66]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 3.36,
+      "highestY": 11.36,
+      "lowestY": 1.39,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[340.5, 56], [352, 56]]
+      },
+      "survey": {
+        "lowestGroundY": 2.4,
+        "highestGroundY": 3.35,
+        "maxSlope": 0.06,
+        "trees": 3,
+        "walkToRoadMetres": 11.5,
+        "roadDistanceMetres": 2.89
+      }
+    },
+    {
+      "id": "sunvale-r-009",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [378, 44],
+        "max": [396, 62]
+      },
+      "areaSquareMetres": 324,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 2.3,
+      "highestY": 10.3,
+      "lowestY": 0.5,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[342, 42.5], [387, 42.5], [387, 44]]
+      },
+      "survey": {
+        "lowestGroundY": 1.51,
+        "highestGroundY": 2.29,
+        "maxSlope": 0.07,
+        "trees": 1,
+        "walkToRoadMetres": 46.5,
+        "roadDistanceMetres": 28.22
+      }
+    },
+    {
+      "id": "sunvale-r-010",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [352, -32],
+        "max": [372, -12]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 3.36,
+      "highestY": 11.36,
+      "lowestY": 1.12,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[342, -22], [352, -22]]
+      },
+      "survey": {
+        "lowestGroundY": 2.13,
+        "highestGroundY": 3.35,
+        "maxSlope": 0.19,
+        "trees": 0,
+        "walkToRoadMetres": 10,
+        "roadDistanceMetres": 2
+      }
+    },
+    {
+      "id": "sunvale-r-011",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [378, -36],
+        "max": [396, -18]
+      },
+      "areaSquareMetres": 324,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 1.96,
+      "highestY": 9.96,
+      "lowestY": -0.03,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[342, -8], [387, -8], [387, -18]]
+      },
+      "survey": {
+        "lowestGroundY": 0.98,
+        "highestGroundY": 1.95,
+        "maxSlope": 0.06,
+        "trees": 4,
+        "walkToRoadMetres": 55,
+        "roadDistanceMetres": 28
+      }
+    },
+    {
+      "id": "sunvale-r-012",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-390, 38],
+        "max": [-370, 58]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 7.99,
+      "highestY": 15.99,
+      "lowestY": 4.73,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-west",
+        "route": [[-418, 36], [-390, 48]]
+      },
+      "survey": {
+        "lowestGroundY": 5.73,
+        "highestGroundY": 7.99,
+        "maxSlope": 0.17,
+        "trees": 7,
+        "walkToRoadMetres": 30.46,
+        "roadDistanceMetres": 12.1
+      }
+    },
+    {
+      "id": "sunvale-r-013",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-344, 50],
+        "max": [-324, 70]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 6.09,
+      "highestY": 14.09,
+      "lowestY": 2.95,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-356, 115.5], [-356, 77], [-334, 77], [-334, 70]]
+      },
+      "survey": {
+        "lowestGroundY": 3.96,
+        "highestGroundY": 6.08,
+        "maxSlope": 0.18,
+        "trees": 5,
+        "walkToRoadMetres": 67.5,
+        "roadDistanceMetres": 38.74
+      }
+    },
+    {
+      "id": "sunvale-r-014",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-408, 66],
+        "max": [-388, 86]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 10.55,
+      "highestY": 18.55,
+      "lowestY": 7.38,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-398, 102.6], [-398, 86]]
+      },
+      "survey": {
+        "lowestGroundY": 8.38,
+        "highestGroundY": 10.54,
+        "maxSlope": 0.19,
+        "trees": 5,
+        "walkToRoadMetres": 16.6,
+        "roadDistanceMetres": 5.03
+      }
+    },
+    {
+      "id": "sunvale-r-015",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-418, 112],
+        "max": [-398, 132]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 12.82,
+      "highestY": 20.82,
+      "lowestY": 8.84,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-408, 99.6], [-408, 112]]
+      },
+      "survey": {
+        "lowestGroundY": 9.84,
+        "highestGroundY": 12.82,
+        "maxSlope": 0.17,
+        "trees": 4,
+        "walkToRoadMetres": 12.4,
+        "roadDistanceMetres": 1
+      }
+    },
+    {
+      "id": "sunvale-r-016",
+      "planetId": "sunvale",
+      "zone": "residential",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-446, 108],
+        "max": [-426, 128]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 8,
+      "heightDatumY": 13.52,
+      "highestY": 21.52,
+      "lowestY": 10.16,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-425, 88.8], [-432, 108]]
+      },
+      "survey": {
+        "lowestGroundY": 11.17,
+        "highestGroundY": 13.51,
+        "maxSlope": 0.19,
+        "trees": 1,
+        "walkToRoadMetres": 20.44,
+        "roadDistanceMetres": 5.42
+      }
+    },
+    {
+      "id": "sunvale-c-001",
+      "planetId": "sunvale",
+      "zone": "commercial",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [316, 120],
+        "max": [340, 144]
+      },
+      "areaSquareMetres": 576,
+      "allowedUses": ["shop", "café or restaurant", "studio or office", "entertainment venue", "gallery"],
+      "maxBuildingHeight": 12,
+      "heightDatumY": 4.16,
+      "highestY": 16.16,
+      "lowestY": 2.4,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-east",
+        "route": [[328, 108.4], [328, 120]]
+      },
+      "survey": {
+        "lowestGroundY": 3.41,
+        "highestGroundY": 4.16,
+        "maxSlope": 0.09,
+        "trees": 0,
+        "walkToRoadMetres": 11.6,
+        "roadDistanceMetres": 0.93
+      }
+    },
+    {
+      "id": "sunvale-c-002",
+      "planetId": "sunvale",
+      "zone": "commercial",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [346, 121],
+        "max": [370, 145]
+      },
+      "areaSquareMetres": 576,
+      "allowedUses": ["shop", "café or restaurant", "studio or office", "entertainment venue", "gallery"],
+      "maxBuildingHeight": 12,
+      "heightDatumY": 3.37,
+      "highestY": 15.37,
+      "lowestY": 1.48,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-east",
+        "route": [[358, 109.6], [358, 121]]
+      },
+      "survey": {
+        "lowestGroundY": 2.49,
+        "highestGroundY": 3.36,
+        "maxSlope": 0.04,
+        "trees": 1,
+        "walkToRoadMetres": 11.4,
+        "roadDistanceMetres": 2.63
+      }
+    },
+    {
+      "id": "sunvale-c-003",
+      "planetId": "sunvale",
+      "zone": "commercial",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [352, 74],
+        "max": [374, 98]
+      },
+      "areaSquareMetres": 528,
+      "allowedUses": ["shop", "café or restaurant", "studio or office", "entertainment venue", "gallery"],
+      "maxBuildingHeight": 10,
+      "heightDatumY": 3.46,
+      "highestY": 13.46,
+      "lowestY": 1.34,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-east",
+        "route": [[363, 110], [363, 98]]
+      },
+      "survey": {
+        "lowestGroundY": 2.34,
+        "highestGroundY": 3.45,
+        "maxSlope": 0.2,
+        "trees": 1,
+        "walkToRoadMetres": 12,
+        "roadDistanceMetres": 3.27
+      }
+    },
+    {
+      "id": "sunvale-c-004",
+      "planetId": "sunvale",
+      "zone": "commercial",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [378, 66],
+        "max": [398, 86]
+      },
+      "areaSquareMetres": 400,
+      "allowedUses": ["shop", "café or restaurant", "studio or office", "entertainment venue", "gallery"],
+      "maxBuildingHeight": 10,
+      "heightDatumY": 2.3,
+      "highestY": 12.3,
+      "lowestY": 0.57,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-east",
+        "route": [[388, 111.5], [388, 86]]
+      },
+      "survey": {
+        "lowestGroundY": 1.58,
+        "highestGroundY": 2.29,
+        "maxSlope": 0.05,
+        "trees": 0,
+        "walkToRoadMetres": 25.5,
+        "roadDistanceMetres": 16.78
+      }
+    },
+    {
+      "id": "sunvale-c-005",
+      "planetId": "sunvale",
+      "zone": "commercial",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-342, 138],
+        "max": [-318, 162]
+      },
+      "areaSquareMetres": 576,
+      "allowedUses": ["shop", "café or restaurant", "studio or office", "entertainment venue", "gallery"],
+      "maxBuildingHeight": 12,
+      "heightDatumY": 3.66,
+      "highestY": 15.66,
+      "lowestY": 1.2,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-324, 124.8], [-330, 138]]
+      },
+      "survey": {
+        "lowestGroundY": 2.2,
+        "highestGroundY": 3.65,
+        "maxSlope": 0.15,
+        "trees": 4,
+        "walkToRoadMetres": 14.5,
+        "roadDistanceMetres": 2.92
+      }
+    },
+    {
+      "id": "sunvale-c-006",
+      "planetId": "sunvale",
+      "zone": "commercial",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-352, 84],
+        "max": [-328, 108]
+      },
+      "areaSquareMetres": 576,
+      "allowedUses": ["shop", "café or restaurant", "studio or office", "entertainment venue", "gallery"],
+      "maxBuildingHeight": 12,
+      "heightDatumY": 8.23,
+      "highestY": 20.23,
+      "lowestY": 3.54,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-340, 120], [-340, 108]]
+      },
+      "survey": {
+        "lowestGroundY": 4.54,
+        "highestGroundY": 8.23,
+        "maxSlope": 0.18,
+        "trees": 5,
+        "walkToRoadMetres": 12,
+        "roadDistanceMetres": 0.05
+      }
+    },
+    {
+      "id": "sunvale-c-007",
+      "planetId": "sunvale",
+      "zone": "commercial",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-384, 74],
+        "max": [-360, 98]
+      },
+      "areaSquareMetres": 576,
+      "allowedUses": ["shop", "café or restaurant", "studio or office", "entertainment venue", "gallery"],
+      "maxBuildingHeight": 12,
+      "heightDatumY": 9.51,
+      "highestY": 21.51,
+      "lowestY": 6.41,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-372, 108], [-372, 98]]
+      },
+      "survey": {
+        "lowestGroundY": 7.42,
+        "highestGroundY": 9.51,
+        "maxSlope": 0.17,
+        "trees": 6,
+        "walkToRoadMetres": 10,
+        "roadDistanceMetres": 0.43
+      }
+    },
+    {
+      "id": "sunvale-h-001",
+      "planetId": "sunvale",
+      "zone": "community",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [324, 152],
+        "max": [372, 200]
+      },
+      "areaSquareMetres": 2304,
+      "allowedUses": ["headquarters of a team, validator or DAO", "meeting hall", "event ground", "shared workshop", "public garden"],
+      "maxBuildingHeight": 18,
+      "heightDatumY": 3.98,
+      "highestY": 21.98,
+      "lowestY": 1.51,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-east",
+        "route": [[343, 109], [343, 152]]
+      },
+      "survey": {
+        "lowestGroundY": 2.52,
+        "highestGroundY": 3.98,
+        "maxSlope": 0.05,
+        "trees": 3,
+        "walkToRoadMetres": 43,
+        "roadDistanceMetres": 33.46
+      }
+    },
+    {
+      "id": "sunvale-h-002",
+      "planetId": "sunvale",
+      "zone": "community",
+      "district": "east-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [352, -4],
+        "max": [396, 40]
+      },
+      "areaSquareMetres": 1936,
+      "allowedUses": ["headquarters of a team, validator or DAO", "meeting hall", "event ground", "shared workshop", "public garden"],
+      "maxBuildingHeight": 14,
+      "heightDatumY": 3.34,
+      "highestY": 17.34,
+      "lowestY": 0.25,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-north-east",
+        "route": [[342, 18], [352, 18]]
+      },
+      "survey": {
+        "lowestGroundY": 1.26,
+        "highestGroundY": 3.33,
+        "maxSlope": 0.07,
+        "trees": 12,
+        "walkToRoadMetres": 10,
+        "roadDistanceMetres": 2
+      }
+    },
+    {
+      "id": "sunvale-h-003",
+      "planetId": "sunvale",
+      "zone": "community",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-350, 170],
+        "max": [-310, 212]
+      },
+      "areaSquareMetres": 1680,
+      "allowedUses": ["headquarters of a team, validator or DAO", "meeting hall", "event ground", "shared workshop", "public garden"],
+      "maxBuildingHeight": 18,
+      "heightDatumY": 2.84,
+      "highestY": 20.84,
+      "lowestY": 1.2,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-346, 118.6], [-346, 166], [-330, 166], [-330, 170]]
+      },
+      "survey": {
+        "lowestGroundY": 2.2,
+        "highestGroundY": 2.83,
+        "maxSlope": 0.16,
+        "trees": 4,
+        "walkToRoadMetres": 67.4,
+        "roadDistanceMetres": 31.29
+      }
+    },
+    {
+      "id": "sunvale-h-004",
+      "planetId": "sunvale",
+      "zone": "community",
+      "district": "west-gate",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [-426, 150],
+        "max": [-386, 190]
+      },
+      "areaSquareMetres": 1600,
+      "allowedUses": ["headquarters of a team, validator or DAO", "meeting hall", "event ground", "shared workshop", "public garden"],
+      "maxBuildingHeight": 18,
+      "heightDatumY": 12.37,
+      "highestY": 30.37,
+      "lowestY": 9.15,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-road-west",
+        "route": [[-423, 91.7], [-423, 118], [-421, 124], [-421, 142], [-406, 142], [-406, 150]]
+      },
+      "survey": {
+        "lowestGroundY": 10.16,
+        "highestGroundY": 12.36,
+        "maxSlope": 0.19,
+        "trees": 11,
+        "walkToRoadMetres": 73.62,
+        "roadDistanceMetres": 33.95
+      }
+    }
+  ],
+  "protected": [
+    {"id": "sunvale-p-village", "label": "Village: houses, square and streets", "rect": [-32, 62, 21.5, 156]},
+    {"id": "sunvale-p-village-shops", "label": "Village: shops, halls and the obstacle course", "rect": [21.5, 89, 72, 156]},
+    {"id": "sunvale-p-village-hangar", "label": "Village: hangar", "rect": [-52, 134, -28, 156]},
+    {"id": "sunvale-p-airstrip", "label": "Runway, parked planes and the way in and out", "rect": [-200, 150, 200, 176]},
+    {"id": "sunvale-p-lake", "label": "Lake", "rect": [-85, 52, -15, 120]},
+    {"id": "sunvale-p-meadow", "label": "Meadow with its ponds and fields", "rect": [-68, -60, 68, 66]},
+    {"id": "sunvale-p-meadow-mountain", "label": "Mountain trail", "rect": [-75, -125, 75, -50]},
+    {"id": "sunvale-p-road-east", "label": "East road, from the village to the beach", "line": [[62, 106], [82, 106], [104, 110], [150, 114], [205, 110], [262, 122], [330, 108], [398, 112]], "halfWidth": 8},
+    {"id": "sunvale-p-road-south", "label": "South road, from the village to the desert", "line": [[20, 167], [22, 184], [16, 206], [6, 262], [14, 330], [44, 440], [56, 540]], "halfWidth": 8},
+    {"id": "sunvale-p-road-west", "label": "West road, from the village to the rope bridge", "line": [[-25, 106], [-36, 114], [-52, 121], [-78, 122], [-120, 130], [-205, 124], [-300, 132], [-420, 96], [-470, 24], [-500, -8], [-531, -20]], "halfWidth": 8},
+    {"id": "sunvale-p-road-temple", "label": "Temple road", "line": [[-634, -20], [-672, -52], [-704, -112], [-738, -150]], "halfWidth": 8},
+    {"id": "sunvale-p-road-north-east", "label": "North-east road, to the red woods", "line": [[330, 108], [342, 40], [342, -40], [326, -130], [296, -210], [280, -290], [284, -350], [304, -420], [330, -490], [372, -570], [404, -650], [396, -712], [357, -711], [342, -698]], "halfWidth": 8},
+    {"id": "sunvale-p-road-cape", "label": "Cape road, to the sea hamlet", "line": [[342, -40], [400, -62], [470, -72], [530, -74], [600, -76], [680, -86], [780, -104], [880, -108], [980, -84], [1060, -80], [1082, -94], [1089, -126]], "halfWidth": 8},
+    {"id": "sunvale-p-road-north-west", "label": "North-west road, to the mountains", "line": [[-445, 60], [-400, 20], [-350, -60], [-306, -150], [-276, -230], [-270, -300], [-280, -350], [-304, -410], [-340, -480], [-384, -560], [-424, -640], [-400, -678], [-352, -687]], "halfWidth": 8},
+    {"id": "sunvale-p-road-river", "label": "River road, to the jungle hamlet", "line": [[-470, 24], [-540, 60], [-604, 112], [-700, 175], [-760, 165], [-860, 150], [-900, 153]], "halfWidth": 8},
+    {"id": "sunvale-p-road-jungle-hill", "label": "Jungle hill road", "line": [[-748, 167], [-712, 220], [-706, 290], [-737, 306]], "halfWidth": 8},
+    {"id": "sunvale-p-road-snow-hill", "label": "Mountain hill road", "line": [[-400, -678], [-452, -740], [-452, -792], [-447, -802], [-424, -803], [-400, -808]], "halfWidth": 8},
+    {"id": "sunvale-p-road-mountain", "label": "Mountain road", "line": [[-300, -676], [-262, -700], [-250, -740], [-243, -772], [-223, -776], [-204, -784], [-186, -794], [-172, -807], [-159, -822], [-150, -838], [-143, -855], [-140, -872], [-140, -890], [-142, -907], [-147, -922], [-154, -937], [-164, -949], [-175, -960], [-187, -968], [-200, -974], [-214, -977], [-227, -978], [-240, -977], [-253, -974], [-264, -969], [-274, -962], [-282, -954], [-288, -945]], "halfWidth": 10},
+    {"id": "sunvale-p-mountain", "label": "Highest mountain", "circle": [-243, -900, 200]},
+    {"id": "sunvale-p-caves-1", "label": "Caves and the land above them", "rect": [-190, 276, 298, 582]},
+    {"id": "sunvale-p-caves-2", "label": "Caves and the land above them", "rect": [-899, 201, -711, 389]},
+    {"id": "sunvale-p-caves-3", "label": "Caves and the land above them", "rect": [-552, -964, -364, -776]},
+    {"id": "sunvale-p-sky-village", "label": "Land under the sky village", "rect": [-125, 250, 45, 410]},
+    {"id": "sunvale-p-beach", "label": "Beach with jetty, boats and ramp", "rect": [398, 94, 520, 200]},
+    {"id": "sunvale-p-pyramid-01", "label": "Pyramid", "circle": [60, 640, 109]},
+    {"id": "sunvale-p-pyramid-02", "label": "Pyramid", "circle": [-95, 712, 83]},
+    {"id": "sunvale-p-pyramid-03", "label": "Pyramid", "circle": [202, 735, 75]},
+    {"id": "sunvale-p-landmark-01", "label": "Landmark", "circle": [-810, -330, 51]},
+    {"id": "sunvale-p-landmark-02", "label": "Landmark", "circle": [-900, 360, 41]},
+    {"id": "sunvale-p-landmark-03", "label": "Landmark", "circle": [-380, 420, 45]},
+    {"id": "sunvale-p-landmark-04", "label": "Landmark", "circle": [880, 175, 51]},
+    {"id": "sunvale-p-landmark-05", "label": "Landmark", "circle": [900, -290, 53]},
+    {"id": "sunvale-p-landmark-06", "label": "Landmark", "circle": [60, 950, 49]},
+    {"id": "sunvale-p-landmark-07", "label": "Landmark", "circle": [250, -960, 42]},
+    {"id": "sunvale-p-landmark-08", "label": "Landmark", "circle": [0, -1200, 39]},
+    {"id": "sunvale-p-landmark-09", "label": "Landmark", "circle": [440, -892, 82]},
+    {"id": "sunvale-p-landmark-10", "label": "Landmark", "circle": [-905, -224, 36]},
+    {"id": "sunvale-p-landmark-11", "label": "Landmark", "circle": [-1235, -200, 61]},
+    {"id": "sunvale-p-landmark-12", "label": "Landmark", "circle": [-430, -1235, 61]},
+    {"id": "sunvale-p-landmark-13", "label": "Landmark", "circle": [430, -1235, 61]},
+    {"id": "sunvale-p-landmark-14", "label": "Landmark", "circle": [1260, -300, 61]},
+    {"id": "sunvale-p-landmark-15", "label": "Landmark", "circle": [470, 1060, 41]},
+    {"id": "sunvale-p-landmark-16", "label": "Landmark", "circle": [40, 1190, 48]},
+    {"id": "sunvale-p-landmark-17", "label": "Landmark", "circle": [930, 480, 37]},
+    {"id": "sunvale-p-landmark-18", "label": "Landmark", "circle": [1080, 860, 37]},
+    {"id": "sunvale-p-landmark-19", "label": "Landmark", "circle": [1290, 180, 39]},
+    {"id": "sunvale-p-landmark-20", "label": "Landmark", "circle": [860, -640, 39]},
+    {"id": "sunvale-p-landmark-21", "label": "Landmark", "circle": [-880, -660, 40]},
+    {"id": "sunvale-p-landmark-22", "label": "Landmark", "circle": [-760, 700, 38]},
+    {"id": "sunvale-p-landmark-23", "label": "Landmark", "circle": [-1025, -50, 37]},
+    {"id": "sunvale-p-landmark-24", "label": "Landmark", "circle": [475, 725, 37]},
+    {"id": "sunvale-p-landmark-25", "label": "Landmark", "circle": [-375, 650, 38]},
+    {"id": "sunvale-p-landmark-26", "label": "Landmark", "circle": [-664, 317, 38]},
+    {"id": "sunvale-p-landmark-27", "label": "Landmark", "circle": [365, 411, 40]},
+    {"id": "sunvale-p-landmark-28", "label": "Landmark", "circle": [335, 240, 38]},
+    {"id": "sunvale-p-landmark-29", "label": "Landmark", "circle": [-264, -676, 39]},
+    {"id": "sunvale-p-landmark-30", "label": "Landmark", "circle": [-213, -239, 41]},
+    {"id": "sunvale-p-landmark-31", "label": "Landmark", "circle": [-537, -889, 39]},
+    {"id": "sunvale-p-landmark-32", "label": "Landmark", "circle": [550, 450, 37]},
+    {"id": "sunvale-p-landmark-33", "label": "Landmark", "circle": [-136, 325, 38]},
+    {"id": "sunvale-p-landmark-34", "label": "Landmark", "circle": [361, -251, 40]},
+    {"id": "sunvale-p-landmark-35", "label": "Landmark", "circle": [-672, 206, 40]},
+    {"id": "sunvale-p-landmark-36", "label": "Landmark", "circle": [527, -736, 40]},
+    {"id": "sunvale-p-hamlet-01", "label": "Hamlet", "circle": [330, -690, 59]},
+    {"id": "sunvale-p-hamlet-02", "label": "Hamlet", "circle": [1066, -130, 124]},
+    {"id": "sunvale-p-hamlet-03", "label": "Hamlet", "circle": [-330, -690, 57]},
+    {"id": "sunvale-p-hamlet-04", "label": "Hamlet", "circle": [-905, 146, 97]},
+    {"id": "sunvale-p-landmark-37", "label": "Landmark", "circle": [-760, -150, 77]},
+    {"id": "sunvale-p-landmark-38", "label": "Landmark", "circle": [-462, -12, 45]},
+    {"id": "sunvale-p-landmark-39", "label": "Landmark", "circle": [-581, -20, 82]},
+    {"id": "sunvale-p-sea-landmark-01", "label": "Landmark in the sea", "circle": [681, 357, 53]},
+    {"id": "sunvale-p-sea-landmark-02", "label": "Landmark in the sea", "circle": [695, 335, 57]},
+    {"id": "sunvale-p-sea-landmark-03", "label": "Landmark in the sea", "circle": [741, 335, 50]},
+    {"id": "sunvale-p-sea-landmark-04", "label": "Landmark in the sea", "circle": [711, 299, 45]},
+    {"id": "sunvale-p-sea-landmark-05", "label": "Landmark in the sea", "circle": [717, 377, 52]},
+    {"id": "sunvale-p-sea-landmark-06", "label": "Landmark in the sea", "circle": [769, 305, 53]},
+    {"id": "sunvale-p-sea-landmark-07", "label": "Landmark in the sea", "circle": [783, 341, 57]},
+    {"id": "sunvale-p-sea-landmark-08", "label": "Landmark in the sea", "circle": [745, 560, 69]},
+    {"id": "sunvale-p-sea-mark-1", "label": "Sea mark", "circle": [525, 185, 25]},
+    {"id": "sunvale-p-sea-mark-2", "label": "Sea mark", "circle": [591, 231, 25]},
+    {"id": "sunvale-p-sea-mark-3", "label": "Sea mark", "circle": [653, 283, 25]},
+    {"id": "sunvale-p-sea-mark-4", "label": "Sea mark", "circle": [673, 656, 25]},
+    {"id": "sunvale-p-sea-mark-5", "label": "Sea mark", "circle": [699, 612, 25]},
+    {"id": "sunvale-p-signpost-1", "label": "Signpost", "circle": [327, 105, 8]},
+    {"id": "sunvale-p-signpost-2", "label": "Signpost", "circle": [-442, 64, 8]},
+    {"id": "sunvale-p-signpost-3", "label": "Signpost", "circle": [337, -35, 8]},
+    {"id": "sunvale-p-signpost-4", "label": "Signpost", "circle": [-752, 159, 8]},
+    {"id": "sunvale-p-signpost-5", "label": "Signpost", "circle": [-419, -672, 8]}
+  ]
+}
