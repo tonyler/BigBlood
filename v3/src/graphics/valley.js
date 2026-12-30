@@ -256,7 +256,7 @@ export class Valley {
     for (const p of PONDS) {
       const k = p.k ?? 1, g = new CircleGeometry(1, 64).rotateX(-Math.PI / 2).scale(8.2 * k, 1, 6.45 * k).translate(p.x, p.y + 0.008, p.z)
       const o = new Mesh(g, paint(glsl.groundVert, glsl.waterFrag, { transparent: true, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: ZeroFactor, uniforms: { ...this.uniforms, basin: { value: new Vector3(p.x, p.z, 1 / k) } } }))
-      o.frustumCulled = false; o.renderOrder = 3
+      g.computeBoundingSphere(); o.frustumCulled = false; o.renderOrder = 3
       this.water.add(o)
     }
     this.scene.add(this.water)
@@ -413,6 +413,7 @@ export class Valley {
       o.geometry = o.kinds[Math.min(o.weave, o.kinds.length - 1)]
       o.visible = this.lands.close(c.x, c.z) && (inView(c.x - ex, c.y - ey, c.z - ez, radius * scale) || mirrored && inView(c.x - ex, wet - c.y, c.z - ez, radius * scale))
     }
+    for (const o of this.water.children) o.visible = seen(o.geometry.boundingSphere)
     for (const f of this.flocks) f.clear()
     // High in the air the plants below are far away as well: they are cards sooner, so a plane has time for
     // what it flies up to. It follows slowly, for a cliff's edge comes at once.
@@ -489,7 +490,7 @@ export class Valley {
   bury(renderer, ex, ey, ez) {
     const none = () => false
     this.lands.update(ex, ey, ez, none); this.lands.make(1); this.woods.update(ex, ez, none, 1)
-    for (const o of this.land) o.visible = false
+    for (const o of [...this.land, ...this.water.children]) o.visible = false
     for (const f of this.flocks) { f.clear(); f.send() }
     if (this.buried) return
     this.buried = true; this.casting.visible = false
