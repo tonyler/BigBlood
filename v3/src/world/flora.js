@@ -1,4 +1,5 @@
 import { HALF, TILE, clamp, ground, pathway, slope, snow, soil } from './terrain.js'
+import { open } from './burrows.js'
 import { cleared, ponds, ISLANDS, SITES, SPOTS, inland, lands, lift, river, way } from './lands.js'
 import { mouth } from './under.js'
 import { KIND, barriers, limbs } from './plants.js'
@@ -32,7 +33,7 @@ function kept(most, grow) {
 }
 const BUILT = [...SITES, ...SPOTS, ...ISLANDS.filter(p => p[4]).map(([x, z, , , r, h]) => [x, z, r + 5, h])]
 // Room that nothing may grow into: ways, the places of the ruins, the mouths of the caves, the river, the sea.
-const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && BUILT.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5 && ponds(x, z) > room * 0.5 && !mouth(x, z, room)
+const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && BUILT.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5 && ponds(x, z) > room * 0.5 && open(x, z, room) && !mouth(x, z, room)
 
 // `trees`: what of it shows from far away, for woods.bin.
 export function plot(i, j, trees = []) {

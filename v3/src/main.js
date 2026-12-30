@@ -113,7 +113,7 @@ view.dress(closet.look)
 for (const _ of warm()) await breath()
 watch.outside = closet.behind
 function dressing(on) {
-  if (!inside || on === watch.dressing || on && (arcade.away || games.open || walker.ride || walker.tumble || walker.dive)) return
+  if (!inside || on === watch.dressing || on && (arcade.away || games.open || walker.ride || walker.tumble || walker.dive || walker.slip)) return
   if (on) menu.open && pause(false)
   letGo()
   if (on) { watch.open(walker); document.exitPointerLock?.() } else watch.dressing = false
@@ -508,6 +508,8 @@ function happenings() {
   if (rides.knocked) play('thud')
   for (const [what, hard] of walker.hits.splice(0)) {
     if (SHAKES[what]) feel(SHAKES[what] * (what === 'thud' ? Math.min(1, hard / 8) : hard))
+    if (what === 'burrow') { play('whoosh', { gain: 1.5, rate: 0.6 }); setTimeout(() => play('yap', { gain: 1.2, rate: 1.3 }), 160); continue }
+    if (what === 'out') { play('whoosh', { gain: 1.4, rate: 1.2 }); play('pop', { gain: 1, rate: 0.6 }); blink(); view.traces.spray([0.48, 0.35, 0.24], walker.x, walker.foot + 0.2, walker.z, 26, 4.5, { size: 0.05, wide: 0.4, floor: walker.foot }); continue }
     if (what === 'splash') play('splash', { gain: 0.5 + hard })
     else if (NOISES[what]) play(NOISES[what], { gain: 0.5 + hard * 0.5 })
     else play('thud', { gain: Math.min(1.6, 0.3 + hard * 0.12) })
@@ -577,6 +579,7 @@ function guide(t) {
   if (device.by === 'touch' || !inside || menu.open || games.open || watch.dressing) return NONE
   if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly) return [['take', 'Click to look around']]
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
+  if (walker.slip) return NONE
   if (ride?.car && !ride.seat && !ride.way && !(arcade.away && (arcade.phase !== 'play' && arcade.phase !== 'count' || t > (shown.kart ??= t + 11000)))) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family !== 'plane' && family !== 'kart' ? family === 'car' ? KEYS.wheel : KEYS.boat.with(1, KEYS.wheel[1]) : KEYS[family] : NONE }
   if (walker.dive) { const what = walker.dive.kind === 2 ? 'chute' : walker.chute ? 'pull' : 'sky'; return what === 'pull' || t < (shown[what] ??= t + 5000) ? KEYS[what] : NONE }
   if (arcade.away && !spot && !walker.climb) {
@@ -613,7 +616,7 @@ function words(t) {
   gauge.parentNode.hidden = !charging && !gasping
   gauge.className = charging ? charge >= 1 ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
-  act.hidden = !!walker.tumble || !!walker.dive || !held && !near && !met() && !(walker.ride && !arcade.away) && !walker.climb && !stage() && !course.fallen && !(arcade.away && (arcade.phase === 'wait' || arcade.phase === 'done' || !arcade.together && arcade.phase === 'play' && !arcade.game.inside))
+  act.hidden = !!walker.tumble || !!walker.dive || !!walker.slip || !held && !near && !met() && !(walker.ride && !arcade.away) && !walker.climb && !stage() && !course.fallen && !(arcade.away && (arcade.phase === 'wait' || arcade.phase === 'done' || !arcade.together && arcade.phase === 'play' && !arcade.game.inside))
   const fight = arcade.game?.inside && arcade.phase !== 'done' && arcade.game
   toss.hidden = arcade.away ? !fight?.reload : !held || !!rope?.out || !!car
   const horn = walker.ride?.seat === 0 && car && car.family !== 'plane'
@@ -781,7 +784,7 @@ function frame(t) {
   if (round.update(company.friends)) view.valley.uniforms.roll.value.set(...round.roll)
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car && walker.ride.car.family !== 'plane') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
-  if (walker.tumble || walker.dive) press = { up: press.up, calm: press.calm }
+  if (walker.tumble || walker.dive || walker.slip) press = { up: press.up, calm: press.calm }
   else if (!watch.dressing) meet(t)
   // Things stay where they are while one plays.
   if (arcade.away) press = { up: press.up, calm: press.calm }

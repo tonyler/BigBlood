@@ -1,7 +1,9 @@
+import { nearest } from '../world/lands.js'
 import { BOUND, clamp, ground, pool, shore, slope, snow } from '../world/terrain.js'
 import { tilt, topAt, wayOut } from '../world/blocks.js'
 import { below, roof, slick } from '../world/under.js'
 import { vented } from '../world/air.js'
+import { EXITS, burrow } from '../world/burrows.js'
 import { KO, Ragdoll } from './ragdoll.js'
 import { Dive, HARD } from './sky.js'
 
@@ -23,6 +25,7 @@ const PULL = [STAIR, 1.15]
 export const HEAVE = 0.45
 const HELP = 0.18             // seconds against an edge before it climbs up by itself
 const REST = 0.5              // seconds on its feet before the next dive
+const BURIED = 6              // metres under the ground while it slides through a burrow
 const HIGH = 2                // metres of air below it before a parachute opens
 const FLAT = [0, 0]
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
@@ -52,6 +55,7 @@ export class Walker {
     this.ride = null          // the seat it sits in, see rides.js
     this.tumble = null        // while it is limp, see ragdoll.js
     this.dive = null          // while it falls from high up, see sky.js
+    this.slip = null          // while it slides through a burrow: how far, 0 to 1, how many seconds in all, and out where
     this.vault = null         // the edge it pulls itself up on
     this.leap = 0             // a dive onto the belly: 1 in the air, then down to 0 along the ground
     this.leapt = false        // one leap to a jump: only the next one gives another
@@ -296,6 +300,7 @@ export class Walker {
     if (this.ride) { this.grounded = true; this.crouching = this.swimming = this.sliding = false; this.immersion = this.rise = this.lift = this.sunk = 0; this.jump = false; return }
     if (this.climb) { this.haul(forward); return }
     if (this.vault) { this.heave(); return }
+    if (this.slip) { this.slips(side); return }
     if (this.dive) {
       if (this.jump && this.chute && this.dive.kind === 1) this.dive.open('chute', this)
       this.jump = false; this.lift = 1; this.dive.tick(this, TICK, side, forward)
@@ -365,9 +370,31 @@ export class Walker {
       else if (this.leap) this.leap = Math.max(0, this.leap - TICK / 0.42)
       if (support > -50 && this.momentum) this.jerk += clamp(this.foot - before - 0.06, 0, STAIR)
     } else this.grounded = false
+    if (this.grounded && this.momentum && !this.arena && support < -50) { const hole = burrow(this.x, this.z); if (hole) { this.falls(hole); return } }
     for (let j = 0; j < 6; j++) this.tracks[j * 4 + 2] += TICK
     if (this.grounded || depth > 0) this.contact()
     this.lift = this.foot - floor
+  }
+
+  // Into a burrow. It is at the other end at once, only deep in the ground, so that the land there is
+  // ready when it comes out and nobody sees it lie about meanwhile.
+  falls([x, z, to, seconds]) {
+    const [, a, b, yaw] = EXITS[to], far = nearest(a, x) - x, wide = nearest(b, z) - z
+    this.slip = { t: 0, seconds, yaw, lean: 0, from: [x, z] }
+    this.hits.push(['burrow', 1])
+    this.bears(far, wide); this.x = x + far; this.z = z + wide
+    this.foot = ground(this.x, this.z) - BURIED
+    this.leap = this.wish = this.late = this.rise = this.lift = 0; this.grounded = this.sliding = this.crouching = this.jump = false
+    this.go[0] = this.go[1] = this.drift[0] = this.drift[1] = 0; this.deck = null; this.support = -100
+  }
+  slips(side) {
+    const s = this.slip
+    s.t += TICK / s.seconds; s.lean += (clamp(side, -1, 1) - s.lean) * 0.06; this.jump = false
+    if (s.t < 1) return
+    this.slip = null
+    this.foot = ground(this.x, this.z) + 0.1; this.rise = 5.4; this.yaw = s.yaw; this.pitch = 0
+    this.drift[0] = Math.sin(s.yaw) * 0.045; this.drift[1] = -Math.cos(s.yaw) * 0.045   // thrown: that lasts until it lands
+    this.hits.push(['out', 1])
   }
 
   // Water carries the body. At the top it bobs with the head out; C or a look down goes under.

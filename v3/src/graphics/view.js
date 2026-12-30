@@ -10,6 +10,7 @@ import { Guests, lie } from './guests.js'
 import { Chutes } from './chute.js'
 import { Bouncy } from './course.js'
 import { Skyward } from './skytown.js'
+import { Burrows } from './burrows.js'
 import { Lures } from './lures.js'
 import { Hiding } from './cover.js'
 import { Machines } from './machines.js'
@@ -137,6 +138,7 @@ const LENS = 1 / Math.tan(0.47)
 const NOBODY = [], NOTHING = new BufferGeometry()
 for (const name of ['position', 'normal']) NOTHING.setAttribute(name, new Float32BufferAttribute([0, 0, 0], 3))
 
+const ABOVE = new Vector3()
 export class View {
   constructor(canvas, records, shade, quality, steady, map, village, rides, course, stowing) {
     this.canvas = canvas
@@ -171,6 +173,7 @@ export class View {
         this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
         this.skyward = course && new Skyward(this.valley, this.built.signs, course)
         this.lures = village?.uses && new Lures(this.valley, this.built.signs, village.uses)
+        this.burrows = village && new Burrows(this.valley, this.built.signs)
         this.icons = new Icons(this.renderer, this.small)
         this.lens()
       }
@@ -211,7 +214,7 @@ export class View {
     const parallel = renderer.getContext().getSupportedExtensions()?.includes('KHR_parallel_shader_compile')
     // A paint is made for where it goes: the picture, the sun's, or the page.
     const add = (o, ...to) => { if (o.material && !seen.has(o.material)) { seen.add(o.material); todo.push([o, ...to]) } }
-    for (const [scene, lens, target] of [[valley.scene, camera, this.target], [valley.casting, valley.sunCamera, valley.sun], [ink, flat, null], [this.arena.scene, camera, this.target]]) scene.traverse(o => add(o, scene, lens, target))
+    for (const [scene, lens, target] of [[valley.scene, camera, this.target], [valley.casting, valley.sunCamera, valley.sun], [ink, flat, null], [this.arena.scene, camera, this.target], ...this.burrows ? [[this.burrows.scene, camera, this.target]] : []]) scene.traverse(o => add(o, scene, lens, target))
     // Some of the valley's are only put on once something is in sight.
     // Those of the mini games follow while one already plays, see `later`. Where the chip makes one at a
     // time, that would stop the picture: then they are made here.
@@ -348,6 +351,9 @@ export class View {
       return
     }
     this.valley.moving(camera.position, dt)
+    // In a burrow there is only the burrow, while the land and the houses at its other end get ready.
+    if (walker.slip) { this.built?.update(ABOVE.copy(camera.position).setY(camera.position.y + 7), clock); p.sunk.value = p.deep.value = p.dim.value = 0; this.burrows.update(camera.position, dt); this.print(this.burrows.slide(walker.slip, camera.aspect), this.burrows.lens); return }
+    this.burrows?.update(camera.position, dt)
     this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60, dt && this.quality.haze ? camera.position.y - ground(camera.position.x, camera.position.z) : 0); this.valley.deep = !!this.under?.deep
     this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt)
     // The pond shows the walker, whoever's eyes the picture is taken from.
@@ -377,10 +383,10 @@ export class View {
     const near = others.filter(d => d.fire?.visible !== false && d.fire && d.things?.includes(d.fire)).slice(0, 4)
     torches.value.forEach((t, i) => { const d = near[i]; if (d) { v.copy(d.flame).applyMatrix4(view); t.set(v.x, v.y, v.z, 1) } else t.w = 0 })
   }
-  print(scene) {
+  print(scene, lens = this.camera) {
     const { renderer } = this
     renderer.setRenderTarget(this.target)
-    renderer.render(scene, this.camera)
+    renderer.render(scene, lens)
     renderer.setRenderTarget(null)
     renderer.render(this.ink, this.flat)
   }

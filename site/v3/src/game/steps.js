@@ -35,9 +35,9 @@ export function unpack(data) {
 
 // All that decides the next tick, to put a dog somewhere on both sides alike.
 const PLAIN = ['x', 'foot', 'z', 'rise', 'support', 'sunk', 'snowed', 'air', 'under', 'leap', 'rest', 'wish', 'late', 'stuck', 'low', 'swim', 'slide', 'immersion', 'lift'], FLAGS = ['grounded', 'swimming', 'sliding', 'crouching', 'leapt', 'gasp']
-export const state = w => ({ n: PLAIN.map(k => +w[k] || 0), f: FLAGS.map(k => w[k] ? 1 : 0), go: [...w.go], drift: [...w.drift] })
+export const state = w => ({ n: PLAIN.map(k => +w[k] || 0), f: FLAGS.map(k => w[k] ? 1 : 0), go: [...w.go], drift: [...w.drift], slip: w.slip && { ...w.slip } })
 export function put(w, s) {
-  w.ride = w.climb = w.vault = w.dive = w.tumble = w.deck = w.shown = null
+  w.ride = w.climb = w.vault = w.dive = w.tumble = w.deck = w.shown = null; w.slip = s.slip ? { ...s.slip } : null
   PLAIN.forEach((k, i) => { w[k] = s.n[i] }); FLAGS.forEach((k, i) => { w[k] = !!s.f[i] })
   w.go[0] = s.go[0]; w.go[1] = s.go[1]; w.drift[0] = s.drift[0]; w.drift[1] = s.drift[1]
   w.was = [w.x, w.foot, w.z]; w.true = [...w.was]

@@ -357,7 +357,9 @@ export class Plane extends Ride {
 // The boats lie at the jetty on the beach, on the lake, and on the river in the jungle.
 export const HOMES = { truck: [49, 107.2, -PI / 2], plane: [-50, 161, PI / 2], desert: [50.5, 531, PI], beach: [402, 105.5, -PI / 2], temple: [-641, -24.5, -1.45],
   boat: [435, 114.75, PI / 2], jet: [431, 109.7, PI / 2], jet2: [436, 109.7, PI / 2], lake: [-63.4, 88, PI / 2], river: [-577, 8, 0.1],
-  square: [-19, 107.3, PI / 2], corner: [23.5, 107.4, PI / 2], field: [-24, 154.2, PI / 2] }
+  square: [-19, 107.3, PI / 2], corner: [23.5, 107.4, PI / 2], field: [-24, 154.2, PI / 2],
+  // One waits at each hamlet, for whoever got there without: in the red woods, by the sea, at Howlhorn, on the jungle river.
+  redwood: [401.5, -668, PI + 0.13], cape: [1083.5, -100, 0.6], howl: [-376, -683, -PI / 2], bongo: [-872, 151, PI / 2] }
 // The flight line: more planes side by side south of the runway, slantwise, so each has a free way out onto it.
 export const LINE = [['Blue biplane', '3578c4'], ['Yellow biplane', 'f0b429'], ['Green biplane', '3f9a5a'], ['Purple biplane', '8a4fc0'], ['Orange biplane', 'ee7a2b']].map(([name, coat], i) => ({ name, coat, home: [-46 + 12 * i, 169.8, 0.95] }))
 const JUMP = 4                         // faster than this one does not step out, one jumps
@@ -368,7 +370,8 @@ export class Rides {
     // Everybody in a valley has the same list in the same order: friends name a ride by its place in it.
     this.list = [new Truck(walls, HOMES.truck), new Plane(walls, HOMES.plane), new Buggy(walls, HOMES.desert), new Buggy(walls, HOMES.beach, 'Beach buggy', '3fa7b8', true), new Truck(walls, HOMES.temple, 'Jungle truck', '6f8455'),
       new Launch(walls, HOMES.boat), new Jet(walls, HOMES.jet), new Jet(walls, HOMES.jet2, 'Jet ski', 'f2b632'), new Jet(walls, HOMES.lake, 'Jet ski', '3f8fd0'), new Jet(walls, HOMES.river, 'Jet ski', '4fa35c'),
-      ...LINE.map(p => new Plane(walls, p.home, p.name, p.coat)), new Truck(walls, HOMES.square, 'Red truck', 'b8483a'), new Buggy(walls, HOMES.corner, 'Village buggy', '58a64c'), new Buggy(walls, HOMES.field, 'Airfield buggy', 'f0b429')]
+      ...LINE.map(p => new Plane(walls, p.home, p.name, p.coat)), new Truck(walls, HOMES.square, 'Red truck', 'b8483a'), new Buggy(walls, HOMES.corner, 'Village buggy', '58a64c'), new Buggy(walls, HOMES.field, 'Airfield buggy', 'f0b429'),
+      new Buggy(walls, HOMES.redwood, 'Woods buggy', '7a4fa8'), new Buggy(walls, HOMES.cape, 'Cape buggy', 'e8e2d0', true), new Buggy(walls, HOMES.howl, 'Howlhorn buggy', '3f6fb0'), new Buggy(walls, HOMES.bongo, 'River buggy', 'e07a3a')]
     for (const r of this.list) r.others = this.list
     this.still = { yaw: 0, pitch: 0 }
     this.knocked = 0
