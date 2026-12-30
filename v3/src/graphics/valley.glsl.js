@@ -254,7 +254,7 @@ void main(){
  #endif
  float d=distance(world,eye);
  vec3 c=outland(world,normalize(vNormal),vLay,texture(surface,p*.42),texture(surface,mat2(.8,-.6,.6,.8)*p*.137),d);
- c*=mix(vec3(1),vec3(.45,.484,.653),d<90.?hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)*.94:0.);
+ c*=mix(vec3(1),vec3(.45,.484,.653),d<90.?hiddenSoft(world+vec3(0,.03,0))*.94:0.);
  color=vec4(air(c,world,eye),0.);
 }`
 export const seaVert = /* glsl */`
@@ -311,7 +311,7 @@ void main(){
  lace=max(lace,smoothstep(.045,.012,abs(depth-.07-.05*roll_-.05*froth)));
  float foam=max(crest*smoothstep(.22,.55,froth),lace)*(1.-smoothstep(260.,620.,d));
  c=mix(c,vec3(1.,.985,.93),clamp(foam,0.,1.)*.88);
- c*=mix(vec3(1),vec3(.62,.68,.80),d<60.?hiddenSoft(world,gl_FragCoord.xy)*.8:0.);
+ c*=mix(vec3(1),vec3(.62,.68,.80),d<60.?hiddenSoft(world)*.8:0.);
  // Near by one sees the bottom through it.
  float clear=(1.-smoothstep(.0,2.6,depth))*(1.-fresnel)*(1.-smoothstep(60.,300.,d))*.62*(1.-foam);
  color=vec4(air(c,world,eye),level<0.?.86:1.-clear);
@@ -740,7 +740,7 @@ void main(){
  vec3 ray=normalize(world-eye),n=normalize(vNormal);
  bool leaf=thin>.001;
  if(leaf&&dot(n,ray)>0.)n=-n;
- float dark=smoothstep(.12,.88,hiddenSoft(world+n*.09,gl_FragCoord.xy)),l=mix(dot(n,sun),min(dot(n,sun),-.05),dark);
+ float dark=smoothstep(.12,.88,hiddenSoft(world+n*.09)),l=mix(dot(n,sun),min(dot(n,sun),-.05),dark);
  float lit=.45*smoothstep(-.12,-.02,l)+.35*smoothstep(.22,.32,l)+.20*smoothstep(.62,.72,l);
  vec3 c=vTone*mix(vec3(.40,.46,.60),vec3(1.10,1.06,.94),lit);
  // Leaves glow when the sun is behind them.
@@ -929,7 +929,7 @@ ${shadow}
 void main(){
  if(mirrored&&world.y<waterY)discard;
  vec3 ray=normalize(world-eye),n=normalize(vNormal);
- float grain=texture(surface,at).b,dark=smoothstep(.12,.88,hiddenSoft(world+n*.09,gl_FragCoord.xy));
+ float grain=texture(surface,at).b,dark=smoothstep(.12,.88,hiddenSoft(world+n*.09));
  float l=mix(dot(n,sun),min(dot(n,sun),-.05),dark)+.30*(grain-.45);
  float lit=.5*smoothstep(-.10,.02,l)+.5*smoothstep(.34,.46,l);
  bool wood=kind==10.||kind==11.;
@@ -985,7 +985,7 @@ void main(){
  if(flat_.x>flat_.y&&flat_.x>flat_.z){p=world.zy;u=dx.zy;w=dy.zy;}
  else if(flat_.z>flat_.y){p=world.xy;u=dx.xy;w=dy.xy;}
  float grain=textureGrad(surface,p*.62+tint*5.,u*.62,w*.62).a;
- float dark=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy));
+ float dark=smoothstep(.12,.88,hiddenSoft(world+n*.07));
  float l=mix(dot(n,sun),min(dot(n,sun),-.05),dark);
  float value=l+.16*(grain-.5);
  float lit=.45*smoothstep(-.16,-.06,value)+.35*smoothstep(.22,.30,value)+.20*smoothstep(.66,.74,value);
@@ -1119,7 +1119,7 @@ void main(){
  }
  float out_=smoothstep(105.,190.,max(abs(p.x),abs(p.y)));
  if(out_>0.)c=mix(c,outland(world,n,vec4(vLay.rgb,made.b),fine,broad,d),out_);
- c*=mix(vec3(1),mix(vec3(.45,.484,.653),vec3(.60,.65,.86),high*smoothstep(8.,14.,world.y)),dusk(world,hiddenSoft(world+vec3(0,.03,0),gl_FragCoord.xy)));
+ c*=mix(vec3(1),mix(vec3(.45,.484,.653),vec3(.60,.65,.86),high*smoothstep(8.,14.,world.y)),dusk(world,hiddenSoft(world+vec3(0,.03,0))));
  color=vec4(air(c,world,eye),0.);
 }`
 
@@ -1158,7 +1158,7 @@ void main(){
  vec3 reflected=texture(reflection,clamp(uv,.002,.998)).rgb;
  float fresnel=pow(1.-abs(ray.y),3.);
  float strength=reflectivity*(1.-step(.05,abs(waterY-world.y)));
- float dark=hiddenSoft(world,gl_FragCoord.xy);
+ float dark=hiddenSoft(world);
  bed*=mix(vec3(1),vec3(.56,.62,.74),dark);
  vec3 c=mix(bed,mix(vec3(.57,.766,.84),reflected,strength),.18+.59*fresnel);
  float sparkle=smoothstep(.34,.48,wave.x+.31*wave.y)*smoothstep(.26,.65,paint(p*vec2(3.,21.)+clock*.68));
@@ -1225,7 +1225,7 @@ void main(){
  if(inCab(world))discard;
  if(mirrored&&world.y<waterY)discard;
  vec3 n=normalize(vNormal),c;
- float dark=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy));
+ float dark=smoothstep(.12,.88,hiddenSoft(world+n*.07));
  float l=mix(dot(n,sun),min(dot(n,sun),-.05),dark),lit=.5*smoothstep(-.10,.02,l)+.5*smoothstep(.34,.46,l);
  if(kind==12.){
   // A notch, a pale rim and forking veins.

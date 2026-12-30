@@ -107,7 +107,7 @@ export const THEMES = {
     ]
   },
   neon: {
-    sky: ['0b0a24', '4a1f66', 'ff6fd0'], sun: 0, clouds: 0, stars: 0.8, shade: '3b3370', day: '6a5fa6', mist: '3a1a58', thick: 0.0125, ground: ['city', '1a1238', 'ff4fc0'], deep: 22,
+    sky: ['0b0a24', '4a1f66', 'ff6fd0'], sun: 0, clouds: 0, stars: 0.8, shade: '6a5cb8', day: 'a896e6', mist: '3a1a58', thick: 0.0125, ground: ['city', '1a1238', 'ff4fc0'], deep: 22,
     hits: { a: 'neon ff3fa8 0.2', b: '2a2440', hub: 'neon ffe14a', ball: 'neon ff5a4a 0.5', post: '3a3358', glove: 'neon 4affd8 0.1' }, flag: 'neon ffe14a 0.1',
     skin(k, w, d, { thick, i, small }) {
       const c = 'neon ' + ['36e8ff 0.1', 'ff4fc0 0.4', '7dff6a 0.7', 'ffb03a 0.2'][i % 4]
@@ -123,7 +123,7 @@ export const THEMES = {
     ]
   },
   lava: {
-    sky: ['2a1420', 'b0472a', 'ffb05a'], sun: 0, clouds: 0.35, shade: '6a4458', day: 'd8a888', glow: 'ff6a20', mist: '8a3420', thick: 0.0125, ground: ['lava', '2a1a1c', 'ff7a1e'], deep: 13,
+    sky: ['2a1420', 'b0472a', 'ffb05a'], sun: 0, clouds: 0.35, shade: '94667c', day: 'f4c4a0', glow: 'ff6a20', mist: '8a3420', thick: 0.0125, ground: ['lava', '2a1a1c', 'ff7a1e'], deep: 13,
     hits: { a: '4a4048', b: 'glow ff8a30', hub: 'metal 6a6068', ball: 'glow ff7a28', post: 'metal 5a5058', glove: 'metal 8a7f86' }, flag: 'glow ffc040',
     skin(k, w, d, { thick, i, small, down, rnd }) {
       k.box(0, -thick, 0, w, thick, d, 'blocks 5c5058 0.9 0.6', { bevel: 0.08 }).box(0, -0.018, 0, w - 0.24, 0.024, d - 0.24, 'slabs 7a6a6c', { bevel: 0 })
@@ -160,7 +160,7 @@ export const THEMES = {
     ]
   },
   frost: {
-    sky: ['6da6e0', 'e8f1fa', 'fff6e6'], sun: 0.8, clouds: 0.8, shade: '98a8dc', day: 'fdfcff', mist: 'e6eefa', thick: 0.0115, ground: ['clouds', 'fbfdff', 'a9c4ea'], deep: 15,
+    sky: ['6da6e0', 'e8f1fa', 'fff6e6'], sun: 0.8, clouds: 0.8, shade: '98a8dc', day: 'f1f4ff', mist: 'e6eefa', thick: 0.0115, ground: ['clouds', 'fbfdff', 'a9c4ea'], deep: 15,
     hits: { a: 'e2574a', b: 'fff8ea', hub: '3f8fc4', ball: 'f4f8ff', post: 'grain 8a6242', glove: 'cloth e2574a' }, flag: 'e2574a',
     skin(k, w, d, { thick, i, rnd, icy, small }) {
       const ice = icy ? 'glass 9ad4f2' : 'glass a8d8f0'
@@ -236,7 +236,7 @@ export const THEMES = {
     ]
   },
   moon: {
-    g: 5.2, sky: ['05060f', '161a38', 'ffffff'], sun: 1, clouds: 0, stars: 1, shade: '565c86', day: 'f4f2ff', mist: '20244a', thick: 0.0035, ground: ['craters', '9a9aa8', '6c6c80'], deep: 15,
+    g: 5.2, sky: ['05060f', '161a38', 'ffffff'], sun: 1, clouds: 0, stars: 1, shade: '6c74a8', day: 'f4f2ff', mist: '20244a', thick: 0.0035, ground: ['craters', '9a9aa8', '6c6c80'], deep: 15,
     hits: { a: 'f5a03a', b: 'f4f4fa', hub: 'metal b8bccb', ball: 'blocks 8c8a9a 0.7 0.5', post: 'metal b8bccb', glove: 'f4f4fa' }, flag: '4f9fe0',
     skin(k, w, d, { thick, i, small, down }) {
       k.box(0, -thick, 0, w, thick, d, 'e8eaf2', { bevel: 0.06 }).box(0, -0.018, 0, w - 0.3, 0.024, d - 0.3, 'checks c4c8d8 1.4', { bevel: 0 })

@@ -15,15 +15,57 @@ const KITS = {
   race: map => ({ kit: race.build(map) }),
   fight: map => fields.build(map)
 }
+const PATCH = 45                                             // metres
 const IDLE = 30                                              // seconds until the thread goes home
 
 // All one sees of a stage: { lists, about, signs, used }; with `bots` also the ways through it, for those who have to find them.
 export function drawn({ kind, map }, bots = false) {
   const { kit, box, starts } = KITS[kind](map), used = sheet(kit.signs), lists = kit.take()
   return {
-    lists, about: round(lists.position), used, signs: kit.signs.map(({ kit, at, ...s }) => s),
+    lists, patches: patched(lists), about: round(lists.position), used, signs: kit.signs.map(({ kit, at, ...s }) => s),
     ...bots && box && { ways: new Ways(kit.solids, box, map.at[1] - 2).packed() }
   }
+}
+// Puts the triangles in order of where they are, so that what is behind one's back is not drawn, and the sun
+// need only look at what is near. One after the other: [first, how many, the ball around them].
+export function patched({ position: p, index }) {
+  const at = new Map(), n = index.length / 3, own = new Uint16Array(n), sizes = []
+  for (let i = 0; i < n; i++) {
+    const a = index[i * 3] * 3, key = Math.floor(p[a] / PATCH) * 4096 + Math.floor(p[a + 2] / PATCH)
+    let k = at.get(key)
+    if (k === undefined) { at.set(key, k = sizes.length); sizes.push(0) }
+    own[i] = k; sizes[k]++
+  }
+  // In rows that wind through the place, so that neighbours mostly stand next to each other in the list too.
+  const from = [], out = new index.constructor(index.length), rows = [...at].map(([key, k]) => { const x = Math.floor((key + 2048) / 4096); return [x, key - x * 4096, k] })
+  rows.sort((a, b) => a[0] - b[0] || (a[0] & 1 ? b[1] - a[1] : a[1] - b[1]))
+  rows.reduce((sum, [, , k]) => (from[k] = sum, sum + sizes[k]), 0)
+  const next = [...from], boxes = sizes.map(() => [1e9, 1e9, 1e9, -1e9, -1e9, -1e9])
+  for (let i = 0; i < n; i++) {
+    const k = own[i], to = next[k]++ * 3, b = boxes[k]
+    for (let c = 0; c < 3; c++) {
+      const v = out[to + c] = index[i * 3 + c]
+      for (let q = 0; q < 3; q++) { const x = p[v * 3 + q]; if (x < b[q]) b[q] = x; if (x > b[q + 3]) b[q + 3] = x }
+    }
+  }
+  index.set(out)
+  return rows.map(([, , k]) => [k, boxes[k]]).map(([k, b]) => [from[k] * 3, sizes[k] * 3, (b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2])
+}
+// The patches that count, as few pieces of the list: [first, how many]. Every piece is a call to the graphics
+// chip, so with more than `most` the smallest gaps between them are drawn along.
+export function joined(patches, counts, most) {
+  const runs = []
+  for (const p of patches) {
+    if (!counts(p)) continue
+    const last = runs.at(-1), [first, many] = p
+    if (last && last[0] + last[1] === first) last[1] += many; else runs.push([first, many])
+  }
+  while (runs.length > most) {
+    let k = 1, least = Infinity
+    for (let i = 1; i < runs.length; i++) { const gap = runs[i][0] - runs[i - 1][0] - runs[i - 1][1]; if (gap < least) { least = gap; k = i } }
+    runs[k - 1][1] = runs[k][0] + runs[k][1] - runs[k - 1][0]; runs.splice(k, 1)
+  }
+  return runs
 }
 const plainly = ([{ center: c, radius }, { min, max }]) => [c.x, c.y, c.z, radius, min.x, min.y, min.z, max.x, max.y, max.z]
 

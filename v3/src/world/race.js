@@ -141,8 +141,8 @@ export const LOOKS = {
   candy: { road: 'a86f86', kerb: ['fff8ea', 'f2688f'], rail: ['fff8ea', 'e8483f'], line: 'ffe9f2', side: 'd98aa8', push: 'neon ffe14a' },
   toys: { road: '5b6570', kerb: ['fff8ea', '3f8fe0'], rail: ['ffc93a', 'e8483f'], line: 'fff8ea', side: 'grain c99a62', push: 'neon ffc93a' },
   kitchen: { road: 'grain c79a62', kerb: ['fff8ea', 'e8584a'], rail: ['metal c0c6ce', 'fff8ea'], line: 'fff3dc', side: 'grain a87a48', push: 'neon ff9a4a' },
-  neon: { road: '241f3a', kerb: ['neon ff3fa8 0.2', '3a3358'], rail: ['3a3358', 'neon 4affd8 0.1'], line: 'neon 6a5cff 0.3', side: '1a1630', push: 'neon ffe14a' },
-  lava: { road: '4c434c', kerb: ['glow ff8a30', '2c262c'], rail: ['metal 6a6068', 'metal 4a4450'], line: 'c89a7a', side: '2c262c', push: 'neon ffd24a' },
+  neon: { road: '3d3562', kerb: ['neon ff3fa8 0.2', '3a3358'], rail: ['3a3358', 'neon 4affd8 0.1'], line: 'neon 6a5cff 0.3', side: '1a1630', push: 'neon ffe14a' },
+  lava: { road: '5e525c', kerb: ['glow ff8a30', '2c262c'], rail: ['metal 6a6068', 'metal 4a4450'], line: 'c89a7a', side: '2c262c', push: 'neon ffd24a' },
   pirate: { road: 'planks b0824e', kerb: ['fff8ea', 'grain 6b4526'], rail: ['grain 9a6a3c', 'grain 7d5430'], line: 'fff3dc', side: 'grain 7d5430', push: 'neon ffd24a' },
   frost: { road: 'wet a9cdea', kerb: ['fdfdff', 'e2574a'], rail: ['f4f8ff', 'd5e4f6'], line: 'ffffff', side: '8fb4da', push: 'neon ff8a5a' },
   jungle: { road: 'planks 9c7a4c', kerb: ['fff3c8', 'leaf 6aa03c'], rail: ['grain 7a5a34', 'leaf 6aa03c'], line: 'fff3c8', side: 'grain 5f452a', push: 'neon ffd24a' },
@@ -238,7 +238,7 @@ function gate(k, s, turn, map, T, L) {
   k.within(s.x, s.y, s.z, turn, k => {
     for (const q of [-1, 1]) { for (let i = 0; i < 10; i++) k.box(q * w, -1.4 + i * 0.68, 0, 0.5, 0.68, 0.5, i % 2 ? 'fff8ea' : '2b2735', { bevel: 0.03 }); k.ball(q * w, high + 0.75, 0, 0.36, T.hits.hub, { sides: 14 }) }
     k.box(0, high - 0.9, 0, w * 2 + 0.6, 1.25, 0.42, '2b2735', { bevel: 0.06 })
-    for (const a of [0, 180]) k.within(0, high - 0.275, 0, a, k => k.sign(0, 0, 0.22, w * 2 - 0.4, 0.92, map.name, { paper: '#' + (T.stars ? '2a2440' : 'fff3dc'), ink: T.stars ? '#ffe14a' : '#2e1e1a', font: 'round' }))
+    for (const a of [0, 180]) k.within(0, high - 0.275, 0, a, k => k.sign(0, 0, 0.27, w * 2 - 0.4, 0.92, map.name, { paper: '#' + (T.stars ? '2a2440' : 'fff3dc'), ink: T.stars ? '#ffe14a' : '#2e1e1a', font: 'round' }))
     // Five lamps that count.
     for (let i = 0; i < 5; i++) k.drum((i - 2) * 0.8, high - 1.22, 0, 0.2, 0.3, '2b2735', { sides: 12 }).ball((i - 2) * 0.8, high - 1.22, 0, 0.15, 'glow ffc93a', { sides: 10 })
   })

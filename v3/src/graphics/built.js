@@ -192,6 +192,9 @@ void main(){
   base*=.90+.14*w;
  }else if(is(SIGN)){
   base=texture(signs,at*vec2(1.,sheet)).rgb;own=tone.b>.998?.9:0.;ink=.35;
+  #ifdef ARENA
+  own=max(own,.5);                                    // to be read, in the shade too
+  #endif
  }else if(is(CHECKS)){
   vec2 q=p*max(at.x,1.),g=abs(fract(q)-.5);
   float odd=mod(floor(q.x)+floor(q.y),2.);
@@ -217,8 +220,9 @@ void main(){
  }else if(is(CLOTH)){
   base*=.95+.10*fine*(paint(p*vec2(60.,140.))*.5+paint(p.yx*vec2(60.,140.))*.5);
  }else if(is(LEAF)){
-  float blot=volume(rest*16.);
-  base=mix(base*.66,base*1.22,smoothstep(.30,.62,blot+.25*f.y));
+  float lawn=smoothstep(.93,.99,f.y),blot=volume(rest*16.);
+  // A lawn lies flat and wide in the sun: calmer than a bush, with paler and darker patches.
+  base*=mix(.66,1.22-.30*lawn,smoothstep(.30,.62,blot+.25*f.y*(1.-lawn)+.10*lawn))*mix(1.,.86+.28*paint(p*.22),lawn);
  }else if(is(METAL)||is(DIRTY)){
   vec3 up=reflect(ray,n);
   // The sky shows more and more towards the edge of a sheet. A hard line here would jump over
@@ -304,7 +308,7 @@ void main(){
   float low=world.y-1.05;
   k*=.90+.10*smoothstep(0.,.5,low);
   c=base*mix(vec3(.50,.42,.74)*(.55+.7*tone.a),vec3(1.03,1.,.95),inside)*k;
-  float lit=tone.a>.3&&dot(n,sun)>.02&&own<.5?1.-hiddenSoft(world+n*.05,gl_FragCoord.xy):0.;
+  float lit=tone.a>.3&&dot(n,sun)>.02&&own<.5?1.-hiddenSoft(world+lift(n)):0.;
   if(beyond((sunMatrix*vec4(world,1.)).xyz)>0.)lit=0.;
   c+=base*vec3(.46,.38,.18)*lit*smoothstep(.02,.2,dot(n,sun));
   if(inside<.95&&own<1.)for(int i=0;i<4;i++){
@@ -318,7 +322,7 @@ void main(){
   #ifdef MOVING
   float day=smoothstep(-.12,.38,l)*(1.-.8*gloom),high=smoothstep(.30,.80,l+.12*dab)*(1.-gloom);
   #else
-  float hid=smoothstep(.12,.88,hiddenSoft(world+n*.07,gl_FragCoord.xy));
+  float hid=smoothstep(.12,.88,hiddenSoft(world+lift(n)));
   l=mix(l,min(l,-.05),hid);
   float day=smoothstep(-.03,.05,l),high=smoothstep(.40,.50,l+.12*dab);
   #endif
@@ -326,12 +330,15 @@ void main(){
   // Every place of the mini games has a light of its own, some of it from below.
   c=base*mix(inShade*(.93+.13*n.y),inLight,day);
   c+=base*fromBelow*smoothstep(.35,-1.,n.y+.25*dab);
+  c+=high*day*.10*c*(1.-c);
   #else
   float low=.84+.16*smoothstep(0.,1.4,world.y-1.+.4*dab);
   c=base*mix(vec3(.60,.57,.76)*(.96+.10*n.y),vec3(.99,.965,.92),day)*mix(1.,low,step(66.,world.z));
   #endif
+  #ifndef ARENA
   c=mix(c,min(c*1.09+vec3(.03,.025,.01),vec3(1)),high*day);
-  if(is(LEAF))c=mix(c,c*vec3(1.1,1.12,.8),day*.5);
+  #endif
+  if(is(LEAF))c=mix(c,c*vec3(1.1,1.12,.8),day*.5*smoothstep(1.,.95,f.y));
   c=mix(c,sky(reflect(ray,n))*mix(.72,1.04,day),shine);
  }
  c=mix(c,base,own);

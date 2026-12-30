@@ -1,6 +1,6 @@
-import { BackSide, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Frustum, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three'
 import { Kit } from '../world/kit.js'
-import { drawn } from '../game/stages.js'
+import { drawn, joined } from '../game/stages.js'
 import { THEMES, seeded } from '../world/arenas.js'
 import { geometry, none, painted, shaped } from './built.js'
 import { brush, heaven, shadow } from './paint.js'
@@ -75,7 +75,7 @@ float line(float d,float w,float px){return (1.-smoothstep(w,w+px*1.5,d))*min(1.
 void main(){
  vec3 ray=world-eye;float far=length(ray);ray/=far;
  vec2 p=world.xz-middle.xz;
- float px=max(max(fwidth(p.x),fwidth(p.y)),.002),fine=1.-smoothstep(.05,.5,px),own=0.,ink=.4,day=1.-hiddenSoft(world+vec3(0.,.05,0.),gl_FragCoord.xy);
+ float px=max(max(fwidth(p.x),fwidth(p.y)),.002),fine=1.-smoothstep(.05,.5,px),own=0.,ink=.4,day=1.-hiddenSoft(world+vec3(0.,.05,0.));
  vec3 c=one;
  #if GROUND == 0
  // A sea of clouds that slowly rolls by.
@@ -182,6 +182,8 @@ const flat = (fragmentShader, uniforms, more) => new ShaderMaterial({ glslVersio
 const floorPaint = (kind, u, taps) => flat(floorFrag, u, { defines: { GROUND: GROUNDS.indexOf(kind), TAPS: taps } }), domePaint = u => flat(skyFrag, u, { side: BackSide, depthWrite: false })
 const casting = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false })
 
+const inView = new Frustum(), seen = new Matrix4(), ball = new Sphere(), spot = new Vector3()
+
 export class Arena {
   constructor(valley, live) {
     this.valley = valley; this.live = live
@@ -202,7 +204,7 @@ export class Arena {
   enter(map, stage) {
     if (this.stage === stage) return
     this.leave()
-    const { valley, scene } = this, T = THEMES[map.theme], C = T.hits, { way } = stage, { lists, about, signs: marks, used } = stage.drawn ?? drawn(stage)
+    const { valley, scene } = this, T = THEMES[map.theme], C = T.hits, { way } = stage, { lists, patches, about, signs: marks, used } = stage.drawn ?? drawn(stage)
     this.stage = stage
     const v = value => ({ value }), sky = this.sky = {
       skyTop: v(tint(T.sky[0])), skyLow: v(tint(T.sky[1])), skyMist: v(tint(T.mist)), inShade: v(tint(T.shade)), inLight: v(tint(T.day)), fromBelow: v(T.glow ? tint(T.glow) : new Vector3()), thickness: v(T.thick)
@@ -211,13 +213,26 @@ export class Arena {
     signs.minFilter = LinearMipmapLinearFilter; signs.magFilter = LinearFilter; signs.anisotropy = valley.quality.sharp; signs.flipY = false
     const paint = this.paint = painted(valley, signs, none(), false, sky)
     this.group = new Group(); this.shades = new Group(); this.shapes = []
-    const add = (g, casts = true) => {
-      const m = new Mesh(g, paint); m.matrixAutoUpdate = false; this.group.add(m); this.shapes.push(g)
-      if (casts) { m.shade = new Mesh(g, casting); m.shade.matrixAutoUpdate = false; this.shades.add(m.shade) }
+    const add = (g, casts = true, cast = g) => {
+      const m = new Mesh(g, paint); m.matrixAutoUpdate = false; this.group.add(m); this.shapes.push(g, cast)
+      if (casts) { m.shade = new Mesh(cast, casting); m.shade.matrixAutoUpdate = false; this.shades.add(m.shade) }
       return m
     }
     // The big one. Its lists go to the graphics chip and are let go: who comes back gets new ones.
-    const big = add(shaped(lists, about)).geometry
+    const big = shaped(lists, about)
+    for (const [on, group, coat, most] of [[this.scene, this.group, paint, 8], [this.casting, this.shades, casting, 4]]) {
+      const runs = Array.from({ length: most }, () => {
+        const g = new BufferGeometry(), m = new Mesh(g, coat)
+        for (const key in big.attributes) g.setAttribute(key, big.attributes[key])
+        g.setIndex(big.index).boundingSphere = new Sphere(); m.frustumCulled = m.matrixAutoUpdate = false; group.add(m); this.shapes.push(g)
+        return m
+      })
+      on.onBeforeRender = (renderer, scene, camera) => {
+        inView.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+        const now = joined(patches, ([, , x, y, z, r]) => inView.intersectsSphere(ball.set(spot.set(x, y, z), r)), most)
+        runs.forEach((m, i) => { if (m.visible = i < now.length) m.geometry.setDrawRange(...now[i]) })
+      }
+    }
     stage.drawn = null
     for (const a of [...Object.values(big.attributes), big.index]) a.onUpload(function () { this.array = null })
     this.movers = stage.movers.map(f => {
@@ -259,13 +274,14 @@ export class Arena {
     if (!this.stage) return
     this.valley.scene.add(this.live)
     this.scene.remove(this.group); this.casting.remove(this.shades)
+    this.scene.onBeforeRender = this.casting.onBeforeRender = () => {}
     for (const g of this.shapes) g.dispose()
     this.splats?.dispose()
     for (const m of [this.paint, this.floor.material, this.dome.material, this.signs]) m.dispose()
     this.stage = this.karts = this.splats = this.balls = null; this.valley.sunAt = null
   }
   // `game` is game/parkour.js: which flags are reached, and what the time is.
-  move(game, dt) {
+  move(game, dt, eye) {
     const { stage } = this, { t } = game, { way } = stage
     this.movers.forEach((m, i) => {
       const { deck: d, off, there } = stage.movers[i], shaky = there < 1 && there > 0 ? 0.03 * sin(t * 60 + i) : 0
@@ -293,16 +309,17 @@ export class Arena {
     })
     if (game.marks) this.splats?.update(game, t)
     this.balls?.update(game)
-    if (game.karts) this.karts.update(game.karts(), dt)
+    if (game.karts) this.karts.update(game.karts(), dt, eye)
     for (const m of this.group.children) if (m.shade) m.shade.matrix.copy(m.matrix)
   }
   update(renderer, eye, walker, game, clock, dt) {
     const u = this.valley.uniforms
     u.eye.value.copy(eye); u.clock.value = clock; u.reflectivity.value = 0; u.mirrored.value = false
-    this.move(game, dt)
+    this.move(game, dt, eye)
     this.dome.matrix.makeScale(1450, 1450, 1450).setPosition(eye.x, eye.y, eye.z)
     this.group.updateMatrixWorld(true); this.shades.updateMatrixWorld(true)
-    const often = this.valley.quality.shadow > 1024 ? 1 : 3, { sunAt: s } = this
+    // What drives fast needs its shadow in every picture, or it runs after it in jerks.
+    const often = game.karts || this.valley.quality.shadow > 1024 ? 1 : 2, { sunAt: s } = this
     if (!s || abs(s.x - walker.x) + abs(s.y - walker.foot) + abs(s.z - walker.z) > 3 || ++this.tick % often === 0) {
       this.sunAt = { x: walker.x, y: walker.foot, z: walker.z }
       this.valley.sunLooks(this.sunAt)

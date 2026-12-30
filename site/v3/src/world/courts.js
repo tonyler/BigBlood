@@ -17,7 +17,7 @@ const ring = (k, x, y, z, r, w, colour) => k.lathe(x, y, z, [[r + w / 2, 0], [r 
 
 // A sports hall much bigger than anybody needs, for the court of the first map.
 THEMES.gym = {
-  sky: ['cfd8dc', 'f6ecd8', 'fff6e4'], sun: 0.2, clouds: 0, shade: 'a698c0', day: 'fffaf0', mist: 'efe4d0', thick: 0.0075, ground: ['boards', 'd09a5c', 'a8703a'], deep: 9,
+  sky: ['8cc0e6', 'f6ecd8', 'fff6e4'], sun: 0.5, clouds: 0.5, shade: 'a698c0', day: 'fffaf0', mist: 'efe4d0', thick: 0.0075, ground: ['boards', 'd09a5c', 'a8703a'], deep: 9,
   hits: { a: 'cloth 3f7fd0', b: 'cloth ffc93a', hub: 'fff8ea', ball: 'e2483f', post: 'metal b8bec6', glove: 'e2483f' }, flag: 'e2483f',
   props: [
     // Rows of seats, somebody's lost shoe, whistles, cups and skittles as big as houses.
@@ -88,7 +88,7 @@ function sand(k, set, rnd) {
 
 // ---- Neon Dodger ----------------------------------------------------------------------------------
 function neon(k, set, rnd) {
-  const dark = '2a2150', glow = ['36e8ff 0.1', 'ff4fc0 0.4', '7dff6a 0.7', 'ffb03a 0.2'].map(c => 'neon ' + c)
+  const dark = '46397c', glow = ['36e8ff 0.1', 'ff4fc0 0.4', '7dff6a 0.7', 'ffb03a 0.2'].map(c => 'neon ' + c)
   k.box(0, -0.4, 0, 25, 0.4, 16, '241d42', { solid: true, bevel: 0 })
   for (let x = -12; x <= 12; x += 2) k.box(x, 0, 0, 0.035, 0.006, 16, x ? '5a4a98' : glow[1], { bevel: 0 }); for (let z = -7; z <= 7; z += 2) k.box(0, 0, z, 25, 0.005, 0.035, '5a4a98', { bevel: 0 })
   ring(k, 0, 0.001, 0, 3, 0.12, glow[0])

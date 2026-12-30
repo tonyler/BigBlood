@@ -71,16 +71,18 @@ export const parked = coat => k => {
 }
 export const wheel = tyre(0.2, 0.22)
 
+const FAR = 45                                               // metres from where one no longer sees its wheels turn
 const m = new Matrix4(), base = new Matrix4(), spinning = new Matrix4(), one = new Vector3(1, 1, 1), at = new Vector3()
 export class Karts {
   // `add(geometry)` puts a shape on the stage, see graphics/arena.js.
   constructor(add) { this.add = add; this.sets = new Map(); this.shapes = new Map() }
   shape(key, draw) { if (!this.shapes.has(key)) this.shapes.set(key, made(draw)); return this.shapes.get(key) }
   build(kart) {
-    const { add } = this, wheel = (key, r, w) => add(this.shape(key, tyre(r, w)))
-    return { body: add(this.shape(kart.coat, body(kart.coat))), front: [-1, 1].map(s => [s, wheel('front', FRONT[1], 0.17)]), rear: [-1, 1].map(s => [s, wheel('rear', REAR[1], 0.22)]), hold: add(this.shape('hold', hold)), roll: 0 }
+    // Its shadow is one shape for the whole kart, and so is the kart itself from far away. The hind wheels only roll, so they are one too.
+    const { add } = this, whole = this.shape(kart.coat + ' whole', parked(kart.coat)), near = this.shape(kart.coat, body(kart.coat))
+    return { near, whole, body: add(near, true, whole), front: [-1, 1].map(s => [s, add(this.shape('front', tyre(FRONT[1], 0.17)), false)]), rear: add(this.shape('rear', k => both(s => k.within(s * REAR[0], 0, 0, 0, tyre(REAR[1], 0.22)))), false), hold: add(this.shape('hold', hold), false), roll: 0 }
   }
-  update(karts, dt) {
+  update(karts, dt, eye) {
     for (const s of this.sets.values()) s.seen = false
     for (const k of karts) {
       let set = this.sets.get(k)
@@ -96,13 +98,14 @@ export class Karts {
       k.dip = (k.dip ?? 0) * Math.exp(-dt * 9)
       const shake = 0.004 * sin(k.x * 7 + set.roll * 9) * min(1, abs(k.u) / 9) - 0.05 * k.dip
       base.compose(at.set(k.x, k.y, k.z), k.turn, one)
-      const put = (mesh, x, y, z) => { mesh.visible = true; if (mesh.shade) mesh.shade.visible = true; mesh.matrix.copy(base).multiply(m.setPosition(x, y, z)) }
-      m.identity(); put(set.body, 0, shake, 0)
+      const far = Math.hypot(k.x - eye.x, k.z - eye.z) > FAR, put = (mesh, x, y, z) => { mesh.visible = true; if (mesh.shade) mesh.shade.visible = true; mesh.matrix.copy(base).multiply(m.setPosition(x, y, z)) }
+      m.identity(); put(set.body, 0, shake, 0); set.body.geometry = far ? set.whole : set.near
+      if (far) { for (const w of [set.hold, set.rear, ...set.front.map(w => w[1])]) w.visible = false; continue }
       for (const [s, w] of set.front) { m.makeRotationY(-k.wheel * 0.75).multiply(spinning.makeRotationX(-set.roll)); put(w, s * FRONT[0], FRONT[1], -FRONT[2]) }
-      for (const [s, w] of set.rear) { m.makeRotationX(-set.roll * 0.88); put(w, s * REAR[0], REAR[1], -REAR[2]) }
+      m.makeRotationX(-set.roll * 0.88); put(set.rear, 0, REAR[1], -REAR[2])
       m.makeRotationX(-0.55).multiply(spinning.makeRotationZ(-k.wheel * 1.2)); put(set.hold, WHEEL[0], WHEEL[1] + shake, WHEEL[2])
     }
-    for (const s of this.sets.values()) if (!s.seen) { s.idle = (s.idle ?? 0) + dt; for (const w of [s.body, s.hold, ...s.front.map(w => w[1]), ...s.rear.map(w => w[1])]) { w.visible = false; if (w.shade) w.shade.visible = false } }
+    for (const s of this.sets.values()) if (!s.seen) { s.idle = (s.idle ?? 0) + dt; for (const w of [s.body, s.hold, s.rear, ...s.front.map(w => w[1])]) { w.visible = false; if (w.shade) w.shade.visible = false } }
   }
 }
 // Sparks of a slide, in the colour of the push it has earned; fire when it pushes; dust behind the wheels.

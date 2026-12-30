@@ -87,16 +87,27 @@ float hidden(vec3 p){
  vec3 q=(sunMatrix*vec4(p,1.)).xyz;
  return mix(1.-texture(sunMap,vec3(q.xy,q.z-.0006)),0.,beyond(q));
 }
-// A soft disc of looks, turned a little for each pixel.
-float hiddenSoft(vec3 p,vec2 pixel){
+// Where to ask for a surface that faces 'n': the flatter the sun comes in, the further off it, or it shades itself in stripes.
+vec3 lift(vec3 n){
+ float l=dot(n,normalize(vec3(sunMatrix[0][2],sunMatrix[1][2],sunMatrix[2][2])));
+ return n*(.03+2.1*sqrt(max(0.,1.-l*l))*sunTexel/length(vec3(sunMatrix[0][0],sunMatrix[1][0],sunMatrix[2][0])));
+}
+// A few looks side by side, each blended from four neighbours: together a soft edge without any grain.
+float hiddenSoft(vec3 p){
  vec3 q=(sunMatrix*vec4(p,1.)).xyz;
  float far=beyond(q);
  if(far>=1.)return 0.;
- float a=6.2832*fract(52.9829*fract(dot(pixel,vec2(.06711056,.00583715)))),s=0.;
- for(int i=0;i<TAPS;i++){
-  float r=sqrt((float(i)+.5)/float(TAPS))*1.9*sunTexel,t=a+float(i)*2.39996;
-  s+=texture(sunMap,vec3(q.xy+r*vec2(cos(t),sin(t)),q.z-.0006));
- }
+ float s=0.,z=q.z-.0006,u=sunTexel;
+ #define LOOK(x,y) s+=texture(sunMap,vec3(q.xy+u*vec2(x,y),z));
+ #if TAPS < 4
+ LOOK(-.86,-.5)LOOK(.86,-.5)LOOK(0.,1.)
+ #elif TAPS == 4
+ LOOK(-.35,-.95)LOOK(.95,-.35)LOOK(.35,.95)LOOK(-.95,.35)
+ #elif TAPS == 5
+ LOOK(0.,0.)LOOK(-.5,-1.35)LOOK(1.35,-.5)LOOK(.5,1.35)LOOK(-1.35,.5)
+ #else
+ LOOK(0.,0.)LOOK(1.6,0.)LOOK(.8,1.39)LOOK(-.8,1.39)LOOK(-1.6,0.)LOOK(-.8,-1.39)LOOK(.8,-1.39)
+ #endif
  return (1.-s/float(TAPS))*(1.-far);
 }
 // Ground and grass: the painted shade stays as soft contact under what casts.

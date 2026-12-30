@@ -65,7 +65,7 @@ void main(){
  // Lit as if it stood out a little: a bright upper edge, a dark lower one.
  vec2 e=vec2(.035,0.);vec2 slope=vec2(wet(at+e.xy)-d,wet(at+e.yx)-d)*(1.-smoothstep(9.,20.,far));
  vec3 n=cross(side,over),lean=normalize(n-side*slope.x*1.5-over*slope.y*1.5);
- float day=1.-hiddenSoft(world+n*.05,gl_FragCoord.xy),lit=max(0.,dot(n,sun))*day;
+ float day=1.-hiddenSoft(world+n*.05),lit=max(0.,dot(n,sun))*day;
  vec3 c=tone*(.93+.12*paint(at*5.+seed));
  c*=mix(inShade,inLight,smoothstep(.0,.35,lit))*(1.+.55*dot(lean-n,normalize(sun+vec3(0.,.4,0.))));
  c+=tone*fromBelow*.2;
