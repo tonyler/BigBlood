@@ -135,11 +135,11 @@ export function pile(k, long, base, high, r = 0.24) {
   for (let i = 0; i < high; i++) for (let j = 0; j < base - i; j++) { const z = (j - (base - i - 1) / 2) * 2 * r, e = 0.12 * sin(i * 5 + j * 3); log(k, [-long / 2 + e, r + i * r * 1.72, z], [long / 2 + e, r + i * r * 1.72, z], r * 0.99) }
   for (let i = 0; i < high; i++) { const half = (base - i) * r; k.solid(-long / 2, -half, long / 2, half, 0, 2 * r + i * r * 1.72) }
 }
-// Split wood stacked against a wall, x wide and looking to +z.
+// Split wood stacked against a wall, x wide and looking to +z. The back end of each piece is in the box.
 export function stack(k, w, h, d = 0.4) {
   const s = 0.17, n = round(w / s), m = round(h / s)
   k.box(0, 0, -d / 2, w, h - 0.03, d - 0.04, 'grain 6b4a30', { bevel: 0, solid: true })
-  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) k.within((i + 0.5) * w / n - w / 2, (j + 0.5) * h / m, 0, 0, k => k.drum(0, 0, -0.03, s * 0.5, 0.05 + 0.02 * ((i * 7 + j * 5) % 3), ['e6c08a', 'd9ae74', 'f0d09c'][(i * 3 + j * 5) % 3], { sides: 5 + (i + j) % 2, bevel: 0 }), { tip: 90, roll: i * 40 + j * 25 })
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) k.within((i + 0.5) * w / n - w / 2, (j + 0.5) * h / m, 0, 0, k => k.lathe(0, 0, 0, [[s * 0.5, -0.03], [s * 0.5, 0.02 + 0.02 * ((i * 7 + j * 5) % 3)], [0, 0.02 + 0.02 * ((i * 7 + j * 5) % 3)]], ['e6c08a', 'd9ae74', 'f0d09c'][(i * 3 + j * 5) % 3], { sides: 5 + (i + j) % 2 }), { tip: 90, roll: i * 40 + j * 25 })
 }
 // Something soft that throws up whoever lands on it.
 export function bouncy(k, x, y, z, w, d, h, speed, draw) {

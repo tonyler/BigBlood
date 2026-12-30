@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { village } from '../src/world/village.js'
-import { MAZE, vault } from '../src/world/ruins.js'
+import { MAZE, ruins, vault } from '../src/world/ruins.js'
+import { Kit } from '../src/world/kit.js'
 import { SITES } from '../src/world/lands.js'
 import { mood } from '../src/world/plan.js'
-import { ground } from '../src/world/terrain.js'
+import { ground, land } from '../src/world/terrain.js'
 import { Blocks } from '../src/world/blocks.js'
 import { Walker } from '../src/game/walker.js'
 
@@ -68,4 +69,18 @@ test('the labyrinth has a way to its heart, and the heart a way to the sky', () 
   // Leaning back while flying past the rim brings it onto the roof.
   w.yaw = Math.PI; for (let n = 0; n < 100; n++) w.update(1 / 60, 0, 1)
   assert.ok(Math.abs(w.foot - TWO[3] - 12) < 0.4 || w.tumble, `${w.foot - TWO[3]}`)
+})
+
+test('hardly a triangle of all that is built has no size, and foundations are not drawn', () => {
+  let all = 0, none = 0
+  for (const { name, shell, inside, blind } of ruins(() => new Kit())) for (const { position: p, index } of [shell, inside, blind]) {
+    let low = 0
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => [0, 1, 2].map(j => p[index[i + k] * 3 + j])), u = b.map((v, j) => v - a[j]), w = c.map((v, j) => v - a[j])
+      if (Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) < 1e-7) none++
+      if (name === 'alps' && [a, b, c].every(([x, y, z]) => y < land(x, z) - 0.2)) low++
+    }
+    all += index.length / 3; assert.equal(low, 0, `${low} triangles of ${name} lie in the ground`)
+  }
+  assert.ok(none / all < 0.003, `${none} of ${all}`)
 })

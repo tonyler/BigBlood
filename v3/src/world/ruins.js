@@ -1,5 +1,6 @@
 import { Kit, finish } from './kit.js'
 import { SITES } from './lands.js'
+import { land } from './terrain.js'
 import { flight, mound } from './mounds.js'
 import { trampoline } from './course.js'
 import { GOLD, PALE, SAND, TORCH, WARM, crown, fallen, gate, heap, jar, needle, torch, watcher } from './relics.js'
@@ -130,16 +131,26 @@ const PLANS = [
 ]
 // Whether a place lies in a room of the ruins, where no daylight comes.
 export const vault = (x, z, y) => PLANS.some(({ site: [a, b, r, high], rooms }) => abs(x - a) < r && abs(z - b) < r && rooms.some(v => x - a > v[0] && x - a < v[2] && z - b > v[1] && z - b < v[3] && y - high > v[4] - 0.3 && y - high < v[5]))
+// What lies wholly in the ground is never seen, so it is not kept: foundations, the lower half of a snow drift.
+// Only for places that say `sunk`: nobody may come in below them, through a cave or a pit.
+function buried(k) {
+  if (!k.index?.length) return
+  const { position: p, index } = k, low = new Map(), under = i => { if (!low.has(i)) low.set(i, p[i * 3 + 1] < land(p[i * 3], p[i * 3 + 2]) - 0.15); return low.get(i) }
+  let n = 0
+  for (let i = 0; i < index.length; i += 3) if (!(under(index[i]) && under(index[i + 1]) && under(index[i + 2]))) for (let j = 0; j < 3; j++) index[n++] = index[i + j]
+  index.length = n
+}
 // `kit` makes an empty kit for the pictures; walls, wares and signs go where it says.
 // One place after the other: after each, whoever asked may do something else first.
 export function* raising(kit = () => new Kit()) {
   const all = []
-  for (const { name, site: [x, z, , y], build, lamps, wide, deep, middle, under, reach } of PLANS) {
+  for (const { name, site: [x, z, , y], build, lamps, wide, deep, middle, under, reach, sunk } of PLANS) {
     const kits = [kit(), kit(), kit()], glows = [], [mx, mz] = middle ?? [x, z]
     // Down in the caves everything is as dark as the place it stands in.
     if (under) for (const k of kits) k.indoor = 0.1; else kits[1].indoor = 0.27
     for (const k of kits) { k.matrix.makeTranslation(x, y, z); k.glows = glows }
     build(...kits)
+    if (sunk) for (const k of kits) buried(k)
     for (const k of kits) k.fit()
     const [shell, inside, blind] = kits
     all.push({ name, at: [mx, mz, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, under, reach, glows, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) })

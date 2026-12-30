@@ -6,8 +6,8 @@ const mix = (a, b, t) => a + (b - a) * t, blend = (a, b, t) => [mix(a[0], b[0], 
 export const rgb = hex => [16, 8, 0].map(s => parseInt(hex, 16) >> s & 255)
 export const dice = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 }
 // A boulder: a block of stone whose corners were knocked off. `y` is how high its middle lies.
-export function boulder(k, x, y, z, r, tint, salt = 1, { flat = 0.8, wide = 1, solid = true, kind = 0 } = {}) {
-  const n = r > 0.9 ? 3 : 2, a = salt * 1.7, s = sin(a), c = cos(a)
+export function boulder(k, x, y, z, r, tint, salt = 1, { flat = 0.8, wide = 1, solid = true, kind = 0, n = r > 0.9 ? 3 : 2 } = {}) {
+  const a = salt * 1.7, s = sin(a), c = cos(a)
   const at = (p, q, t) => {
     const l = hypot(p, q, t), e = 0.28 + 0.72 / l, w = 1.12 + 0.4 * perlin2(31, p * 1.3 + salt * 3.1, q * 1.3 + t * 1.7 + salt), u = p * e * w * r * wide, v = t * e * w * r
     return [x + u * c + v * s, y + q * e * w * r * flat, z - u * s + v * c]
@@ -25,8 +25,8 @@ export function boulder(k, x, y, z, r, tint, salt = 1, { flat = 0.8, wide = 1, s
   if (solid) { const e = r * 0.78; k.solid(x - e, z - e, x + e, z + e, y - r, y + r * flat * 0.82) }
 }
 // A tooth of stone or ice from `y`, `tall` metres up, or down where that is negative. It begins `root` metres inside the stone.
-export function tooth(k, x, y, z, r, tall, colour, tip, salt = 1, root = 0.12 * abs(tall)) {
-  const sides = 7, rows = [[1.9, -root / abs(tall)], [1.3, 0.04], [0.8, 0.2], [0.5, 0.55], [0.06, 1]], ring = rows.map(([w, t], i) => Array.from({ length: sides }, (_, s) => { const a = s / sides * 2 * PI + salt, q = r * w * (1 + 0.22 * sin(salt * 5 + s * 2.4 + i * 1.3)); return [x + q * sin(a) + 0.12 * tall * 0.3 * t * sin(salt * 9), y + tall * t, z + q * cos(a)] }))
+export function tooth(k, x, y, z, r, tall, colour, tip, salt = 1, root = 0.12 * abs(tall), sides = 7) {
+  const rows = [[1.9, -root / abs(tall)], [1.3, 0.04], [0.8, 0.2], [0.5, 0.55], [0.06, 1]], ring = rows.map(([w, t], i) => Array.from({ length: sides }, (_, s) => { const a = s / sides * 2 * PI + salt, q = r * w * (1 + 0.22 * sin(salt * 5 + s * 2.4 + i * 1.3)); return [x + q * sin(a) + 0.12 * tall * 0.3 * t * sin(salt * 9), y + tall * t, z + q * cos(a)] }))
   // It widens into the stone, and is darker there.
   const shade = rows.map(([, t], i) => blend(colour, tip, max(0, t)).map(v => v * [0.75, 0.9, 1, 1, 1][i]))
   for (let i = 0; i + 1 < rows.length; i++) for (let s = 0; s < sides; s++) {

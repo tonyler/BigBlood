@@ -161,18 +161,19 @@ export class Kit {
     if (tip || roll || turn) return this.within(x, y, z, turn, () => this.lathe(0, 0, 0, line, colour, { sides, smooth, solid, flat }), { tip, roll })
     const p = paint(colour)
     const slope = i => { const a = line[max(0, i)], b = line[min(line.length - 1, i + 1)], dr = b[0] - a[0], dy = b[1] - a[1], l = hypot(dr, dy) || 1; return [dy / l, -dr / l] }
+    // Where it runs to a point every other triangle would have no size, so it is left out.
     if (smooth) {
       // Rounded all the way: neighbours share their corners.
       const first = this.corners, row = sides + 1
       line.forEach(([r, h], i) => { const a = slope(max(0, i - 1)), b = slope(min(i, line.length - 2)), n = [a[0] + b[0], a[1] + b[1]]; for (let k = 0; k <= sides; k++) { const s = sin(k / sides * 2 * PI), c = cos(k / sides * 2 * PI); this.corner(x + r * s, y + h, z + r * c * flat, n[0] * s, n[1], n[0] * c, p) } })
-      for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < sides; k++) { const o = first + i * row + k; this.index.push(o, o + 1, o + row, o + row, o + 1, o + row + 1) }
+      for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < sides; k++) { const o = first + i * row + k; if (line[i][0] > 1e-6) this.index.push(o, o + 1, o + row); if (line[i + 1][0] > 1e-6) this.index.push(o + row, o + 1, o + row + 1) }
     } else for (let i = 0; i + 1 < line.length; i++) {
       const own = slope(i), first = this.corners
       for (let k = 0; k <= sides; k++) {
         const s = sin(k / sides * 2 * PI), c = cos(k / sides * 2 * PI)
         for (const [[r, h], n] of [[line[i], own], [line[i + 1], own]]) this.corner(x + r * s, y + h, z + r * c * flat, n[0] * s, n[1], n[0] * c, p)
       }
-      for (let k = 0; k < sides; k++) { const o = first + k * 2; this.index.push(o, o + 2, o + 1, o + 1, o + 2, o + 3) }
+      for (let k = 0; k < sides; k++) { const o = first + k * 2; if (line[i][0] > 1e-6) this.index.push(o, o + 2, o + 1); if (line[i + 1][0] > 1e-6) this.index.push(o + 1, o + 2, o + 3) }
     }
     if (solid) { const r = max(...line.map(q => q[0])) * 0.85, h = line[line.length - 1][1]; this.solid(x - r, z - r, x + r, z + r, y, y + h) }
     return this

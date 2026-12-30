@@ -551,6 +551,6 @@ function frog(k, x, y, z) {
 export const HAMLETS = [
   { name: 'woods', site: WOODS, build: woods, rooms: [], lamps: [], wide: 24 },
   { name: 'sea', site: SEA, build: sea, rooms: [], lamps: [], wide: 50 },
-  { name: 'alps', site: ALPS, build: alps, rooms: [], lamps: [], wide: 24 },
+  { name: 'alps', site: ALPS, build: alps, rooms: [], lamps: [], wide: 24, sunk: true },
   { name: 'reeds', site: REEDS, build: reeds, rooms: [], lamps: [], wide: 40 }
 ]

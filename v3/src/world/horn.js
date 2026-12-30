@@ -1,11 +1,12 @@
 // What stands on the Top of the Top: the camp from which one climbs, the four walls across the way, and what
 // waits at the end of it. Where all of that lies, and why, is in mountain.js.
-import { CAMP, HIGH_HOLE, SUMMIT, TRACK, WALLS, spot, winding } from './mountain.js'
+import { BASE, CAMP, HIGH_HOLE, RIM, SUMMIT, TRACK, WALLS, spot, winding } from './mountain.js'
 import { OAK, WHITE, bench, bone } from './furniture.js'
 import { arms, plan } from './places.js'
 import { boulder, dice, rgb, tooth } from './rock.js'
 import { fire } from './hollows.js'
 import { perlin2 } from './noise.js'
+import { land } from './terrain.js'
 import { BINOCULARS, LIGHTER, PARACHUTE, ROPE } from '../game/kinds.js'
 import { tidy } from '../character/looks.js'
 
@@ -17,10 +18,11 @@ const frost = (up, h = 0, x = 0, y = 0, z = 0) => up > 0.62 ? SNOW : mix(mix(ROC
 
 // A block of rock from `low` up to `top`, which may rise along x and z: broken sides, and snow lies on it.
 // One stands on it and bumps into it exactly where it is drawn.
-function crag(k, [x0, z0, x1, z1], low, top, riseX = 0, riseZ = 0) {
+// The snow that hangs over its edges and the icicles are `fine`: from afar nobody can tell, so they are not drawn there.
+function crag(k, fine, [x0, z0, x1, z1], low, top, riseX = 0, riseZ = 0) {
   const high = (x, z) => top + riseX * (x - x0) / (x1 - x0) + riseZ * (z - z0) / (z1 - z0), o = k.spot(0, 0, 0)
   const side = (ax, az, bx, bz, nx, nz) => {
-    const n = max(1, ceil(hypot(bx - ax, bz - az) / 1.2)), most = high(ax, az) - low, m = max(1, ceil(most / 1.3))
+    const n = max(1, ceil(hypot(bx - ax, bz - az) / 1.5)), most = high(ax, az) - low, m = max(1, ceil(most / 1.55))
     // Nothing of it stands in rows: every point within lies somewhere near its place, and before or behind the others.
     const at = (i, j) => {
       const q = i * 7.31 + o[0] + ax, r = j * 5.17 + o[2] + az, loose = i > 0 && i < n ? 1 : 0, t = (i + loose * 0.75 * perlin2(36, q, r)) / n
@@ -34,7 +36,7 @@ function crag(k, [x0, z0, x1, z1], low, top, riseX = 0, riseZ = 0) {
     }
     // The snow hangs over its edge.
     const lip = (i, a) => { const t = i / n / 2, x = ax + (bx - ax) * t, z = az + (bz - az) * t, out = [0, 0.13, 0.05][a]; return [x + nx * out, high(x, z) - [0, 0.04, 0.2 + 0.32 * max(0, perlin2(38, (x + z + o[0]) * 1.9, o[2]) + 0.2)][a], z + nz * out] }
-    for (let i = 0; i < 2 * n; i++) for (const a of [0, 1]) quad(k, lip(i, a + 1), lip(i + 1, a + 1), lip(i + 1, a), lip(i, a))
+    for (let i = 0; i < 2 * n; i++) for (const a of [0, 1]) quad(fine, lip(i, a + 1), lip(i + 1, a + 1), lip(i + 1, a), lip(i, a))
   }
   side(x0, z1, x1, z1, 0, 1); side(x1, z0, x0, z0, 0, -1); side(x1, z1, x1, z0, 1, 0); side(x0, z0, x0, z1, -1, 0)
   quad(k, [x0, high(x0, z1), z1], [x1, high(x1, z1), z1], [x1, high(x1, z0), z0], [x0, high(x0, z0), z0])
@@ -48,33 +50,34 @@ function quad(k, ...q) {
 // One flat piece of the rock; its colours run on into the next.
 function face(k, ...q) {
   const m = across(from(q[0], q[1]), from(q[0], q[2])), l = hypot(...m)
-  if (l > 1e-6) k.index.push(...q.map(p => k.corner(...p, ...m, { kind: 0, colour: frost(m[1] / l, 0, ...k.spot(...p)), u: 0, v: 0 })))
+  // What lies in the mountain is never seen, so it is not made.
+  if (l > 1e-6 && q.some(p => { const [x, y, z] = k.spot(...p); return y > land(x, z) - 0.7 })) k.index.push(...q.map(p => k.corner(...p, ...m, { kind: 0, colour: frost(m[1] / l, 0, ...k.spot(...p)), u: 0, v: 0 })))
 }
 const lump = (k, x, y, z, r, salt, more) => boulder(k, x, y, z, r, frost, salt, more)
 // Icicles, or teeth of ice that stand.
-const spike = (k, x, y, z, r, tall, salt) => tooth(k, x, y, z, r, tall, rgb('8fb4d0'), rgb('f2faff'), salt)
+const spike = (k, x, y, z, r, tall, salt, sides) => tooth(k, x, y, z, r, tall, rgb('8fb4d0'), rgb('f2faff'), salt, undefined, sides)
 
 // ---- The walls -----------------------------------------------------------------------------
 // The way goes on 2.45 m higher. A block closes it, too high for one dog alone; behind its edge there is
 // room to turn round and let a rope down. On the side of the mountain a pillar stands beside it, and on the
 // other the block hangs over the drop, so there is no way round.
 const FRONT = -2.1, INNER = -1.9, OUTER = 5.8
-const wall = (w, n) => shell => {
+const wall = (w, n) => (shell, fine) => {
   const roll = dice(311 + n * 7), rise = w.on - w.top
   // From the middle of the way: `o` metres outwards, `p` along it.
   const at = (o, p) => [w.out[0] * o + w.go[0] * p, w.out[1] * o + w.go[1] * p]
   const span = (o0, o1, p0, p1) => { const [a, b] = at(o0, p0), [c, d] = at(o1, p1); return [min(a, c), min(b, d), max(a, c), max(b, d)] }
   const top = w.top - w.low
-  crag(shell, span(INNER, OUTER, FRONT, 0), -13, top)
+  crag(shell, fine, span(INNER, OUTER, FRONT, 0), -13, top)
   // Behind it, up to where the way lies again.
   const up = w.go[0] + w.go[1] > 0 ? [top, rise] : [top + rise, -rise], along = w.go[0] !== 0
-  crag(shell, span(INNER, 2.7, 0, 2.6), -6, up[0], along ? up[1] : 0, along ? 0 : up[1])
-  crag(shell, span(-9.5, INNER, FRONT - 1.3, 0.6), -4, 9.4)
+  crag(shell, fine, span(INNER, 2.7, 0, 2.6), -6, up[0], along ? up[1] : 0, along ? 0 : up[1])
+  crag(shell, fine, span(-9.5, INNER, FRONT - 1.3, 0.6), -4, 9.4)
   const [px, pz] = at(-4.6, -1.6); lump(shell, px, 9.6, pz, 2.1, n + 3, { solid: false })
   const [qx, qz] = at(-7.4, -0.6); lump(shell, qx, 9.8, qz, 2.6, n + 8, { solid: false })
   // Loose rock at its end, over the drop, and icicles along its edge.
-  for (const [o, p, y, r] of [[OUTER, FRONT + 0.4, 0.4, 1.25], [OUTER - 0.3, -0.3, 0.1, 1.5], [OUTER + 0.2, -1, -2.4, 1.9]]) { const [x, z] = at(o, p); lump(shell, x, y, z, r, o * 3 + p + n, { solid: false }) }
-  for (let i = 0; i < 9; i++) { const [x, z] = at(INNER + 0.3 + i * 0.52 + roll() * 0.3, FRONT - 0.03); spike(shell, x, top - 0.12, z, 0.035 + 0.035 * roll(), -(0.25 + 0.6 * roll() ** 2), i) }
+  for (const [o, p, y, r] of [[OUTER, FRONT + 0.4, 0.4, 1.25], [OUTER - 0.3, -0.3, 0.1, 1.5], [OUTER + 0.2, -1, -2.4, 1.9]]) { const [x, z] = at(o, p); lump(shell, x, y, z, r, o * 3 + p + n, { solid: false, n: 2 }) }
+  for (let i = 0; i < 9; i++) { const [x, z] = at(INNER + 0.3 + i * 0.52 + roll() * 0.3, FRONT - 0.03); spike(fine, x, top - 0.12, z, 0.035 + 0.035 * roll(), -(0.25 + 0.6 * roll() ** 2), i, 4) }
 }
 
 // ---- The camp ------------------------------------------------------------------------------
@@ -126,7 +129,7 @@ function top(shell, inside) {
     const a = -PI / 4 + (i + 0.5) / 26 * 2 * PI, near = Math.abs(((a + PI / 4 + PI) % (2 * PI)) - PI)
     if (near < 0.42) continue
     const d = 7.9 + 0.9 * roll(), x = d * sin(a), z = -d * cos(a), tall = 2.6 + 3.4 * roll(), r = 0.62 + 0.35 * roll()
-    spike(shell, x, -0.4, z, r, tall, i); shell.solid(x - r * 0.75, z - r * 0.75, x + r * 0.75, z + r * 0.75, -2, tall * 0.55)
+    spike(shell, x, -0.4, z, r, tall, i, 5); shell.solid(x - r * 0.75, z - r * 0.75, x + r * 0.75, z + r * 0.75, -2, tall * 0.55)
   }
   // Three rocks lean together, and what is under them only shows from close by.
   const [hx, hz] = [HIGH_HOLE[0] - SUMMIT[0], HIGH_HOLE[1] - SUMMIT[1]]
@@ -134,7 +137,7 @@ function top(shell, inside) {
   lump(shell, hx + 0.95, 2.35, hz + 1.0, 1.25, 11, { solid: false, flat: 0.55, wide: 1.25 })
   for (const [x, z, r, s] of [[-3.6, 3.4, 1.0, 2], [0.4, -4.9, 0.8, 9], [-5, 0.6, 0.75, 4]]) lump(shell, x, 0.2, z, r, s)
   shell.bar([-0.6, 0, -0.4], [-0.6, 7, -0.4], 0.09, WHITE, 8).ball(-0.6, 7.05, -0.4, 0.2, 'metal f2bc3c', { sides: 9 }).solid(-0.7, -0.5, -0.5, -0.3, 0, 7).board([[-0.5, 5.2], [2.6, 5.5], [2.6, 6.5], [-0.5, 6.8]], -0.43, -0.37, 'cloth d9483f')
-  for (const s of [0, 1]) shell.within(1.05, 6, -0.4, s * 180, k => bone(k, 0, 0, 0.06, 1.1, WHITE))
+  for (const s of [0, 1]) inside.within(1.05, 6, -0.4, s * 180, k => bone(k, 0, 0, 0.06, 1.1, WHITE))
   // A ladder on the highest place there is, for those who are not satisfied.
   shell.within(-2.6, 0, -3.6, 180, k => {
     for (const s of [-1, 1]) for (const t of [-1, 1]) k.bar([s * 0.5, 0, t * 0.85], [s * 0.36, 2.0, t * 0.16], 0.05, 'grain d8a860', 5)
@@ -150,7 +153,13 @@ function top(shell, inside) {
 }
 
 const [X, Z, HIGH] = SUMMIT
+// The walls and the gate are one shape: together they are drawn once, each by itself they were five.
+const way = (shell, inside) => {
+  inside.indoor = 0
+  shell.within(GO[0] - X, GY - BASE, GO[1] - Z, 0, gate)
+  WALLS.forEach((w, n) => shell.within(w.x - X, w.low - BASE, w.z - Z, 0, k => inside.within(w.x - X, w.low - BASE, w.z - Z, 0, fine => wall(w, n)(k, fine))))
+}
 export const HORN = [
-  plan('top of the top', [X, Z, 9, HIGH], top), plan('camp under the horn', [CAMP[0], CAMP[1], CAMP[2], CAMP[3]], camp), plan('gate of teeth', [GO[0], GO[1], 8, GY], gate),
-  ...WALLS.map((w, n) => plan(`wall ${n + 1}`, [w.x, w.z, 9, w.low], wall(w, n)))
+  plan('top of the top', [X, Z, 9, HIGH], top), plan('camp under the horn', [CAMP[0], CAMP[1], CAMP[2], CAMP[3]], camp),
+  plan('way up the horn', [X, Z, RIM - 10, BASE], way, { sunk: true })
 ]
