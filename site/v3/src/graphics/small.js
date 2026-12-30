@@ -317,6 +317,9 @@ const RINGS = 150, SIDES = 7
 const INDOORS = 18, OUTDOORS = 28, INKED = 8, ONE = new Vector3(1, 1, 1), sight = new Frustum(), ball = new Sphere(new Vector3(), 2)
 const turned = new Matrix4(), hue = Object.assign(new Color(), { set(r, g, b) { this.r = r; this.g = g; this.b = b; return this } })
 
+// A friend's rope that caught on a tree hangs tight under whoever climbs it. One that was let down hangs there anyway.
+const borrowed = climb => climb?.by && climb.by.line.hook && climb.mount <= 0 ? [0, 1, 2, 3].map(k => { const { rope, floor, top } = climb, down = 1 - k / 3; return new Vector3(rope.x + rope.lean.x * down, top + (floor + 0.02 - top) * down, rope.z + rope.lean.z * down) }) : null
+
 // Shape, ink line and soft shadow of every small thing, as posed by Paws.
 export class Small {
   constructor(scene, valley) {
@@ -479,9 +482,9 @@ export class Small {
     for (const t of this.pool) t.body.visible = t.ink.visible = false
     const free = { flat: 0, solid: 0 }
     for (const t of this.ropes) t.body.visible = t.ink.visible = false
-    const rope = dog?.cord(paws.held?.line) ?? paws.cord
+    const rope = dog?.cord(paws.held?.line) ?? paws.cord ?? borrowed(walker.climb)
     if (rope) this.string(rope, pen, eye)
-    others.filter(o => o.body.doing.apart && o.body.doing.climb && o.body.doing.climb < 3).slice(0, 2).forEach((o, k) => this.string(o.cord(null), pen, eye, this.ropes[k + 1]))
+    others.filter(({ body: { doing: d } }) => d.apart && (d.out || d.climb && d.climb < 3)).slice(0, 2).forEach((o, k) => { const cord = o.cord(o.body.doing.line); if (cord) this.string(cord, pen, eye, this.ropes[k + 1]) })
     for (const e of [...dog ? [...paws.things.filter(e => !e.held), ...dog.things] : paws.things, ...others.flatMap(o => o.things)]) {
       // What is not in the picture, or a dot on a phone, is left out.
       if (!e.held) {

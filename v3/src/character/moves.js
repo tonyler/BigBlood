@@ -81,7 +81,7 @@ export class Doing {
       climb: move ? move.climb : climb ? climb.mount > 0 ? 2 : 1 : vault ? 3 : 0,
       ...vault && { top: vault.to[1] - walker.foot, aloft: true, rise: 0, high: 0 },
       ...climb && { rope: seen(climb.rope.x - walker.x, climb.rope.z - walker.z), lean: seen(climb.rope.lean.x, climb.rope.lean.z), span: climb.top - climb.floor, top: climb.top - walker.foot, up: walker.foot - climb.floor },
-      held: held ? held.kind : -1, hue: held?.hue ?? 0xffffff, on: !!held?.on, bites: held?.bites ?? 0, charge: hand.charge, out: !!held?.line?.out, hauled: held?.line?.hauled ?? 0,
+      held: held ? held.kind : -1, hue: held?.hue ?? 0xffffff, on: !!held?.on, bites: held?.bites ?? 0, charge: hand.charge, out: !!held?.line?.out, line: held?.line?.out ? held.line : null, hauled: held?.line?.hauled ?? 0,
       act: this.act, acts: this.acts, goal: this.goal, pack: hand.wears,
       talk: max(this.talk, held?.on && held.kind === RADIO ? 1 : 0), listen: this.listen, hear: this.hear, wave: 0, dance: 0, spot: !!ride && !move
     }

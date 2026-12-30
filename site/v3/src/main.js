@@ -37,6 +37,7 @@ import { DRAWS, glyph, thing } from './glyphs.js'
 import { device, line } from './prompts.js'
 import { Menu, press as pressed, stepTo } from './menu.js'
 import { plain } from './game/friends.js'
+import { Pair } from './game/pair.js'
 import { KO } from './game/ragdoll.js'
 import { FLAGS } from './world/course.js'
 import { Course, clock } from './game/course.js'
@@ -447,8 +448,9 @@ if (canTurn && !fine) {
 // They share the key with things to pick up; a thing in reach comes first.
 const chat = $('#chat')
 let dancing = false, spoken = 0
+const pair = new Pair(walker), LENT = { word: 'Climb', title: '', help: 'climb' }
 const place = () => { const all = arcade.ranks(); return all.length > 1 ? 1 + all.findIndex(r => r.mine) : 0 }
-const met = () => hand.near || hand.charging || hand.fits === 1 || hand.held?.line?.out ? null : spots.near
+const met = () => hand.near || hand.charging || hand.fits === 1 || hand.held?.line?.out ? null : pair.near ? LENT : spots.near
 const stage = () => ['club', 'cabaret'].includes(houseAt(walker.x, walker.z, walker.foot)?.key) && walker.grounded && !walker.ride
 function meet(t) {
   spots.look(walker)
@@ -461,6 +463,7 @@ function meet(t) {
   if (walker.ride?.car && arcade.away) { press.interact = false; return }
   if (walker.ride?.car) { rides.leave(walker); stick.lock(false) } else if (walker.ride?.chair) spots.rise(walker)
   else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) { watch.outside = true; stick.lock(false) } }
+  else if (spot === LENT) { if (pair.take()) play('creak') }
   else if (spot?.vine) { spots.grab(walker, spot.vine); play('creak') }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
   else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else games.show('shop', spot.use.does); return }
@@ -559,6 +562,7 @@ function action() {
   if (spot) return [spot.word, 'interact']
   if (near && !charging) return [near.worn ? 'Put on' : 'Pick up', 'interact']
   if (!held) return near ? ['Pick up', 'interact'] : [dancing ? 'Stop' : 'Dance', 'dance']
+  if (line?.hang) return ['Pull up', 'interact']
   if (line) return walker.climb ? ['Let go', 'interact'] : line.climbable(walker) ? ['Climb', 'interact'] : ['Drop', 'drop']
   return fits && !charging ? ['Put in', 'interact'] : ['Drop', 'drop']
 }
@@ -589,7 +593,7 @@ function guide(t) {
     return t < (shown['game' + arcade.together] ??= t + 12000) ? [...arcade.together ? [] : [['drop', 'start again']], ['menu', 'maps, leave']] : NONE
   }
   if (ride || walker.tumble || walker.climb || charging) return NONE
-  return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.climbable(walker) ? E('climb') : NONE
+  return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.hang ? E('pull the rope up') : hand.held?.line?.climbable(walker) ? E('climb') : hand.edge ? [['use', 'let the rope down']] : NONE
 }
 function words(t) {
   const { held, near, cue, charging, charge } = hand
@@ -626,7 +630,7 @@ function words(t) {
   document.body.classList.toggle('guarded', guarded())
   jumpButton.hidden = !!car?.flying                    // nothing to brake with up there
   boost.hidden = car?.family !== 'plane' || walker.ride.seat !== 0
-  useButton.hidden = arcade.away ? !horn && !fight : horn ? false : !use || !!car || !!walker.climb || !!rope && !rope.out
+  useButton.hidden = arcade.away ? !horn && !fight : horn ? false : !use || !!car || !!walker.climb || !!rope && (rope.hang || !rope.out && !hand.edge)
   if (device.by !== 'touch') return
   // In the air the same button does what comes next.
   const [does, drawn] = car?.family === 'kart' ? ['Drift', 'slide'] : car ? ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
@@ -642,7 +646,7 @@ function words(t) {
   if (fight) { useButton.classList.toggle('waits', fight === dodgeball && !fight.me.ball && !fight.danger); if (fight.reload) { paint(useButton, 'Shoot', 'splat'); paint(toss, 'Reload', 'load') } else paint(useButton, fight.me.ball ? 'Throw' : 'Catch', fight.me.ball ? 'ball' : 'take'); return }
   if (held) paint(toss, 'Throw', '', held, 'throw')
   if (horn) paint(useButton, 'Horn', 'horn')
-  else if (use) { const now = held.on && use.stop || use.word; paint(useButton, now, now === 'Talk' ? 'radio' : DRAWS[now]) }
+  else if (use) { const now = hand.edge ? 'Let down' : held.on && use.stop || use.word; paint(useButton, now, now === 'Talk' ? 'radio' : DRAWS[now]) }
 }
 // A drawing on a button, or the picture of the thing it is about with a badge. The word is for screen readers.
 function paint(button, word, name, item, badge) {
@@ -767,7 +771,7 @@ function frame(t) {
   const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
-  company.before(dt)
+  company.before(dt); pair.before(arcade.away ? [] : company.friends)
   if (!arcade.away) thicket.update(walker.x, walker.z)
   spots.update(walker, dt)
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, turned: Math.abs(dx) + Math.abs(dy) > 0 })

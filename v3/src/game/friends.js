@@ -9,6 +9,7 @@ import { REACH, nearest } from '../world/lands.js'
 import { aloft } from '../world/arenas.js'
 import { limply } from './ragdoll.js'
 import { airily } from './sky.js'
+import { CORD, Lent } from './pair.js'
 
 // What players tell each other, and how it is played back smoothly. Nothing here knows how the
 // words travel (see net.js), and nothing that arrives is trusted: every number has its limits.
@@ -31,10 +32,12 @@ const FIELDS = [
   // On the wind, see sky.js, or limp, see ragdoll.js: how it lies and where its paws and feet are.
   ['sky', 0, 2], ['down', 0, 1], ['limp', 0, 1, GLIDE], ['oofs', 0, 1e6], ['oof', 0, 3], ['head', -1, 1, GLIDE], ...TURN.map(n => [n, -1, 1]), ...LIMBS.map(n => [n, -2, 2, GLIDE]),
   // Which float it stands on, counted from 1, and how far that was from its middle.
-  ['float', 0, 99], ['offX', -20, 20, GLIDE], ['offY', -20, 20, GLIDE], ['offZ', -20, 20, GLIDE]
+  ['float', 0, 99], ['offX', -20, 20, GLIDE], ['offY', -20, 20, GLIDE], ['offZ', -20, 20, GLIDE],
+  // Its rope, see CORD in pair.js, and where that ends, seen from the dog.
+  ['cord', 0, 3], ['endX', -12, 12, GLIDE], ['endY', -12, 12, GLIDE], ['endZ', -12, 12, GLIDE]
 ]
 const other = new Quaternion()
-const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'hue', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack', 'float'])
+const WHOLE = new Set(['sky', 'down', 'oofs', 'oof', 'held', 'hue', 'bites', 'act', 'acts', 'car', 'seat', 'climb', 'pack', 'float', 'cord'])
 
 // One picture of the walker's own dog, small enough to send twelve times a second.
 export function picture(t, walker, doing, rides) {
@@ -46,6 +49,11 @@ export function picture(t, walker, doing, rides) {
     act: max(0, ACTS.indexOf(doing.act)), pack: max(0, WEAR.indexOf(doing.pack)), acts: doing.acts % 1e6, car: ride?.car ? rides.list.indexOf(ride.car) + 1 : 0, seat: ride?.car ? ride.seat : 0, chair: ride?.chair ? 1 : 0, chairYaw: ride?.chair ? near(ride.yaw) : 0, support: walker.support, oofs: walker.oofs % 1e6, oof: walker.oof,
     // Half: sitting down, but still on its way to the seat.
     sit: ride?.way ? doing.sit / 2 : doing.sit
+  }
+  const { line } = doing
+  if (line?.out && !ride && !tumble && !dive) {
+    const { x, y, z } = line.hook ? line.anchor() : line.end.at
+    Object.assign(all, { cord: line.hang ? CORD.down : line.hook ? CORD.hooked : CORD.out, endX: x - walker.x, endY: y - walker.foot, endZ: z - walker.z })
   }
   if (tumble) { const { turn, limbs } = tumble; Object.assign(all, { down: 1, limp: tumble.limp, head: tumble.head, foot: tumble.at[1], tx: turn.x, ty: turn.y, tz: turn.z, tw: turn.w }); limbs.forEach((v, i) => all[LIMBS[i]] = v); all.x = tumble.at[0]; all.z = tumble.at[2] }
   if (dive) { const { turn, at } = dive; Object.assign(all, { sky: dive.kind, x: at[0], foot: at[1], z: at[2], tx: turn.x, ty: turn.y, tz: turn.z, tw: turn.w }) }
@@ -98,7 +106,7 @@ export class Friend {
     this.lean = new Quaternion(); this.fall = { turn: new Quaternion(), at: [0, 0, 0], limbs: [], limp: 0, head: 0, kind: 0 }; this.tumble = this.dive = null; this.oofs = 0; this.oof = 0
     this.seat = { lean: null, yaw: 0, car: null, seat: 0 }
     Object.assign(this, { x: 0, foot: 0, z: 0, yaw: 0, lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, swimming: false, sliding: false, crouching: false })
-    this.doing = {}
+    this.doing = {}; this.line = new Lent()
     this.borne = [0, 0]; this.shift = [0, 0, 0]; this.from = [0, 0, 0]; this.own = [0, 0]; this.on = null; this.key = null
   }
   // Where it is now and what it does, in the words the dogs and their traces understand.
@@ -123,12 +131,13 @@ export class Friend {
     Object.assign(this, { x: n.x, foot: n.foot, z: n.z, yaw: n.yaw, lift: n.lift, rise: n.rise, under: n.under, immersion: n.wet, support: n.support, grounded: !n.aloft && !n.swim && !n.climb, swimming: !!n.swim, sliding: !!n.slide, crouching: n.low > 0.5, pack: WEAR[n.pack], radio: !!n.on && KINDS[n.held]?.name === 'Radio', talk: n.talk })
     this.ride = sits ? this.seat : null
     this.oof = n.oof; this.oofs = n.oofs
+    this.line.heard(this, n.cord, [n.endX, n.endY, n.endZ])
     this.tumble = n.down ? this.falls(a, b, k, n) : null
     this.dive = n.sky ? this.falls(a, b, k, n) : null
     if (sits) { this.seat.car = car; this.seat.seat = n.seat; this.seat.yaw = car ? car.yaw : n.chairYaw; this.seat.lean = car ? car.leaning(this.lean) : null }
     this.doing = {
       yaw: sits ? this.seat.yaw : n.yaw, nod: n.nod, look: n.look, gaze: [0, 0], pace: n.pace < 0.05 ? 0 : n.pace, way: n.way, low: n.low, wet: n.wet, aloft: !!n.aloft, high: n.high, rise: n.rise,
-      climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, hue: n.hue, on: !!n.on, bites: n.bites, charge: n.charge, out: false, hauled: 0,
+      climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, hue: n.hue, on: !!n.on, bites: n.bites, charge: n.charge, out: n.cord > 0, hauled: 0, line: n.cord ? this.line : null,
       act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: WEAR[n.pack], talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
       swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits || half ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, cab: car && (sits || half) && n.seat < car.cab ? 1 : 0, astride: car && sits && car.astride ? 1 : 0, bars: car && sits ? car.make?.bars : null, spot: sits, apart: true
     }

@@ -6,6 +6,7 @@ import { below, roof } from '../world/under.js'
 import { KINDS, ROCK } from './kinds.js'
 export { CORN, ROCK } from './kinds.js'
 import { Line } from './rope.js'
+import { brink } from './pair.js'
 import { things } from './things.js'
 
 // Small things to hold, throw, use and put away. The walker never feels them.
@@ -370,11 +371,16 @@ export class Hand {
     }
     // Nobody runs with binoculars at their eyes.
     const wish = !use || o.line ? false : use.does === 'hold' ? !!press.using : press.use ? !o.on : o.on && !(KINDS[o.kind].zoom && walker.sprint)
+    if (o.line && press.use && this.edge) { o.line.lower(this.edge); this.signal(CUE.cast); return }
     if (wish !== o.on) { o.on = wish; this.signal(wish ? CUE.start : CUE.stop) } else if (press.use && (!use || o.line)) this.signal(CUE.dull)
   }
   // The rope is out: pull it in, or climb where it caught.
   tend(o, walker, press) {
     const { line } = o
+    if (line.hang) {
+      if (press.interact || press.use || walker.climb || walker.tumble || walker.dive || walker.ride) { line.coil(); o.on = false; this.signal(CUE.store) }
+      return
+    }
     if (press.interact) {
       if (walker.climb) walker.climb = null
       else if ((walker.climb = line.climbable(walker))) this.signal(CUE.climb)
@@ -420,6 +426,7 @@ export class Hand {
     const eye = vec(walker.x, walker.eye, walker.z)
     if (press.calm) { this.charge = 0; this.charging = false }
     const busy = this.charging
+    this.edge = this.held?.line && !this.held.line.out ? brink(walker) : null   // where a rope could be let down
     if (this.pack && !press.lost) {
       const n = this.slots?.length ?? 0
       if (press.unpack) this.held?.line?.out ? this.signal(CUE.busy) : this.unpack(walker, look)

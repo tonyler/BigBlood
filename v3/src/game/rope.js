@@ -18,18 +18,24 @@ export class Line {
     this.pulling = false
     this.strain = 0
     this.wave = 0                // how much the flight still shakes it
+    this.hang = null             // where it was let down over an edge, see pair.js
     this.climb = null            // where it hangs tight under a climber
   }
   cast(from, speed, loose) {
     this.out = true
-    this.hook = null
+    this.hook = this.hang = null
     this.length = 0.8
     this.strain = this.hauled = 0
     this.end.at.copy(from); this.end.speed.copy(speed); this.end.state = loose; this.end.clock = 0
     this.wave = 1
     this.climb = null
   }
-  coil() { this.out = this.pulling = false; this.hook = null }
+  coil() { this.out = this.pulling = false; this.hook = this.hang = null }
+  // Down over the edge in front of the paws, for whoever stands below.
+  lower(hang) {
+    this.cast(vec(hang.x, hang.floor, hang.z), vec(0, 0, 0), 0)
+    this.hang = hang; this.wave = 0
+  }
 
   // Whatever is as tall as a tree holds it below its branches; a boulder holds it on top.
   // Only the first touch counts, so a rope can also miss.
@@ -80,6 +86,12 @@ export class Line {
   // One 60 Hz step: `from` is where the paws hold it. Returns true once it is all back.
   tick(from, climb) {
     const { end } = this, step = 1 / 60
+    if (this.hang) {
+      // It hangs as long as the one who holds it stays at the edge.
+      const h = this.hang
+      end.at.set(h.x, h.floor, h.z); this.climb = null; this.length = end.at.distanceTo(from)
+      return Math.hypot(from.x - h.x, from.z - h.z) > 2.3 || Math.abs(from.y - 0.4 - h.top) > 1.1
+    }
     if (this.hook) {
       const h = this.hook
       h.t = Math.min(1, h.t + step / 0.22)
@@ -107,7 +119,14 @@ export class Line {
   // The cord as drawn: from the paws to its end, sagging by its slack and lying where it
   // meets the ground, with a turn round whatever holds it. Tight under a climber.
   path(from) {
-    const list = [], h = this.hook, { end, climb } = this, d = end.at.distanceTo(from)
+    const list = [], h = this.hook, { end, climb, hang } = this, d = end.at.distanceTo(from)
+    if (hang) {
+      const { x, z, nx, nz, top, floor } = hang, lip = vec(x - nx * 0.38, top + 0.03, z - nz * 0.38)
+      for (let i = 0; i < 6; i++) { const p = from.clone().lerp(lip, i / 6); p.y -= 0.16 * Math.sin(i / 6 * Math.PI); list.push(p) }
+      list.push(lip, vec(x - nx * 0.12, top + 0.01, z - nz * 0.12))
+      for (let i = 0; i <= 12; i++) list.push(vec(x, top - 0.14 + (floor + 0.03 - top + 0.14) * i / 12, z))
+      return list
+    }
     const sag = Math.sqrt(0.375 * d * Math.max(0, this.length - d)), aside = vec(from.z - end.at.z, 0, end.at.x - from.x).normalize()
     for (let i = 0; i <= COUNT; i++) {
       const t = i / COUNT

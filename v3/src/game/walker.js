@@ -67,6 +67,7 @@ export class Walker {
     this.deck = null          // the block it stands on
     this.borne = [0, 0]       // how far it was ever carried, along x and z: no steps of its own
     this.drift = [0, 0]       // how fast what it jumped off was going, metres a tick
+    this.mates = []           // friends who stand still next to it: { x, z, top }, see pair.js
     this.hits = []            // what it ran into meanwhile, for eyes and ears
     this.oofs = 0; this.oof = 0 // how often it hurt so much that it shows, and how, see KO
     this.movers = new Float32Array(0) // walls that move: cars and planes
@@ -448,7 +449,7 @@ export class Walker {
       if (hypot(x - w[a + 2] * t, z - w[a + 3] * t) < Math.abs(w[a + 4]) + BODY && this.foot + STEP_UP >= top) floor = Math.max(floor, top)
     }
     for (const b of w.blocks?.near(px, pz) ?? []) if (!b.rock && wayOut(b, px, pz, BODY)) { const top = topAt(b, px, pz); if (this.foot + STAIR >= top && this.foot + TALL > b[4]) floor = Math.max(floor, top) }
-    return floor
+    return Math.max(floor, this.heads(px, pz))
   }
 
   // A crouched walker never steps off a drop over 0.3 m. Turn the step along the edge
@@ -501,6 +502,14 @@ export class Walker {
       if (!moved) break
       if (pass === 3) { this.x = oldX; this.z = oldZ }
     }
+    const head = this.mates.length && (this.grounded || this.rise <= 0) ? this.heads(this.x, this.z) : -100
+    if (head > support) { support = head; this.deck = null }
     return support
+  }
+  // The highest head of a friend under these paws, or -100: one dog is another one's step.
+  heads(x, z) {
+    let top = -100
+    for (const m of this.mates) if (hypot(x - m.x, z - m.z) < 0.42 && this.foot + 0.12 >= m.top && m.top > top) top = m.top
+    return top
   }
 }
