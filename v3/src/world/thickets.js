@@ -18,7 +18,8 @@ export function thick(x, z, share = lands(x, z)) {
   if (!woods && !jungle) return deep
   const open = perlin2(101, x * 0.0125, z * 0.0125)
   deep.woods = woods * smooth((open + 0.36) / 0.2); deep.jungle = jungle * smooth((open + 0.48) / 0.16)
-  if (woods) deep.autumn = smooth((perlin2(102, x * 0.0068, z * 0.0068) - 0.14) / 0.16)
+  // On the toe of the red woods it is autumn all over, elsewhere here and there.
+  if (woods) deep.autumn = x > 60 && z < -470 ? 1 : smooth((perlin2(102, x * 0.0068, z * 0.0068) - 0.14) / 0.16)
   return deep
 }
 // Metres to the middle of the nearest trail. Trails are level lines of two slow noises, so they

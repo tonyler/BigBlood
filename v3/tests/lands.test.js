@@ -33,10 +33,10 @@ test('three ways lead out, one of them on beyond the river, and each can be walk
 })
 test('the sea is deep enough to swim, the islands stand out of it, and the land goes on where the world closes', () => {
   for (const [x, z, , high] of ISLANDS) assert.ok(ground(x, z) > Math.min(1, high * 0.4), `island at ${x}, ${z}: ${ground(x, z)}`)
-  assert.ok(pool(610, -120) - ground(610, -120) > 2)
+  assert.ok(pool(600, 200) - ground(600, 200) > 2)
   for (const [x, z] of [[REACH, 0], [-REACH, 300], [40, REACH], [500, -REACH]]) assert.ok(ground(x, z) < -5 && inland(x, z) < 0, `sea at ${x}, ${z}`)
   // One round of the world, in any direction, and one is back at the same place.
-  for (const [x, z] of [[1598, 20], [-1590, 1599], [900, -1595], [-1150, 300], [-1100, -40]]) for (const [a, b] of [[ROUND, 0], [-ROUND, 0], [0, ROUND], [0, -ROUND]]) if (Math.abs(x + a) < 2400 && Math.abs(z + b) < 2400) assert.ok(Math.abs(ground(x + a, z + b) - ground(x, z)) < 1e-6, `the same ground at ${x}, ${z} and at ${x + a}, ${z + b}`)
+  for (const [x, z] of [[1598, 20], [-1590, 1599], [900, -1595], [-1235, -190], [-1080, -60]]) for (const [a, b] of [[ROUND, 0], [-ROUND, 0], [0, ROUND], [0, -ROUND]]) if (Math.abs(x + a) < 2400 && Math.abs(z + b) < 2400) assert.ok(Math.abs(ground(x + a, z + b) - ground(x, z)) < 1e-6, `the same ground at ${x}, ${z} and at ${x + a}, ${z + b}`)
   for (let k = -REACH; k <= REACH; k += 7) for (const s of [-1, 1]) {
     assert.ok(Math.abs(ground(s * (REACH - 0.1), k) - ground(s * (REACH + 0.1), k)) < 0.05 && Math.abs(ground(k, s * (REACH - 0.1)) - ground(k, s * (REACH + 0.1))) < 0.05, `no step where the sides meet, at ${k}`)
     assert.ok(ground(s * REACH, k) < -10 && ground(k, s * REACH) < -10, 'and deep water all along')

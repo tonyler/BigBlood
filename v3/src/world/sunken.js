@@ -101,7 +101,7 @@ function aired(k, [x0, z0, x1, z1], level, ceiling, colour, trim) {
 
 // ---- The tower: its top still looks out of the sea -----------------------------------------
 const T = 4.2, IN = 3.4                // half of it, outside and inside
-const BUOYS = [[-262, 98], [-196, 104], [-128, 82], [-66, 34]]
+const BUOYS = [[-262, -196], [-200, -150], [-134, -104], [-72, -52]]
 const buoy = (k, x, y, z, colour) => k.lathe(x, y - 0.35, z, [[0.12, 0], [0.42, 0.18], [0.46, 0.42], [0.3, 0.62], [0.13, 1.1], [0.1, 1.25], [0, 1.28]], colour, { sides: 12, smooth: true }).lathe(x, y + 0.32, z, [[0.29, 0], [0.24, 0.17]], 'f6f0e0', { sides: 12 }).ball(x, y + 1.05, z, 0.12, 'glow ffd77a', { sides: 8 }).solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y - 1, y + 0.9)
 function beacon(shell) {
   const deck = SEA + 0.45

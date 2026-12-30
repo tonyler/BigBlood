@@ -9,6 +9,7 @@ import { HAMLETS } from './hamlets.js'
 import { SUNKEN } from './sunken.js'
 import { SKYTOWN } from './skytown.js'
 import { DEPTHS } from './depths.js'
+import { SIGNPOSTS } from './posts.js'
 import { tidy } from '../character/looks.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, ROPE } from '../game/kinds.js'
 
@@ -121,7 +122,7 @@ const PLANS = [
   { name: 'great', site: ONE, build: great, rooms: HALL, lamps: [[-2, 5.3, -5.6, 9.5, TORCH], [2, 5.3, -5.4, 9.5, TORCH], [0, 5.6, 4.4, 9, [0.95, 0.66, 0.36]], [0, 4.6, -17, 13, TORCH]] },
   { name: 'labyrinth', site: TWO, build: labyrinth, rooms: MAZE, lamps: [[0, 3.8, -1, 7, TORCH], [-6, 3.5, -5, 8, TORCH], [6, 3.5, -5, 8, TORCH], [0, 3.5, 7, 9, TORCH]] },
   { name: 'small', site: THREE, build: small, rooms: [], lamps: [] },
-  ...JUNGLE, ...HARBOUR, ...HAMLETS, ...SUNKEN, ...SKYTOWN, ...DEPTHS
+  ...JUNGLE, ...HARBOUR, ...HAMLETS, ...SUNKEN, ...SKYTOWN, ...DEPTHS, ...SIGNPOSTS
 ]
 // Whether a place lies in a room of the ruins, where no daylight comes.
 export const vault = (x, z, y) => PLANS.some(({ site: [a, b, r, high], rooms }) => abs(x - a) < r && abs(z - b) < r && rooms.some(v => x - a > v[0] && x - a < v[2] && z - b > v[1] && z - b < v[3] && y - high > v[4] - 0.3 && y - high < v[5]))
@@ -129,7 +130,7 @@ export const vault = (x, z, y) => PLANS.some(({ site: [a, b, r, high], rooms }) 
 // One place after the other: after each, whoever asked may do something else first.
 export function* raising(kit = () => new Kit()) {
   const all = []
-  for (const { name, site: [x, z, , y], build, lamps, wide, deep, middle, under } of PLANS) {
+  for (const { name, site: [x, z, , y], build, lamps, wide, deep, middle, under, reach } of PLANS) {
     const kits = [kit(), kit(), kit()], glows = [], [mx, mz] = middle ?? [x, z]
     // Down in the caves everything is as dark as the place it stands in.
     if (under) for (const k of kits) k.indoor = 0.1; else kits[1].indoor = 0.27
@@ -137,7 +138,7 @@ export function* raising(kit = () => new Kit()) {
     build(...kits)
     for (const k of kits) k.fit()
     const [shell, inside, blind] = kits
-    all.push({ name, at: [mx, mz, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, under, glows, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) })
+    all.push({ name, at: [mx, mz, { great: 34, labyrinth: 21, small: 18 }[name] ?? wide, y], shell, inside, blind, deep, under, reach, glows, lamps: lamps.map(([a, b, c, r, tint]) => [x + a, y + b, z + c, r, tint]) })
     yield all.length / PLANS.length
   }
   return all

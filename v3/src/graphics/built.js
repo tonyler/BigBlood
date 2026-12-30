@@ -419,9 +419,9 @@ export class Built {
       return house
     })
     // Ruins: far off nobody can look in, there a dark board stands in the doors.
-    this.ruins = village.ruins.map(({ at, lamps, deep, under, shell, inside, blind }) => {
+    this.ruins = village.ruins.map(({ at, lamps, deep, under, reach = 1500, shell, inside, blind }) => {
       const veils = deep || under ? [] : [wide(shell), new Float32Array(0), wide(blind), ...(shell.veils ?? []).map(floorOf)]
-      const away = deep || under || Math.hypot(at[0], at[1]) > 1500, g = keep(shell, { off: away }), own = none(), ruin = { at, lamps, deep, under, own, veils, shell: add(g, paint), inside: add(keep(inside, { off }), painted(valley, this.signs, own)), blind: add(keep(blind, { off: away }), paint) }
+      const away = deep || under || Math.hypot(at[0], at[1]) > 1500, g = keep(shell, { off: away }), own = none(), ruin = { at, lamps, deep, under, reach, own, veils, shell: add(g, paint), inside: add(keep(inside, { off }), painted(valley, this.signs, own)), blind: add(keep(blind, { off: away }), paint) }
       lamps.forEach(([x, y, z, r, tint], i) => { own.lamps.value[i].set(x, y, z, r); own.lampTint.value[i].set(...tint) })
       const shade = ruin.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
@@ -459,7 +459,7 @@ export class Built {
     this.street.visible = !deep && haze.shows(this.street.geometry.boundingSphere, eye)
     if (this.street.visible) plainer.suit(this.street, out)
     const under = !caves && eye.y < 0 && Math.max(Math.abs(eye.x), Math.abs(eye.z)) > 200
-    for (const { at, lamps, deep: drowned, under: buried, own, shell, shade, inside, blind } of this.ruins) {
+    for (const { at, lamps, deep: drowned, under: buried, reach, own, shell, shade, inside, blind } of this.ruins) {
       // What lies at the bottom of the sea only shows to whoever is down there, and from there one does not see far.
       const far = Math.hypot(eye.x - at[0], eye.z - at[1]) - at[2], near = far < (under ? 48 : 75) && (under || !drowned) && Math.abs(eye.y - at[3]) < 60
       // What is in the caves shows down there, and a little of it to whoever looks into a mouth.
@@ -472,9 +472,9 @@ export class Built {
         blind.visible = !inside.visible && has(blind, far, far < seen, seen + soon)
         continue
       }
-      // From 1500 metres on everything is haze.
+      // From 1500 metres on everything is haze; small things are not to be made out long before (`reach`).
       if (deep) { shell.visible = shade.visible = inside.visible = blind.visible = false; continue }
-      const seen = drowned ? under ? 48 : -999 : under ? 90 : Math.min(1500, haze.reach(at[3] + 30))
+      const seen = drowned ? under ? 48 : -999 : under ? 90 : Math.min(reach, haze.reach(at[3] + 30))
       if (far < seen + soon) { plainer.suit(shell, far); plainer.suit(blind, far) }
       shell.visible = has(shell, far, far < seen, seen + soon)
       shades(shade, far, far < seen)

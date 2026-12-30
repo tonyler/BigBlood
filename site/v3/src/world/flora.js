@@ -1,5 +1,5 @@
 import { HALF, TILE, clamp, ground, slope, snow, soil } from './terrain.js'
-import { cleared, OASIS, SITES, inland, lands, lift, river, way } from './lands.js'
+import { cleared, ponds, SITES, inland, lands, lift, river, way } from './lands.js'
 import { gazes, mouth } from './under.js'
 import { KIND, barriers, limbs } from './plants.js'
 import { BRUSH, low, stand, thick, track, TRAIL } from './thickets.js'
@@ -31,7 +31,7 @@ function kept(most, grow) {
   return get
 }
 // Room that nothing may grow into: ways, the places of the ruins, the mouths of the caves, the river, the sea.
-const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && SITES.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5 && !mouth(x, z, room) && !gazes(x, z, room)
+const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && SITES.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5 && ponds(x, z) > room * 0.5 && !mouth(x, z, room) && !gazes(x, z, room)
 
 // `trees`: what of it shows from far away, for woods.bin.
 export function plot(i, j, trees = []) {
@@ -66,8 +66,8 @@ export function plot(i, j, trees = []) {
     if (high < 0.35 || jungle > 0.4 && high > 3.1) continue
     const [u, w] = slope(x, z), steep = hypot(u, w)
     if (steep > 1.1) continue
-    const { sand } = soil(x, z, high), sea = inland(x, z), wet = hypot(x - OASIS.x, z - OASIS.z) - OASIS.r
-    if (wet > 0 && wet < 34 && luck < 0.55) { if (free(x, z, 1)) kind < 0.5 ? palm(x, z, 0.85 + 0.5 * size) : kind < 0.8 ? leafy(x, z, 0.6 + 0.6 * size) : bush(x, z, 0.4 + 0.4 * size, 0.25); continue }
+    const { sand } = soil(x, z, high), sea = inland(x, z), wet = ponds(x, z)
+    if (wet > 0 && wet < 34 && luck < 0.55 && desert > 0.4) { if (free(x, z, 1)) kind < 0.5 ? palm(x, z, 0.85 + 0.5 * size) : kind < 0.8 ? leafy(x, z, 0.6 + 0.6 * size) : bush(x, z, 0.4 + 0.4 * size, 0.25); continue }
     if (desert > 0.55) {
       if (luck < 0.035 && free(x, z, 1)) { const t = roll(); place(x, high - 0.05, z, 0.9 + 0.5 * size, 1.7 + 1.7 * size, 0.9 + 0.5 * size, KIND.cactus, t); note('cactus', x, high, z, size, t) } else if (luck > 0.965 && free(x, z, 1.5)) stone(x, z, 0.4 + 1.3 * size * size)
       continue
@@ -104,7 +104,7 @@ export const turf = kept(320, (i, j) => {
   const v = [], roll = dice(i, j, 5051), cx = (i + 0.5) * TURF, cz = (j + 0.5) * TURF
   if (max(abs(cx), abs(cz)) < INNER - 8) return new Float32Array(0)
   const share = lands(cx, cz), { jungle, desert, alps } = share, shade = thick(cx, cz, share), dark = max(shade.woods, shade.jungle), wild = share.woods + jungle > 0.5
-  if (desert > 0.62 && hypot(cx - OASIS.x, cz - OASIS.z) > OASIS.r + 40) return new Float32Array(0)
+  if (desert > 0.62 && ponds(cx, cz) > 40) return new Float32Array(0)
   // Under the trees grass is thin.
   const many = 250 - 130 * shade.woods - 60 * shade.jungle, icy = alps > 0.2
   for (let n = 0; n < many; n++) {

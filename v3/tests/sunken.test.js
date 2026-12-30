@@ -13,7 +13,7 @@ import { fights } from './sheets.js'
 
 const town = village(), walls = new Float32Array(0)
 walls.blocks = new Blocks(town.solids)
-const [BIG, SMALL] = SUNK
+const [BIG, SMALL] = SUNK, TX = BIG[0] - 44, TZ = BIG[1] + 22
 const put = (x, z, foot = -0.6) => { const w = new Walker(walls); w.helps = true; w.x = x; w.z = z; w.foot = foot; w.least = 1; return w }
 const tick = (w, forward) => { w.update(1 / 60, 0, forward); w.least = Math.min(w.least, w.air) }
 // Swims or walks from place to place, x, height of the feet and z, as a player would: looks there and goes.
@@ -51,12 +51,12 @@ test('from the waves into the tower, on to the temple in the bubble, and up agai
   assert.ok(w.grounded && !w.swimming, `it stands on dry boards: ${w.foot}`); assert.ok(w.least > 0.35, `with breath to spare: ${w.least}`)
   rest(w, 3); assert.equal(w.air, 1); w.least = 1
   // Out again and along the avenue to the great bubble.
-  assert.equal(go(w, [[ax - 2.75, -8.2, az + 2.6], [ax, -10.4, az + 1], [ax + 6.5, -10.6, az], [VENTS[0][0], -11, VENTS[0][1]], [VENTS[1][0], -11, VENTS[1][1]], [797, -14, 105.5]]), '')
+  assert.equal(go(w, [[ax - 2.75, -8.2, az + 2.6], [ax, -10.4, az + 1], [ax + 6.5, -10.6, az], [VENTS[0][0], -11, VENTS[0][1]], [VENTS[1][0], -11, VENTS[1][1]], [BIG[0] - 3, -14, BIG[1] + 0.5]]), '')
   assert.ok(w.least > 0.3, `${w.least}`)
-  assert.equal(go(w, [[802, -15, 105], [812.5, -13.5, 105]]), '')
+  assert.equal(go(w, [[BIG[0] + 2, -15, BIG[1]], [BIG[0] + 12.5, -13.5, BIG[1]]]), '')
   assert.ok(w.grounded && !w.swimming && w.air === 1, 'it walks up the steps of the temple'); assert.ok(Math.abs(w.foot + 13.5) < 0.1, `${w.foot}`)
   w.least = 1
-  assert.equal(go(w, [[802, -15, 105], [796, -14, 105.5], [796, -1, 105.5]]), '')
+  assert.equal(go(w, [[BIG[0] + 2, -15, BIG[1]], [BIG[0] - 4, -14, BIG[1] + 0.5], [BIG[0] - 4, -1, BIG[1] + 0.5]]), '')
   rest(w, 4); assert.ok(w.foot > -0.8); assert.ok(w.least > 0.3 && w.air === 1, `${w.least}`)
 })
 
@@ -65,10 +65,10 @@ test('from the waves into the house of the harbour master, on to the market, and
   assert.equal(go(w, [[a + 6, -10, b + 1.7], [a + 2, -10, b + 1.7], [a + 1.5, -8, b + 3.2], [a - 2.9, -7.9, b + 3.2], [a - 2.9, -7.3, b - 1]]), '')
   assert.ok(w.grounded && !w.swimming, `${w.foot}`); assert.ok(w.least > 0.3, `${w.least}`)
   rest(w, 3); w.least = 1
-  assert.equal(go(w, [[a - 2.9, -8, b + 3.2], [a + 2, -10, b + 1.7], [a + 6, -10, b + 1.7], [600, -10, -166], [604, -11, -163]]), '')
+  assert.equal(go(w, [[a - 2.9, -8, b + 3.2], [a + 2, -10, b + 1.7], [a + 6, -10, b + 1.7], [SMALL[0] + 2, -10, SMALL[1] + 2], [SMALL[0] + 6, -11, SMALL[1] + 5]]), '')
   assert.ok(w.grounded && !w.swimming && w.least > 0.3, `${w.least}`)
   rest(w, 2)
-  assert.equal(go(w, [[606, -11, -150], [606, -1, -149]]), ''); assert.ok(w.least > 0.3)
+  assert.equal(go(w, [[SMALL[0] + 8, -11, SMALL[1] + 18], [SMALL[0] + 8, -1, SMALL[1] + 19]]), ''); assert.ok(w.least > 0.3)
 })
 
 test('bubbles give breath back, a room under the sea never runs out', () => {
@@ -102,17 +102,17 @@ test('nobody gets caught: from anywhere in the cities one comes up again', () =>
 
 test('the tower stops a boat, everything else lies deep enough', () => {
   const reach = town.solids.filter(s => { const x = (s[0] + s[2]) / 2, z = (s[1] + s[3]) / 2; return SUNK.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 10) && s[5] > -2.2 })
-  for (const s of reach) assert.ok(Math.hypot((s[0] + s[2]) / 2 - 756, (s[1] + s[3]) / 2 - 127) < 11 || s[2] - s[0] < 0.7, `nothing hides below the waves: ${s.slice(0, 6).map(v => v.toFixed(1))}`)
+  for (const s of reach) assert.ok(Math.hypot((s[0] + s[2]) / 2 - TX, (s[1] + s[3]) / 2 - TZ) < 11 || s[2] - s[0] < 0.7, `nothing hides below the waves: ${s.slice(0, 6).map(v => v.toFixed(1))}`)
   for (const kind of ['jet', 'boat']) {
     const w = new Walker(walls), rides = new Rides(walls), r = rides.list.find(r => r.kind === kind)
     let least = 99, crash = 0
-    const go = (seconds, ask = {}) => { for (let n = 0; n < seconds * 60; n++) { rides.update(1 / 60, w, ask); least = Math.min(least, Math.hypot(r.x - 756, r.z - 127)); crash += r.events.splice(0).filter(e => e[0] === 'crash').length } }
+    const go = (seconds, ask = {}) => { for (let n = 0; n < seconds * 60; n++) { rides.update(1 / 60, w, ask); least = Math.min(least, Math.hypot(r.x - TX, r.z - TZ)); crash += r.events.splice(0).filter(e => e[0] === 'crash').length } }
     assert.ok(rides.board(w, r, 0)); go(3)
-    r.home = [800, 127, -Math.PI / 2]; r.reset(); w.yaw = -Math.PI / 2; w.pitch = 0
+    r.home = [BIG[0], TZ, -Math.PI / 2]; r.reset(); w.yaw = -Math.PI / 2; w.pitch = 0
     go(8, { gas: 1 })
     assert.ok(crash && least > 4, `${kind} bumps into the tower: ${least}`)
-    crash = 0; r.home = [840, 105, -Math.PI / 2]; r.reset(); go(8, { gas: 1 })
-    assert.ok(r.x < 780 && !crash, `${kind} passes over the temple: ${r.x}`)
+    crash = 0; r.home = [BIG[0] + 40, BIG[1], -Math.PI / 2]; r.reset(); go(8, { gas: 1 })
+    assert.ok(r.x < BIG[0] - 20 && !crash, `${kind} passes over the temple: ${r.x}`)
   }
 })
 

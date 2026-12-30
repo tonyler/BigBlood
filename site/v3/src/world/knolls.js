@@ -4,6 +4,7 @@ import { AMBER, TEAL, VIOLET, ROSE, board, fire, floorOf, glow, patch, teeth, wa
 import { bed, stool } from './furniture.js'
 import { heap, jar } from './relics.js'
 import { dice, rgb, tooth } from './rock.js'
+import { HILLS } from './lands.js'
 import { land } from './terrain.js'
 import { tidy } from '../character/looks.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, ROPE } from '../game/kinds.js'
@@ -141,7 +142,7 @@ const front = (way, text, side, cold) => k => {
   }
 }
 // A view for whoever climbs to the top, and at the end of the slide a word to whoever stands there.
-const tops = k => { for (const [x, z] of [[-612, 306], [244, -426], [302, 472]]) k.ware(BINOCULARS, x, land(x, z) + 0.07, z) }
+const tops = k => { for (const [x, z] of [[HILLS[1][0] + 8, HILLS[1][1] + 6], [HILLS[2][0] + 4, HILLS[2][1] - 6], [302, 472]]) k.ware(BINOCULARS, x, land(x, z) + 0.07, z) }
 const landing = k => { const [x, z] = [HILLWAYS[7].at(-1)[0] + 4.4, HILLWAYS[7].at(-1)[1] + 2]; board(k, x, land(x, z), z, 20, 'STAND CLEAR\nguests arrive fast', { w: 1.6 }) }
 
 const hall = (name, o, build) => ({ name, site: [o[0], o[1], o[2], o[4]], wide: o[2], build })

@@ -53,7 +53,7 @@ const inside = async (TIMES, seed) => {
   const still = () => { for (const k of ['KeyW', 'ShiftLeft', 'Space', 'KeyF', 'KeyC']) key(k, false) }
   const tap = code => { key(code); key(code, false) }
   const mischief = () => { const n = roll(); if (n < 0.05) tap('Space'); else if (n < 0.08) tap('KeyE'); else if (n < 0.1) { document.querySelector('#throw').onpointerdown(); document.querySelector('#throw').onpointerup() } else if (n < 0.11) tap('KeyF'); else if (n < 0.115) tap('KeyG'); else if (n < 0.12) s.watch.outside = !s.watch.outside }
-  const spots = [[53, 105], [3, 105], [-330, 90], [-760, -120], [-640, -25], [-900, 260], [-620, 300], [-250, -330], [240, -420], [60, -560], [430, 105], [330, -160], [60, 690], [-120, 640], [330, 560], [118, 556], [20, 372], [260, 405], [150, 590], [-60, 90], [-24, 154], [620, -500], [-480, 560]]
+  const spots = [[53, 105], [3, 105], [-330, 90], [-760, -120], [-640, -25], [-900, 260], [-805, 300], [-330, -690], [-458, -870], [-243, -900], [330, -690], [440, -985], [905, -110], [1060, -80], [400, 105], [330, -160], [60, 690], [-120, 640], [330, 560], [118, 556], [20, 372], [260, 405], [150, 590], [-60, 90], [-24, 154], [460, -780], [-460, 560]]
   // Runs, drives, flies or sails to one place after the other. `way`: [x, z, height or nothing].
   async function go(car, way, long) {
     let last = 1e9, slow = 0
@@ -86,7 +86,7 @@ const inside = async (TIMES, seed) => {
     plane: async n => { const [x, z] = among(spots), car = among(s.rides.list.filter(r => r.family === 'plane')); board(car, x, z, 0, Math.max(land(x, z), 0) + 60); await go(car, [among(spots), [-40, 345, 125], among(spots), [...among(spots), 160], among(spots)], n) },
     caves: async n => { free(); const way = among([...WAYS, ...HILLWAYS]).map(([x, z, f]) => [x, z, f]); if (roll() < 0.5) way.reverse(); const [x, z, f] = way[0]; s.stand(x, z, 0, 0, f + 1); await go(null, way.slice(1), n) },
     'car in the caves': async n => { const way = WAYS[1].map(([x, z, f]) => [x, z, f]), car = s.rides.list[0]; board(car, 146, 590, 0); await go(car, way, n) },
-    boat: async n => { const car = among(s.rides.list.filter(r => r.family === 'boat')); board(car, 470, 110, 1.57, 0); await go(car, [[620, 150], [560, -120], [760, 40], [640, 420]], n) },
+    boat: async n => { const car = among(s.rides.list.filter(r => r.family === 'boat')); board(car, 470, 110, 1.57, 0); await go(car, [[600, 150], [560, 300], [725, 335], [640, 420]], n) },
     'mini game': async n => { free(); const [kind, g] = among(Object.entries(s.arcade.games)); const map = among(g.maps); await s.stages.want(kind, map); s.arcade.play(kind, map); R.how = kind; for (let i = 0; i < Math.min(n, 90); i++) { key('KeyW'); w.yaw += span(-0.1, 0.1); mischief(); await R.picture() } s.arcade.leave() }
   }
   const order = ['dog', 'car', 'caves', 'plane', 'mini game', 'boat', 'car in the caves', 'dog', 'plane']

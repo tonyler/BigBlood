@@ -26,7 +26,7 @@ test('the trees far away are those that grow there (else run scripts/woods.mjs)'
     by.get(key).push([sort, x, y, z])
   }
   let seen = 0
-  for (let i = -31; i < 32; i += 4) for (let j = -31 + (i & 3); j < 32; j += 5) {
+  for (let i = -31; i < 32; i += 4) for (let j = -31 + (i & 3); j < 32; j += 3) {
     const trees = []
     plot(i, j, trees)
     for (const [sort, x, y, z] of trees) {

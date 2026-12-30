@@ -5,7 +5,7 @@ import { rgb, tooth } from './rock.js'
 // At every mouth of the caves lies a huge old dog of stone, its chin on the ground, yawning: one walks,
 // drives or flies in over its tongue. The land above the passage is its nose, so nothing of it hangs in
 // the way. It is seen from far off, for nobody ever found a hole in the grass by itself.
-const { abs, ceil, max, min, sqrt, atan2, PI } = Math
+const { abs, ceil, hypot, max, min, sqrt, atan2, PI } = Math
 const mix = (a, b, t) => a + (b - a) * t
 //   stone, the lighter stone of the snout, what grows on it, its eyes, and what its teeth are like
 const SORTS = {
@@ -64,5 +64,9 @@ const yawner = n => k => {
     for (const [a0, a1, tone] of [[-1, -0.1, 'e2707f'], [-0.1, 0.1, 'c4566c'], [0.1, 1, 'e2707f']]) k.face(put(a0 * t0, c), put(a0 * t1, c + step), put(a1 * t1, c + step), put(a1 * t0, c), tone)
   }
 }
-const NAMES = ['underpaw', 'big echo', 'shroomwood', 'shrine east', 'shrine west', 'ice south', 'ice north', 'slide']
-export const yawners = () => NAMES.map((name, n) => { const { x, z, r, y } = lips()[n]; return { name: `yawning dog ${name}`, site: [0, 0, 0, 0], middle: [x, z], wide: r * 3.4, open: true, build: yawner(n) } })
+// The dogs of one hill are one shape: from far off they are seen together, and one shape is drawn at once.
+const HILLS = [['underpaw', 0], ['big echo', 1], ['shroomwood', 2], ['shrine', 3, 4], ['ice', 5, 6, 7]]
+export const yawners = () => HILLS.map(([name, ...which]) => {
+  const all = which.map(n => lips()[n]), x = all.reduce((s, l) => s + l.x, 0) / all.length, z = all.reduce((s, l) => s + l.z, 0) / all.length
+  return { name: `yawning dog ${name}`, dogs: which, site: [0, 0, 0, 0], middle: [x, z], wide: max(...all.map(l => hypot(l.x - x, l.z - z) + l.r * 3.4)), open: true, build: k => { for (const n of which) yawner(n)(k) } }
+})

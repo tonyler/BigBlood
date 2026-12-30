@@ -82,12 +82,14 @@ test('two dogs in each hamlet, on their feet and brief', () => {
 
 test('a way leads into every hamlet, gently', () => {
   for (const [name, points] of Object.entries({
-    woods: [[14, 330], [-60, 336], [-140, 336], [-200, 350], [-236, 400], [-250, 412]], sea: [[330, 108], [342, 40], [342, -40], [344, -120], [356, -190], [363, -224]],
-    alps: [[-445, 60], [-400, 20], [-372, -40], [-372, -140], [-384, -220], [-370, -290], [-320, -318], [-272, -327]], reeds: [[-470, 24], [-540, 60], [-600, 110], [-700, 175], [-760, 165], [-860, 150], [-900, 153]]
+    woods: [[330, 108], [342, 40], [342, -40], [326, -130], [296, -210], [280, -290], [284, -350], [304, -420], [330, -490], [372, -570], [404, -650], [396, -712], [357, -711], [342, -698]],
+    sea: [[342, -40], [400, -62], [470, -72], [530, -74], [600, -76], [680, -86], [780, -104], [880, -108], [980, -84], [1060, -80], [1082, -94], [1089, -126]],
+    alps: [[-445, 60], [-400, 20], [-350, -60], [-306, -150], [-276, -230], [-270, -300], [-280, -350], [-304, -410], [-340, -480], [-384, -560], [-424, -640], [-400, -678], [-352, -687]],
+    reeds: [[-470, 24], [-540, 60], [-604, 112], [-700, 175], [-760, 165], [-860, 150], [-900, 153]]
   })) {
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1], [c, d] = points[i], n = Math.ceil(hypot(c - a, d - b) / 2); let last = ground(a, b)
-      for (let k = 1; k <= n; k++) { const x = a + (c - a) * k / n, z = b + (d - b) * k / n, y = ground(x, z); assert.ok(way(x, z)[0] < 0.5); assert.ok(y > 0.4, `wet at ${x} ${z}`); assert.ok(Math.abs(y - last) < 1.1, `steep at ${x} ${z}: ${y - last}`); last = y }
+      for (let k = 1; k <= n; k++) { const x = a + (c - a) * k / n, z = b + (d - b) * k / n, y = ground(x, z); assert.ok(way(x, z)[0] < 0.5, `off the way at ${x} ${z}`); assert.ok(y > 0.4, `wet at ${x} ${z}`); assert.ok(Math.abs(y - last) < 1.1, `steep at ${x} ${z}: ${y - last}`); last = y }
     }
     // The last stretch on foot, past whatever stands there.
     const [p, q] = points.slice(-2), t = 14 / hypot(q[0] - p[0], q[1] - p[1]), w = put(q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t)

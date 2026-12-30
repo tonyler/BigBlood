@@ -70,8 +70,13 @@ In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(
 
 The trail north leads to the snowy mountain, the trail south to the village and the airfield. The lake lies beside the village.
 
+The whole land is a dog's paw. The pad is the country around the village, and four toes lie round it, each a land of its own behind
+a strait, with a neck of sand or a bridge to walk over: jungle with a swamp in the west, high mountains in the north-west with the one
+highest top and a path that winds up to it, red and golden woods with a lake in the north-east, warm coast with a lagoon in the east.
+Small islands off the tips are the claws. Only from the air does one see it. `TOES`, `CLAWS`, `LAKES` and `WAYS` in `lands.js` are the map.
+
 Three more ways leave the village: east to the beach, the sea and its islands, south through the woods to a small desert with its oasis,
-west into the jungle with its river. North lie the high mountains. The world is a little over three kilometres across and has no loading
+west into the jungle with its river. North lies snow. The world is a little over three kilometres across and has no loading
 screens: `src/world/lands.js` tells the height of any place, tiles of land are built a few milliseconds a frame, small near
 the eye and larger further out, and every 50 m square always grows the same plants for everybody. Far out is
 open sea with fog on it, and whoever goes straight on comes back from the other side: the world is closed in both directions,

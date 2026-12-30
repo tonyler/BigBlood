@@ -73,7 +73,7 @@ function vale(x, z) {
   const twin = Math.max(34 - Math.abs(x + 18) * 0.94, 30 - Math.abs(x - 3) * 0.81) - Math.abs(z + 103) * 0.72
   const east = 27 - Math.abs(x - 51) * 0.68 - Math.abs(z + 98) * 0.75
   const rock = meadow * (1 - ridge) + ridge * (Math.max(peaks, Math.max(twin, east)) - spurs)
-  const [near, high] = pathway(x, z), beside = 1 - smooth((near - 1.8) / 6)
+  const path = pathway(x, z), near = path[0], high = path[1], beside = 1 - smooth((near - 1.8) / 6)
   return beside > 0 ? rock + (Math.max(meadow, high) - rock) * beside : rock
 }
 // The valley's rim goes over into the lands behind it, and three ways lead out through it.
@@ -82,9 +82,9 @@ export function hill(x, z) {
   let high = far < 1 ? vale(x, z) : 0
   if (far > 0) high += (wild(x, z) - high) * far
   // No water in the hills themselves.
-  if (edge > 150 && edge < 340) high = Math.max(high, 1.5 - 30 * (1 - smooth((edge - 150) / 40)))
-  const [near, level] = way(x, z)
-  return near < 34 ? high + (level - high) * (1 - smooth((near - 3) / 30)) : high
+  if (edge > 150 && Math.hypot(x, z) < 345) high = Math.max(high, 1.5 - 30 * (1 - smooth((edge - 150) / 40)))
+  const road = way(x, z), near = road[0], side = road[2]
+  return near < side + 4 ? high + (road[1] - high) * (1 - smooth((near - 3) / side)) : high
 }
 
 // Heights at the metre corners, worked out once and shared by the mesh and the feet.

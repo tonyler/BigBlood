@@ -1,9 +1,10 @@
 import { perlin2 } from './noise.js'
 
-// The lands around the valley, two and a half kilometres across: the coast in the east with its bay and
-// islands, woods in the south with a small desert in their midst, jungle in the west, snowy
-// mountains in the north. All of it is a formula, so nothing is loaded and everybody walks on the same ground.
-const { abs, hypot, max, min, sqrt } = Math
+// The land has the shape of a paw. Its pad carries the valley with the village, the woods over the caves
+// and a small desert at its heel; its four toes are lands of their own behind narrow straits: jungle, snow,
+// the red woods, and the warm coast. Whoever flies high enough finds out whose world this is. All of it is a
+// formula, so nothing is loaded and everybody walks on the same ground.
+const { abs, hypot, max, min, sin, sqrt } = Math
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v
 export const smooth = t => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x) }
 
@@ -15,23 +16,37 @@ export const ROUND = 3200, REACH = ROUND / 2
 export const wrap = v => v > REACH ? v - ROUND : v < -REACH ? v + ROUND : v
 // The nearest of all the places that are the same as `v`, seen from `me`.
 export const nearest = (v, me) => v + ROUND * Math.round((me - v) / ROUND)
-const DEEP = -22, COAST = 1150
+const DEEP = -22
 
-// Where the land rises out of the bay: x, z, how wide, how high.
-export const ISLANDS = [
-  [520, -30, 24, 2.6], [560, 150, 34, 5], [650, 60, 72, 13], [700, -330, 62, 9], [830, -160, 112, 36],
-  [880, 240, 88, 11], [1090, 40, 150, 27], [1120, 420, 110, 19], [1130, -330, 96, 14], [960, -30, 40, 8]
+// The pad and the toes, each of one ellipse or a few that melt together: x, z, half as wide, half as long, turned by degrees.
+const PAD = [[-50, 140, 540, 490, 0], [230, -130, 240, 230, 0], [-40, -150, 330, 275, 0], [-290, 520, 330, 330, 0], [290, 500, 330, 330, 0], [30, 680, 420, 290, 0]]
+export const TOES = [
+  { name: 'jungle', x: -855, z: 60, parts: [[-850, -60, 250, 350, 0], [-805, 285, 195, 165, 0]] },
+  { name: 'alps', x: -360, z: -790, parts: [[-360, -808, 266, 312, -8]] },
+  { name: 'woods', x: 360, z: -790, parts: [[360, -808, 266, 312, 8]] },
+  { name: 'coast', x: 885, z: -90, parts: [[885, -90, 255, 345, 0]] }
 ]
-// Level places for what is built out there: x, z, how wide, how high.
-export const SITES = [[60, 640, 84, 5], [-110, 790, 58, 6], [215, 800, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10],
-  // Hamlets: in the woods, by the sea, in the mountains, on the jungle river.
-  [-262, 420, 34, 10], [340, -228, 32, 2.8], [-250, -330, 32, 24], [-905, 146, 32, 2]]
+// Islands, x, z, how wide, how high: four of them are the claws, the others lie in the straits and in the open sea.
+export const CLAWS = [[-1235, -200, 46, 40], [-430, -1235, 46, 46], [430, -1235, 46, 46], [1260, -300, 46, 40]]
+export const ISLANDS = [
+  ...CLAWS, [520, 40, 24, 4], [530, -70, 26, 2.6], [0, -590, 26, 9], [0, -900, 30, 16], [0, -1200, 78, 24], [590, -400, 46, 9], [-640, -420, 40, 12],
+  [-1240, 420, 80, 15], [-760, 700, 92, 18], [-420, 1080, 72, 12], [40, 1190, 96, 22], [470, 1060, 70, 13], [930, 480, 88, 16], [1080, 860, 100, 26], [1290, 180, 66, 11], [860, -640, 90, 20], [-880, -660, 84, 24]
+]
+// Level places for what is built out there: x, z, how wide, how high. Three pyramids, the temple, the camp in the trees.
+export const SITES = [[60, 640, 84, 5], [-95, 712, 58, 6], [202, 735, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10],
+  // Hamlets, one on each toe: in the woods, by the sea, in the mountains, on the jungle river.
+  [330, -690, 34, 10], [1066, -130, 32, 2.8], [-330, -690, 32, 24], [-905, 146, 32, 2]]
+// Level too, for the mouth of a cave opens there: the stone dog over the wood of mushrooms.
+const EVEN = [[258, 392, 20, 8.7]]
+const LEVELS = [...SITES, ...EVEN]
 // Hills like all the others, with grass, trees and snow on them: x, z, how wide the foot, how high it
 // lies, how much the top rises over it, from how far out, and over how many metres. Under the second
 // and the third there is a cave, see under.js.
-export const HILLS = [[300, 470, 46, 9, 6.5, 43, 40], [-620, 300, 64, 9, 15, 67, 40], [240, -420, 64, 24, 18, 67, 40]]
+export const HILLS = [[300, 470, 46, 9, 6.5, 43, 40], [-805, 295, 64, 9, 15, 67, 40], [-458, -870, 64, 24, 18, 67, 40]]
+// The Top of the Top: the one mountain higher than all the others, x, z, how high, how wide its flat top and its foot.
+export const SUMMIT = [-243, -900, 158, 9, 130]
 // Level places at the bottom of the bay, where a city went under: x, z, how wide, how high.
-export const SUNK = [[800, 105, 78, -15], [598, -168, 44, -11]]
+export const SUNK = [[725, 335, 78, -15], [745, 560, 44, -11]]
 // What floats in the sky: x, z, how wide, how high.
 export const SKY = [-40, 330, 70, 96]
 // The runway up there, along z: its middle, how high its planks are, how wide and how long.
@@ -41,39 +56,92 @@ export const lift = (x, z) => min(hypot(x - SKY[0] - 27, z - SKY[1]) - 3.3, hypo
 // Where the rope bridge stands: nothing may grow there.
 export const cleared = (x, z) => abs(z + 20) < 4.5 && x > -640 && x < -522
 export const OASIS = { x: -120, z: 520, r: 21 }
-// The river of the jungle, from the foot of the mountains to the western sea.
-export const RIVER = [[-420, -430], [-470, -260], [-540, -110], [-600, 40], [-740, 130], [-900, 90], [-1060, 20], [-1230, 90], [-1420, 160], [-1600, 90], [-1900, 130]]
+// Still water, joined to the sea under the ground: the oasis, a lagoon that is a bone for whoever flies over it,
+// a lake with an island in the red woods, and the pools of the swamp. Lines: from x, z to x, z, how wide; the last number is an island in it.
+const LAGOON = [[815, 40, 935, 72, 15], [806, 22, 806, 22, 24], [799, 56, 799, 56, 24], [951, 57, 951, 57, 24], [944, 92, 944, 92, 24]]
+export const MIRES = [[-905, -190, 17], [-868, -222, 13], [-938, -232, 15], [-900, -262, 19], [-850, -262, 9], [-955, -180, 9]]
+export const LAKES = [[OASIS.x, OASIS.z, OASIS.x, OASIS.z, OASIS.r], ...LAGOON, [430, -905, 452, -880, 58], ...MIRES.map(([x, z, r]) => [x, z, x, z, r])]
+export const ISLE = [440, -892, 21, 3.4]
+// The river of the jungle, from the strait right through the toe to the western sea.
+export const RIVER = [[-606, 50], [-660, 84], [-740, 130], [-900, 90], [-1060, 20], [-1200, 30]]
 // The ways out of the valley, and on beyond the river, bend by bend: x, z and height; without one the way lies as the land does.
 const WAYS = [
   [[62, 106, 1], [82, 106, 1], [104, 110, 2.6], [150, 114, 6], [205, 110, 7.5], [262, 122], [330, 108], [398, 112]],
   [[20, 167, 1], [22, 184, 1.6], [16, 206, 4], [6, 262, 7], [14, 330], [44, 440], [56, 540]],
   [[-25, 106, 1], [-36, 114, 1], [-52, 121, 1], [-78, 122, 1.2], [-120, 130, 4], [-205, 124, 7], [-300, 132], [-420, 96], [-470, 24], [-500, -8], [-531, -20]],
   [[-634, -20], [-672, -52], [-704, -112], [-738, -150]],
-  // To the hamlets: in the woods, by the sea, in the mountains, on the jungle river.
-  [[14, 330], [-60, 336], [-140, 336], [-200, 350], [-236, 400], [-250, 412]],
-  [[330, 108], [342, 40], [342, -40], [344, -120], [356, -190], [363, -224]],
-  [[-445, 60, 11], [-400, 20], [-372, -40], [-372, -140], [-384, -220], [-370, -290], [-320, -318], [-272, -327]],
-  [[-470, 24], [-540, 60], [-600, 110], [-700, 175], [-760, 165], [-860, 150], [-900, 153]]
+  // To the hamlets: over a neck of sand each, in the woods, by the sea, in the mountains, on the jungle river.
+  [[330, 108], [342, 40], [342, -40], [326, -130], [296, -210], [280, -290], [284, -350, 2.4], [304, -420, 1.9], [330, -490, 2.6], [372, -570], [404, -650], [396, -712], [357, -711], [342, -698]],
+  [[342, -40], [400, -62], [470, -72, 1.6], [530, -74, 2.2], [600, -76, 1.6], [680, -86], [780, -104], [880, -108], [980, -84], [1060, -80], [1082, -94], [1089, -126]],
+  [[-445, 60, 11], [-400, 20], [-350, -60], [-306, -150], [-276, -230], [-270, -300], [-280, -350, 2.4], [-304, -410, 1.9], [-340, -480, 2.6], [-384, -560, 16], [-424, -640, 24], [-400, -678, 25], [-352, -687, 24]],
+  [[-470, 24], [-540, 60, 3], [-604, 112, 1.6], [-700, 175], [-760, 165], [-860, 150], [-900, 153]],
+  // On to the caves in the hills.
+  [[-748, 167], [-712, 220], [-706, 290], [-737, 306]], [[-400, -678, 25], [-452, -740, 24], [-452, -792, 21], [-447, -802, 20.6], [-424, -803, 21], [-400, -808, 20.5]]
 ]
 
-// The nearest point of a line through many bends: [how far, how high there].
+// Round and round to the top of the Top, one and three quarter times. Its sides are steep, so it is cut in only a little.
+{
+  const [X, Z, high, flat, foot] = SUMMIT, turns = 1.75, n = 36, line = [[-300, -676, 24], [-262, -700, 24], [-250, -740, 24.5]]
+  for (let k = 0; k <= n; k++) { const t = k / n, a = Math.PI * (1 - 2 * turns * t), d = foot + (flat - 2 - foot) * t; line.push([X + d * sin(a), Z - d * Math.cos(a), 26 + (high - 26) * t]) }
+  WAYS.push(Object.assign(line, { side: 9 }))
+}
+
+// The nearest point of a line through many bends: how far, and in `level` how high there.
+// It runs for every square metre: plain numbers by their index, no new lists.
+let level = 0
 function along(line, x, z) {
-  let best = 1e9, high = 0
+  let best = 1e18
   for (let k = 1; k < line.length; k++) {
-    const [ax, az, ah] = line[k - 1], [bx, bz, bh] = line[k], u = bx - ax, w = bz - az
-    const t = clamp(((x - ax) * u + (z - az) * w) / (u * u + w * w), 0, 1), d = (x - ax - u * t) ** 2 + (z - az - w * t) ** 2
-    if (d < best) { best = d; high = ah + (bh - ah) * t }
+    const p = line[k - 1], q = line[k], ax = p[0], az = p[1], u = q[0] - ax, w = q[1] - az
+    let t = ((x - ax) * u + (z - az) * w) / (u * u + w * w)
+    t = t > 0 ? t < 1 ? t : 1 : 0
+    const dx = x - ax - u * t, dz = z - az - w * t, d = dx * dx + dz * dz
+    if (d < best) { best = d; level = p[2] + (q[2] - p[2]) * t }
   }
-  return [sqrt(best), high]
+  return sqrt(best)
 }
 const box = (line, pad) => [min(...line.map(p => p[0])) - pad, min(...line.map(p => p[1])) - pad, max(...line.map(p => p[0])) + pad, max(...line.map(p => p[1])) + pad]
 const inside = (b, x, z) => x > b[0] && z > b[1] && x < b[2] && z < b[3]
 
+// Metres from the shore of an ellipse, and of several that melt together; negative out in the sea.
+const oval = (p, x, z) => {
+  let u = x - p[0], w = z - p[1]
+  const r = p[2], q = p[3]
+  if (p[4]) { const c = p[5] ??= Math.cos(p[4] * Math.PI / 180), s = p[6] ??= sin(p[4] * Math.PI / 180), v = u * c - w * s; w = u * s + w * c; u = v }
+  const a = u / r, b = w / q, d = sqrt(a * a + b * b)
+  return d < 0.05 ? min(r, q) : d * (1 - d) / sqrt(a * a / r / r + b * b / q / q)
+}
+const melt = (parts, x, z) => {
+  let far = oval(parts[0], x, z)
+  for (let k = 1; k < parts.length; k++) { const one = oval(parts[k], x, z), near = max(0, 1 - abs(far - one) / MELT); far = max(far, one) + near * near * MELT / 4 }
+  return far
+}
+const MELT = 90
+// East of the village the pad ends where the harbour lies.
+const cape = z => 420 + 1180 * smooth((abs(z - 30) - 250) / 520)
+// Which toe a place belongs to, if any, and how far it is from the shore of it.
+export const toe = { of: null, far: 0 }
+let lastX = 1e9, lastZ = 0, heel = 0
+// The same place is asked for several times in a row, so the last one is kept.
+function stand(x, z) {
+  lastX = x; lastZ = z
+  toe.of = null; toe.far = -1e9
+  if (hypot(x, z - 100) > 420) for (let k = 0; k < 4; k++) { const t = TOES[k]; if (abs(x - t.x) < 620 && abs(z - t.z) < 720) { const far = melt(t.parts, x, z); if (far > toe.far) { toe.far = far; toe.of = t } } }
+  heel = toe.far > 150 ? -150 : melt(PAD, x, z)
+  // Near that shore it is metres as one walks; further in it does not matter, so there is no step where one becomes the other.
+  if (x >= 200) { const east = cape(z) - x; if (east < heel + 180) heel = min(heel, east / hypot(1, (cape(z + 4) - cape(z - 4)) / 8 * (1 - smooth((east - 60) / 120)))) }
+}
+export function footing(x, z) { if (x !== lastX || z !== lastZ) stand(x, z); return toe }
+const pad = (x, z) => { if (x !== lastX || z !== lastZ) stand(x, z); return heel }
+
 // The desert lies around the pyramids and the oasis; how far it reaches from its middle.
-const DESERT = { x: 45, z: 690, r: 285 }
+const DESERT = { x: 48, z: 660, r: 205 }
 // How much of a place belongs to each land; together 1.
 export const lot = { coast: 0, desert: 0, woods: 0, jungle: 0, alps: 0 }
 export function lands(x, z) {
+  const { of, far } = footing(x, z)
+  // A toe is one land from shore to shore. Between it and the pad lies water.
+  if (of && far > -30 && far > pad(x, z)) { lot.coast = lot.desert = lot.woods = lot.jungle = lot.alps = 0; lot[of.name] = 1; return lot }
   const u = x + 70 * perlin2(41, x * 0.0045, z * 0.0045), w = z + 70 * perlin2(42, x * 0.0045, z * 0.0045)
   const share = (s, a, b, c) => smooth((s - max(a, b, c)) / 220 + 0.5)
   const e = share(u, -u, w, -w), s = share(w, -w, u, -u), j = share(-u, u, w, -w), n = share(-w, w, u, -u), all = e + s + j + n || 1
@@ -85,20 +153,28 @@ export function lands(x, z) {
 }
 
 // Metres from the sea, negative out in it, without the islands.
-const cape = z => 420 + 1180 * smooth((abs(z - 30) - 250) / 520)
 export function inland(x, z) {
-  const out = max(abs(x), abs(z))
+  const out = max(abs(x), abs(z)), rough = 17 * perlin2(43, x * 0.0085, z * 0.0085) + 7 * perlin2(45, x * 0.03, z * 0.03)
   // Where the two sides meet the sea is deep everywhere.
-  const round = COAST - (x ** 4 + z ** 4) ** 0.25 + 60 * perlin2(43, x * 0.003, z * 0.003) - 200 * smooth((out - REACH + 140) / 80)
-  if (x < 200) return round
-  const bend = (cape(z + 4) - cape(z - 4)) / 8
-  return min(round, (cape(z) - x + 34 * perlin2(44, x * 0.007, z * 0.007) + 9 * perlin2(45, x * 0.03, z * 0.03)) / hypot(1, bend))
+  return max(pad(x, z), footing(x, z).far) + rough - 300 * smooth((out - REACH + 240) / 160)
 }
 const banks = box(RIVER, 90)
 // Metres from the river's edge, negative in it.
 export function river(x, z) {
   if (!inside(banks, x, z)) return 90
-  return along(RIVER, x + 14 * perlin2(46, x * 0.012, z * 0.012), z + 14 * perlin2(47, x * 0.012, z * 0.012))[0] - 11
+  return along(RIVER, x + 14 * perlin2(46, x * 0.012, z * 0.012), z + 14 * perlin2(47, x * 0.012, z * 0.012)) - 11
+}
+
+// And from the edge of the nearest lake. They lie in four places.
+const WET = [LAKES.slice(0, 1), LAGOON, LAKES.slice(6, 7), LAKES.slice(7)].map(some => box(some.flatMap(([a, b, c, d, r]) => [[a - r, b - r], [c + r, d + r]]), 95))
+export function ponds(x, z) {
+  let best = 90
+  if (!inside(WET[0], x, z) && !inside(WET[1], x, z) && !inside(WET[2], x, z) && !inside(WET[3], x, z)) return best
+  for (let k = 0; k < LAKES.length; k++) {
+    const p = LAKES[k], a = p[0], b = p[1], u = p[2] - a, w = p[3] - b, t = u || w ? clamp(((x - a) * u + (z - b) * w) / (u * u + w * w), 0, 1) : 0
+    best = min(best, hypot(x - a - u * t, z - b - w * t) - p[4])
+  }
+  return best < 90 ? best + 3 * perlin2(48, x * 0.05, z * 0.05) : 90
 }
 
 function dunes(x, z) {
@@ -107,7 +183,7 @@ function dunes(x, z) {
   return 4 + 5 * perlin2(53, x * 0.0022, z * 0.0022) + 13 * a * a * (0.55 + 0.6 * perlin2(54, x * 0.004, z * 0.004)) + 2.4 * b * b
 }
 function peaks(x, z) {
-  const a = 1 - min(1, abs(perlin2(61, x * 0.0036, z * 0.0036)) * 1.9), b = 1 - min(1, abs(perlin2(62, x * 0.011, z * 0.011)) * 1.9), far = smooth((-z - 180) / 500)
+  const a = 1 - min(1, abs(perlin2(61, x * 0.0036, z * 0.0036)) * 1.9), b = 1 - min(1, abs(perlin2(62, x * 0.011, z * 0.011)) * 1.9), far = 0.62 * smooth((-z - 180) / 500)
   return 12 + 26 * far + (30 + 62 * far) * a * a * (0.7 + 0.5 * perlin2(63, x * 0.002, z * 0.002)) + 13 * b * b * a + 3 * perlin2(64, x * 0.05, z * 0.05)
 }
 const hills = (x, z) => 6 + 5 * perlin2(71, x * 0.006, z * 0.006) + 2.2 * perlin2(72, x * 0.019, z * 0.019)
@@ -123,47 +199,64 @@ export function wild(x, z) {
     if (far < 0) h = max(DEEP, far * 0.052 - 0.5 * smooth(-far / 6))
     else {
       const { coast, desert, woods, jungle, alps } = lands(x, z)
+      // Sand lies wide in the warm lands; jungle, woods and mountains stand almost in the sea.
+      const flat = 34 - 26 * jungle - 24 * alps - 14 * woods, rise = 120 - 74 * jungle - 40 * alps - 40 * woods
       let land = 0
       if (coast > 0) land += coast * hills(x, z)
       if (desert > 0) land += desert * dunes(x, z)
       if (woods > 0) land += woods * groves(x, z)
       if (jungle > 0) land += jungle * wood(x, z)
       if (alps > 0) land += alps * peaks(x, z)
-      for (const [a, b, r, high] of SITES) { const d = hypot(x - a, z - b); if (d < r + 60) land += (high - land) * (1 - smooth((d - r) / 60)) }
-      for (const [a, b, r, high, more, foot, steep] of HILLS) {
-        const u = x - a, w = z - b, d = hypot(u, w)
-        if (d > r + 60) continue
+      for (let k = 0; k < LEVELS.length; k++) { const p = LEVELS[k], u = x - p[0], w = z - p[1], r = p[2]; if (u * u + w * w < (r + 60) * (r + 60)) land += (p[3] - land) * (1 - smooth((sqrt(u * u + w * w) - r) / 60)) }
+      for (let k = 0; k < HILLS.length; k++) {
+        const p = HILLS[k], u = x - p[0], w = z - p[1], r = p[2]
+        if (u * u + w * w > (r + 60) * (r + 60)) continue
+        const high = p[3], more = p[4], foot = p[5], steep = p[6], d = sqrt(u * u + w * w)
         // No two sides of it are the same.
         const out = foot - d + smooth(d / 20) * smooth((foot - d) / 8) * 11 * perlin2(55, u * 0.035 + 7, w * 0.035), up = smooth(out / steep)
         land += (high - land) * (1 - smooth((d - r) / 60)) + up * (more + more * 0.2 * perlin2(56, u * 0.05, w * 0.05) + 0.8 * perlin2(57, u * 0.16, w * 0.16))
       }
+      if (alps === 1 && abs(x - SUMMIT[0]) < SUMMIT[4] + 50 && hypot(x - SUMMIT[0], z - SUMMIT[1]) < SUMMIT[4] + 50) {
+        const [a, b, high, top, foot] = SUMMIT, d = hypot(x - a, z - b)
+        const t = clamp((d - top) / (foot - top), 0, 1), crag = smooth((d - top - 2) / 26)
+        const cone = high - (high - 26) * t + crag * (15 * perlin2(58, x * 0.021, z * 0.021) + 6 * perlin2(59, x * 0.06, z * 0.06))
+        land += (cone - land) * smooth((foot + 50 - d) / 60) * smooth((hypot(x - HILLS[2][0], z - HILLS[2][1]) - HILLS[2][2] - 4) / 36)
+      }
       // A flat beach first, then the land.
       h = min(far * 0.055, 2.2)
-      h += (max(2.2, land) - h) * smooth((far - 34) / 130)
+      h += (max(2.2, land) - h) * smooth((far - flat) / rise)
       const wet = river(x, z)
       if (wet < 70) h = wet < 0 ? -2.3 * smooth(-wet / 8) : min(wet * 0.16, 1) + (h - min(wet * 0.16, 1)) * smooth((wet - 4) / 62)
-      const pond = hypot(x - OASIS.x, z - OASIS.z) - OASIS.r + 3 * perlin2(48, x * 0.05, z * 0.05)
-      if (pond < 60) h = pond < 0 ? -2.4 * smooth(-pond / 9) : min(pond * 0.12, 1.4) + (h - min(pond * 0.12, 1.4)) * smooth((pond - 6) / 52)
+      const pond = ponds(x, z)
+      if (pond < 60) {
+        // Round the oasis and the lagoon lies sand, in the woods and the jungle green comes down to the water.
+        const bank = 14 + 38 * max(coast, desert), low = min(pond * 0.12, 1.4)
+        h = pond < 0 ? -2.4 * smooth(-pond / 9) : low + (h - low) * smooth((pond - bank * 0.11) / bank)
+        const rim = ISLE[2] + 4 * perlin2(49, x * 0.05, z * 0.05) - hypot(x - ISLE[0], z - ISLE[1])
+        if (rim > -20) h = max(h, rim < 0 ? rim * 0.13 : ISLE[3] * smooth(rim / 16))
+      }
     }
   }
-  if (far < 20 && x > 440 && x < 1600 && abs(z) < 640) for (const [a, b, r, high] of ISLANDS) {
-    const u = x - a, w = z - b, d = hypot(u, w)
-    if (d > r + 170) continue
+  if (far < 20) for (let k = 0; k < ISLANDS.length; k++) {
+    const p = ISLANDS[k], a = p[0], b = p[1], r = p[2], u = x - a, w = z - b, wide = r * 1.3 + 100
+    if (u * u + w * w > wide * wide) continue
+    const d = sqrt(u * u + w * w), high = p[3]
     const rim = r * (1 + 0.24 * perlin2(49, a + u * 0.9 / r * 1.4, b + w * 0.9 / r * 1.4)) - d
     h = max(h, rim < 0 ? rim * 0.13 - 0.4 * smooth(-rim / 4) : min(rim * 0.09, 1.7) + max(0, high - 1.7) * smooth((rim - 8) / (r * 0.8)) * (0.8 + 0.45 * perlin2(50, x * 0.03, z * 0.03)))
   }
-  if (far < 0) for (const [a, b, r, high] of SUNK) { const d = hypot(x - a, z - b); if (d < r + 50) h += (high - h) * (1 - smooth((d - r) / 50)) }
+  if (far < 0) for (let k = 0; k < SUNK.length; k++) { const p = SUNK[k], d = hypot(x - p[0], z - p[1]); if (d < p[2] + 50) h += (p[3] - h) * (1 - smooth((d - p[2]) / 50)) }
   return h
 }
 
 for (const way of WAYS) for (const p of way) p[2] ??= wild(p[0], p[1])
 const around = WAYS.map(way => box(way, 40))
-// The nearest way out of the valley: how far it is, and how high it runs there.
-const none = [1e9, 0]
+// The nearest way out of the valley: how far it is, how high it runs there, and over how many metres its sides go over into the land.
+// The answer is always the same list, filled anew: read it before you ask again.
+const road = [1e9, 0, 30]
 export function way(x, z) {
-  let best = none
-  for (let k = 0; k < WAYS.length; k++) if (inside(around[k], x, z)) { const one = along(WAYS[k], x, z); if (one[0] < best[0]) best = one }
-  return best
+  road[0] = 1e9; road[1] = 0; road[2] = 30
+  for (let k = 0; k < WAYS.length; k++) if (inside(around[k], x, z)) { const d = along(WAYS[k], x, z); if (d < road[0]) { road[0] = d; road[1] = level; road[2] = WAYS[k].side ?? 30 } }
+  return road
 }
-// 1 where snow may lie, low down as well: north of the valley, and not on its shoulders.
-export const cold = (x, z) => smooth((-z - max(0, abs(x) - 90)) / 58)
+// 1 where snow may lie, low down as well: north of the valley, and not on its shoulders nor in the red woods.
+export const cold = (x, z) => { const north = smooth((-z - max(0, abs(x) - 90)) / 58); return north && footing(x, z).of?.name === 'woods' && toe.far > -40 ? 0 : north && toe.of?.name === 'alps' && toe.far > -40 ? 1 : north }

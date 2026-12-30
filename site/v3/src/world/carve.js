@@ -1,7 +1,7 @@
 import { DataUtils } from '../../vendor/three.core.js'
 import { PAINTS } from './kit.js'
 import { perlin2 } from './noise.js'
-import { lands } from './lands.js'
+import { HILLS, lands } from './lands.js'
 import { BONES, CITY, CRYSTAL, D, DEN, GEMS, GROVE, HOARD, HOLLOW, MINE, NOOK, ROOTS, TEMPLE, VEIN, W, digging, low, open, over, owner, realm, shaft, slick, top } from './under.js'
 
 // Carves the stone of the caves and works out how light it is in them. Their floor has the very
@@ -15,6 +15,7 @@ import { BONES, CITY, CRYSTAL, D, DEN, GEMS, GROVE, HOARD, HOLLOW, MINE, NOOK, R
 const { min, max, abs, floor, ceil, hypot, sqrt, exp, PI } = Math
 const clamp = (v, a, b) => max(a, min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const SIZE = 24, STEP = 0.6, N = SIZE / STEP, CX = ceil((W - 1) / SIZE), CZ = ceil((D - 1) / SIZE)
+const SMALL = 3000, MOST = 10000 // triangles: what is joined, and how many at most make one piece
 const ROCK = PAINTS.indexOf('rock'), SLABS = PAINTS.indexOf('slabs')
 const hex = s => [16, 8, 0].map(k => parseInt(s, 16) >> k & 255)
 // The stone of each place: two shades for its walls, one for its floor.
@@ -23,7 +24,7 @@ const STONES = [
   [TEMPLE, 'a8a070', '7c7c62', 'a09468'], [CRYSTAL, '5c94a4', '4a6c94', '64808e'], [HOARD, 'b08a5a', '8a6648', 'a8885c'], [VEIN, 'b4824a', '80563c', '8c6a4a'], [NOOK, '8f9a7c', '6c7660', '84806a'],
   [GEMS, '9a8cc0', '6f6298', '8a7fa4'], [ROOTS, 'b0966e', '7f6a50', '9a8260'], [DEN, 'c4ecfc', '86c2ee', 'd8ecf6'],
   // The hills have a stone of their own: moss and sand, and ice.
-  [[-620, 300, 90, 90, 9, 90], 'b4b290', '868c74', 'a49a72'], [[240, -420, 90, 90, 24, 90], 'a4dafa', '64aae6', 'cfe8f6']
+  [[HILLS[1][0], HILLS[1][1], 90, 90, 9, 90], 'b4b290', '868c74', 'a49a72'], [[HILLS[2][0], HILLS[2][1], 90, 90, 24, 90], 'a4dafa', '64aae6', 'cfe8f6']
 ].map(([o, ...c]) => [o, ...c.map(hex)])
 const DEEPER = ['8a8799', '676579', '7c7886'].map(hex), UPPER = ['b09c84', '8c7a6c', 'a58a68'].map(hex), MOSS = hex('7f9a4c'), SAND = hex('eec48c'), SNOW = hex('f0f6fc'), ICY = hex('eefaff')
 // What lies on the edge of a hole: moss, or in the desert sand, or snow.
@@ -206,11 +207,29 @@ export function* hew(lamps, eye) {
   }
   yield ['day', { place, day }]
   const rock = function* (o) { const data = yield* carve(o.i, o.j); if (data) yield ['rock', { lit: o.lit, lists: listed(data) }] }
-  for (const o of cells.filter(o => o.hole)) yield* rock(o)
+  // What lies under the open sky before one mouth is seen together, and some of it in small pieces:
+  // those become one, for each is one more thing to draw.
+  const sky = cells.filter(o => o.hole || o.lit > 1), taken = new Set(sky)
+  for (const first of sky) {
+    if (!taken.delete(first)) continue
+    let one = null, big = 0, lit = 0
+    for (const list = [first]; list.length;) {
+      const o = list.shift(), data = yield* carve(o.i, o.j)
+      if (data?.index.length > SMALL * 3) yield ['rock', { lit: o.lit, lists: listed(data) }]
+      else if (data) {
+        const n = data.index.length / 3
+        if (one && (big + n > MOST || (one.pos.length + data.pos.length) / 3 > 65535)) { yield ['rock', { lit, lists: listed(one) }]; one = null; big = lit = 0 }
+        if (one) { const at = one.pos.length / 3; for (const k of ['pos', 'nor', 'tint', 'look']) for (const v of data[k]) one[k].push(v); for (const v of data.index) one.index.push(v + at) } else one = data
+        big += n; lit = max(lit, o.lit)
+      }
+      for (const p of taken) if (abs(p.i - o.i) + abs(p.j - o.j) === 1) { taken.delete(p); list.push(p) }
+    }
+    if (one) yield ['rock', { lit, lists: listed(one) }]
+  }
   yield ['ready']
   const baked = lamplit(lamps)
   let light = null
-  const rest = cells.filter(o => !o.hole), from = o => { const p = owner(o.i * SIZE); return hypot(p.x0 - p.col + (o.i + 0.5) * SIZE - eye.x, p.z0 + (o.j + 0.5) * SIZE - eye.z) }
+  const rest = cells.filter(o => !sky.includes(o)), from = o => { const p = owner(o.i * SIZE); return hypot(p.x0 - p.col + (o.i + 0.5) * SIZE - eye.x, p.z0 + (o.j + 0.5) * SIZE - eye.z) }
   while (rest.length || !light) {
     if (rest.length) { rest.sort((a, b) => from(b) - from(a)); yield* rock(rest.pop()) }
     if (!light) { const { done, value } = baked.next(); if (done) yield ['light', light = value] }

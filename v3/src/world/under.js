@@ -1,5 +1,6 @@
 import { perlin2 } from './noise.js'
 import { land } from './terrain.js'
+import { HILLS } from './lands.js'
 
 // The dark under the hills south of the village. Like the land above it, it is asked for metre by
 // metre, but every place has a floor and a ceiling: feet, wheels, wings and the picture all read the
@@ -14,8 +15,9 @@ const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t
 export const CITY = [-118, 393, 48, 37, -21, 21], HOLLOW = [-26, 446, 34, 24, -26, 24], MINE = [152, 400, 24, 15, -28, 13], GROVE = [238, 318, 32, 24, -18, 15]
 export const BONES = [78, 470, 20, 13, -36, 14], TEMPLE = [-74, 486, 17, 13, -34, 13], CRYSTAL = [236, 436, 18, 14, -32, 12], HOARD = [-160, 351, 8, 7, -18.5, 6], VEIN = [153, 365, 8, 6.5, -31, 5.5], NOOK = [91, 305, 5, 4.5, -15, 4]
 // Under two hills of lands.js: an old shrine in the jungle, and where the ice never melts. Planes go through both.
-export const SHRINE = [-620, 300, 25, 18, 3, 14], GEMS = [-594, 271, 10.5, 8, 4, 8], ROOTS = [-611, 332, 9.5, 8, 3, 7]
-export const ICE = [248, -422, 21, 16, 18, 14.5], DEN = [213, -402, 7, 6, 33, 4.6]
+const [, [JX, JZ, , JY], [SX, SZ, , SY]] = HILLS
+export const SHRINE = [JX, JZ, 25, 18, 3, 14], GEMS = [JX + 26, JZ - 29, 10.5, 8, 4, 8], ROOTS = [JX + 9, JZ + 32, 9.5, 8, 3, 7]
+export const ICE = [SX + 8, SZ - 2, 21, 16, 18, 14.5], DEN = [SX - 27, SZ + 18, 7, 6, 33, 4.6]
 export const ROOMS = [CITY, HOLLOW, MINE, GROVE, BONES, TEMPLE, CRYSTAL, HOARD, VEIN, NOOK, SHRINE, GEMS, ROOTS, ICE, DEN]
 export const WAYS = [
   // Down from the way to the south, wide enough for a truck, or for a pilot with a steady paw.
@@ -44,27 +46,27 @@ export const WAYS = [
 // The passages in the hills, told from the middle of each hill and the height of the land around it.
 const from = (x, z, y, way) => way.map(([a, b, h, ...more]) => [x + a, z + b, y + h, ...more])
 // Behind the den the floor is ice all the way out: there one slides, wanted or not.
-export const CHUTE = from(240, -420, 24, [[-24, 21, 8.9, 2, 3.2], [-13, 36, 4.4, 2.1, 3.3], [0, 48, 1.4, 2.2, 3.4], [7, 58.5, -2.1, 2.5, 3.8], [9.5, 64, -3.4, 3, 4.5]])
+export const CHUTE = from(SX, SZ, SY, [[-24, 21, 8.9, 2, 3.2], [-13, 36, 4.4, 2.1, 3.3], [0, 48, 1.4, 2.2, 3.4], [7, 58.5, -2.1, 2.5, 3.8], [9.5, 64, -3.4, 3, 4.5]])
 export const HILLWAYS = [
-  from(-620, 300, 9, [[70, 12, 0.3, 10.5, 13], [44, 8, -5.4, 10, 13], [20, 4, -6, 10.5, 13.5]]),
-  from(-620, 300, 9, [[-20, 3, -6, 10.5, 13.5], [-44, -1, -5.4, 10, 13], [-70, -7, 0.7, 10.5, 13]]),
-  from(-620, 300, 9, [[14, -10, -6, 2.8, 4], [21, -21, -5.2, 2.8, 4]]), from(-620, 300, 9, [[5, 13, -6, 2.6, 3.8], [8, 25, -6, 2.8, 4]]),
-  from(240, -420, 24, [[50, 54, -3.5, 10.5, 13], [30, 32, -5, 10, 13], [14, 8, -6, 10.5, 13.5]]),
-  from(240, -420, 24, [[4, -10, -6, 10.5, 13.5], [-24, -31, -5, 10, 13], [-50, -53, 1.8, 10.5, 13]]),
-  from(240, -420, 24, [[-8, -1, -6, 2.6, 3.8], [-27, -8, -1.8, 2.3, 3.4], [-41, 1, 3, 2.2, 3.2], [-38, 13, 6.6, 2.2, 3.2], [-30, 18, 8.8, 2.4, 3.4]]),
+  from(JX, JZ, JY, [[70, 12, 0.3, 10.5, 13], [44, 8, -5.4, 10, 13], [20, 4, -6, 10.5, 13.5]]),
+  from(JX, JZ, JY, [[-20, 3, -6, 10.5, 13.5], [-44, -1, -5.4, 10, 13], [-70, -7, 0.7, 10.5, 13]]),
+  from(JX, JZ, JY, [[14, -10, -6, 2.8, 4], [21, -21, -5.2, 2.8, 4]]), from(JX, JZ, JY, [[5, 13, -6, 2.6, 3.8], [8, 25, -6, 2.8, 4]]),
+  from(SX, SZ, SY, [[50, 54, -3.5, 10.5, 13], [30, 32, -5, 10, 13], [14, 8, -6, 10.5, 13.5]]),
+  from(SX, SZ, SY, [[4, -10, -6, 10.5, 13.5], [-24, -31, -5, 10, 13], [-50, -53, 1.8, 10.5, 13]]),
+  from(SX, SZ, SY, [[-8, -1, -6, 2.6, 3.8], [-27, -8, -1.8, 2.3, 3.4], [-41, 1, 3, 2.2, 3.2], [-38, 13, 6.6, 2.2, 3.2], [-30, 18, 8.8, 2.4, 3.4]]),
   CHUTE
 ]
 // Where planes come through both hills: from one mouth to the other nothing may stand in the way.
 export const LANES = [HILLWAYS[0].concat(HILLWAYS[1]), HILLWAYS[4].concat(HILLWAYS[5])]
 for (const way of [...LANES, ...[0, 1, 4, 5].map(n => HILLWAYS[n])]) way.wings = true
-export const POSTS = [[-140, 382, 2.4], [-96, 414, 2.1], [-128, 419, 1.8], [-36, 436, 2.2], [-14, 455, 2.5], [-44, 452, 1.5], [146, 407, 1.4], [159, 394, 1.2], [250, 310, 1.7], [233, 332, 1.3], [230, 429, 1.1], [243, 441, 1.3], [262, -431, 2.4]]
-export const SHAFTS = [[221, 311, 5.6], [-622, 291, 4.4]]
-export const MERES = [[222, 312, 14, 12, -18.55, 4.2], [-6, 436, 9, 6.5, -26.45, 3], [-635, 312, 6.5, 4, 2.7, 2]]
+export const POSTS = [[-140, 382, 2.4], [-96, 414, 2.1], [-128, 419, 1.8], [-36, 436, 2.2], [-14, 455, 2.5], [-44, 452, 1.5], [146, 407, 1.4], [159, 394, 1.2], [250, 310, 1.7], [233, 332, 1.3], [230, 429, 1.1], [243, 441, 1.3], [SX + 22, SZ - 11, 2.4]]
+export const SHAFTS = [[221, 311, 5.6], [JX - 2, JZ - 9, 4.4]]
+export const MERES = [[222, 312, 14, 12, -18.55, 4.2], [-6, 436, 9, 6.5, -26.45, 3], [JX - 15, JZ + 12, 6.5, 4, 2.7, 2]]
 // Who digs so much ends up somewhere: the square of the map that has caves under it, and one for each
 // of the hills. On the maps below they lie side by side; `col` is where a square begins, `cap` is higher than all of it.
 export const REALM = [-180, 286, 288, 572]
 const square = (x, z, far, col, cap) => ({ x0: x - far, z0: z - far, x1: x + far, z1: z + far, col, cap })
-export const PLACES = [{ x0: REALM[0], z0: REALM[1], x1: REALM[2], z1: REALM[3], col: 0, cap: 16 }, square(-620, 300, 84, 480, 31), square(240, -420, 84, 672, 50)]
+export const PLACES = [{ x0: REALM[0], z0: REALM[1], x1: REALM[2], z1: REALM[3], col: 0, cap: 16 }, square(JX, JZ, 84, 480, 31), square(SX, SZ, 84, 672, 50)]
 export const W = 672 + 169, D = REALM[3] - REALM[1] + 1
 // Which of them a place is in, and which one a column of the maps belongs to.
 export function realm(x, z) { for (let n = 0; n < PLACES.length; n++) { const p = PLACES[n]; if (x >= p.x0 && z >= p.z0 && x < p.x1 && z < p.z1) return p } return null }
@@ -157,7 +159,7 @@ export function mere(x, z) { for (const [a, b, rx, rz, level] of MERES) if (hypo
 export function hole(x, z) { if (cave(x, z) < -2) return -9; const h = land(x, z), { w, c, v, f } = at; return min(w, max(c - h, v), (h - f) * 2) }
 
 // The places in front of the mouths [x, z, r], and whether nothing may grow at a place because of them.
-export const DOORS = [[20, 374, 11], [120, 558, 15], [260, 405, 8], [-554, 311, 14], [-686, 293, 14], [287, -368, 14], [193, -470, 14], [248, -359, 6]]
+export const DOORS = [[20, 374, 11], [120, 558, 15], [260, 405, 8], [JX + 66, JZ + 11, 14], [JX - 66, JZ - 7, 14], [SX + 47, SZ + 52, 14], [SX - 47, SZ - 50, 14], [SX + 8, SZ + 61, 6]]
 // The mouths as passages from outside to inside, and where in each of them the sky ends: there lie the
 // yawning dogs of stone (see yawners.js). Where: x, z, the way out as a unit u, w, how wide, how high the land lies.
 export const MOUTHS = [WAYS[0], WAYS[1], WAYS[3], HILLWAYS[0], [...HILLWAYS[1]].reverse(), HILLWAYS[4], [...HILLWAYS[5]].reverse(), [...CHUTE].reverse()]
@@ -175,7 +177,7 @@ export const gazes = (x, z, room = 0) => PLACES.some(p => x > p.x0 - 50 && z > p
 })
 // Whether the floor is ice there, for whoever stands on it at a height of `y`.
 export function slick(x, z, y) {
-  if (z > -340 || z < -404 || x < 210 || x > 262 || !below(x, z, y)) return false
+  if (z > SZ + 80 || z < SZ + 16 || x < SX - 30 || x > SX + 22 || !below(x, z, y)) return false
   for (let i = 1; i < CHUTE.length; i++) { const [ax, az] = CHUTE[i - 1], [bx, bz] = CHUTE[i], u = bx - ax, w = bz - az, t = clamp(((x - ax) * u + (z - az) * w) / (u * u + w * w), i > 1 ? 0 : 0.18, 1); if (hypot(x - ax - u * t, z - az - w * t) < 5) return true }
   return false
 }

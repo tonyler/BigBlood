@@ -296,8 +296,10 @@ export class Plane extends Ride {
       t.long += h
       return false
     }
-    const { x, z } = this, u = cave(x + 1, z) - cave(x - 1, z), w = cave(x, z + 1) - cave(x, z - 1), l = hypot(u, w), far = hypot(x - t.x, z - t.z)
-    if (l < 0.05 || far > 4 && !this.held() || far > 9) { t.long = 0; return false }
+    // Which way that is, it sees some metres off: right beside it a crack looks like room, too.
+    const { x, z } = this, far = hypot(x - t.x, z - t.z); let u = 0, w = 0, l = 0, most = cave(x, z) + 0.05
+    for (let i = 0; i < 12; i++) { const a = sin(i * PI / 6) * 5, b = cos(i * PI / 6) * 5, room = cave(x + a, z + b); if (room > most) { most = room; u = a; w = b; l = 5 } }
+    if (!l || far > 4 && !this.held() || far > 9) { t.long = 0; return false }
     this.x += u / l * 1.6 * h; this.z += w / l * 1.6 * h; this.s *= 1 - 3 * h; this.slips = 0
     this.pose()
     return true

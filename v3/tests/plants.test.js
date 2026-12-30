@@ -16,7 +16,7 @@ const put = (x, z) => { const w = new Walker(walls); w.helps = true; w.x = x; w.
 const run = (w, yaw, seconds) => { w.yaw = yaw; for (let n = 0; n < seconds * 60; n++) { thicket.update(w.x, w.z); w.update(1 / 60, 0, 1) } }
 const squares = (x, z, far) => { const all = []; for (let i = Math.floor((x - far) / TILE); i <= Math.floor((x + far) / TILE); i++) for (let j = Math.floor((z - far) / TILE); j <= Math.floor((z + far) / TILE); j++) all.push(flora(i, j)); return all }
 const records = function* (v) { for (let a = 0; a < v.length; a += 8) yield v.subarray(a, a + 8) }
-const WOODS = [[-262, 520], [-420, 620], [-150, 300], [-330, 860], [-620, 760], [200, 380]], JUNGLE = [[-700, -60], [-480, 60], [-900, 250], [-760, 260], [-1000, -100]]
+const WOODS = [[-262, 520], [-420, 560], [-150, 300], [300, -900], [450, -700], [200, 380]], JUNGLE = [[-700, -60], [-480, 60], [-820, -300], [-760, 260], [-1000, -100]]
 
 test('many different trees make the woods, and others the jungle', () => {
   const met = places => {

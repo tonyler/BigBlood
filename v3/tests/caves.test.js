@@ -162,7 +162,7 @@ test('nobody gets through the rock, and there is hill enough over it', () => {
   }
 })
 test('the hills open only at their mouths, at the end of the slide and over the shrine', () => {
-  const doors = [HILLWAYS[0][0], HILLWAYS[1].at(-1), HILLWAYS[4][0], HILLWAYS[5].at(-1)].map(([x, z]) => [x, z, 34]).concat([[...CHUTE.at(-1).slice(0, 2), 18], [-622, 291, 7]])
+  const doors = [HILLWAYS[0][0], HILLWAYS[1].at(-1), HILLWAYS[4][0], HILLWAYS[5].at(-1)].map(([x, z]) => [x, z, 34]).concat([[...CHUTE.at(-1).slice(0, 2), 18], [SHRINE[0] - 2, SHRINE[1] - 9, 7]])
   for (const { x0, z0, x1, z1 } of PLACES.slice(1)) for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) if (hole(x, z) > 0) assert.ok(doors.some(([a, b, r]) => hypot(a - x, b - z) < r), `a hole at ${x} ${z}`)
 })
 test('the things worth finding are within reach, and every dog has room', () => {
@@ -177,16 +177,16 @@ test('the things worth finding are within reach, and every dog has room', () => 
   for (const [, x, y, z] of shared.wares) if (HILLS.some(([a, b]) => hypot(x - a, z - b) < 100) && !below(x, z, y)) assert.ok(y > land(x, z) - 0.05 && y < land(x, z) + 0.9)
 })
 test('at every mouth lies a yawning dog of stone: seen from afar, nothing in front of it, and nothing of it in the way', () => {
-  const dogs = DEPTHS.filter(p => p.name.startsWith('yawning dog')); assert.equal(dogs.length, MOUTHS.length)
+  const dogs = DEPTHS.filter(p => p.name.startsWith('yawning dog')); assert.deepEqual(dogs.flatMap(d => d.dogs), MOUTHS.map((_, n) => n), 'one at each')
   for (const [n, { x, z, u, w, r, y }] of lips().entries()) {
-    assert.deepEqual(dogs[n].middle, [x, z])
-    const own = { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], songs: [], smokes: [] }; dogs[n].build(new Kit(own))
+    const mine = dogs.find(d => d.dogs.includes(n)), [mx, mz] = mine.middle; assert.ok(hypot(x - mx, z - mz) < mine.wide)
+    const own = { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], songs: [], smokes: [] }; mine.build(new Kit(own))
     assert.ok(own.solids.length >= 6 && Math.max(...own.solids.map(s => s.y1 ?? s[5] ?? 0)) - y > r * 0.9, 'as high as a house')
     // Walk in from thirty metres before it, on the tongue, without a bump.
     const from = [x + u * (r + 22), z + w * (r + 22)], to = [x - u * 6, z - w * 6]
     // Up the slide nobody walks: it is ice, and leads out.
     if (n === MOUTHS.length - 1) { const g = put(...to); g.foot = (cave(...to), at.f); assert.equal(go(g, [from]), ''); continue }
-    const g = put(...from); assert.equal(go(g, [to]), '', dogs[n].name); assert.ok(g.foot < land(...to) - 1.5, `${dogs[n].name}: ${told(g)}`)
+    const g = put(...from); assert.equal(go(g, [to]), '', mine.name); assert.ok(g.foot < land(...to) - 1.5, `${mine.name}: ${told(g)}`)
     // No tree between it and whoever comes.
     for (let d = r; d < 40; d += 4) assert.ok(gazes(x + u * d, z + w * d))
   }
