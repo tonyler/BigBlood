@@ -19,7 +19,7 @@ export const SHOPS = {
   dodge: { title: 'Duck & Cover', what: 'Dodgeball courts · 2:00, most outs wins', shop: 'dodgeball hall', one: 'court', going: 'still playing', best: 'Most outs', fell: n => n ? `Hit ${n === 1 ? 'once' : n + ' times'} yourself.` : 'Never hit yourself!' }
 }
 const PRIZE = ['', 'Bronze', 'Silver', 'Gold'], LEVEL = ['', 'Easy', 'Medium', 'Hard', 'Harder', 'Hardest']
-const SORTS = { All: () => true, Easy: m => m.stars < 2, Medium: m => m.stars === 2, Hard: m => m.stars > 2 }
+const SORTS = { All: () => true, Easy: m => m.stars < 2, Medium: m => m.stars === 2, Hard: m => m.stars > 2, Big: m => m.crowd }
 const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>`
 const coin = n => `<svg class="coin c${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 7h-4zM17 2h-4l-2 7h4z"/><circle cx="12" cy="15" r="7"/><path class="paw" d="M12 14.3q3 2 1.6 3.5-1.6.7-3.2 0-1.4-1.5 1.6-3.5zM8.8 13.5h.1M10.900 11.700h.1M13.100 11.700h.1M15.200 13.500h.1"/></svg>`
 const mix = (hex, k) => '#' + [0, 2, 4].map(i => Math.round(Math.max(0, Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')
@@ -71,7 +71,7 @@ export function picture(map, wide = 384, high = 216) {
 
 // A race track the same way: the road from above and a little from the side.
 function course(map, wide, high) {
-  const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { list, middle, boosts } = roads.layOut(map), look = roads.LOOKS[map.theme], rnd = seeded(map.key), n = list.length
+  const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { list, middle, boosts, forks } = roads.layOut(map), look = roads.LOOKS[map.theme], rnd = seeded(map.key), n = list.length
   canvas.width = wide; canvas.height = high
   drawn.set(map, canvas)
   const sky = g.createLinearGradient(0, 0, 0, high); sky.addColorStop(0, '#' + T.sky[1]); sky.addColorStop(1, '#' + T.ground[1])
@@ -79,7 +79,7 @@ function course(map, wide, high) {
   for (let i = 0; i < 34; i++) { g.fillStyle = T.stars ? '#ffffff90' : '#ffffff26'; g.beginPath(); g.ellipse(rnd() * wide, rnd() * high, T.stars ? 1.5 : 8 + rnd() * 26, T.stars ? 1.5 : 3 + rnd() * 7, 0, 0, 7); g.fill() }
   // Turned so that its longer side lies along the card.
   const flat = p => [p.x - middle[0], (p.z - middle[2]) * 0.62 - (p.y - middle[1]) * 2.1], spots = list.map(flat), xs = spots.map(p => p[0]), ys = spots.map(p => p[1])
-  const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], k = Math.min((wide - 60) / (r - l), (high - 58) / (b - t)), at = (i, low = 0) => { const [u, v] = spots[(i + n) % n]; return [(u - (l + r) / 2) * k + wide / 2, (v - (t + b) / 2) * k + high / 2 + low] }
+  const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], k = Math.min((wide - 60) / (r - l), (high - 76) / (b - t)), spot = ([u, v]) => [(u - (l + r) / 2) * k + wide / 2, (v - (t + b) / 2) * k + high / 2 + 9], at = (i, low = 0) => { const [x, y] = spot(spots[(i + n) % n]); return [x, y + low] }
   g.lineCap = g.lineJoin = 'round'
   const road = (i, colour, w, low = 0) => { g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); g.moveTo(...at(i, low)); g.lineTo(...at(i + 1, low)); g.stroke() }
   const plainly = c => '#' + /\b[0-9a-f]{6}\b/.exec(c)[0], rail = i => plainly(look.rail[(i / 3 | 0) % look.rail.length])
@@ -87,11 +87,16 @@ function course(map, wide, high) {
     for (const i of some) road(i, '#2e1e1a', 21, 5); g.lineCap = 'round'
     for (const i of some) road(i, rail(i), 17); for (const i of some) road(i, plainly(look.road), 11)
   }
+  // The short cuts first: they come out from below the road.
+  for (const f of forks) {
+    const way = f.list.filter(s => s.shown && !s.gap).map(s => [s, spot(flat(s))]), line = (colour, w, low) => { g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); way.forEach(([s, [x, y]], i) => g[i && way[i - 1][0].i === s.i - 1 ? 'lineTo' : 'moveTo'](x, y + low)); g.stroke() }
+    line('#2e1e1a', 14, 4); line(plainly(look.rail[0]), 11, 0); line(plainly(look.road), 6.5, 0)
+  }
   draw(parts)
   // The bridges once more, over the road that goes below them.
   const over = i => parts.some(j => { const far = Math.abs(i - j), [x, y] = at(i), [u, v] = at(j); return Math.min(far, n - far) > 12 && list[j].y < list[i].y - 2 && Math.hypot(x - u, y - v) < 24 })
   g.lineCap = 'butt'; draw(parts.filter(over))
-  g.setLineDash([]); for (const s of boosts) road(Math.round(s.s), '#ffe14a', 8)
+  g.setLineDash([]); for (const s of boosts) if (!s.fork) road(Math.round(s.s), '#ffe14a', 8)
   const [x, y] = at(0)
   for (let i = 0; i < 18; i++) { g.fillStyle = (i + (i / 6 | 0)) % 2 ? '#fff' : '#2e1e1a'; g.fillRect(x - 12 + (i % 6) * 5, y - 38 + (i / 6 | 0) * 5, 5, 5) }
   g.strokeStyle = '#2e1e1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 13, y + 3); g.lineTo(x - 13, y - 39); g.moveTo(x + 19, y + 3); g.lineTo(x + 19, y - 39); g.stroke()
@@ -200,7 +205,9 @@ export class Games {
   shop() {
     const { arcade, kind } = this, { title, what } = SHOPS[kind], head = el('header'), name = el('div', 'name'), tabs = el('div', 'tabs'), body = el('div', 'body'), list = this.list = el('div', 'cards'), cup = arcade.cup(kind), wait = arcade.waiting().filter(w => w[1] === kind)
     name.append(el('strong', '', title), el('span', '', what))
-    for (const s of Object.keys(SORTS)) { const b = button(s, () => { this.sort = s; const maps = this.maps.filter(SORTS[s]); if (!maps.includes(this.map)) this.map = maps[0]; this.draw() }); b.setAttribute('aria-pressed', s === this.sort); tabs.append(b) }
+    for (const s of Object.keys(SORTS)) {
+      if (!this.maps.some(SORTS[s])) continue
+      const b = button(s, () => { this.sort = s; const maps = this.maps.filter(SORTS[s]); if (!maps.includes(this.map)) this.map = maps[0]; this.draw() }); b.setAttribute('aria-pressed', s === this.sort); tabs.append(b) }
     head.append(name, tabs, button('Close', () => this.hide(), 'close'))
     for (const map of this.maps.filter(SORTS[this.sort])) {
       const best = arcade.best[arcade.key(kind, map)], here = wait.filter(w => w[2] === map), card = button('', () => { if (this.map === map) return; this.map = map; const top = list.scrollTop; this.draw(); this.list.scrollTop = top; this.list.querySelector('[aria-pressed=true]').focus({ preventScroll: true }) }, 'card'), foot = el('span', 'foot')
@@ -208,7 +215,7 @@ export class Games {
       foot.append(this.stars(map))
       if (best) { const won = arcade.games[kind].medal(map, best), b = el('span', 'best', this.says(best)); if (won) b.prepend(this.medal(won)); foot.append(b) }
       card.append(this.image(map), el('span', 'title', map.name), foot)
-      if (here.length) card.append(el('span', 'badge wait', here.length === 1 ? `${here[0][0].name || 'Somebody'} waits` : here.length + ' wait')); else if (map === cup) card.append(el('span', 'badge', 'Cup of the day'))
+      if (here.length) card.append(el('span', 'badge wait', here.length === 1 ? `${here[0][0].name || 'Somebody'} waits` : here.length + ' wait')); else if (map === cup) card.append(el('span', 'badge', 'Cup of the day')); else if (map.crowd) card.append(el('span', 'badge', 'Big map'))
       list.append(card)
     }
     body.append(list, this.detail(wait.filter(w => w[2] === this.map)))
@@ -292,9 +299,10 @@ export class Track {
       const xs = way.list.map(p => p.x), zs = way.list.map(p => p.z), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], k = (SIDE - 26) / Math.max(r - l, b - t)
       this.at = (x, z) => [(x - (l + r) / 2) * k + SIDE / 2, (z - (t + b) / 2) * k + SIDE / 2]
       this.road = new Path2D(); for (const p of way.list) this.road.lineTo(...this.at(p.x, p.z)); this.road.closePath()
+      this.forks = new Path2D(); for (const f of way.forks) f.list.forEach((p, i) => this.forks[i ? 'lineTo' : 'moveTo'](...this.at(p.x, p.z)))
     }
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, SIDE, SIDE); g.lineJoin = 'round'
-    for (const [colour, w] of [['#2e1e1ad9', 9], ['#fff6df', 5.5]]) { g.strokeStyle = colour; g.lineWidth = w; g.stroke(this.road) }
+    for (const [colour, w, thin] of [['#2e1e1ad9', 9, 6.5], ['#fff6df', 5.5, 3]]) { g.strokeStyle = colour; g.lineWidth = thin; g.stroke(this.forks); g.lineWidth = w; g.stroke(this.road) }
     const { x, z, fx, fz } = way.list[0], [u, v] = this.at(x, z); g.strokeStyle = '#2e1e1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(u - fz * 6, v + fx * 6); g.lineTo(u + fz * 6, v - fx * 6); g.stroke()
     const all = [...game.karts()]
     for (const k of all.reverse()) { const own = k === game.kart; g.fillStyle = '#' + k.coat; g.strokeStyle = own ? '#fff' : '#2e1e1a'; g.lineWidth = own ? 2.5 : 1.5; g.beginPath(); g.arc(...this.at(k.x, k.z), own ? 6 : 4.5, 0, 7); g.fill(); g.stroke() }

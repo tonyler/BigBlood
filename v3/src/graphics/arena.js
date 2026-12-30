@@ -7,6 +7,7 @@ import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
 import { draw } from './signs.js'
 import { sunward } from './valley.js'
+import { CROSSING, crosses, crowd } from '../world/raceway.js'
 import { Karts } from './karts.js'
 import { Splats } from './splats.js'
 import { Balls } from './balls.js'
@@ -255,6 +256,9 @@ export class Arena {
       post.matrix.makeRotationY(face(f.r)).setPosition(f.at[0] + rx * out, f.at[1] + 0.45, f.at[2] + rz * out)
       return m
     })
+    // Who crosses a race track, and two halves of those who watch.
+    this.cross = (stage.cross ?? []).map(() => add(made(CROSSING[map.theme].draw)))
+    this.crowd = stage.stands?.length ? [0, 1].map(half => add(made(k => { for (const [i, s] of stage.stands.entries()) k.within(s.x - way.middle[0], s.y, s.z - way.middle[2], s.turn, k => crowd(k, half, map.key + i)) }), false)) : []
     this.belts = way.belts.flatMap(({ deck: d }) => { const n = max(2, floor(d.d / 0.9)); return Array.from({ length: n }, (_, i) => { const m = add(made(chevron(d.w - 0.4, C.hub)), false); Object.assign(m, { deck: d, i, n }); return m }) })
     this.karts = new Karts(add)
     this.flags = way.flags.map(() => { const m = add(made(cloth(T.flag, 'fff8ea'))); m.up = 0; m.pop = 9; return m })
@@ -292,6 +296,8 @@ export class Arena {
     })
     stage.sweepers.forEach((s, i) => this.sweepers[i].matrix.makeRotationY(s.turn(t)).setPosition(...s.at))
     stage.swings.forEach((s, i) => hang(this.swings[i].matrix, ...s.r, s.angle(t), s.at))
+    stage.cross?.forEach((c, i) => crosses(this.cross[i].matrix, c, t))
+    this.crowd.forEach((m, i) => m.matrix.makeTranslation(way.middle[0], 0.26 * max(0, sin(t * 5.2 + i * PI)) ** 0.7, way.middle[2]))
     stage.fists.forEach((f, i) => { const q = f.side * (f.from + 0.12 - f.far * f.out(t)); this.fists[i].matrix.makeRotationY(atan2(-f.side * f.r[0], -f.side * f.r[1])).setPosition(f.at[0] + f.r[0] * q, f.at[1] + 0.45, f.at[2] + f.r[1] * q) })
     for (const m of this.belts) {
       const { deck: d, i, n } = m, on = (((i + 0.5) / n + t * abs(d.speed) / d.d) % 1 + 1) % 1, way = d.speed < 0 ? -1 : 1, q = (on - 0.5) * d.d * way, a = -d.h * PI / 2, fx = -sin(a), fz = -cos(a)

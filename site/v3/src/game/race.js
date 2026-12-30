@@ -57,7 +57,7 @@ export class Race {
   least(map) { return map.par * 0.6 }
   get(map) {
     if (this.built.has(map)) return this.built.get(map)
-    const way = layOut(map), all = { kind: 'race', map, way, movers: [], sweepers: [], swings: way.swings, fists: [] }
+    const way = layOut(map), all = { kind: 'race', map, way, movers: [], sweepers: [], swings: way.swings, cross: way.cross, stands: way.stands, fists: [] }
     this.built.set(map, all)
     return all
   }
@@ -140,6 +140,11 @@ export class Race {
     }
   }
   swing(t, karts) {
+    this.stage.way.t = t                                     // for drivers, who look where they are going
+    for (const c of this.stage.cross) {
+      const q = c.q(t), x = c.at[0] + c.r[0] * q, z = c.at[2] + c.r[1] * q, y = c.y(q) + c.up(t)
+      for (const k of karts) if (y - k.y < 0.75 && k.y - y < 1.4 && hypot(k.x - x, k.z - z) < c.size + 0.45) { const side = sign((k.x - x) * c.r[0] + (k.z - z) * c.r[1]) || 1; k.thrown(c.r[0] * side * 4.5, c.r[1] * side * 4.5) }
+    }
     for (const s of this.stage.swings) {
       const a = s.angle(t), q = s.long * sin(a), x = s.at[0] + s.r[0] * q, z = s.at[2] + s.r[1] * q, y = s.at[1] - s.long * cos(a)
       for (const k of karts) if (abs(k.y + 0.5 - y) < s.ball + 0.6 && hypot(k.x - x, k.z - z) < s.ball + 0.6) { const v = s.speed(t), push = (sign(v) || 1) * (4 + abs(v) * 1.2); k.thrown(s.r[0] * push, s.r[1] * push) }
