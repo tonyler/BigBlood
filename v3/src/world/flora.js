@@ -2,6 +2,7 @@ import { HALF, TILE, clamp, ground, pathway, slope, snow, soil } from './terrain
 import { open } from './burrows.js'
 import { cleared, ponds, ISLANDS, SITES, SPOTS, inland, lands, lift, river, way } from './lands.js'
 import { mouth } from './under.js'
+import { CAMP, sheer } from './mountain.js'
 import { KIND, barriers, limbs } from './plants.js'
 import { BRUSH, low, stand, thick, track, TRAIL } from './thickets.js'
 
@@ -31,7 +32,7 @@ function kept(most, grow) {
   get.put = (i, j, one) => { all.set(i * 4096 + j, one) }
   return get
 }
-const BUILT = [...SITES, ...SPOTS, ...ISLANDS.filter(p => p[4]).map(([x, z, , , r, h]) => [x, z, r + 5, h])]
+const BUILT = [...SITES, ...SPOTS, [CAMP[0], CAMP[1], CAMP[2] + 7], ...ISLANDS.filter(p => p[4]).map(([x, z, , , r, h]) => [x, z, r + 5, h])]
 // Room that nothing may grow into: ways, the places of the ruins, the mouths of the caves, the river, the sea.
 const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && BUILT.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5 && ponds(x, z) > room * 0.5 && open(x, z, room) && !mouth(x, z, room)
 
@@ -84,6 +85,7 @@ export function plot(i, j, trees = []) {
     }
     if (jungle > 0.4) continue
     if (alps > 0.45) {
+      if (sheer(x, z, high)) continue      // nothing holds on to the horn, and nobody finds a hold on it
       if (luck < 0.36 - high / 260 && steep < 0.85) { if (free(x, z, 1.4)) tree(x, z, 0.65 + 0.75 * size, roll() * 0.15) }
       else if (luck > 0.9 && luck < 0.94 && high < 70) { if (free(x, z, 1)) bush(x, z, 0.35 + 0.45 * size, 0.2 + 0.3 * kind) } else if (luck > 0.94 && free(x, z, 1.5)) stone(x, z, 0.4 + 1.5 * size * size)
       continue

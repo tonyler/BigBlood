@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { clamp, ground, pool, shore, slope, smooth } from '../world/terrain.js'
 import { terra } from '../world/plan.js'
+import { sheer } from '../world/mountain.js'
 import { DRAG, GRIP, Ride, SOFT } from './ride.js'
 
 // Cars: a stiff body on four long, soft springs. It slides wide, jumps far, may roll over, and
@@ -76,7 +77,7 @@ export class Car extends Ride {
     this.gas = gas
     this.aft = -this.wheel * k.rear * (1 - smooth((fast - 6) / 9))
     // On a hill the tyres bite and the motor carries the weight, until it is a cliff.
-    const tilt = shore(mx, mz, my) < 1.25 ? 0 : hypot(...slope(mx, mz, my)), steep = atan(tilt) * 57.3, bites = uy < 0.3 ? 0 : smooth((steep - 9) / 11) * (1 - smooth((steep - k.climbs[0]) / (k.climbs[1] - k.climbs[0])))
+    const tilt = shore(mx, mz, my) < 1.25 ? 0 : hypot(...slope(mx, mz, my)), steep = atan(tilt) * 57.3, bites = uy < 0.3 ? 0 : smooth((steep - 9) / 11) * (1 - smooth((steep - k.climbs[0] + (sheer(mx, mz, my) ? 18 : 0)) / (k.climbs[1] - k.climbs[0])))
     const stopping = gas * fore < 0 && fast > 0.6 || brake
     this.lit = stopping ? 1 : 0             // the brake lights
     const want = stopping ? 0 : gas > 0 ? k.pull * gas * (1 - (max(0, fore) / k.top) ** 2) : 7 * gas * max(0, 1 + min(0, fore) / k.reverse)

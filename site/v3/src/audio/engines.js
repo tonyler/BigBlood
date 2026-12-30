@@ -15,7 +15,7 @@ export const VOICES = {
   plane: { far: 80, soft: 560, tones: [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 1.503, 0.25]] }
 }
 let noise
-function hiss(ctx) {
+export function hiss(ctx) {
   if (noise?.ctx === ctx) return noise.buffer
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buffer.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1

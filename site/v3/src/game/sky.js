@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { clamp, ground, pool, shore } from '../world/terrain.js'
+import { gale, wind } from '../world/mountain.js'
 import { base, KO } from './ragdoll.js'
 
 // High up in the air: out of a plane, or off something tall. The Huahua lies on the wind and
@@ -14,7 +15,7 @@ export const WAYS = {
   chute: { kind: 2, sink: [3.4, 5.2, 2.2], ahead: [5, 8, 2.5], side: 3, hold: 1.3, brake: 34, lie: [0.06, 0.16], limp: false }
 }
 export const HARD = 10.5         // into the ground, metres a second: about five metres down
-const G = 12, PARTS = 4, NONE = new Float32Array(0)
+const G = 12, PARTS = 4, NONE = new Float32Array(0), AIR = [0, 0, 0]
 const UP = new Vector3(0, 1, 0), LEFT = new Vector3(1, 0, 0), AHEAD = new Vector3(0, 0, 1), q = new Quaternion()
 
 // A paw that holds its strap: from the dog's feet, and from the point its canopy hangs from.
@@ -41,9 +42,9 @@ export class Dive {
     const { v, way } = this, s = sin(walker.yaw), c = cos(walker.yaw), pick = ([still, fore, back]) => still + (forward > 0 ? (fore - still) * forward : (still - back) * forward)
     this.age += h; this.opened += h
     // The air takes hold little by little.
-    const ahead = pick(way.ahead), aside = side * way.side, k = 1 - exp(-h * way.hold * min(1, this.age))
-    v[0] += (s * ahead + c * aside - v[0]) * k; v[2] += (-c * ahead + s * aside - v[2]) * k
-    v[1] += clamp((-pick(way.sink) - v[1]) * 2.5, -G, way.brake) * h
+    const ahead = pick(way.ahead), aside = side * way.side, blows = gale(walker.x, walker.foot, walker.z), k = 1 - exp(-h * max(way.hold, 1.8 * blows) * min(1, this.age + blows)), air = wind(walker.x, walker.foot, walker.z, walker.now, AIR)
+    v[0] += (s * ahead + c * aside + air[0] - v[0]) * k; v[2] += (-c * ahead + s * aside + air[2] - v[2]) * k
+    v[1] += clamp((air[1] - pick(way.sink) - v[1]) * 2.5, -G, way.brake) * h
     const soon = 1 - exp(-h * 4.5)
     this.tip += (way.lie[0] + way.lie[1] * forward - this.tip) * soon
     this.bank += (side * 0.5 - this.bank) * soon

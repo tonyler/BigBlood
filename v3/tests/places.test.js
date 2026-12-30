@@ -6,6 +6,7 @@ import { PLACES as FIRST } from '../src/world/places.js'
 import { BOTTLE, CHESS, CHEWED, FENCE, ISLES, POINT, RAIL, REPLY, ROOM, SKYEYE, SMELLS, WASH } from '../src/world/isles.js'
 import { BOWS, CONTEST, COURT, FIELD, HOWL, KITE, LIFT, PADDLE, PIPES, QUEUE, ROPES, SOULS, SPRINGS, STALKS, WAITING, WEATHER, bow, pipe, stalk, wait } from '../src/world/souls.js'
 import { ruins } from '../src/world/ruins.js'
+import { HORN } from '../src/world/horn.js'
 import { ground } from '../src/world/terrain.js'
 import { plot } from '../src/world/flora.js'
 import { TILE } from '../src/world/terrain.js'
@@ -13,7 +14,7 @@ import { Blocks, topAt } from '../src/world/blocks.js'
 import { Spots } from '../src/game/spots.js'
 import { Walker } from '../src/game/walker.js'
 
-const PLACES = [...FIRST, ...ISLES, ...SOULS]
+const PLACES = [...FIRST, HORN[0], ...ISLES, ...SOULS]
 const town = village(), spots = new Spots(town), walls = new Float32Array(0), { hypot, max, atan2, abs, sin, cos, PI } = Math
 walls.blocks = new Blocks(town.solids)
 const [GIANT, BUS, STONES, PICNIC, CINEMA, CASTLE, CRUMBS, MARSH] = SPOTS, END = ISLANDS[8], TOP = [SUMMIT[0], SUMMIT[1], 9, SUMMIT[2]]
@@ -110,7 +111,7 @@ test('at the end one comes in by the door, and up to the slot of the mailbox', (
   const v = vine(END, 4.86, -2.4); assert.ok(v); const c = start(END, 4.3, -2.4); climb(c, v); assert.ok(c.foot > END[5] + 4.2, spot(c))
 })
 test('the last two metres of the highest mountain are a ladder', () => {
-  const w = put(TOP[0] + 3.4, TOP[1] - 1); assert.equal(hops(w, TOP, [[3.4, 1.05], [3.4, 1.6]]), ''); assert.ok(w.foot > TOP[3] + 2, spot(w))
+  const w = put(TOP[0] - 2.6, TOP[1] - 1.8); assert.equal(hops(w, TOP, [[-2.6, -3.25], [-2.6, -3.8]]), ''); assert.ok(w.foot > TOP[3] + 2, spot(w))
 })
 test('up the mushrooms round the night tree, and over the leaves on the lake', () => {
   const w = put(ISLE[0], ISLE[1] + 7), a = i => i * 0.72

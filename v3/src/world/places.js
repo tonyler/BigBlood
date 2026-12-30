@@ -1,7 +1,7 @@
 // Places with a soul: each has one idea, one shape that is seen from far off, one dog that has
 // something to say, one thing to do and one to find. Their spots are SPOTS in lands.js; a list of
 // plans like the one in ruins.js. What shows from afar goes into the shell, all the rest into the inside.
-import { CLAWS, ISLANDS, ISLE, SPOTS, SUMMIT } from './lands.js'
+import { CLAWS, ISLANDS, ISLE, SPOTS } from './lands.js'
 import { hill } from './terrain.js'
 import { cottage, door, pane, ring } from './cottage.js'
 import { BLUE, GOLDEN, PINK, chest, mushroom } from './caves.js'
@@ -351,26 +351,6 @@ function office(shell, inside, blind) {
   arms(inside, END, 1.2, 1.6, [['HOWLHORN', -330, -690], ['BARKWOOD', 330, -690], ['VILLAGE', 0, 100]])
 }
 
-// ---- The Top of the Top ------------------------------------------------------------------
-function top(shell, inside) {
-  inside.indoor = 0
-  shell.bar([0, 0, -2.6], [0, 8, -2.6], 0.09, WHITE, 8).ball(0, 8.05, -2.6, 0.2, 'metal f2bc3c', { sides: 9 }).solid(-0.1, -2.7, 0.1, -2.5, 0, 8).board([[0.1, 6.2], [3.2, 6.5], [3.2, 7.5], [0.1, 7.8]], -2.63, -2.57, 'cloth d9483f')
-  for (const s of [0, 1]) shell.within(1.65, 7, -2.6, s * 180, k => bone(k, 0, 0, 0.06, 1.1, WHITE))
-  // A ladder on the highest place there is, for those who are not satisfied.
-  shell.within(3.4, 0, 1.6, 0, k => {
-    for (const s of [-1, 1]) for (const t of [-1, 1]) k.bar([s * 0.5, 0, t * 0.85], [s * 0.36, 2.0, t * 0.16], 0.05, 'grain d8a860', 5)
-    for (let i = 1; i < 5; i++) k.box(0, i * 0.4, -0.85 + i * 0.13, 0.95 - i * 0.04, 0.05, 0.16, 'planks d8a860', { bevel: 0 })
-    k.box(0, 2, 0, 0.95, 0.07, 0.55, 'planks d8a860').solid(-0.48, -0.95, 0.48, -0.1, 0, 0.9).solid(-0.48, -0.5, 0.48, 0.3, 0, 2.07)
-    k.within(0, 1.35, 0.42, 0, k => k.sign(0, 0, 0, 1.0, 0.34, 'THE TOP OF THE\nTOP OF THE TOP', { paper: '#fff4dc' }), { tip: -19 })
-  })
-  bench(inside, -1.2, -5, 180); inside.box(2.2, 0, -5.2, 0.5, 0.4, 0.5, 'planks 9a6a42', { solid: true }).ware(BINOCULARS, 2.2, 0.45, -5.2).ware('Teapot', 3, 0, -5, { hue: '3f7fbf' }).ware('Mug', 3.2, 0.03, -4.7)
-  for (const x of [-0.8, 0.2, 1.2]) shell.ware(PARACHUTE, x, 0.14, 4.4)
-  trampoline(shell, -2.9, 0, 3.2, 2.2, 2.2, 15, 0.3)
-  shell.ball(5.4, 0, -1.8, 1.0, 'eef4fb', { sides: 9, tall: 0.7 }).ball(5.4, 1.0, -1.8, 0.62, 'eef4fb', { sides: 9 }).solid(4.7, -2.5, 6.1, -1.1, 0, 1.5); inside.ball(5.0, 1.12, -1.36, 0.08, INK, { sides: 6 }).ball(5.35, 1.15, -1.2, 0.08, INK, { sides: 6 }).lathe(5.25, 0.95, -1.2, [[0.08, 0], [0, 0.4]], 'e0803a', { sides: 7, tip: 90 }).ware('Hat', 5.4, 1.55, -1.8, { hue: '3a3548' })
-  inside.box(0.9, 0, 0.4, 0.08, 1.2, 0.08, OAK).box(0.9, 0.86, 0.44, 1.9, 0.44, 0.05, OAK).sign(0.9, 1.08, 0.475, 1.8, 0.38, `TOP OF THE TOP  ${SUMMIT[2]} m\n(${SUMMIT[2] + 2} with the ladder)`, { paper: '#7a4a2c', ink: '#ffe9b8' })
-  inside.dog(-1.5, 0.6, -70, { name: 'Summit', look: tidy({ coat: 'ginger', hat: 'beanie', hatColour: 'sky', neck: 'scarf', neckColour: 'coral', beard: 'beard', hairColour: 'ash', top: 'hoodie', topColour: 'coral' }), doing: { wave: 1 }, lines: ['I came up for the view. It came up with me.', 'It is one and three quarter times round the mountain. I counted the quarter twice.', 'Look down. Four toes, one pad. You have been walking on a paw this whole time.', 'The quickest way down is a parachute. The second quickest is not.'] })
-}
-
 // ---- The Night Tree ----------------------------------------------------------------------
 // On the island in the lake it is always a quarter past midnight.
 function night(shell, inside) {
@@ -470,6 +450,5 @@ export const PLACES = [
   plan('sandcastle', CASTLE, sandcastle, { rooms: [[-2.5, -1, 2.5, 3.8, 0, 3.6]] }), plan('very small village', CRUMBS, crumbs),
   plan('post office at the end', [END[0], END[1], END[4], END[5]], office, { lamps: [[-2.6, 2, -3.8, 6, [1, 0.8, 0.5]]] }),
   plan('night tree', [ISLE[0], ISLE[1], 5, ISLE[3]], night, { wide: 58 }), plan('mirror swamp', MARSH, mirror, { wide: 13 }),
-  ...CLAWS.map((p, i) => plan(`light ${i + 1}`, [p[0], p[1], p[4], p[5]], lighthouse(i))),
-  plan('top of the top', [SUMMIT[0], SUMMIT[1], 9, SUMMIT[2]], top)
+  ...CLAWS.map((p, i) => plan(`light ${i + 1}`, [p[0], p[1], p[4], p[5]], lighthouse(i)))
 ]

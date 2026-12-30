@@ -1,4 +1,5 @@
 import { perlin2 } from './noise.js'
+import { CAMP, RIM, ROAD, SUMMIT, TRACK, horn } from './mountain.js'
 
 // The land has the shape of a paw. Its pad carries the valley with the village, the woods over the caves
 // and a small desert at its heel; its four toes are lands of their own behind narrow straits: jungle, mountains,
@@ -50,8 +51,8 @@ const LEVELS = [...SITES, ...EVEN, ...SPOTS.filter(p => p[3] > 2 && !p[4])]
 // lies, how much the top rises over it, from how far out, and over how many metres. Under the second
 // and the third there is a cave, see under.js.
 export const HILLS = [[300, 470, 46, 9, 6.5, 43, 40], [-805, 295, 64, 9, 15, 67, 40], [-458, -870, 64, 24, 18, 67, 40]]
-// The Top of the Top: the one mountain higher than all the others, x, z, how high, how wide its flat top and its foot.
-export const SUMMIT = [-243, -900, 158, 9, 130]
+// The Top of the Top, x, z, how high, how wide its top and its foot: see mountain.js.
+export { SUMMIT }
 // Level places at the bottom of the bay, where a city went under: x, z, how wide, how high.
 export const SUNK = [[725, 335, 78, -15], [745, 560, 44, -11]]
 // What floats in the sky: x, z, how wide, how high.
@@ -86,12 +87,8 @@ const WAYS = [
   [[-748, 167], [-712, 220], [-706, 290], [-737, 306]], [[-400, -678, 25], [-452, -740, 24], [-452, -792, 21], [-447, -802, 20.6], [-424, -803, 21], [-400, -808, 20.5]]
 ]
 
-// Round and round to the top of the Top, one and three quarter times. Its sides are steep, so it is cut in only a little.
-{
-  const [X, Z, high, flat, foot] = SUMMIT, turns = 1.75, n = 36, line = [[-300, -676, 24], [-262, -700, 24], [-250, -740, 24.5]]
-  for (let k = 0; k <= n; k++) { const t = k / n, a = Math.PI * (1 - 2 * turns * t), d = foot + (flat - 2 - foot) * t; line.push([X + d * sin(a), Z - d * Math.cos(a), 26 + (high - 26) * t]) }
-  WAYS.push(Object.assign(line, { side: 9 }))
-}
+// Up to the camp on the Top of the Top, and once round its horn. Its sides are steep, so they are cut in only a little.
+WAYS.push(Object.assign(ROAD, { side: 9 }), Object.assign(TRACK, { side: 6, half: 2.4 }))
 
 // The nearest point of a line through many bends: how far, and in `level` how high there.
 // It runs for every square metre: plain numbers by their index, no new lists.
@@ -224,9 +221,9 @@ export function wild(x, z) {
         land += (high - land) * (1 - smooth((d - r) / 60)) + up * (more + more * 0.2 * perlin2(56, u * 0.05, w * 0.05) + 0.8 * perlin2(57, u * 0.16, w * 0.16))
       }
       if (alps === 1 && abs(x - SUMMIT[0]) < SUMMIT[4] + 50 && hypot(x - SUMMIT[0], z - SUMMIT[1]) < SUMMIT[4] + 50) {
-        const [a, b, high, top, foot] = SUMMIT, d = hypot(x - a, z - b)
-        const t = clamp((d - top) / (foot - top), 0, 1), crag = smooth((d - top - 2) / 26)
-        const cone = high - (high - 26) * t + crag * (15 * perlin2(58, x * 0.021, z * 0.021) + 6 * perlin2(59, x * 0.06, z * 0.06))
+        const [a, b, , , foot] = SUMMIT, d = hypot(x - a, z - b)
+        let cone = horn(d, perlin2(58, x * 0.021, z * 0.021), perlin2(59, x * 0.06, z * 0.06))
+        if (d > RIM - 9 && d < RIM + 30) cone += (CAMP[3] - cone) * (1 - smooth((hypot(x - CAMP[0], z - CAMP[1]) - CAMP[2]) / 9))
         land += (cone - land) * smooth((foot + 50 - d) / 60) * smooth((hypot(x - HILLS[2][0], z - HILLS[2][1]) - HILLS[2][2] - 4) / 36)
       }
       // A flat beach first, then the land.
@@ -263,10 +260,10 @@ for (const way of WAYS) for (const p of way) p[2] ??= wild(p[0], p[1])
 const around = WAYS.map(way => box(way, 40))
 // The nearest way out of the valley: how far it is, how high it runs there, and over how many metres its sides go over into the land.
 // The answer is always the same list, filled anew: read it before you ask again.
-const road = [1e9, 0, 30]
+const road = [1e9, 0, 30, 3]
 export function way(x, z) {
-  road[0] = 1e9; road[1] = 0; road[2] = 30
-  for (let k = 0; k < WAYS.length; k++) if (inside(around[k], x, z)) { const d = along(WAYS[k], x, z); if (d < road[0]) { road[0] = d; road[1] = level; road[2] = WAYS[k].side ?? 30 } }
+  road[0] = 1e9; road[1] = 0; road[2] = 30; road[3] = 3
+  for (let k = 0; k < WAYS.length; k++) if (inside(around[k], x, z)) { const d = along(WAYS[k], x, z); if (d < road[0]) { road[0] = d; road[1] = level; road[2] = WAYS[k].side ?? 30; road[3] = WAYS[k].half ?? 3 } }
   return road
 }
 // Where snow lies: on whatever is higher than SNOWLINE, and round Howlhorn and its contest, because the dogs up

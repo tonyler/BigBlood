@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector3 } from 'three'
 import { Kit } from '../world/kit.js'
 import { boulder, dice } from '../world/rock.js'
-import { BURROWS, EXITS } from '../world/burrows.js'
+import { BURROWS, DEEP, EXITS } from '../world/burrows.js'
+import { SUMMIT } from '../world/mountain.js'
 import { ground, slope } from '../world/terrain.js'
 import { lands } from '../world/lands.js'
 import { geometry, painted } from './built.js'
@@ -23,7 +24,7 @@ function mouth([rim, dark, stones]) {
   for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * PI + roll() * 0.5, r = 0.72 + 0.5 * roll(), s = 0.05 + 0.1 * roll(); boulder(k, r * sin(a), 0.06 + s * 0.2, r * cos(a), s, up => B.map(v => v * (0.75 + 0.25 * up)), i * 37, { solid: false }) }
   return geometry(k)
 }
-const SOILS = { earth: ['7a5a3c', '2c1c14', '8f8578'], sand: ['d9b27a', '5a3c22', 'cfa468'] }
+const SOILS = { earth: ['7a5a3c', '2c1c14', '8f8578'], sand: ['d9b27a', '5a3c22', 'cfa468'], ice: ['dfe9f2', '3a4a5c', '8f9aa6'] }
 
 function flock() {
   // Four birds of a body and two wings: which bird, and how far out on the wing a corner lies.
@@ -76,8 +77,8 @@ const earth = new ShaderMaterial({
  float day=light*smoothstep(${LONG}.-34.*light,${LONG}.,d+light*10.);c=mix(c,vec3(1.,.95,.8),clamp(day,0.,1.));
  color=vec4(c,1.);}`
 })
-const TONES = { earth: [[0.2, 0.12, 0.09], [0.56, 0.38, 0.25]], sand: [[0.42, 0.25, 0.14], [0.86, 0.62, 0.36]] }
-const soil = (x, z) => lands(x, z).desert > 0.5 ? 'sand' : 'earth'
+const TONES = { earth: [[0.2, 0.12, 0.09], [0.56, 0.38, 0.25]], sand: [[0.42, 0.25, 0.14], [0.86, 0.62, 0.36]], ice: [[0.1, 0.16, 0.26], [0.46, 0.62, 0.78]] }
+const soil = (x, z) => hypot(x - SUMMIT[0], z - SUMMIT[1]) < 60 ? 'ice' : lands(x, z).desert > 0.5 ? 'sand' : 'earth'
 
 export class Burrows {
   constructor(valley, signs) {
@@ -98,8 +99,8 @@ export class Burrows {
     if ((this.look -= dt) > 0 && this.at) return
     this.look = 0.25
     const near = list => { let best = 1e9, one = list[0]; for (const o of list) { const d = hypot(o.x - eye.x, o.z - eye.z); if (d < best) { best = d; one = o } } return [one, hypot(best, eye.y - one.y)] }
-    const [hole, far] = near(this.holes ??= BURROWS.map(([x, z]) => ({ x, z, y: ground(x, z) }))), [out, off] = near(this.outs ??= EXITS.map(([, x, z]) => ({ x, z, y: ground(x, z) })))
-    this.hole.visible = far < NEAR; this.heap.visible = off < NEAR; this.birds.visible = far > HUSH && far < CALLS
+    const [hole, far] = near(this.holes ??= [...BURROWS, ...DEEP].map(([x, z], i) => ({ x, z, y: ground(x, z), told: i < BURROWS.length }))), [out, off] = near(this.outs ??= EXITS.map(([, x, z]) => ({ x, z, y: ground(x, z) })))
+    this.hole.visible = far < NEAR; this.heap.visible = off < NEAR; this.birds.visible = hole.told && far > HUSH && far < CALLS
     if (hole !== this.at) { this.at = hole; this.lay(this.hole, hole); this.birds.position.set(hole.x, hole.y + 15, hole.z); this.birds.updateMatrixWorld(true) }
     if (out !== this.out) { this.out = out; this.lay(this.heap, out) }
   }

@@ -21,6 +21,7 @@ import { Blocks } from './world/blocks.js'
 import { Spots } from './game/spots.js'
 import { bands } from './audio/bands.js'
 import { engines } from './audio/engines.js'
+import { howl } from './audio/gale.js'
 import { Rides } from './game/rides.js'
 import { Watch } from './game/watch.js'
 import { Doing } from './character/moves.js'
@@ -771,7 +772,7 @@ function frame(t) {
   const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
-  company.before(dt); pair.before(arcade.away ? [] : company.friends)
+  walker.now = arcade.away ? 0 : Date.now() / 1000; company.before(dt); pair.before(arcade.away ? [] : company.friends)
   if (!arcade.away) thicket.update(walker.x, walker.z)
   spots.update(walker, dt)
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, turned: Math.abs(dx) + Math.abs(dy) > 0 })
@@ -805,7 +806,7 @@ function frame(t) {
   company.mic.hear()
   acting.talk = company.mic.loud
   const doing = company.after(dt, { ...acting.read(walker, grip, dt), dance: dancing ? 1 : 0, calm: calm.matches })
-  bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.())
+  bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.()); howl(walker, walker.now)
   happenings(); race(t)
   if (!arcade.away) smoke(dt)
   view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...!inside && { wave: 1 }, gaze } }, arcade.game)

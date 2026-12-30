@@ -2,6 +2,7 @@
 // and is spat out somewhere worth being, always at the same place. With them nobody who walks is ever much
 // further than 150 metres from a ride, a hamlet or a way out, see tests/burrows.test.js. Plain numbers only:
 // the walker, the plants (they leave the holes free) and the referee read them.
+import { HIGH_HOLE } from './mountain.js'
 const { hypot, sin, cos, min } = Math
 
 // Where one comes out: a name, x, z, and which way one flies.
@@ -26,9 +27,11 @@ export const BURROWS = HOLES.map(([x, z]) => {
   EXITS.forEach(([, a, b], i) => { const d = hypot(a - x, b - z); if (d > SKIP && d < best) { best = d; to = i } })
   return [x, z, to, 3.4 + min(2.2, best / 220)]
 })
+// One hole is found by nobody who has not climbed for it: at the top of the Top of the Top, see mountain.js.
+export const DEEP = [[...HIGH_HOLE, EXITS.findIndex(e => e[0] === 'howlhorn'), 7.5]]
 // They are found by the square they lie in, for the walker asks every tick.
 const SIDE = 32, squares = new Map(), key = (x, z) => Math.floor(x / SIDE) * 4096 + Math.floor(z / SIDE)
-for (const b of BURROWS) for (const dx of [-WIDE, WIDE]) for (const dz of [-WIDE, WIDE]) squares.set(key(b[0] + dx, b[1] + dz), b)
+for (const b of [...BURROWS, ...DEEP]) for (const dx of [-WIDE, WIDE]) for (const dz of [-WIDE, WIDE]) squares.set(key(b[0] + dx, b[1] + dz), b)
 export function burrow(x, z) { const b = squares.get(key(x, z)); return b && hypot(x - b[0], z - b[1]) < WIDE ? b : null }
 // Nothing grows in a hole, nor where one flies out.
 const CLEAR = [...HOLES.map(([x, z]) => [x, z, 0.9]), ...EXITS.map(([, x, z, a]) => [x + 2 * sin(a), z - 2 * cos(a), 3])]

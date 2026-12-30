@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from '../../vendor/three.core.js'
 import { clamp, ground, pool, shore, slope, smooth } from '../world/terrain.js'
 import { DECK } from '../world/lands.js'
+import { gale, wind } from '../world/mountain.js'
 import { below, cave, roof } from '../world/under.js'
 import { terra } from '../world/plan.js'
 import { AFLOAT, along } from './walker.js'
@@ -19,6 +20,7 @@ const level = new Quaternion(), mix = (a, b, t) => a + (b - a) * t
 // ---- The plane ----------------------------------------------------------------------
 // It flies where one looks: the nose follows the eyes at once, the wings lean by themselves. It
 // always glides on and never stalls; more gas is only faster. Boost for a dash.
+const AIR = [0, 0, 0]
 const LIFTS = 8.5, SLOW = 10, FAST = 20, BOOST = 9
 export const CEILING = 700
 // What of it can touch something: x, y, z, how round, and whether it may (wheels, belly, tail).
@@ -51,6 +53,8 @@ export class Plane extends Ride {
     if (this.wreck) aim = null
     if (!this.loose) this.ache = max(0, this.ache - h)
     this.sore = max(0, this.sore - (this.loose ? 0 : h)); this.shaken = max(0, this.shaken - h)
+    // On the Top of the Top nothing stays that has wings.
+    if (!this.flying && gale(this.x, this.y, this.z) > 0.4) { const air = wind(this.x, this.y, this.z, this.tossed = (this.tossed ?? this.x) + h, AIR); this.x += air[0] * 0.28 * h; this.z += air[2] * 0.28 * h; this.calm = 0 }
     if (this.loose) { this.tumble(h); return }
     // In the air the engine runs on by itself; on the ground it wants gas.
     const power = !aim ? 0 : this.flying ? gas > 0 || boost ? 1 : gas < 0 ? 0 : 0.5 : max(0, gas)
@@ -134,6 +138,12 @@ export class Plane extends Ride {
     this.flaps = [clamp(this.rolling * 0.3, -0.5, 0.5), clamp(lift * 0.35, -0.5, 0.5), clamp(this.spin * 0.4, -0.5, 0.5)]
     const flat = this.s * cos(this.path)
     this.x += flat * sin(this.yaw) * h; this.z -= flat * cos(this.yaw) * h; this.y += this.s * sin(this.path) * h
+    // Round the horn the wind takes it along, and shakes it.
+    const blows = gale(this.x, this.y, this.z)
+    if (!blows) return
+    const t = this.tossed = (this.tossed ?? this.x) + h, air = wind(this.x, this.y, this.z, t, AIR)
+    this.x += air[0] * h; this.y += air[1] * h; this.z += air[2] * h
+    this.roll += blows * (1.5 * sin(t * 5.1) + 1.1 * sin(t * 8.7 + 2)) * h; this.path += blows * 0.55 * sin(t * 3.7 + 1) * h; this.yaw += blows * 0.4 * sin(t * 2.3) * h
   }
   // Before the runway in the sky the wind helps whoever comes in for it: how much, the height and
   // the way to go. Boost, or a look up or aside, and one is on one's own again.

@@ -87,7 +87,7 @@ export function hill(x, z) {
   // What stands in these hills stands level: what lies further out is made so in lands.js.
   if (far > 0 && far < 1) for (const [a, b, r, h] of RIM) { const d = Math.hypot(x - a, z - b); if (d < r + 24) high += (h - high) * (1 - smooth((d - r) / 24)) }
   const road = way(x, z), near = road[0], side = road[2]
-  return near < side + 4 ? high + (road[1] - high) * (1 - smooth((near - 3) / side)) : high
+  return near < side + 4 ? high + (road[1] - high) * (1 - smooth((near - road[3]) / side)) : high
 }
 
 // Heights at the metre corners, worked out once and shared by the mesh and the feet.

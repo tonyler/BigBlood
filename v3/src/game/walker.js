@@ -4,6 +4,7 @@ import { tilt, topAt, wayOut } from '../world/blocks.js'
 import { below, roof, slick } from '../world/under.js'
 import { vented } from '../world/air.js'
 import { EXITS, burrow } from '../world/burrows.js'
+import { SUMMIT, gust, sheer } from '../world/mountain.js'
 import { KO, Ragdoll } from './ragdoll.js'
 import { Dive, HARD } from './sky.js'
 
@@ -23,6 +24,7 @@ const EARLY = 8, LATE = 7
 // Edges it can pull itself up on, seen from its feet; and how long that takes, in seconds.
 const PULL = [STAIR, 1.15]
 export const HEAVE = 0.45
+const GUSTY = 4.4             // metres a second a gust shoves whoever stands upright in it
 const HELP = 0.18             // seconds against an edge before it climbs up by itself
 const REST = 0.5              // seconds on its feet before the next dive
 const BURIED = 6              // metres under the ground while it slides through a burrow
@@ -67,6 +69,8 @@ export class Walker {
     this.deck = null          // the block it stands on
     this.borne = [0, 0]       // how far it was ever carried, along x and z: no steps of its own
     this.drift = [0, 0]       // how fast what it jumped off was going, metres a tick
+    this.now = 0              // the time by the clock, for the wind; 0 where none blows
+    this.held = false         // is a friend near enough to hold on to
     this.mates = []           // friends who stand still next to it: { x, z, top }, see pair.js
     this.hits = []            // what it ran into meanwhile, for eyes and ears
     this.oofs = 0; this.oof = 0 // how often it hurt so much that it shows, and how, see KO
@@ -260,11 +264,26 @@ export class Walker {
   fence() { if (!this.momentum) { this.x = clamp(this.x, -BOUND, BOUND); this.z = clamp(this.z, -BOUND, BOUND) } }
 
   // The floor of a cave can be ice: there one lies down and slides, wanted or not.
-  icy() { return this.support > -50 ? !!this.deck?.slick : this.grounded && slick(this.x, this.z, this.foot) }
+  icy() { return this.support > -50 ? !!this.deck?.slick : this.grounded && (slick(this.x, this.z, this.foot) || this.skids()) }
+  // The sides of the horn, see mountain.js: there it goes down on its belly, and all the way.
+  skids() {
+    return sheer(this.x, this.z, this.foot) && hypot(...slope(this.x, this.z, this.foot)) > (this.sliding ? 0.5 : 0.9)
+  }
+  // The gusts on the way up. Whoever lies low, hangs on a rope or stands by a friend stays where it is.
+  blown() {
+    if (!this.now || this.crouch || this.held || !sheer(this.x, this.z, this.foot)) return
+    const g = gust(this.now), x = this.x - SUMMIT[0], z = this.z - SUMMIT[1], d = hypot(x, z)
+    if (g <= 0 || d < 6) return
+    const push = GUSTY * TICK * g * Math.min(1, (d - 6) / 6) / d
+    this.bears(x * push, z * push)
+  }
   // Down the snow on its belly: the slope pulls, the snow hardly brakes, and leaning steers.
   glide(side, forward) {
     const { go } = this, [u, w] = this.support > -50 && this.icy() ? tilt(this.deck, this.x, this.z) : slope(this.x, this.z, this.foot), g = 9.8 * 0.85 * TICK * TICK / (1 + u * u + w * w)
     if (this.grounded) { go[0] -= u * g; go[1] -= w * g }
+    // No run-up carries anybody up the horn.
+    const up = go[0] * u + go[1] * w
+    if (up > 0 && this.grounded && this.support < -50 && this.skids()) { const off = 0.3 * up / (u * u + w * w); go[0] -= off * u; go[1] -= off * w }
     // On ice the paws can paddle a little, so that no hollow holds one.
     if (this.icy()) { go[0] += forward * 0.0006 * Math.sin(this.yaw); go[1] -= forward * 0.0006 * Math.cos(this.yaw) }
     const v = hypot(go[0], go[1]), drag = 0.003 + 0.05 * (1 - Math.min(1, this.snowed * 2)) + v * v * 0.13
@@ -308,6 +327,7 @@ export class Walker {
       return
     }
     this.adrift()
+    this.blown()
     const oldX = this.x, oldZ = this.z
     if (this.momentum) {
       const icy = this.icy()
@@ -344,6 +364,7 @@ export class Walker {
     else {
       if (foots && this.rise <= 0) this.late = LATE
       if (this.jump) this.wish = EARLY
+      if (foots && support < -50 && this.skids()) this.wish = this.late = 0   // nothing to push off from
       // Lying on its belly it has to get up first.
       if (this.wish > 0 && !this.leap && (this.late > 0 || depth > 0.32)) { this.rise = 4.6 - 1.6 * this.immersion + Math.max(0, this.grounded && this.deck?.speed?.[1] || 0); this.wish = this.late = 0; this.leapt = false }
       else if (this.jump && this.midair(side, forward, this.foot - floor)) { this.jump = false; return }

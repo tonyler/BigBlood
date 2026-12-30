@@ -7,6 +7,7 @@ const { abs, hypot, max, min, sin, cos } = Math
 export const CORD = { none: 0, out: 1, hooked: 2, down: 3 }
 const DROP = 1.2                      // metres an edge must go down to let a rope down there
 const STAND = 0.44                    // from the rope to whoever climbs it
+const CLOSE = 2.4                     // near enough to hold on to each other in a gust
 export const HEAD = 0.8, DUCKED = 0.55 // how high a friend carries whoever stands on its head
 
 // The edge in front of a dog, where its rope can hang down: { x, z, nx, nz, top, floor }, or null.
@@ -82,10 +83,11 @@ export class Pair {
   // Before the walker moves.
   before(friends) {
     const w = this.walker, { climb } = w
-    w.mates.length = 0
+    w.mates.length = 0; w.held = false
     this.near = null
     for (const f of friends) {
       if (!f.here) continue
+      if (!f.ride && !f.tumble && !f.dive && hypot(f.x - w.x, f.z - w.z) < CLOSE && abs(f.foot - w.foot) < 2) w.held = true
       // Only a dog that stands still carries another.
       if (f.grounded && !f.ride && !f.tumble && !f.dive && !f.swimming && f.doing.pace < 0.3 && abs(f.x - w.x) < 3 && abs(f.z - w.z) < 3) w.mates.push({ x: f.x, z: f.z, top: f.foot + HEAD + (DUCKED - HEAD) * (f.doing.low ?? 0) })
       if (f.line?.out) f.line.holds(w.walls, w)
