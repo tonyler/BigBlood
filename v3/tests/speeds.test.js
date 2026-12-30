@@ -14,7 +14,7 @@ walls.blocks = new Blocks(village().solids)
 const near = (is, was, what) => assert.ok(Math.abs(is - was) <= was * 0.02, `${what}: ${is.toFixed(2)} m/s, it is ${was}. Speeds only change when the owner asks for it.`)
 
 const PACE = { walk: 2.71, run: 4.82, creep: 1.08 }, RIDES = {
-  'Steel truck': 18.58, 'Dune buggy': 21.23, 'Beach buggy': 21.23, 'Jungle truck': 18.58, 'Red truck': 18.58, 'Village buggy': 21.23, 'Airfield buggy': 21.23, 'Woods buggy': 21.23, 'Cape buggy': 21.23, 'Howlhorn buggy': 21.23, 'River buggy': 21.23, 'Motorboat': 15.47, 'Jet ski': 21.38,
+  'Steel truck': 18.58, 'Dune buggy': 21.23, 'Beach buggy': 21.23, 'Jungle truck': 18.58, 'Red truck': 18.58, 'Klin': 18.58, 'Village buggy': 21.23, 'Airfield buggy': 21.23, 'Woods buggy': 21.23, 'Cape buggy': 21.23, 'Howlhorn buggy': 21.23, 'River buggy': 21.23, 'Motorboat': 15.47, 'Jet ski': 21.38,
   'Red biplane': 28.62, 'Blue biplane': 28.62, 'Yellow biplane': 28.62, 'Green biplane': 28.62, 'Purple biplane': 28.62, 'Orange biplane': 28.62
 }
 test('a dog walks, runs and creeps as fast as always, however many pictures a second there are', () => {

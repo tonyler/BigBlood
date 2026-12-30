@@ -266,7 +266,7 @@ test('buggies and the second truck wait in the new lands, drive, and let both se
   const { walker, rides, go, board } = garage()
   go(3)
   const more = rides.list.slice(2).filter(r => r.family === 'car')
-  assert.equal(more.length, 10)
+  assert.equal(more.length, 11)
   for (const r of more) {
     assert.ok(Math.hypot(r.x - r.home[0], r.z - r.home[1]) < 0.3, `${r.name} stays where it stands`)
     assert.ok(Math.abs(r.pitch) + Math.abs(r.roll) < 0.25, `${r.name} stands level`)
@@ -276,7 +276,7 @@ test('buggies and the second truck wait in the new lands, drive, and let both se
       if (!seat) { const { x, z } = r, top = go(3, { gas: 1 }); assert.ok(top > 8, `${r.name} does ${top}`); assert.ok(Math.hypot(r.x - x, r.z - z) > 14); assert.ok(!r.tipped); for (let n = 0; n < 600 && r.speed > 0.3; n++) go(1 / 60, { brake: 1 }) }
       rides.leave(walker); go(3)
       assert.equal(walker.ride, null, `${r.name} lets go of seat ${seat}`)
-      assert.ok(Math.abs(walker.foot - ground(walker.x, walker.z)) < 0.4, `on the ground beside ${r.name}, not ${(walker.foot - ground(walker.x, walker.z)).toFixed(2)} at ${walker.x | 0} ${walker.z | 0}`)
+      assert.ok(Math.abs(walker.foot - ground(walker.x, walker.z, walker.foot + 0.5)) < 0.4, `on the ground beside ${r.name}, not ${(walker.foot - ground(walker.x, walker.z, walker.foot + 0.5)).toFixed(2)} at ${walker.x | 0} ${walker.z | 0}`)
     }
   }
 })

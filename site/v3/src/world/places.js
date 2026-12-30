@@ -8,6 +8,7 @@ import { BLUE, GOLDEN, PINK, chest, mushroom } from './caves.js'
 import { DARK, OAK, STEEL, WHITE, bench, bone, counter, pendant, picture, plate, rug, shelf } from './furniture.js'
 import { heap } from './relics.js'
 import { post } from './craft.js'
+import { kingstone } from './ages.js'
 import { trampoline } from './course.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO } from '../game/kinds.js'
 import { tidy } from '../character/looks.js'
@@ -32,7 +33,7 @@ export const spring = (k, x0, z0, x1, z1, low, top, speed) => { k.solid(x0, z0, 
 // ---- The Sleeping Giant ------------------------------------------------------------------
 // A dog lay down for five minutes. Then came the moss, then the trees.
 function giant(shell, inside) {
-  inside.indoor = 0
+  inside.indoor = 0; kingstone(inside, 8, -4, 90, 'snoring')
   const F = 'c9935a', L = 'ecc998', D = 'a8733f', MOSS = 'leaf 6f9a48'
   for (const [y, z, r, tall] of [[1.6, -7, 4.2, 1], [1.8, -2, 4.6, 1], [1.7, 3.5, 4.1, 1], [2.2, 9.6, 3.1, 1]]) { shell.ball(0, y, z, r, F, { sides: 20, tall }); dome(shell, 0, y, z, r) }
   shell.ball(0, 1.8, 6.6, 3.0, F, { sides: 16 }).ball(0, 1.35, 12.3, 1.75, L, { sides: 16, tall: 0.8 }).ball(0, 2.35, 13.7, 0.62, `wet ${INK}`, { sides: 12, tall: 0.8 })
@@ -153,6 +154,7 @@ function stones(shell, inside) {
   inside.box(-2.6, 0, 9.6, 0.09, 1.2, 0.09, OAK).box(-2.6, 0.72, 9.64, 1.9, 0.52, 0.05, OAK).sign(-2.6, 0.98, 9.68, 1.8, 0.44, 'PLEASE DO NOT\nTHROW THE BALL', { paper: '#7a4a2c', ink: '#ffe9b8' })
   inside.box(4.6, 0, 9.4, 1.1, 0.46, 0.6, 'planks 9a6a42', { solid: true, turn: 0 }).ware('Book', 4.35, 0.46, 9.4, { tip: 90, turn: 20 }).ware('Brush', 4.75, 0.46, 9.3, { tip: 90, turn: 70 }).ware('Mug', 4.95, 0.46, 9.5)
   inside.dog(2.8, 10, 10, { name: 'Professor Woof', look: tidy({ coat: 'ginger', glasses: 'round', hat: 'straw', beard: 'beard', hairColour: 'ash', top: 'vest', topColour: 'bark', bottom: 'shorts', bottomColour: 'sun' }), doing: { loop: 'talk', nod: 1 }, lines: ['For four thousand years they have watched that ball.', 'My theory: somebody said "wait". And then forgot to say "go".', 'The lowest one is a step. So is the next one. You see where this goes. Up.', 'That one over there? It saw a squirrel. In the year 312. It is still thinking about it.'] })
+  kingstone(inside, -10, 2, 180, 'squirrel')
   arms(inside, STONES, 7, 10.4, [['VILLAGE', 0, 100], ['OASIS', -120, 520]])
 }
 
@@ -194,6 +196,7 @@ function picnic(shell, inside) {
     for (const [n, x, z] of [['Cupcake', -2.3, -1], ['Cupcake', -2, -1.1], ['Donut', -2.2, -0.6], ['Cookie', -1.8, -0.8], ['Cupcake', -1.5, -1.1], ['Bun', -2.4, -0.2]]) k.ware(n, x, 0.03, z)
     k.ware('Candle', 0.4, 0.03, -1.1).ware(LIGHTER, 0.1, 0.05, -1.1).sign(0, 1.2, -1.48, 2.4, 0.5, 'EMERGENCY CAKE', { paper: '#fff0d8' })
   })
+  kingstone(inside, 12, 2, 90, 'crumbs')
   // The card, as large as a door.
   inside.within(1.4, 0.06, 8.6, 180, k => { k.board([[-1.3, 0], [1.3, 0], [1.3, 1.6], [-1.3, 1.6]], -0.02, 0.02, 'fffaf0'); k.sign(0, 0.8, 0.03, 2.4, 1.4, 'Back in a minute.\nDo not touch my sandwich.\nS.', { paper: '#fffaf0', ink: '#3a3050' }) }, { tip: -10 }).within(1.4, 0.06, 8.6, 0, k => k.sign(0, 0.8, 0.03, 2.4, 1.4, 'Back in a minute.\nDo not touch my sandwich.\nS.', { paper: '#fffaf0', ink: '#3a3050' }), { tip: 6 }).solid(0.1, 8.4, 2.7, 8.8, 0, 1.6)
   const ant = tidy({ coat: 'choco', hat: 'band', hatColour: 'ink', neck: 'bandana', neckColour: 'coral' })
@@ -240,6 +243,7 @@ function cinema(shell, inside) {
   inside.dog(2.4, -9.2, 0, { name: 'Reel', look: tidy({ coat: 'blue', glasses: 'shades', hat: 'cap', hatColour: 'plum', neck: 'scarf', neckColour: 'coral' }), doing: { sit: 0, loop: 'look', nod: 1 }, lines: ['Tonight: the film about the cat. Nobody has seen the end. Everybody falls asleep.', 'The cars are made of cardboard. That is why we park so well.', 'There is a second film behind the screen. It is shorter. It is a beetle.', 'Jump into the popcorn if you must. Everybody must.'] })
   // Behind the screen: the second film.
   inside.within(3, 0, 13.4, 0, k => { k.box(0, 0, 0, 0.7, 0.42, 0.4, 'planks 9a6a42', { solid: true }).sign(0, 0.24, 0.21, 0.6, 0.3, 'TONIGHT:\nTHE BEETLE', { paper: '#26305e', ink: '#ffe6a0' }); k.within(0, 0.42, 0.7, 0, k => k.ball(0, -0.3, 0, 0.1, 'wet 2f8a6a', { sides: 8, tall: 0.7, flat: 1.4 }).ball(0, -0.32, 0.15, 0.055, INK, { sides: 6 })) }).ware('Popcorn', 3.6, 0, 13.6).ware('Popcorn', 2.4, 0, 13.7).ware('Glass', -1.4, 0.38, -0.95, { hue: 'c8503a' }).ware('Glass', 4.6, 0.38, -0.35, { hue: 'c8503a' }).ware('Book', 1.0, 2.44, -10.4, { tip: 90, turn: 25 }).ware(PARACHUTE, -0.9, 2.58, -10.3)
+  kingstone(inside, -9.4, 5.6, 180, 'starlight')
   arms(inside, CINEMA, -5, -12, [['SALTPAW', 1066, -130], ['PICNIC', ...PICNIC]])
 }
 

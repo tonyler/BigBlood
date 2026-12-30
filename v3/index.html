@@ -30,7 +30,8 @@ button{color:white;background:#182f2bc9;border:1px solid #fff9;border-radius:32p
 button:active{background:#615427}
 [hidden]{display:none!important}
 #hud{position:fixed;bottom:2.2%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 4px #10201c,0 0 2px #10201c;pointer-events:none;white-space:nowrap}
-#chat{position:fixed;left:50%;bottom:17%;transform:translateX(-50%);max-width:min(560px,calc(58*var(--w)));padding:10px 20px 12px;border:2px solid #2e1e1a;border-radius:20px;background:#fff6dff2;color:#3a2a22;font-size:17px;text-align:center;pointer-events:none}
+#chat{position:fixed;left:50%;bottom:17%;transform:translateX(-50%);max-width:min(560px,calc(58*var(--w)));padding:10px 20px 12px;border:2px solid #2e1e1a;border-radius:20px;background:#fff6dff2;color:#3a2a22;font-size:17px;text-align:center;white-space:pre-line;pointer-events:none}
+#chat.long{font-size:14px;line-height:1.3}
 #chat strong{display:block;font-size:13px;color:#a5561d}
 #bar{width:180px;height:9px;margin:7px auto;border:2px solid #2e1e1a;border-radius:6px;background:#fff7;overflow:hidden}
 #gauge{height:100%;background:#ffd36b;transform-origin:left}

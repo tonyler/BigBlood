@@ -6,8 +6,9 @@
 import { LANDING, ROAR, THRONE, VAULT } from './under.js'
 import { SUMMIT } from './mountain.js'
 import { board, floorOf, glow, teeth } from './hollows.js'
-import { barrel } from './cottage.js'
+import { GATE, ages } from './ages.js'
 import { paw } from './paw.js'
+import { barrel } from './cottage.js'
 import { sack } from './craft.js'
 import { boulder, dice, rgb } from './rock.js'
 
@@ -40,17 +41,17 @@ function plate(k, { x, y, z, turn }, n, o) {
     glow(k, 0, 1.75, 0.9, lamps ? 5.5 : 4.5, COLD); k.ball(0, 2.0, 0.12, 0.055, 'glow 9cc8ff', { sides: 7 })
   })
 }
-// Built stone from the floor into the rock, and in it an opening as wide as the door.
-function frame(k, o) {
-  k.within(DOOR.x - o[0], DOOR.y - o[4], DOOR.z - o[1], 0, k => {
-    const { half, high } = DOOR
+// Built stone from the floor into the rock, and in it an opening as wide as the door that goes in there.
+function frame(k, o, { x, y, z, half, high }, more) {
+  k.within(x - o[0], y - o[4], z - o[1], 0, k => {
     for (const s of [-1, 1]) {
       k.box(s * (half + 0.95), -1.6, 0, 1.9, high + 1.6, 1.1, STONE, { solid: true }).box(s * (half + 2.9), -1.6, 0, 2.2, high + 5, 1.5, DARK, { solid: true })
       k.box(s * (half + 0.16), -0.2, 0, 0.3, high + 0.2, 1.24, EDGE)
-      for (const e of [-1, 1]) k.lathe(s * 0.55, 3.35, e * 0.57, [[0, 0], [0.19, 0], [0.19, 0.06], [0.1, 0.09], [0, 0.04]], BRONZE, { sides: 12, tip: e * 90 }).ball(s * 0.55, 3.35, e * 0.62, 0.08, 'glass 3a4558', { sides: 8 })
+      if (more) for (const e of [-1, 1]) k.lathe(s * 0.55, 3.35, e * 0.57, [[0, 0], [0.19, 0], [0.19, 0.06], [0.1, 0.09], [0, 0.04]], BRONZE, { sides: 12, tip: e * 90 }).ball(s * 0.55, 3.35, e * 0.62, 0.08, 'glass 3a4558', { sides: 8 })
     }
     k.box(0, high, 0, 2 * half + 6, 3, 1.1, STONE, { solid: true }).box(0, high, 0, 2 * half + 0.6, 0.24, 1.24, EDGE)
     k.box(0, -1.2, 0, 2 * half, 1.2, 1.1, DARK, { solid: true })
+    if (!more) return
     k.sign(0, 4.1, 0.56, 2.2, 0.42, 'TWO PAWS\nONE MOMENT', { paper: '#7f879c', ink: '#20283a' }); k.within(0, 0, 0, 180, k => k.sign(0, 4.1, 0.56, 2.2, 0.42, 'TWO PAWS\nONE MOMENT', { paper: '#7f879c', ink: '#20283a' }))
     for (const e of [-1, 1]) glow(k, 0, 3, e * 1.4, 7, COLD)
   })
@@ -58,7 +59,7 @@ function frame(k, o) {
 
 function landing(k) {
   const o = LANDING, F = floorOf(o)
-  frame(k, o)
+  frame(k, o, DOOR, true)
   PLATES.forEach((p, n) => plate(k, p, n, o))
   teeth(k, o, 61, '6f7a90', 'dceaf6', { hang: 34, stand: 5, rocks: 7, long: 3.2 })
   // The small hole at the back, for whoever came alone.
@@ -77,10 +78,13 @@ function hall(k) {
     else for (let i = 0; i < 5; i++) boulder(k, x + 1.7 * sin(i * 2.1) + 0.6, y + 0.15, z + 1.9 * cos(i * 2.1), 0.4 + 0.25 * roll(), grey, i)
   }
   teeth(k, o, 67, '6f7a90', 'dceaf6', { hang: 46, stand: 7, rocks: 9, long: 3.6 })
+  ages(k, F); frame(k, o, GATE)
 }
 function vault(k) {
   const o = VAULT, F = floorOf(o), at = (x, z, make) => make(x, F(x, z), z)
   teeth(k, o, 71, '6f7a90', 'dceaf6', { hang: 20, stand: 3, rocks: 6, long: 2.4 })
+  // What is written there can only be read once the gate is open, see game/ages.js.
+  at(6.2, 3.5, (x, y, z) => k.within(x, y, z, -90, k => { k.box(0, -0.4, 0, 1.9, 2.3, 0.4, STONE, { solid: true }).box(0, 1.9, 0, 2.1, 0.14, 0.56, EDGE); paw(k, 0, 1.15, 0.2, 0.42, BRONZE); k.use('Read', 'verse', 0, 0, 0.5, 1.4) }))
   at(-11.5, -3, (x, y, z) => { barrel(k, x, y, z); barrel(k, x + 0.2, y, z + 1.1); sack(k, x + 1.2, y, z - 0.5) })
 }
 // The drift lies in the picture of game things; beside it some of it has come in for good.

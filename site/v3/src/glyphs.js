@@ -47,13 +47,14 @@ export const GLYPHS = {
   start: both('<path d="M15 9l24 15-24 15z"/>'),
   put: line('M9 24l4 17h22l4-17zM24 5v13M18 12l6 6 6-6'),
   // A paw over a plate.
-  press: both('<path d="M24 16q7 0 8 7 0 5-8 4-8 1-8-4 1-7 8-7zM9 35h30v6H9z"/><circle cx="12.5" cy="16" r="3.2"/><circle cx="19.5" cy="9" r="3.2"/><circle cx="28.5" cy="9" r="3.2"/><circle cx="35.5" cy="16" r="3.2"/>')
+  press: both('<path d="M24 16q7 0 8 7 0 5-8 4-8 1-8-4 1-7 8-7zM9 35h30v6H9z"/><circle cx="12.5" cy="16" r="3.2"/><circle cx="19.5" cy="9" r="3.2"/><circle cx="28.5" cy="9" r="3.2"/><circle cx="35.5" cy="16" r="3.2"/>'),
+  read: both('<path d="M24 13q-8-5-17-3v26q9-2 17 3 8-5 17-3V10q-9-2-17 3zM24 13v26"/>')
 }
 // Which drawing belongs to which word of the game, see action() and the words in kinds.js.
 export const DRAWS = {
   'Talk': 'talk', 'Change clothes': 'dress', 'Sit': 'sit', 'Get up': 'rise', 'Drive': 'drive', 'Ride': 'drive', 'Ride along': 'ride', 'Fly': 'fly', 'Get out': 'out', 'To flag': 'flag',
   'Let down': 'put', 'Pull up': 'pull',
-  'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Put in': 'put', 'Press': 'press',
+  'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Put in': 'put', 'Press': 'press', 'Read': 'read',
   'Eat': 'eat', 'Look': 'look', 'Aim': 'splat', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',
   'Pick a map': 'flag', 'Pick a track': 'flag', 'Pick an arena': 'flag', 'Pick a court': 'flag', 'Shoot': 'splat', 'Reload': 'load', 'Restart': 'again', 'Start': 'start'
 }

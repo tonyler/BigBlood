@@ -153,6 +153,7 @@ const gun = colour => k => {
   k.box(0, -0.09, 0.03, 0.03, 0.11, 0.04, '2e2e38').box(0, 0, 0, 0.036, 0.045, 0.17, colour, { bevel: 0.01 }).bar([0, 0.025, 0.05], [0, 0.025, -0.22], 0.012, '2e2e38', 9).bar([0, 0.025, -0.18], [0, 0.025, -0.225], 0.018, colour, 9).bar([0, 0.02, 0.08], [0, 0.0, 0.19], 0.024, STEEL, 9).ball(0, 0.09, 0, 0.045, '2e2e38', { sides: 10 })
 }
 const LOOKS = {
+  teller: as('silver', { beard: 'beard', brows: 'bushy', hairColour: 'ash', hat: 'beanie', hatColour: 'plum', neck: 'scarf', neckColour: 'coral', top: 'sweater', topColour: 'bark' }),
   teacher: as('silver', { glasses: 'round', top: 'vest', topColour: 'leaf', bottom: 'trousers', bottomColour: 'bark', hair: 'bun', hairColour: 'ash' }),
   pupil: as('ginger', { hat: 'cap', hatColour: 'sky', top: 'stripes', topColour: 'coral', weight: -0.6 }),
   pupil2: as('cream', { hair: 'curls', hairColour: 'bark', top: 'tee', topColour: 'rose', cheeks: 'freckles', weight: -0.5 }),
@@ -948,6 +949,8 @@ function streets(k) {
   post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
   post(k, -28.4, 1, 108.6, [['JUNGLE', -300, 132], ['VILLAGE', 0, 106]])
   k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'Want to play? Dodgeball is west of the fountain, in the red brick hall. The other games are east.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at a jetty. South, pyramids.', 'West, a camp in the trees and an old temple. Follow the posts.', 'Caves? Never saw a sign for one. But in some places the ground breathes. Go and look what it breathes out of.'] }, 1)
+  // Where the way to the king begins, see ages.js.
+  k.dog(-4.4, 97.4, 28, { name: 'Old Murmur', look: LOOKS.teller, doing: { loop: 'talk', nod: 1 }, lines: ['Psst. You look like somebody who finishes things.', 'There was a king once, with paws like you. He lies under the highest mountain, far in the north, behind Howlhorn.', 'Nobody gets up there alone. Take a friend and a rope. When one falls, both begin again.', 'At the very top is a hole. Not any hole. THAT one.', 'And take a lighter. It is darker in there than in my pockets.', 'What the king wants? His own things back. He forgot nothing in his life, from the first year to the last.', 'My knees, you know. Otherwise I would have gone myself. Long ago.'] }, 1)
 }
 
 // ---- All of it ---------------------------------------------------------------------------
