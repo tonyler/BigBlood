@@ -45,6 +45,15 @@ function canes() {
   s.sway.fill(0.3)
   return s.make()
 }
+// How far one of them reaches from where it stands, whatever the shader does with it: aside, down and up.
+function reach(form) {
+  const p = form.attributes.position
+  let wide = 0, low = 0, high = 0
+  for (let i = 0; i < p.count; i++) { wide = max(wide, hypot(p.getX(i), p.getZ(i))); low = min(low, p.getY(i)); high = max(high, p.getY(i)) }
+  return (x, y, z) => [(wide + 0.1) * max(x, z) + 1, (0.1 - low) * y + 1, (high + 0.1) * y + 1]
+}
+const lobe = (x, y, z) => { const r = 1.25 * (0.78 * max(x, y, z) + 0.14 * (x + y + z)); return [1.95 * max(r, x, y, z) + 1, 1.25 * max(r, y, x, z) + 1, 1.25 * max(r, y, x, z) + 1] }
+const trunk = (x, y) => [3 * x + 2, y + 1.5, y + 1.5]
 function cactus() {
   const s = new Shape(), green = (t, k) => k % 2 ? [0.30, 0.46, 0.26] : [0.44, 0.60, 0.32]
   s.sweep([[0, 0, 0], [0, 0.88, 0], [0, 1, 0]].map(p => at(...p)), 6, t => t < 0.9 ? 0.155 : 0.05, green)
@@ -58,12 +67,13 @@ export class Woods {
     this.scene = scene; this.hand = uniforms.hand.value
     const solid = (vert, frag, FAR) => paint(vert, frag, { defines: { FAR: FAR.toFixed(2) } })
     this.kinds = [
-      { shape: card(), look: paint(glsl.lobeVert, glsl.lobeFrag, edged), to: LOBES, order: 5 },
-      { shape: tube(3, 1, false), look: solid(glsl.barkVert, glsl.barkFrag, TRUNKS), to: TRUNKS, order: 2 },
+      { shape: card(), look: paint(glsl.lobeVert, glsl.lobeFrag, edged), to: LOBES, order: 5, reach: lobe },
+      { shape: tube(3, 1, false), look: solid(glsl.barkVert, glsl.barkFrag, TRUNKS), to: TRUNKS, order: 2, reach: trunk },
       { shape: palm(), look: solid(glsl.plantVert, glsl.plantFrag, HEADS), to: HEADS, order: 2 },
       { shape: canes(), look: solid(glsl.plantVert, glsl.plantFrag, CANES), to: CANES, order: 2 },
       { shape: cactus(), look: solid(glsl.plantVert, glsl.plantFrag, CANES), to: CANES, order: 2 }
     ]
+    for (const k of this.kinds) k.reach ??= reach(k.shape)
     this.parts = new Map()               // what stands, by its 400 m square; the valley's own trees are 'home'
     this.data = null; this.start = null
     this.parts.set('home', this.build(this.valley(records)))
@@ -102,28 +112,28 @@ export class Woods {
     }
     return all
   }
+  // Each kind has its own bounds: the few palms of a square need not be drawn because its firs are in view.
   build(all) {
-    const low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9], meshes = []
+    const meshes = []
     all.forEach((list, k) => {
       if (!list.length) return
-      const n = list.length / 8, base = new Float32Array(n * 4), shape = new Float32Array(n * 4), { shape: form, look, order, to } = this.kinds[k], g = new InstancedBufferGeometry()
-      for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) {
-        base[i * 4 + c] = list[i * 8 + c]; shape[i * 4 + c] = list[i * 8 + 4 + c]
-        if (c < 3) { low[c] = min(low[c], list[i * 8 + c]); high[c] = max(high[c], list[i * 8 + c]) }
+      const n = list.length / 8, base = new Float32Array(n * 4), shape = new Float32Array(n * 4), { shape: form, look, order, to, reach } = this.kinds[k], g = new InstancedBufferGeometry(), box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]
+      for (let i = 0; i < n; i++) {
+        const o = i * 8, [aside, down, up] = reach(list[o + 3], list[o + 4], list[o + 5])
+        for (let c = 0; c < 4; c++) { base[i * 4 + c] = list[o + c]; shape[i * 4 + c] = list[o + 4 + c] }
+        for (let c = 0; c < 3; c++) { box[c] = min(box[c], list[o + c] - (c === 1 ? down : aside)); box[c + 3] = max(box[c + 3], list[o + c] + (c === 1 ? up : aside)) }
       }
       g.index = form.index
       for (const [name, data] of Object.entries(form.attributes)) if (name !== 'uv') g.setAttribute(name, data)
       g.setAttribute('base', new InstancedBufferAttribute(base, 4)); g.setAttribute('shape', new InstancedBufferAttribute(shape, 4))
       g.instanceCount = n
-      const m = new Mesh(g, look)
+      const m = new Mesh(g, look), [x0, y0, z0, x1, y1, z1] = box
       m.frustumCulled = m.matrixAutoUpdate = m.visible = false
-      m.renderOrder = order; m.to = to
+      m.renderOrder = order; m.to = to; m.box = box
+      m.ball = new Sphere(at((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), hypot(x1 - x0, y1 - y0, z1 - z0) / 2)
       this.scene.add(m); meshes.push(m)
     })
-    // A crown reaches further than its middle, and sways.
-    const box = [...low.map(v => v - 8), ...high.map(v => v + 8)]
-    const ball = new Sphere(at(...low.map((v, c) => (v + high[c]) / 2)), hypot(...low.map((v, c) => high[c] - v)) / 2 + 8)
-    return { meshes, ball, box }
+    return { meshes }
   }
   // The form of a tree belongs to all of its kind: it stays on the chip when one wood goes.
   drop(part) {
@@ -135,14 +145,14 @@ export class Woods {
     }
   }
   get shown() { return [...this.parts.values()].flatMap(p => p.meshes.filter(m => m.visible)) }
-  behind(off) { for (const { meshes, box } of this.parts.values()) if (meshes.some(m => m.visible)) off.bounds(meshes, ...box) }
+  behind(off) { for (const { meshes } of this.parts.values()) for (const m of meshes) if (m.visible) off.bounds(m, ...m.box) }
   // `ms`: how long it may take to put up more of them.
   update(ex, ez, seen, ms) {
     const end = this.hand.y
-    for (const { meshes, ball, box } of this.parts.values()) {
+    for (const { meshes } of this.parts.values()) for (const m of meshes) {
       // Metres to the nearest tree, not to the edge of the ball around them all: that is much wider.
-      const d = meshes.length ? hypot(max(box[0] - ex, 0, ex - box[3]), max(box[2] - ez, 0, ez - box[5])) : 1e9, there = d < end && seen(ball)
-      for (const m of meshes) m.visible = there && d < end * m.to
+      const { box } = m
+      m.visible = hypot(max(box[0] - ex, 0, ex - box[3]), max(box[2] - ez, 0, ez - box[5])) < end * m.to && seen(m.ball)
     }
     if (!this.data) return
     const until = performance.now() + ms, wish = [], from = v => floor(v / WIDE + MANY / 2)

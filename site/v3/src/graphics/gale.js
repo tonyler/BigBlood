@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Mesh, NormalBlending, ShaderMaterial, Vector3 } from '../../vendor/three.core.js'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Mesh, NormalBlending, ShaderMaterial, Sphere, Vector3 } from '../../vendor/three.core.js'
 import { SUMMIT, gale, gust, sheer } from '../world/mountain.js'
 
 // The wind round the Top of the Top as one sees it: snow that is torn off its top, from far away already,
@@ -42,8 +42,10 @@ const streaks = () => paint({ way: { value: new Vector3(1, 0, 0) }, fast: { valu
 export class Gale {
   constructor(valley) {
     this.banner = new Mesh(strips(150), banner()); this.banner.position.set(X, HIGH, Z)
+    this.banner.geometry.boundingSphere = new Sphere(new Vector3(), 90)
     this.streaks = new Mesh(strips(130), streaks())
-    for (const m of [this.banner, this.streaks]) { m.frustumCulled = m.visible = false; m.renderOrder = 8; valley.scene.add(m) }
+    for (const m of [this.banner, this.streaks]) { m.visible = false; m.renderOrder = 8; valley.scene.add(m) }
+    this.streaks.frustumCulled = false
     valley.lowly?.push(this.banner, this.streaks)
     this.much = 0
   }

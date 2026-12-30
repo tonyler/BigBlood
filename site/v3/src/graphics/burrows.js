@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.core.js'
+import { BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Sphere, Vector3 } from '../../vendor/three.core.js'
 import { Kit } from '../world/kit.js'
 import { boulder, dice } from '../world/rock.js'
 import { BURROWS, DEEP, EXITS } from '../world/burrows.js'
@@ -31,6 +31,7 @@ function flock() {
   const at = [], g = new BufferGeometry()
   for (let b = 0; b < 4; b++) for (const s of [-1, 1]) at.push(0, 0.34, b, 0, -0.3, b, s, -0.06, b)
   g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3))
+  g.boundingSphere = new Sphere(new Vector3(0, 2.6, 0), 18)   // all of their circles
   return g
 }
 const birds = new ShaderMaterial({
@@ -87,7 +88,7 @@ export class Burrows {
     this.hole = new Mesh(this.shapes.earth, paint); this.heap = new Mesh(this.shapes.earth, paint); this.birds = new Mesh(flock(), birds)
     // Where one flies out it is a heap with hardly a hole in it.
     this.heap.scale.set(0.8, 2.1, 0.8)
-    for (const m of [this.hole, this.heap, this.birds]) { m.visible = false; m.frustumCulled = m !== this.birds; valley.scene.add(m) }
+    for (const m of [this.hole, this.heap, this.birds]) { m.visible = false; valley.scene.add(m) }
     valley.lowly?.push(this.hole, this.heap, this.birds)
     this.scene = new Scene(); this.tube = new Mesh(pipe(), earth); this.tube.frustumCulled = false; this.scene.add(this.tube)
     this.lens = new PerspectiveCamera(74, 1, 0.035, 1600)
