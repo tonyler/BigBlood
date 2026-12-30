@@ -135,3 +135,24 @@ test('the coarser kinds of ground cover a square just once and keep every corner
   })
   assert.ok(sizes[0] === 5000 && sizes[1] < 1500 && sizes[2] < 450 && sizes[3] < 300, sizes.join())
 })
+test('all trunks in sight are one draw, however many squares they stand in, and hold every tree of those squares', async () => {
+  const { Woods } = await import('../src/graphics/woods.js'), { Scene } = await import('three')
+  const scene = new Scene(), glsl = {}, woods = new Woods(scene, { hand: { value: { y: 640 } } }, () => ({}), glsl, {}, new Float32Array(0))
+  woods.take(data)
+  const look = (x, z, seen = () => true) => { for (let i = 0; i < 3; i++) woods.update(x, z, seen, 1e6); woods.settle(); return woods.shown }
+  // Every trunk near enough to be seen, straight from the list of trees.
+  const near = (x, z, far) => { const out = new Set(); for (let n = 0; n < many; n++) { const [sort, a, , b, s] = unpack(data, n); if (TRUNK[sort] && Math.hypot(a - x, b - z) < far) out.add(`${Math.fround(a)} ${Math.fround(b)}`) } return out }
+  for (const [x, z] of [[-330, -690], [700, 300], [-900, 400]]) {
+    const shown = look(x, z), solid = woods.stands.filter(s => s?.mesh.visible), { mesh } = woods.stands[1], { base } = mesh.geometry.attributes, held = new Set()
+    assert.ok(solid.length <= 4 && shown.filter(m => m.renderOrder === 2).length === solid.length, 'one draw for each kind')
+    for (let i = 0; i < mesh.geometry.instanceCount; i++) held.add(`${base.array[i * 4]} ${base.array[i * 4 + 2]}`)
+    const want = near(x, z, 640 * 0.52)
+    assert.ok(want.size > 20 && [...want].every(t => held.has(t)), `${want.size} trees, ${held.size} held`)
+  }
+  // Nothing is written again while the same clumps are in sight.
+  const { base } = woods.stands[1].mesh.geometry.attributes, version = base.version
+  look(-900, 400); look(-899, 401)
+  assert.equal(base.version, version)
+  look(-900, 400, () => false)
+  assert.equal(woods.shown.length, 0)
+})

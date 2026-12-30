@@ -486,6 +486,7 @@ export class Valley {
     this.lands.behind(off); this.woods.behind(off)
     for (const o of this.land) if (o.visible) off.box(o, o.kinds[0].boundingBox)
   }
+  settle() { this.woods.settle() }
   // Deep in the caves nothing of the land above is drawn, and nothing of it throws a shadow.
   bury(renderer, ex, ey, ez) {
     const none = () => false

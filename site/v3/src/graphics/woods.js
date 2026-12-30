@@ -1,4 +1,4 @@
-import { InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, BufferGeometry, Mesh, Sphere, Vector3 } from '../../vendor/three.core.js'
+import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, BufferGeometry, Mesh, Sphere, Vector3 } from '../../vendor/three.core.js'
 import { KIND } from '../world/plants.js'
 import { HALF, TILE } from '../world/terrain.js'
 import { ACROSS, BLOCK, TINT, TRUNK, blockOf, leafOf, lobes, tip, unpack } from '../world/afar.js'
@@ -7,6 +7,8 @@ import { Shape, mixed, tube } from './models.js'
 // Every tree of the world, all the way into the haze: cards for its lobes, a plain trunk, plain palms.
 // They stand in fixed meshes, one set for each 400 m, so that a forest costs next to nothing. The
 // plants of flora.js grow inside them when somebody comes close; the shader makes them give way there.
+// Trunks and palms are few but there are some in every square: all in sight of one kind are drawn at once,
+// see `Stand`, so that one more square in the corner of the eye costs no more draws.
 const { sin, cos, PI, floor, hypot, max, min } = Math
 const WIDE = 2 * BLOCK, MANY = ACROSS / 2
 export const SQUARES = 80, FIRST = SQUARES / 2      // squares of flora.js along a side, and which one is number 0
@@ -61,6 +63,61 @@ function cactus() {
   return s.make()
 }
 
+// The box around records of eight, wide enough for what the shader makes of them.
+function around(list, reach) {
+  const box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]
+  for (let o = 0; o < list.length; o += 8) {
+    const [aside, down, up] = reach(list[o + 3], list[o + 4], list[o + 5])
+    for (let c = 0; c < 3; c++) { box[c] = min(box[c], list[o + c] - (c === 1 ? down : aside)); box[c + 3] = max(box[c + 3], list[o + c] + (c === 1 ? up : aside)) }
+  }
+  return box
+}
+const ballOf = ([x0, y0, z0, x1, y1, z1]) => new Sphere(at((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), hypot(x1 - x0, y1 - y0, z1 - z0) / 2)
+function formed(form) {
+  const g = new InstancedBufferGeometry()
+  g.index = form.index
+  for (const [name, data] of Object.entries(form.attributes)) if (name !== 'uv') g.setAttribute(name, data)
+  return g
+}
+// The form of a tree belongs to all of its kind: it stays on the chip when one wood goes.
+function forget(g) {
+  g.index = null
+  for (const name in g.attributes) if (name !== 'base' && name !== 'shape') g.deleteAttribute(name)
+  g.dispose()
+}
+// All trunks, or all palms, that are in sight: one mesh, however many squares they stand in. A clump holds
+// those of 200 m. They are only written anew when a clump comes into sight or leaves it.
+export class Stand {
+  constructor(kind) {
+    this.kind = kind; this.now = []; this.room = 0
+    const m = this.mesh = new Mesh(formed(kind.shape), kind.look)
+    m.frustumCulled = m.matrixAutoUpdate = m.visible = false; m.renderOrder = kind.order
+    this.grow(256)
+  }
+  grow(room) {
+    const { mesh } = this, g = formed(this.kind.shape), many = name => { const a = new InstancedBufferAttribute(new Float32Array(room * 4), 4); a.setUsage(DynamicDrawUsage); g.setAttribute(name, a) }
+    many('base'); many('shape'); g.instanceCount = 0
+    forget(mesh.geometry); mesh.geometry = g; this.room = room; this.now.length = 0
+  }
+  clumps(list) {
+    const by = new Map(), { kind } = this
+    for (let o = 0; o < list.length; o += 8) { const key = floor(list[o] / BLOCK) * 1000 + floor(list[o + 2] / BLOCK); if (!by.has(key)) by.set(key, []); const l = by.get(key); for (let c = 0; c < 8; c++) l.push(list[o + c]) }
+    return [...by.values()].map(l => { const box = around(l, kind.reach); return { stand: this, to: kind.to, list: new Float32Array(l), box, ball: ballOf(box), visible: false } })
+  }
+  show(clumps) {
+    const { now, mesh } = this
+    if (now.length === clumps.length && now.every((c, i) => c === clumps[i])) { mesh.visible = now.length > 0; return }
+    let n = 0
+    for (const c of clumps) n += c.list.length / 8
+    if (n > this.room) this.grow(max(n, this.room * 2))
+    const { base, shape } = mesh.geometry.attributes
+    let i = 0
+    for (const { list } of clumps) for (let o = 0; o < list.length; o += 8, i += 4) for (let c = 0; c < 4; c++) { base.array[i + c] = list[o + c]; shape.array[i + c] = list[o + 4 + c] }
+    for (const a of [base, shape]) { a.clearUpdateRanges(); a.addUpdateRange(0, i); a.needsUpdate = true }
+    mesh.geometry.instanceCount = n; mesh.visible = n > 0; this.now = clumps
+  }
+}
+
 export class Woods {
   // `paint` makes a material as the valley does; `edged`: how leaf edges are drawn.
   constructor(scene, uniforms, paint, glsl, edged, records) {
@@ -74,6 +131,8 @@ export class Woods {
       { shape: cactus(), look: solid(glsl.plantVert, glsl.plantFrag, CANES), to: CANES, order: 2 }
     ]
     for (const k of this.kinds) k.reach ??= reach(k.shape)
+    this.stands = this.kinds.map((k, i) => i ? new Stand(k) : null)
+    for (const s of this.stands) if (s) scene.add(s.mesh)
     this.parts = new Map()               // what stands, by its 400 m square; the valley's own trees are 'home'
     this.data = null; this.start = null
     this.parts.set('home', this.build(this.valley(records)))
@@ -114,42 +173,34 @@ export class Woods {
   }
   // Each kind has its own bounds: the few palms of a square need not be drawn because its firs are in view.
   build(all) {
-    const meshes = []
+    const meshes = [], clumps = []
     all.forEach((list, k) => {
       if (!list.length) return
-      const n = list.length / 8, base = new Float32Array(n * 4), shape = new Float32Array(n * 4), { shape: form, look, order, to, reach } = this.kinds[k], g = new InstancedBufferGeometry(), box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]
-      for (let i = 0; i < n; i++) {
-        const o = i * 8, [aside, down, up] = reach(list[o + 3], list[o + 4], list[o + 5])
-        for (let c = 0; c < 4; c++) { base[i * 4 + c] = list[o + c]; shape[i * 4 + c] = list[o + 4 + c] }
-        for (let c = 0; c < 3; c++) { box[c] = min(box[c], list[o + c] - (c === 1 ? down : aside)); box[c + 3] = max(box[c + 3], list[o + c] + (c === 1 ? up : aside)) }
-      }
-      g.index = form.index
-      for (const [name, data] of Object.entries(form.attributes)) if (name !== 'uv') g.setAttribute(name, data)
+      if (this.stands[k]) { clumps.push(...this.stands[k].clumps(list)); return }
+      const n = list.length / 8, base = new Float32Array(n * 4), shape = new Float32Array(n * 4), { shape: form, look, order, to, reach } = this.kinds[k], g = formed(form)
+      for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) { base[i * 4 + c] = list[i * 8 + c]; shape[i * 4 + c] = list[i * 8 + 4 + c] }
       g.setAttribute('base', new InstancedBufferAttribute(base, 4)); g.setAttribute('shape', new InstancedBufferAttribute(shape, 4))
       g.instanceCount = n
-      const m = new Mesh(g, look), [x0, y0, z0, x1, y1, z1] = box
+      const m = new Mesh(g, look)
       m.frustumCulled = m.matrixAutoUpdate = m.visible = false
-      m.renderOrder = order; m.to = to; m.box = box
-      m.ball = new Sphere(at((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), hypot(x1 - x0, y1 - y0, z1 - z0) / 2)
+      m.renderOrder = order; m.to = to; m.box = around(list, reach); m.ball = ballOf(m.box)
       this.scene.add(m); meshes.push(m)
     })
-    return { meshes }
+    return { meshes, all: [...meshes, ...clumps] }
   }
-  // The form of a tree belongs to all of its kind: it stays on the chip when one wood goes.
-  drop(part) {
-    for (const m of part.meshes) {
-      const g = m.geometry
-      this.scene.remove(m); g.index = null
-      for (const name in g.attributes) if (name !== 'base' && name !== 'shape') g.deleteAttribute(name)
-      g.dispose()
-    }
+  drop(part) { for (const m of part.meshes) { this.scene.remove(m); forget(m.geometry) } }
+  get shown() { return [...[...this.parts.values()].flatMap(p => p.meshes), ...this.stands.map(s => s?.mesh)].filter(m => m?.visible) }
+  // What is still in sight once it is known what hides behind what: called before each picture of the valley.
+  settle() {
+    const sight = this.stands.map(() => [])
+    for (const { all } of this.parts.values()) for (const c of all) if (c.stand && c.visible) sight[this.stands.indexOf(c.stand)].push(c)
+    this.stands.forEach((s, k) => s?.show(sight[k]))
   }
-  get shown() { return [...this.parts.values()].flatMap(p => p.meshes.filter(m => m.visible)) }
-  behind(off) { for (const { meshes } of this.parts.values()) for (const m of meshes) if (m.visible) off.bounds(m, ...m.box) }
+  behind(off) { for (const { all } of this.parts.values()) for (const m of all) if (m.visible) off.bounds(m, ...m.box) }
   // `ms`: how long it may take to put up more of them.
   update(ex, ez, seen, ms) {
     const end = this.hand.y
-    for (const { meshes } of this.parts.values()) for (const m of meshes) {
+    for (const { all } of this.parts.values()) for (const m of all) {
       // Metres to the nearest tree, not to the edge of the ball around them all: that is much wider.
       const { box } = m
       m.visible = hypot(max(box[0] - ex, 0, ex - box[3]), max(box[2] - ez, 0, ez - box[5])) < end * m.to && seen(m.ball)

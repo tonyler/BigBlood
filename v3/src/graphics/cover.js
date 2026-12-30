@@ -247,6 +247,7 @@ export class Hiding {
       for (const a of all) a.behind?.(off)
       this.ms = performance.now() - start
     }
+    valley?.settle?.()
     return () => { for (const o of away) o.visible = true }
   }
 }

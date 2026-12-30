@@ -370,7 +370,9 @@ export class View {
     this.folk?.hide(false); this.guests.hide(false)
     this.small.echo([])
     me.show(watch.shown)
-    const { globe } = this.valley, back = globe.k ? globe.look(this.valley.scene, this.valley.inView, 2.4 / Math.min(1, camera.aspect)) : this.hiding.look(camera, this.valley, this.built, this.machines, this.folk, this.guests, this.skyward)
+    const { globe } = this.valley
+    if (globe.k) this.valley.settle()
+    const back = globe.k ? globe.look(this.valley.scene, this.valley.inView, 2.4 / Math.min(1, camera.aspect)) : this.hiding.look(camera, this.valley, this.built, this.machines, this.folk, this.guests, this.skyward)
     this.print(this.valley.scene)
     back()
   }
