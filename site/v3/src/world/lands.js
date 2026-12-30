@@ -30,7 +30,7 @@ export const TOES = [
 export const CLAWS = [[-1235, -200, 46, 40, 8, 36], [-430, -1235, 46, 46, 8, 42], [430, -1235, 46, 46, 8, 42], [1260, -300, 46, 40, 8, 36]]
 export const ISLANDS = [
   ...CLAWS, [520, 40, 24, 4], [530, -70, 26, 2.6], [0, -590, 26, 9], [0, -900, 30, 16], [0, -1200, 78, 24, 14, 19], [590, -400, 46, 9], [-640, -420, 40, 12],
-  [-1240, 420, 80, 15], [-760, 700, 92, 18], [-420, 1080, 72, 12], [40, 1190, 96, 22], [470, 1060, 70, 13], [930, 480, 88, 16], [1080, 860, 100, 26], [1290, 180, 66, 11], [860, -640, 90, 20], [-880, -660, 84, 24]
+  [-1240, 420, 80, 15], [-760, 700, 92, 18, 13, 13], [-420, 1080, 72, 12], [40, 1190, 96, 22, 23, 17], [470, 1060, 70, 13, 16, 9.5], [930, 480, 88, 16, 12, 16], [1080, 860, 100, 26, 12, 18], [1290, 180, 66, 11, 14, 9], [860, -640, 90, 20, 14, 18], [-880, -660, 84, 24, 15, 16]
 ]
 // Level places for what is built out there: x, z, how wide, how high. Three pyramids, the temple, the camp in the trees.
 export const SITES = [[60, 640, 84, 5], [-95, 712, 58, 6], [202, 735, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10],
@@ -39,7 +39,9 @@ export const SITES = [[60, 640, 84, 5], [-95, 712, 58, 6], [202, 735, 50, 6], [-
 // Level too, for the mouth of a cave opens there: the stone dog over the wood of mushrooms.
 const EVEN = [[258, 392, 20, 8.7]]
 // Places with a soul, see places.js: a giant asleep, a bus, stones that wait, a picnic, a drive-in, a castle of sand, a very small village.
-export const SPOTS = [[-810, -330, 26, 10.5], [-900, 360, 16, 10.6], [-380, 420, 20, 7.9], [880, 175, 26, 3.6], [900, -290, 28, 5.7], [60, 950, 24, 1.9], [250, -960, 17, 8.8], [-905, -224, 11, 2.4, 5]]
+export const SPOTS = [[-810, -330, 26, 10.5], [-900, 360, 16, 10.6], [-380, 420, 20, 7.9], [880, 175, 26, 3.6], [900, -290, 28, 5.7], [60, 950, 24, 1.9], [250, -960, 17, 8.8], [-905, -224, 11, 2.4, 5],
+  // A chewed tree, a fence without sides, a library: see isles.js.
+  [-1025, -50, 12, 13.8], [475, 725, 12, 3.1], [-375, 650, 13, 7.6]]
 // Not the castle, which stands on the beach on a shelf of sand, nor the houses between the pools.
 const LEVELS = [...SITES, ...EVEN, ...SPOTS.filter(p => p[3] > 2 && !p[4])]
 // Hills like all the others, with grass, trees and snow on them: x, z, how wide the foot, how high it

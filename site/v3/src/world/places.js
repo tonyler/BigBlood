@@ -16,7 +16,7 @@ const { sin, cos, PI, max, min, sqrt, abs } = Math
 const [GIANT, BUS, STONES, PICNIC, CINEMA, CASTLE, CRUMBS, MARSH] = SPOTS
 const INK = '2c2430', LEAF = 'leaf 5f9a4f'
 // A round back to walk on: strips across it, each as high as the ball is there.
-function dome(k, x, y, z, r, { tall = 1, n = 8, low = 0, wide = 0.9 } = {}) {
+export function dome(k, x, y, z, r, { tall = 1, n = 8, low = 0, wide = 0.9 } = {}) {
   const each = 2 * r * 0.95 / n
   for (let i = 0; i < n; i++) {
     const c = (i + 0.5) * each - r * 0.95, w = sqrt(r * r - c * c) * wide, line = []
@@ -25,9 +25,9 @@ function dome(k, x, y, z, r, { tall = 1, n = 8, low = 0, wide = 0.9 } = {}) {
   }
 }
 // Arms on a post that point at places in the world, from inside a plan.
-const arms = (k, [a, b], x, z, to, y = 0) => post(k, x, y, z, to.map(([text, u, w]) => [text, u - a, w - b]))
+export const arms = (k, [a, b], x, z, to, y = 0) => post(k, x, y, z, to.map(([text, u, w]) => [text, u - a, w - b]))
 // A solid box that throws up whoever lands on it.
-const spring = (k, x0, z0, x1, z1, low, top, speed) => { k.solid(x0, z0, x1, z1, low, top); k.solids[k.solids.length - 1].bounce = speed }
+export const spring = (k, x0, z0, x1, z1, low, top, speed) => { k.solid(x0, z0, x1, z1, low, top); k.solids[k.solids.length - 1].bounce = speed }
 
 // ---- The Sleeping Giant ------------------------------------------------------------------
 // A dog lay down for five minutes. Then came the moss, then the trees.
@@ -464,7 +464,7 @@ const lighthouse = i => (shell, inside) => {
   if (i === 0) inside.dog(0.2, 4.4, 0, { name: 'Beam', look: tidy({ coat: 'silver', hat: 'cap', hatColour: 'navy', top: 'stripes', topColour: 'navy', beard: 'beard', hairColour: 'ash', brows: 'bushy' }), doing: { loop: 'look', calm: true }, lines: ['Four lights, one at each tip. Of what? One cannot tell from down here.', 'I look after all four. I row. It takes me a week, and then the first one has gone out.', 'Take the rope to the top, and the parachute down. The stairs are only painted on.', 'If a light winks at you, wink back. It is polite.'] })
 }
 
-const plan = (name, site, build, more) => ({ name, site, build, wide: site[2], rooms: [], lamps: [], ...more })
+export const plan = (name, site, build, more) => ({ name, site, build, wide: site[2], rooms: [], lamps: [], ...more })
 export const PLACES = [
   plan('sleeping giant', GIANT, giant), plan('lost bus', BUS, bus), plan('barking stones', STONES, stones), plan('picnic', PICNIC, picnic), plan('drive-in', CINEMA, cinema),
   plan('sandcastle', CASTLE, sandcastle, { rooms: [[-2.5, -1, 2.5, 3.8, 0, 3.6]] }), plan('very small village', CRUMBS, crumbs),
