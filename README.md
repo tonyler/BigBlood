@@ -1,27 +1,20 @@
 # BigBlood
 
-A browser-first, lightweight cartoon 3D social sandbox starring small, upright Chihuahua travelers.
+A light 3D world in the browser, full of small upright cartoon Huahuas.
 
-**[Play Sunvale](https://tonyler.github.io/BigBlood/)** · [Source and build](v3/README.md) · [Current demo details](DEMO.md)
+**[Play Sunvale](https://tonyler.github.io/BigBlood/)**. A name is all it takes. On phones it plays sideways.
 
 ![Sunvale valley](docs/v3/valley.jpg)
 
-The game is plain **JavaScript + Three.js**. Its source is in [`v3/`](v3/README.md). On phones it plays sideways.
+| Read | For |
+| --- | --- |
+| [v3/README.md](v3/README.md) | the game: how to run it, where things are, all keys |
+| [AGENTS.md](AGENTS.md) | the rules for everybody who changes something, people and AI alike |
+| [docs/design.md](docs/design.md) | what it is, how it looks, what comes next |
+| [docs/multiplayer-limits.md](docs/multiplayer-limits.md) | the referee server and its limits |
+| [docs/zoning](docs/zoning/README.md), [docs/atlas](docs/atlas/README.md) | the plots of land and the map as data |
+| [docs/community-mcp.md](docs/community-mcp.md) | the idea for building with AI |
+| [docs/phone-test.md](docs/phone-test.md) | the round to play on real phones |
 
-Earlier versions stay playable as history: [v1, the original in Blood and WebGL2](https://tonyler.github.io/BigBlood/v1/) and [v2, ink and wash concept art](https://tonyler.github.io/BigBlood/v2/).
-
-## What comes next
-
-Already in: a world over three kilometres across with sea, islands, thick woods and jungle, a small desert and mountains, three pyramids to climb and enter, a camp in the trees and an overgrown temple, four hamlets, three caves, two sunken cities, a village in the sky, items, climbing, a great peak with snow on top, a village with 15 open houses full of small things to pick up and throw, trucks, buggies, six planes, a motorboat and jet skis, and up to 10 players with names and nearby voices. Planned next are cooperative puzzles, mini-games and a community creator. Players will be able to ask their own AI agent to create an object via simple JSON sent through MCP; the game builds it with Three.js.
-
-## Start here
-
-- [Agent instructions](AGENTS.md)
-- [Product vision](VISION.md)
-- [Roadmap](docs/milestones.md)
-- [Graphics](graphics.md)
-- [Gameplay](gameplay.md)
-- [Renderer/architecture](docs/renderer.md)
-- [Community MCP](docs/community-mcp.md)
-
-Build instructions for the original Blood version: [Sunvale v1](docs/sunvale/README.md).
+The folder `site/` is what the web page serves; `npm run build` in `v3/` writes it. The [first version](https://tonyler.github.io/BigBlood/v1/),
+in Blood and WebGL2, lives on in [`walk/`](walk/README.md): the tests compare the game with it.

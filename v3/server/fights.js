@@ -288,4 +288,3 @@ export class Part {
   greets() { this.round?.greets(this) }
 }
 // The ways through all these places are worked out before anybody needs them: one at a time, or the referee would stand still.
-export function* prepares(judge) { for (const kind of Object.keys(KINDS)) for (const map of KINDS[kind][1]) { new KINDS[kind][0](judge, map, false); yield map.key } }

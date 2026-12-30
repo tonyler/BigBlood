@@ -18,7 +18,7 @@
 }
 ```
 
-3. Use the [world coordinate convention](../world.md): cursor/touch selects X/Z with yaw, server validates the world position/height and footprint; the agent receives the chosen point rather than guessing it. Preview and optional snapping make placement precise.
+3. Use the [world coordinates](design.md): cursor/touch selects X/Z with yaw, server validates the world position/height and footprint; the agent receives the chosen point rather than guessing it. Preview and optional snapping make placement precise.
 4. CPU-only server (8 GB Hetzner as initial assumption) checks schema, finite dimensions, part/geometry budgets, permitted materials, collisions/placement, permissions and quotas. Store validated JSON and send it to relevant players. No GPU or AI service required; concurrent capacity must be load-tested.
 5. JavaScript/Three.js constructs the shapes from the same versioned rules and material library. Same JSON means same geometry; no guesses. Cache, instance, cull and stream nearby objects.
 6. Valid permitted objects appear immediately. Return clear errors for invalid data so the user's agent can correct it. Optional preview in the actual game renderer; edit/delete own objects.

@@ -1,12 +1,13 @@
 # BigBlood — agent instructions
 
-## Binding decisions (27 Dec 2026)
+## Binding decisions
 
-- **V3 is the canonical BigBlood.** The JavaScript + Three.js game in `v3/` is the main game and the base for all new work. JavaScript implements gameplay and server logic; Three.js renders the entire world. No Blood/WASM or Rust requirement. Consider native/WASM optimizations only if profiling proves a real need and the owner approves. The original Blood demo (v1) is a behavior/art reference, not the architecture.
-- **Sunvale in `v3/`** is the sole game and art reference. V2 Ink & Wash was concept art only. Leave it historical; no development, parity or migration.
-- Routes: **`/BigBlood/`** plays V3 and is the only address to hand out; `/BigBlood/v3/` forwards to it. The game picks its own graphics for the device, so never hand out `?quality` or `?speed` links. Both come from `npm run build` in `v3/`, which writes `site/v3/` and `site/index.html`; do not edit those by hand. `/BigBlood/v1/` keeps the original Blood demo, whose files stay at the top of `site/` because V2 and the V3 tests use them. Do not change V1 or V2. Work on an assigned branch; no destructive rewrite of main or unreviewed deployment. Browser-first desktop and mobile, no required native app.
-- One active task per agent; Director coordinates scope, integration and review, owns remote Git pushes, and may push verified work without owner approval for every commit. Use existing behavior/tests as acceptance evidence. Do not start every roadmap feature at once.
-- Use original or license-reviewed assets. Never store secrets or private references in the public repo. No blockchain, wallet, real-money economy or external communication without separate authorization.
+- **The game is `v3/`**, plain JavaScript and Three.js, and the base for all new work. No Blood, Rust or WASM without a measured need and the owner's word.
+- **One address:** https://tonyler.github.io/BigBlood/. `/BigBlood/v3/` forwards to it. The game picks its graphics for the device, so never hand out `?quality` or `?speed` links. `npm run build` in `v3/` writes `site/v3/` and `site/index.html`; never edit those by hand.
+- **`/BigBlood/v1/` is history**: `walk/` and the files at the top of `site/`. Do not change them, the tests in `v3/` compare with them.
+- **Every finished feature is shipped by itself** and then checked on the live page. No force-push, no rewriting of history.
+- Original or licence-checked work only. No secrets and no private data in this public repository.
+- **Money** (owner, 30 December 2026): play tokens first, then the Chihuahua **test** network. Nothing with real money without a separate word from the owner. A name is enough to play; only owners of land sign in, with a Keplr wallet.
 
 ## Speed rules (owner decision, 29 Dec 2026: binding for every addition, remake, update and upgrade)
 
@@ -23,18 +24,13 @@ A change that breaks one of these does not go live. `npm test` and `npm run chec
 9. **Five times as fast must not hurt.** `npm run race` in `v3/` rushes through the whole map at five times the speed, with jumps, throws, caves, flights and mini games. Nothing may come late, no paint may be made on the way, and memory stays level. That speed is for the test only: players keep the speeds in `tests/speeds.test.js`, which only the owner changes.
 10. **The world is round, and nothing may give it away.** The land closes on itself every 3200 m (`wrap`, `nearest`, `image`); whatever stands or moves outside is carried across by `game/round.js`, and its paint places it with `project()` or `rounded()`, so that it bends with the ground when seen from high up. `tests/round.test.js` watches this.
 
-## Read only the relevant spec
+## Read only what you need
 
-- [VISION.md](VISION.md): product goal.
-- [DEMO.md](DEMO.md): **start here for the current game, local GPU checks and acceptance.**
-- [roster.md](roster.md): role ownership, parallel work and integration sequence.
-- [graphics.md](graphics.md): art and performance.
-- [characters.md](characters.md), [world.md](world.md), [gameplay.md](gameplay.md): feature design.
-- [docs/renderer.md](docs/renderer.md): architecture.
-- [docs/multiplayer-limits.md](docs/multiplayer-limits.md): playing together, the referee server in `v3/server/` that decides everything that counts, what was tested and where it ends. **Read it before changing anything that moves, hits, scores or is carried**: page and referee must be the same version, so a change also goes to the server (`v3/server/update.sh`).
-- [docs/phone-test.md](docs/phone-test.md): the round to play on real Android phones, and its results.
-- [docs/community-mcp.md](docs/community-mcp.md): JSON object creator.
+- [v3/README.md](v3/README.md): **start here**: how to run it, where things are, how to add an item.
+- [docs/design.md](docs/design.md): what the game is, its look, what comes next.
+- [docs/multiplayer-limits.md](docs/multiplayer-limits.md): the referee in `v3/server/`, which decides everything that counts. **Read it before changing anything that moves, hits, scores or is carried**: page and referee must be the same version, so a change also goes to the server (`v3/server/update.sh`).
 - [docs/zoning/README.md](docs/zoning/README.md): land plots and protected places. Whoever builds something new in the world runs `tests/zoning.test.js`.
-- [docs/milestones.md](docs/milestones.md): order.
+- [docs/community-mcp.md](docs/community-mcp.md): building with AI, the idea.
+- [docs/phone-test.md](docs/phone-test.md): the round to play on real Android phones, and its results.
 
-For every change: inspect current code and tests, keep the speed rules above, make a focused edit, run relevant automated checks and an actual browser smoke test, document measured device/browser and known gaps. Pin reviewed dependencies and avoid unnecessary tools or context. Legacy Blood run/build references are in [Sunvale notes](docs/sunvale/README.md) and [toolchain](docs/toolchain.md); new agents do not need to study Blood to work on the game.
+For every change: read the code and tests it touches, keep the speed rules, make a focused edit, run the tests and a real browser, and write down what was measured and what was not.

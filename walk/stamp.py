@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib
 import re
 
-root = Path(__file__).parent / 'site'
+root = Path(__file__).parent.parent / 'site'
 index = root / 'v1' / 'index.html'
 html, count = re.subn(r'host[.]js[?]v=[0-9a-f]+', 'host.js?v=0', index.read_text())
 assert count == 1
