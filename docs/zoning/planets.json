@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "note": "One file per planet. A new planet is a new line here and a new file; no existing file changes.",
+  "planets": {
+    "sunvale": { "name": "Sunvale", "registry": "sunvale.json", "map": "sunvale.svg" }
+  }
+}

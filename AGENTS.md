@@ -34,6 +34,7 @@ A change that breaks one of these does not go live. `npm test` and `npm run chec
 - [docs/multiplayer-limits.md](docs/multiplayer-limits.md): playing together without a server, what was tested, where it ends, and the referee server in `v3/server/` (built, not yet joined to the live game).
 - [docs/phone-test.md](docs/phone-test.md): the round to play on real Android phones, and its results.
 - [docs/community-mcp.md](docs/community-mcp.md): JSON object creator.
+- [docs/zoning/README.md](docs/zoning/README.md): land plots and protected places. Whoever builds something new in the world runs `tests/zoning.test.js`.
 - [docs/milestones.md](docs/milestones.md): order.
 
 For every change: inspect current code and tests, keep the speed rules above, make a focused edit, run relevant automated checks and an actual browser smoke test, document measured device/browser and known gaps. Pin reviewed dependencies and avoid unnecessary tools or context. Legacy Blood run/build references are in [Sunvale notes](docs/sunvale/README.md) and [toolchain](docs/toolchain.md); new agents do not need to study Blood to work on the game.
