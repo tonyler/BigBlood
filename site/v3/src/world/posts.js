@@ -9,11 +9,11 @@ const POSTS = [
   [408.5, 109.4, [['BOATS', 436, 112], ['VILLAGE', 260, 112]]],
   [-524.5, -14.6, [['TEMPLE', -634, -20], ['TREE CAMP', SITES[4][0], SITES[4][1]], ['VILLAGE', -300, 132]]],
   // Where the ways to the hamlets branch off.
-  [17.4, 326.6, [['CAVES', 20, 374], ['PYRAMIDS', 40, 440], ['VILLAGE', 6, 262]]],
+  [17.4, 326.6, [['PYRAMIDS', 40, 440], ['VILLAGE', 6, 262]]],
   [326.6, 104.6, [['SALTPAW', 340, 40], ['BARKWOOD', 340, 40], ['BEACH', 398, 110], ['VILLAGE', 262, 122]]],
-  [-441.6, 63.6, [['SHRINE CAVE', -540, 45], ['HOWLHORN', -400, 20], ['BONGO BEND', -540, 45], ['TEMPLE', -500, -8], ['VILLAGE', -300, 132]]],
+  [-441.6, 63.6, [['HOWLHORN', -400, 20], ['BONGO BEND', -540, 45], ['TEMPLE', -500, -8], ['VILLAGE', -300, 132]]],
   [337.4, -35.2, [['BARKWOOD', 326, -130], ['SALTPAW', 400, -62], ['VILLAGE', 342, 40]]],
-  [-752.4, 158.8, [['SHRINE CAVE', -712, 220], ['BONGO BEND', -860, 150], ['VILLAGE', -700, 175]]],
-  [-419.4, -671.8, [['ICE CAVE', -452, -740], ['HOWLHORN', -352, -687], ['VILLAGE', -424, -640]]]
+  [-752.4, 158.8, [['BONGO BEND', -860, 150], ['VILLAGE', -700, 175]]],
+  [-419.4, -671.8, [['HOWLHORN', -352, -687], ['VILLAGE', -424, -640]]]
 ]
 export const SIGNPOSTS = POSTS.map(([x, z, arms]) => ({ name: 'signpost', site: [0, 0, 0, 0], middle: [x, z], wide: 1.5, reach: 450, rooms: [], lamps: [], build: k => post(k, x, ground(x, z), z, arms) }))

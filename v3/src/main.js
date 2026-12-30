@@ -529,7 +529,7 @@ let puff = 0
 function smoke(dt) {
   if ((puff += dt) < 0.4) return
   puff = 0
-  for (const [x, y, z] of town.smokes) if (Math.hypot(x - walker.x, z - walker.z) < 60) view.traces.cloud('smoke', x, y, z, 1, { wide: 0.1, size: 0.22, rise: 0.9, life: 3 })
+  for (const [x, y, z, breath] of town.smokes) if (Math.hypot(x - walker.x, z - walker.z) < 60) view.traces.cloud(breath ? 'pale' : 'smoke', x, y, z, 1, breath ? { wide: breath, size: 0.3, rise: 0.45, life: 3 } : { wide: 0.1, size: 0.22, rise: 0.9, life: 3 })
 }
 
 // ---- What the player hears and reads ---------------------------------------

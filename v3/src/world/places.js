@@ -124,7 +124,7 @@ function bus(shell, inside, blind) {
   inside.bar([5.4, 0, 4.2], [5.4, 2.4, 4.2], 0.05, STEEL).solid(5.33, 4.13, 5.47, 4.27, 0, 2.4).drum(5.4, 2.6, 4.16, 0.36, 0.06, 'f0b92c', { tip: 90, sides: 18 }).sign(5.4, 2.6, 4.24, 0.42, 0.24, 'BUS', { paper: '#f0b92c' }).box(5.4, 1.15, 4.2, 0.74, 0.86, 0.06, WHITE).sign(5.4, 1.58, 4.24, 0.68, 0.8, 'TIMETABLE\nTHU 8:10\nTHU 8:10\nTHU 8:10', { paper: '#fff8ea' })
   bench(inside, 3.4, 4.1, 0)
   inside.dog(6.4, 3.4, 30, { name: 'Axle', look: tidy({ coat: 'choco', hat: 'cap', hatColour: 'navy', top: 'vest', topColour: 'navy', bottom: 'trousers', bottomColour: 'ink', hair: 'curls', beard: 'moustache', weight: 0.5 }), doing: { loop: 'look', nod: 1 }, lines: ['We are a little late. Do not panic. I am panicking for all of us.', 'The timetable says Thursday. It does not say which one.', 'It is only a small tree, I said. In the year of the big rain.', 'All aboard who want to stay here!'] })
-  arms(inside, BUS, 7.6, 1.2, [['BONGO BEND', -905, 146], ['SHRINE CAVE', -805, 295]])
+  arms(inside, BUS, 7.6, 1.2, [['BONGO BEND', -905, 146]])
   blind.box(0, 0.95, 0, 8.9, 0.98, 2.3, '2c2030', { bevel: 0 })
 }
 

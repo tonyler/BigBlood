@@ -945,9 +945,9 @@ function streets(k) {
   post(k, 3.9, 1, 97.0, [['DODGEBALL', -25.6, 107], ['PARKOUR', 53.5, 104], ['KARTS', 61.5, 108], ['PAINTBALL', 65.5, 104]])
   // The ways out: to the sea, into the desert, into the jungle.
   post(k, 63.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
-  post(k, 16.2, 1, 166.4, [['CAVES', 20, 374], ['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
+  post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
   post(k, -28.4, 1, 108.6, [['JUNGLE', -300, 132], ['VILLAGE', 0, 106]])
-  k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'Want to play? Dodgeball is west of the fountain, in the red brick hall. The other games are east.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at a jetty. South, pyramids.', 'West, a camp in the trees and an old temple. Follow the posts.', 'The caves? Find a stone dog as big as a house, yawning. Walk in over the tongue. There are eight of them.'] }, 1)
+  k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'Want to play? Dodgeball is west of the fountain, in the red brick hall. The other games are east.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at a jetty. South, pyramids.', 'West, a camp in the trees and an old temple. Follow the posts.', 'Caves? Never saw a sign for one. But in some places the ground breathes. Go and look what it breathes out of.'] }, 1)
 }
 
 // ---- All of it ---------------------------------------------------------------------------
@@ -959,7 +959,7 @@ export function* building() {
     const k = new Kit(shared)
     k.house = house
     k.song = (name, x, z) => shared.songs.push({ name, house, at: k.spot(x, 1, z) })
-    k.smoke = (x, y, z) => shared.smokes.push(k.spot(x, y, z))
+    k.smoke = (x, y, z, breath) => shared.smokes.push([...k.spot(x, y, z), breath])
     return k
   }
   const houses = []

@@ -4,11 +4,13 @@ import { Kit } from '../src/world/kit.js'
 import { ruins } from '../src/world/ruins.js'
 import { KNOLLS } from '../src/world/knolls.js'
 import { DEPTHS } from '../src/world/depths.js'
+import { TALLEST } from '../src/world/mouths.js'
+import { SIGNPOSTS } from '../src/world/posts.js'
 import { HILLS } from '../src/world/lands.js'
 import { plot } from '../src/world/flora.js'
 import { TILE, ground, land, snow } from '../src/world/terrain.js'
 import { Blocks } from '../src/world/blocks.js'
-import { CHUTE, DEN, GEMS, HILLWAYS, ICE, LANES, MOUTHS, PLACES, ROOTS, SHRINE, at, below, cave, gazes, hole, lips, roof, slick } from '../src/world/under.js'
+import { CHUTE, DEN, GEMS, HILLWAYS, ICE, LANES, MOUTHS, PLACES, ROOTS, SHRINE, at, below, cave, hole, lips, roof, slick } from '../src/world/under.js'
 import { Spots } from '../src/game/spots.js'
 import { Walker } from '../src/game/walker.js'
 import { Plane, Truck, near } from '../src/game/rides.js'
@@ -180,18 +182,19 @@ test('the things worth finding are within reach, and every dog has room', () => 
     assert.ok(y > land(x, z) - 0.05 && (y < land(x, z) + 0.9 || lies), `${[x, y, z]}`)
   }
 })
-test('at every mouth lies a yawning dog of stone: seen from afar, nothing in front of it, and nothing of it in the way', () => {
-  const dogs = DEPTHS.filter(p => p.name.startsWith('yawning dog')); assert.deepEqual(dogs.flatMap(d => d.dogs), MOUTHS.map((_, n) => n), 'one at each')
-  for (const [n, { x, z, u, w, r, y }] of lips().entries()) {
-    const mine = dogs.find(d => d.dogs.includes(n)), [mx, mz] = mine.middle; assert.ok(hypot(x - mx, z - mz) < mine.wide)
-    const own = { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], songs: [], smokes: [] }; mine.build(new Kit(own))
-    assert.ok(own.solids.length >= 6 && Math.max(...own.solids.map(s => s.y1 ?? s[5] ?? 0)) - y > r * 0.9, 'as high as a house')
-    // Walk in from thirty metres before it, on the tongue, without a bump.
+test('a mouth is a hole in the land: nothing marks it from afar, and one walks right in', () => {
+  const rims = DEPTHS.filter(p => p.name.startsWith('mouth ')); assert.deepEqual(rims.flatMap(d => d.mouths), MOUTHS.map((_, n) => n), 'one at each')
+  for (const d of rims) {
+    const own = { solids: [], seats: [], folk: [], wares: [], vines: [], signs: [], uses: [], songs: [], smokes: [] }, k = new Kit(own), smokes = []; k.smoke = (...p) => smokes.push(p); d.build(k)
+    // The owner's word: nothing too visible. No stone is taller than a dog, none glows and no sign tells of it.
+    const p = k.position; assert.ok(p.length > 60); for (let i = 0; i < p.length; i += 3) assert.ok(p[i + 1] < land(p[i], p[i + 2]) + TALLEST, `${d.name}: ${p.slice(i, i + 3)}`)
+    assert.equal(own.signs.length, 0); assert.equal(smokes.length, d.mouths.length, 'it breathes')
+  }
+  for (const { build } of SIGNPOSTS) { const own = { solids: [], signs: [] }; build(new Kit(own)); assert.ok(!/cave/i.test(JSON.stringify(own.signs, (key, v) => key === 'kit' ? null : v))) }
+  for (const [n, { x, z, u, w, r }] of lips().entries()) {
     const from = [x + u * (r + 22), z + w * (r + 22)], to = [x - u * 6, z - w * 6]
     // Up the slide nobody walks: it is ice, and leads out.
     if (n === MOUTHS.length - 1) { const g = put(...to); g.foot = (cave(...to), at.f); assert.equal(go(g, [from]), ''); continue }
-    const g = put(...from); assert.equal(go(g, [to]), '', mine.name); assert.ok(g.foot < land(...to) - 1.5, `${mine.name}: ${told(g)}`)
-    // No tree between it and whoever comes.
-    for (let d = r; d < 40; d += 4) assert.ok(gazes(x + u * d, z + w * d))
+    const g = put(...from); assert.equal(go(g, [to]), '', `mouth ${n}`); assert.ok(g.foot < land(...to) - 1.5, `${n}: ${told(g)}`)
   }
 })

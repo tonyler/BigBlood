@@ -36,7 +36,7 @@ export const ISLANDS = [
 export const SITES = [[60, 640, 84, 5], [-95, 712, 58, 6], [202, 735, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10],
   // Hamlets, one on each toe: in the woods, by the sea, in the mountains, on the jungle river.
   [330, -690, 34, 10], [1066, -130, 32, 2.8], [-330, -690, 32, 24], [-905, 146, 32, 2]]
-// Level too, for the mouth of a cave opens there: the stone dog over the wood of mushrooms.
+// Level too, for the ground opens there: the way down into the wood of mushrooms.
 const EVEN = [[258, 392, 20, 8.7]]
 // Places with a soul, see places.js: a giant asleep, a bus, stones that wait, a picnic, a drive-in, a castle of sand, a very small village.
 export const SPOTS = [[-810, -330, 26, 10.5], [-900, 360, 16, 10.6], [-380, 420, 20, 7.9], [880, 175, 26, 3.6], [900, -290, 28, 5.7], [60, 950, 24, 1.9], [250, -960, 17, 8.8], [-905, -224, 11, 2.4, 5],
