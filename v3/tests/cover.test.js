@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Raycaster, Vector3 } from 'three'
 import { Cover, faces, floorOf, under } from '../src/graphics/cover.js'
+import { open } from '../check/proof.js'
 
 const looking = (x, y, z, yaw = 0, pitch = 0, aspect = 2) => { const c = new PerspectiveCamera(54, aspect, 0.05, 1800); c.rotation.order = 'YXZ'; c.position.set(x, y, z); c.rotation.set(pitch, yaw, 0); c.updateMatrixWorld(); return c }
 // A wall that looks towards +z.
@@ -80,6 +81,20 @@ test('A floor hides from above and from below', () => {
   const c = new Cover(), ring = Array.from({ length: 12 }, (_, i) => [20 * Math.sin(i / 6 * Math.PI), 90, 20 * Math.cos(i / 6 * Math.PI)])
   c.begin(looking(0, 97, 0, 0, -1.2)); c.veil(floorOf(ring)); assert.equal(box(c, 0, 0, -10, 3), true)
   c.begin(looking(0, 2, 0, 0, 1.2)); c.veil(floorOf(ring)); assert.equal(box(c, 0, 95, -5, 1), true)
+})
+test('A dot that differs only counts as the chip’s own mistake when no line through it can reach what was left out', () => {
+  // A picture of 200 by 100 dots, looking along -z; the wall reaches from its left end to `x`.
+  const line = (x, y) => x < 0 || y < 0 || x > 200 || y > 100 ? null : [(x - 100) / 100, (50 - y) / 100, -1], eye = [0, 2, 0], away = [[-100, -100, -60, 100, 100, -50]]
+  const at = (x, veils, boxes = away) => open(x, 50, eye, line, veils, boxes), l = wall(-40, 0, -20, 20, -10)
+  assert.equal(at(60, [l]), false, 'behind the wall')
+  assert.equal(at(140, [l]), true, 'beside it')
+  assert.equal(at(99, [l]), true, 'at its edge')
+  assert.equal(at(60, [l], [[-100, -100, -8, 100, 100, -5]]), true, 'before the wall')
+  assert.equal(at(140, [l], [[-60, -100, -60, -20, 100, -50]]), false, 'nothing was left out there')
+  // Two walls with a gap of a quarter of a dot, and none.
+  assert.equal(at(99, [l, wall(0.025, 40, -20, 20, -10)]), true, 'a gap')
+  assert.equal(at(99, [l, wall(0, 40, -20, 20, -10)]), false, 'no gap')
+  assert.equal(at(60, [wall(-40, 0, -20, 20, 10)]), true, 'a wall behind the eye')
 })
 // The proof for all the rest: nothing it calls hidden can be reached by a straight line from the eye.
 test('In a thousand streets made by chance nothing in sight is ever left out', () => {

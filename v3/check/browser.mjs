@@ -5,12 +5,14 @@
 // SAY=1 only tells and never fails; for CHROME and SITE see chrome.mjs.
 import { readFileSync } from 'node:fs'
 import { end, page, within } from './chrome.mjs'
+import { open } from './proof.js'
 
 const budget = JSON.parse(readFileSync(new URL('budget.json', import.meta.url), 'utf8')), levels = process.argv[2]?.split(',') ?? Object.keys(budget.levels)
 const wrong = [], begun = Date.now(), say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a)
 const must = (fine, what) => { if (!fine) { wrong.push(what); say('  TOO MUCH OR BROKEN:', what) } }
 
 within(20)
+const proof = `window.open=${open}`       // the page has no use for its own
 const PLACES = {
   village: [53.4, 105, -1.62], square: [3, 105, 0], jungle: [-760, -120, 0.5], snow: [-250, -330, 0], 'in the caves': [-108, 393, 0, -20], pyramids: [60, 690, 0],
   'sky village': [-40, 345, 0, 97], 'over the valley': [-60, 250, 2.6, 120]
@@ -20,7 +22,7 @@ try {
     const most = budget.levels[level], p = await page(level), t = Date.now()
     await p.until('return !!window.sunvale', 400, 'Loading')
     say(`${level}: loaded in ${((Date.now() - t) / 1000).toFixed(0)} s`)
-    await p.run(`const f=document.querySelector('#name');if(!f)throw Error('no name card');window.s=sunvale;window.w=s.walker;window.gl=s.view.renderer.getContext();window.go=async(x,z,yaw,foot)=>{blind(true);s.stand(x,z,yaw,0);const V=s.view,W=V.valley,hold=()=>{w.go[0]=w.go[1]=0;w.x=x;w.z=z;w.yaw=yaw;if(foot){w.foot=foot;w.rise=0;w.tumble=w.dive=null}};window.hold=hold;let calm=0,i=0,woods=-1;for(;i<1500&&calm<10;i++){for(let k=0;k<3;k++){hold();await __step(1)}window.left=[W.plainer.asked.size+W.plainer.stowed.asked.size,+!!V.under.late,W.lands.busy,+(V.built.late<1e9),+(W.woods.parts.size!==woods)];woods=W.woods.parts.size;calm=left.some(n=>n)?0:calm+1;await new Promise(r=>setTimeout(r,calm?20:5))}blind(false);hold();await __step(2);if(calm<10)throw Error('still not ready after '+i*3+' frames: '+left)};window.missing=()=>{const V=s.view,h=V.hiding,shot=on=>{h.on=on;const b=h.look(V.camera,V.valley,V.built,V.machines,V.folk,V.guests,V.skyward);V.print(V.valley.scene);b();const p=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);V.renderer.setRenderTarget(null);gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,p);return p};shot(false);const a=shot(true),b=shot(false);let n=0;for(let i=0;i<a.length;i+=4)if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>8)n++;h.on=true;return n};window.cost=async()=>{let a=0,b=0;for(let i=0;i<4;i++){s.view.valley.sunAt=null;hold();await __step(1);const r=s.report();a=Math.max(a,r.calls);b=Math.max(b,r.triangles)}return[a,b]}`)
+    await p.run(`${proof};const f=document.querySelector('#name');if(!f)throw Error('no name card');window.s=sunvale;window.w=s.walker;window.gl=s.view.renderer.getContext();window.go=async(x,z,yaw,foot)=>{blind(true);s.stand(x,z,yaw,0);const V=s.view,W=V.valley,hold=()=>{w.go[0]=w.go[1]=0;w.x=x;w.z=z;w.yaw=yaw;if(foot){w.foot=foot;w.rise=0;w.tumble=w.dive=null}};window.hold=hold;let calm=0,i=0,woods=-1;for(;i<1500&&calm<10;i++){for(let k=0;k<3;k++){hold();await __step(1)}window.left=[W.plainer.asked.size+W.plainer.stowed.asked.size,+!!V.under.late,W.lands.busy,+(V.built.late<1e9),+(W.woods.parts.size!==woods)];woods=W.woods.parts.size;calm=left.some(n=>n)?0:calm+1;await new Promise(r=>setTimeout(r,calm?20:5))}blind(false);hold();await __step(2);if(calm<10)throw Error('still not ready after '+i*3+' frames: '+left)};window.missing=()=>{const V=s.view,h=V.hiding,K=h.cover,W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,veils=[],boxes=[],shot=on=>{h.on=on;const b=h.look(V.camera,V.valley,V.built,V.machines,V.folk,V.guests,V.skyward);V.print(V.valley.scene);b();const p=new Uint8Array(W*H*4);V.renderer.setRenderTarget(null);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,p);return p};shot(false);K.veil=function(l,...a){veils.push(l);return K.constructor.prototype.veil.call(this,l,...a)};K.behind=function(...b){const o=K.constructor.prototype.behind.apply(this,b);if(o)boxes.push(b);return o};const a=shot(true);delete K.veil;delete K.behind;const b=shot(false),dots=[];for(let i=0;i<a.length;i+=4)if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>8)dots.push([i/4%W,H-1-Math.floor(i/4/W)]);h.on=true;const e=V.camera.position,line=(x,y)=>x<0||y<0||x>W||y>H?null:e.clone().set(x/W*2-1,1-y/H*2,0.5).unproject(V.camera).sub(e).toArray();const real=dots.length>400?dots.length:dots.filter(([x,y])=>open(x,y,e.toArray(),line,veils,boxes)).length;return[real,dots.length-real]};window.cost=async()=>{let a=0,b=0;for(let i=0;i<4;i++){s.view.valley.sunAt=null;hold();await __step(1);const r=s.report();a=Math.max(a,r.calls);b=Math.max(b,r.triangles)}return[a,b]}`)
     await p.run(`await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='Check';f.requestSubmit();await __step(3)`)
     must(await p.run(`return !document.body.classList.contains('failed')&&!!s.company`), `${level}: one can go in with a name`)
     await p.run('blind(true)')
@@ -28,8 +30,8 @@ try {
     say('  inside, and the caves are carved')
     const ready = `while(s.view.rest?.length)await __step(1);return __paints`, paints = await p.run(ready)
     for (const [name, spot] of Object.entries(PLACES)) {
-      const [calls, triangles, missing] = await p.run(`await go(${spot});return[...await cost(),missing()]`), [c, k] = most.places[name] ?? [0, 0]
-      say(`  ${name}: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})`)
+      const [calls, triangles, missing, odd] = await p.run(`await go(${spot});return[...await cost(),...missing()]`), [c, k] = most.places[name] ?? [0, 0]
+      say(`  ${name}: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})${odd ? `; ${odd} dots the chip itself got wrong, see proof.js` : ''}`)
       must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
       must(missing < 4, `${level}, ${name}: ${missing} dots differ because something in sight counts as hidden; see THE RULE in cover.js`)
     }
