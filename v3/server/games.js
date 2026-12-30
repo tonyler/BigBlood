@@ -140,9 +140,9 @@ export class Games {
     p.game.plays.greets()
     if (p.game.phase === 'done') this.judge.tell(p.id, { t: 'over', q: p.asked, time: p.game.plays.over })
   }
-  // How long its line takes there and back, measured from here.
+  // How long its line takes there and back, measured from here: `trip`. Not `lag`, that is one way and from its own words.
   echo(p, now) { if (p.echo && now - p.echo.at < 5) return; p.echo = { n: floor(random() * 1e9), at: now }; this.judge.tell(p.id, { t: 'echo', n: p.echo.n }) }
-  echoes(p, n, now) { if (!p.echo || p.echo.n !== n) return; const lag = now - p.echo.at; p.echo = null; p.lag = p.lag === undefined ? lag : p.lag + (lag - p.lag) * 0.3 }
+  echoes(p, n, now) { if (!p.echo || p.echo.n !== n) return; const trip = now - p.echo.at; p.echo = null; p.trip = p.trip === undefined ? trip : p.trip + (trip - p.trip) * 0.3 }
   // Who is not in a fight does not stand about in one.
   bars({ x, foot, z }) { return FIELDS.some(({ at }) => hypot(x - at[0], z - at[2]) < 80 && abs(foot - at[1]) < 60) }
   limp(p) { limps(p.game.plays, p.w); p.game.plays.events.length = 0 }

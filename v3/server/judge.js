@@ -91,7 +91,7 @@ export class Judge {
     }
     const now = this.clock(); let no = 1
     while (used.has(no)) no++
-    Object.assign(p, { no, name: plain(name), next: 0, expect: 0, asked: 0, era: p.era + 1, hard: p.era + 1, lost: false, due: null, lag: 0.05, queue: [], credit: RULES.saved, at: now, free: null, ride: null, cord: null, seat: null, picture: null, seen: now, moves: 0, place: { x: p.w.x, foot: p.w.foot, z: p.w.z } })
+    Object.assign(p, { no, name: plain(name), next: 0, expect: 0, asked: 0, era: p.era + 1, hard: p.era + 1, lost: false, due: null, lag: 0.05, trip: undefined, echo: null, queue: [], credit: RULES.saved, at: now, free: null, ride: null, cord: null, seat: null, picture: null, seen: now, moves: 0, place: { x: p.w.x, foot: p.w.foot, z: p.w.z } })
     put(p.w, { ...state(p.w), slip: null, climb: null }); this.races.seat(p)
     this.players.set(p.id, p)
     for (const other of this.players.values()) if (other !== p) this.tell(other.id, { t: 'come', id: p.id, no, name: p.name, look: p.look })

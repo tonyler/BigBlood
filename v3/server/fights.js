@@ -9,7 +9,7 @@ import { TICK, Walker } from '../src/game/walker.js'
 // ball in the air, whom it meets, the dogs of the village, the clock and the points. A player's own paws go tick by
 // tick with its wishes, see `works` in src/game/fights.js; a page only says what is pressed and where it looks.
 const { hypot, max, min, random, round } = Math
-const FRIENDS_LATE = 0.16, MOST = 0.3                         // how far back a shooter may be looking: its friends run that late on its screen, and its line
+const FRIENDS_LATE = 0.16, MOST = 0.36                        // how far back a shooter may be looking: its friends run that late on its screen, and its line
 const KEEPS = 12                                              // places kept of each, twenty a second
 const SPARE = 0.05                                            // seconds a catch may be off, since lines are uneven
 const WAITS = 0.7                                             // seconds a page has to say that it has the ball it was given
@@ -108,7 +108,7 @@ const judged = Base => class extends Base {
   seen(o, by) {
     const { past } = o
     if (!by?.part || !past?.length || !o.body) return o.body
-    const at = this.t - min(MOST, (by.part.p.lag ?? 0.1) + (o.bot ? DOGS_LATE : FRIENDS_LATE))
+    const at = this.t - min(MOST, (by.part.p.trip ?? 0.1) + (o.bot ? DOGS_LATE : FRIENDS_LATE))
     let i = past.length - 1
     if (at >= past[i].t) return o.body
     while (i > 0 && past[i].t > at) i--
@@ -181,7 +181,7 @@ class Dodge extends judged(Dodgeball) {
     if (n !== o.claim) { o.claim = n; o.firm = o.held }
     o.firm &&= fire
     if (!b || o.ball || b.by || b.hot || b.due || !o.body) return
-    const { x, y, z } = b, since = this.t - min(MOST, o.part.p.lag ?? 0.1) - 0.1
+    const { x, y, z } = b, since = this.t - min(MOST, o.part.p.trip ?? 0.1) - 0.1
     this.claimed = b
     let near = this.reaches(o, b)
     for (const at of b.past ?? []) { if (near) break; if (at.t < since || at.throw !== b.throw || at.hot) continue; b.x = at.x; b.y = at.y; b.z = at.z; near = this.reaches(o, b); b.x = x; b.y = y; b.z = z }
@@ -208,7 +208,7 @@ class Dodge extends judged(Dodgeball) {
     if (!this.running || o.safe > this.t) return false
     if (o.bot) { if (this.catches(o, b)) this.caught(b, o); else this.hits(b, o); return true }
     if (o.ball) { this.hits(b, o); return true }
-    const late = min(MOST, o.part.p.lag ?? 0.1)
+    const late = min(MOST, o.part.p.trip ?? 0.1)
     b.due = { o, saw: this.t + late, at: this.t + late + SPARE }; b.born = b.due.at + 1
     return true
   }

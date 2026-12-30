@@ -28,12 +28,38 @@ const agree = (net, all) => { for (const p of all) { const { me } = p.arcade.gam
 
 for (const kind of ['paint', 'dodge']) for (const [lag, shake] of [[80, 16], [150, 30]]) test(`${kind}: two honest players at ${lag} ms are left alone, and the points are the same`, () => {
   const net = setup(line(lag, shake)), all = begins(net, kind, 2), go = new Map(all.map(p => [p, fighter(p)]))
-  net.run(40, p => go.get(p)()); net.run(2)
+  // They walk about by chance: a match in which they do not meet for a while is no fault.
+  const struck = () => all.some(p => his(net, p).falls + his(net, p).outs + his(net, p).hurt > 0)
+  net.run(40, p => go.get(p)()); for (let more = 0; more < 10 && !struck(); more++) net.run(10, p => go.get(p)()); net.run(2)
   agree(net, all)
   for (const p of all) { const { fixed, refused } = net.at(p); assert.ok(fixed <= 2, `${p.name} put right ${fixed} times ${JSON.stringify(refused)}`) }
-  assert.ok(all.some(p => his(net, p).falls + his(net, p).outs + his(net, p).hurt > 0), 'somebody was hit')
+  assert.ok(struck(), 'somebody was hit')
   for (const p of all) p.arcade.leave()
   net.run(1); assert.equal(net.judge.games.fights.size, 0, 'nothing is left of it')
+})
+
+for (const [lag, shake] of [[80, 16], [150, 30]]) test(`paint: at ${lag} ms the referee sees whom one shoots at where the shooter saw it`, () => {
+  const off = []
+  for (let match = 0; match < 12 && off.length < 25; match++) {
+    const net = setup(line(lag, shake)), all = begins(net, 'paint', 2), go = new Map(all.map(p => [p, fighter(p)])), r = round(net, all[0]), saw = new Map(), { shoots } = r
+    for (const p of all) {
+      const g = p.arcade.game, foe = g.fighters.find(f => !f.mine), { shoots: own } = g
+      g.shoots = function (o) { const did = own.call(this, o), at = foe.body; if (did && !this.replays && !foe.down && at) saw.set(p.net.id + o.shot, [at.x, at.z]); return did }
+    }
+    r.shoots = function (o) {
+      const did = shoots.call(this, o), foe = this.fighters.find(f => f !== o), at = saw.get(o.id + o.shot)
+      const [a, b] = [foe.past.at(-6), foe.past.at(-1)]
+      if (did && at && a && foe.body && !foe.down && !foe.body.tumble && Math.hypot(a.x - b.x, a.z - b.z) > 0.6) { const f = this.seen(foe, o); off.push(Math.hypot(f.x - at[0], f.z - at[1])) }
+      return did
+    }
+    // The first seconds measure the line.
+    net.run(3); saw.clear(); net.run(25, p => go.get(p)())
+    for (const p of all) p.arcade.leave()
+    net.run(1)
+  }
+  off.sort((a, b) => a - b)
+  assert.ok(off.length >= 25, `${off.length} shots at somebody who runs`)
+  assert.ok(off[off.length >> 1] < 0.08, `half of the shots are more than ${off[off.length >> 1].toFixed(2)} m off, a dog is 0.23 wide to each side`)
 })
 
 test('paint: balls, speed and points that a page gives itself do not count', () => {
