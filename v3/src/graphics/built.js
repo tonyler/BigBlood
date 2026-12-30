@@ -4,6 +4,7 @@ import { faces, floorOf } from './cover.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
 import { draw } from './signs.js'
+import { SHADES } from './plainer.js'
 import { Stowed } from './stowed.js'
 import { once } from './textures.js'
 
@@ -410,7 +411,7 @@ export class Built {
       }
       const shade = house.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
-      valley.casting.add(shade)
+      valley.casting.add(shade); valley.shades.push(shade)
       valley.lowly.push(house.inside)
       return house
     })
@@ -421,7 +422,7 @@ export class Built {
       lamps.forEach(([x, y, z, r, tint], i) => { own.lamps.value[i].set(x, y, z, r); own.lampTint.value[i].set(...tint) })
       const shade = ruin.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
-      if (!under) valley.casting.add(shade)
+      if (!under) { valley.casting.add(shade); valley.shades.push(shade) }
       valley.lowly.push(ruin.shell, ruin.inside, ruin.blind)
       return ruin
     })
@@ -429,7 +430,7 @@ export class Built {
     this.street = firm(add(g, solid))
     const shade = new Mesh(g, cast)
     shade.matrixAutoUpdate = false
-    valley.casting.add(shade)
+    valley.casting.add(shade); valley.shades.push(shade)
   }
   // `caves`: whether one is in the caves; `peek`: at a mouth, looking in; `deep`: so far in that nothing of the land above is in sight.
   update(eye, clock, caves, deep, peek) {
@@ -442,8 +443,10 @@ export class Built {
       return wanted && ready
     }
     this.late = Infinity      // how far off the nearest thing is that should show and does not yet, for check/race.mjs
-    // Shadows are thrown by the full shape, and only near by. One that comes late is drawn at once.
+    // Shadows are thrown only near by, on phones by the second of the plainer shapes: side by side
+    // nobody can tell their shadows from the finest ones. One that comes late is drawn at once.
     const shades = (shade, far, wanted) => {
+      if (wanted && far < 120) plainer.suit(shade, SHADES)
       const close = wanted && far < 120, ready = close && stowed.ready(shade.geometry)
       if (ready && shade.late) this.valley.sunAt = null
       shade.late = close && !ready; shade.visible = ready

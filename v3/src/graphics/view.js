@@ -149,7 +149,7 @@ export class View {
     this.camera.rotation.order = 'YXZ'
     // Made one after the other, so that the page can show something in between: call each in turn.
     this.parts = [
-      () => { this.valley = new Valley(records, shade, quality, map) },
+      () => { this.valley = new Valley(records, shade, quality, map); this.valley.lands.open(this.renderer.getContext()) },
       () => {
         // Whoever plays goes along to where a mini game is: the dogs, what they hold and what they stir up.
         this.live = new Group(); this.valley.scene.add(this.live)

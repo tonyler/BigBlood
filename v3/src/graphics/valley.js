@@ -1,5 +1,5 @@
 import {
-  Box3, BufferGeometry, BufferAttribute, DataTexture, DepthTexture, DoubleSide, FloatType, GLSL3, Group, InstancedBufferGeometry,
+  Box3, BufferGeometry, BufferAttribute, DataTexture, DepthTexture, DoubleSide, FloatType, Frustum, GLSL3, Group, InstancedBufferGeometry,
   InstancedInterleavedBuffer, InterleavedBufferAttribute, LessEqualCompare, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
   NearestFilter, OrthographicCamera, RedFormat, Scene, ShaderMaterial, SphereGeometry, CircleGeometry, BackSide, UnsignedByteType,
   RepeatWrapping, UnsignedIntType, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
@@ -178,6 +178,7 @@ export class Valley {
     this.light = quality.close < 1                       // a graphics chip that must be spared, see the end of `home`
     this.plainer = new Plainer(this.light)
     this.ahead = 0; this.was = null                       // see `moving`
+    this.shades = []                                      // what throws the shadows of what is built, see built.js
     this.solids = []                                      // [mesh, its paint, its paint in the mirror], see built.js
     this.springs = new Float32Array(records.length / 2)
     this.flat = new Float32Array(records.length / 8)     // 1 under a car, then it gets up again
@@ -642,8 +643,13 @@ export class Valley {
       }
     }
     for (const f of casters) f.send()
+    // Of what is built only that whose box reaches it: the street of the village is one shape, and the ball
+    // around it covers half of the lands.
+    const light = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), off = this.shades.filter(m => m.visible && !light.intersectsBox(m.geometry.boundingBox))
+    for (const m of off) m.visible = false
     renderer.setRenderTarget(this.sun)
     renderer.render(this.casting, cam)
+    for (const m of off) m.visible = true
   }
 }
 export { sunward }

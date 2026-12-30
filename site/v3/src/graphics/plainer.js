@@ -6,6 +6,7 @@ import { Stowed } from './stowed.js'
 // Which houses, cars and planes are drawn how finely: up close as they were built, further away with
 // far fewer triangles. Only where `quality.close` says that the graphics chip needs it, on phones.
 const STEPS = [[24, 0.08], [80, 0.3], [200, 0.8]]    // from so many metres on corners this close together are one
+export const SHADES = STEPS[1][0] + 1
 const WRITTEN = ['sign', 'screen'].map(k => PAINTS.indexOf(k))
 function put(g, { position, normal, tint, look, index }) {
   const out = new BufferGeometry()

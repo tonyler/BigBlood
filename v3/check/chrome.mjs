@@ -53,7 +53,8 @@ G.bindBuffer=function(t,b){on[t]=b;bind.call(this,t,b)}
 G.bufferData=function(t,d,...more){const b=on[t],n=typeof d==='number'?d:d?.byteLength??0;if(b){window.__chip+=n-(sizes.get(b)??0);sizes.set(b,n)}fill.call(this,t,d,...more)}
 G.deleteBuffer=function(b){if(b){window.__chip-=sizes.get(b)??0;sizes.delete(b)}drop.call(this,b)}
 const own={},names=['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','clear','blitFramebuffer']
-window.blind=on=>{const gl=sunvale.view.renderer.getContext();for(const n of names){own[n]??=gl[n];gl[n]=on?()=>{}:own[n]}}}`
+window.blind=on=>{const gl=sunvale.view.renderer.getContext();for(const n of names){own[n]??=gl[n];gl[n]=on?()=>{}:own[n]}
+const many=gl.getExtension('WEBGL_multi_draw');if(many){const n='multiDrawElementsWEBGL';own[n]??=many[n].bind(many);many[n]=on?()=>{}:own[n]}}}`
 export async function page(quality, more = '') {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
   const ask = (method, params) => send(method, params, sessionId), errors = []

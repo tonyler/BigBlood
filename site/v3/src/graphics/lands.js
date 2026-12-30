@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from '../../vendor/three.core.js'
+import { BufferAttribute, BufferGeometry, GLBufferAttribute, Group, Mesh, Sphere, Vector3 } from '../../vendor/three.core.js'
 import { HALF, clamp, hill, soil } from '../world/terrain.js'
 import { ISLANDS, SEA, SUNK, lands, way } from '../world/lands.js'
 import { PLACES, below } from '../world/under.js'
@@ -8,6 +8,8 @@ import { under } from './cover.js'
 // The lands outside the valley, drawn in square tiles: small ones around the viewer, each ring
 // further out twice as wide with the same number of corners. They are made a few rows a frame,
 // so nobody ever waits for them; a tile shows until all four smaller ones that replace it are ready.
+// They lie side by side in a few big books on the graphics chip, so that all that is in sight of one book
+// is one drawing. The page keeps no copy of them.
 const { abs, floor, hypot, max, min } = Math
 export const FAR = 1500                // there everything has turned into haze
 const FINE = 50, ROOT = 800, CELLS = 25, SIDE = CELLS + 1, RING = SIDE + 2, NEAR = 430, MANY = 330
@@ -19,12 +21,75 @@ for (let k = 0; k < SIDE; k++) rim.push(k)
 for (let k = 0; k < SIDE; k++) rim.push(k * SIDE + CELLS)
 for (let k = 0; k < SIDE; k++) rim.push(CELLS * SIDE + CELLS - k)
 for (let k = 0; k < SIDE; k++) rim.push((CELLS - k) * SIDE)
-const index = (() => {
-  const e = []
-  for (let a = 0; a < CELLS; a++) for (let b = 0; b < CELLS; b++) for (const o of [0, 1, SIDE, SIDE, 1, SIDE + 1]) e.push(a * SIDE + b + o)
-  for (let k = 0; k < SKIRT; k++) { if (k % SIDE === CELLS) continue; const s = SIDE * SIDE + k; e.push(rim[k], rim[k + 1], s, s, rim[k + 1], s + 1) }
-  return new BufferAttribute(new Uint16Array(e), 1)
-})()
+const CORNERS = SIDE * SIDE + SKIRT, PAGES = floor(65536 / CORNERS)      // corners of a tile, tiles of a book
+const LONG = 6 * (CELLS * CELLS + SKIRT - 4)                              // numbers in a tile's list of triangles
+function triangles() {
+  const one = [], all = new Uint16Array(PAGES * LONG)
+  for (let a = 0; a < CELLS; a++) for (let b = 0; b < CELLS; b++) for (const o of [0, 1, SIDE, SIDE, 1, SIDE + 1]) one.push(a * SIDE + b + o)
+  for (let k = 0; k < SKIRT; k++) { if (k % SIDE === CELLS) continue; const s = SIDE * SIDE + k; one.push(rim[k], rim[k + 1], s, s, rim[k + 1], s + 1) }
+  for (let p = 0; p < PAGES; p++) for (let i = 0; i < LONG; i++) all[p * LONG + i] = one[i] + p * CORNERS
+  const index = new BufferAttribute(all, 1)
+  index.onUpload(() => { index.array = null })
+  return index
+}
+// The tiles of a book share the lists on the chip, one after the other. `looks`: a painter for each way they
+// are drawn; whichever tiles are to be seen then go into one call, the nearest first.
+class Book {
+  constructor(index, looks) {
+    this.free = Array.from({ length: PAGES }, (_, i) => PAGES - 1 - i); this.tiles = new Set()
+    const g = this.shape = new BufferGeometry()
+    g.setIndex(index); g.boundingSphere = new Sphere()
+    this.meshes = looks.map(([group, material, its]) => {
+      // three.js knows such a mesh as a BatchedMesh: `starts` in bytes, `counts` in corners.
+      const m = new Mesh(g, material), starts = new Int32Array(PAGES), counts = new Int32Array(PAGES).fill(LONG)
+      Object.assign(m, { isBatchedMesh: true, _multiDrawStarts: starts, _multiDrawCounts: counts, _multiDrawCount: 0, _colorsTexture: null })
+      m.frustumCulled = m.matrixAutoUpdate = m.visible = false
+      const now = () => [...this.tiles].filter(t => its(t)?.visible).sort((a, b) => a.body.renderOrder - b.body.renderOrder)
+      m.onBeforeRender = () => {
+        const all = now()
+        all.forEach((t, i) => { starts[i] = t.page * LONG * 2 })
+        // Before there is any land, one that is all nothing gets the paint ready, see `prepare` in view.js.
+        m._multiDrawCount = all.length || +!this.tiles.size
+      }
+      group.add(m)
+      return Object.assign(m, { its, now })
+    })
+  }
+  // Some browsers (Firefox) cannot draw many at once: there every tile in sight is a drawing of its own.
+  single() {
+    for (const m of this.meshes) {
+      const g = m.geometry = new BufferGeometry()
+      g.setIndex(this.shape.index); g.attributes = this.shape.attributes; g.boundingSphere = new Sphere(); g.addGroup(0, LONG, 0)
+      m.isBatchedMesh = false; m.material = [m.material]; m.onBeforeRender = () => {}
+      m.parted = () => { g.clearGroups(); for (const t of m.now()) g.addGroup(t.page * LONG, LONG, 0) }
+    }
+  }
+  open(gl) {
+    this.gl = gl
+    const put = (name, size, kind, bytes, normalized) => {
+      const buffer = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, PAGES * CORNERS * size * bytes, gl.DYNAMIC_DRAW)
+      this.shape.setAttribute(name, new GLBufferAttribute(buffer, kind, size, bytes, PAGES * CORNERS, normalized))
+      return [buffer, CORNERS * size * bytes]
+    }
+    this.lists = [put('position', 3, gl.FLOAT, 4, false), put('normal', 3, gl.FLOAT, 4, false), put('lay', 4, gl.UNSIGNED_BYTE, 1, true)]
+    if (!gl.getExtension('WEBGL_multi_draw')) this.single()
+  }
+  take(tile, lists) {
+    const { gl } = this
+    tile.book = this; tile.page = this.free.pop(); this.tiles.add(tile)
+    lists.forEach((list, i) => { const [buffer, bytes] = this.lists[i]; gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, tile.page * bytes, list) })
+  }
+  drop(tile) { this.free.push(tile.page); this.tiles.delete(tile); tile.book = null }
+  // Which of its ways to be drawn have anything to show, and how near that is.
+  show() {
+    for (const m of this.meshes) {
+      m.visible = false; m.renderOrder = 9
+      for (const t of this.tiles) { const o = m.its(t); if (o?.visible) { m.visible = true; m.renderOrder = min(m.renderOrder, o.renderOrder) } }
+      m.parted?.()
+    }
+  }
+}
 
 // What the land is made of at a place, for the shader: sand, jungle, woods (more where it is autumn), and how near a way or a trail is.
 // `step`: metres between corners; a way must be as wide as that to be drawn whole, 0 leaves it out.
@@ -50,7 +115,7 @@ class Tile {
   // Metres from a place to its nearest corner or side.
   from(x, z) { return hypot(max(this.x - x, 0, x - this.x - this.size), max(this.z - z, 0, z - this.z - this.size)) }
   *build() {
-    const step = this.size / CELLS, high = new Float32Array(RING * RING), n = SIDE * SIDE + SKIRT
+    const step = this.size / CELLS, high = new Float32Array(RING * RING), n = CORNERS
     const p = new Float32Array(n * 3), up = new Float32Array(n * 3), lay = new Uint8Array(n * 4), v = new Vector3()
     for (let a = 0, k = 0; a < RING; a++) {
       for (let b = 0; b < RING; b++) high[k++] = hill(this.x + (a - 1) * step, this.z + (b - 1) * step)
@@ -81,10 +146,7 @@ class Tile {
     this.ball.radius = hypot(c, c, (most - least) / 2)
     // What of it hides things, see cover.js. Where a cave leads in there may be a hole.
     this.veil = most > 0 && !this.dug ? under(this.x, this.z, step, SIDE, (a, b) => p[(a * SIDE + b) * 3 + 1]) : null
-    const g = this.shape = new BufferGeometry()
-    g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(up, 3)); g.setAttribute('lay', new BufferAttribute(lay, 4, true))
-    g.setIndex(index)
-    this.ready = true
+    return [p, up, lay]
   }
 }
 
@@ -97,9 +159,16 @@ export class Lands {
     this.group.matrixAutoUpdate = this.waters.matrixAutoUpdate = false
     scene.add(this.group, this.waters)
     this.roots = new Map()
+    this.index = triangles(); this.books = [this.book()]
     this.wish = []; this.tiles = new Set()
     this.work = null; this.frame = 0
     this.near = true                     // whether the valley shows its own fine land
+  }
+  // As soon as there is a graphics chip.
+  open(gl) { this.gl = gl; for (const b of this.books) b.open(gl) }
+  book() {
+    const { group, waters, ground, sea } = this
+    return new Book(this.index, [[group, ground[0], t => !t.dug && t.body], [group, ground[1], t => t.dug && t.body], [waters, sea, t => t.sea]])
   }
   root(i, j) {
     const key = i * 64 + j
@@ -144,6 +213,7 @@ export class Lands {
     }
     this.fine = []
     for (let i = floor((x - FAR) / ROOT); i <= floor((x + FAR) / ROOT); i++) for (let j = floor((z - FAR) / ROOT); j <= floor((z + FAR) / ROOT); j++) { const t = this.root(i, j); if (t.from(x, z) < FAR) visit(t) }
+    for (const b of this.books) b.show()
     if (this.frame % 60 === 0) this.tidy()
   }
   veil(cover) { for (const t of this.shown) if (t.body.visible && t.veil && t.high - t.low > 2 && cover.sees(t.ball.center.x, t.ball.center.y, t.ball.center.z, t.ball.radius) && !cover.behind(t.x, t.low - 0.6 - t.size * 0.03, t.z, t.x + t.size, t.high, t.z + t.size)) cover.veil(t.veil, 1) }
@@ -166,12 +236,14 @@ export class Lands {
         if (!best) return
         this.work = { tile: best, rows: best.build() }
       }
-      const { tile, rows } = this.work
-      if (!rows.next().done) continue
+      const { tile, rows } = this.work, { done, value } = rows.next()
+      if (!done) continue
       this.work = null
-      const add = (group, material, order) => { const m = new Mesh(tile.shape, material); m.frustumCulled = m.visible = m.matrixAutoUpdate = false; m.renderOrder = order; group.add(m); return m }
-      tile.body = add(this.group, this.ground[+tile.dug], 2)
-      if (tile.low < SEA && !tile.home) tile.sea = add(this.waters, this.sea, 3)
+      let book = this.books.find(b => b.free.length)
+      if (!book) { this.books.push(book = this.book()); book.open(this.gl) }
+      book.take(tile, value)
+      tile.ready = true; tile.body = { visible: false, renderOrder: 2 }
+      if (tile.low < SEA && !tile.home) tile.sea = { visible: false, renderOrder: 3 }
       tile.seen = this.frame
       this.tiles.add(tile)
     }
@@ -181,8 +253,8 @@ export class Lands {
     if (this.tiles.size < MANY) return
     const old = [...this.tiles].filter(t => this.frame - t.seen > 240).sort((a, b) => a.seen - b.seen).slice(0, 60)
     for (const t of old) {
-      this.group.remove(t.body); if (t.sea) this.waters.remove(t.sea)
-      t.shape.dispose(); t.body = t.sea = t.shape = null; t.ready = false
+      t.book.drop(t)
+      t.body = t.sea = null; t.ready = false
       this.tiles.delete(t)
     }
   }
