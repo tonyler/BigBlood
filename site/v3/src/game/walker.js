@@ -5,7 +5,8 @@ import { vented } from '../world/air.js'
 import { KO, Ragdoll } from './ragdoll.js'
 import { Dive, HARD } from './sky.js'
 
-const TICK = 1 / 60, BODY = 0.27, STEP_UP = 0.045
+export const TICK = 1 / 60
+const BODY = 0.27, STEP_UP = 0.045
 // How much of the way to the wanted speed is made in a tick: setting off, stopping, in the air.
 const PUSH = 0.15, BRAKE = 0.2, FLY = 0.05
 const TALL = 0.95             // a Huahua, ears down
@@ -106,13 +107,8 @@ export class Walker {
     this.spare += Math.min(dt, 0.1)
     while (this.spare >= TICK && !this.tumble) {
       PLACE.forEach((k, i) => { was[i] = this[k] })
-      this.tick(side, forward)
-      this.low += ((this.crouching ? 1 : 0) - this.low) * 0.2
-      this.swim += ((this.swimming ? 1 : 0) - this.swim) * 0.12
-      this.slide += ((this.sliding || this.leap ? 1 : 0) - this.slide) * (this.leap ? 0.25 : 0.15)
-      this.jerk *= 0.82
+      this.beat(side, forward)
       this.spare -= TICK
-      if (this.rise < FALLS && !this.arena && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb && !this.dive) this.dives(this.speeds())
     }
     if (this.momentum && !this.ride && !this.tumble && hypot(this.x - was[0], this.z - was[2]) + Math.abs(this.foot - was[1]) < 1.5) {
       const k = Math.min(1, this.spare / TICK + 1e-6)
@@ -120,6 +116,16 @@ export class Walker {
       this.shown = PLACE.map(p => this[p])
     }
     this.eye = this.foot + (this.ride ? 0.82 - (this.ride.car?.cab ? 0.07 : 0.17) * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
+  }
+
+  // One whole tick. The referee on a server does the very same, see server/judge.js.
+  beat(side, forward) {
+    this.tick(side, forward)
+    this.low += ((this.crouching ? 1 : 0) - this.low) * 0.2
+    this.swim += ((this.swimming ? 1 : 0) - this.swim) * 0.12
+    this.slide += ((this.sliding || this.leap ? 1 : 0) - this.slide) * (this.leap ? 0.25 : 0.15)
+    this.jerk *= 0.82
+    if (this.rise < FALLS && !this.arena && this.momentum && !this.grounded && !this.swimming && !this.ride && !this.climb && !this.dive) this.dives(this.speeds())
   }
 
   speeds() { return [(this.go[0] + this.drift[0]) * 60, this.rise, (this.go[1] + this.drift[1]) * 60] }

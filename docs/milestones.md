@@ -5,7 +5,7 @@
 | 0 | Delivered: original Blood/WebGL2 Sunvale, now kept at `/v1/`. |
 | 1 | Delivered: JavaScript + Three.js Sunvale (V3), now the main game at `/BigBlood/`. Open: speed on real graphics cards and phones. |
 | 2 | Partly delivered: snowy mountain, lake and village around the valley, without streaming. Open: coast and other approved regions. |
-| 3 | Delivered browser to browser: valleys for up to 10 with names, shared movement, items and vehicles, opt-in nearby voice. Open: text chat, a relay for strict networks, an authoritative server. |
+| 3 | Delivered browser to browser: valleys for up to 10 with names, shared movement, items and vehicles, opt-in nearby voice. Open: text chat, a relay for strict networks, joining the referee server (`v3/server/`, core built and tested) to the game. |
 | 4 | Shared items, optional puzzles, stacking, mountain/tree climbing and cooperative traversal. |
 | 5 | Partly delivered: steel truck with passengers, plane, 15 houses and venues. Open: two-person driving, other vehicles. |
 | 6 | Optional mini-games: parkour, kart racing, arena FPS, survival-style competitions. |

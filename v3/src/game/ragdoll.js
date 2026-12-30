@@ -5,7 +5,7 @@ import { topAt, wayOut } from '../world/blocks.js'
 // Thrown out, run into or fallen from far up, a Huahua goes limp: nine points held together by
 // sticks and strings, which fall, bounce and roll over the ground. Nobody is hurt. When it lies
 // still it gets up again. Points: hips, shoulders (left, right), head, paws, feet.
-const { abs, min, max, hypot, PI } = Math
+const { abs, min, max, hypot, round, PI } = Math
 const G = 12, STEP = 1 / 240, UP = new Vector3(0, 1, 0)
 const REST = [[0.074, 0.27, 0], [-0.074, 0.27, 0], [0.088, 0.54, 0], [-0.088, 0.54, 0], [0, 0.8, 0.02], [0.27, 0.32, 0.04], [-0.27, 0.32, 0.04], [0.09, 0.08, 0], [-0.09, 0.08, 0]]
 const OUT = [...REST.slice(0, 5), [0.33, 0.66, -0.02], [-0.33, 0.66, -0.02], [0.17, 0.12, -0.06], [-0.17, 0.12, -0.06]]
@@ -19,7 +19,9 @@ const TIES = [
   [7, 0, 0.13, 0.2, 0.9], [8, 1, 0.13, 0.2, 0.9], [7, 2, 0.3, 9, 0.6], [8, 3, 0.3, 9, 0.6], [7, 8, 0.12, 0.4, 0.6]
 ]
 const RISES = 0.75                      // how long getting up takes
-const m = new Matrix4(), a = new Vector3(), b = new Vector3(), c = new Vector3(), q = new Quaternion(), wild = () => Math.random() - 0.5
+const m = new Matrix4(), a = new Vector3(), b = new Vector3(), c = new Vector3(), q = new Quaternion()
+// Askew by chance, but the same chance for the same fall: the referee on a server has to see it end where the player does.
+const chance = (...n) => { let s = n.reduce((h, v) => Math.imul(h ^ round(v * 100), 16777619), 2166136261) >>> 0; return () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 1831565813 >>> 0; return ((s ^ s >>> 13) >>> 0) / 4294967296 - 0.5 } }
 export const KO = { swear: 1, stars: 2, splat: 3 }
 
 export class Ragdoll {
@@ -27,10 +29,11 @@ export class Ragdoll {
   // It stood until now, or lay on the wind the way `turn` says, all fours out.
   constructor(walker, v, swears = false, turn = null) {
     this.walls = walker.walls; this.swears = swears
-    this.turn = turn?.clone() ?? new Quaternion().setFromAxisAngle(UP, PI - walker.yaw)
+    const yaw = round(walker.yaw * 100) / 100, wild = chance(walker.x, walker.foot, walker.z, ...v)
+    this.turn = turn?.clone() ?? new Quaternion().setFromAxisAngle(UP, PI - yaw)
     this.p = (turn ? OUT : REST).map(r => { a.fromArray(r); a.y -= 0.27; a.applyQuaternion(this.turn); return [walker.x + a.x, walker.foot + 0.27 + a.y, walker.z + a.z] })
     // The head goes ahead: it tips over the way it flies, and a little askew.
-    const fast = hypot(v[0], v[2]), spin = min(5, 1.2 + fast * 0.35), askew = [wild() * 2.4, wild() * 3, wild() * 2.4], along = fast > 0.5 ? [v[0] / fast, v[2] / fast] : [-Math.sin(walker.yaw) * 0.4, Math.cos(walker.yaw) * 0.4], mid = this.middle()
+    const fast = hypot(v[0], v[2]), spin = min(5, 1.2 + fast * 0.35), askew = [wild() * 2.4, wild() * 3, wild() * 2.4], along = fast > 0.5 ? [v[0] / fast, v[2] / fast] : [-Math.sin(yaw) * 0.4, Math.cos(yaw) * 0.4], mid = this.middle()
     this.o = this.p.map(p => {
       const [x, y, z] = p.map((n, i) => n - mid[i]), w = [along[1] * spin + askew[0], askew[1], -along[0] * spin + askew[2]]
       const u = [v[0] + w[1] * z - w[2] * y, v[1] + w[2] * x - w[0] * z, v[2] + w[0] * y - w[1] * x]

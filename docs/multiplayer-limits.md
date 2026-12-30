@@ -1,8 +1,11 @@
 # Playing together: how it works and where it ends
 
 Players in Sunvale talk directly, browser to browser (WebRTC, through the library Trystero). There
-is no game server. This page says what that can and cannot do. A server rewrite is not planned now;
-the owner decided to make the game itself perfect first.
+is no game server in the live game. This page says what that can and cannot do.
+
+**Newest owner decision (30 December 2026): the server becomes the absolute referee.** Its core is
+built and tested in `v3/server/`, see [the referee](#the-referee-v3server). It is not joined to the
+live game yet and runs nowhere in public: that needs the owner's word.
 
 ## What was tested (29 December 2026)
 
@@ -67,6 +70,33 @@ computer at a time.
    one's own side.
 9. **Old and new pages do not meet.** When the messages change, the number in `v3/src/net.js` goes
    up, so that a page that was left open cannot disturb the others. Reloading helps.
+
+## The referee (`v3/server/`)
+
+A page may only ask. It sends what its player presses, sixty small wishes a second in twenty messages
+(`src/game/steps.js`). The server moves the dog with the game's own code (`Walker.beat`), tells
+everybody where it is, and puts a page right that ends up more than 5 cm elsewhere. The page moves its
+own dog at once and does the last steps again after a correction.
+
+| File | What it does |
+| --- | --- |
+| `server/world.js` | the valley without a picture: about 12 s to build and 240 MB, once for all valleys |
+| `server/judge.js` | one valley: up to 20 dogs, things, seats, what each player is told |
+| `server/serve.js` | the wire (WebSocket): `node server/serve.js`, on this computer only unless `HOST` and `PAGES` say otherwise; limits for size, number and origin of messages |
+| `tests/judge.test.js` | honest players on good and bad lines, and the cheats |
+
+**Tested:** honest dogs are never corrected, also on uneven lines, when swimming and after falls. Put
+right or refused: standing elsewhere, living faster than time, flying, taking from afar, two owners of
+one thing, throws that are too hard, vehicles that jump, nonsense, floods, foreign pages. Twenty
+running dogs cost 0.12 to 0.16 s of processor time for a second of play on the build computer, with
+imitated players in one process.
+
+**Rules for changes:** what moves a dog happens inside `Walker.beat`, with nothing from `Math.random`,
+the clock or the picture. Otherwise both sides end up in different places and the test says so.
+
+**Not done yet:** joining it to the page; vehicles are only held to their top speed, the driver's page
+still works out the rest; moving platforms are allowed a metre of difference until both sides share one
+clock; backpack, rope, parachute, hits and results of the mini games; players at real distance.
 
 ## When a server would be worth it
 

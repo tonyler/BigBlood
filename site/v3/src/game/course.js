@@ -29,7 +29,7 @@ export class Course {
   }
   // Before the walker's own update; `t` is the time of day in seconds.
   update(t, walker, dt) {
-    this.t = t; this.safe = max(0, this.safe - dt)
+    this.t = t
     for (const f of this.floats) {
       const { b, off } = f, now = f.path(t)
       // After a pause it is simply somewhere else; it does not fling whoever stands on it. (`most`: the lift never leaves anybody behind in the air.)
@@ -41,6 +41,11 @@ export class Course {
       const soon = f.path(t + 0.01)
       for (let i = 0; i < 3; i++) b.speed[i] = (soon[i] - now[i]) / 0.01
     }
+    this.plays(walker, dt)
+  }
+  // Flags, the clock and whatever hits: for one dog.
+  plays(walker, dt) {
+    this.safe = max(0, this.safe - dt)
     if (!on(FIELD, walker, 0)) { this.ends(); return }
     this.referee(walker, dt)
     if (!walker.tumble && !walker.dive && !walker.ride && !this.safe) this.hits(walker)

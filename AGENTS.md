@@ -31,7 +31,7 @@ A change that breaks one of these does not go live. `npm test` and `npm run chec
 - [graphics.md](graphics.md): art and performance.
 - [characters.md](characters.md), [world.md](world.md), [gameplay.md](gameplay.md): feature design.
 - [docs/renderer.md](docs/renderer.md): architecture.
-- [docs/multiplayer-limits.md](docs/multiplayer-limits.md): playing together without a server, what was tested, where it ends.
+- [docs/multiplayer-limits.md](docs/multiplayer-limits.md): playing together without a server, what was tested, where it ends, and the referee server in `v3/server/` (built, not yet joined to the live game).
 - [docs/phone-test.md](docs/phone-test.md): the round to play on real Android phones, and its results.
 - [docs/community-mcp.md](docs/community-mcp.md): JSON object creator.
 - [docs/milestones.md](docs/milestones.md): order.
