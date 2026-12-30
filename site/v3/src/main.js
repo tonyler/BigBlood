@@ -364,7 +364,7 @@ jumpButton.addEventListener('pointerdown', () => { walker.jump = true })
 holds(useButton, 'use')
 useButton.addEventListener('pointerdown', () => { press.use = true })
 $('#dog').onclick = () => dressing(true)
-// What throws a driver out or ends a race takes a longer press, so no thumb does it by mistake.
+// What ends a race takes a longer press, so no thumb does it by mistake. Getting out of something takes one touch.
 const HOLD = 450
 let holding = 0
 const lets = () => { clearTimeout(holding); holding = 0; act.classList.remove('filling') }
@@ -567,7 +567,7 @@ function action() {
   if (line) return walker.climb ? ['Let go', 'interact'] : line.climbable(walker) ? ['Climb', 'interact'] : ['Drop', 'drop']
   return fits && !charging ? ['Put in', 'interact'] : ['Drop', 'drop']
 }
-const guarded = () => { const [word] = action(); return word === 'Get out' || word === 'Restart' && arcade.phase === 'play' }
+const guarded = () => action()[0] === 'Restart' && arcade.phase === 'play'
 // Falling with a parachute still folded.
 const opens = () => walker.chute && !arcade.away && (walker.dive ? walker.dive.kind === 1 : !walker.grounded && !walker.ride && !walker.climb && !walker.tumble && !walker.swimming && walker.lift > 2)
 // Without touch buttons a key has to be named: only for what is in reach, and once in each kind of ride.
