@@ -1,7 +1,7 @@
 import { perlin2 } from './noise.js'
 
 // The land has the shape of a paw. Its pad carries the valley with the village, the woods over the caves
-// and a small desert at its heel; its four toes are lands of their own behind narrow straits: jungle, snow,
+// and a small desert at its heel; its four toes are lands of their own behind narrow straits: jungle, mountains,
 // the red woods, and the warm coast. Whoever flies high enough finds out whose world this is. All of it is a
 // formula, so nothing is loaded and everybody walks on the same ground.
 const { abs, hypot, max, min, sin, sqrt } = Math
@@ -43,7 +43,7 @@ export const SPOTS = [[-810, -330, 26, 10.5], [-900, 360, 16, 10.6], [-380, 420,
   // A chewed tree, a fence without sides, a library: see isles.js.
   [-1025, -50, 12, 13.8], [475, 725, 12, 3.1], [-375, 650, 13, 7.6],
   // Hot springs, a swimming club, a court, a contest, a lift, a hall, a kite, a field, a shed, a museum, a queue: see souls.js.
-  [-664, 317, 13, 2.4], [365, 411, 15, 9.3], [335, 240, 13, 3.3], [-25, -250, 14, 38.1], [-213, -239, 16, 29.9], [-537, -889, 14, 26.1], [550, 450, 12, 2.9], [-136, 325, 13, 8.7], [361, -251, 15, 2.6], [-672, 206, 14, 4.6], [527, -736, 15, 10.2]]
+  [-664, 317, 13, 2.4], [365, 411, 15, 9.3], [335, 240, 13, 3.3], [-264, -676, 14, 24], [-213, -239, 16, 29.9], [-537, -889, 14, 26.1], [550, 450, 12, 2.9], [-136, 325, 13, 8.7], [361, -251, 15, 2.6], [-672, 206, 14, 4.6], [527, -736, 15, 10.2]]
 // Not the castle, which stands on the beach on a shelf of sand, nor the houses between the pools.
 const LEVELS = [...SITES, ...EVEN, ...SPOTS.filter(p => p[3] > 2 && !p[4])]
 // Hills like all the others, with grass, trees and snow on them: x, z, how wide the foot, how high it
@@ -269,5 +269,8 @@ export function way(x, z) {
   for (let k = 0; k < WAYS.length; k++) if (inside(around[k], x, z)) { const d = along(WAYS[k], x, z); if (d < road[0]) { road[0] = d; road[1] = level; road[2] = WAYS[k].side ?? 30 } }
   return road
 }
-// 1 where snow may lie, low down as well: north of the valley, and not on its shoulders nor in the red woods.
-export const cold = (x, z) => { const north = smooth((-z - max(0, abs(x) - 90)) / 58); return north && footing(x, z).of?.name === 'woods' && toe.far > -40 ? 0 : north && toe.of?.name === 'alps' && toe.far > -40 ? 1 : north }
+// Where snow lies: on whatever is higher than SNOWLINE, and round Howlhorn and its contest, because the dogs up
+// there carry it down in buckets and will not hear a word against it. x, z, how far it is all white, how far at most.
+// The owner's word: nowhere else. valley.glsl.js paints by the same numbers.
+export const SNOWLINE = 78, WHITE = [-302, -688, 74, 100]
+export const cold = (x, z) => 1 - smooth((hypot(x - WHITE[0], z - WHITE[1]) - WHITE[2]) / (WHITE[3] - WHITE[2]))

@@ -1,7 +1,7 @@
 import { GLSL3, Group, Matrix3, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from '../../vendor/three.core.js'
 import { rounded } from './globe.js'
 import { Kit } from '../world/kit.js'
-import { ground, pool, shore } from '../world/terrain.js'
+import { ground, pool, shore, snow } from '../world/terrain.js'
 import { TYRE } from '../game/rides.js'
 import { geometry, none, painted, shaped } from './built.js'
 import { plain } from './plain.js'
@@ -398,7 +398,7 @@ export class Machines {
     if (name === 'crash' && r.family === 'plane' && hard > 0.8) { traces.spray(tint(r), x, y, z, 14, 4, { kind: CLOD, size: 0.06, wide: 0.4, floor: y - 1 }); traces.cloud('dust', x, y, z, 8, { wide: 0.8, size: 0.32, rise: 1, life: 1 }) }
     if (name === 'leaves') traces.spray('grass', x, y, z, floor(3 + hard * 6), 2.5, { kind: CLOD, size: 0.05, wide: 1.4, floor: y - 6 })
     if (name === 'crash') traces.spray([0.95, 0.85, 0.5], x, y, z, floor(5 + hard * 8), 2 + hard * 2, { size: 0.02, floor: y - 0.7 })
-    if (name === 'land' || name === 'touch') traces.cloud(ground(x, z) > 26 ? 'snow' : 'dust', x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.9, size: 0.2, rise: 0.8, life: 0.8 })
+    if (name === 'land' || name === 'touch') traces.cloud(snow(x, z) > 0.15 ? 'snow' : 'dust', x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.9, size: 0.2, rise: 0.8, life: 0.8 })
     if (name === 'fresh') traces.cloud('pale', x, y, z, 12, { wide: 1.2, size: 0.4, rise: 0.9, life: 0.9 })
   }
 }

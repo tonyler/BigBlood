@@ -1,4 +1,4 @@
-import { HALF, TILE, clamp, ground, slope, snow, soil } from './terrain.js'
+import { HALF, TILE, clamp, ground, pathway, slope, snow, soil } from './terrain.js'
 import { cleared, ponds, ISLANDS, SITES, SPOTS, inland, lands, lift, river, way } from './lands.js'
 import { mouth } from './under.js'
 import { KIND, barriers, limbs } from './plants.js'
@@ -83,8 +83,8 @@ export function plot(i, j, trees = []) {
     }
     if (jungle > 0.4) continue
     if (alps > 0.45) {
-      if (luck < 0.3 - high / 170 && steep < 0.85) { if (free(x, z, 1.4)) tree(x, z, 0.65 + 0.75 * size, roll() * 0.15) }
-      else if (luck > 0.94 && free(x, z, 1.5)) stone(x, z, 0.4 + 1.5 * size * size)
+      if (luck < 0.36 - high / 260 && steep < 0.85) { if (free(x, z, 1.4)) tree(x, z, 0.65 + 0.75 * size, roll() * 0.15) }
+      else if (luck > 0.9 && luck < 0.94 && high < 70) { if (free(x, z, 1)) bush(x, z, 0.35 + 0.45 * size, 0.2 + 0.3 * kind) } else if (luck > 0.94 && free(x, z, 1.5)) stone(x, z, 0.4 + 1.5 * size * size)
       continue
     }
     // Open hills above the coast: groves, bushes and stones.
@@ -103,7 +103,9 @@ export const flora = kept(420, (i, j) => plot(i, j))
 export const TURF = 7.25
 export const turf = kept(320, (i, j) => {
   const v = [], roll = dice(i, j, 5051), cx = (i + 0.5) * TURF, cz = (j + 0.5) * TURF
-  if (max(abs(cx), abs(cz)) < INNER - 8) return new Float32Array(0)
+  // In the valley the meadow has its own; on the mountain north of it this is what there is.
+  const climb = max(abs(cx), abs(cz)) < INNER - 8
+  if (climb && cz > -79.75) return new Float32Array(0)
   const share = lands(cx, cz), { jungle, desert, alps } = share, shade = thick(cx, cz, share), dark = max(shade.woods, shade.jungle), wild = share.woods + jungle > 0.5
   if (desert > 0.62 && ponds(cx, cz) > 40) return new Float32Array(0)
   // Under the trees grass is thin.
@@ -113,7 +115,7 @@ export const turf = kept(320, (i, j) => {
     const high = ground(x, z)
     if (high < 0.5) continue
     const bare = soil(x, z, high).sand
-    if (bare > 0.12 + 0.5 * r || way(x, z)[0] < 1.7 + 0.5 * t || wild && track(x, z) < TRAIL * (0.55 + 0.6 * t)) continue
+    if (bare > 0.12 + 0.5 * r || (climb ? pathway(x, z)[0] - 0.4 : way(x, z)[0]) < 1.7 + 0.5 * t || wild && track(x, z) < TRAIL * (0.55 + 0.6 * t)) continue
     if (hypot(...slope(x, z)) > 0.72 || icy && snow(x, z) > 0.05) continue
     if (cleared(x, z) && ground(x, z) > 1.2 && abs(z + 20) < 2.2 || lift(x, z) < 0) continue
     if (BUILT.some(([a, b, far]) => hypot(x - a, z - b) < far * 0.55) || mouth(x, z)) continue

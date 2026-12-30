@@ -7,7 +7,7 @@ import { boulder, dice, rgb } from './rock.js'
 // than a dog, and what somebody lost on the way in. No sign names one, nothing of it is seen from far off.
 const { abs, atan2, hypot, max, PI } = Math
 //   the stone of the land it lies in, and what has grown or drifted onto it
-const SORTS = { woods: ['8a8276', '6f7d4a'], sand: ['cfa468', 'dcb87c'], shroom: ['7f7a80', '64804a'], jungle: ['74786a', '4f8a40'], ice: ['93a9be', 'f2f7fc'] }
+const SORTS = { woods: ['8a8276', '6f7d4a'], sand: ['cfa468', 'dcb87c'], shroom: ['7f7a80', '64804a'], jungle: ['74786a', '4f8a40'], ice: ['868b94', '76834e'] }
 export const RIMS = [['woods', 'underpaw', 0], ['sand', 'big echo', 1], ['shroom', 'shroomwood', 2], ['jungle', 'shrine', 3, 4], ['ice', 'ice', 5, 6, 7]]
 export const TALLEST = 1.4               // no stone of a rim stands higher over the land than this
 

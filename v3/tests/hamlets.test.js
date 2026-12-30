@@ -74,7 +74,7 @@ for (const [name, site] of Object.entries(HAMLETS)) test(`every house of ${name}
 
 test('two dogs in each hamlet, on their feet and brief', () => {
   for (const [a, b, , high] of Object.values(HAMLETS)) {
-    const here = town.folk.filter(f => hypot(f.at[0] - a, f.at[2] - b) < 100 && f.name)
+    const here = town.folk.filter(f => hypot(f.at[0] - a, f.at[2] - b) < 65 && f.name)
     assert.equal(here.length, 2)
     for (const f of here) { for (const l of f.lines) assert.ok(l.length < 120, l); assert.ok(Math.abs(under(f.at[0], f.at[2], f.at[1]) - f.at[1]) < 0.35, `${f.name} floats: ${f.at[1] - high} over ${under(f.at[0], f.at[2], f.at[1]) - high}`) }
   }

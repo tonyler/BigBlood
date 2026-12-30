@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Block, SOURCE, floats, wasm } from './original.js'
 import { CLIMB, LAKE, ground, hill, pool, shore, slope, snow } from '../src/world/terrain.js'
+import { SNOWLINE, SUMMIT, WHITE } from '../src/world/lands.js'
+import { CONTEST } from '../src/world/souls.js'
 import { SHADE, barriers, plant } from '../src/world/plants.js'
 
 const v = new Float32Array(SOURCE), shade = new Uint8Array(SHADE * SHADE)
@@ -46,14 +48,23 @@ test('pools stay shallow and banks rise above water', () => {
   }
 })
 
-test('the mountain can be climbed on foot, through snow, to the top', () => {
+test('the mountain can be climbed on foot to the top', () => {
   for (let k = 1; k < CLIMB.length; k++) for (let t = 0; t <= 1; t += 0.05) {
     const [ax, az] = CLIMB[k - 1], [bx, bz] = CLIMB[k], x = ax + (bx - ax) * t, z = az + (bz - az) * t
     assert.ok(Math.hypot(...slope(x, z)) < 0.95, `too steep at ${x}, ${z}`)
   }
   const [x, z] = CLIMB.at(-1)
-  assert.ok(ground(x, z) > 33 && snow(x, z) > 0.2 && snow(x + 4, z + 3) > 0.9)
-  assert.equal(snow(0, 0), 0)
+  assert.ok(ground(x, z) > 33)
+})
+test('snow lies only very high up, and round the village that wants it', () => {
+  let dry = 0, white = 0, low = []
+  for (let x = -1590; x < 1600; x += 20) for (let z = -1590; z < 1600; z += 20) {
+    const y = ground(x, z); if (y < 0.5) continue
+    dry++; if (snow(x, z) < 0.1) continue
+    white++; if (y < SNOWLINE - 7 && Math.hypot(x - WHITE[0], z - WHITE[1]) > WHITE[3]) low.push([x, z, y | 0])
+    }
+  assert.deepEqual(low, []); assert.ok(white / dry < 0.04, `${white} of ${dry}`)
+  assert.ok(snow(SUMMIT[0] + 6, SUMMIT[1] + 5) > 0.9); assert.ok(snow(-318, -668) > 0.8 && snow(CONTEST[0], CONTEST[1]) > 0.8)
 })
 test('the lake is deep and has a beach', () => {
   assert.ok(pool(LAKE.x, LAKE.z) - ground(LAKE.x, LAKE.z) > 3)

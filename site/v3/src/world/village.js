@@ -244,7 +244,7 @@ const BUILD = {
       for (let i = 0; i < 5; i++) { k.ware('Paint', 4.8 + i * 0.22, 0.48, -10.36, { hue: HUES[i] }); k.ware('Brush', 4.8 + i * 0.22, 0.48, -10.08, { tip: 90, turn: i * 17 - 30, hue: HUES[i] }) }
       S.piano(k, 5.9, -8.2, -90); stool(k, 5.35, -8.2, 0, { h: 0.3 }); strip(k, 4.6, -7); strip(k, 4.6, -10)
       k.dog(-1.4, -10.9, 0, { name: 'Miss Whiskers', look: LOOKS.teacher, doing: { loop: 'talk' }, lines: ['Two plus two is woof. Very good!', 'Homework for tomorrow: one long nap.', 'Pick a desk. Any desk. Sit is lesson one.'] }, 0.12)
-      k.dog(-3.4, -6.80, 180, { name: 'Biscuit', look: LOOKS.pupil, doing: { sit: 1 }, lines: ['My homework ate me.', 'Psst. The mountain has real snow. You can slide on your belly!'] }, 0.28)
+      k.dog(-3.4, -6.80, 180, { name: 'Biscuit', look: LOOKS.pupil, doing: { sit: 1 }, lines: ['My homework ate me.', 'Psst. The highest mountain of all has real snow. You can slide on your belly!'] }, 0.28)
       k.dog(-1.6, -8.40, 180, { name: 'Peanut', look: LOOKS.pupil2, doing: { sit: 1, loop: 'look' }, lines: ['Is it break time yet?'] }, 0.28)
       k.ware(6, 0.2, 0.45 + 0.15, -5.8)
     }
@@ -548,7 +548,7 @@ const BUILD = {
         table(k, x, 1.55, 0, { round: true, w: 0.8, y: -0.05, colour: 'ffffff' }); for (const s of [-1, 1]) chair(k, x + s * 0.62, 1.55, s * -90, { y: -0.05, colour: 'ffffff', pad: 'cloth ' + c })
         k.bar([x, 0, 1.55], [x, 1.7, 1.55], 0.022, OAK).lathe(x, 1.55, 1.55, [[1.0, 0], [0.98, 0.03], [0.04, 0.42], [0, 0.44]], 'cloth ' + c, { sides: 8 }).lathe(x, 1.56, 1.55, [[0, 0.4], [0.98, 0]], 'cloth ' + c, { sides: 8 }); mug(k, x + 0.2, 0.43, 1.6)
       }
-      k.dog(-2.28, 1.55, -90, { name: 'Olive', look: LOOKS.walkerby, doing: { sit: 1 }, lines: ['The cake here is worth the walk.', 'If you see snow from here, that is the mountain. Follow the trail north.'] }, 0.23)
+      k.dog(-2.28, 1.55, -90, { name: 'Olive', look: LOOKS.walkerby, doing: { sit: 1 }, lines: ['The cake here is worth the walk.', 'If you see something white far behind the mountain, that is a much bigger mountain.'] }, 0.23)
     },
     fill(k) {
       counter(k, 0.6, -5.6, 0, { w: 4.6, colour: 'planks c78f62', till: 1.6 })

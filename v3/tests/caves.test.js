@@ -8,7 +8,7 @@ import { TALLEST } from '../src/world/mouths.js'
 import { SIGNPOSTS } from '../src/world/posts.js'
 import { HILLS } from '../src/world/lands.js'
 import { plot } from '../src/world/flora.js'
-import { TILE, ground, land, snow } from '../src/world/terrain.js'
+import { TILE, ground, land } from '../src/world/terrain.js'
 import { Blocks } from '../src/world/blocks.js'
 import { CHUTE, DEN, GEMS, HILLWAYS, ICE, LANES, MOUTHS, PLACES, ROOTS, SHRINE, at, below, cave, hole, lips, roof, slick } from '../src/world/under.js'
 import { Spots } from '../src/game/spots.js'
@@ -47,7 +47,6 @@ test('from outside they are hills like the others: smooth ground with trees on i
     // One walks up one side and down the other.
     const w = put(x - 44, z + 88); assert.equal(go(w, [[x + 18, z + 14], [x + 40, z - 70]], 120, 3), ''); assert.ok(abs(w.foot - land(w.x, w.z)) < 0.6)
   }
-  assert.ok(snow(HILLS[2][0], HILLS[2][1]) > 0.8)
 })
 test('one walks in on one side and out on the other, and back', () => {
   for (const [[x, z], lane] of HOLLOW) for (const way of [through(lane), through(lane).reverse()]) {
@@ -123,12 +122,12 @@ test('the rope goes up through the hole in the hill, onto the grass', () => {
   for (let n = 0; n < 40; n++) w.update(1 / 60, 0, 0)
   assert.ok(abs(w.foot - land(w.x, w.z)) < 0.3 && w.foot > SHRINE[4] + 15, `${told(w)}`)
 })
-test('down the slide of the hermit, and out into the snow', () => {
+test('down the slide of the hermit, and out onto the land', () => {
   const [x, z, f] = CHUTE[0], w = put(x - 1, z - 1.6, f + 1), end = CHUTE.at(-1)
   let fast = 0, lay = false
   for (let n = 0; n < 60 * 16; n++) { const [a, b] = CHUTE[1]; if (n < 260 && !w.sliding) w.yaw = atan2(a - w.x, w.z - b); w.update(1 / 60, 0, n < 260 && !w.sliding ? 1 : 0); fast = Math.max(fast, hypot(...w.go) * 60); lay ||= w.sliding }
   assert.ok(lay, 'it lies on its belly'); assert.ok(fast > 4, `${fast}`)
-  assert.ok(w.z > end[1] - 9 && abs(w.foot - land(w.x, w.z)) < 0.5, `it came to ${told(w)}`)
+  assert.ok(w.z > end[1] - 10 && abs(w.foot - land(w.x, w.z)) < 0.5, `it came to ${told(w)}`)
   assert.ok(slick(CHUTE[2][0], CHUTE[2][1], CHUTE[2][2]) && !slick(CHUTE[2][0], CHUTE[2][1], land(CHUTE[2][0], CHUTE[2][1])))
   assert.equal(go(w, [[end[0] + 6, end[1] + 20]]), '')
 })

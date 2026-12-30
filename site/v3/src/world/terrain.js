@@ -1,10 +1,10 @@
 import { perlin2 } from './noise.js'
 import { level } from './air.js'
 import { below, bottom, mere } from './under.js'
-import { SEA, SPOTS, clamp, cold, inland, lands, smooth, way, wild, wrap } from './lands.js'
+import { SEA, SNOWLINE, SPOTS, clamp, cold, inland, lands, smooth, way, wild, wrap } from './lands.js'
 
 // The land: a 400 m square of metre cells. The meadow in the middle is the first Sunvale's;
-// north of it a trail climbs the snowy mountain, south of it lies the village. What lies beyond
+// north of it a trail climbs the first mountain, south of it lies the village. What lies beyond
 // that square is in lands.js; heights, water and snow of both are asked for here.
 export const SIZE = 401, HALF = 200, BOUND = 54
 export const POOLS = [{ x: -12, z: -15, y: -2.46 }, { x: 28, z: 24, y: 0.6 }]
@@ -142,13 +142,13 @@ export function land(x, z) {
 
 // Which way the ground rises, in metres per metre.
 export const slope = (x, z, y) => [(ground(x + 0.5, z, y) - ground(x - 0.5, z, y)), (ground(x, z + 0.5, y) - ground(x, z - 0.5, y))]
-// How deep the snow lies, 0 to 1. It starts lower on the north side; trodden snow is firm.
+// How deep the snow lies, 0 to 1. Trodden snow is firm. Only the mountains of the north-west are high enough.
 export function snow(x, z) {
-  if (z > -58) return 0
-  const north = cold(x, z)
-  if (!north) return 0
-  const [u, w] = slope(x, z), y = ground(x, z) + 5 / Math.sqrt(1 + u * u + w * w) + clamp((-z - 58) * 0.35, 0, 12)
-  return north * smooth((y - 16) / 3) * (0.3 + 0.7 * smooth((pathway(x, z)[0] - 0.9) / 1.2))
+  if (z > -450 || x > 0 || x < -700) return 0
+  const near = cold(x, z), y = ground(x, z)
+  if (y < SNOWLINE - 6 && !near) return 0
+  const [u, w] = slope(x, z)
+  return Math.max(near, smooth((y + 5 / Math.sqrt(1 + u * u + w * w) - SNOWLINE - 2) / 5)) * (0.3 + 0.7 * smooth((way(x, z)[0] - 1.2) / 1.2))
 }
 // What lies outside: how much of each land, and how sandy. Beaches, river banks and the desert are sand.
 export function soil(x, z, high = land(x, z)) {

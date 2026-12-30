@@ -1,4 +1,5 @@
 import { HALF } from '../world/terrain.js'
+import { SNOWLINE, WHITE } from '../world/lands.js'
 import { ROOF } from '../game/cars.js'
 import { brush, shadow } from './paint.js'
 import { GROWS } from './models.js'
@@ -64,15 +65,13 @@ bool inCab(vec3 p){
  return q.y>.33&&q.y<top&&abs(q.z)<2.17&&abs(q.x)<(q.y<1.?.9:.92-.36*(q.y-1.));
 }
 `
-// Where snow lies. It comes down lower on the climb; terrain.js has the same rule for the feet.
+// Where snow lies: high up, and round the village that wants it. terrain.js has the same rule for the feet.
+// `grain`: how ragged its edge is, about half a metre to either side for each tenth.
 const frosty = /* glsl */`
-float frosted(vec3 p,float up,float grain){return smoothstep(16.6,18.2,p.y+grain*6.+up*5.+clamp((-p.z-58.)*.35,0.,12.));}
+float frosted(vec3 p,float up,float grain){return max(smoothstep(${SNOWLINE.toFixed(1)},${(SNOWLINE + 3).toFixed(1)},p.y+grain*16.+up*5.),smoothstep(${WHITE[3].toFixed(1)},${(WHITE[2] + 8).toFixed(1)},length(p.xz-vec2(${WHITE[0].toFixed(1)},${WHITE[1].toFixed(1)}))+grain*26.));}
 `
 // What lies outside the valley. `lay`: how much sand, jungle, woods (a half: green, all: autumn), and how near a way is.
 // The valley's rim is painted with the same brush, so there is no line between the two.
-const cold = /* glsl */`
-float cold(vec2 p){return smoothstep(0.,58.,-p.y-max(0.,abs(p.x)-90.));}
-`
 // Rock, and how snow and grass end on it. The borders are ragged like the edge of a dry brush, and
 // nothing follows the triangles of the ground.
 const alpine = /* glsl */`
@@ -213,7 +212,7 @@ vec3 outland(vec3 w,vec3 soft,vec4 lay,vec4 fine,vec4 broad,float d){
   stone=mix(stone,lush*(.7+.5*light),wild_*smoothstep(.45,.95,ledge+.5*rag));
   c=mix(c,stone,hard);
  }
- float white=frosted(w,soft.y,rag)*cold(p),trod=smoothstep(.44,.56,lay.a+.10*(soil-.5));
+ float white=frosted(w,soft.y,rag),trod=smoothstep(.44,.56,lay.a+.10*(soil-.5));
  if(white>0.)c=mix(c,snowy(w,soft,trod,d),white*smoothstep(.56,.66,soft.y+.16*rag));
  // The ways out: trodden earth, or a firm track in the sand.
  if(trod>0.)c=mix(c,mix(vec3(.90,.725,.50),vec3(.93,.76,.55),sandy)*(.44+1.02*soil)*(.80+.34*light)*(1.-.10*(1.-smoothstep(.03,.07,abs(lay.a-.60)))),trod*(1.-white));
@@ -241,7 +240,6 @@ out vec4 color;
 ${brush}
 ${shadow}
 ${frosty}
-${cold}
 ${outland}
 void main(){
  vec2 p=world.xz;
@@ -791,8 +789,8 @@ vec3 foliage(vec3 n,vec3 ray,float tone,float hue,float dark){
  float band=.32*smoothstep(-.36,-.26,value)+.36*smoothstep(.06,.15,value)+.32*smoothstep(.46,.55,value);
  vec3 c=mix(deepest*1.25,bright,band)*(.62+.78*tone);
  c+=bright*vec3(1.,.95,.5)*pow(max(0.,dot(ray,sun)),3.)*(1.-dark)*(1.-deep)*.42*tone;
- if(world.z<-58.){
-  float white=cold(world.xz)*smoothstep(14.,20.,world.y+clamp((-world.z-58.)*.35,0.,12.)+3.*n.y+4.*(tone-.5))*smoothstep(-.25,.35,n.y);
+ if(world.z<-450.){
+  float white=frosted(world,.6*n.y,.25*(tone-.5))*smoothstep(-.25,.35,n.y);
   c=mix(c,mix(vec3(.56,.60,.80),vec3(1.,.97,.93),band)*(.7+.5*tone),white*.9);
  }
  return c;
@@ -808,7 +806,7 @@ out vec4 color;
 ${outline}
 ${cabin}
 ${brush}
-${cold}
+${frosty}
 ${foliage}
 void main(){
  if(inCab(world))discard;
@@ -853,7 +851,7 @@ uniform vec3 eye;
 uniform bool mirrored;
 out vec4 color;
 ${brush}
-${cold}
+${frosty}
 ${foliage}
 void main(){
  if(mirrored)discard;
@@ -978,7 +976,7 @@ uniform sampler2D surface;
 out vec4 color;
 ${brush}
 ${shadow}
-${cold}
+${frosty}
 void main(){
  if(mirrored&&world.y<waterY)discard;
  vec3 n=normalize(vNormal),dx=dFdx(world),dy=dFdy(world),flat_=abs(cross(dx,dy));
@@ -1001,9 +999,9 @@ void main(){
  // None where it is dry.
  if(!shady)moss*=1.-smoothstep(205.,330.,max(world.z,world.x));
  c=mix(c,mix(vec3(.17,.25,.09),vec3(.58,.67,.20),lit)*(.45+1.15*fuzz),moss);
- if(world.z<-58.){
+ if(world.z<-450.){
   // A cap of snow, thicker on what lies flat.
-  float white=cold(world.xz)*smoothstep(12.,17.,world.y+clamp((-world.z-58.)*.35,0.,12.))*smoothstep(.40,.52,n.y+.5*(patch_-.5)+.25*(grain-.5));
+  float white=frosted(world,.8,0.)*smoothstep(.40,.52,n.y+.5*(patch_-.5)+.25*(grain-.5));
   c=mix(c,mix(vec3(.52,.57,.80),vec3(1.,.965,.895),smoothstep(.0,.55,l+.3*(patch_-.5))),white);
  }
  c*=.62+.38*smoothstep(-.35,.30,tip);
@@ -1060,7 +1058,6 @@ out vec4 color;
 ${brush}
 ${shadow}
 ${frosty}
-${cold}
 ${outland}
 void main(){
  if(mirrored&&world.y<waterY)discard;
@@ -1124,18 +1121,15 @@ void main(){
  if(rim>61.){
   float rag=ragged(p),up=n.y,ledge;
   vec3 stone=stony(world,n,vec3(.765,.665,.545),d,ledge);
-  float pale=smoothstep(.0,.55,light+.5*(ledge-.7));
   // Grass climbs the gentler slopes and sits on the shelves of the steep ones.
   stone=mix(stone,c,smoothstep(.76,.87,up+.20*rag+.12*(ledge-.7)));
-  float frost=frosted(world,up,rag)*mix(1.,cold(p),smoothstep(110.,165.,rim)),trod=smoothstep(.44,.56,made.b+.10*(soil-.5));
-  vec3 powder=high>0.?snowy(world,vNormal,trod,d):vec3(0);
-  vec3 crest=mix(vec3(.565,.543,.72),vec3(1.,.891,.759),pale);
-  c=mix(c,mix(stone,mix(crest,powder,high),frost),smoothstep(62.,78.,rim)*(1.-high)+high);
-  c=mix(c,vec3(.90,.725,.50)*(.44+1.02*soil)*(.80+.34*light),trod*(1.-smoothstep(.2,.7,frost)*high));
+  float trod=smoothstep(.44,.56,made.b+.10*(soil-.5));
+  c=mix(c,stone,smoothstep(62.,78.,rim)*(1.-high)+high);
+  c=mix(c,vec3(.90,.725,.50)*(.44+1.02*soil)*(.80+.34*light),trod*high);
  }
  float out_=smoothstep(105.,190.,max(abs(p.x),abs(p.y)));
  if(out_>0.)c=mix(c,outland(world,n,vec4(vLay.rgb,made.b),fine,broad,d),out_);
- c*=mix(vec3(1),mix(vec3(.45,.484,.653),vec3(.60,.65,.86),high*smoothstep(8.,14.,world.y)),dusk(world,hiddenSoft(world+vec3(0,.03,0))));
+ c*=mix(vec3(1),vec3(.45,.484,.653),dusk(world,hiddenSoft(world+vec3(0,.03,0))));
  color=vec4(air(c,world,eye),0.);
 }`
 

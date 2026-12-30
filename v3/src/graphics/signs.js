@@ -69,12 +69,12 @@ const PICTURES = {
   map(g, w, h) {
     g.fillStyle = '#c9dca6'; g.fillRect(0, 0, w, h); const at = (x, z) => [w * (x + 100) / 200, h * (z + 170) / 350]
     // North is up: mountain, meadow, village, lake, runway.
-    g.fillStyle = '#eef4fb'; g.beginPath(); g.ellipse(...at(0, -140), w * 0.4, h * 0.14, 0, 0, 7); g.fill(); g.fillStyle = '#b8c4d8'; g.beginPath(); g.moveTo(...at(-26, -110)); g.lineTo(...at(0, -165)); g.lineTo(...at(26, -110)); g.fill()
+    g.fillStyle = '#a9c088'; g.beginPath(); g.ellipse(...at(0, -140), w * 0.4, h * 0.14, 0, 0, 7); g.fill(); g.fillStyle = '#b8c4d8'; g.beginPath(); g.moveTo(...at(-26, -110)); g.lineTo(...at(0, -165)); g.lineTo(...at(26, -110)); g.fill()
     g.fillStyle = '#6fb4d0'; g.beginPath(); g.ellipse(...at(0, 0), w * 0.02, h * 0.012, 0, 0, 7); g.fill()
     g.strokeStyle = '#a8784a'; g.lineWidth = w * 0.014; g.beginPath(); for (const p of [[2, 160], [-1, 110], [3, 70], [0, 30], [2, -10], [-2, -50], [4, -90]]) g.lineTo(...at(...p)); g.stroke()
     g.fillStyle = '#d86a4a'; for (let i = 0; i < 10; i++) g.fillRect(...at(i % 2 ? -13 : 5, 76 + (i >> 1) * 16), w * 0.035, h * 0.03)
     g.fillStyle = '#777'; g.fillRect(...at(-64, 158), w * 0.64, h * 0.02); g.fillStyle = '#6fb4d0'; g.beginPath(); g.ellipse(...at(60, 80), w * 0.13, h * 0.07, 0, 0, 7); g.fill()
-    g.fillStyle = '#4a3420'; g.font = `700 ${h * 0.055}px ${FONTS.serif}`; g.textAlign = 'center'; for (const [t, x, z] of [['Snow!', 0, -125], ['Meadow', 45, 0], ['Sunvale', -40, 110], ['Lake', 60, 84]]) g.fillText(t, ...at(x, z))
+    g.fillStyle = '#4a3420'; g.font = `700 ${h * 0.055}px ${FONTS.serif}`; g.textAlign = 'center'; for (const [t, x, z] of [['Mountain', 0, -125], ['Meadow', 45, 0], ['Sunvale', -40, 110], ['Lake', 60, 84]]) g.fillText(t, ...at(x, z))
     star(g, w * 0.9, h * 0.1, h * 0.05, '#d8503a')
   },
   // What the old Huahuas carved into their walls: rows of small pictures, and dogs that walk between them.

@@ -34,7 +34,7 @@ Edit `v3/`, run the build, and commit both.
 | Binoculars, radio, lighter, rope | new in v3, drawn by code |
 | Leaves, needles, ferns, grass, bark, stone, earth and moss | new in v3, drawn by code when the page starts, no downloaded art |
 | Crowns, bushes, trunks, boulders, tufts, flowers | new shapes in the original places and sizes |
-| Snowy mountain, lake, swimming, sliding, falling snow and footprints | new in v3 |
+| Mountain, lake, swimming, sliding, falling snow and footprints | new in v3 |
 | Village with 15 houses to walk into, its dogs, seats and music | new in v3, drawn and played by code |
 | Steel truck and biplane | new in v3, drawn by code, engine sounds too |
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
@@ -68,7 +68,7 @@ In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(
 
 ## The valley and its keys
 
-The trail north leads to the snowy mountain, the trail south to the village and the airfield. The lake lies beside the village.
+The trail north leads up the mountain, the trail south to the village and the airfield. The lake lies beside the village.
 
 The whole land is a dog's paw. The pad is the country around the village, and four toes lie round it, each a land of its own behind
 a strait, with a neck of sand or a bridge to walk over: jungle with a swamp in the west, high mountains in the north-west with the one
@@ -76,7 +76,8 @@ highest top and a path that winds up to it, red and golden woods with a lake in 
 Small islands off the tips are the claws. Only from the air does one see it. `TOES`, `CLAWS`, `LAKES` and `WAYS` in `lands.js` are the map.
 
 Three more ways leave the village: east to the beach, the sea and its islands, south through the woods to a small desert with its oasis,
-west into the jungle with its river. North lies snow. The world is a little over three kilometres across and has no loading
+west into the jungle with its river. North lies a high range. Snow lies only above 78 metres, which only its great peak reaches, and round the snow village
+Howlhorn (`SNOWLINE` and `WHITE` in `src/world/lands.js`). The world is a little over three kilometres across and has no loading
 screens: `src/world/lands.js` tells the height of any place, tiles of land are built a few milliseconds a frame, small near
 the eye and larger further out, and every 50 m square always grows the same plants for everybody. Far out is
 open sea with fog on it, and whoever goes straight on comes back from the other side: the world is closed in both directions,
@@ -105,8 +106,8 @@ a contest of snow dogs, a lift to nowhere, an organ that howls, a kite that want
 museum of ropes and a queue. The rule for a new one: one shape that is seen from far off, one idea, one dog, one thing to do, one to find. `SPOTS` in `lands.js` levels its ground.
 
 Under the ground it is dark: a lighter, lamps and headlights show the way. Below the southern hills lie the city of Underpaw,
-halls, a mine and hidden crawls. Under one hill in the jungle is an old shrine, under one in the snow a hall of ice, a hermit
-and a slide. From outside those two are hills like the others, with trees and grass or snow. `src/world/under.js` has the
+halls, a mine and hidden crawls. Under one hill in the jungle is an old shrine, under one in the north a hall of ice, a hermit
+and a slide. From outside those two are hills like the others, with trees and grass. `src/world/under.js` has the
 floor, the ceiling and the rock of all of them; feet, wheels and wings all read it, so whatever fits may drive or fly in.
 A plane wedged between stones works itself free after a moment.
 
