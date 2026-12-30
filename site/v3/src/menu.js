@@ -31,7 +31,7 @@ const THUMBS = [
   ['ring', 'Left thumb walks. Push past the ring to run, up to the lock to keep running'], ['look', 'Right thumb looks around, also while it holds a button'],
   ['jump', 'Jump. Again in the air: dive, or open the parachute'], ['low', 'Crouch, or slide on snow. A tap stays down'], ['use', 'A hand with a thing picks it up; near a seat, dog or car it shows that'],
   ['drive', 'In a car or boat: left thumb up for gas, right thumb steers'], ['boost', 'In the plane: boost'],
-  ['slide', 'In a kart: left thumb steers, it drives by itself. Hold to hop and drift, let go for a push'], ['out', 'Get out: keep it pressed for a moment'], ['splat', 'Hold to shoot, slide the thumb to aim']
+  ['slide', 'In a kart: left thumb steers, it drives by itself. Hold to hop and drift, let go for a push'], ['out', 'Get out: one touch'], ['splat', 'Hold to shoot, slide the thumb to aim']
 ]
 
 export class Menu {
