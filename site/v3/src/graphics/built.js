@@ -478,7 +478,8 @@ export class Built {
       if (far < seen + soon) { plainer.suit(shell, far, blind); if (!shell.whole) plainer.suit(blind, far) }
       shell.visible = has(shell, far, far < seen, seen + soon)
       shades(shade, far, far < seen)
-      inside.visible = has(inside, far, near, 75 + soon)
+      // Of the inside there is no plainer shape to wait for: where those are in use it is called for when one is close, until then the dark board stands there.
+      inside.visible = has(inside, far, near && (!plainer.on || far <= 24 + this.valley.ahead || stowed.here(inside.geometry)), 75 + soon)
       blind.visible = !inside.visible && !shell.whole && has(blind, far, far < seen, seen + soon)
       // Torches flicker, each in its own way.
       if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
