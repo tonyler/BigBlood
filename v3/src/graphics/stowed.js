@@ -1,6 +1,6 @@
 // The shapes of houses, ruins and caves are long lists of numbers, some seventy million bytes. The
 // graphics chip has its own copy of what is in the picture, so the page keeps none: here each shape
-// lies pressed together, a quarter as long, and is unfolded only when somebody comes near. What nobody
+// lies pressed together, less than a tenth as long, and is unfolded only when somebody comes near. What nobody
 // has looked at for a while leaves the chip as well.
 //
 // THE RULE: whoever adds something big to the world gives it to `keep`. See tests/stowed.test.js.
