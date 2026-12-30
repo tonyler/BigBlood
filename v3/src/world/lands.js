@@ -27,9 +27,9 @@ export const TOES = [
   { name: 'coast', x: 885, z: -90, parts: [[885, -90, 255, 345, 0]] }
 ]
 // Islands, x, z, how wide, how high: four of them are the claws, the others lie in the straits and in the open sea.
-export const CLAWS = [[-1235, -200, 46, 40], [-430, -1235, 46, 46], [430, -1235, 46, 46], [1260, -300, 46, 40]]
+export const CLAWS = [[-1235, -200, 46, 40, 8, 36], [-430, -1235, 46, 46, 8, 42], [430, -1235, 46, 46, 8, 42], [1260, -300, 46, 40, 8, 36]]
 export const ISLANDS = [
-  ...CLAWS, [520, 40, 24, 4], [530, -70, 26, 2.6], [0, -590, 26, 9], [0, -900, 30, 16], [0, -1200, 78, 24], [590, -400, 46, 9], [-640, -420, 40, 12],
+  ...CLAWS, [520, 40, 24, 4], [530, -70, 26, 2.6], [0, -590, 26, 9], [0, -900, 30, 16], [0, -1200, 78, 24, 14, 19], [590, -400, 46, 9], [-640, -420, 40, 12],
   [-1240, 420, 80, 15], [-760, 700, 92, 18], [-420, 1080, 72, 12], [40, 1190, 96, 22], [470, 1060, 70, 13], [930, 480, 88, 16], [1080, 860, 100, 26], [1290, 180, 66, 11], [860, -640, 90, 20], [-880, -660, 84, 24]
 ]
 // Level places for what is built out there: x, z, how wide, how high. Three pyramids, the temple, the camp in the trees.
@@ -38,7 +38,10 @@ export const SITES = [[60, 640, 84, 5], [-95, 712, 58, 6], [202, 735, 50, 6], [-
   [330, -690, 34, 10], [1066, -130, 32, 2.8], [-330, -690, 32, 24], [-905, 146, 32, 2]]
 // Level too, for the mouth of a cave opens there: the stone dog over the wood of mushrooms.
 const EVEN = [[258, 392, 20, 8.7]]
-const LEVELS = [...SITES, ...EVEN]
+// Places with a soul, see places.js: a giant asleep, a bus, stones that wait, a picnic, a drive-in, a castle of sand, a very small village.
+export const SPOTS = [[-810, -330, 26, 10.5], [-900, 360, 16, 10.6], [-380, 420, 20, 7.9], [880, 175, 26, 3.6], [900, -290, 28, 5.7], [60, 950, 24, 1.9], [250, -960, 17, 8.8], [-905, -224, 11, 2.4, 5]]
+// Not the castle, which stands on the beach on a shelf of sand, nor the houses between the pools.
+const LEVELS = [...SITES, ...EVEN, ...SPOTS.filter(p => p[3] > 2 && !p[4])]
 // Hills like all the others, with grass, trees and snow on them: x, z, how wide the foot, how high it
 // lies, how much the top rises over it, from how far out, and over how many metres. Under the second
 // and the third there is a cave, see under.js.
@@ -237,12 +240,16 @@ export function wild(x, z) {
       }
     }
   }
+  // What is built stands level, on the shore too, where the land has not yet risen to its height.
+  if (far > -40) for (let k = 0; k < SPOTS.length; k++) { const p = SPOTS[k], u = x - p[0], w = z - p[1], r = p[2], side = p[4] ?? 24; if (u * u + w * w < (r + side) * (r + side)) h += (p[3] - h) * (1 - smooth((sqrt(u * u + w * w) - r) / side)) }
   if (far < 20) for (let k = 0; k < ISLANDS.length; k++) {
     const p = ISLANDS[k], a = p[0], b = p[1], r = p[2], u = x - a, w = z - b, wide = r * 1.3 + 100
     if (u * u + w * w > wide * wide) continue
     const d = sqrt(u * u + w * w), high = p[3]
     const rim = r * (1 + 0.24 * perlin2(49, a + u * 0.9 / r * 1.4, b + w * 0.9 / r * 1.4)) - d
     h = max(h, rim < 0 ? rim * 0.13 - 0.4 * smooth(-rim / 4) : min(rim * 0.09, 1.7) + max(0, high - 1.7) * smooth((rim - 8) / (r * 0.8)) * (0.8 + 0.45 * perlin2(50, x * 0.03, z * 0.03)))
+    // Flat where something is built on it.
+    if (p[4] && d < p[4] + 14) h += (p[5] - h) * (1 - smooth((d - p[4]) / 14))
   }
   if (far < 0) for (let k = 0; k < SUNK.length; k++) { const p = SUNK[k], d = hypot(x - p[0], z - p[1]); if (d < p[2] + 50) h += (p[3] - h) * (1 - smooth((d - p[2]) / 50)) }
   return h

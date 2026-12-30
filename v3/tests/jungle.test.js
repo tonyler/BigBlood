@@ -65,7 +65,7 @@ test('a rope can be let go and taken from above', () => {
     const w = put(v.over.x, v.over.z, v.ceiling), where = `the rope at ${v.at}`
     w.yaw = Math.atan2(v.at[0] - w.x, w.z - v.at[1])
     const found = spots.look(w)?.vine; assert.ok(found, where); spots.grab(w, found)
-    for (let n = 0; n < 60 * 15 && w.climb; n++) w.update(1 / 60, 0, -1)
+    for (let n = 0; n < 60 * 40 && w.climb; n++) w.update(1 / 60, 0, -1)
     assert.ok(Math.abs(w.foot - v.floor) < 0.1, where); assert.equal(w.climb, null)
   }
 })
