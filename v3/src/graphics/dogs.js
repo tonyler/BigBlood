@@ -221,6 +221,9 @@ const sized = d => {
   const g = new BufferGeometry()
   for (const [name, from, size] of [['position', d.position, 3], ['rest', d.rest, 3], ['normal', d.normal, 3], ['info', d.info, 4], ['carry', d.bones, 4], ['share', d.share, 4]]) g.setAttribute(name, new BufferAttribute(from, size))
   g.setIndex(new BufferAttribute(d.index, 1))
+  g.computeBoundingSphere()
+  // The graphics chip has it from then on; the page keeps no second copy.
+  for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(function () { this.array = null })
   return g
 }
 
