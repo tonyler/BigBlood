@@ -29,7 +29,7 @@ function city(shell, inside, blind) {
   for (let i = 0; i < 28; i++) { const a = i / 28 * 2 * PI, x = 3.1 * sin(a), z = 3.1 * cos(a); k.solid(x - 0.24, z - 0.24, x + 0.24, z + 0.24, -0.2, 0.56) }
   k.lathe(0, 0, 0, [[0, 0], [1.1, 0], [1.0, 0.7], [0.8, 0.8], [0.7, 1.5], [0.95, 1.6], [0.95, 1.75], [0, 1.75]], 'plaster d8c8b4', { sides: 8 }).solid(-0.75, -0.75, 0.75, 0.75, 0, 1.75)
   k.within(0, 1.78, 0, 0, k => { bone(k, 0, 1.2, 0, 1.9, GOLD, 0, 0); k.bar([0, 0, 0], [0, 1.0, 0], 0.07, '3b4450') }, { roll: 0 })
-  for (const t of [0, 180]) k.within(0, 1.15, 0, t, k => k.box(0, -0.24, 0.72, 1.3, 0.48, 0.05, 'metal c8a050').sign(0, 0, 0.75, 1.24, 0.42, 'HERE LAY THE BONE\nthat started it all', { paper: '#c8a050', ink: '#4a3420' }))
+  for (const t of [0, 180]) k.within(0, 1.15, 0, t, k => k.box(0, -0.24, 0.72, 1.3, 0.48, 0.05, 'metal c8a050').sign(0, 0, 0.75, 1.24, 0.42, 'HERE LAY THE BONE\nthat started it all', { as: 'brass', paper: '#c8a050', ink: '#4a3420' }))
   for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * 2 * PI; bench(k, 5.6 * sin(a), 5.6 * cos(a), a * 180 / PI, { y: F(5.6 * sin(a), 5.6 * cos(a)) }) }
 
   // Their sun. It hangs from the ceiling and somebody pays for it.
@@ -40,7 +40,7 @@ function city(shell, inside, blind) {
   // The chain to switch it off with ends out of everybody's reach.
   k.bar([0, 11.1, 0], [0, 8.4, 0], 0.02, 'metal c8a050', 5).ball(0, 8.35, 0, 0.12, 'd9483f', { sides: 8 })
   k.box(0, 7.4, 0, 1.9, 0.62, 0.04, 'planks 8a5a3a'); for (const s of [-1, 1]) k.bar([s * 0.85, 8.0, 0], [0, 8.4, 0], 0.01, '3b4450', 4)
-  for (const t of [0, 180]) k.within(0, 7.71, 0, t, k => k.sign(0, 0, 0.025, 1.8, 0.54, 'SUN. DO NOT\nSWITCH OFF', { paper: '#8a5a3a', ink: '#fff0c8' }))
+  for (const t of [0, 180]) k.within(0, 7.71, 0, t, k => k.sign(0, 0, 0.025, 1.8, 0.54, 'SUN. DO NOT\nSWITCH OFF', { as: 'burnt', font: 'cave', paper: '#8a5a3a', ink: '#fff0c8' }))
   glow(k, 0, 12, 0, 74, SUN.map(v => v * 1.25)); glow(k, 0, 3, 0, 16, SUN)
 
   // ---- North: three shops, and a street that runs over their roofs ----
@@ -90,11 +90,11 @@ function city(shell, inside, blind) {
   k.box(-6.5, 5.36, -25.5, 6.3, 0.16, 5.3, 'slabs c8a888', { bevel: 0.03 }).solid(-9.65, -28.15, -3.35, -22.85, 5.2, 5.52)
   rail(k, 5.5, [[-9.5, -28], [-9.5, -23], [-5.4, -23]], { colour: '6a4a34' }); rail(k, 5.5, [[-3.5, -23], [-3.5, -28]], { colour: '6a4a34' })
   k.bar([-4.4, 5.4, -23.4], [-4.4, 8.1, -23.4], 0.07, 'grain 6a4a34').bar([-4.4, 7.9, -23.4], [-4.4, 7.9, -22.2], 0.05, 'grain 6a4a34').vine(-4.4, -22.5, 3.0, 5.52, 7.9, [0, 1], 1)
-  k.ware(BINOCULARS, -7, 5.6, -25); bench(k, -8.6, -25.5, 90, { y: 5.52 }); k.within(-6, 5.52, -26.8, 0, k => k.box(0, 0, 0, 1.5, 0.5, 0.1, 'planks 8a5a3a').sign(0, 0.27, 0.056, 1.4, 0.4, 'LOOKOUT. Please look out.', { paper: '#8a5a3a', ink: '#fff0c8' }))
+  k.ware(BINOCULARS, -7, 5.6, -25); bench(k, -8.6, -25.5, 90, { y: 5.52 }); k.within(-6, 5.52, -26.8, 0, k => k.box(0, 0, 0, 1.5, 0.5, 0.1, 'planks 8a5a3a').sign(0, 0.27, 0.056, 1.4, 0.4, 'LOOKOUT. Please look out.', { as: 'burnt', font: 'cave', paper: '#8a5a3a', ink: '#fff0c8' }))
   cottage(kits, 1.8, 3.06, -23, 0, { ...up, w: 6.4, out: 'plaster b898c0', inner: 'plaster f0e4f0', front: [door(-1.6, 1.4, 1.8, { leaf: 'planks 3f7a86' }), pane(1.2, 1.4)], roof: { ...ROOF, colour: 'tiles 4f7a86', across: true }, fit(k) {
     // The map room: everything down here was measured in tails.
     table(k, 0.4, -2.8, 0, { w: 2.2, d: 1.2 }); k.ware('Globe', 1.1, 0.49, -2.8).ware('Pencil', 0.3, 0.49, -2.5).ware('Book', -0.3, 0.49, -2.9, { turn: 20 }); shelf(k, 2, -4.55, 0, { w: 1.7, h: 1.6, of: ['books'], rows: 4 })
-    k.within(-0.7, 1.35, -4.75, 0, k => k.box(0, -0.62, 0.012, 2.5, 1.24, 0.024, 'grain 6b4229').sign(0, 0, 0.027, 2.4, 1.14, 'UNDERPAW  -  you are here\nBIG ECHO  south-east, big\nDEEP ROAD  east, to the OLD MINE\nTHE TANGLE  north, sorry\nSHROOMWOOD  far east\n???  behind the barrels', { paper: '#ecd8a8', ink: '#5a3a24', size: 0.8 }))
+    k.within(-0.7, 1.35, -4.75, 0, k => k.box(0, -0.62, 0.012, 2.5, 1.24, 0.024, 'grain 6b4229').sign(0, 0, 0.027, 2.4, 1.14, 'UNDERPAW  -  you are here\nBIG ECHO  south-east, big\nDEEP ROAD  east, to the OLD MINE\nTHE TANGLE  north, sorry\nSHROOMWOOD  far east\n???  behind the barrels', { as: 'note', paper: '#ecd8a8', ink: '#5a3a24', size: 0.8 }))
     pendant(k, 0, -2.2, { from: 2.2, h: 0.4 }); glow(k, 0, 1.6, -2.4, 6)
     k.dog(-1.9, -3.4, 60, { name: 'Compass', look: look('ginger', { glasses: 'round', beard: 'goatee', hat: 'beanie', hatColour: 'leaf' }), doing: { loop: 'look' }, lines: ['Five roads leave this town. I have drawn four of them. The fifth keeps moving.', 'The glitter hides behind the mine. You will have to go down on your belly.', 'North is that way. Or it was, before lunch.'] })
   } })
@@ -126,7 +126,7 @@ function city(shell, inside, blind) {
   cottage(kits, -30, 0.6, 0, 90, { ...HOUSE, w: 12, d: 7, high: 3.6, deep: 1, out: 'slabs d0b89a', inner: 'plaster f4e4c4', trim: 'f0e0c0', floor: 'checks d8c0a0', front: [door(0, 2.4, 2.4), pane(-3.6, 1.4, 0.7, 2.4), pane(3.6, 1.4, 0.7, 2.4)], ...sideways, roof: { colour: 'tiles 3f7a6a', trim: 'f0e0c0', rise: 2.4, over: 0.7, front: 1.9 }, fit(k, out) {
     for (const x of [-5.4, -2.2, 2.2, 5.4]) { column(out, x, -0.1, 1.5, 3.65, 0.24, 'f0e4cc'); out.solid(x - 0.26, 1.24, x + 0.26, 1.76, -0.6, 3.6) }
     out.box(0, -0.6, 0.95, 12.6, 0.56, 1.9, 'slabs c8b49a', { bevel: 0.03, solid: true }).box(0, -0.6, 2.1, 7, 0.3, 0.6, 'slabs c8b49a', { bevel: 0.03, solid: true })
-    out.sign(0, 4.4, 1.94, 3.4, 0.66, 'UNDERPAW HALL', { paper: '#e8d8b8', ink: '#7a3a2a' }); for (const s of [-1, 1]) torch(out, s * 1.5, 1.7, 0.02)
+    out.sign(0, 4.4, 1.94, 3.4, 0.66, 'UNDERPAW HALL', { as: 'stone', paper: '#e8d8b8', ink: '#7a3a2a' }); for (const s of [-1, 1]) torch(out, s * 1.5, 1.7, 0.02)
     // The seat of the mayor, on a step, and rows of benches.
     k.box(0, 0, -5.7, 4.4, 0.26, 1.9, 'cloth a8384a', { solid: true }).box(0, 0.26, -6.1, 0.9, 1.7, 0.16, GOLD).box(0, 0.26, -5.8, 0.9, 0.3, 0.6, 'cloth 8a2f5a', { solid: true })
     for (const x of [-2.6, 2.6]) for (const z of [-1.8, -3]) bench(k, x, z, 180); rug(k, 0, -2.8, 1.8, 4.4, 'cloth a8384a')
@@ -140,7 +140,7 @@ function city(shell, inside, blind) {
     counter(k, 0, 0, 0, { w: 3, d: 0.6, h: 0.52, colour: 'planks b0793f' })
     for (const s of [-1, 1]) for (const [b, y] of [[-0.7, 2.1], [0.6, 1.8]]) k.bar([s * 1.6, 0, b], [s * 1.6, y, b], 0.04, 'grain 8a5a3a').solid(s * 1.6 - 0.05, b - 0.05, s * 1.6 + 0.05, b + 0.05, 0, y)
     k.within(0, 1.96, -0.04, 0, k => { for (let i = 0; i < 9; i++) k.box((i - 4) * 0.4, 0, 0, 0.4, 0.04, 1.7, 'cloth ' + (i % 2 ? 'fff3dc' : hue), { bevel: 0 }).box((i - 4) * 0.4, -0.15, 0.86, 0.4, 0.18, 0.02, 'cloth ' + (i % 2 ? 'fff3dc' : hue), { bevel: 0 }) }, { tip: 12 })
-    k.box(0, 2.16, 0.1, 2.3, 0.4, 0.05, 'planks 5a4a80').sign(0, 2.36, 0.13, 2.2, 0.32, name, { paper: '#5a4a80', ink: '#ffe9b0' })
+    k.box(0, 2.16, 0.1, 2.3, 0.4, 0.05, 'planks 5a4a80').sign(0, 2.36, 0.13, 2.2, 0.32, name, { as: 'enamel', font: 'farm', paper: '#5a4a80', ink: '#ffe9b0' })
     wares.forEach(([w, more], i) => k.ware(w, (i - (wares.length - 1) / 2) * 2.6 / wares.length, 0.535, 0.02, more)); k.ball(0, 1.68, 0.2, 0.07, 'glow ffe6a8', { sides: 8 })
     glow(k, 0, 1.6, 0.6, 7); if (who) k.dog(0, -0.95, 0, who)
   })
@@ -151,7 +151,7 @@ function city(shell, inside, blind) {
   // ---- North-east: the farm. Rows of what grows without a sun. ----
   k.within(24, 0, -21, 0, k => {
     for (let r = 0; r < 3; r++) { const z = r * 2.3 - 2.4; k.box(0, -0.2, z, 9.5 - r * 0.4, 0.44, 1.1, 'planks 7a5236', { bevel: 0.03, solid: true }).box(0, 0.2, z, 9.3 - r * 0.4, 0.06, 0.95, '5a4038'); for (let i = 0; i < 9; i++) mushroom(k, (i - 4) * 1.02, 0.24, z + 0.12 * sin(i * 5), 0.24 + 0.07 * (i * 7 % 3), 0.4 + 0.12 * (i * 5 % 4), [BLUE, PINK, GOLDEN][r], i + r * 9); glow(k, 0, 0.8, z, 7, [[0.3, 0.9, 0.85], [0.95, 0.4, 0.75], [1, 0.65, 0.3]][r]) }
-    k.within(-5.8, 0, 2.6, 25, k => k.bar([0, -0.1, 0], [0, 1.1, 0], 0.05, 'grain 6b4229').box(0, 0.8, 0.05, 1.7, 0.6, 0.04, 'planks b98a55').sign(0, 1.1, 0.075, 1.6, 0.52, 'NIGHT FARM\n(it is always night)', { paper: '#b98a55', ink: '#3a2418' }))
+    k.within(-5.8, 0, 2.6, 25, k => k.bar([0, -0.1, 0], [0, 1.1, 0], 0.05, 'grain 6b4229').box(0, 0.8, 0.05, 1.7, 0.6, 0.04, 'planks b98a55').sign(0, 1.1, 0.075, 1.6, 0.52, 'NIGHT FARM\n(it is always night)', { as: 'burnt', font: 'farm', paper: '#b98a55', ink: '#3a2418' }))
     k.dog(-5.4, -0.6, 90, { name: 'Sprout', look: look('mint', { hat: 'straw', top: 'vest', topColour: 'bark' }), doing: { loop: 'look' }, lines: ['We water them with the lights off. We do everything with the lights off.', 'They grow a tail a week. Talk to them, but not about soup.'] }, 0)
   })
   // ---- South-west: the glowing garden, with a pond ----
@@ -168,10 +168,10 @@ function city(shell, inside, blind) {
   for (const [x, z] of [[-18, -21.6], [-2.4, -21.6], [4.8, -21.6]]) lamppost(k, x, 3, z, { reach: 9, h: 1.9 })
   bulbs(k, [-10, 5.3, -23], [-2, 5.3, -23], { sag: 0.5 }); bulbs(k, [-12, 3.6, -14], [-11, 2.4, 9.4], { sag: 1.1, step: 0.55 }); bulbs(k, [4, 3.6, -14], [11, 2.4, 9.4], { sag: 1.1, step: 0.55 }); bulbs(k, [-14, 4.6, 14.6], [-4.5, 4.7, 14.6], { sag: 0.6 }); bulbs(k, [-4.5, 4.7, 14.6], [5.6, 4.7, 14.6], { sag: 0.6 })
   flags(k, [-19.5, 5.2, -14.5], [-22, 5, -11], 0.3, ['d9483f', 'e6b23a', '3f7fbf']); flags(k, [12, 3.4, -10.5], [31, 3.4, -10.5], 0.5, ['d9483f', 'fff3dc', '3f8a86', 'e6b23a'])
-  for (const [t, x, z, words] of [[0, -16.4, -13.95, 'THE LONG NAP\ninn'], [0, -8.2, -13.95, 'WICK\nlamps'], [0, 4.8, -13.95, 'CRUMB\nbakery'], [180, -11.6, 13.95, 'BATHS'], [180, -3.1, 13.95, 'TRUFFLE\ngrocer'], [180, 7.8, 13.95, 'GUILD OF\nDIGGERS']]) k.within(x, 2.5, z, t, k => hanging(k, 0, 0, 0, k => k.sign(0, 0, 0, 0.78, 0.44, words, { paper: '#8a5a3a', ink: '#fff0c8' }), { w: 0.82, reach: 1, h: 0.48 }))
+  for (const [t, x, z, words] of [[0, -16.4, -13.95, 'THE LONG NAP\ninn'], [0, -8.2, -13.95, 'WICK\nlamps'], [0, 4.8, -13.95, 'CRUMB\nbakery'], [180, -11.6, 13.95, 'BATHS'], [180, -3.1, 13.95, 'TRUFFLE\ngrocer'], [180, 7.8, 13.95, 'GUILD OF\nDIGGERS']]) k.within(x, 2.5, z, t, k => hanging(k, 0, 0, 0, k => k.sign(0, 0, 0, 0.78, 0.44, words, { as: 'burnt', font: 'cave', paper: '#8a5a3a', ink: '#fff0c8' }), { w: 0.82, reach: 1, h: 0.48 }))
   // Behind these barrels there is nothing at all.
   for (const [x, z] of [[-25.9, -23.4], [-25.1, -24], [-28.5, -22.4], [-29.2, -23]]) barrel(k, x, F(x, z), z)
-  barrel(k, -25.9, F(-25.9, -23.4) + 0.72, -23.4); k.within(-24.4, F(-24.4, -22), -22, 60, k => k.bar([0, 0, 0], [0, 1.2, 0], 0.04, 'grain 6b4229').box(0, 0.85, 0.04, 1.2, 0.4, 0.03, 'planks b98a55').sign(0, 1.05, 0.06, 1.1, 0.34, 'NOTHING HERE', { paper: '#b98a55', ink: '#3a2418' }))
+  barrel(k, -25.9, F(-25.9, -23.4) + 0.72, -23.4); k.within(-24.4, F(-24.4, -22), -22, 60, k => k.bar([0, 0, 0], [0, 1.2, 0], 0.04, 'grain 6b4229').box(0, 0.85, 0.04, 1.2, 0.4, 0.03, 'planks b98a55').sign(0, 1.05, 0.06, 1.1, 0.34, 'NOTHING HERE', { as: 'burnt', paper: '#b98a55', ink: '#3a2418' }))
   // Posts where the roads leave.
   const [cx, cz, , , cy] = CITY, posts = (x, z, arms) => k.within(-cx, -cy, -cz, 0, k => post(k, cx + x, cy + F(x, z), cz + z, arms))
   posts(33, 9.4, [['UP TO THE SUN', 18, 374], ['BIG ECHO', -48, 440], ['UNDERPAW', cx, cz]]); posts(13.4, -27, [['THE TANGLE', -85, 344], ['UNDERPAW', cx, cz]])
@@ -197,7 +197,7 @@ function city(shell, inside, blind) {
   // The tower clock. Nobody here has seen the sun go down, so it only says what is certain.
   k.within(13.5, F(13.5, 1.5), 1.5, 0, k => {
     k.box(0, -0.3, 0, 1.5, 0.9, 1.5, 'slabs b8a898', { bevel: 0.05, solid: true }).box(0, 0.6, 0, 0.9, 3.4, 0.9, 'planks 8a5a3a', { bevel: 0.03, solid: true }).box(0, 4.0, 0, 1.5, 1.4, 1.5, 'planks a8743f', { bevel: 0.05 }).lathe(0, 5.4, 0, [[1.25, 0], [0.5, 0.7], [0, 1.5]], 'tiles b8503a', { sides: 4, turn: 45 })
-    for (const t of [0, 90, 180, 270]) k.within(0, 4.7, 0, t, k => k.lathe(0, 0, 0.75, [[0, 0], [0.58, 0], [0.58, 0.05], [0, 0.05]], 'glow fff0cc', { sides: 24, tip: 90 }).sign(0, 0, 0.815, 0.76, 0.42, 'NOW', { paper: '#fff0cc', ink: '#5a3a24' })); glow(k, 0, 4, 0, 12)
+    for (const t of [0, 90, 180, 270]) k.within(0, 4.7, 0, t, k => k.lathe(0, 0, 0.75, [[0, 0], [0.58, 0], [0.58, 0.05], [0, 0.05]], 'glow fff0cc', { sides: 24, tip: 90 }).sign(0, 0, 0.815, 0.76, 0.42, 'NOW', { as: 'burnt', font: 'cave', paper: '#fff0cc', ink: '#5a3a24' })); glow(k, 0, 4, 0, 12)
   })
   // Planters round the square, tables before the bakery, and what always stands about in a town.
   for (const [x, z, c, n] of [[-7.6, -6.2, BLUE, 1], [7.8, -6.4, PINK, 2], [-7.4, 7, GOLDEN, 3], [7.6, 7.2, LILAC, 4]]) { const y = F(x, z); k.lathe(x, y, z, [[0, -0.2], [0.8, -0.2], [0.95, 0.5], [0.8, 0.5], [0.76, 0.4], [0, 0.42]], 'plaster c8a888', { sides: 12 }).solid(x - 0.75, z - 0.75, x + 0.75, z + 0.75, y - 0.2, y + 0.5); for (let i = 0; i < 6; i++) mushroom(k, x + (i ? 0.45 : 0) * sin(i * 1.26 + n), y + 0.42, z + (i ? 0.45 : 0) * cos(i * 1.26 + n), i ? 0.2 : 0.36, i ? 0.3 + 0.05 * i : 0.95, c, n + i); glow(k, x, y + 1.6, z, 6, c === BLUE ? [0.3, 0.9, 0.85] : c === PINK ? [0.95, 0.4, 0.75] : c === LILAC ? [0.62, 0.42, 1] : [1, 0.66, 0.3]) }

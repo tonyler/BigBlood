@@ -59,7 +59,7 @@ function paddle(shell, inside) {
   shell.box(-8.95, 8.02, 0, 2.1, 0.18, 2.5, B, { bevel: 0.03, solid: true }).box(-6.3, 8.08, -0.75, 3.8, 0.12, 0.8, 'f4f0e6', { bevel: 0.03, solid: true })
   shell.vine(-10.3, 0, 0, 4.2, 6.4, [-1, 0], 1.2).bar([-9.8, 6.4, -1], [-10.3, 6.4, 0], 0.05, STEEL, 5).bar([-9.8, 6.4, 1], [-10.3, 6.4, 0], 0.05, STEEL, 5)
   shell.vine(-7.55, 0.65, 4.2, 8.2, 10.2, [1, 0], 1.3).bar([-8.1, 10.2, 1], [-7.55, 10.2, 0.65], 0.05, STEEL, 5).bar([-9.8, 10.2, -1], [-8.1, 10.2, -1], 0.06, 'metal e8574a', 6).bar([-9.8, 10.2, 1], [-8.1, 10.2, 1], 0.06, 'metal e8574a', 6)
-  shell.within(-9.95, 9.5, 0, -90, k => k.sign(0, 0, 0, 1.9, 0.7, 'DEEP END', { paper: '#e8574a', ink: '#fff4dc' }))
+  shell.within(-9.95, 9.5, 0, -90, k => k.sign(0, 0, 0, 1.9, 0.7, 'DEEP END', { as: 'enamel', font: 'block', paper: '#e8574a', ink: '#fff4dc' }))
   // A parasol, a ring to be saved with, and the board with the news.
   for (const [x, z, c] of [[3.4, 7.2, 'e8574a'], [-1.6, 7.4, '5f9ac8']]) shell.bar([x, 0, z], [x, 2.5, z], 0.06, WHITE, 6).lathe(x, 2.1, z, [[1.7, 0], [1.1, 0.42], [0, 0.72]], `cloth ${c}`, { sides: 12 }).lathe(x, 2.04, z, [[0, 0.62], [1.05, 0.38], [1.68, 0]], 'cloth f4f0e6', { sides: 12 })
   for (const x of [3.4, -1.6]) inside.within(x, 0, 8.1, 180, k => { k.box(0, 0.24, 0, 0.8, 0.1, 1.7, 'cloth f4f0e6', { solid: true }).box(0, 0.3, -0.85, 0.8, 0.1, 0.8, 'cloth f4f0e6', { tip: -48 }).seat(0, 0.38, 0.1); for (const s of [-1, 1]) for (const t of [-1, 1]) k.box(s * 0.33, 0, t * 0.7, 0.07, 0.26, 0.07, OAK) })
@@ -126,7 +126,7 @@ function contest(shell, inside) {
     const u = sin(t * PI / 180), q = cos(t * PI / 180); inside.within(x + u * (s + 0.75), 0, z + q * (s + 0.75), t, k => k.box(0, 0, 0, 0.06, 0.4, 0.06, OAK).sign(0, 0.45, 0.04, 1.2, 0.3, w, { paper: '#fff4dc' }))
   }
   inside.drum(5.4, 0, 5, 1.1, 0.05, 'wet bfe0f0', { sides: 14, bevel: 0 }).lathe(5.2, 0.05, 4.9, [[0.4, 0], [0.4, 0.12], [0.3, 0.12]], 'cloth 8a5fb0', { sides: 12 }).ball(5.8, 0.1, 5.3, 0.1, INK, { sides: 6 }).ball(5.5, 0.1, 5.5, 0.07, INK, { sides: 6 })
-  inside.within(5.4, 0, 6.6, 0, k => k.box(0, 0, 0, 0.06, 0.4, 0.06, OAK).sign(0, 0.5, 0.04, 1.7, 0.42, 'WINNER 1994\nvery tall then', { paper: '#fff4dc' }))
+  inside.within(5.4, 0, 6.6, 0, k => k.box(0, 0, 0, 0.06, 0.4, 0.06, OAK).sign(0, 0.5, 0.04, 1.7, 0.42, 'WINNER 1994\nvery tall then', { as: 'brass', paper: '#d2a850' }))
   inside.dog(1.7, 2.6, 160, { name: 'Frost', look: tidy({ coat: 'cream', hat: 'beanie', hatColour: 'navy', neck: 'scarf', neckColour: 'coral', top: 'vest', topColour: 'navy', glasses: 'round' }), doing: { loop: 'look', calm: true }, lines: ['Points for ears, for sitting still and for not melting.', 'The big one wins every year. It is also the only one that enters every year.', 'I gave last year\'s winner a fire to warm up. I do not talk about it.', 'Do not eat the yellow scarf. I mean the snow. No, both.'] })
   board(inside, -1.6, 1.3, 7, 2.4, 0.7, 'SNOW DOG CONTEST\nplease do not breathe on them')
   inside.ware('Carrot', 5, 0.07, 5.4, { tip: 90, turn: 30 }).ware('Trophy', 3.3, 0.03, 2.2).ware('Pencil', 2.3, 0.07, 3.6, { tip: 90 }).ware('Hat', 6, 0.09, 4.4).ware(PARACHUTE, 0.8, 5.34, -6.4)
@@ -270,7 +270,7 @@ function ropes(shell, inside) {
   // The knot of the house. No end was ever found.
   const S = 1.25, tie = t => [S * (sin(t) + 2 * sin(2 * t)), 5.3 + S * (cos(t) - 2 * cos(2 * t)), -6.2 - 1.1 * sin(3 * t)]
   for (let i = 0; i < 54; i++) { const a = tie(i * 2 * PI / 54), b = tie((i + 1.12) * 2 * PI / 54); shell.bar(a, b, 0.52, i % 2 ? R : 'grain b88c54', 9); if (i % 3 === 0) shell.solid(a[0] - 0.5, a[2] - 0.5, a[0] + 0.5, a[2] + 0.5, a[1] - 0.5, a[1] + 0.5) }
-  shell.box(0, 0, -6.2, 3.6, 1.3, 3, 'rock 9a948c', { bevel: 0.08, solid: true }); inside.sign(0, 0.85, -4.68, 2.6, 0.5, 'KNOT KNOWN', { paper: '#fff4dc' })
+  shell.box(0, 0, -6.2, 3.6, 1.3, 3, 'rock 9a948c', { bevel: 0.08, solid: true }); inside.sign(0, 0.85, -4.68, 2.6, 0.5, 'KNOT KNOWN', { as: 'card', font: 'carved', paper: '#fff4dc' })
   // The hall is a frame: five ropes hang in it, and one leads somewhere.
   for (const x of [-7.4, 0, 7.4]) for (const z of [-0.9, 1.5]) shell.box(x, 0, z, 0.3, 6, 0.3, D, { bevel: 0.03, solid: true }); for (const z of [-0.9, 1.5]) shell.box(0, 6, z, 15.4, 0.3, 0.34, D, { bevel: 0.03 })
   for (const s of [-1, 1]) shell.box(0, 6.75, 0.3 + s * 0.95, 16, 0.14, 2.3, 'cloth c8504a', { tip: s * 26, bevel: 0 })
@@ -312,10 +312,10 @@ function queue(shell, inside) {
     k.box(0, 0, 0, 3.4, 3, 2.2, 'planks 6f9a8a', { bevel: 0.05, solid: true }).box(0, 1, 1.12, 1.7, 1.1, 0.06, INK, { bevel: 0 }).box(0, 0.9, 1.2, 2, 0.12, 0.4, W).box(0, 3, 0, 3.8, 0.2, 2.7, 'tiles c8604a', { bevel: 0.03, solid: true })
     for (let i = 0; i < 6; i++) k.box(-1.5 + i * 0.6, 2.3, 1.3, 0.6, 0.08, 0.7, i % 2 ? 'cloth f4f0e6' : 'cloth e8574a', { bevel: 0, tip: 24 })
   })
-  inside.within(-6.52, 1.55, 1.6, 90, k => k.sign(0, 0, 0, 1.3, 0.5, 'BACK IN\n5 MINUTES', { paper: '#fff4dc' }))
+  inside.within(-6.52, 1.55, 1.6, 90, k => k.sign(0, 0, 0, 1.3, 0.5, 'BACK IN\n5 MINUTES', { as: 'note', paper: '#fff4dc' }))
   // How far it has come, to be seen from the sea.
   shell.box(-1, 0, -4, 2.2, 7.4, 1.6, 'plaster ece4d4', { bevel: 0.06, solid: true }).box(-1, 0, -4, 2.8, 0.6, 2.2, 'rock 8a8a92', { bevel: 0.05, solid: true }).box(-1, 7.4, -4, 5, 2.4, 1.2, INK, { bevel: 0.08, solid: true }).lathe(-1, 9.8, -4, [[0.6, 0], [0.5, 0.3], [0, 0.5]], 'metal f2bc3c', { sides: 12 })
-  for (const s of [0, 180]) shell.within(-1, 8.6, -4, s, k => k.sign(0, 0.55, 0.62, 4.4, 0.7, 'NOW SERVING', { paper: '#2c2430', ink: '#ffe08a', glow: true }).sign(0, -0.45, 0.62, 2, 1.1, '3', { paper: '#2c2430', ink: '#ff8a5a', glow: true }))
+  for (const s of [0, 180]) shell.within(-1, 8.6, -4, s, k => k.sign(0, 0.55, 0.62, 4.4, 0.7, 'NOW SERVING', { as: 'dots', paper: '#2c2430', ink: '#ffe08a', glow: true }).sign(0, -0.45, 0.62, 2, 1.1, '3', { as: 'dots', paper: '#2c2430', ink: '#ff8a5a', glow: true }))
   shell.vine(1.6, -4, 0, 9.8, 10.6, [1, 0], 1.1).bar([1.6, 10.6, -4], [-0.4, 10.6, -4], 0.05, STEEL, 5).bar([-0.4, 9.8, -4], [-0.4, 10.6, -4], 0.05, STEEL, 5)
   inside.dog(-8.4, 5.2, 90, { name: 'Next', look: tidy({ coat: 'pink', marks: 'spots', neck: 'bandana', neckColour: 'sky', ears: 'floppy', eyes: 'happy' }), doing: { loop: 'look' }, lines: ['Please do not push in. I only came yesterday, and already I am last.', 'What is it for? I did not want to ask. Everybody looks so sure.', 'The one in front of me has not moved. Very calm dog. A bit cold.', 'I have number four hundred and twelve. It is going to be a good day.'] })
   for (let i = 0; i < 7; i++) { const x = -6.8 + i * 2; inside.drum(x, 0, 6.3, 0.16, 0.05, 'metal c99a3c', { sides: 8 }).bar([x, 0, 6.3], [x, 0.62, 6.3], 0.03, 'metal f2bc3c', 6); if (i < 6) inside.bar([x, 0.56, 6.3], [x + 1, 0.42, 6.3], 0.035, 'cloth c8504a', 5).bar([x + 1, 0.42, 6.3], [x + 2, 0.56, 6.3], 0.035, 'cloth c8504a', 5) }

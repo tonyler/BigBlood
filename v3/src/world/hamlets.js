@@ -83,7 +83,7 @@ function woods(shell, inside, blind) {
   for (const [x, z, h, r] of [[2.7, -11.6, 3.2, 0.8], [-0.4, -12.9, 2.7, 0.75], [-3.9, -14.6, 3.1, 0.8]]) stump(shell, x, z, h, r)
   springy(shell, -10.5, -5.4, 1.5, 0.95, 9.6); springy(shell, -11.2, 8.4, 2.6, 0.95, 10.4)
   shell.dog(4.4, 0.2, 60, { name: 'Timber', look: tidy({ coat: 'choco', beard: 'beard', hairColour: 'bark', hat: 'beanie', hatColour: 'coral', top: 'stripes', topColour: 'coral', bottom: 'trousers', bottomColour: 'navy', weight: 0.7, brows: 'bushy' }), doing: { wave: 1 }, lines: ['Welcome to Barkwood. We bark, it is wood. Took us a year to find that name.', 'The log steps go up to the lookout. Count them. I always fall asleep at twelve.', 'Far east of here is a hill with a cave in it. I went in once. I came out faster.', 'Soup is ready in the cookhouse. It is always ready. It is always the same soup.'] })
-  shell.sign(8.9, 2.02, 10.86, 1.5, 0.3, 'SOUP', { paper: '#7a3a2c', ink: '#ffe9b8' })
+  shell.sign(8.9, 2.02, 10.86, 1.5, 0.3, 'SOUP', { as: 'burnt', font: 'brush', paper: '#7a3a2c', ink: '#ffe9b8' })
 }
 function stump(k, x, z, h, r) {
   k.lathe(x, -0.3, z, [[r * 1.35, 0], [r * 1.05, 0.7], [r, h + 0.3 - 0.04], [r * 0.95, h + 0.3], [0, h + 0.3]], BARK, { sides: 12 }).drum(x, h - 0.02, z, r * 0.86, 0.035, HEART, { sides: 12, bevel: 0 }).drum(x, h + 0.005, z, r * 0.5, 0.02, 'd9a868', { sides: 12, bevel: 0 }).drum(x, h + 0.012, z, r * 0.3, 0.02, HEART, { sides: 10, bevel: 0 })
@@ -243,7 +243,7 @@ function sea(shell, inside, blind) {
   for (let i = 0; i < 7; i++) log(shell, [91.4, -2.72, -13.6 - i * 0.42], [94.8, -2.72, -13.6 - i * 0.42], 0.21, 'grain a8845c'); shell.solid(91.4, -16.4, 94.8, -13.4, -3.4, -2.52); crate(shell, 92, -2.52, -15.6, 0.7, 0, 'planks f2b844'); shell.ware(BINOCULARS, 92, -1.76, -15.6); shell.bar([94.3, -2.6, -15.9], [94.3, -0.4, -15.9], 0.05, OAK, 6).board([[94.3, -0.45], [94.32, -1.1], [95.3, -0.75]], -15.91, -15.89, 'cloth e8604a')
   shell.dog(30, 4.9, 170, { name: 'Captain Barnacle', look: tidy({ coat: 'silver', beard: 'beard', hairColour: 'cream', hat: 'cap', hatColour: 'navy', top: 'stripes', topColour: 'navy', bottom: 'trousers', bottomColour: 'navy', shoes: 'boots', shoesColour: 'sun', weight: 0.6 }), doing: { wave: 1 }, lines: ['Ahoy! This is Saltpaw. My house is a boat. It sails very slowly.', 'East in the bay, under the waves, lies a city. Dive and look. Wipe your paws first.', 'Climb the lighthouse by its rope. I would show you, but I am a captain, not a monkey.', 'Crates, roof, roof, roof, net, crow’s nest. That is my way to breakfast.'] }, Y)
   shell.dog(64.4, 3.2, -90, { name: 'Nell', look: tidy({ coat: 'mint', hat: 'straw', neck: 'bandana', neckColour: 'coral', top: 'tee', topColour: 'cream', bottom: 'shorts', bottomColour: 'sky', cheeks: 'freckles' }), doing: { sit: 0, loop: 'look' }, lines: ['I am fishing. The rod is at home. So is the bait.', 'I dropped my binoculars on the raft at the far end. The floats are bouncy. I am not.', 'On calm days you can see roofs down there, further out to the east.'] }, QUAY)
-  shell.sign(33.2, Y + 2.05, 1.32, 1.4, 0.26, 'ON LAND', { paper: '#2f5f6a', ink: '#fff0d0' })
+  shell.sign(33.2, Y + 2.05, 1.32, 1.4, 0.26, 'ON LAND', { as: 'burnt', font: 'round', paper: '#2f5f6a', ink: '#fff0d0' })
 }
 // A house that was a boat: turned over, set on short walls, its bow over the door.
 function keel(kits, x, y, z) {
@@ -280,7 +280,7 @@ function light(k, under) {
     k.drum(0, y, 0, 0.85, 0.35, 'd9503f', { sides: 14 }).drum(0, y + 0.34, 0, 0.78, 1.15, 'glow ffe9a8', { sides: 12, bevel: 0 }); ring(6, 0.82, (a, b) => k.bar([a, y + 0.3, b], [a, y + 1.5, b], 0.035, '3f4a56', 5))
     k.lathe(0, y + 1.46, 0, [[1.1, 0], [1.12, 0.08], [0.6, 0.62], [0.12, 0.9], [0.1, 1.1], [0, 1.12]], 'd9503f', { sides: 14 }).ball(0, y + 2.62, 0, 0.13, 'metal e8c060', { sides: 9 }).solid(-0.72, -0.72, 0.72, 0.72, y, y + 2)
     k.bar([0, y + 1.75, 0.6], [0, y + 2.7, 2.1], 0.06, '3f4a56', 6).vine(0, 1.92, foot + 0.02, y, y + 2.62, [0, 1])
-    k.box(0, foot + 1.55, 1.72, 1.1, 0.46, 0.06, 'planks 3f7a86', { tip: -5 }).within(0, foot + 1.78, 1.77, 0, k => k.sign(0, 0, 0, 1.02, 0.36, 'UP? ROPE!', { paper: '#3f7a86', ink: '#fff3d0' }), { tip: -5 })
+    k.box(0, foot + 1.55, 1.72, 1.1, 0.46, 0.06, 'planks 3f7a86', { tip: -5 }).within(0, foot + 1.78, 1.77, 0, k => k.sign(0, 0, 0, 1.02, 0.36, 'UP? ROPE!', { as: 'burnt', font: 'cave', paper: '#3f7a86', ink: '#fff3d0' }), { tip: -5 })
     k.ware(PARACHUTE, 1.25, y + 0.14, -1.1)
   })
 }
@@ -325,7 +325,7 @@ function alps(shell, inside, blind) {
       for (const z of [-2.2, -4.2]) { table(k, 1.9, z, 0, { w: 2.6, d: 0.75 }); for (const s of [-1, 1]) bench(k, 1.9, z + s * 0.66, s > 0 ? 180 : 0, { w: 2.3, colour: 'planks b0793f', iron: '6b4229' }); mug(k, 1.2, 0.48, z, 'fbf6ea'); mug(k, 2.6, 0.48, z + 0.1, 'fbf6ea'); plate(k, 1.9, 0.48, z, 'Loaf', '4f7f5a'); k.ware('Candle', 2.2, 0.48, z) }
       counter(k, -2.6, -4.9, 0, { w: 2.6, h: 0.54, colour: 'planks 4f7f5a', till: 0.8 }); shelf(k, -2.6, -6.2, 0, { w: 2.4, h: 1.5, of: ['bottles', 'loaves', 'jars', 'bottles'], rows: 4 }); wheel(k, -3.2, 0.54, -4.9, 0.24); wheel(k, -2.6, 0.54, -4.85, 0.2, true); stove(k, -3.6, -2.6, 90, 2.4); rug(k, -1.4, -1.6, 1.4, 1.7, 'cloth 4f7f5a'); pendant(k, 1.9, -2.2, { from: 2.32, h: 0.5, colour: '4f7f5a' }); pendant(k, 1.9, -4.2, { from: 2.32, h: 0.5, colour: '4f7f5a' }); picture(k, 2.4, 1.5, -6.34, 0.9, 0.62, 'sun', { draw: 'child' }); k.ware(CORN, -2, 0.62, -4.9)
       chimney(out, -3, -5.6, 2.4, 6, 'blocks a9a4b2 .4 .25'); out.within(0, 0, 0, 0, k => balcony(k, 4.4, 2.55, ['f6c945', 'e8574a', 'f3a0c0'])); blooms(out, 1, 0.5, 0.16, 1.2, ['f6c945', 'ffffff', 'e8574a'])
-      out.sign(2.95, 2.03, 0.07, 1.5, 0.28, 'CHEESE INN', { paper: '#f4e8d2', ink: '#7a3020', font: 'serif' })
+      out.sign(2.95, 2.03, 0.07, 1.5, 0.28, 'CHEESE INN', { as: 'brush', font: 'farm', paper: '#f4e8d2', ink: '#7a3020' })
     } })
   // Where Yodel sleeps, when Yodel sleeps.
   cottage(kits, 14.5, 0.12, 3, -90, { ...STONE, w: 6.2, d: 5.6, out: 'planks 9a6238', skin: 'logs', base: 'blocks a39eac .55 .3', front: [door(1.2, 1.4, 1.8, { leaf: 'planks 4f8fc0' }), pane(-1.4, 1.3, 0.6, 1.8, { shut: 'planks 4f8fc0' })], left: [pane(0, 1.2)], right: [pane(0, 1.2)], back: [pane(0, 1.5)], roof: { ...ROOF, rise: 2.6 },
@@ -357,7 +357,7 @@ function alps(shell, inside, blind) {
   shell.within(0, 0.18, 0, 0, k => {
     rail(k, 0, [[-9, 14.4], [-9, 10.6], [-7.1, 10.6]]); rail(k, 0, [[-5.3, 10.6], [-3, 10.6], [-3, 16.4], [-9, 16.4], [-9, 14.4]])
     k.within(-5.3, 0, 10.6, 62, k => rail(k, 0, [[0, 0], [1.6, 0.01]])); k.box(-6, 0.1, 15.5, 2.2, 0.34, 0.6, 'planks 9a6238', { solid: true }).box(-6, 0.36, 15.5, 2, 0.12, 0.44, 'grain e2bc58'); k.box(-4, 0, 12, 0.9, 0.5, 0.9, 'blocks a9a4b2 .5 .3', { solid: true })
-    k.box(-8, 0.02, 10.52, 1.3, 0.62, 0.05, 'planks c89a62').within(-8, 0.33, 10.48, 180, k => k.sign(0, 0, 0, 1.16, 0.48, 'GOATS\nback at five', { paper: '#c89a62', ink: '#3a2418' }))
+    k.box(-8, 0.02, 10.52, 1.3, 0.62, 0.05, 'planks c89a62').within(-8, 0.33, 10.48, 180, k => k.sign(0, 0, 0, 1.16, 0.48, 'GOATS\nback at five', { as: 'burnt', font: 'cave', paper: '#c89a62', ink: '#3a2418' }))
   })
   // Over the roofs, all the way round: bales up, the bridges of the bell, hay in between, posts of ice.
   bale(shell, -16.2, 0, -12, 90); bale(shell, -16.2, 0, -10.6, 90); bale(shell, -16.15, 0.78, -12.1, 90); bale(shell, -17.3, 0, -12.1, 90)
@@ -387,7 +387,7 @@ function belfry(k) {
     // A clock that is always at breakfast.
     for (const t of [0, 90, -90, 180]) k.within(0, 4.3, 0, t, k => { k.drum(0, 0, 0, 0.72, 0.08, 'grain 7a4a2c', { sides: 20 }).drum(0, 0.05, 0, 0.62, 0.05, 'fff6e6', { sides: 20 }); for (let i = 0; i < 12; i++) k.box(0.5 * sin(i * PI / 6), 0.095, 0.5 * cos(i * PI / 6), 0.05, 0.02, 0.05, '7a4a2c', { bevel: 0 }); k.bar([0, 0.12, 0], [0.3, 0.12, -0.17 * 0 + 0.12], 0.025, '3a3444', 5).bar([0, 0.12, 0], [0, 0.12, -0.46], 0.02, 'c8483a', 5) }, { tip: 90 })
     for (const t of [0, 90]) k.within(0, 2.2, 0, t, k => { for (const s of [-1, 1]) k.box(0, 0, s * 1.55, 0.5, 0.9, 0.08, 'grain 7a4a2c').box(0, 0.08, s * 1.6, 0.34, 0.74, 0.03, 'glass 5b6f86', { bevel: 0 }) })
-    k.within(0, 1.2, 1.55, 0, k => k.box(0, -0.16, 0, 1.2, 0.36, 0.06, 'planks c89a62').sign(0, 0.02, 0.035, 1.1, 0.3, 'HOWLHORN', { paper: '#c89a62', ink: '#3a2418', font: 'serif' }))
+    k.within(0, 1.2, 1.55, 0, k => k.box(0, -0.16, 0, 1.2, 0.36, 0.06, 'planks c89a62').sign(0, 0.02, 0.035, 1.1, 0.3, 'HOWLHORN', { as: 'burnt', font: 'carved', paper: '#c89a62', ink: '#3a2418' }))
     // The bell and what it hangs from.
     k.box(0, y + 2.4, 0, 3, 0.2, 0.2, 'grain 7a4a2c').box(0, y + 2.4, 0, 0.2, 0.2, 3, 'grain 7a4a2c').lathe(0, y + 1.2, 0, [[0.5, 0], [0.56, 0.02], [0.52, 0.12], [0.36, 0.4], [0.3, 0.85], [0.2, 1], [0, 1.03]], 'metal e8b84a', { sides: 16 }).ball(0, y + 1.2, 0, 0.11, '6b4a3a', { sides: 9 }).bar([0, y + 2.2, 0], [0, y + 2.45, 0], 0.05, '4a4650', 6).solid(-0.35, -0.35, 0.35, 0.35, y + 1.15, y + 2.4)
     for (const [r, h, c, s] of [[2.55, y + 2.5, ROOFWOOD, 0], [2.45, y + 2.66, SNOW, 0]]) k.within(0, h, 0, 45, k => k.lathe(0, 0, 0, [[r * 0.98, 0], [r, 0.1], [r * 0.42, 1.5], [0.07, 3.5 + s], [0, 3.5 + s]], c, { sides: 4 }))
@@ -467,7 +467,7 @@ function reeds(shell, inside, blind) {
   bongo(shell, 0, -5.4, Y, Y + 0.6, 1.35, 9, 0); bongo(shell, -2.6, -6.9, Y, Y + 0.95, 0.72, 8, 1); bongo(shell, 2.5, -7, Y, Y + 0.8, 0.6, 7.4, 2); bongo(shell, -4.6, -7.6, Y, Y + 0.5, 0.45, 6, 3)
   for (const [x, z, c] of [[-3.4, -1.2, '3f8f86'], [3.2, -1.4, 'd9953a'], [-1.6, -1.9, 'c8583f']]) shell.lathe(x, Y, z, [[0.42, 0], [0.46, 0.08], [0.36, 0.16], [0, 0.15]], 'cloth ' + c, { sides: 13 }).solid(x - 0.35, z - 0.35, x + 0.35, z + 0.35, Y, Y + 0.14).seat(x, Y + 0.17, z)
   for (const x of [-1.62, 1.62]) shell.bar([x, under(x, 1) - 0.3, 1.1], [x, Y + 2.3, 1.1], 0.09, CANE, 8).solid(x - 0.1, 1, x + 0.1, 1.2, -0.5, Y + 2.3)
-  shell.bar([-2.1, Y + 2.2, 1.1], [2.1, Y + 2.2, 1.1], 0.08, CANE, 8).within(0, Y + 1.8, 1.16, 0, k => k.box(0, -0.21, 0, 1.9, 0.44, 0.05, 'planks 7a4a2c').sign(0, 0, 0.03, 1.8, 0.38, 'BONGO BEND', { paper: '#7a4a2c', ink: '#ffe2a0' })).bar([-0.7, Y + 2.2, 1.1], [-0.7, Y + 2, 1.15], 0.02, CORD, 4).bar([0.7, Y + 2.2, 1.1], [0.7, Y + 2, 1.15], 0.02, CORD, 4)
+  shell.bar([-2.1, Y + 2.2, 1.1], [2.1, Y + 2.2, 1.1], 0.08, CANE, 8).within(0, Y + 1.8, 1.16, 0, k => k.box(0, -0.21, 0, 1.9, 0.44, 0.05, 'planks 7a4a2c').sign(0, 0, 0.03, 1.8, 0.38, 'BONGO BEND', { as: 'burnt', font: 'cave', paper: '#7a4a2c', ink: '#ffe2a0' })).bar([-0.7, Y + 2.2, 1.1], [-0.7, Y + 2, 1.15], 0.02, CORD, 4).bar([0.7, Y + 2.2, 1.1], [0.7, Y + 2, 1.15], 0.02, CORD, 4)
   // Up over the straw: the drum by the kitchen, the long bridge from ridge to ridge, a drum in each gap.
   bongo(shell, -13, -7.7, Y, Y + 0.6, 0.8, 9.2, 3)
   { const top = Y + 0.1 + 2.4 + 2.7 + 0.36; planks(shell, [-13.7, -4, top], [0, -4, top - 0.95], 1.2, 0.35); planks(shell, [0, -4, top - 0.95], [13.7, -4, top], 1.2, 0.35)

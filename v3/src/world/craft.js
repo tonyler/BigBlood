@@ -271,7 +271,7 @@ export const post = (k, x, y, z, arms) => k.within(x, y, z, 0, k => {
   k.bar([0, 0, 0], [0, 1.9, 0], 0.045, OAK).solid(-0.06, -0.06, 0.06, 0.06, 0, 1.9)
   arms.forEach(([text, a, b], i) => k.within(0, 1.55 - i * 0.27, 0, Math.atan2(z - b, a - x) * 180 / PI, k => {
     k.box(0.42, 0, 0, 0.8, 0.2, 0.035, 'planks b98a55').board([[0.82, 0], [0.98, 0.1], [0.82, 0.2]], -0.0175, 0.0175, 'b98a55')
-    for (const s of [1, -1]) k.within(0.42, 0.1, s * 0.02, s > 0 ? 0 : 180, k => k.sign(0, 0, 0, 0.74, 0.17, text, { paper: '#b98a55', ink: '#3a2418' }))
+    for (const s of [1, -1]) k.within(0.42, 0.1, s * 0.02, s > 0 ? 0 : 180, k => k.sign(0, 0, 0, 0.74, 0.17, text, { as: 'tag', paper: '#b98a55', ink: '#3a2418' }))
   }))
 })
 export { GOLD, INK, FLAT }

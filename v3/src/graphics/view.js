@@ -143,7 +143,7 @@ for (const name of ['position', 'normal']) NOTHING.setAttribute(name, new Float3
 
 const ABOVE = new Vector3()
 export class View {
-  constructor(canvas, records, shade, quality, steady, map, village, rides, course, stowing) {
+  constructor(canvas, records, shade, quality, steady, map, village, rides, course, stowing, writer) {
     this.canvas = canvas
     this.quality = quality
     this.steady = steady
@@ -163,7 +163,7 @@ export class View {
         this.traces = new Traces(this.valley, this.live)
         this.arena = new Arena(this.valley, this.live)
       },
-      () => { this.built = village && new Built(this.valley, village, stowing); this.works = village && new Works(this.valley, this.built) },
+      () => { this.built = village && new Built(this.valley, village, stowing, writer); this.works = village && new Works(this.valley, this.built) },
       () => {
         this.under = village && new Under(this.valley, this.built.paint, village.glows ?? [])
         this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
@@ -361,6 +361,7 @@ export class View {
     this.burrows?.update(camera.position, dt); this.gale?.update(camera.position, dt, walker.now); this.doorway?.update(camera.position, dt, this.heart, this.ages)
     this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60, dt && this.quality.haze ? camera.position.y - ground(camera.position.x, camera.position.z) : 0); this.valley.deep = !!this.under?.deep
     this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt); this.works?.update(camera.position, this.valley.deep)
+    this.built?.closer.update(renderer, camera, this.height, dt)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false

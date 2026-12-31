@@ -1,5 +1,25 @@
 Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) Alegreya-Italic[wght].ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
 
+The faces of the signs, sign-*.woff2, are cut down to the letters the signs need and carry names of their own, as the licence asks.
+They come from these, all under the same SIL Open Font License, Version 1.1, below:
+
+sign-slab: Alfa Slab One. Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+sign-block: Bungee. Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+sign-cave: Caesar Dressing. Copyright (c) 2011, Open Window (https://profiles.google.com/openwindowfonts/about), with Reserved Font Name "Caesar Dressing".
+sign-round: Fredoka. Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+sign-carved: Cinzel. Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+sign-stage: Limelight. Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Limelight".
+sign-lines: Monoton. Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk), with Reserved Font Names "Monoton"
+sign-brush: Oleo Script. Copyright (c) 2012, Soytutype (contact@soytutype.com.ar|soytutype@gmail.com), with Reserved Font Name "Oleo Script"
+sign-paw: Patrick Hand. Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+sign-speed: Racing Sans One. Copyright (c) 2012, Pablo Impallari (www.impallari.com|impallari@gmail.com),Rodrigo Fuenzalida (www.rfuenzalida.com|hello@rfuenzalida.com), with Reserved Font Name Racing Sans.
+sign-farm: Rye. Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Rye".
+sign-stencil: Stardos Stencil. Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk), with Reserved Font Names "Stardos" and "Stardos Stencil".
+sign-tube: Tilt Neon. Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts)
+
+Only sign-diner is under another one, the Apache License, Version 2.0, see LICENSE-diner. It comes from Yellowtail,
+Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI), and was changed: cut down and renamed.
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL

@@ -66,7 +66,7 @@ export function arch(k, x, y, z, turn, w, high, text, colour) {
       k.solid(s * w / 2 - 0.15, -0.15, s * w / 2 + 0.15, 0.15, 0, high)
     }
     k.box(0, high - 0.02, 0, w + 0.5, 0.62, 0.3, colour, { bevel: 0.1 })
-    for (const s of [0, 180]) k.within(0, high + 0.29, 0, s, k => k.sign(0, 0, 0.155, w + 0.1, 0.46, text, { paper: '#' + colour, ink: '#fff8ea', font: 'round' }))
+    for (const s of [0, 180]) k.within(0, high + 0.29, 0, s, k => k.sign(0, 0, 0.155, w + 0.1, 0.46, text, { as: 'cloth', font: 'block', paper: '#' + colour, ink: '#fff8ea' }))
   })
 }
 export const pole = (k, [x, z], y) => k.bar([x, y, z], [x, y + 1.5, z], 0.028, WHITE, 8).ball(x, y + 1.53, z, 0.055, SUN, { sides: 10 })
@@ -74,7 +74,7 @@ export const pole = (k, [x, z], y) => k.bar([x, y, z], [x, y + 1.5, z], 0.028, W
 export function course(k) {
   k.within(0, GROUND, 0, 0, k => {
     // The way in, from the street between the cottage and the garage.
-    k.within(38.95, 0, 109.9, 0, k => { k.bar([0, 0, 0], [0, 1.5, 0], 0.045, WHITE).box(0.7, 1.08, 0, 1.25, 0.36, 0.05, PINK, { bevel: 0.02 }); for (const s of [0, 180]) k.within(0.7, 1.26, 0, s, k => k.sign(0, 0, 0.03, 1.15, 0.28, 'ZOOMIE RUN', { paper: '#' + PINK, ink: '#fff8ea', font: 'round' })); k.solid(-0.06, -0.06, 0.06, 0.06, 0, 1.5) })
+    k.within(38.95, 0, 109.9, 0, k => { k.bar([0, 0, 0], [0, 1.5, 0], 0.045, WHITE).box(0.7, 1.08, 0, 1.25, 0.36, 0.05, PINK, { bevel: 0.02 }); for (const s of [0, 180]) k.within(0.7, 1.26, 0, s, k => k.sign(0, 0, 0.03, 1.15, 0.28, 'ZOOMIE RUN', { as: 'cloth', font: 'block', paper: '#' + PINK, ink: '#fff8ea' })); k.solid(-0.06, -0.06, 0.06, 0.06, 0, 1.5) })
     arch(k, 41.25, 0, 125.4, 0, 4.4, 2.5, 'ZOOMIE RUN', PINK)
     for (const [z, n] of [[111.6, 2], [116.5, 2], [121.5, 2]]) arrows(k, 41.25, 0.004, z, 180, n)
     // Four blocks, and the plate with the sweeping bar.

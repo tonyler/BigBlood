@@ -214,7 +214,7 @@ const BUILD = {
       k.within(0, 5.05, -h.d / 2 + 0.7, 0, k => S.clock(k, 0, 0, 0.05), { size: 1.6 })
     },
     out(k) {
-      k.box(0, 2.18, 0.1, 4.2, 0.55, 0.09, 'planks 3f7a86').sign(0, 2.455, 0.15, 4.0, 0.45, 'SUNVALE SCHOOL', { paper: '#3f7a86', ink: '#fff3d0' })
+      k.box(0, 2.18, 0.1, 4.2, 0.55, 0.09, 'planks 3f7a86').sign(0, 2.455, 0.15, 4.0, 0.45, 'SUNVALE SCHOOL', { as: 'chalk', paper: '#2f4c46', ink: '#fff3d0' })
       for (const s of [-1, 1]) flowers(k, s * 1.7, 0, 0.4, 1.1)
       // A hopscotch before the door.
       ;[[0, 1.1], [0, 1.65], [-0.28, 2.2], [0.28, 2.2], [0, 2.75]].forEach(([x, z], i) => k.box(x, -0.05, z, 0.5, 0.012, 0.5, HUES[i], { bevel: 0 }))
@@ -261,7 +261,7 @@ const BUILD = {
       for (const y of [2.42, 2.55, 2.68]) k.box(0, y, 0.03, h.w + 0.06, 0.05, 0.05, y === 2.55 ? 'neon ff5a6a' : 'metal d5dbe0', { bevel: 0.01 })
       bone(k, 0, 4.35, -0.5, 1.9, 'neon ff7a8a 0'); for (const s of [-1, 1]) k.bar([s * 0.8, 3.2, -0.5], [s * 0.8, 4.2, -0.5], 0.05, STEEL)
     },
-    out(k) { k.box(0, 3.12, 0.16, 4.6, 0.62, 0.08, '3a2a44').sign(0, 3.43, 0.21, 4.4, 0.52, 'Bone Appétit', { paper: '#3a2a44', ink: '#ffe36a', font: 'script', glow: true }); k.within(2.2, 0, 1.5, -20, k => board(k, 'TODAY\nbone soup\ncorn cakes\npup cup')) },
+    out(k) { k.box(0, 3.12, 0.16, 4.6, 0.62, 0.08, '3a2a44').sign(0, 3.43, 0.21, 4.4, 0.52, 'Bone Appétit', { as: 'tube', font: 'diner', paper: '#3a2a44', ink: '#ffe36a', glow: true }); k.within(2.2, 0, 1.5, -20, k => board(k, 'TODAY\nbone soup\ncorn cakes\npup cup')) },
     fill(k) {
       counter(k, -0.6, -6.6, 0, { w: 6.6, h: 0.62, colour: 'd9483f', top: 'metal dfe4e8', till: 2.6 })
       for (const y of [0.2, 0.36]) k.box(-0.6, y, -6.33, 6.5, 0.04, 0.02, 'metal e8ecef')
@@ -295,7 +295,7 @@ const BUILD = {
       k.lathe(-4.3, 3.9, -1.2, [[0, 0], [0.5, 0.18], [0.7, 0.7], [0.5, 1.2], [0, 1.4]], 'disco ffffff 6', { sides: 18, smooth: true })
     },
     out(k) {
-      k.box(0, 2.62, 0.14, 5.4, 0.95, 0.12, '231b38').sign(0, 3.1, 0.21, 5.2, 0.85, 'CLUB HOWL', { paper: '#231b38', ink: '#ff7ac8', font: 'round', glow: true })
+      k.box(0, 2.62, 0.14, 5.4, 0.95, 0.12, '231b38').sign(0, 3.1, 0.21, 5.2, 0.85, 'CLUB HOWL', { as: 'lines', paper: '#231b38', ink: '#ff7ac8', glow: true })
       for (const s of [-1, 1]) { k.drum(s * 1.2, -0.05, 1.3, 0.12, 0.04, 'metal e8c060').bar([s * 1.2, 0, 1.3], [s * 1.2, 0.62, 1.3], 0.022, 'metal e8c060').ball(s * 1.2, 0.64, 1.3, 0.045, 'metal e8c060').bar([s * 1.2, 0.56, 1.3], [s * 1.2, 0.42, 0.75], 0.025, 'cloth b2304a').bar([s * 1.2, 0.42, 0.75], [s * 1.2, 0.56, 0.2], 0.025, 'cloth b2304a') }
       rug(k, 0, 1.2, 1.6, 2.4, 'cloth b2304a', 'cloth e8c060')
       k.dog(-1.75, 0.9, 10, { name: 'Tiny', look: LOOKS.bouncer, doing: { calm: true }, lines: ['...You are on the list. Everybody is on the list.', 'No biting on the dance floor.'] }, -0.05)
@@ -332,7 +332,7 @@ const BUILD = {
       k.within(0, 3.75, 0.05, 0, k => k.board([[-3, 0], [3, 0], [2.4, 0.9], [1.2, 1.25], [0, 1.6], [-1.2, 1.25], [-2.4, 0.9]], -0.35, -0.1, 'plaster 8a2f48'))
     },
     out(k) {
-      k.box(0, 2.5, 0.45, 5.6, 0.85, 0.9, '4a1a2c').sign(0, 2.925, 0.91, 5.4, 0.72, 'The Velvet Paw', { paper: '#4a1a2c', ink: '#ffe0a0', font: 'script', glow: true })
+      k.box(0, 2.5, 0.45, 5.6, 0.85, 0.9, '4a1a2c').sign(0, 2.925, 0.91, 5.4, 0.72, 'The Velvet Paw', { as: 'stage', paper: '#4a1a2c', ink: '#ffe0a0', glow: true })
       for (let i = 0; i < 22; i++) for (const y of [2.5, 3.35]) k.ball(-2.73 + i * 0.26, y, 0.92, 0.035, `neon ffe9a0 ${i * 1.6}`, { sides: 7 })
       for (const s of [-1, 1]) k.within(s * 1.75, 1.12, 0, 0, k => picture(k, 0, 0, 0, 0.75, 1.05, s < 0 ? 'show' : 'stars', { draw: 'poster', frame: 'metal e2b85a' }))
     },
@@ -372,7 +372,7 @@ const BUILD = {
       k.box(3.2, 3.1, -7.4, 1.9, 2.6, 1.9, 'brick b8462f').box(3.2, 5.7, -7.4, 2.15, 0.12, 2.15, 'fbf3e0').lathe(3.2, 5.8, -7.4, [[0, 0], [1.6, 0], [0, 1.1]], 'tiles 5a6a78', { sides: 4, turn: 45 }).drum(3.2, 6.85, -7.4, 0.1, 0.25, 'neon ff4030 0')
       for (const s of [-1, 1]) k.box(3.2 + s * 0.4, 4.6, -6.44, 0.35, 0.7, 0.05, 'glass 5b6f86')
     },
-    out(k) { k.box(-1.1, 2.5, 0.08, 4.4, 0.42, 0.07, 'c7352a').sign(-1.1, 2.71, 0.12, 4.2, 0.36, 'FIRE STATION', { paper: '#c7352a', ink: '#fff3d0' }).drum(-3.6, 2.2, 0.12, 0.1, 0.12, 'neon ff4030 1').drum(1.4, 2.2, 0.12, 0.1, 0.12, 'neon ff4030 3'); k.drum(2.2, -0.05, 1.3, 0.13, 0.5, 'd9382c', { solid: true }).ball(2.2, 0.47, 1.3, 0.13, 'd9382c').bar([2.0, 0.3, 1.3], [2.4, 0.3, 1.3], 0.055, 'metal e8c060') },
+    out(k) { k.box(-1.1, 2.5, 0.08, 4.4, 0.42, 0.07, 'c7352a').sign(-1.1, 2.71, 0.12, 4.2, 0.36, 'FIRE STATION', { as: 'steel', paper: '#c7352a', ink: '#fff3d0' }).drum(-3.6, 2.2, 0.12, 0.1, 0.12, 'neon ff4030 1').drum(1.4, 2.2, 0.12, 0.1, 0.12, 'neon ff4030 3'); k.drum(2.2, -0.05, 1.3, 0.13, 0.5, 'd9382c', { solid: true }).ball(2.2, 0.47, 1.3, 0.13, 'd9382c').bar([2.0, 0.3, 1.3], [2.4, 0.3, 1.3], 0.055, 'metal e8c060') },
     fill(k) {
       // The engine, washed every morning.
       k.within(-1.1, 0, -3.7, 0, k => {
@@ -404,11 +404,11 @@ const BUILD = {
       k.solid(-1.9, -2.7, 1.9, -0.3, 3.1, 4.9)
       k.box(0, 3.1, -1.5, 3.6, 1.7, 2.2, 'plaster f4f3ec').box(0, 4.8, -1.5, 3.8, 0.1, 2.4, '9fcfc8').box(0, 3.74, -0.37, 0.3, 0.94, 0.08, 'glow e8483f').box(0, 4.06, -0.37, 0.94, 0.3, 0.08, 'glow e8483f')
     },
-    out(k) { k.box(0, 2.1, 0.55, 3.4, 0.14, 1.2, '9fcfc8').box(0, 2.24, 1.1, 3.3, 0.5, 0.08, '9fcfc8').sign(0, 2.49, 1.145, 3.2, 0.42, 'VALE HOSPITAL', { paper: '#f4f3ec', ink: '#3f8a88' }); for (const s of [-1, 1]) k.bar([s * 1.5, -0.05, 1.0], [s * 1.5, 2.1, 1.0], 0.045, 'ffffff').solid(s * 1.5 - 0.05, 0.95, s * 1.5 + 0.05, 1.05, 0, 2.1); bench(k, 3.3, 0.7, 0); plant(k, -2.4, 0.6, 0) },
+    out(k) { k.box(0, 2.1, 0.55, 3.4, 0.14, 1.2, '9fcfc8').box(0, 2.24, 1.1, 3.3, 0.5, 0.08, '9fcfc8').sign(0, 2.49, 1.145, 3.2, 0.42, 'VALE HOSPITAL', { as: 'enamel', font: 'round', paper: '#f4f3ec', ink: '#3f8a88' }); for (const s of [-1, 1]) k.bar([s * 1.5, -0.05, 1.0], [s * 1.5, 2.1, 1.0], 0.045, 'ffffff').solid(s * 1.5 - 0.05, 0.95, s * 1.5 + 0.05, 1.05, 0, 2.1); bench(k, 3.3, 0.7, 0); plant(k, -2.4, 0.6, 0) },
     fill(k, h, inner, trim) {
       const d = '9fcfc8'
       part(k, -7.26, -5, 7.26, -5, 2.9, [door(-3.6, 1.5, 1.8), door(3.6, 1.5, 1.8)], inner, trim, d); part(k, 0.6, -12.76, 0.6, -5.07, 2.9, [], inner, trim, d)
-      counter(k, 0, -3.9, 0, { w: 3, colour: '5fb0a8', top: 'ffffff', till: 0.9 }); k.ware('Vase', -1.2, 0.56, -3.85, { hue: HUES[3] }); k.ware('Flowers', -1.2, 0.61, -3.85); k.ware('Letter', -0.5, 0.56, -3.85, { tip: 90, turn: 10 }); k.ware('Pencil', -0.32, 0.56, -3.85, { tip: 90, turn: 40, hue: '3f7fbf' }); k.ware('Jar', 0.35, 0.56, -3.95, { hue: 'd8708f' }); k.sign(0, 1.9, -4.9, 2.2, 0.42, 'RECEPTION', { paper: '#eef4f0', ink: '#3f8a88' })
+      counter(k, 0, -3.9, 0, { w: 3, colour: '5fb0a8', top: 'ffffff', till: 0.9 }); k.ware('Vase', -1.2, 0.56, -3.85, { hue: HUES[3] }); k.ware('Flowers', -1.2, 0.61, -3.85); k.ware('Letter', -0.5, 0.56, -3.85, { tip: 90, turn: 10 }); k.ware('Pencil', -0.32, 0.56, -3.85, { tip: 90, turn: 40, hue: '3f7fbf' }); k.ware('Jar', 0.35, 0.56, -3.95, { hue: 'd8708f' }); k.sign(0, 1.9, -4.9, 2.2, 0.42, 'RECEPTION', { as: 'enamel', font: 'round', paper: '#eef4f0', ink: '#3f8a88' })
       for (const x of [-6.6, -5.9, -5.2]) chair(k, x, -0.6, 180, { colour: STEEL, pad: '5fb0a8' }); for (const z of [-1.7, -2.5, -3.3]) chair(k, 6.8, z, -90, { colour: STEEL, pad: 'e0a13c' }); plant(k, 6.7, -0.7, 0, { h: 0.9 }); plant(k, -6.8, -4.4, 0)
       picture(k, -5.7, 1.55, -4.92, 1.0, 0.8, 'eyes', { draw: 'eyes' }); picture(k, 5.6, 1.5, -4.92, 1.1, 0.7, 'HAVE YOU BEEN\nA GOOD DOG?', { paper: '#ffe9b0', ink: '#7a4a35' })
       // The ward.
@@ -431,7 +431,7 @@ const BUILD = {
     front: [door(0, 1.5, 1.75, { leaf: 'planks 3f7a4a' }), pane(-3, 2.4, 0.62, 1.95, { awning: ['cloth e8f0dc', 'cloth 4f9a57'] }), pane(3, 2.4, 0.62, 1.95, { awning: ['cloth e8f0dc', 'cloth 4f9a57'] })], left: [pane(2.6, 1.6)], right: [pane(2.6, 1.6)],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles 6a7f5a', 'planks 7fae7a', 'fbf3e0') },
     out(k) {
-      k.box(0, 2.95, 0.06, 4.4, 0.6, 0.08, 'planks 3f6a4a').sign(0, 3.25, 0.11, 4.2, 0.5, 'Fetch & Carry', { paper: '#3f6a4a', ink: '#fff0c0', font: 'script' })
+      k.box(0, 2.95, 0.06, 4.4, 0.6, 0.08, 'planks 3f6a4a').sign(0, 3.25, 0.11, 4.2, 0.5, 'Fetch & Carry', { as: 'brush', paper: '#3f6a4a', ink: '#fff0c0' })
       for (const [x, c] of [[-3.6, 'Orange'], [-2.6, 'Apple'], [2.6, 'Pear'], [3.6, 'Lemon']]) k.within(x, -0.05, 0.75, 0, k => { k.box(0, 0.12, 0, 0.85, 0.24, 0.55, 'planks b98a55', { tip: 14 }).solid(-0.42, -0.28, 0.42, 0.28, 0, 0.36).box(0, 0, -0.1, 0.7, 0.14, 0.3, 'planks 8a5a3a'); for (let i = 0; i < 21; i++) k.ware(c, -0.33 + i % 7 * 0.11, 0.352 - (i / 7 | 0) * 0.04, -0.14 + (i / 7 | 0) * 0.16, { turn: i * 77 }) })
     },
     fill(k) {
@@ -454,7 +454,7 @@ const BUILD = {
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.3, 'plaster 3f4f7a', 'metal e2b85a', 0.6)
       k.solid(-0.8, -0.8, 0.8, -0.4, 4.1, 5.25).solid(-5.15, 0.1, -4.65, 0.6, 2.2, 5.8)
-      k.box(-4.9, 2.2, 0.35, 0.5, 3.6, 0.5, 'c7352a').sign(-4.9, 4.0, 0.61, 0.44, 3.4, 'C\nI\nN\nE\nM\nA', { paper: '#c7352a', ink: '#ffe9a0', glow: true })
+      k.box(-4.9, 2.2, 0.35, 0.5, 3.6, 0.5, 'c7352a').sign(-4.9, 4.0, 0.61, 0.44, 3.4, 'C\nI\nN\nE\nM\nA', { as: 'stage', font: 'block', paper: '#c7352a', ink: '#ffe9a0', glow: true })
       // A crescent moon cut from a board: the outer edge one circle, the inner edge another through the same tips.
       const rim = (t, z) => { const a = PI * (50 + 260 * t) / 180, b = PI * (75 + 210 * t) / 180; return [[cos(a) * 0.8, 4.75 + sin(a) * 0.8, z], [0.35 + cos(b) * 0.634, 4.75 + sin(b) * 0.634, z]] }
       for (let i = 0; i < 22; i++) {
@@ -464,7 +464,7 @@ const BUILD = {
       for (const x of [-0.35, 0.1]) k.bar([x, 3.4, -0.52], [x, 4.1, -0.52], 0.03, STEEL, 6)
     },
     out(k) {
-      k.box(0.4, 2.15, 0.7, 5.2, 0.8, 1.4, '2a3050').sign(0.4, 2.55, 1.41, 5.0, 0.68, 'MOONLIGHT CINEMA\nTonight: The Bone Identity', { paper: '#fff6dc', ink: '#2a3050', glow: true })
+      k.box(0.4, 2.15, 0.7, 5.2, 0.8, 1.4, '2a3050').sign(0.4, 2.55, 1.41, 5.0, 0.68, 'MOONLIGHT CINEMA\nTonight: The Bone Identity', { as: 'lamp', font: 'stage', paper: '#fff6dc', ink: '#2a3050', glow: true })
       for (let i = 0; i < 20; i++) for (const y of [2.16, 2.94]) k.ball(-2.1 + i * 0.263, y, 1.42, 0.035, `neon ffe9a0 ${i}`, { sides: 7 })
       picture(k, -2.0, 1.15, 0, 0.8, 1.15, 'bone', { draw: 'poster', frame: 'metal e2b85a' }); picture(k, 2.0, 1.15, 0, 0.8, 1.15, 'space', { draw: 'poster', frame: 'metal e2b85a' })
     },
@@ -493,7 +493,7 @@ const BUILD = {
     wall: 'brick c98a5a', base: 'slabs 8a8a90', inner: 'plaster e8eef0', dado: 'e6b23a', trim: '3a4650', floor: 'slabs 5f6a72', height: 2.9, over: 'brick',
     front: [door(0, 1.6, 1.8, { leaf: 'e6b23a' }), pane(-3, 2.6, 0.5, 2.1), pane(3, 2.6, 0.5, 2.1)], left: [pane(2, 2)], right: [pane(2, 2)],
     top(k, h) { flatRoof(k, h.w, h.d, 3.0, 'brick c98a5a', '3a4650', 0.4); k.solid(-1.4, -0.75, 1.4, -0.25, 3.1, 4.55); k.bar([-1.1, 4.1, -0.5], [1.1, 4.1, -0.5], 0.07, STEEL); for (const s of [-1, 1]) k.drum(s * 1.1 - 0.12, 4.1, -0.5, 0.52, 0.24, '3a4650', { roll: -90, sides: 20 }).drum(s * 1.36 - 0.1, 4.1, -0.5, 0.36, 0.2, 'e6b23a', { roll: -90, sides: 20 }); for (const s of [-1, 1]) k.bar([s * 0.5, 3.1, -0.5], [s * 0.5, 4.1, -0.5], 0.04, STEEL) },
-    out(k) { k.box(0, 2.3, 0.06, 4.6, 0.55, 0.08, '3a4650').sign(0, 2.575, 0.11, 4.4, 0.46, 'ZOOMIES GYM', { paper: '#3a4650', ink: '#ffd84a' }) },
+    out(k) { k.box(0, 2.3, 0.06, 4.6, 0.55, 0.08, '3a4650').sign(0, 2.575, 0.11, 4.4, 0.46, 'ZOOMIES GYM', { as: 'steel', font: 'block', paper: '#3a4650', ink: '#ffd84a' }) },
     fill(k) {
       // The ring.
       k.box(1.9, 0, -8.1, 4.2, 0.3, 4.2, '3f6fa8', { solid: true }).box(1.9, 0.3, -8.1, 4.0, 0.02, 4.0, 'cloth e8e4dc')
@@ -519,7 +519,7 @@ const BUILD = {
     top(k, h) { gable(k, h.w, h.d, 3.2, 1.9, 'tiles 5a6a78', 'plaster f4ead2', 'f4ead2') },
     out(k) {
       for (const x of [-1.9, -1.15, 1.15, 1.9]) k.lathe(x, -0.05, 0.55, [[0, 0], [0.2, 0], [0.2, 0.1], [0.14, 0.14], [0.115, 2.3], [0.19, 2.42], [0.19, 2.52], [0, 2.52]], 'slabs f4ead2').solid(x - 0.13, 0.42, x + 0.13, 0.68, 0, 2.5)
-      k.box(0, 2.46, 0.42, 4.6, 0.42, 0.85, 'f4ead2').sign(0, 2.67, 0.85, 4.2, 0.34, 'LIBRARY', { paper: '#f4ead2', ink: '#5a3a28', font: 'serif' }).board([[-2.45, 2.88], [2.45, 2.88], [0, 3.75]], -0.02, 0.9, 'plaster f4ead2')
+      k.box(0, 2.46, 0.42, 4.6, 0.42, 0.85, 'f4ead2').sign(0, 2.67, 0.85, 4.2, 0.34, 'LIBRARY', { as: 'stone', paper: '#f4ead2', ink: '#5a3a28' }).board([[-2.45, 2.88], [2.45, 2.88], [0, 3.75]], -0.02, 0.9, 'plaster f4ead2')
     },
     fill(k) {
       const wood = 'grain 7a4a2c'
@@ -546,7 +546,7 @@ const BUILD = {
     front: [door(0, 1.4, 1.75, { leaf: 'planks 5a8a86' }), pane(-2.8, 2, 0.62, 1.95, { awning: ['cloth fff3e0', 'cloth d8707f'] }), pane(2.8, 2, 0.62, 1.95, { awning: ['cloth fff3e0', 'cloth d8707f'] })], left: [pane(0, 1.7, 0.62, 1.95, { box: true })], right: [pane(0, 1.7, 0.62, 1.95, { box: true })],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles c86a4a', 'plaster e8b89a', 'fff6e6', { across: true }); k.solid(2.68, -6.72, 3.32, -6.08, 3.6, 5.5); k.box(3, 4.0, -6.4, 0.6, 1.4, 0.6, 'brick b5583f').box(3, 5.4, -6.4, 0.7, 0.1, 0.7, 'slabs c8bfae'); k.smoke(3, 5.55, -6.4) },
     out(k) {
-      k.box(0, 2.28, 0.06, 3.0, 0.48, 0.08, 'planks 5a8a86').sign(0, 2.52, 0.11, 2.8, 0.42, 'Café Crumb', { paper: '#5a8a86', ink: '#fff3e0', font: 'script' })
+      k.box(0, 2.28, 0.06, 3.0, 0.48, 0.08, 'planks 5a8a86').sign(0, 2.52, 0.11, 2.8, 0.42, 'Café Crumb', { as: 'brush', font: 'diner', paper: '#5a8a86', ink: '#fff3e0' })
       for (const [x, c] of [[-2.9, 'd8707f'], [2.9, '5a8a86']]) {
         table(k, x, 1.55, 0, { round: true, w: 0.8, y: -0.05, colour: 'ffffff' }); for (const s of [-1, 1]) chair(k, x + s * 0.62, 1.55, s * -90, { y: -0.05, colour: 'ffffff', pad: 'cloth ' + c })
         k.bar([x, 0, 1.55], [x, 1.7, 1.55], 0.022, OAK).lathe(x, 1.55, 1.55, [[1.0, 0], [0.98, 0.03], [0.04, 0.42], [0, 0.44]], 'cloth ' + c, { sides: 8 }).lathe(x, 1.56, 1.55, [[0, 0.4], [0.98, 0]], 'cloth ' + c, { sides: 8 }); mug(k, x + 0.2, 0.43, 1.6)
@@ -573,7 +573,7 @@ const BUILD = {
     front: [door(0, 1.4, 1.75, { leaf: 'planks 37523f' }), pane(-2.8, 2, 0.62, 1.95, { bars: 1, box: true }), pane(2.8, 2, 0.62, 1.95, { bars: 1 })], left: [pane(1.9, 1.5, 0.62, 1.95, { shut: 'planks 37523f' })], right: [pane(1.9, 1.5, 0.62, 1.95, { shut: 'planks 37523f' })],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.5, 'tiles 4f7a68', 'plaster f2dfae', 'fff6e0', { over: 0.5, attic: 'back' }) },
     out(k) {
-      k.box(0, 2.2, 0.07, 3.2, 0.46, 0.08, 'planks 37523f').sign(0, 2.43, 0.12, 3.0, 0.4, 'Home Turf', { paper: '#37523f', ink: '#fff3d0', font: 'script' })
+      k.box(0, 2.2, 0.07, 3.2, 0.46, 0.08, 'planks 37523f').sign(0, 2.43, 0.12, 3.0, 0.4, 'Home Turf', { as: 'brush', font: 'farm', paper: '#37523f', ink: '#fff3d0' })
       // A plot to look at, as large as a table: stakes, a rope, a flag, and a house for somebody small.
       k.within(2.85, -0.05, 1.1, 0, k => {
         k.box(0, 0, 0, 2.3, 0.09, 1.2, 'planks 9a6a42').box(0, 0.05, 0, 2.16, 0.07, 1.06, 'leaf 7fae5a').solid(-1.15, -0.6, 1.15, 0.6, 0, 0.42)
@@ -607,7 +607,7 @@ const BUILD = {
       counter(k, 0, -6.35, 0, { w: 4.4, colour: 'planks 37523f', till: 1.5 }); k.use('See the plots', 'land', 0, 0, -5.9, 1.2)
       k.ware('Book', -0.5, 0.56, -6.3, { tip: 90, turn: 84, hue: 'c7584a' }); k.ware('Book', -0.5, 0.601, -6.3, { tip: 90, turn: 98, hue: '3f7a86' }); k.ware('Pencil', 0.1, 0.56, -6.25, { tip: 90, turn: 30 }); k.box(0.42, 0.56, -6.32, 0.34, 0.006, 0.24, 'fffaf0', { turn: 8, bevel: 0 }).drum(-1.1, 0.56, -6.3, 0.05, 0.03, OAK).lathe(-1.1, 0.59, -6.3, [[0.03, 0], [0.018, 0.05], [0.032, 0.1], [0, 0.12]], OAK, { sides: 10 })
       picture(k, -1.75, 1.72, -8.74, 1.5, 1.95, '', { draw: 'lots', frame: 'metal e2b85a' })
-      k.box(1.35, 1.02, -8.735, 3.5, 1.42, 0.04, 'grain 8a5a34').box(1.35, 1.08, -8.71, 3.36, 1.3, 0.02, 'cloth 4f7a58').sign(1.35, 2.27, -8.698, 1.5, 0.17, 'A KEY FOR EVERY PLOT', { paper: '#fff3d0', ink: '#37523f' })
+      k.box(1.35, 1.02, -8.735, 3.5, 1.42, 0.04, 'grain 8a5a34').box(1.35, 1.08, -8.71, 3.36, 1.3, 0.02, 'cloth 4f7a58').sign(1.35, 2.27, -8.698, 1.5, 0.17, 'A KEY FOR EVERY PLOT', { as: 'card', font: 'farm', paper: '#fff3d0', ink: '#37523f' })
       for (let i = 0; i < 27; i++) { const x = -0.13 + (i % 9) * 0.37, y = 2.02 - (i / 9 | 0) * 0.34; k.ball(x, y, -8.69, 0.02, 'metal e2b85a', { sides: 7 }); if (i % 7 === 4) continue; k.lathe(x, y - 0.05, -8.685, [[0.028, 0], [0.045, 0], [0.045, 0.012], [0.028, 0.012]], 'metal e2b85a', { tip: 90, sides: 10 }).box(x, y - 0.2, -8.679, 0.018, 0.11, 0.012, 'metal e2b85a').box(x + 0.022, y - 0.2, -8.679, 0.03, 0.03, 0.012, 'metal e2b85a').box(x - 0.055, y - 0.16, -8.683, 0.05, 0.08, 0.008, ['d9483f', 'f6c945', '3f7fbf'][i / 9 | 0], { roll: -12 }) }
       for (const [x, z] of [[-1.3, -3.35], [1.3, -3.35], [0, -6.2]]) pendant(k, x, z, { colour: '37523f' }); for (const x of [-3.7, 3.7]) plant(k, x, -0.8, 0, { h: 0.9 })
       sofa(k, 3.72, -3.3, -90, { w: 1.7, colour: 'cloth 5f8a68', cushions: 'cloth e6b23a' })
@@ -619,7 +619,7 @@ const BUILD = {
     wall: 'plaster 9fb4cf', base: 'slabs 8a93a8', inner: 'paper f0e4ec 0', dado: 'planks a88fae', trim: 'fff8ec', floor: 'planks c49a78', beams: ['boxes', 'fff8ec'], drapes: 'cloth b08fd0',
     front: [door(0, 1.4, 1.75, { leaf: 'planks 8a5fb0' }), pane(-2.8, 2.3, 0.3, 2.05, { bars: 1 }), pane(2.8, 2.3, 0.3, 2.05, { bars: 1 })], left: [pane(0.5, 1.6)], right: [pane(0.5, 1.6)],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.1, 'tiles 7a5f8a', 'plaster 9fb4cf', 'fff8ec', { across: true }) },
-    out(k) { k.box(0, 2.18, 0.06, 3.2, 0.42, 0.08, 'planks 8a5fb0').sign(0, 2.39, 0.11, 3.0, 0.36, 'Fur & Thread', { paper: '#8a5fb0', ink: '#fff3d8', font: 'script' }); k.bar([1.4, 2.0, 0], [1.4, 2.0, 0.7], 0.02, DARK).drum(1.4, 1.5, 0.5, 0.13, 0.36, 'cloth d9483f', { sides: 12 }).drum(1.4, 1.46, 0.5, 0.17, 0.05, OAK, { sides: 12 }).drum(1.4, 1.85, 0.5, 0.17, 0.05, OAK, { sides: 12 }) },
+    out(k) { k.box(0, 2.18, 0.06, 3.2, 0.42, 0.08, 'planks 8a5fb0').sign(0, 2.39, 0.11, 3.0, 0.36, 'Fur & Thread', { as: 'cloth', font: 'diner', paper: '#8a5fb0', ink: '#fff3d8' }); k.bar([1.4, 2.0, 0], [1.4, 2.0, 0.7], 0.02, DARK).drum(1.4, 1.5, 0.5, 0.13, 0.36, 'cloth d9483f', { sides: 12 }).drum(1.4, 1.46, 0.5, 0.17, 0.05, OAK, { sides: 12 }).drum(1.4, 1.85, 0.5, 0.17, 0.05, OAK, { sides: 12 }) },
     fill(k) {
       const form = (x, z, turn, c, s) => k.within(x, 0, z, turn, k => { k.drum(0, 0, 0, 0.15, 0.03, DARK).bar([0, 0, 0], [0, 0.32, 0], 0.018, DARK).lathe(0, 0.3, 0, [[0, 0], [0.13, 0.02], [0.155, 0.12], [0.12, 0.3], [0.05, 0.38], [0.05, 0.44], [0, 0.45]], c, { smooth: true, sides: 14 }); if (s) k.lathe(0, 0.2, 0, [[0.21, 0], [0.135, 0.18], [0.13, 0.18]], s, { sides: 14 }).lathe(0, 0.2, 0, [[0.13, 0.18], [0.205, 0]], s, { sides: 14 }); k.solid(-0.13, -0.13, 0.13, 0.13, 0, 0.75) })
       k.box(-2.8, 0, -0.75, 2.4, 0.2, 0.8, 'planks a88fae', { solid: true }).box(2.8, 0, -0.75, 2.4, 0.2, 0.8, 'planks a88fae', { solid: true })
@@ -655,7 +655,7 @@ const BUILD = {
       k.bar([0.2, 3.3, -1.1], [0.42, 4.95, -1.1], 0.05, STEEL)
     },
     out(k) {
-      k.box(0, 2.42, 0.08, 7.4, 0.72, 0.1, '3f7a86').box(0, 2.36, 0.09, 7.6, 0.06, 0.14, 'ffc93a', FLAT).box(0, 3.12, 0.09, 7.6, 0.06, 0.14, 'ffc93a', FLAT).sign(0, 2.78, 0.14, 7.0, 0.6, 'LEAP & BOUNDS  PARKOUR SHOP', { paper: '#3f7a86', ink: '#fff3d0', glow: true })
+      k.box(0, 2.42, 0.08, 7.4, 0.72, 0.1, '3f7a86').box(0, 2.36, 0.09, 7.6, 0.06, 0.14, 'ffc93a', FLAT).box(0, 3.12, 0.09, 7.6, 0.06, 0.14, 'ffc93a', FLAT).sign(0, 2.78, 0.14, 7.0, 0.6, 'LEAP & BOUNDS  PARKOUR SHOP', { as: 'sport', font: 'block', paper: '#3f7a86', ink: '#fff3d0', glow: true })
       for (let i = 0; i < 26; i++) for (const y of [2.4, 3.16]) k.ball(-3.62 + i * 0.29, y, 0.17, 0.033, `neon ffe9a0 ${i}`, { sides: 6 })
       // Paw prints up the wall: somebody was in a hurry.
       for (let i = 0; i < 6; i++) k.within(-4.55 + (i % 2) * 0.22, 0.6 + i * 0.36, 0.01, 0, k => { k.ball(0, 0, 0, 0.06, 'fff6e4', { flat: 0.2, sides: 10 }); for (let n = 0; n < 4; n++) k.ball(-0.075 + n * 0.05, 0.09 - 0.02 * abs(n - 1.5), 0, 0.022, 'fff6e4', { flat: 0.3, sides: 6 }) }, { roll: -8 })
@@ -682,7 +682,7 @@ const BUILD = {
       for (const [i, c] of [GOLD, 'metal c8ced4', 'metal c98a5a'].entries()) k.within(-3.75 + i * 0.36, 0.56, -6.9, 0, k => k.lathe(0, 0, 0, [[0, 0], [0.08, 0], [0.08, 0.03], [0.02, 0.05], [0.02, 0.12], [0.09, 0.2], [0.1, 0.3 - i * 0.03], [0.09, 0.3 - i * 0.03], [0, 0.16]], c, { sides: 16 }))
       mug(k, -2.2, 0.56, -6.85, 'e8483f')
       // Screens with what is on, along the left wall.
-      k.within(-h.w / 2 + 0.24, 0, -5.4, 90, k => { for (const [i, c] of ['f78fb3', '9ae8e4', 'ffb050'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['SUGAR\nRUSH', 'HOT\nPAWS', 'TICK TOCK\nTROT'][i], { paper: '#' + c, ink: '#2e1e1a', glow: true }) })
+      k.within(-h.w / 2 + 0.24, 0, -5.4, 90, k => { for (const [i, c] of ['f78fb3', '9ae8e4', 'ffb050'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['SUGAR\nRUSH', 'HOT\nPAWS', 'TICK TOCK\nTROT'][i], { as: 'lamp', font: 'block', paper: '#' + c, ink: '#2e1e1a', glow: true }) })
       // Foam to try a jump on, and a sofa for whoever only came to watch.
       for (const [x, z, s, y, i] of [[3.9, -1.5, 0.75, 0, 0], [3.9, -2.4, 0.75, 0, 1], [3.95, -1.6, 0.6, 0.75, 2], [3.1, -1.35, 0.5, 0, 3]]) k.box(x, y, z, s, s, s, foam[i], { bevel: 0.06, solid: true })
       sofa(k, -3.7, -2.4, 90, { w: 1.7, colour: 'cloth 3f7a86', cushions: 'cloth ffc93a' }); plant(k, -4.2, -0.75, 0); plant(k, 4.3, -5.6, 0)
@@ -705,7 +705,7 @@ const BUILD = {
       for (const s of [-1, 1]) k.bar([s * 4.7, 3.4, -0.5], [s * 4.7, 6.3, -0.5], 0.04, WHITE).ball(s * 4.7, 6.34, -0.5, 0.08, GOLD, { sides: 10 }).within(s * 4.7, 5.35, -0.5, 0, k => { for (let i = 0; i < 6; i++) for (let n = 0; n < 4; n++) k.box(s * -(0.14 + i * 0.2), n * 0.22 + 0.05 * sin(i * 1.1), 0.05 * sin(i), 0.205, 0.225, 0.025, (i + n) % 2 ? 'cloth 2e2e38' : 'cloth fff6e4', FLAT) })
     },
     out(k) {
-      k.box(0, 2.5, 0.08, 8.6, 0.72, 0.1, '2e2e38').sign(0, 2.86, 0.14, 7.2, 0.6, 'ZOOMIES KARTING', { paper: '#2e2e38', ink: '#ffd84a', glow: true })
+      k.box(0, 2.5, 0.08, 8.6, 0.72, 0.1, '2e2e38').sign(0, 2.86, 0.14, 7.2, 0.6, 'ZOOMIES KARTING', { as: 'speed', paper: '#2e2e38', ink: '#ffd84a', glow: true })
       for (let i = 0; i < 44; i++) for (const n of [0, 1]) k.box(-5.375 + i * 0.25, 2.24 + n * 0.12, 0.03, 0.25, 0.12, 0.05, (i + n) % 2 ? '2e2e38' : 'fff6e4', FLAT)
       // Three lamps by the door: red, red, go.
       k.within(0.12, 1.15, 0.1, 0, k => { k.box(0, 0, 0, 0.26, 0.82, 0.14, '2e2e38', { bevel: 0.04 }); for (const [i, c] of ['4cff8a', 'ff5a4a', 'ff5a4a'].entries()) k.within(0, 0.16 + i * 0.25, 0.07, 0, k => k.drum(0, 0, 0, 0.09, 0.02, `glow ${c}`, { sides: 16 }), { tip: 90 }) })
@@ -740,7 +740,7 @@ const BUILD = {
       // Who won: a podium with cups.
       for (const [x, y, n, c] of [[0, 0.42, 1, GOLD], [-0.62, 0.3, 2, 'metal c8ced4'], [0.62, 0.2, 3, 'metal c98a5a']]) k.within(-0.6 + x, 0, -8.35, 0, k => k.box(0, 0, 0, 0.6, y, 0.55, 'fff6e4', { solid: true }).sign(0, y / 2, 0.285, 0.24, 0.2, String(n), { paper: '#fff6e4', ink: '#c23c34' }).lathe(0, y, 0, [[0, 0], [0.08, 0], [0.08, 0.03], [0.02, 0.05], [0.02, 0.13], [0.1, 0.22], [0.11, 0.34], [0.1, 0.34], [0, 0.18]], c, { sides: 16 }))
       picture(k, -0.6, 2.05, -8.74, 1.9, 0.7, 'BRAKES ARE\nA SUGGESTION', { paper: '#ffd84a', ink: '#2e1e1a' })
-      k.within(-h.w / 2 + 0.24, 0, -4.6, 90, k => { for (const [i, c] of ['f78fb3', 'ff9a5a', '9ae8e4'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['SUGAR RUSH\nHOUR', 'BEDROOM\nGRAND PRIX', 'COLD\nSTART'][i], { paper: '#' + c, ink: '#2e1e1a', glow: true }) })
+      k.within(-h.w / 2 + 0.24, 0, -4.6, 90, k => { for (const [i, c] of ['f78fb3', 'ff9a5a', '9ae8e4'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['SUGAR RUSH\nHOUR', 'BEDROOM\nGRAND PRIX', 'COLD\nSTART'][i], { as: 'lamp', font: 'speed', paper: '#' + c, ink: '#2e1e1a', glow: true }) })
       sofa(k, -4.55, -2.3, 90, { w: 1.6, colour: `cloth ${red}`, cushions: 'cloth ffd84a' }); plant(k, -4.8, -0.75, 0)
       for (const [x, z] of [[-1.2, -3.5], [2.7, -1.9], [1.95, -6.65]]) pendant(k, x, z, { from: 3.3, colour: red })
       k.dog(-3.3, -7.85, 0, { name: 'Lugnut', look: LOOKS.mechanic, doing: { loop: 'talk' }, lines: ['Twelve tracks, three laps each. Pick one at the table!', 'Hold the slide through a bend, then let go. The sparks tell you how big the push gets.', 'Step on it in the last second of the countdown. Not before. Definitely not before.', 'Alone you drive against my regulars. They have never apologised to anybody.'] })
@@ -770,7 +770,7 @@ const BUILD = {
       })
     },
     out(k) {
-      k.box(0, 2.42, 0.08, 8.2, 0.74, 0.1, '2f4a3c').sign(0, 2.79, 0.14, 7.2, 0.62, 'SPLAT HAPPENS  PAINTBALL', { paper: '#2f4a3c', ink: '#fff3d0', glow: true })
+      k.box(0, 2.42, 0.08, 8.2, 0.74, 0.1, '2f4a3c').sign(0, 2.79, 0.14, 7.2, 0.62, 'SPLAT HAPPENS  PAINTBALL', { as: 'splat', paper: '#2f4a3c', ink: '#fff3d0', glow: true })
       // The tin runs down the front.
       for (const [x, w, l] of [[1.5, 0.2, 0.7], [1.86, 0.3, 1.15], [2.26, 0.22, 0.6], [2.62, 0.34, 0.85], [3.04, 0.2, 1.35], [3.42, 0.3, 0.75]]) k.within(x, 3.95, 0.23, 0, k => k.board([[-w / 2, 0], [-w / 2, -l], [-w * 0.35, -l - w * 0.42], [0, -l - w * 0.6], [w * 0.35, -l - w * 0.42], [w / 2, -l], [w / 2, 0]], -0.05, 0.03, 'wet ff5d3a'))
       for (const [x, y, r, c, n] of [[-4.65, 1.5, 0.34, '2f8fe0', 1], [-2.95, 1.2, 0.42, 'ffc21e', 2], [-0.05, 1.65, 0.36, '4db04a', 3], [4.55, 1.25, 0.4, 'f27aa8', 4], [0.28, 0.75, 0.24, '8a4fc0', 5], [-3.1, 2.15, 0.2, 'ff5d3a', 6], [4.5, 2.15, 0.22, '2f8fe0', 7]]) k.within(x, y, 0.005, 0, blot(r, c, n))
@@ -799,7 +799,7 @@ const BUILD = {
         k.solid(-0.5, -0.2, 0.5, 0.15, 0, 1.6)
       })
       for (const [x, y, r, c, n] of [[-4.3, 1.9, 0.3, 'ffc21e', 1], [-2.85, 2.35, 0.36, '2f8fe0', 2], [-1.35, 1.95, 0.32, 'f27aa8', 3], [0.3, 1.4, 0.4, '4db04a', 4], [1.0, 2.3, 0.26, 'ff5d3a', 5], [1.4, 1.2, 0.3, '8a4fc0', 6], [4.0, 2.2, 0.32, 'ffc21e', 8]]) k.within(x, y, -8.755, 0, blot(r, c, n))
-      k.within(-h.w / 2 + 0.24, 0, -4.6, 90, k => { for (const [i, c] of ['ffd84d', '9ae8e4', 'ff9a5a'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['NAP TOWN', 'SHIPMEANT', 'CASUAL\nFRIDAY'][i], { paper: '#' + c, ink: '#2e1e1a', glow: true }) })
+      k.within(-h.w / 2 + 0.24, 0, -4.6, 90, k => { for (const [i, c] of ['ffd84d', '9ae8e4', 'ff9a5a'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['NAP TOWN', 'SHIPMEANT', 'CASUAL\nFRIDAY'][i], { as: 'lamp', font: 'stencil', paper: '#' + c, ink: '#2e1e1a', glow: true }) })
       // A rail of overalls, washed. Mostly.
       for (const z of [-7.6, -5.9]) k.bar([4.35, 0, z], [4.35, 0.01, z], 0.02, STEEL)
       sofa(k, -4.1, -1.9, 90, { w: 1.6, colour: `cloth ${green}`, cushions: 'cloth ffc21e' }); plant(k, -4.45, -0.65, 0)
@@ -827,7 +827,7 @@ const BUILD = {
       })
     },
     out(k) {
-      k.box(0, 2.42, 0.08, 7.4, 0.74, 0.1, '3a5f9a').sign(0, 2.79, 0.14, 6.6, 0.62, 'DUCK & COVER  DODGEBALL', { paper: '#3a5f9a', ink: '#fff6e4', glow: true })
+      k.box(0, 2.42, 0.08, 7.4, 0.74, 0.1, '3a5f9a').sign(0, 2.79, 0.14, 6.6, 0.62, 'DUCK & COVER  DODGEBALL', { as: 'sport', font: 'slab', paper: '#3a5f9a', ink: '#fff6e4', glow: true })
       k.within(-2.45, 1.32, 0.02, 0, k => {
         // It stuck. Cracks all around, a plaster on the worst of them.
         for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * PI + 0.2 * sin(i * 3), r = 1.05 + 0.32 * sin(i * 5.3); k.board([[0.6 * cos(a - 0.09), 0.6 * sin(a - 0.09)], [r * cos(a), r * sin(a)], [0.6 * cos(a + 0.09), 0.6 * sin(a + 0.09)]], 0, 0.014, '5a2e28') }
@@ -871,8 +871,8 @@ const BUILD = {
       counter(k, 3.5, -5.6, -90, { w: 2.8, colour: `planks ${blue}`, till: 0.8 })
       // Lockers. One of them is never opened.
       for (let i = 0; i < 4; i++) k.within(2.9 + i * 0.52, 0, -8.5, 0, k => { k.box(0, 0, 0, 0.5, 1.9, 0.5, `metal ${['3f7fd0', 'e2483f', '3f7fd0', 'ffc93a'][i]}`, { bevel: 0.02, solid: true }); for (let n = 0; n < 3; n++) k.box(0, 1.5 + n * 0.09, 0.252, 0.26, 0.03, 0.01, INK, FLAT); k.ball(0.17, 0.95, 0.27, 0.03, STEEL, { sides: 8 }) })
-      k.within(4.46, 1.05, -8.23, 0, k => k.sign(0, 0, 0.012, 0.36, 0.3, 'LUNCH\n(2009)', { paper: '#fff6e4', ink: '#c23c34' }))
-      k.within(h.w / 2 - 0.24, 0, -2.2, -90, k => { k.box(0, 1.5, 0.03, 2, 0.95, 0.08, '2b2735', { bevel: 0.03 }).sign(0, 1.98, 0.08, 1.84, 0.8, 'HOME 07 · AWAY 06\nDUCKED 212', { paper: '#2b2735', ink: '#ffb43a', glow: true }) })
+      k.within(4.46, 1.05, -8.23, 0, k => k.sign(0, 0, 0.012, 0.36, 0.3, 'LUNCH\n(2009)', { as: 'note', paper: '#fff6e4', ink: '#c23c34' }))
+      k.within(h.w / 2 - 0.24, 0, -2.2, -90, k => { k.box(0, 1.5, 0.03, 2, 0.95, 0.08, '2b2735', { bevel: 0.03 }).sign(0, 1.98, 0.08, 1.84, 0.8, 'HOME 07 · AWAY 06\nDUCKED 212', { as: 'dots', paper: '#2b2735', ink: '#ffb43a', glow: true }) })
       k.box(-4.1, 0.34, -1.2, 0.36, 0.07, 1.6, 'grain c8965a').solid(-4.28, -2, -3.92, -0.4, 0, 0.41); for (const z of [-1.8, -0.6]) k.box(-4.1, 0, z, 0.3, 0.34, 0.08, STEEL)
       plant(k, 4.4, -0.7, 0); picture(k, -4.7 + 1.35, 2.35, -8.74, 1.5, 0.62, 'ONE HIT\nAND YOU SIT', { paper: '#ffd84a', ink: '#2e1e1a' })
       for (const [x, z] of [[1.3, -3.6], [-2.4, -5.8], [-1.6, -2.2]]) pendant(k, x, z, { from: 3.3, colour: red })
@@ -911,7 +911,7 @@ const BUILD = {
     front: [door(-0.9, 5.6, 2.75), pane(3.7, 1.4, 0.7, 1.9)], right: [pane(0, 2)],
     top(k, h) { flatRoof(k, h.w, h.d, 3.4, 'brick 9a5a44', '4a5a68', 0.4); k.solid(-0.62, -0.55, 0.62, -0.25, 3.68, 4.92); k.within(0, 4.3, -0.4, 0, k => { k.lathe(0, 0, 0, [[0.42, -0.14], [0.62, -0.1], [0.66, 0], [0.62, 0.1], [0.42, 0.14], [0.38, 0]], '2b2830', { tip: 90, sides: 22 }).lathe(0, 0, 0, [[0, -0.05], [0.4, -0.06], [0.4, 0.06], [0, 0.05]], STEEL, { tip: 90, sides: 14 }) }) },
     out(k) {
-      k.box(-0.9, 2.95, 0.07, 5.4, 0.5, 0.08, '4a5a68').sign(-0.9, 3.2, 0.12, 5.2, 0.42, 'GARAGE · TYRES · TREATS', { paper: '#4a5a68', ink: '#ffd84a' })
+      k.box(-0.9, 2.95, 0.07, 5.4, 0.5, 0.08, '4a5a68').sign(-0.9, 3.2, 0.12, 5.2, 0.42, 'GARAGE · TYRES · TREATS', { as: 'speed', paper: '#4a5a68', ink: '#ffd84a' })
       k.within(4.2, -0.05, 2.2, 0, k => k.box(0, 0, 0, 0.55, 0.12, 0.55, 'slabs b9b0a0').box(0, 0.12, 0, 0.42, 0.95, 0.32, 'd9483f', { bevel: 0.04, solid: true }).box(0, 0.72, 0.165, 0.3, 0.2, 0.01, 'glow d8f0c8').ball(0, 1.22, 0, 0.15, 'glow fff3d0').bar([0.21, 0.7, 0], [0.32, 0.35, 0.05], 0.02, '2b2830').bar([0.32, 0.35, 0.05], [0.23, 0.55, 0.12], 0.02, '2b2830'))
       for (let i = 0; i < 3; i++) k.lathe(-4.5, -0.05 + i * 0.17, 0.6, [[0.2, 0.02], [0.32, 0], [0.36, 0.085], [0.32, 0.17], [0.2, 0.15]], '2b2830', { sides: 18 }); k.solid(-4.78, 0.32, -4.22, 0.88, -0.05, 0.46)
     },
@@ -943,7 +943,7 @@ const BUILD = {
       k.board(Array.from({ length: n + 1 }, (_, i) => at(n - i)), -0.2, 0, 'metal b8c4c0').board(Array.from({ length: n + 1 }, (_, i) => at(n - i)), -h.d, -h.d + 0.2, 'metal b8c4c0')
     },
     out(k) {
-      k.sign(0, 5.0, 0.03, 9, 1.0, 'SUNVALE AIRFIELD', { paper: '#b8c4c0', ink: '#a8502a' })
+      k.sign(0, 5.0, 0.03, 9, 1.0, 'SUNVALE AIRFIELD', { as: 'steel', font: 'stencil', paper: '#b8c4c0', ink: '#a8502a' })
       k.bar([9.6, -0.1, 1.2], [9.6, 3.6, 1.2], 0.05, 'ffffff').solid(9.5, 1.1, 9.7, 1.3, 0, 3.6); for (let i = 0; i < 5; i++) k.lathe(9.6 + 0.05 + i * 0.32, 3.5, 1.2, [[0.24 - i * 0.025, 0], [0.24 - (i + 1) * 0.025, 0.32]], i % 2 ? 'cloth ffffff' : 'cloth e8602a', { roll: -96, sides: 12 }).lathe(9.6 + 0.05 + i * 0.32, 3.5, 1.2, [[0.235 - (i + 1) * 0.025, 0.32], [0.235 - i * 0.025, 0]], i % 2 ? 'cloth e0e0e0' : 'cloth c85020', { roll: -96, sides: 12 })
     },
     fill(k) {
@@ -959,7 +959,7 @@ const BUILD = {
   }
 }
 // A board on two legs in the street.
-const board = (k, text) => { for (const s of [-1, 1]) k.box(0, 0, s * 0.13, 0.62, 0.85, 0.03, DARK, { tip: -s * 12 }); k.within(0, 0.43, 0.15, 0, k => k.sign(0, 0, 0.018, 0.54, 0.7, text, { paper: '#33303a', ink: '#fff0c8', size: 0.1 }), { tip: -12 }); k.solid(-0.3, -0.2, 0.3, 0.2, 0, 0.8) }
+const board = (k, text) => { for (const s of [-1, 1]) k.box(0, 0, s * 0.13, 0.62, 0.85, 0.03, DARK, { tip: -s * 12 }); k.within(0, 0.43, 0.15, 0, k => k.sign(0, 0, 0.018, 0.54, 0.7, text, { as: 'chalk', paper: '#33303a', ink: '#fff0c8', size: 0.1 }), { tip: -12 }); k.solid(-0.3, -0.2, 0.3, 0.2, 0, 0.8) }
 
 // ---- Streets ---------------------------------------------------------------------------
 function streets(k) {
@@ -974,7 +974,7 @@ function streets(k) {
     counter(k, 0, 0, 0, { w: 3.2, d: 0.6, h: 0.5, colour: 'planks d9864a' })
     for (const s of [-1, 1]) for (const [z, y] of [[-0.55, 1.95], [0.55, 1.7]]) k.bar([s * 1.72, 0, z], [s * 1.72, y, z], 0.035, OAK).solid(s * 1.72 - 0.05, z - 0.05, s * 1.72 + 0.05, z + 0.05, 0, y)
     k.within(0, 1.83, 0, 0, k => { for (let i = 0; i < 9; i++) k.box((i - 4) * 0.42, 0, 0.06, 0.42, 0.04, 1.6, i % 2 ? 'cloth fff3dc' : 'cloth e8602a', { bevel: 0 }).box((i - 4) * 0.42, -0.16, 0.85, 0.42, 0.18, 0.02, i % 2 ? 'cloth fff3dc' : 'cloth e8602a', { bevel: 0 }) }, { tip: 11 })
-    k.box(0, 2.02, 0.3, 2.3, 0.4, 0.05, 'planks 3f7a86').sign(0, 2.22, 0.33, 2.2, 0.32, 'TAKE WHAT YOU NEED', { paper: '#3f7a86', ink: '#fff3d0' })
+    k.box(0, 2.02, 0.3, 2.3, 0.4, 0.05, 'planks 3f7a86').sign(0, 2.22, 0.33, 2.2, 0.32, 'TAKE WHAT YOU NEED', { as: 'enamel', font: 'cave', paper: '#3f7a86', ink: '#fff3d0' })
     ;[[PARACHUTE, -1.35, 0.13], [6, -0.88, 0.13], [PARACHUTE, -0.41, 0.13], [ROPE, 0.08, 0.05], [BINOCULARS, 0.5, 0.04], [RADIO, 0.9, 0.032], [LIGHTER, 1.3, 0.026]].forEach(([kind, x, up]) => k.ware(kind, x, 0.5 + up - 0.02, 0.06))
   })
   // The round square: a basin, and the first Huahua on a stone in the middle.
@@ -982,7 +982,7 @@ function streets(k) {
     k.lathe(0, 0, 0, [[1.5, 0.05], [2.0, 0.05], [2.05, 0], [2.1, 0.4], [2.2, 0.42], [2.2, 0.52], [1.9, 0.52], [1.88, 0.2], [1.5, 0.2]], 'slabs d2c8b4', { sides: 32 }).drum(0, 0.3, 0, 1.92, 0.09, 'wet 5fb4c4', { sides: 32, bevel: 0 })
     k.lathe(0, 0, 0, [[0, 0], [0.75, 0], [0.7, 0.5], [0.52, 0.56], [0.48, 1.0], [0.6, 1.08], [0.6, 1.18], [0, 1.18]], 'slabs d2c8b4', { sides: 8 })
     k.solid(-0.42, -0.42, 0.42, 0.42, 0, 1.18); for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; k.solid(2.05 * sin(a) - 0.2, 2.05 * cos(a) - 0.2, 2.05 * sin(a) + 0.2, 2.05 * cos(a) + 0.2, 0, 0.52) }
-    k.within(0, 0.78, 0.5, 0, k => k.box(0, -0.14, 0.02, 0.62, 0.28, 0.03, 'metal c8a050').sign(0, 0, 0.037, 0.58, 0.24, 'HUAHUA\nfirst of us', { paper: '#c8a050', ink: '#4a3420' }))
+    k.within(0, 0.78, 0.5, 0, k => k.box(0, -0.14, 0.02, 0.62, 0.28, 0.03, 'metal c8a050').sign(0, 0, 0.037, 0.58, 0.24, 'HUAHUA\nfirst of us', { as: 'brass', paper: '#c8a050', ink: '#4a3420' }))
     k.dog(0, 0, 0, { name: 'Statue', statue: true, look: tidy({ coat: 'gold', marks: 'plain' }), doing: { wave: 1 }, lines: ['HUAHUA. First of us.'] }, 1.18)
   })
   course(k)
@@ -1051,6 +1051,6 @@ export function* building() {
   let step
   while (!(step = work.next()).done) yield 0.45 + 0.55 * step.value
   const old = step.value
-  const used = sheet(shared.signs)
+  const used = sheet(shared.signs, 2048, 170)
   return { houses, street, ruins: old, glows: old.flatMap(r => r.glows), used, ...shared }
 }

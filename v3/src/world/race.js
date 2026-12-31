@@ -361,7 +361,7 @@ function gate(k, s, turn, map, T, L) {
   k.within(s.x, s.y, s.z, turn, k => {
     for (const q of [-1, 1]) { for (let i = 0; i < 10; i++) k.box(q * w, -1.4 + i * 0.68, 0, 0.5, 0.68, 0.5, i % 2 ? 'fff8ea' : '2b2735', { bevel: 0.03 }); k.ball(q * w, high + 0.75, 0, 0.36, T.hits.hub, { sides: 14 }) }
     k.box(0, high - 0.9, 0, w * 2 + 0.6, 1.25, 0.42, '2b2735', { bevel: 0.06 })
-    for (const a of [0, 180]) k.within(0, high - 0.275, 0, a, k => k.sign(0, 0, 0.27, w * 2 - 0.4, 0.92, map.name, { paper: '#' + (T.stars ? '2a2440' : 'fff3dc'), ink: T.stars ? '#ffe14a' : '#2e1e1a', font: 'round' }))
+    for (const a of [0, 180]) k.within(0, high - 0.275, 0, a, k => k.sign(0, 0, 0.27, w * 2 - 0.4, 0.92, map.name, { as: 'cloth', font: 'block', paper: '#' + (T.stars ? '2a2440' : 'fff3dc'), ink: T.stars ? '#ffe14a' : '#2e1e1a' }))
     // Five lamps that count.
     for (let i = 0; i < 5; i++) k.drum((i - 2) * 0.8, high - 1.22, 0, 0.2, 0.3, '2b2735', { sides: 12 }).ball((i - 2) * 0.8, high - 1.22, 0, 0.15, 'glow ffc93a', { sides: 10 })
   })

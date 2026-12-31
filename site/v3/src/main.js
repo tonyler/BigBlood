@@ -11,6 +11,7 @@ import { Ages } from './game/ages.js'
 import { Paws } from './character/paws.js'
 import { View } from './graphics/view.js'
 import { stower } from './graphics/stowed.js'
+import { Signwriter } from './graphics/signwriter.js'
 import { Speed } from './graphics/speed.js'
 import { guard } from './graphics/lost.js'
 import { QUALITY, fell, grade as graded, learn, machine, recall } from './graphics/quality.js'
@@ -73,13 +74,15 @@ const stick = new Stick($('#stick')), pad = new Pad(), low = new Low()
 // ---- The valley ------------------------------------------------------------
 // It takes a while to make. In between the page gets a moment for its picture, see loading.js.
 const stowing = stower()        // looks after big shapes, see graphics/stowed.js
+const writer = new Signwriter() // paints the signs, see graphics/signwriter.js
 await loading(0.04, 'Planting the woods')
 const planted = new Float32Array(1440000), shade = new Uint8Array(SHADE * SHADE)
 const { records, walls: timber, shade: dusk } = await piecemeal(growing(planted.subarray(0, plant(planted, shade) * 8)), 0.05, 0.1, 'Planting the woods')
 dig()
 const map = mapped(dusk)
 const town = await piecemeal(building(), 0.12, 0.42, 'Building the village')
-// What the villagers wear is sewn in the meantime.
+// Its signs are painted and what the villagers wear is sewn in the meantime.
+const board = writer.sheet(town.signs, town.used)
 hire()
 const sewing = town.folk.map(f => tidy(f.look))
 for (const look of sewing) sewn(look)
@@ -111,8 +114,9 @@ guard(canvas, {
 })
 // In town, beside the truck, with the street ahead.
 Object.assign(walker, { x: 53.4, z: 105, yaw: -1.62, pitch: -0.1, foot: ground(53.4, 105) })
-const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), await map, town, rides, course, stowing)
+const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), await map, town, rides, course, stowing, writer)
 view.heart = heart; view.ages = ages
+town.board = await board
 for (const [n, make] of view.parts.entries()) { await loading(0.48 + 0.2 * n / view.parts.length, n < 3 ? 'Painting the hills' : 'Lighting the lamps'); make() }
 await loading(0.68, 'Dressing the Huahuas')
 const speed = ask.has('speed') && new Speed(view, grade)
@@ -147,7 +151,7 @@ company.door = left => { heart.until = heart.time + left }
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
 const arcade = company.arcade = new (company.boss ? Refereed : Arcade)({ company, walker, games: { parkour, race: racing, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
 const score = new Score($('#count'), $('#ranks')), track = new Track($('#track')), fighting = new Fighting($('#fight')), flash = $('#flash')
-const stages = new Stages(arcade.games)
+const stages = new Stages(arcade.games, writer)
 // A sheet of paper over the valley: the shop of a mini game, or the land office.
 const over = {
   open() { letGo(); if (menu.open) menu.show(false); document.body.classList.add('paused'); document.exitPointerLock?.() },

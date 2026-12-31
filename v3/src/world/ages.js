@@ -41,7 +41,7 @@ export function ages(k, F) {
   // What he had when. It stands where one comes in, on the left.
   k.within(-4.7, F(-4.7, -9.4), -9.4, 24, k => {
     k.box(0, -0.4, 0, 3.7, 2.75, 0.4, STONE, { solid: true }).box(0, 2.35, 0, 3.9, 0.16, 0.56, EDGE)
-    k.sign(0, 1.22, 0.215, 3.5, 2.2, STAGES.join('\n'), { paper: '#dfe6f2', ink: '#20283a' })
+    k.sign(0, 1.22, 0.215, 3.5, 2.2, STAGES.join('\n'), { as: 'stone', font: 'book', paper: '#dfe6f2', ink: '#20283a' })
   })
   const low = (kind, x, z, more) => k.ware(kind, x, F(x, z) + 0.02, z, more)
   // On the stump of the broken pillar, by the walls, behind the rocks.

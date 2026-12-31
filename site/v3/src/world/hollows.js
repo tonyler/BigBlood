@@ -134,7 +134,7 @@ function mine(k) {
     k.box(0, 0.05, 0, 2, 0.12, 2, 'planks 8a6a4a', { solid: true }).box(0, 1.85, 0, 2, 0.08, 2, 'planks 8a6a4a'); for (const a of [-1, 1]) for (const b of [-1, 1]) k.bar([a * 0.95, 0.1, b * 0.95], [a * 0.95, 1.9, b * 0.95], 0.04, 'metal 8a6a58', 6)
   }); board(k, 2.9, F(2.9, -5), -5, 20, 'LIFT OUT OF ORDER\nsince always', { w: 1.5 })
   for (const [x, z] of [[-6, 9.6], [-4.8, 10], [-5.4, 8.9]]) k.box(x, F(x, z), z, 0.8, 0.66, 0.8, 'planks 9a6a40', { solid: true, bevel: 0.03 })
-  k.box(-5.4, F(-5.4, 9.6) + 0.66, 9.6, 0.8, 0.6, 0.8, 'planks a8743f', { solid: true, bevel: 0.03 }).sign(-5.4, F(-5.4, 9.6) + 0.97, 10.01, 0.6, 0.3, 'BOOM', { paper: '#d9483f', ink: '#fff0c8' }); barrel(k, -3.2, F(-3.2, 9.4), 9.4); barrel(k, 14.6, F(14.6, 4), 4)
+  k.box(-5.4, F(-5.4, 9.6) + 0.66, 9.6, 0.8, 0.6, 0.8, 'planks a8743f', { solid: true, bevel: 0.03 }).sign(-5.4, F(-5.4, 9.6) + 0.97, 10.01, 0.6, 0.3, 'BOOM', { as: 'stencil', paper: '#d9483f', ink: '#fff0c8' }); barrel(k, -3.2, F(-3.2, 9.4), 9.4); barrel(k, 14.6, F(14.6, 4), 4)
   sack(k, 6, 9.4, 20, { y: F(6, 9.4) }); k.ware('Hammer', -4.7, F(-4.8, 10) + 0.68, 10).ware('Helmet', -6, F(-6, 9.6) + 0.68, 9.6, { hue: 'f6c945' }).ware(LIGHTER, -5.8, F(-6, 9.6) + 0.68, 9.8)
   table(k, 7.6, 10, 0, { y: F(7.6, 10) }); k.ware('Mug', 7.4, F(7.6, 10) + 0.49, 10); stool(k, 8.6, 10.2, 0, { y: F(8.6, 10.2) })
   lamppost(k, -11, F(-11, -2), -2, { reach: 10, h: 2 }); lamppost(k, 9.8, F(9.8, 4), 4, { reach: 11, h: 2 })
@@ -202,7 +202,7 @@ function bones(k) {
       k.box(0, -1.75, 1.9, 1.5, 0.3, 2.9, B, { bevel: 0.14, tip: 7 }); k.solid(-1.3, -1.3, 1.3, 1.3, -2, 1.7).solid(-0.8, 1.2, 0.8, 3.4, -2, 0.15)
     })
     // His name, on a tag as large as a cart wheel.
-    k.lathe(5, 0.95, 2.9, [[0, -0.05], [0.95, -0.05], [0.95, 0.05], [0, 0.05]], GOLD, { sides: 24, tip: 78 }); k.within(5, 0.95, 2.9, 0, k => k.sign(0, 0, 0.075, 1.3, 0.7, 'TINY', { paper: '#e2b24a', ink: '#6a4420' }), { tip: -12 })
+    k.lathe(5, 0.95, 2.9, [[0, -0.05], [0.95, -0.05], [0.95, 0.05], [0, 0.05]], GOLD, { sides: 24, tip: 78 }); k.within(5, 0.95, 2.9, 0, k => k.sign(0, 0, 0.075, 1.3, 0.7, 'TINY', { as: 'burnt', font: 'cave', paper: '#e2b24a', ink: '#6a4420' }), { tip: -12 })
     for (const [a, b] of [[-6, 0], [-3, 0.4], [0, 0.4], [2.4, 0]]) k.solid(a - 1.2, b - 0.35, a + 1.2, b + 0.35, a < -5 || a > 2 ? 0 : 2.6, 4)
   })
   board(k, -4.6, F(-4.6, -8.6), -8.6, 170, 'GOOD BOY, about 40 tons.\nHe found it first.', { w: 2, h: 0.6 }); patch(k, o, 11, 7.6, 6, 0.45, [GOLDEN], 4, 9, AMBER); patch(k, o, -14, 5, 5, 0.4, [BLUE], 7, 8); lamppost(k, -7.4, F(-7.4, -8), -8, { h: 1.9, reach: 9 })
@@ -247,7 +247,7 @@ function entrance([x, z, u, w, side], name, about) {
     const [a, b] = [x + s[0] * side, z + s[1] * side], [c, d] = [x - s[0] * side, z - s[1] * side], y = ground(a, b), q = ground(c, d)
     k.within(a, y, b, turn, k => {
       for (const p of [-1.4, 1.4]) k.bar([p, -0.6, 0], [p, 2.5, 0], 0.09, 'grain 6b4229').ball(p, 2.55, 0, 0.13, 'c99a5c', { sides: 8 })
-      k.box(0, 1.15, 0.06, 3.1, 1.2, 0.07, 'planks 9a6a40').sign(0, 1.75, 0.1, 2.96, 1.06, `${name}\n${about}`, { paper: '#9a6a40', ink: '#fff0c8' })
+      k.box(0, 1.15, 0.06, 3.1, 1.2, 0.07, 'planks 9a6a40').sign(0, 1.75, 0.1, 2.96, 1.06, `${name}\n${about}`, { as: 'burnt', font: 'cave', paper: '#9a6a40', ink: '#fff0c8' })
       k.lathe(0, 2.5, 0.1, [[0, -0.12], [0.13, -0.1], [0.16, 0.12], [0.05, 0.22], [0, 0.22]], 'glow ffdf98', { sides: 8 }).bar([-1.4, 2.45, 0], [1.4, 2.45, 0], 0.05, 'grain 6b4229'); k.solid(-1.4, -0.12, 1.4, 0.14, -0.5, 2.4)
     })
     k.box(c, q - 0.2, d, 1.1, 0.7, 0.7, 'planks 8a5a34', { bevel: 0.03, solid: true }).sign(c, q + 0.28, d + 0.36, 0.9, 0.3, 'TAKE ONE', { paper: '#fff3dc', ink: '#a8384a' }).ware(LIGHTER, c - 0.3, q + 0.52, d).ware(LIGHTER, c, q + 0.52, d).ware(LIGHTER, c + 0.3, q + 0.52, d)

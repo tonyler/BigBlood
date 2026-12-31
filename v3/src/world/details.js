@@ -45,7 +45,7 @@ export const DETAILS = {
     out(k) { canopy(k, 2.24, 2.1, ['fff3e0', 'd9483f']); picture(k, -1.38, 1.25, 0, 0.5, 0.75, 'MENU\nbone\nbig bone\nbone pie', { paper: '#fff3d8', ink: '#a8352a', frame: 'metal d5dbe0', size: 0.1 }); for (const s of [-1, 1]) basket(k, s * 1.45, 2.62, 0.62, 0.35) },
     fill(k, h, S) {
       k.box(-0.3, 0.57, -9.752, 8.9, 1.08, 0.016, 'paper fff6ea 3', FLAT); S.clock(k, -4.35, 2.15, -9.74); sink(k, 0.85, 0.565, -9.45); extinguisher(k, -4.85, 0.8, -9.76)
-      k.sign(3.9, 2.1, -9.73, 1.9, 0.44, 'HOT CORN', { paper: '#2f2a38', ink: '#ffd84a', font: 'round', glow: true }).box(3.9, 1.86, -9.75, 2.0, 0.5, 0.03, 'metal d5dbe0')
+      k.sign(3.9, 2.1, -9.73, 1.9, 0.44, 'HOT CORN', { as: 'tube', font: 'round', paper: '#2f2a38', ink: '#ffd84a', glow: true }).box(3.9, 1.86, -9.75, 2.0, 0.5, 0.03, 'metal d5dbe0')
       // Rounded ribs down the counter; orders wait on it.
       for (let i = 0; i < 17; i++) k.drum(-3.75 + i * 0.394, 0.1, -6.345, 0.02, 0.48, 'metal e8ecef', { sides: 7, ...FLAT })
       lies(k, 'Letter', 1.25, 0.62, -6.5, 8); lies(k, 'Pencil', 1.05, 0.62, -6.48, 60, 'd9483f'); for (let i = 0; i < 4; i++) k.ware('Glass', -3.6 + i * 0.13, 0.62, -6.72, { hue: '9fe8ff' })
@@ -64,7 +64,7 @@ export const DETAILS = {
       right(k, h, -6.6, k => { for (let i = 0; i < 9; i++) for (let r = 0; r < 2; r++) k.box((i - 4) * 0.72, 1.12 + r * 0.7, 0.03, 0.68, 0.66, 0.09, `cloth ${(i + r) % 2 ? '4a3a7a' : '5a4690'}`, { bevel: 0.04 }).ball((i - 4) * 0.72, 1.45 + r * 0.7, 0.08, 0.02, GOLD, { sides: 6 }) })
       // Taps, and a place for coats.
       k.within(-4.4, 0.62, -4.55, 90, k => { k.bar([-0.2, 0, 0], [-0.2, 0.24, 0], 0.02, GOLD, 8).bar([0.2, 0, 0], [0.2, 0.24, 0], 0.02, GOLD, 8).bar([-0.24, 0.24, 0], [0.24, 0.24, 0], 0.028, GOLD, 9); for (let i = 0; i < 3; i++) k.bar([-0.14 + i * 0.14, 0.24, 0], [-0.14 + i * 0.14, 0.18, 0.07], 0.011, STEEL, 6).drum(-0.14 + i * 0.14, 0.26, 0, 0.018, 0.12, ['ff4fa0', '5ad8ff', 'ffe36a'][i], { sides: 8 }); k.box(0, 0.002, 0.1, 0.5, 0.012, 0.12, STEEL) })
-      left(k, h, -1.5, k => { pegs(k, 0, 1.4, 0, 5); k.sign(0, 1.85, 0.03, 1.1, 0.24, 'COATS & TAILS', { paper: '#231b38', ink: '#9fe8ff', glow: true }) })
+      left(k, h, -1.5, k => { pegs(k, 0, 1.4, 0, 5); k.sign(0, 1.85, 0.03, 1.1, 0.24, 'COATS & TAILS', { as: 'tube', font: 'diner', paper: '#231b38', ink: '#9fe8ff', glow: true }) })
       k.within(-2.9, 0, -0.24, 180, k => picture(k, 0, 1.6, 0, 0.7, 1.0, 'show', { draw: 'poster', frame: 'neon ff4fa0 1' }))
     }
   },
@@ -108,7 +108,7 @@ export const DETAILS = {
       for (let i = 0; i < 12; i++) k.drum(2.75 * sin(i * PI / 6), 3.25, -8.4 + 2.75 * cos(i * PI / 6), 0.06, 0.07, `neon ffd23a ${i}`, { sides: 8 })
       cooler(k, 5.6, 3.2, -3.4); cooler(k, 5.6, 3.2, -5.2); vent(k, -5.8, 3.2, -3.4, 0.5); vent(k, -5, 3.2, -3.4, 0.5); tank(k, -5.6, 3.2, -10.8, 'metal c8d4d4')
     },
-    out(k) { k.box(4.5, 2.4, 0.05, 2.3, 0.44, 0.08, 'metal e8ecef').sign(4.5, 2.62, 0.095, 2.2, 0.36, 'EMERGENCY', { paper: '#d83a30', ink: '#ffffff', glow: true }); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box(s * 7.0 - s * i * 0.42, -0.05, 0.4, 0.4, 0.3, 0.4, 'slabs a8c4c8').ball(s * 7.0 - s * i * 0.42, 0.36, 0.4, 0.2, 'leaf 4f8f3f', { sides: 10 }) },
+    out(k) { k.box(4.5, 2.4, 0.05, 2.3, 0.44, 0.08, 'metal e8ecef').sign(4.5, 2.62, 0.095, 2.2, 0.36, 'EMERGENCY', { as: 'lamp', paper: '#d83a30', ink: '#ffffff', glow: true }); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box(s * 7.0 - s * i * 0.42, -0.05, 0.4, 0.4, 0.3, 0.4, 'slabs a8c4c8').ball(s * 7.0 - s * i * 0.42, 0.36, 0.4, 0.2, 'leaf 4f8f3f', { sides: 10 }) },
     fill(k, h, S) {
       S.clock(k, 0, 2.42, -4.92); extinguisher(k, -1.7, 0.95, -4.92); bottled(k, -6.98, -3.1, 90); wheelchair(k, 2.7, -0.95, 200)
       for (const [x, z, t] of [[-3.35, -6.2, 0], [2.0, -11.9, 0]]) { cart(k, x, z, t); for (let i = 0; i < 4; i++) k.ware(['Bottle', 'Jar', 'Bottle', 'Glass'][i], x - 0.2 + i * 0.13, 0.5, z + 0.05 * (i % 2), { hue: HUES[i + 1] }); k.ware('Cloth', x - 0.1, 0.24, z, { hue: 'ffffff' }); k.ware('Packet', x + 0.16, 0.24, z, { tip: 90, hue: 'd9483f' }) }
@@ -127,9 +127,9 @@ export const DETAILS = {
     fill(k, h, S) {
       k.box(0, 0.12, -9.752, 9.4, 1.9, 0.016, 'paper e4f0dc 3', FLAT); S.clock(k, 3.0, 2.35, -9.74)
       ;[['c89a62', -4.55], ['f4e6c0', -5.05], ['6b4a2f', -5.55]].forEach(([of, z], i) => sack(k, 4.42, z, i * 40, { of })); barrel(k, 4.4, -6.25); k.ware('Jar', 4.4, 0.67, -6.25, { hue: '9fc24a' })
-      ladder(k, -4.28, -5.9, 90, { h: 1.9 }); left(k, h, -7.8, k => { k.box(0, 1.2, 0.02, 0.9, 0.62, 0.04, DARK).sign(0, 1.51, 0.045, 0.82, 0.54, 'SQUEAKS\nTODAY: 1/2', { paper: '#33403a', ink: '#fff0c8', size: 0.12 }) })
+      ladder(k, -4.28, -5.9, 90, { h: 1.9 }); left(k, h, -7.8, k => { k.box(0, 1.2, 0.02, 0.9, 0.62, 0.04, DARK).sign(0, 1.51, 0.045, 0.82, 0.54, 'SQUEAKS\nTODAY: 1/2', { as: 'chalk', paper: '#33403a', ink: '#fff0c8', size: 0.12 }) })
       // A board over every aisle.
-      for (const [x, text] of [[-1.5, 'TINS & TREATS'], [0.9, 'CAKES & TOYS']]) { for (const s of [-1, 1]) k.bar([x + s * 0.5, 2.36, -3.9], [x + s * 0.5, 2.8, -3.9], 0.008, INK, 4); k.box(x, 2.06, -3.9, 1.3, 0.3, 0.05, 'planks 4f9a57').sign(x, 2.21, -3.87, 1.2, 0.22, text, { paper: '#4f9a57', ink: '#fff6dc' }).within(x, 2.21, -3.93, 180, k => k.sign(0, 0, 0, 1.2, 0.22, text, { paper: '#4f9a57', ink: '#fff6dc' })) }
+      for (const [x, text] of [[-1.5, 'TINS & TREATS'], [0.9, 'CAKES & TOYS']]) { for (const s of [-1, 1]) k.bar([x + s * 0.5, 2.36, -3.9], [x + s * 0.5, 2.8, -3.9], 0.008, INK, 4); k.box(x, 2.06, -3.9, 1.3, 0.3, 0.05, 'planks 4f9a57').sign(x, 2.21, -3.87, 1.2, 0.22, text, { as: 'enamel', paper: '#4f9a57', ink: '#fff6dc' }).within(x, 2.21, -3.93, 180, k => k.sign(0, 0, 0, 1.2, 0.22, text, { as: 'enamel', paper: '#4f9a57', ink: '#fff6dc' })) }
       bunting(k, [-4.7, 2.72, -1], [4.7, 2.72, -1], { colours: ['4f9a57', 'fff6e6', 'e6b23a'] })
       // Scales that hang by the crates.
       k.bar([-4.2, 2.8, -3.2], [-4.2, 1.75, -3.2], 0.01, INK, 5).drum(-4.2, 1.62, -3.26, 0.13, 0.06, 'fffaf0', { tip: 90, sides: 18 }).drum(-4.2, 1.62, -3.2, 0.02, 0.012, 'd9483f', { tip: 90, sides: 8 }).lathe(-4.2, 1.12, -3.23, [[0, 0], [0.12, 0.02], [0.18, 0.08], [0.17, 0.08], [0, 0.04]], STEEL, { sides: 16 }); for (let i = 0; i < 3; i++) k.bar([-4.2 + 0.17 * sin(i * 2.09), 1.2, -3.23 + 0.17 * cos(i * 2.09)], [-4.2, 1.5, -3.23], 0.005, INK, 4)
@@ -145,7 +145,7 @@ export const DETAILS = {
     fill(k, h, S) {
       picture(k, 0, 2.42, -4.11, 2.5, 0.52, 'POPCORN 0   COLA 1   QUIET PLEASE', { paper: '#2a2030', ink: '#ffe9a0', size: 0.17, glow: true })
       ropes(k, -2.6, -2.0, 0, { w: 0.9, n: 2 }); S.clock(k, 5.25, 2.5, -4.12)
-      for (const s of [-1, 1]) k.within(s * 4.2, 2.2, -4.3, 180, k => k.box(0, -0.13, 0.03, 0.74, 0.26, 0.06, INK).sign(0, 0, 0.065, 0.66, 0.2, 'EXIT', { paper: '#1f6a3a', ink: '#eafff0', glow: true }))
+      for (const s of [-1, 1]) k.within(s * 4.2, 2.2, -4.3, 180, k => k.box(0, -0.13, 0.03, 0.74, 0.26, 0.06, INK).sign(0, 0, 0.065, 0.66, 0.2, 'EXIT', { as: 'lamp', paper: '#1f6a3a', ink: '#eafff0', glow: true }))
       // The little window the film comes out of.
       k.within(0, 0, -4.29, 180, k => k.box(0, 2.2, 0.02, 0.8, 0.44, 0.05, GOLD).box(0, 2.25, 0.05, 0.7, 0.34, 0.01, '15121c', FLAT).drum(0, 2.42, 0.06, 0.09, 0.08, INK, { tip: 90, sides: 14 }).drum(0, 2.42, 0.13, 0.07, 0.015, 'glow fff6d8', { tip: 90, sides: 14 }))
       for (let r = 1; r < 4; r++) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box(s * 3.81, r * 0.16 - 0.06, -10.8 + r * 1.35 + i * 0.4, 0.02, 0.03, 0.14, 'neon ffb050 1', FLAT)
@@ -178,7 +178,7 @@ export const DETAILS = {
       drawers(k, -3.2, -0.46, 180, { w: 1.4, h: 0.68, d: 0.36, rows: 5, cols: 6, colour: wood, knob: GOLD, wheels: false }); k.ware('Globe', -2.8, 0.7, -0.46); lies(k, 'Book', -3.5, 0.7, -0.46, 20, 'c7584a')
       grandfather(k, 1.62, -0.44, 180); ladder(k, -4.22, -3.3, 90, { h: 1.7, colour: wood })
       for (const s of [-1, 1]) (s < 0 ? left : right)(k, h, -1.3, k => { picture(k, 0, 1.75, 0, 0.62, 0.78, s < 0 ? 'cat' : 'bone', { draw: 'poster', frame: GOLD }) })
-      for (const [x, text] of [[-2.6, 'A TO F'], [-0.6, 'G TO L'], [1.4, 'M TO R'], [3.4, 'S TO Z']]) k.box(x, 2.9, -9.42, 0.9, 0.16, 0.03, wood).sign(x, 2.98, -9.4, 0.84, 0.13, text, { paper: '#7a4a2c', ink: '#ffe9b0' })
+      for (const [x, text] of [[-2.6, 'A TO F'], [-0.6, 'G TO L'], [1.4, 'M TO R'], [3.4, 'S TO Z']]) k.box(x, 2.9, -9.42, 0.9, 0.16, 0.03, wood).sign(x, 2.98, -9.4, 0.84, 0.13, text, { as: 'burnt', font: 'carved', paper: '#7a4a2c', ink: '#ffe9b0' })
       for (const x of [-2.4, 0.4, 2.7]) k.within(x, 0, -6.86, 0, k => sconce(k, 0, 1.2, 0.02))
       extinguisher(k, -1.35, 0.7, -0.44)
     }
@@ -279,7 +279,7 @@ export const DETAILS = {
       k.bar([-3.75, 2.98, -0.52], [1.95, 2.98, -0.52], 0.2, 'metal a8b0b4', 14).bar([1.98, 2.98, -0.52], [1.98, 1.2, -0.52], 0.01, INK, 5); for (const x of [-3.8, 2.0]) k.box(x, 2.72, -0.5, 0.05, 0.52, 0.5, '4a5a68')
       drawers(k, 4.3, -9.4, 0); k.ware('Wrench', 4.2, 0.75, -9.4, { tip: 90, turn: 30 }); motor(k, -4.2, -5.6, 90); S.clock(k, 1.2, 2.72, -9.74)
       k.within(-2.45, 0, -9.3, 0, k => { k.drum(0, 0.34, -0.3, 0.2, 0.62, 'd9483f', { tip: 90, sides: 18 }).box(0, 0.52, 0, 0.24, 0.2, 0.3, INK).drum(0.02, 0.6, 0.17, 0.07, 0.02, 'fffaf0', { tip: 90, sides: 12 }).drum(-0.17, 0.12, 0.2, 0.1, 0.05, INK, { roll: -90, sides: 12 }).drum(0.12, 0.12, 0.2, 0.1, 0.05, INK, { roll: -90, sides: 12 }).solid(-0.22, -0.32, 0.22, 0.34, 0, 0.72); k.lathe(0, 0.95, -0.42, [[0.12, 0], [0.16, -0.03], [0.2, 0], [0.16, 0.03], [0.12, 0]], '3f7fbf', { tip: 90, sides: 16 }) })
-      left(k, h, -3.2, k => { extinguisher(k, 0, 0.75, 0); k.box(-1.35, 1.3, 0.02, 1.3, 0.62, 0.04, DARK).sign(-1.35, 1.61, 0.045, 1.22, 0.54, 'DAYS WITHOUT\nCHEWED TYRES: 0', { paper: '#33303a', ink: '#ffd84a', size: 0.13 }) })
+      left(k, h, -3.2, k => { extinguisher(k, 0, 0.75, 0); k.box(-1.35, 1.3, 0.02, 1.3, 0.62, 0.04, DARK).sign(-1.35, 1.61, 0.045, 1.22, 0.54, 'DAYS WITHOUT\nCHEWED TYRES: 0', { as: 'chalk', paper: '#33303a', ink: '#ffd84a', size: 0.13 }) })
       for (const s of [-1, 1]) k.bar([s * 4.66, 3.1, -0.4], [s * 4.66, 3.1, -9.6], 0.045, s < 0 ? 'metal c87a4a' : STEEL, 8); k.bar([-4.66, 3.1, -7.7], [-4.66, 0.8, -7.7], 0.04, 'metal c87a4a', 8)
       k.box(0.3, 0, -2.0, 0.9, 0.09, 0.42, 'cloth c7352a', { bevel: 0.03 }); for (const a of [-1, 1]) for (const b of [-1, 1]) k.ball(0.3 + a * 0.36, 0.03, -2 + b * 0.16, 0.03, INK, { sides: 7 })
     }

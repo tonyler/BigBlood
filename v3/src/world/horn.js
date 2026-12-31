@@ -103,7 +103,7 @@ function camp(shell, inside) {
   const [x, z] = [TRACK[4][0] - CAMP[0], TRACK[4][1] - CAMP[1]], l = hypot(x, z), u = x / l, v = z / l, turn = Math.atan2(-u, -v) * 180 / PI
   inside.within(u * 4.6 + v * 3.1, 0, v * 4.6 - u * 3.1, turn, k => {
     for (const s of [-1, 1]) k.box(s * 0.85, 0, 0, 0.1, 1.9, 0.1, OAK)
-    k.box(0, 0.75, 0.05, 2.1, 1.15, 0.05, OAK).sign(0, 1.33, 0.085, 2, 1.05, 'THE TOP OF THE TOP\nNever alone. Bring a rope.\nIf it whistles, LIE LOW\nor hold on to each other', { paper: '#7a4a2c', ink: '#ffe9b8' })
+    k.box(0, 0.75, 0.05, 2.1, 1.15, 0.05, OAK).sign(0, 1.33, 0.085, 2, 1.05, 'THE TOP OF THE TOP\nNever alone. Bring a rope.\nIf it whistles, LIE LOW\nor hold on to each other', { as: 'burnt', font: 'cave', paper: '#7a4a2c', ink: '#ffe9b8' })
   })
   inside.dog(-0.4, 3.4, 180, { name: 'Piton', look: tidy({ coat: 'cream', hat: 'beanie', hatColour: 'coral', neck: 'scarf', neckColour: 'sky', top: 'hoodie', topColour: 'sea', weight: 0.6 }), doing: { wave: 1 }, lines: [
     'Up there it goes four times straight up. One stands on the other. Then a rope comes down.', 'Whoever gets up first turns round at the edge and lets the rope down. Whoever forgets that gets shouted at.',
@@ -143,11 +143,11 @@ function top(shell, inside) {
     for (const s of [-1, 1]) for (const t of [-1, 1]) k.bar([s * 0.5, 0, t * 0.85], [s * 0.36, 2.0, t * 0.16], 0.05, 'grain d8a860', 5)
     for (let i = 1; i < 5; i++) k.box(0, i * 0.4, -0.85 + i * 0.13, 0.95 - i * 0.04, 0.05, 0.16, 'planks d8a860', { bevel: 0 })
     k.box(0, 2, 0, 0.95, 0.07, 0.55, 'planks d8a860').solid(-0.48, -0.95, 0.48, -0.1, 0, 0.9).solid(-0.48, -0.5, 0.48, 0.3, 0, 2.07)
-    k.within(0, 1.35, 0.42, 0, k => k.sign(0, 0, 0, 1.0, 0.34, 'THE TOP OF THE\nTOP OF THE TOP', { paper: '#fff4dc' }), { tip: -19 })
+    k.within(0, 1.35, 0.42, 0, k => k.sign(0, 0, 0, 1.0, 0.34, 'THE TOP OF THE\nTOP OF THE TOP', { as: 'burnt', font: 'cave', paper: '#fff4dc' }), { tip: -19 })
   })
   bench(inside, 4.2, -3.4, 230); inside.box(2.6, 0, -4.9, 0.5, 0.4, 0.5, 'planks 9a6a42', { solid: true }).ware(BINOCULARS, 2.6, 0.45, -4.9)
   for (const x of [-0.2, 0.7, 1.6]) shell.ware(PARACHUTE, x, 0.14, 5.4)
-  inside.box(0.5, 0, 0.6, 0.08, 1.2, 0.08, OAK).box(0.5, 0.86, 0.64, 1.9, 0.44, 0.05, OAK).sign(0.5, 1.08, 0.675, 1.8, 0.38, `TOP OF THE TOP  ${SUMMIT[2]} m\n(${SUMMIT[2] + 2} with the ladder)`, { paper: '#7a4a2c', ink: '#ffe9b8' })
+  inside.box(0.5, 0, 0.6, 0.08, 1.2, 0.08, OAK).box(0.5, 0.86, 0.64, 1.9, 0.44, 0.05, OAK).sign(0.5, 1.08, 0.675, 1.8, 0.38, `TOP OF THE TOP  ${SUMMIT[2]} m\n(${SUMMIT[2] + 2} with the ladder)`, { as: 'burnt', font: 'farm', paper: '#7a4a2c', ink: '#ffe9b8' })
   inside.dog(-3.4, 0.8, -60, { name: 'Summit', look: tidy({ coat: 'ginger', hat: 'beanie', hatColour: 'sky', neck: 'scarf', neckColour: 'coral', beard: 'beard', hairColour: 'ash', top: 'hoodie', topColour: 'coral' }), doing: { wave: 1 }, lines: [
     'So there are at least two of you. Up here nobody has ever been alone.', 'I came up for the view. It came up with me.', 'The mountain breathes. Put a paw by those three rocks: it is warm.', 'Look down. Four toes, one pad. You have been walking on somebody all the time.', 'Down is easy. Everybody can do down.'] })
 }

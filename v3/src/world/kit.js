@@ -212,7 +212,7 @@ export class Kit {
   }
   // Words or a picture on a flat board that looks along z; x, y are its middle.
   sign(x, y, z, w, h, text, more = {}) {
-    const mark = { text, w, h, ...more }, p = paint((more.glow ? 'sign ffffff 0 0' : 'sign fffffe 0 0'))
+    const mark = { text, w, h, ...more }, p = paint((more.glow ? 'sign 0000ff 0 0' : 'sign 0000fe 0 0'))
     this.signs.push(mark)
     const q = [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].map(([s, t, u, v]) => this.corner(x + s * w / 2, y + t * h / 2, z, 0, 0, 1, p, u, v))
     this.index.push(q[0], q[1], q[2], q[0], q[2], q[3])
@@ -268,25 +268,38 @@ export function round(p) {
   return [new Sphere(new Vector3(x, y, z), Math.sqrt(r)), box]
 }
 
-// Finds a place for every sign on one square sheet: rows of the same height, filled from the left.
-// `scale`: points for a metre; when there are too many signs, all of them get a little less sharp.
+// Finds a place for every sign on one square sheet: rows of the same height, filled from the left. Signs that look
+// the same share one picture. `scale`: points for a metre; when there are too many, all of them get a little less sharp.
+// Large ones are read from further away and make do with fewer.
 export function sheet(signs, size = 2048, scale = 110) {
+  const pictures = new Map()
   for (const s of signs) {
-    const k = min(scale * (s.sharp ?? 1), (size - 4) / s.w, 380 / s.h)
+    const k = min(scale * (s.sharp ?? 1) * min(1, (1.2 / (s.w * s.h)) ** 0.25), (size - 4) / s.w, 380 / s.h), { kit, at, nr, x, y, pw, ph, spot, way, ...looks } = s, key = JSON.stringify(looks)
     s.pw = Math.ceil(s.w * k); s.ph = Math.ceil(s.h * k)
+    if (!pictures.has(key)) pictures.set(key, [])
+    pictures.get(key).push(s)
   }
-  let x = 0, y = 0, high = 0
-  for (const s of [...signs].sort((a, b) => b.ph - a.ph)) {
-    if (x + s.pw + 2 > size) { x = 0; y += high + 2; high = 0 }
-    s.x = x; s.y = y; x += s.pw + 2; high = max(high, s.ph)
-    if (y + s.ph > size) { if (scale < 20) throw Error('Too many signs for one sheet'); return sheet(signs, size, scale * 0.85) }
-    const { look } = s.kit, inset = 0.5
-    for (const [k, u, v] of [[0, 0, 1], [1, 1, 1], [2, 1, 0], [3, 0, 0]]) {
-      look[(s.at + k) * 3 + 1] = (s.x + inset + u * (s.pw - 2 * inset)) / size
-      look[(s.at + k) * 3 + 2] = (s.y + inset + v * (s.ph - 2 * inset)) / size
-    }
+  let x = 0, y = 0, high = 0, nr = 0
+  for (const same of [...pictures.values()].sort((a, b) => b[0].ph - a[0].ph)) {
+    const { pw, ph } = same[0]
+    if (x + pw + 2 > size) { x = 0; y += high + 2; high = 0 }
+    if (y + ph > size) { if (scale < 20) throw Error('Too many signs for one sheet'); return sheet(signs, size, scale * 0.94) }
+    nr++
+    for (const s of same) hang(Object.assign(s, { x, y, nr }), size)
+    x += pw + 2; high = max(high, ph)
   }
   return y + high
+}
+// Tells the four corners of a sign where on the sheet its picture is, and its number in the two colours that
+// nobody sees (see graphics/closer.js); and the sign where in the valley it hangs and which way it looks.
+function hang(s, size) {
+  const { look, tint, position: p, normal } = s.kit, n = s.at * 3, inset = 0.5
+  for (const [k, u, v] of [[0, 0, 1], [1, 1, 1], [2, 1, 0], [3, 0, 0]]) {
+    look[(s.at + k) * 3 + 1] = (s.x + inset + u * (s.pw - 2 * inset)) / size
+    look[(s.at + k) * 3 + 2] = (s.y + inset + v * (s.ph - 2 * inset)) / size
+    tint[(s.at + k) * 4] = s.nr & 255; tint[(s.at + k) * 4 + 1] = s.nr >> 8
+  }
+  s.spot = [0, 1, 2].map(k => (p[n + k] + p[n + 6 + k]) / 2); s.way = [0, 1, 2].map(k => normal[n + k] / 127)
 }
 
 // Does a piece of work that stops now and then (a generator) in one go.

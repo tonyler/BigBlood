@@ -95,7 +95,7 @@ function barn(kits) {
       barnroof(out, k, kits[2])
       // Two doors on a rail, slid open.
       out.box(0, 2.42, 0.13, 6.7, 0.07, 0.06, '4a4650', FLAT); for (const s of [-1, 1]) out.within(s * 2.42, 0.06, 0.13, 0, k => { k.box(0, 0, 0, 1.6, 2.3, 0.07, RED, FLAT); for (const y of [0, 1.08, 2.18]) k.box(0, y, 0.05, 1.6, 0.12, 0.04, CREAM, FLAT); for (const a of [-1, 1]) k.box(a * 0.74, 0, 0.05, 0.12, 2.3, 0.04, CREAM, FLAT).box(a * 0.5, 2.24, 0.03, 0.06, 0.22, 0.05, '4a4650', FLAT); k.bar([-0.7, 0.12, 0.05], [0.7, 1.08, 0.05], 0.045, CREAM, 4).bar([0.7, 1.2, 0.05], [-0.7, 2.18, 0.05], 0.045, CREAM, 4) })
-      out.box(0, 2.52, 0.05, 3.3, 0.36, 0.05, 'planks 7a2f26', FLAT).within(0, 2.7, 0.078, 0, k => k.sign(0, 0, 0, 3.2, 0.32, 'BARLEYBARK', { paper: '#7a2f26', ink: '#fff3dc', font: 'serif' }))
+      out.box(0, 2.52, 0.05, 3.3, 0.36, 0.05, 'planks 7a2f26', FLAT).within(0, 2.7, 0.078, 0, k => k.sign(0, 0, 0, 3.2, 0.32, 'BARLEYBARK', { as: 'burnt', font: 'farm', paper: '#7a2f26', ink: '#fff3dc' }))
       out.box(0, -0.14, 0.75, 3.4, 0.1, 1.5, 'planks a07444', FLAT).solid(-1.7, 0, 1.7, 1.5, -0.14, -0.04); lantern(out, -1.75, 1.7, 0.02); lantern(out, 1.75, 1.7, 0.02)
       // The loft: a floor on beams over the front half, to be climbed on bales.
       const L = 2.75, edge = -5.3, wide = w - 0.5
@@ -114,7 +114,7 @@ function barn(kits) {
       // Two boxes for guests who snore, with fresh straw.
       for (const s of [0, 1]) { const a = 1.2 + s * 1.95; k.ball(a + 0.6, 0.02, -11, 0.72, STRAW, { tall: 0.22, sides: 11 }).ball(a + 0.3, 0.02, -10.3, 0.5, 'grain e8c870', { tall: 0.2, sides: 9 }) }
       for (const a of [0.7, 2.7]) { for (const y of [0.1, 0.4, 0.7]) k.box(a, y, -10.6, 0.07, 0.2, 2.1, 'planks c08a58', FLAT); k.box(a, 0, -9.55, 0.14, 1.15, 0.14, BEAM).solid(a - 0.05, -11.7, a + 0.05, -9.5, 0, 0.92) }
-      k.sign(1.7, 2.02, -11.74, 1.1, 0.34, 'SNORING', { paper: '#c08a58', ink: '#3a2418' }); k.sign(3.7, 2.02, -11.74, 1.1, 0.34, 'NO SNORING', { paper: '#c08a58', ink: '#3a2418' })
+      k.sign(1.7, 2.02, -11.74, 1.1, 0.34, 'SNORING', { as: 'burnt', font: 'farm', paper: '#c08a58', ink: '#3a2418' }); k.sign(3.7, 2.02, -11.74, 1.1, 0.34, 'NO SNORING', { as: 'burnt', font: 'farm', paper: '#c08a58', ink: '#3a2418' })
       // Tools, sacks, and pumpkins that wait for their day.
       counter(k, -3.6, -11.1, 0, { w: 1.9, d: 0.7, h: 0.55, colour: 'planks 9a6a3c' }); k.ware('Hammer', -4, 0.55, -11, { tip: 90, turn: 40 }); k.ware('Paint', -3.3, 0.55, -11.2, { hue: 'd9483f' }); k.ware('Brush', -3.05, 0.55, -11, { tip: 90, turn: 80 }); mug(k, -3.65, 0.55, -10.95, 'f6c945'); picture(k, -3.85, 1.35, -11.74, 0.9, 0.6, 'sun', { draw: 'child' })
       for (const [i, a] of [-1.9, -1.45, -1].entries()) { k.bar([a, 0.1, -11.62], [a, 1.35, -11.7], 0.024, OAK, 6); if (i === 1) { k.box(a, 1.28, -11.68, 0.26, 0.04, 0.03, STEEL, FLAT); for (const u of [-0.11, 0, 0.11]) k.box(a + u, 1.3, -11.68, 0.02, 0.26, 0.02, STEEL, FLAT) } else k.box(a, 1.3, -11.68, i ? 0.34 : 0.2, i ? 0.06 : 0.3, 0.03, STEEL, FLAT) }
@@ -144,7 +144,7 @@ function silo(k) {
     rail(k, y, [[-0.75, -e + g], [-e + g, -e + g], [-e + g, e - g], [-0.6, e - g]], { colour: BEAM }); rail(k, y, [[0.75, -e + g], [e - g, -e + g], [e - g, e - g], [0.6, e - g]], { colour: BEAM })
     k.bar([0, top - 0.25, r - 0.1], [0, y + 2.65, e + 0.2], 0.085, BEAM, 6).vine(0, e + 0.14, 0, y, y + 2.6, [0, 1])
     // What is in it, painted by somebody who was hungry.
-    k.within(-r - 0.06, 3.35, 0, -90, k => { k.box(0, -0.95, 0, 1.5, 1.9, 0.09, 'planks 5f8f5a', { bevel: 0.02 }).sign(0, -0.62, 0.05, 1.36, 0.46, 'NOT BONES', { paper: '#5f8f5a', ink: '#fff3dc' }); k.within(-0.02, -0.28, 0.07, 0, k => ear(k, 0, 0, 0, 0, 0, 3.6), { roll: -10 }) })
+    k.within(-r - 0.06, 3.35, 0, -90, k => { k.box(0, -0.95, 0, 1.5, 1.9, 0.09, 'planks 5f8f5a', { bevel: 0.02 }).sign(0, -0.62, 0.05, 1.36, 0.46, 'NOT BONES', { as: 'brush', font: 'farm', paper: '#5f8f5a', ink: '#fff3dc' }); k.within(-0.02, -0.28, 0.07, 0, k => ear(k, 0, 0, 0, 0, 0, 3.6), { roll: -10 }) })
     k.within(0, 0, -r - 0.02, 180, k => { k.box(0, 0.55, 0, 1, 1.2, 0.1, '6d6a70', { bevel: 0.03 }).box(0, 0.62, 0.05, 0.84, 1.06, 0.04, 'c8483a', FLAT).ball(0.28, 1.1, 0.1, 0.05, 'metal e8c060', { sides: 7 }); k.ball(0, 0.02, 0.5, 0.62, 'f6c945', { tall: 0.42, sides: 11 }).ball(0.45, 0.02, 0.65, 0.3, 'eab836', { tall: 0.4, sides: 9 }) })
   })
   planks(k, [x, z - 2.95, y], [x, BARN.z + 0.5, BARN.high + RIDGE + 0.26], 1.1, 0.1)
@@ -241,13 +241,13 @@ function stand(k, x, z) {
     for (let i = 0; i < 12; i++) k.within(-2.53 + (i + 0.5) * 0.4217, 2.52, -1.25, 0, k => { k.box(0, -0.02, 1.2, 0.422, 0.05, 2.5, 'cloth ' + (i % 2 ? 'd9503f' : 'fff6e6'), FLAT).box(0, -0.26, 2.44, 0.422, 0.28, 0.03, 'cloth ' + (i % 2 ? 'd9503f' : 'fff6e6'), FLAT) }, { tip: 11 })
     k.solid(-2.5, -1.3, 2.5, 1.2, 2, 2.3)
     k.box(0, 0, 0.35, 4.3, 0.62, 0.8, 'planks 4f8a8a', { solid: true }).box(0, 0.6, 0.38, 4.5, 0.06, 0.96, 'planks c89a62'); for (let i = 0; i < 9; i++) k.box(-2 + i * 0.5, 0.04, 0.755, 0.05, 0.54, 0.02, '3f7272', FLAT)
-    k.box(0, 0.1, 0.77, 2.5, 0.42, 0.03, CREAM, FLAT).sign(0, 0.31, 0.79, 2.4, 0.38, 'TAKE ONE. LEAVE A WOOF.', { paper: '#fff3dc', ink: '#7a3a2c' })
+    k.box(0, 0.1, 0.77, 2.5, 0.42, 0.03, CREAM, FLAT).sign(0, 0.31, 0.79, 2.4, 0.38, 'TAKE ONE. LEAVE A WOOF.', { as: 'card', font: 'farm', paper: '#fff3dc', ink: '#7a3a2c' })
     const FOOD = [[-1.75, rows('Tomato', 5, 3, () => ({ hue: 'd9483f' }))], [-0.88, (k, y) => { for (let i = 0; i < 12; i++) ear(k, -0.32 + i % 6 * 0.128, y + 0.01, -0.16 + (i / 6 | 0) * 0.22, 4 * (i % 3), 84) }], [0, rows('Carrot', 5, 3, i => ({ tip: 90, turn: 90 }))], [0.88, rows('Pear', 5, 3)], [1.75, rows('Apple', 5, 3, i => ({ hue: i % 3 ? 'd9483f' : '9fc24a' }))]]
     for (const [a, fill] of FOOD) crate(k, a, 0.8, 0.36, 0, fill, { tip: 26, h: 0.18 })
     k.ware(CORN, -0.45, 0.69, 0.76).ware(CORN, 0.45, 0.69, 0.76)
     for (const [i, [a, b, r]] of [[-2.9, 0.7, 0.34], [-2.75, 1.3, 0.24], [-3.35, 1.15, 0.2], [2.95, 0.8, 0.3], [2.8, 1.4, 0.2]].entries()) pumpkin(k, a, 0, b, r, i * 50, i % 3 === 1 ? 'f0b24a' : 'e8862e'); k.solid(-3.2, 0.4, -2.6, 1, 0, 0.5)
     k.box(0, 0, -0.9, 3, 0.72, 0.45, 'planks a8784a', { solid: true }); for (const [i, a] of [-1.1, -0.4, 0.4, 1.1].entries()) i % 2 ? sack(k, a, -0.9, i * 30, { y: 0.72, h: 0.4, of: 'f6c945' }) : k.lathe(a, 0.72, -0.9, [[0, 0], [0.14, 0], [0.15, 0.03], [0.15, 0.26], [0.12, 0.31], [0.12, 0.34], [0, 0.35]], i ? 'f0a83a' : 'e8c050', { sides: 12 }).lathe(a, 1.05, -0.9, [[0.13, 0], [0.13, 0.05], [0, 0.05]], 'cloth c8504a', { sides: 12 })
-    k.box(0, 2.6, -1.1, 3.1, 0.56, 0.06, 'planks 7a4a30').sign(0, 2.88, -1.065, 2.95, 0.44, 'HONEST CORN', { paper: '#7a4a30', ink: '#ffe9b8', font: 'serif' }); for (const a of [-1.2, 1.2]) k.box(a, 2.3, -1.12, 0.08, 0.4, 0.05, BEAM, FLAT)
+    k.box(0, 2.6, -1.1, 3.1, 0.56, 0.06, 'planks 7a4a30').sign(0, 2.88, -1.065, 2.95, 0.44, 'HONEST CORN', { as: 'burnt', font: 'farm', paper: '#7a4a30', ink: '#ffe9b8' }); for (const a of [-1.2, 1.2]) k.box(a, 2.3, -1.12, 0.08, 0.4, 0.05, BEAM, FLAT)
   })
 }
 // Four beds behind a low fence, a scarecrow that is off duty.
@@ -256,7 +256,7 @@ function garden(k, x, z) {
     for (const [i, [a, b, kind]] of [[-2.1, -1.4, 'cabbage'], [2.1, -1.4, 'tomato'], [-2.1, 1.4, 'carrot'], [2.1, 1.4, 'squash']].entries()) {
       k.box(a, 0, b, 3, 0.09, 1.5, EARTH, FLAT); for (const s of [-1, 1]) k.box(a, 0, b + s * 0.76, 3.12, 0.16, 0.07, 'planks b98a5a', FLAT).box(a + s * 1.53, 0, b, 0.07, 0.16, 1.5, 'planks b98a5a', FLAT)
       const n = kind === 'carrot' ? 8 : 4, m = kind === 'carrot' ? 3 : 2; for (let j = 0; j < n * m; j++) sprouts[kind](k, a + ((j % n + 0.5) / n - 0.5) * 2.7 + 0.04 * sin(j * 5), b + (((j / n | 0) + 0.5) / m - 0.5) * 1.25 + 0.04 * cos(j * 3), j + i)
-      k.within(a - 1.3, 0, b + 0.9, 0, k => k.bar([0, 0, 0], [0, 0.42, 0], 0.018, OAK, 5).box(0, 0.36, 0, 0.62, 0.2, 0.03, 'planks fff3dc', FLAT).sign(0, 0.46, 0.017, 0.58, 0.17, { cabbage: 'NOT A BALL', tomato: 'NOT A BALL', carrot: 'NOT A STICK', squash: 'A BALL?' }[kind], { paper: '#fff3dc', ink: '#5a7a3a' }))
+      k.within(a - 1.3, 0, b + 0.9, 0, k => k.bar([0, 0, 0], [0, 0.42, 0], 0.018, OAK, 5).box(0, 0.36, 0, 0.62, 0.2, 0.03, 'planks fff3dc', FLAT).sign(0, 0.46, 0.017, 0.58, 0.17, { cabbage: 'NOT A BALL', tomato: 'NOT A BALL', carrot: 'NOT A STICK', squash: 'A BALL?' }[kind], { as: 'card', font: 'farm', paper: '#fff3dc', ink: '#5a7a3a' }))
     }
     rail(k, 0, [[-0.9, -2.9], [-4.4, -2.9], [-4.4, 2.9], [4.4, 2.9], [4.4, -2.9], [0.9, -2.9]], { colour: 'fffaf0', high: 0.42, r: 0.028, step: 0.9 })
     k.within(3.6, 0, -2.4, 0, k => { k.lathe(0, 0, 0, [[0, 0], [0.13, 0], [0.15, 0.24], [0.13, 0.26], [0, 0.22]], 'metal 8fb0b8', { sides: 12 }).bar([0.13, 0.08, 0], [0.34, 0.3, 0], 0.022, 'metal 8fb0b8', 6).lathe(0.35, 0.3, 0, [[0.02, 0], [0.06, 0.03], [0, 0.035]], 'metal 8fb0b8', { sides: 8, roll: -40 }); k.bar([-0.12, 0.2, 0], [-0.2, 0.36, 0], 0.012, STEEL, 5).bar([-0.2, 0.36, 0], [0.04, 0.36, 0], 0.012, STEEL, 5) })
@@ -291,7 +291,7 @@ function farm(shell, inside, blind) {
   shell.within(-24.6, 0, 0, -90, k => {
     for (const s of [-1, 1]) { k.box(s * 2.5, -0.3, 0, 0.3, 3.5, 0.3, BEAM).solid(s * 2.5 - 0.15, -0.15, s * 2.5 + 0.15, 0.15, -0.3, 3.2).bar([s * 2.5, 2.3, 0], [s * 1.75, 3, 0], 0.07, BEAM, 5); spoked(k, s * 3.25, 0.52, 0.3, 0.52); pumpkin(k, s * 3.1, 0, 0.75, 0.24, s * 30) }
     k.box(0, 2.98, 0, 6, 0.24, 0.26, BEAM); for (const a of [-1.1, 1.1]) k.bar([a, 3, 0], [a, 2.75, 0], 0.014, '4a4650', 4)
-    k.box(0, 2.22, 0, 2.7, 0.54, 0.07, 'planks 7a4a30'); for (const t of [0, 180]) k.within(0, 2.49, 0, t, k => k.sign(0, 0, 0.037, 2.6, 0.46, 'BARLEYBARK', { paper: '#7a4a30', ink: '#ffe9b8', font: 'serif' })); bone(k, 0, 3.42, 0, 0.9, CREAM)
+    k.box(0, 2.22, 0, 2.7, 0.54, 0.07, 'planks 7a4a30'); for (const t of [0, 180]) k.within(0, 2.49, 0, t, k => k.sign(0, 0, 0.037, 2.6, 0.46, 'BARLEYBARK', { as: 'burnt', font: 'farm', paper: '#7a4a30', ink: '#ffe9b8' })); bone(k, 0, 3.42, 0, 0.9, CREAM)
   })
   rail(shell, 0, [[-24.6, -2.9], [-24.6, -9.6]], { high: 0.7 }); rail(shell, 0, [[-24.6, -9.6], [-23.4, -14.6]], { high: 0.7 }); rail(shell, 0, [[-24.6, 2.9], [-24.6, 9], [-23, 13.6]], { high: 0.7 })
   stand(shell, -18.6, 5.3)
@@ -311,7 +311,7 @@ function farm(shell, inside, blind) {
   // The cow's own meadow.
   shell.within(6.4, 0, 14.6, 0, k => {
     rail(k, 0, [[-0.8, -3], [-4, -3], [-4, 3.2], [4, 3.2], [4, -3], [0.9, -3]], { high: 0.68 }); cow(k, 0.8, 0.8, -28); stool(k, 0.3, 1.5, 30, { colour: OAK, pad: 'c8504a' })
-    k.box(-2.3, 0.1, 2.5, 1.9, 0.34, 0.6, 'planks 9a6238', { solid: true }).box(-2.3, 0.36, 2.5, 1.7, 0.12, 0.44, STRAW); k.box(2.3, 0.1, -3.08, 1.7, 0.72, 0.05, 'planks c89a62').within(2.3, 0.46, -3.112, 180, k => k.sign(0, 0, 0, 1.6, 0.6, 'COW\nfor practice only', { paper: '#c89a62', ink: '#3a2418' }))
+    k.box(-2.3, 0.1, 2.5, 1.9, 0.34, 0.6, 'planks 9a6238', { solid: true }).box(-2.3, 0.36, 2.5, 1.7, 0.12, 0.44, STRAW); k.box(2.3, 0.1, -3.08, 1.7, 0.72, 0.05, 'planks c89a62').within(2.3, 0.46, -3.112, 180, k => k.sign(0, 0, 0, 1.6, 0.6, 'COW\nfor practice only', { as: 'burnt', font: 'farm', paper: '#c89a62', ink: '#3a2418' }))
   })
   for (const [i, c] of ['4f8fc0', 'e0a63a', 'd9503f'].entries()) hive(shell, -3.6 + i * 1.3, 18.6 + 0.3 * i, 172, c)
   shell.within(-20.6, 0, -4.3, 60, k => { for (const s of [-1, 1]) k.box(s * 0.5, -0.1, 0, 0.08, 1.8, 0.08, BEAM); notice(k, 0, 1.25, 0.04, 1.1, 0.8, { hood: true }); k.solid(-0.5, -0.06, 0.5, 0.06, 0, 1.7) })
@@ -321,7 +321,7 @@ function farm(shell, inside, blind) {
 // ---- The middle of the maze in the corn ---------------------------------------------------------------
 function lost(k) {
   const y = (x, z) => ground(HEART[0] + x, HEART[1] + z) - ground(...HEART), on = (x, z, turn, make) => k.within(x, y(x, z), z, turn, make)
-  on(-1.6, -1.7, 20, k => { for (const s of [-1, 1]) k.box(s * 0.55, -0.2, 0, 0.09, 1.7, 0.09, BEAM); k.box(0, 0.8, 0, 1.6, 0.66, 0.05, 'planks c89a62').sign(0, 1.13, 0.027, 1.5, 0.56, 'YOU ARE HERE\nso am I', { paper: '#c89a62', ink: '#3a2418' }); k.solid(-0.6, -0.06, 0.6, 0.06, 0, 1.45) })
+  on(-1.6, -1.7, 20, k => { for (const s of [-1, 1]) k.box(s * 0.55, -0.2, 0, 0.09, 1.7, 0.09, BEAM); k.box(0, 0.8, 0, 1.6, 0.66, 0.05, 'planks c89a62').sign(0, 1.13, 0.027, 1.5, 0.56, 'YOU ARE HERE\nso am I', { as: 'burnt', font: 'cave', paper: '#c89a62', ink: '#3a2418' }); k.solid(-0.6, -0.06, 0.6, 0.06, 0, 1.45) })
   on(1.7, -1.4, -14, k => { bale(k, 0, 0, 0); k.box(0, 0.78, 0, 1, 0.03, 0.86, 'checks 4f8a8a 7', FLAT); plate(k, -0.25, 0.81, 0, 'Loaf', '4f8a8a'); k.ware(CORN, 0.22, 0.85, 0.1).ware(CORN, 0.4, 0.85, -0.16) })
   on(1.9, 1.5, 0, k => hay(k, 0, 0, 1.15, 0.8, 8.8)); on(-1.9, 1.6, 0, k => { pumpkin(k, 0, 0, 0, 0.3); pumpkin(k, 0.45, 0, 0.3, 0.18, 40, 'f0b24a'); lantern(k.bar([-0.5, 0, -0.3], [-0.5, 1.6, -0.3], 0.035, BEAM, 6), -0.5, 1.35, -0.3) })
   k.dog(-0.1, -0.2, 160, { name: 'Kernel', look: tidy({ coat: 'cream', hat: 'beanie', hatColour: 'leaf', top: 'stripes', topColour: 'sun', bottom: 'shorts', bottomColour: 'bark', weight: 0.6 }), doing: { loop: 'look' }, lines: ['Oh, are you lost too? Wonderful. I have made sandwiches.', 'Since Tuesday. Which Tuesday? They do not come with numbers.', 'Out is easy: jump on the hay and look over the corn. I only liked it better in here.'] }, y(-0.1, -0.2))

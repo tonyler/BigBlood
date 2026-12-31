@@ -76,7 +76,7 @@ function container(k, x, y, z, turn, paint, { open = false, word = '', ink = '#f
     // Waves in the steel, posts in the corners, and whose it is.
     for (const s of [-1, 1]) { for (let i = -10; i <= 10; i++) k.box(i * 0.216, 0.14, s * (w + 0.015), 0.11, TALL - 0.28, 0.05, p, { bevel: 0 }); k.box(0, TALL - 0.1, s * (w + 0.01), LONG, 0.1, 0.08, p, { bevel: 0 }).box(0, 0, s * (w + 0.01), LONG, 0.1, 0.08, p, { bevel: 0 }) }
     for (const s of [-1, 1]) for (const t of [-1, 1]) k.box(s * (l - 0.04), 0, t * (w - 0.02), 0.13, TALL + 0.02, 0.13, dark, { bevel: 0 })
-    if (word) for (const t of [0, 180]) k.within(0, 0, 0, t, k => k.box(0, 0.6, w + 0.04, 2.6, 0.72, 0.03, paint, { bevel: 0 }).sign(0, 0.96, w + 0.058, 2.5, 0.66, word, { paper: '#' + paint, ink, font: 'round' }))
+    if (word) for (const t of [0, 180]) k.within(0, 0, 0, t, k => k.box(0, 0.6, w + 0.04, 2.6, 0.72, 0.03, paint, { bevel: 0 }).sign(0, 0.96, w + 0.058, 2.5, 0.66, word, { as: 'card', font: 'block', paper: '#' + paint, ink }))
   })
 }
 export function tree(k, x, z, rnd, high = 1.7, y = 0, colours = ['5fae4a', '7cc256', '4d9a44']) {
@@ -170,7 +170,7 @@ function home(k, set, { wall: w, trim, roof, inside, sofa: cushion, name }) {
   stairs(k, -2.7, 0, -z - 1.05, 0, 2.9, 1.2, up, 'planks c8a070', trim)
   // Somebody lives here.
   sofa(k, -2.4, 1.4, 180, cushion); table(k, -2.3, 0, 1.1, 0.6)
-  k.box(-2.3, 0.49, 0, 0.44, 0.03, 0.3, 'fff8ea', { bevel: 0 }); k.box(x - 0.6, 0, 1.2, 0.6, 0.5, 1.2, 'grain 8a5a3a', { solid: true, bevel: 0.02 }).box(x - 0.55, 0.5, 1.2, 0.14, 0.62, 1, '2b2735', { bevel: 0.03 }).within(x - 0.63, 0.81, 1.2, -90, k => k.sign(0, 0, 0, 0.9, 0.52, 'NAP CHANNEL', { paper: '#8fc4f0', ink: '#ffffff', glow: true, font: 'round' }))
+  k.box(-2.3, 0.49, 0, 0.44, 0.03, 0.3, 'fff8ea', { bevel: 0 }); k.box(x - 0.6, 0, 1.2, 0.6, 0.5, 1.2, 'grain 8a5a3a', { solid: true, bevel: 0.02 }).box(x - 0.55, 0.5, 1.2, 0.14, 0.62, 1, '2b2735', { bevel: 0.03 }).within(x - 0.63, 0.81, 1.2, -90, k => k.sign(0, 0, 0, 0.9, 0.52, 'NAP CHANNEL', { as: 'lamp', font: 'round', paper: '#8fc4f0', ink: '#ffffff', glow: true }))
   bed(k, x - 0.8, 0.9, 90, cushion, up); k.box(-x + 0.5, up, 1.6, 0.6, 1, 1.3, 'grain 9a6a42', { solid: true, bevel: 0.02 })
   poster(k, 0.9, up + 1.15, -z + 0.18, 0, 1, 0.6, 'LIVE\nNAP\nLOVE'); poster(k, -1.2, 1.25, z - 0.17, 180, 0.9, 0.5, 'Beware of\nthe human')
   poster(k, 0.2, 1.86, z + 0.03, 0, 1.3, 0.3, name, { paper: '#' + trim })
@@ -193,7 +193,7 @@ function napTown(k, set, rnd) {
   // The bus and the removal truck.
   k.within(-0.9, 0, -4, 84, k => {
     k.box(0, 0.3, 0, 6.2, 1.5, 1.9, 'wet ffc02e', { bevel: 0.12 }).box(0, 1.8, 0, 5.9, 0.12, 1.7, 'fff0c0', { bevel: 0.05 }).box(3.25, 0.3, 0, 0.7, 0.75, 1.7, 'wet ffc02e', { bevel: 0.1 })
-    for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(-2.5 + i * 0.95, 1.05, s * 0.95, 0.76, 0.5, 0.03, '3d4a66', { bevel: 0.01 }); k.box(0, 0.72, s * 0.955, 6, 0.06, 0.03, '2b2735', { bevel: 0 }); k.within(0, 0, 0, s > 0 ? 0 : 180, k => k.sign(0, 0.9, 0.985, 3.4, 0.2, 'SUNVALE SCHOOL OF NAPPING', { paper: '#ffc02e', ink: '#2b2735' })) }
+    for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(-2.5 + i * 0.95, 1.05, s * 0.95, 0.76, 0.5, 0.03, '3d4a66', { bevel: 0.01 }); k.box(0, 0.72, s * 0.955, 6, 0.06, 0.03, '2b2735', { bevel: 0 }); k.within(0, 0, 0, s > 0 ? 0 : 180, k => k.sign(0, 0.9, 0.985, 3.4, 0.2, 'SUNVALE SCHOOL OF NAPPING', { as: 'steel', font: 'round', paper: '#ffc02e', ink: '#2b2735' })) }
     wheels(k, [[-2, -0.86], [-2, 0.86], [2.2, -0.86], [2.2, 0.86]], 0.38, 0.26)
   }).solid(-1.95, -7.6, 0.15, -0.5, 0, 1.92)
   k.within(1.2, 0, 4.7, 90, k => {
@@ -202,7 +202,7 @@ function napTown(k, set, rnd) {
     for (const s of [-1, 1]) block(k, -2.6, s > 0 ? 0.87 : -0.95, 1.4, s > 0 ? 0.95 : -0.87, 0.37, 1.95, 'fff8ea')
     block(k, 1.32, -0.95, 1.4, 0.95, 0.37, 1.95, 'fff8ea'); block(k, -2.6, -0.95, 1.4, 0.95, 1.95, 2.03, 'fff8ea')
     k.box(2.1, 0.3, 0, 1.3, 1.25, 1.8, 'wet e2574a', { bevel: 0.14, solid: true }).box(2.55, 0.95, 0, 0.45, 0.45, 1.5, '3d4a66', { bevel: 0.03 })
-    for (const s of [0, 180]) k.within(-0.6, 0, 0, s, k => k.sign(0, 1.2, 0.965, 3.4, 0.9, 'BONE MOVERS\nWe bury with care', { paper: '#fff8ea', ink: '#e2574a', font: 'round' }))
+    for (const s of [0, 180]) k.within(-0.6, 0, 0, s, k => k.sign(0, 1.2, 0.965, 3.4, 0.9, 'BONE MOVERS\nWe bury with care', { as: 'card', font: 'brush', paper: '#fff8ea', ink: '#e2574a' }))
     ramp(k, -3.7, 0, 0, 0, 1.1, 1.3, 0.36, 'metal b8bec6'); wheels(k, [[-1.7, -0.86], [-1.7, 0.86], [2, -0.86], [2, 0.86]], 0.34, 0.24)
   })
   car(k, 4.6, -8.6, 20, '8a63d2', 'NAP 4'); k.solid(3.3, -9.6, 6, -7.6, 0, 0.7)
@@ -387,7 +387,7 @@ function twoForks(k, set, rnd) {
       crate(k, -5.6, 0, 1.6, 0.9); barrel(k, 5.8, 0, 1.8, C[1], s < 0 ? 'TOMATO' : 'JAM'); table(k, 3.3, 1.2, 1.6, 0.8); crate(k, 5, up, 1.4, 0.8); crate(k, -4.2, up, -1.2, 0.8)
     })
     // The shore: things to hide behind on the way to the water.
-    k.within(s * 7.2, 0, s * 5.6, 0, k => { k.box(0, 0, 0, 1.1, 1, 2.6, 'wet ' + C[0], { bevel: 0.1, solid: true }).box(0, 1, 0, 1.14, 0.12, 2.64, 'fff8ea', { bevel: 0.04 }); k.within(0, 0, 0, s * 90, k => k.sign(0, 0.55, 0.56, 2, 0.5, 'LUNCH', { paper: '#' + C[0], ink: '#fff8ea', font: 'round' })) })
+    k.within(s * 7.2, 0, s * 5.6, 0, k => { k.box(0, 0, 0, 1.1, 1, 2.6, 'wet ' + C[0], { bevel: 0.1, solid: true }).box(0, 1, 0, 1.14, 0.12, 2.64, 'fff8ea', { bevel: 0.04 }); k.within(0, 0, 0, s * 90, k => k.sign(0, 0.55, 0.56, 2, 0.5, 'LUNCH', { as: 'enamel', font: 'diner', paper: '#' + C[0], ink: '#fff8ea' })) })
     k.drum(s * 7.4, 0, s * -5, 0.8, 0.85, 'fff8ea', { sides: 24, solid: true }).drum(s * 7.4, 0.8, s * -5, 0.72, 0.06, 'c8523c', { sides: 24, bevel: 0 }).solid(s * 7.4 - 0.75, s * -5 - 0.75, s * 7.4 + 0.75, s * -5 + 0.75, 0, 0.85)
     crate(k, s * 6.2, 0, s * 10.6, 0.95); crate(k, s * 6.6, 0, s * -10.4, 0.95); crate(k, s * 6.6, 0.95, s * -10.4, 0.7)
     // Out of the water again.
@@ -397,7 +397,7 @@ function twoForks(k, set, rnd) {
   }
   // The bridge is a chopping board with a roof of a cookbook; a knife block and a sponge in the sink.
   block(k, -G - 0.4, -1.5, G + 0.4, 1.5, -0.16, 0.02, 'grain d8a868'); for (const s of [-1, 1]) { block(k, -G + 0.4, s * 1.42 - 0.07, G - 0.4, s * 1.42 + 0.07, 0.02, 0.55, 'grain b0824a'); for (const t of [-1, 1]) block(k, t * 2 - 0.09, s * 1.42 - 0.09, t * 2 + 0.09, s * 1.42 + 0.09, 0.02, 1.9, 'grain b0824a') }
-  k.within(0, 1.9, 0, 90, k => k.board([[-1.9, 0], [1.9, 0], [0, 0.75]], -2.6, 2.6, 'e8a020')).solid(-2.6, -1.9, 2.6, 1.9, 1.9, 2.15); for (const s of [0, 180]) k.within(0, 0, 0, s, k => k.within(0, 2.28, 0.98, 0, k => k.sign(0, 0, 0.03, 3.6, 0.6, '101 USES FOR GRAVY', { paper: '#e8a020', ink: '#fff8ea', font: 'round' }), { tip: -68 }))
+  k.within(0, 1.9, 0, 90, k => k.board([[-1.9, 0], [1.9, 0], [0, 0.75]], -2.6, 2.6, 'e8a020')).solid(-2.6, -1.9, 2.6, 1.9, 1.9, 2.15); for (const s of [0, 180]) k.within(0, 0, 0, s, k => k.within(0, 2.28, 0.98, 0, k => k.sign(0, 0, 0.03, 3.6, 0.6, '101 USES FOR GRAVY', { as: 'card', font: 'stage', paper: '#e8a020', ink: '#fff8ea' }), { tip: -68 }))
   k.box(-1.4, deep, 6, 1.6, 0.75, 1.1, 'foam ffd66b', { bevel: 0.08, solid: true }).box(-1.4, deep + 0.75, 6, 1.6, 0.14, 1.1, 'cloth 4a9a5c', { bevel: 0.03, solid: true }); k.within(1.4, deep, -5.4, 0, k => { k.drum(0, 0, 0, 1.1, 0.12, 'fff8ea', { sides: 26, top: 1.4 }).ball(0, 0.4, 0, 0.55, 'e2574a', { sides: 14 }).solid(-0.5, -0.5, 0.5, 0.5, 0, 0.9) })
   set.gift(0, 0, 0.02); set.gift(0, 10.4, deep + 0.12)
 }
@@ -431,7 +431,7 @@ function gulch(k, set, rnd) {
   k.drum(0, 0, 0, 2.7, 0.03, 'wet 7a5a48', { sides: 26, bevel: 0 }); for (let i = 0; i < 7; i++) k.ball(sin(i * 2.1) * 1.7, 0.02, cos(i * 2.1) * 1.5, 0.12 + 0.1 * rnd(), 'wet 8a6a56', { sides: 9 })
   k.within(0, 0, 0.2, 24, k => {
     k.box(0, 0.42, 0, 2.7, 0.42, 1.3, 'wet 5f8f4a', { bevel: 0.1 }).box(0.95, 0.8, 0, 0.8, 0.18, 1.2, 'wet 5f8f4a', { bevel: 0.06 }).box(-0.3, 0.84, 0, 0.7, 0.4, 1, '3a3a44', { bevel: 0.05 }); for (const s of [-1, 1]) k.bar([0.4, 0.84, s * 0.55], [0.1, 1.5, s * 0.55], 0.04, 'metal b8bccb').bar([0.1, 1.5, s * 0.55], [-0.9, 1.4, s * 0.55], 0.04, 'metal b8bccb').bar([-0.9, 1.4, s * 0.55], [-1.1, 0.8, s * 0.55], 0.04, 'metal b8bccb')
-    k.bar([0.1, 1.5, -0.55], [0.1, 1.5, 0.55], 0.04, 'metal b8bccb'); wheels(k, [[-0.95, -0.7], [-0.95, 0.7], [0.95, -0.7], [0.95, 0.7]], 0.46, 0.36); for (const s of [0, 180]) k.within(0, 0, 0, s, k => k.sign(0, 0.62, 0.66, 1.6, 0.26, 'BORKHOG', { paper: '#5f8f4a', ink: '#fff8ea' }))
+    k.bar([0.1, 1.5, -0.55], [0.1, 1.5, 0.55], 0.04, 'metal b8bccb'); wheels(k, [[-0.95, -0.7], [-0.95, 0.7], [0.95, -0.7], [0.95, 0.7]], 0.46, 0.36); for (const s of [0, 180]) k.within(0, 0, 0, s, k => k.sign(0, 0.62, 0.66, 1.6, 0.26, 'BORKHOG', { as: 'steel', font: 'farm', paper: '#5f8f4a', ink: '#fff8ea' }))
   }).solid(-1.25, -0.75, 1.25, 1.15, 0, 1.05)
   board(k, 0, -12.8, 0, 4.4, 1.3, 'MUD BATH GULCH\nplease shower after', { up: 1.1, paper: '#6c6c80', ink: '#ffffff', post: 'metal b8bccb' })
   set.gift(0, 5)

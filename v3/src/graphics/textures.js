@@ -5,7 +5,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, Repeat
 const { sin, cos, PI } = Math
 // For a picture that never changes: once the graphics chip has it, the page lets go of its own copy.
 export const once = map => {
-  map.onUpdate = () => { const { width, height } = map.image; map.image = { width, height }; map.mipmaps = []; map.onUpdate = null }
+  map.onUpdate = () => { const { width, height } = map.image; map.image.close?.(); map.image = { width, height }; map.mipmaps = []; map.onUpdate = null }
   return map
 }
 

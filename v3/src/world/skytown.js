@@ -269,7 +269,7 @@ function town(shell, inside) {
   // A crate with parachutes: the quick way down.
   shell.box(E - 2.4, 0, -2.6, 1.7, 0.4, 0.6, OAK, { solid: true }); for (const x of [-0.55, 0, 0.55]) shell.ware(PARACHUTE, E - 2.4 + x, 0.42, -2.6)
   shell.within(E - 2.4, 0.95, -2.92, 180, k => k.box(0, -0.16, -0.03, 1.5, 0.32, 0.05, 'planks 48b4e8')); for (const s of [-1, 1]) shell.bar([E - 2.4 + s * 0.6, 0, -2.9], [E - 2.4 + s * 0.6, 1.1, -2.9], 0.03, OAK, 6)
-  shell.sign(E - 2.4, 0.95, -2.86, 1.46, 0.28, 'JUMP? TAKE ONE', { paper: '#48b4e8', ink: '#fff8ea', font: 'round' })
+  shell.sign(E - 2.4, 0.95, -2.86, 1.46, 0.28, 'JUMP? TAKE ONE', { as: 'enamel', paper: '#48b4e8', ink: '#fff8ea' })
 }
 
 // ---- The islands around ------------------------------------------------------------------------
@@ -373,7 +373,7 @@ function ways(shell, inside) {
   for (let i = 0; i < 6; i++) slab(SX + PAD[0] + 0.3 * (i % 2 ? 1 : -1), SZ + PAD[1] + 2 + i * 0.95, i)
   at(11.4, SZ + 2, k => {
     k.bar([0, 0, 0], [0, 2.1, 0], 0.06, OAK).solid(-0.08, -0.08, 0.08, 0.08, 0, 2.1); balloon(k, 0, 2.95, 0, 0.62, ['cloth ' + RED, 'cloth ' + CREAM], { gores: 8, fine: 1 })
-    k.box(0, 1.35, 0, 0.15, 0.5, 1.7, 'planks 48b4e8'); for (const s of [-1, 1]) k.within(s * 0.08, 1.6, 0, s * 90, k => k.sign(0, 0, 0, 1.6, 0.42, 'LIFT TO THE SKY', { paper: '#48b4e8', ink: '#fff8ea', font: 'round' }))
+    k.box(0, 1.35, 0, 0.15, 0.5, 1.7, 'planks 48b4e8'); for (const s of [-1, 1]) k.within(s * 0.08, 1.6, 0, s * 90, k => k.sign(0, 0, 0, 1.6, 0.42, 'LIFT TO THE SKY', { as: 'cloth', paper: '#48b4e8', ink: '#fff8ea' }))
   })
   shell.lathe(LIFT.x - SX, LIFT.low - SY, 0, [[3.1, -0.9], [3, -0.07], [2.4, -0.05]], 'slabs d8c8ac', { sides: 24 }).solid(LIFT.x - SX - 2.6, -2.6, LIFT.x - SX + 2.6, 2.6, LIFT.low - SY - 1, LIFT.low - SY - 0.06)
   for (const [a, c] of [[50, RED], [130, BLUE], [230, SUN], [310, PINK]]) { const t = a * PI / 180, x = LIFT.x + 4.4 * sin(t), z = SZ + 4.4 * cos(t); at(x, z, k => { k.bar([0, -0.2, 0], [0, 2.8, 0], 0.05, CREAM, 8).ball(0, 2.85, 0, 0.1, SUN, { sides: 8 }).solid(-0.06, -0.06, 0.06, 0.06, 0, 2.8).within(0, 2.2, 0, a, k => k.board([[0, 0], [0.9, 0.24], [0, 0.48]], -0.012, 0.012, c)) }) }

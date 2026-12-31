@@ -11,6 +11,7 @@ import { CROSSING, crosses, crowd } from '../world/raceway.js'
 import { Karts } from './karts.js'
 import { Splats } from './splats.js'
 import { Balls } from './balls.js'
+import { once } from './textures.js'
 
 // Where mini games are played: a place of its own above the lands, with a sky, a floor far below
 // and light of its own. Its plan is a way of world/parkour.js; here is what moves on it as well.
@@ -205,12 +206,12 @@ export class Arena {
   enter(map, stage) {
     if (this.stage === stage) return
     this.leave()
-    const { valley, scene } = this, T = THEMES[map.theme], C = T.hits, { way } = stage, { lists, patches, about, signs: marks, used } = stage.drawn ?? drawn(stage)
+    const { valley, scene } = this, T = THEMES[map.theme], C = T.hits, { way } = stage, { lists, patches, about, signs: marks, used, picture } = stage.drawn ?? drawn(stage)
     this.stage = stage
     const v = value => ({ value }), sky = this.sky = {
       skyTop: v(tint(T.sky[0])), skyLow: v(tint(T.sky[1])), skyMist: v(tint(T.mist)), inShade: v(tint(T.shade)), inLight: v(tint(T.day)), fromBelow: v(T.glow ? tint(T.glow) : new Vector3()), thickness: v(T.thick)
     }
-    const signs = this.signs = new CanvasTexture(draw(marks, used))
+    const signs = this.signs = once(new CanvasTexture(picture ?? draw(marks, used)))
     signs.minFilter = LinearMipmapLinearFilter; signs.magFilter = LinearFilter; signs.anisotropy = valley.quality.sharp; signs.flipY = false
     const paint = this.paint = painted(valley, signs, none(), false, sky)
     this.group = new Group(); this.shades = new Group(); this.shapes = []

@@ -71,7 +71,7 @@ function giant(shell, inside) {
     k.drum(0, 1.95, -0.45, 1.6, 0.9, 'metal d9483f', { tip: 90, sides: 22 }).drum(0, 1.95, 0.42, 1.38, 0.06, 'fff8ea', { tip: 90, sides: 22 })
     for (const s of [-1, 1]) k.bar([s * 0.8, 0, 0], [s * 0.62, 0.75, 0], 0.12, STEEL, 6).ball(s * 0.85, 3.7, 0, 0.6, 'metal f2bc3c', { sides: 12, tall: 0.75 })
     k.bar([0, 3.4, 0], [0, 4.05, 0], 0.07, STEEL, 6).box(0, 3.95, 0, 0.8, 0.2, 0.2, STEEL)
-    k.sign(0, 1.95, 0.5, 2.1, 1.5, 'NOT YET', { paper: '#fff8ea', ink: '#3a2430', sharp: 0.6 })
+    k.sign(0, 1.95, 0.5, 2.1, 1.5, 'NOT YET', { as: 'note', paper: '#fff8ea', ink: '#3a2430', sharp: 0.6 })
   }).solid(-8.1, 11.2, -5.1, 13.8, 0, 3.5)
   // Behind the ear lies what every dog hides there.
   inside.ware('Bone', 3.3, 0.02, 9.6, { tip: 90, turn: 40, size: 2.4 }).ware('Teddy', -3.6, 0.02, 8.2, { turn: -60 })
@@ -215,7 +215,7 @@ function cinema(shell, inside) {
     k.box(0, 2.2, -0.35, 14.6, 7.6, 0.5, 'planks 5a4660', { bevel: 0.05 }).solid(-7.3, -0.6, 7.3, -0.1, 0, 9.8)
     k.sign(0, 6, 0, 13.8, 6.9, 'cat', { draw: 'poster', glow: true, sharp: 0.22 })
     for (const x of [-6, -2, 2, 6]) k.bar([x, 0, -0.4], [x, 2.4, -0.4], 0.17, 'grain 5a4030', 6).bar([x, 0, -3.4], [x, 7, -0.6], 0.14, 'grain 5a4030', 6)
-    k.box(0, 9.8, -0.3, 5.4, 1.1, 0.24, 'd9483f', { bevel: 0.05 }).sign(0, 10.35, -0.17, 5, 0.9, 'STARLIGHT', { paper: '#d9483f', ink: '#fff0b8', glow: true, sharp: 0.5 })
+    k.box(0, 9.8, -0.3, 5.4, 1.1, 0.24, 'd9483f', { bevel: 0.05 }).sign(0, 10.35, -0.17, 5, 0.9, 'STARLIGHT', { as: 'tube', font: 'stage', paper: '#d9483f', ink: '#fff0b8', glow: true, sharp: 0.5 })
   })
   // Cars of cardboard. One brings one's own legs.
   const cars = [['d9483f', -5, 0], ['3f7fbf', -1.7, -0.6], ['f2bc3c', 1.7, -0.6], ['4f9a57', 5, 0], ['8a5fb0', -3.4, -5], ['e0803a', 0, -5.4], ['3aa0a0', 3.4, -5]]
@@ -239,10 +239,10 @@ function cinema(shell, inside) {
   // The projector, and who turns it.
   shell.box(0, 0, -11, 3, 2.3, 2.4, 'planks 7a5a80', { bevel: 0.04, solid: true }).box(0, 2.3, -11, 3.4, 0.14, 2.8, '4a3a50', { solid: true })
   inside.drum(0, 1.55, -9.85, 0.2, 0.3, STEEL, { tip: 90, sides: 12 }).ball(0, 1.55, -9.55, 0.15, 'glow fff6d0', { sides: 10 }); for (const x of [-0.5, 0.5]) shell.drum(x, 2.95, -11, 0.5, 0.14, INK, { tip: 90, sides: 14 })
-  inside.sign(0, 0.8, -9.78, 2.2, 0.5, 'FREE POPCORN\nif you can reach it', { paper: '#ffe08a' })
+  inside.sign(0, 0.8, -9.78, 2.2, 0.5, 'FREE POPCORN\nif you can reach it', { as: 'card', font: 'block', paper: '#ffe08a' })
   inside.dog(2.4, -9.2, 0, { name: 'Reel', look: tidy({ coat: 'blue', glasses: 'shades', hat: 'cap', hatColour: 'plum', neck: 'scarf', neckColour: 'coral' }), doing: { sit: 0, loop: 'look', nod: 1 }, lines: ['Tonight: the film about the cat. Nobody has seen the end. Everybody falls asleep.', 'The cars are made of cardboard. That is why we park so well.', 'There is a second film behind the screen. It is shorter. It is a beetle.', 'Jump into the popcorn if you must. Everybody must.'] })
   // Behind the screen: the second film.
-  inside.within(3, 0, 13.4, 0, k => { k.box(0, 0, 0, 0.7, 0.42, 0.4, 'planks 9a6a42', { solid: true }).sign(0, 0.24, 0.21, 0.6, 0.3, 'TONIGHT:\nTHE BEETLE', { paper: '#26305e', ink: '#ffe6a0' }); k.within(0, 0.42, 0.7, 0, k => k.ball(0, -0.3, 0, 0.1, 'wet 2f8a6a', { sides: 8, tall: 0.7, flat: 1.4 }).ball(0, -0.32, 0.15, 0.055, INK, { sides: 6 })) }).ware('Popcorn', 3.6, 0, 13.6).ware('Popcorn', 2.4, 0, 13.7).ware('Glass', -1.4, 0.38, -0.95, { hue: 'c8503a' }).ware('Glass', 4.6, 0.38, -0.35, { hue: 'c8503a' }).ware('Book', 1.0, 2.44, -10.4, { tip: 90, turn: 25 }).ware(PARACHUTE, -0.9, 2.58, -10.3)
+  inside.within(3, 0, 13.4, 0, k => { k.box(0, 0, 0, 0.7, 0.42, 0.4, 'planks 9a6a42', { solid: true }).sign(0, 0.24, 0.21, 0.6, 0.3, 'TONIGHT:\nTHE BEETLE', { as: 'card', font: 'stage', paper: '#26305e', ink: '#ffe6a0' }); k.within(0, 0.42, 0.7, 0, k => k.ball(0, -0.3, 0, 0.1, 'wet 2f8a6a', { sides: 8, tall: 0.7, flat: 1.4 }).ball(0, -0.32, 0.15, 0.055, INK, { sides: 6 })) }).ware('Popcorn', 3.6, 0, 13.6).ware('Popcorn', 2.4, 0, 13.7).ware('Glass', -1.4, 0.38, -0.95, { hue: 'c8503a' }).ware('Glass', 4.6, 0.38, -0.35, { hue: 'c8503a' }).ware('Book', 1.0, 2.44, -10.4, { tip: 90, turn: 25 }).ware(PARACHUTE, -0.9, 2.58, -10.3)
   kingstone(inside, -9.4, 5.6, 180, 'starlight')
   arms(inside, CINEMA, -5, -12, [['SALTPAW', 1066, -130], ['PICNIC', ...PICNIC]])
 }
@@ -319,7 +319,7 @@ function crumbs(shell, inside) {
   for (let i = 0; i < 30; i++) { const a = i / 30 * 2 * PI; inside.box(6.7 * sin(a), 0, 5.5 * cos(a), 0.09, 0.02, 0.34, 'grain 6a4a34', { turn: Math.atan2(6.7 * cos(a), -5.5 * sin(a)) * 180 / PI - 90, bevel: 0 }) }
   for (const s of [0.965, 1.035]) for (let i = 0; i < 24; i++) { const p = t => [6.7 * s * sin(t / 12 * PI), 0.035, 5.5 * s * cos(t / 12 * PI)]; inside.bar(p(i), p(i + 1), 0.013, STEEL, 4) }
   for (let i = 0; i < 4; i++) { const a = 0.5 - i * 0.075; inside.within(6.7 * sin(a), 0.05, 5.5 * cos(a), 90 + a * 180 / PI, k => { k.box(0, 0.02, 0, 0.18, 0.2, 0.38, i ? ['3f7fbf', 'f2bc3c', '4f9a57'][i - 1] : 'd9382c', { bevel: 0.02 }); if (!i) k.drum(0, 0.2, 0.1, 0.035, 0.1, INK, { sides: 7 }).box(0, 0.2, -0.1, 0.19, 0.1, 0.16, 'd9382c') }) }
-  inside.sign(1.2, 1.02, 7.6, 2.3, 0.66, 'VERY SMALL VILLAGE\npopulation 212\nplease count your paws', { paper: '#fff4dc', ink: '#3a2a40' }).box(1.2, 0.68, 7.57, 2.4, 0.7, 0.05, OAK).box(0.3, 0, 7.55, 0.08, 1.3, 0.08, OAK).box(2.1, 0, 7.55, 0.08, 1.3, 0.08, OAK)
+  inside.sign(1.2, 1.02, 7.6, 2.3, 0.66, 'VERY SMALL VILLAGE\npopulation 212\nplease count your paws', { as: 'card', font: 'farm', paper: '#fff4dc', ink: '#3a2a40' }).box(1.2, 0.68, 7.57, 2.4, 0.7, 0.05, OAK).box(0.3, 0, 7.55, 0.08, 1.3, 0.08, OAK).box(2.1, 0, 7.55, 0.08, 1.3, 0.08, OAK)
   inside.dog(-1.8, 7.4, 20, { name: 'Mayor Crumb', look: tidy({ coat: 'cream', hat: 'cap', hatColour: 'rose', neck: 'tag', glasses: 'round', top: 'vest', topColour: 'plum', weight: 0.4 }), doing: { calm: true, loop: 'talk' }, lines: ['Careful. Population 212. It was 214 before the tourists.', 'They think you are the weather.', 'I was elected because I stood very still.', 'Our train is on time. It is the only one in the world. It is eleven centimetres late.'] })
   inside.ware('Globe', -6.1, 0.03, -2.6).ware('Cookie', 5.2, 0.05, 4.2, { size: 2 }).ware('Pencil', 5.8, 0.06, -4.6, { tip: 90, turn: 30, size: 3 })
   arms(inside, CRUMBS, 4.4, 8.6, [['BARKWOOD', 330, -690], ['LAKE', 440, -892]])
@@ -340,17 +340,17 @@ function office(shell, inside, blind) {
       picture(k, -0.45, 1.3, -4.74, 0.7, 0.55, 'far', { draw: 'map' })
       k.dog(0.7, -3.75, 0, { name: 'Stamp', look: tidy({ coat: 'silver', hat: 'cap', hatColour: 'sky', top: 'vest', topColour: 'sky', glasses: 'round', beard: 'moustache', hairColour: 'ash' }), doing: { loop: 'talk', nod: 1 }, lines: ['Every letter that nobody knew where to send comes here. I read them all. Somebody should.', 'This one says "come home, the soup is warm". No address. So I am telling everybody.', 'The world ends behind the bench. Then it starts again. Sail north and you come out in the south.', 'You are the first today. There was one yesterday, too. It was me.'] })
     } })
-  shell.box(-4.4, 0, -1.2, 1.7, 0.1, 0.8, 'slabs a8a2a8', { solid: true }).sign(-1.7, 2.62, -1.3, 2.6, 0.4, 'POST OFFICE AT THE END', { paper: '#fff4dc', ink: '#8a2f2a' })
+  shell.box(-4.4, 0, -1.2, 1.7, 0.1, 0.8, 'slabs a8a2a8', { solid: true }).sign(-1.7, 2.62, -1.3, 2.6, 0.4, 'POST OFFICE AT THE END', { as: 'card', font: 'farm', paper: '#fff4dc', ink: '#8a2f2a' })
   // The mailbox: every letter fits.
   const M = 'metal d9382c'
   shell.box(6.4, 0, -2.4, 0.9, 1.2, 0.9, 'grain 7a5638', { bevel: 0.03, solid: true }).box(6.4, 1.2, -2.4, 2.8, 3.2, 3.8, M, { bevel: 0.08 }).lathe(6.4, 4.38, -4.28, [[0, 0], [1.4, 0], [1.4, 3.76], [0, 3.76]], M, { tip: 90, sides: 22 }).solid(5, -4.3, 7.8, -0.5, 1.2, 4.4)
   shell.roof(-4.3, -0.5, 4.3, [[5, 4.4], [5.4, 5.35], [6.4, 5.78], [7.4, 5.35], [7.8, 4.4]])
-  shell.box(6.4, 3.9, -0.5, 1.8, 0.2, 0.04, INK, { bevel: 0 }).box(6.4, 3.66, -0.42, 2.1, 0.14, 0.2, 'metal f2bc3c').sign(6.4, 2.7, -0.475, 2.1, 1.0, 'LETTERS TO\nNOBODY', { paper: '#d9382c', ink: '#fff4dc' })
+  shell.box(6.4, 3.9, -0.5, 1.8, 0.2, 0.04, INK, { bevel: 0 }).box(6.4, 3.66, -0.42, 2.1, 0.14, 0.2, 'metal f2bc3c').sign(6.4, 2.7, -0.475, 2.1, 1.0, 'LETTERS TO\nNOBODY', { as: 'steel', paper: '#d9382c', ink: '#fff4dc' })
   shell.bar([7.9, 3.4, -2.6], [7.9, 6.1, -2.6], 0.07, WHITE, 6).box(7.9, 5.5, -2.15, 0.06, 0.65, 0.9, 'f2bc3c')
   shell.vine(4.86, -2.4, 0, 4.4, 6.9, [-1, 0])
   shell.ware(PARACHUTE, 6.4, 5.92, -3.4).ware(BINOCULARS, 6.4, 5.83, -1.4)
   // The end of the world has a bench and a sign.
-  bench(inside, 0, -10.6, 180); inside.box(1.9, 0, -10.8, 0.09, 1.7, 0.09, OAK).box(1.9, 1.14, -10.84, 1.4, 0.5, 0.05, OAK); for (const t of [0, 180]) inside.within(1.9, 1.39, -10.84, t, k => k.sign(0, 0, 0.03, 1.3, 0.42, 'NOTHING\n0 m', { paper: '#7a4a2c', ink: '#ffe9b8' }))
+  bench(inside, 0, -10.6, 180); inside.box(1.9, 0, -10.8, 0.09, 1.7, 0.09, OAK).box(1.9, 1.14, -10.84, 1.4, 0.5, 0.05, OAK); for (const t of [0, 180]) inside.within(1.9, 1.39, -10.84, t, k => k.sign(0, 0, 0.03, 1.3, 0.42, 'NOTHING\n0 m', { as: 'burnt', font: 'cave', paper: '#7a4a2c', ink: '#ffe9b8' }))
   inside.box(-1.5, 0, -10.8, 0.6, 0.4, 0.6, 'planks 9a6a42', { solid: true }).ware('Letter', -1.5, 0.41, -10.8, { tip: 90, turn: 12, hue: 'ffe08a' }).sign(-1.5, 0.22, -11.105, 0.5, 0.2, 'x').ware('Mug', -1.32, 0.4, -10.65)
   arms(inside, END, 1.2, 1.6, [['HOWLHORN', -330, -690], ['BARKWOOD', 330, -690], ['VILLAGE', 0, 100]])
 }
@@ -374,7 +374,7 @@ function night(shell, inside) {
   inside.bar([-2.5, 9.46, -2.5], [-2.5, 10.9, -2.5], 0.07, NAVY, 6).bar([2.5, 9.46, -2.5], [2.5, 10.9, -2.5], 0.07, NAVY, 6)
   for (let i = 0; i < 8; i++) { const p = t => [-2.4 + 4.8 * t, 10.6 - 2.6 * t * (1 - t), -2.5], [ax, ay] = p(i / 8), [bx, by] = p((i + 1) / 8); inside.face([ax, ay, -2.15], [bx, by, -2.15], [bx, by + 0.12, -2.8], [ax, ay + 0.12, -2.8], ['cloth d9708f', 'cloth f4e6d0'][i % 2]).face([ax, ay + 0.12, -2.8], [bx, by + 0.12, -2.8], [bx, by, -2.15], [ax, ay, -2.15], ['cloth d9708f', 'cloth f4e6d0'][i % 2]) }
   inside.seat(0, 10, -2.42, 0)
-  inside.within(0, 2.1, 0.98, 0, k => k.drum(0, 0, -0.06, 0.52, 0.12, 'metal f2bc3c', { tip: 90, sides: 20 }).sign(0, 0, 0.075, 0.76, 0.42, '00:15', { paper: '#1c1a3a', ink: '#9fe0ff', glow: true }))
+  inside.within(0, 2.1, 0.98, 0, k => k.drum(0, 0, -0.06, 0.52, 0.12, 'metal f2bc3c', { tip: 90, sides: 20 }).sign(0, 0, 0.075, 0.76, 0.42, '00:15', { as: 'dots', paper: '#1c1a3a', ink: '#9fe0ff', glow: true }))
   inside.ware('Candle', 1.9, 9.46, 1.9).ware('Teapot', 1.4, 9.46, 2.2, { hue: '8a5fb0' }).ware('Mug', 1.75, 9.46, 2.35).ware('Cookie', 2.2, 9.46, 1.6).ware(BINOCULARS, -2.3, 9.5, 2.3).ware(PARACHUTE, -1.7, 9.6, 2.3)
   inside.dog(2.2, 0.3, 90, { name: 'Luna', look: tidy({ coat: 'blue', hat: 'beanie', hatColour: 'navy', neck: 'scarf', neckColour: 'sky', eyes: 'sleepy', cheeks: 'freckles' }), doing: { calm: true, nod: 1 }, lines: ['Under this tree it is always a quarter past midnight. It saves going to bed.', 'By day the moon sits up there. Somebody has to put it somewhere.', 'I water the lamps on Mondays.', 'If you hear a clock strike, that is only the clock. It is wrong.'] }, 9.46)
   // Leaves lie on the lake, one jump apart.
@@ -406,8 +406,8 @@ function mirror(shell, inside) {
   shell.within(-8.6, 0.1, 1.6, 0, tree).solid(-8.9, 1.3, -8.3, 1.9, 0, 4).within(8.6, 5.6, 1.6, 0, tree, { roll: 180 }).solid(7.6, 0.6, 9.6, 2.6, 0, 1.9).solid(8.3, 1.3, 8.9, 1.9, 1.9, 5.6)
   // Right between the two lies the mirror.
   inside.lathe(0, 0, 0.6, [[0, 0.02], [1.5, 0.02], [1.7, 0]], 'wet 9fc4d0', { sides: 18, flat: 2.2 })
-  inside.box(-1.9, 0, 4.4, 0.09, 1.3, 0.09, OAK).box(-1.9, 0.86, 4.44, 1.3, 0.46, 0.05, OAK).sign(-1.9, 1.09, 4.48, 1.2, 0.4, 'LOOK DOWN', { paper: '#7a4a2c', ink: '#ffe9b8' })
-  inside.box(1.9, 0, 4.4, 0.09, 1.3, 0.09, OAK).box(1.9, 0.86, 4.44, 1.3, 0.46, 0.05, OAK).within(1.9, 1.09, 4.48, 0, k => k.sign(0, 0, 0, 1.2, 0.4, 'LOOK UP', { paper: '#7a4a2c', ink: '#ffe9b8' }), { roll: 180 })
+  inside.box(-1.9, 0, 4.4, 0.09, 1.3, 0.09, OAK).box(-1.9, 0.86, 4.44, 1.3, 0.46, 0.05, OAK).sign(-1.9, 1.09, 4.48, 1.2, 0.4, 'LOOK DOWN', { as: 'burnt', font: 'cave', paper: '#7a4a2c', ink: '#ffe9b8' })
+  inside.box(1.9, 0, 4.4, 0.09, 1.3, 0.09, OAK).box(1.9, 0.86, 4.44, 1.3, 0.46, 0.05, OAK).within(1.9, 1.09, 4.48, 0, k => k.sign(0, 0, 0, 1.2, 0.4, 'LOOK UP', { as: 'burnt', font: 'cave', paper: '#7a4a2c', ink: '#ffe9b8' }), { roll: 180 })
   trampoline(shell, 1.1, 0, -2.6, 1.8, 1.8, 10.6, 0.3)
   const look = { hat: 'straw', neck: 'bandana', top: 'stripes', eyes: 'round' }
   inside.dog(-2.6, 1.3, 20, { name: 'Echo', look: tidy({ ...look, coat: 'mint', topColour: 'leaf', neckColour: 'coral' }), doing: { wave: 1 }, lines: ['Hello?', 'That one over there says everything after me. And backwards.', 'We built both houses from the same plan. One of us held it the wrong way round.', 'It was not me.'] })
@@ -441,7 +441,7 @@ const lighthouse = i => (shell, inside) => {
   // A door for the look of it, round windows, and its name.
   inside.box(0, 0, 2.48, 1, 1.8, 0.6, 'planks 5a4634', { bevel: 0.04 }).ball(0.34, 0.9, 2.8, 0.06, 'metal f2bc3c', { sides: 7 })
   for (const y of [4.9, 8.4]) inside.drum(0, y, wide(y) - 0.16, 0.38, 0.2, 'metal f2bc3c', { tip: 90, sides: 14 }).drum(0, y, wide(y) - 0.12, 0.28, 0.2, 'glow ffe6a8', { tip: 90, sides: 12 })
-  inside.sign(0, 2.25, wide(2.25) + 0.05, 1.7, 0.4, `LIGHT ${name}`, { paper: '#fff4dc', ink: '#3a3050' })
+  inside.sign(0, 2.25, wide(2.25) + 0.05, 1.7, 0.4, `LIGHT ${name}`, { as: 'steel', font: 'stencil', paper: '#fff4dc', ink: '#3a3050' })
   inside.box(-2.2, 0, 4.2, 0.5, 0.5, 0.4, 'planks 9a6a42', { solid: true }).ware('Book', -2.2, 0.5, 4.2, { tip: 90, turn: 15 }).ware('Pencil', -2.05, 0.56, 4.3, { tip: 90, turn: 60 }).sign(-2.2, 0.28, 4.41, 0.46, 0.2, ['GUESTS: 0', 'GUESTS: 1', 'GUESTS: a gull', 'GUESTS: you'][i])
   bench(inside, 2.4, 4.3, 0)
   inside.ware(PARACHUTE, 0, 11.24, 1.9).ware(BINOCULARS, 1.3, 11.14, 1.6)

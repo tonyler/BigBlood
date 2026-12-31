@@ -52,7 +52,7 @@ function frame(k, o, { x, y, z, half, high }, more) {
     k.box(0, high, 0, 2 * half + 6, 3, 1.1, STONE, { solid: true }).box(0, high, 0, 2 * half + 0.6, 0.24, 1.24, EDGE)
     k.box(0, -1.2, 0, 2 * half, 1.2, 1.1, DARK, { solid: true })
     if (!more) return
-    k.sign(0, 4.1, 0.56, 2.2, 0.42, 'TWO PAWS\nONE MOMENT', { paper: '#7f879c', ink: '#20283a' }); k.within(0, 0, 0, 180, k => k.sign(0, 4.1, 0.56, 2.2, 0.42, 'TWO PAWS\nONE MOMENT', { paper: '#7f879c', ink: '#20283a' }))
+    k.sign(0, 4.1, 0.56, 2.2, 0.42, 'TWO PAWS\nONE MOMENT', { as: 'stone', paper: '#7f879c', ink: '#20283a' }); k.within(0, 0, 0, 180, k => k.sign(0, 4.1, 0.56, 2.2, 0.42, 'TWO PAWS\nONE MOMENT', { as: 'stone', paper: '#7f879c', ink: '#20283a' }))
     for (const e of [-1, 1]) glow(k, 0, 3, e * 1.4, 7, COLD)
   })
 }

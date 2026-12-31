@@ -22,7 +22,7 @@ const IDLE = 30                                              // seconds until th
 export function drawn({ kind, map }, bots = false) {
   const { kit, box, starts } = KITS[kind](map), used = sheet(kit.signs), lists = kit.take()
   return {
-    lists, patches: patched(lists), about: round(lists.position), used, signs: kit.signs.map(({ kit, at, ...s }) => s),
+    lists, patches: patched(lists), about: round(lists.position), used, signs: kit.signs.map(({ kit, at, spot, way, ...s }) => s),
     ...bots && box && { ways: new Ways(kit.solids, box, map.at[1] - 2).packed() }
   }
 }
@@ -86,7 +86,8 @@ if (typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope
 // On the page: what is chosen in the shop is made ready ahead. Without threads, or if this one breaks, a stage
 // is drawn at the moment somebody steps on it, as graphics/arena.js does with all that is not ready.
 export class Stages {
-  constructor(games) { this.games = games; this.kept = []; this.coming = null; this.number = 0; this.worker = null }
+  // `writer` paints their signs, see graphics/signwriter.js.
+  constructor(games, writer = null) { this.games = games; this.writer = writer; this.kept = []; this.coming = null; this.number = 0; this.worker = null }
   ready(kind, map) { return !this.can || !!this.games[kind].get(map).drawn }
   get can() { return this.can_ ??= typeof document === 'object' && typeof Worker === 'function' }
   set can(can) { this.can_ = can }
@@ -111,14 +112,18 @@ export class Stages {
     return worker
   }
   close() { clearTimeout(this.off); this.worker?.terminate(); this.worker = null; this.coming?.done(); this.coming = null }
-  lost() { this.can = false; this.close() }
+  lost() { this.can = false; this.close(); this.writer?.letter() }
   take(number, all) {
     const stage = this.asked.find(a => a[0] === number)?.[1], [x, y, z, r, ...box] = all.about
     if (!stage) return
-    stage.drawn = { ...all, about: [new Sphere(new Vector3(x, y, z), r), new Box3(new Vector3(...box.slice(0, 3)), new Vector3(...box.slice(3)))] }
-    // The one before may still be wanted, more than that nobody needs.
-    this.kept = [stage, ...this.kept.filter(s => s !== stage)]
-    for (const s of this.kept.splice(2)) s.drawn = null
-    if (this.coming?.number === number) { this.coming.done(); this.coming = null }
+    const there = picture => {
+      stage.drawn?.picture?.close?.()
+      stage.drawn = { ...all, picture, about: [new Sphere(new Vector3(x, y, z), r), new Box3(new Vector3(...box.slice(0, 3)), new Vector3(...box.slice(3)))] }
+      // The one before may still be wanted, more than that nobody needs.
+      this.kept = [stage, ...this.kept.filter(s => s !== stage)]
+      for (const s of this.kept.splice(2)) { s.drawn?.picture?.close?.(); s.drawn = null }
+      if (this.coming?.number === number) { this.coming.done(); this.coming = null }
+    }
+    if (this.writer) this.writer.sheet(all.signs, all.used).then(there); else there(null)
   }
 }

@@ -6,6 +6,7 @@ import { castFrag } from './valley.glsl.js'
 import { draw } from './signs.js'
 import { SHADES } from './plainer.js'
 import { Stowed } from './stowed.js'
+import { Closer } from './closer.js'
 import { once } from './textures.js'
 import { rounded } from './globe.js'
 
@@ -79,6 +80,9 @@ uniform vec3 eye;
 uniform float clock,waterY,mud;
 uniform bool mirrored;
 uniform sampler2D signs;uniform float sheet;
+#ifndef ARENA
+uniform highp sampler2D where;uniform sampler2D close;uniform vec2 fresh;
+#endif
 uniform vec4 lamps[4];
 uniform vec3 lampTint[4],film;
 out vec4 color;
@@ -198,6 +202,11 @@ void main(){
   base=texture(signs,at*vec2(1.,sheet)).rgb;own=tone.b>.998?.9:0.;ink=.35;
   #ifdef ARENA
   own=max(own,.5);                                    // to be read, in the shade too
+  #else
+  // Close by there may be a finer picture of it, see closer.js. The one that came last is still settling in.
+  int nr=int(tone.r*255.+.5)+256*int(tone.g*255.+.5);
+  vec4 finer=texelFetch(where,ivec2(nr&63,nr>>6),0);
+  if(finer.z>0.)base=mix(base,texture(close,at*finer.zw+finer.xy).rgb,smoothstep(.016,.011,px)*(float(nr)==fresh.x?fresh.y:1.));
   #endif
  }else if(is(CHECKS)){
   vec2 q=p*max(at.x,1.),g=abs(fract(q)-.5);
@@ -387,11 +396,11 @@ const LAMPS = {
 }
 
 export class Built {
-  constructor(valley, village, stowing = null) {
+  constructor(valley, village, stowing = null, writer = null) {
     this.valley = valley
-    const canvas = draw(village.signs, village.used)
-    this.signs = once(new CanvasTexture(canvas))
+    this.signs = once(new CanvasTexture(village.board ?? draw(village.signs, village.used)))
     this.signs.minFilter = LinearMipmapLinearFilter; this.signs.magFilter = LinearFilter; this.signs.anisotropy = valley.quality.sharp; this.signs.flipY = false
+    this.closer = new Closer(village.signs, valley.quality.signs, writer); Object.assign(valley.uniforms, this.closer.uniforms)
     const paint = this.paint = painted(valley, this.signs), solid = this.solid = painted(valley, this.signs, none(), false, null, true), cast = this.cast = new ShaderMaterial({
       glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false
     })
