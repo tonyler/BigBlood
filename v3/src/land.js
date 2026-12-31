@@ -21,6 +21,7 @@ const PAINT = { B: '#f6c927', C: '#f0905a', D: '#8d8494', mine: '#5fb457' }
 const TABS = { 'All plots': () => true, 'For sale': s => s.kind !== 'D' && s.sale !== null && !s.mine, 'To rent': s => s.kind !== 'D' && s.rent !== null && !s.mine, 'Yours': s => s.mine || s.here }
 const EMPTY = { 'For sale': 'Nothing is for sale at the moment.', 'To rent': 'Nothing is to rent at the moment.', 'Yours': 'No land yet. Pick a plot you like, and it can be yours in a minute.' }
 export const NO = {
+  purses: 'So many have begun at your internet connection today that no more can. Tomorrow it goes on.',
   nonsense: 'That did not work. Try it once more.', yours: 'It is yours already.', let: 'Somebody rents it at the moment.', gone: 'It is not on offer any more.', changed: 'The price has just changed. Have another look.',
   poor: 'You do not have enough tokens for that.', long: `Nobody can rent for more than ${LONGEST} days ahead.`, 'not yours': 'It is not yours.', held: 'Somebody is paying for it at this moment. Look again in three minutes.', late: 'It came too late, somebody was faster. You have the sum in play tokens now.',
   'no room': 'There is no room for it there: it goes over the rope, or too high.', full: 'Six things stand there already. Pack one of them away first.', many: 'You have built as much as anybody may. Throw something away first.', 'too much': 'That is more than this plot can hold. Make it simpler.', faulty: 'The office could not read some of its pieces.',

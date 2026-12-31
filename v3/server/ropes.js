@@ -31,7 +31,7 @@ export class Cords {
     if (does !== 'cast' && does !== 'lower' || !Number.isInteger(c) || c < 1 || c > 1e9 || does === 'cast' && !(nums(m.at, 3, 2100) && nums(m.v, 3, 60)) || does === 'lower' && !nums([m.yaw], 1, 1e5)) return judge.strikes(p, 'nonsense')
     p.throws = min(ROPES.most, (p.throws ?? ROPES.most) + (now - (p.threw ?? now)) * ROPES.often); p.threw = now
     if (p.cord) this.drops(p, now)
-    const o = judge.item(i), { w } = p, busy = p.game || p.free?.why === 'away' || w.tumble || w.dive || does === 'lower' && this.idle(p)
+    const o = judge.item(i), { w } = p, busy = p.game || w.tumble || w.dive || does === 'lower' && this.idle(p)
     let no = p.throws < 1 ? 'too often' : !o || !KINDS[o.kind].line || judge.has(o) !== p.id ? 'not its own' : busy ? 'busy' : '', hang = null
     if (!no && does === 'cast') {
       const eye = eyes(this.stands(p))
@@ -61,10 +61,10 @@ export class Cords {
   about({ by, c, line: { hook, hang } }) { if (hang) return { t: 'rope', by, c, hang }; const { x, z, y, tree, wide, foot, dx, dz } = hook; return { t: 'rope', by, c, hook: { x, z, y, tree, wide, foot, dx, dz } } }
   all() { return [...this.list.values()].filter(r => !r.until).map(r => this.about(r)) }
   // Whoever sits or is thrown about makes no ticks of its own; it is where it was seen last.
-  idle(p) { return !!(p.free || p.seat || p.ride) }
+  idle(p) { return !!(p.seat || p.ride) }
   stands(p) { const { w, place } = p; return this.idle(p) ? { x: place.x, foot: place.foot, z: place.z, yaw: w.yaw, pitch: w.pitch, low: 0, swim: 0, slide: 0, jerk: 0 } : w }
   // How far the paws of somebody in a ride may be from there: its size, and where it got to meanwhile.
-  rolls({ free, ride }) { return ride ? ride.r.long + 1 + hypot(ride.r.vx, ride.r.vz) * 0.3 : free ? 2 : 0 }
+  rolls({ ride }) { return ride ? ride.r.long + 1 + hypot(ride.r.vx, ride.r.vz) * 0.3 : 0 }
   // One tick of its holder: the end flies on.
   flies(p) {
     const r = p.cord
@@ -95,7 +95,7 @@ export class Cords {
   }
   holds(p, r) {
     const { w } = p, { hang, hook } = r.line
-    if (p.game || p.free?.why === 'away' || this.judge.has(this.judge.item(r.i)) !== p.id) return false
+    if (p.game || this.judge.has(this.judge.item(r.i)) !== p.id) return false
     if (!r.known || r.loose) return true
     if (hang) { if (w.tumble || w.dive || w.climb || this.idle(p)) return false; const at = paws(w); return hypot(at.x - hang.x, at.z - hang.z) < ROPES.edge && abs(at.y - 0.4 - hang.top) < ROPES.high }
     if (w.climb?.key === r.key) return true

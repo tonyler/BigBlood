@@ -15,8 +15,6 @@ export const VOICES = {
   often: 20, most: 150,                // words a second from one page, and how many at once
   again: 5, long: 120                  // seconds until two that found no way try again, doubled every time, and the longest
 }
-// Where a dog is for the ears: in a mini game up there in its arena, not in the village.
-export const where = p => p.free?.why === 'away' ? p.view ?? p.place : p.place
 const text = (v, most) => typeof v === 'string' && v.length <= most
 
 export class Voices {
@@ -39,7 +37,7 @@ export class Voices {
     // As in company.js: who has a radio hears whoever speaks into one.
     const speaks = p => p.voice.on && radios.has(p.id) && p.picture?.[AT.held] === RADIO && p.picture[AT.on] > 0
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-      const a = all[i], b = all[j], key = this.key(a, b), pair = this.pairs.get(key), p = where(a), q = where(b)
+      const a = all[i], b = all[j], key = this.key(a, b), pair = this.pairs.get(key), p = a.place, q = b.place
       const air = radios.has(a.id) && radios.has(b.id) && (speaks(a) || speaks(b)), on = live(a) || live(b)
       const close = this.judge.gap(p, q) < (pair ? VOICES.far : VOICES.near)
       if (pair && air) pair.air = now

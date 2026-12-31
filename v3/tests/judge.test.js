@@ -37,7 +37,7 @@ test('nobody lives faster than time, and there is no wish for flying', () => {
     if (p === b) for (let k = 0; k < 4; k++) w.update(1 / 60, 0, 1)
   })
   const [honest, fast, wild] = [a, b, c].map((p, k) => net.at(p).walked - from[k])
-  assert.equal(net.at(a).fixed, 0); assert.ok(net.at(b).refused['too fast'] >= 1)
+  assert.equal(net.at(a).fixed, 0); assert.ok((net.at(b).refused['too fast'] ?? 0) + (net.at(b).refused['too late'] ?? 0) >= 1)
   assert.ok(fast < honest * 1.2, `${fast.toFixed(1)} m against ${honest.toFixed(1)} m`)
   assert.ok(top < 2.3, `${top.toFixed(2)} m high`); assert.ok(wild < 8 * 5, `${wild.toFixed(1)} m`)
   assert.ok(net.at(c).fixed > 3)
@@ -68,11 +68,10 @@ test('a seat is for one and within reach, and where a ride is no page can say', 
   const [x, foot, z] = r.exit(0); net.put([a, x, z, foot], [b, x + 0.3, z, foot]); net.run(1); net.clean(a, b)
   for (const p of [a, b]) p.rides.board(p.walker, p.rides.list[i], 0)
   net.run(1); assert.equal(r.who[0], a.net.id); assert.equal(net.at(b).ride, null); assert.equal(b.walker.ride, null); assert.equal(net.at(b).refused['ride: taken'], 1); assert.ok(net.at(b).fixed < 3 && !net.at(b).refused['not its ride'], JSON.stringify(net.at(b).refused))
-  // The way pages without a referee tell where a ride is, and that they sit, fall or were hit.
+  // The way pages without a referee tell where a ride is.
   const drive = (p, by) => { const q = p.rides.list[i], old = q.pack(); by(q); const list = new Float32Array([i, 1, 1, ...q.pack()]), m = new Uint8Array(4 + list.byteLength); q.unpack(old); m[0] = 3; m.set(new Uint8Array(list.buffer), 4); return ask(net, p, m) }
   for (const p of [a, b]) { net.at(p).refused = {}; drive(p, q => { q.x += 0.5 }); drive(p, q => { q.y += 500 }); assert.equal(net.at(p).refused.nonsense, 2) }
-  for (const why of ['ride', 'fall', 'hit']) ask(net, b, { t: 'free', e: net.at(b).era, why, i, seat: 0, at: [r.x, r.y + 50, r.z] })
-  assert.equal(net.at(b).free, null); assert.equal(r.who[0], a.net.id); stands()
+  assert.equal(r.who[0], a.net.id); stands()
 })
 test('the door with two plates does not open for one dog that says so', () => {
   const net = setup(), a = net.page('A'), b = net.page('Bb'); net.run(1)
@@ -85,16 +84,6 @@ test('the door with two plates does not open for one dog that says so', () => {
   assert.ok(judge.heart.time >= judge.heart.until, 'alone')
   net.put([b, q.x, q.z + 0.6, foot]); claims(a, 1); claims(b, 2); net.run(1)
   assert.ok(judge.heart.time < judge.heart.until, 'two open it'); assert.ok(a.door > 0 && b.door > 0)
-})
-test('what is watched has its limits: no falling from nowhere, no rope without one, no endless flight', () => {
-  const net = setup(), a = net.page('A'); net.run(1); net.put([a, 40, 150])
-  const { place } = net.at(a), from = { ...place }, says = (why, at = [place.x, place.foot, place.z]) => ask(net, a, { t: 'free', e: net.at(a).era, why, at })
-  for (const why of ['fall', 'hit', 'rope', 'sit', '__proto__', undefined]) { says(why); assert.equal(net.at(a).free, null, String(why)) }
-  // Away in a mini game it comes back to where it was.
-  says('away'); assert.equal(net.at(a).free.why, 'away')
-  const s = { n: [from.x + 60, from.foot, from.z, 0, -100, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], f: [1, 0, 0, 0, 0, 0], go: [0, 0], drift: [0, 0], slip: null }
-  ask(net, a, { t: 'walks', e: net.at(a).era, s }); assert.ok(gap(net.at(a).w, from) < 0.5)
-  for (const bad of [null, { ...s, n: [1] }, { ...s, go: [9, 9] }, { ...s, n: s.n.map(() => NaN) }]) { says('away'); ask(net, a, { t: 'walks', e: net.at(a).era, s: bad }); assert.equal(net.at(a).free, null) }
 })
 test('a picture arrives as it was sent, in fewer bytes', () => {
   const all = new Float32Array(Object.keys(AT).length); all[0] = 1; all[9] = -2.5; all[all.length - 1] = 7

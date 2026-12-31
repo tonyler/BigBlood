@@ -19,7 +19,7 @@ class Peer {
 }
 globalThis.RTCPeerConnection = Peer
 globalThis.MediaStream = class { constructor(tracks) { this.tracks = tracks } getAudioTracks() { return this.tracks } }
-const { DT, Lines } = await import('./lines.js')
+const { DT, Lines, valley } = await import('./lines.js')
 const { RADIO } = await import('../src/game/kinds.js')
 const { VOICES } = await import('../server/voices.js')
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
@@ -123,9 +123,9 @@ test('a browser that cannot do it is left alone', async () => {
   assert.equal(live(a).length, 1); assert.equal(b.net.voices.lines.size, 0); assert.equal(live(c)[0].id, a.net.id); assert.ok(!net.at(b).voice)
 })
 test('in a mini game the arena counts, not where it stands in the village', async () => {
-  const [net, a, b] = setup(['Rex', 'Ada']); await run(net, 0.5); talks(a); place(net, [a, 0], [b, 5]); await run(net, 1.5); assert.equal(live(a).length, 1)
-  const p = net.at(a); p.free = { why: 'away', rule: [0, 0, 1e9, 3], from: { ...p.place }, since: net.judge.clock(), at: 0, spare: 0 }; p.view = { x: 0, foot: 1500, z: 0 }; const { places } = net.judge; net.judge.places = () => {}
-  await run(net, 0.8); assert.equal(live(a).length, 0); net.judge.places = places
+  const [net, a, b] = setup(['Rex', 'Ada']), shop = valley.town.uses.find(u => u.does === 'race'); await run(net, 0.5); talks(a)
+  net.put([a, shop.at[0], shop.at[2], shop.at[1]], [b, shop.at[0] + 2, shop.at[2], shop.at[1]]); await run(net, 1.5); assert.equal(live(a).length, 1)
+  a.arcade.play('race', a.race.maps[0]); await run(net, 2); assert.ok(net.at(a).game); assert.equal(live(a).length, 0)
 })
 test('twenty that all talk cost the referee little', () => {
   const net = setup([])[0], { judge } = net, all = Array.from({ length: 20 }, (_, i) => judge.join('P' + i)); judge.tell = () => {}

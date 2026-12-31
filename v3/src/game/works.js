@@ -173,9 +173,11 @@ function slices(k, lines, thick) {
 }
 
 // ---- Measuring ----
-// A kit that keeps no corners, only how many there are and how far they reach.
+const OVER = Error('more than anybody counts')
+// A kit that keeps no corners, only how many there are and how far they reach. It gives up at `most` triangles in all:
+// a short list can ask for millions, and to count them would keep everybody else waiting.
 class Gauge extends Kit {
-  constructor() { super(); this.index = { length: 0, push(...a) { this.length += a.length } }; this.anew() }
+  constructor(most) { super(); this.index = { length: 0, all: 0, push(...a) { this.length += a.length; if ((this.all += a.length) > 3 * most) throw OVER } }; this.anew() }
   anew() { this.low = [1e9, 1e9, 1e9]; this.top = [-1e9, -1e9, -1e9]; this.index.length = 0 }
   corner(x, y, z) {
     const e = this.matrix.elements
@@ -184,22 +186,24 @@ class Gauge extends Kit {
   }
 }
 // Reads a list of pieces for a work `size` = [wide, high, deep] and says what it comes to, and for every piece that
-// cannot be built why: `wrong` = [[number, why], …], number -1 for all of it together.
-export function weigh(list, size, room = 36000) {
-  const wrong = [], pieces = [], parts = [], g = new Gauge()
+// cannot be built why: `wrong` = [[number, why], …], number -1 for all of it together. `most`: how far it counts.
+export function weigh(list, size, room = 36000, most = 10 * room) {
+  const wrong = [], pieces = [], parts = [], g = new Gauge(most), long = [-1, `it has more than ${MOST.pieces} pieces`]
   if (!Array.isArray(list) || !list.length) return { wrong: [[-1, 'there is nothing in it']], pieces, parts, triangles: 0, solids: 0 }
+  if (list.length > MOST.pieces) return { wrong: [long], pieces, parts, triangles: 0, solids: 0 }
   let all = 0, sum = 0
   for (const [i, raw] of list.entries()) {
     let p
     try { p = piece(raw) } catch (e) { wrong.push([i, e.message]); continue }
     const n = many([p])
-    if ((all += n) > MOST.pieces) { wrong.push([-1, `it has more than ${MOST.pieces} pieces`]); break }
-    g.anew(); lay(g, [p])
+    if ((all += n) > MOST.pieces) { wrong.push(long); break }
+    g.anew()
+    try { lay(g, [p]) } catch (e) { if (e !== OVER) throw e; sum = most + 1; break }
     const { low, top } = g, count = g.index.length / 3, says = [['x', 0, -size[0] / 2, size[0] / 2], ['y', 1, -MOST.below, size[1]], ['z', 2, -size[2] / 2, size[2] / 2]].filter(([, a, from, to]) => count && (low[a] < from - 0.06 || top[a] > to + 0.06)).map(([name, a, from, to]) => `it reaches from ${name} ${low[a].toFixed(2)} to ${top[a].toFixed(2)}, allowed is ${from.toFixed(2)} to ${to.toFixed(2)}`)
     if (says.length) { wrong.push([i, says.join('; ')]); continue }
     sum += count; pieces.push(p); parts.push({ text: JSON.stringify(p), cost: 0.5 * n + count / 100 + (count ? hypot(...low.map((v, a) => top[a] - v)) ** 2 / 40 : 0) })
   }
-  if (sum > room) wrong.push([-1, `it has ${sum} triangles, there is room for ${room}`])
+  if (sum > room) wrong.push([-1, `it has ${sum > most ? 'more than ' + most : sum} triangles, there is room for ${room}`])
   if (g.solids.length > MOST.solids) wrong.push([-1, `it has ${g.solids.length} walls to bump into, there is room for ${MOST.solids}: turned, round and leaning pieces cost most, "solid": false costs none`])
   if (parts.reduce((s, p) => s + p.text.length + 1, 1) > MOST.text) wrong.push([-1, `its list is longer than ${MOST.text} signs`])
   return { wrong, pieces, parts, triangles: sum, solids: g.solids.length }

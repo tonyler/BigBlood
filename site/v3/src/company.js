@@ -28,7 +28,7 @@ export class Company {
     }
     this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), land: m => this.land?.(m), built: m => this.built?.(m.of), ride: m => this.keeper?.(m), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
     this.boss = this.fleet.sure = !!referee
-    this.caller = referee ? new Caller(walker, data => this.net.raw(data), { why: () => this.why(), release: () => this.release(), grips: (w, now) => this.ropes.grips(w, now), game: () => this.arcade?.judged ?? null, plays: kept => this.arcade?.plays(kept) }) : null
+    this.caller = referee ? new Caller(walker, data => this.net.raw(data), { sits: () => this.sits(), release: () => this.release(), grips: (w, now) => this.ropes.grips(w, now), game: () => this.arcade?.judged ?? null, plays: kept => this.arcade?.plays(kept) }) : null
     this.ropes = referee ? new Ropes(walker, hand, data => this.net.raw(data), () => this.net.id, id => this.get(id)) : null
     this.drive = referee ? new Driving(rides, walker, this.caller, course) : null
     this.next = 0; this.clock = 0; this.me = { x: 0, z: 0, foot: 0, talk: 0 }
@@ -41,13 +41,8 @@ export class Company {
   asks() { if (this.caller) this.caller.use = true }
 
   // ---- With a referee, see server/judge.js ----
-  // What the dog does besides walking and driving.
-  why() {
-    const { ride } = this.walker
-    if (this.arcade?.away && !this.arcade.judged) return { why: 'away' }
-    if (ride?.chair) return { why: 'sit', i: ride.chair.key ?? this.spots.seats.indexOf(ride.chair) }
-    return null
-  }
+  // The number of the chair it sits on.
+  sits() { const { ride } = this.walker; return ride?.chair ? ride.chair.key ?? this.spots.seats.indexOf(ride.chair) : null }
   release() {
     const { ride } = this.walker
     if (ride?.car?.who[ride.seat] === 'me') ride.car.who[ride.seat] = null
@@ -56,10 +51,12 @@ export class Company {
   begins({ state, yaw, era, things, door, ropes, g = null, built = {} }) {
     const { walker, shared, arcade } = this
     this.self(); this.built?.(built)
-    // In a mini game that the referee judges it goes on where that has it; in another one it goes back there when the game is over.
+    // In a mini game it goes on where the referee has it.
     arcade?.plays(g)
-    if (arcade?.away && !arcade.judged) arcade.home = [state.n[0], state.n[1], state.n[2], yaw]
-    else { const fresh = !this.met; this.release(); put(walker, state); if (fresh) walker.yaw = yaw; const race = arcade?.judged; if (race?.kart) { race.seat(walker); walker.yaw = race.kart.yaw } }
+    this.release(); put(walker, state)
+    if (!this.met) walker.yaw = yaw
+    const race = arcade?.judged
+    if (race?.kart) { race.seat(walker); walker.yaw = race.kart.yaw }
     this.met = true
     this.caller.begin(era); this.ropes.begins(ropes)
     const known = new Set(things.map(m => m.i))

@@ -2,8 +2,6 @@ import { COUNT, PHASES, SOON, cupOf, home } from '../src/game/arcade.js'
 import { Parkour } from '../src/game/parkour.js'
 import { dice } from '../src/game/refereed.js'
 import { limps } from '../src/game/steps.js'
-import { DODGE } from '../src/world/courts.js'
-import { PAINT } from '../src/world/fields.js'
 import { Part } from './fights.js'
 import { raced } from './races.js'
 
@@ -12,12 +10,12 @@ import { raced } from './races.js'
 // by tick with the game's own rules, see `does` in steps.js. Pages are told; they never tell.
 const { abs, floor, hypot, max, min, random, round } = Math
 const OFTEN = 0.5, NEAR = 8, KINDS = { parkour: (judge, p) => new Parkour(p.w.walls, p.spots, judge.world.stages ??= new Map()), paint: (judge, p) => new Part(judge, p, 'paint'), race: judge => raced(judge.world), dodge: (judge, p) => new Part(judge, p, 'dodge') }
-const FIELDS = [...PAINT, ...DODGE], AHEAD = 0.1
+const AHEAD = 0.1
 const ASKS = ['play', 'again', 'start', 'leave', 'look'], none = new Float32Array(0)
 
 export class Games {
   constructor(judge) { this.judge = judge; this.next = 0; this.rounds = 0; this.fights = new Set() }
-  judges(kind) { return Object.hasOwn(KINDS, kind) }
+  judges(kind) { return typeof kind === 'string' && Object.hasOwn(KINDS, kind) }
   // The game a player is in: its own running of it, on places that are there for all.
   of(p) { return p.game?.plays ?? null }
   // How it stands with one, for its page.
@@ -33,7 +31,7 @@ export class Games {
     const { judge } = this, { game } = p, late = m.at === undefined || abs(m.at - now) > 1.5, at = late ? now : m.at
     p.asked = m.q
     const no = this[m.do](p, m, at, now)
-    if (no) { judge.note(p, m.do + ': ' + no); if (p.free) judge.stays(p); p.free = null }
+    if (no) judge.note(p, m.do + ': ' + no)
     // Where the page could not know it itself, it is told.
     if (no || late && m.do !== 'leave' || m.e !== p.era || m.do === 'look' || p.game?.together && m.do !== 'leave') judge.fix(p, no ? 'game' : '', 0, true)
     if (no === 'no room') judge.tell(p.id, { t: 'tight' })
@@ -45,12 +43,11 @@ export class Games {
     const { judge } = this, { w } = p, was = p.game, map = this.judges(kind) && (p.games ??= {}, p.games[kind] ??= KINDS[kind](judge, p)).maps.find(m => m.key === key)
     if (!map) return 'no such place'
     if (!was) {
-      if (p.free && p.free.why !== 'away' || p.ride || w.tumble || w.dive || w.climb) return 'busy'
+      if (p.ride || w.tumble || w.dive || w.climb) return 'busy'
       if (!judge.world.town.uses.some(u => u.does === kind && hypot(u.at[0] - w.x, u.at[2] - w.z) < NEAR && abs(u.at[1] - w.foot) < 3)) return 'not at its shop'
     }
     // A round of its own costs the most. Whoever joins others, or plays on, costs next to nothing.
     if (was?.kind !== kind && !(together && this.with({ kind, map }).length) && judge.tight(kind)) return 'no room'
-    p.free = null
     judge.seats.rises(p)
     const at0 = was?.home ?? [w.x, w.foot, w.z, w.yaw], g = p.games[kind]
     was?.plays.leave(w)
@@ -143,8 +140,6 @@ export class Games {
   // How long its line takes there and back, measured from here: `trip`. Not `lag`, that is one way and from its own words.
   echo(p, now) { if (p.echo && now - p.echo.at < 5) return; p.echo = { n: floor(random() * 1e9), at: now }; this.judge.tell(p.id, { t: 'echo', n: p.echo.n }) }
   echoes(p, n, now) { if (!p.echo || p.echo.n !== n) return; const trip = now - p.echo.at; p.echo = null; p.trip = p.trip === undefined ? trip : p.trip + (trip - p.trip) * 0.3 }
-  // Who is not in a fight does not stand about in one.
-  bars({ x, foot, z }) { return FIELDS.some(({ at }) => hypot(x - at[0], z - at[2]) < 80 && abs(foot - at[1]) < 60) }
   limp(p) { limps(p.game.plays, p.w); p.game.plays.events.length = 0 }
 
   // ---- The best times of those who are here ----

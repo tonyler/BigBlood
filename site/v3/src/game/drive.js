@@ -115,7 +115,7 @@ export class Driving extends Drive {
     const mine = this.mine
     if (mine) { this.spare = 0; keep(mine, this.was); this.show(mine, 0) } else this.left()
   }
-  get mine() { const { ride } = this.walker; return ride?.car && !ride.seat && !this.caller.mode ? ride.car : null }
+  get mine() { const { ride } = this.walker; return ride?.car && !ride.seat && this.caller.seat === null ? ride.car : null }
   // Where it is, for the referee: its ride, or its seat in it.
   at(w) { const r = this.mine; return !r ? [w.x, w.foot, w.z] : this.own === r ? this.true.at.slice(0, 3) : [r.x, r.y, r.z] }
   // Whether the fleet leaves this one alone: the own one goes here, all others the way the referee tells.
@@ -123,7 +123,7 @@ export class Driving extends Drive {
   // One frame of the player's own ride, in whole ticks. In between it is shown on its way, as a walker is.
   runs(dt, w, ask) {
     const { caller } = this
-    if (!w.ride?.car || caller.mode) { this.spare = 0; this.left(); return }
+    if (!w.ride?.car || caller.seat !== null) { this.spare = 0; this.left(); return }
     this.truly(); caller.frame = w.now
     const mine = this.mine, { gas = 0, steer = 0, brake = 0, boost = 0, aim = null } = mine && !w.ride.way ? this.fleet.wants(dt, w, ask) : NOTHING
     this.spare += min(dt, 0.1)

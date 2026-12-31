@@ -4,7 +4,6 @@ import { connect } from 'node:net'
 import { WebSocket } from 'ws'
 import { Lines, valley } from './lines.js'
 import { LIMITS, CLOSES, serve } from '../server/serve.js'
-import { RULES } from '../server/judge.js'
 import { LOOSE, fly } from '../src/game/items.js'
 import { STAMP } from '../src/game/stamp.js'
 import { referee } from '../src/referee.js'
@@ -52,11 +51,11 @@ test('no words, however wrong, stop the game', () => {
   let seed = 7; const dice = n => (seed = seed * 48271 % 2147483647) % n
   const odd = [null, undefined, true, -1, 0, 1, 1e300, NaN, '', 'x', '__proto__', [], [null], [1, 2, 3], {}, { t: 1 }, { length: 9 }, [[], {}]], any = () => odd[dice(odd.length)]
   const some = depth => dice(3) || !depth ? any() : Object.fromEntries(['i', 'k', 'p', 'v', 's', 'c', 'n', 'm', 'at', 'to', 'd', 'name', 'look', 'go', 'f', 'drift', 'e', 'why', 'seat', 'on', 'x'].filter(() => dice(2)).map(k => [k, some(depth - 1)]))
-  const kinds = ['free', 'walks', 'game', 'rope', 'sit', 'up', 'mic', 'voice', 'say', 'ping', 'x'], says = ['card', 'thing', 'bang', 'game', 'x'], whys = ['ride', 'fall', 'hit', 'away', 'constructor']
+  const kinds = ['land', 'ride', 'echo', 'game', 'rope', 'sit', 'up', 'mic', 'voice', 'say', 'ping', 'x'], says = ['card', 'thing', 'bang', 'game', 'x'], dos = ['play', 'join', 'start', 'again', 'leave', 'constructor'], more = ['race', 'paint', 'toString', { toString: 1 }, ['race']]
   for (let n = 0; n < 12000; n++) {
     const j = net.judge.players.get(a.net.id); j.strikes = 0
     const m = { ...some(2), t: kinds[dice(kinds.length)] }
-    if (dice(4)) Object.assign(m, { e: j.era, k: says[dice(says.length)], why: whys[dice(whys.length)] })
+    if (dice(4)) Object.assign(m, { e: j.era, k: says[dice(says.length)], do: dos[dice(dos.length)], kind: more[dice(more.length)] })
     net.judge.hear(a.net.id, JSON.stringify(m))
     if (n % 3 === 0) net.judge.hear(a.net.id, Uint8Array.from({ length: dice(300) }, (_, i) => i ? dice(256) : 1 + dice(4)))
     if (n % 400 === 0) net.judge.step()
@@ -69,8 +68,7 @@ test('looks and things are passed on only so often', () => {
   let told = 0; const { tell } = net.judge; net.judge.tell = (id, m) => { if (m.k === 'card' && id !== a.net.id) told++; tell(id, m) }
   for (let n = 0; n < 200; n++) net.judge.hear(a.net.id, JSON.stringify({ t: 'say', k: 'card', d: { name: 'N' + n, look: {} } }))
   assert.ok(told <= 1); net.run(1.5); assert.ok(told <= 2); assert.equal(net.judge.players.get(a.net.id).name, 'N199')
-  for (let n = 0; n < 500; n++) net.judge.hear(a.net.id, JSON.stringify({ t: 'say', k: 'game', d: ['ask', 'tag', 1] }))
-  assert.ok(net.judge.players.get(a.net.id).refused['too many words'] >= 500 - RULES.words.game[0] - 1); goes(net)
+  goes(net)
 })
 test('a thing lies where it falls, and not a step beside that', () => {
   const net = new Lines(), a = net.page('A'), { judge } = net; net.run(1)

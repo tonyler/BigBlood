@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { RULES } from './judge.js'
-import { CLOSES, LIMITS, rooms } from './rooms.js'
+import { CLOSES, HOME, LIMITS, rooms } from './rooms.js'
 import { Office } from './land.js'
 import { Chain } from './chain.js'
 
@@ -52,7 +52,7 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
     }
     if (!no && (!crew || crew.up === false)) no = 503
     if (no) { socket.end(`HTTP/1.1 ${no} No\r\nConnection: close\r\n\r\n`); return }
-    homes.set(home, (homes.get(home) ?? 0) + 1)
+    homes.set(home, (homes.get(home) ?? 0) + 1); q.headers[HOME] = home
     crew.enters(n, q, socket, head, () => { const k = homes.get(home) - 1; if (k > 0) homes.set(home, k); else homes.delete(home) })
   })
   const forgets = setInterval(() => { for (const [home, k] of knocks) if (Date.now() - k.at > LIMITS.knocks * LIMITS.again * 1000) knocks.delete(home) }, 60000)
@@ -60,7 +60,7 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
 }
 // Both in one process.
 export async function serve({ slow, valley, log, most, folder, office = new Office({ log }), ...more } = {}) {
-  const crew = rooms({ slow, valley, log, most, folder, office: (m, name, answers) => { Promise.resolve(office.hears(m, name)).then(answers, e => log?.('trouble', 'land: ' + e.message)) } }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e }), sent = {}
+  const crew = rooms({ slow, valley, log, most, folder, office: (m, name, home, answers) => { Promise.resolve(office.hears(m, name, home)).then(answers, e => log?.('trouble', 'land: ' + e.message)) } }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e }), sent = {}
   office.stands = () => crew.stands(office.news(sent))
   await office.stands()
   return { port: at.port, office, saves: crew.saves, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }

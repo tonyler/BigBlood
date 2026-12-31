@@ -94,15 +94,12 @@ export function put(w, s) {
 export const real = w => ['x', 'foot', 'z'].map((k, i) => w.shown && w[k] === w.shown[i] ? w.true[i] : w[k])
 
 // The page's side: notes every tick the walker makes, tells the referee, and does the last ones again when it was wrong.
-// Some of what a dog does the referee does not work out itself: sitting in a car, a mini game.
-// `why` names that: { why, ... }, or null while it walks. Then no ticks go out; the referee is told how it begins and
-// where it ends, and watches in between that nothing goes faster or farther than it can.
-// On a chair no ticks go out either, but there the referee knows all: it puts the dog on that seat, and back on its
-// feet where it was. `stood` is how the dog was when it sat down.
+// `sits` gives the number of the chair it sits on, or null. There no ticks go out: the referee puts the dog on
+// that seat, and back on its feet where it was. `stood` is how the dog was when it sat down.
 export class Caller {
   // `game()`: the mini game it is in, while the referee judges that one; `plays(kept)` puts it where the referee has it.
-  constructor(walker, send, { why = () => null, release = () => {}, game = () => null, plays = () => {}, grips } = {}) {
-    Object.assign(this, { walker, send, why, release, game, plays, grips, drive: null, asked: 0, next: 0, era: 0, notes: [], fresh: [], fixes: 0, use: false, frame: 0, mode: null, stood: null, hung: null })
+  constructor(walker, send, { sits = () => null, release = () => {}, game = () => null, plays = () => {}, grips } = {}) {
+    Object.assign(this, { walker, send, sits, release, game, plays, grips, drive: null, asked: 0, next: 0, era: 0, notes: [], fresh: [], fixes: 0, use: false, frame: 0, seat: null, stood: null, hung: null })
     walker.beat = (side, forward) => this.beat(side, forward)
     // What moves in a mini game carries it tick by tick, not picture by picture.
     walker.carried = () => { if (!this.game()) Walker.prototype.carried.call(walker) }
@@ -110,11 +107,11 @@ export class Caller {
     walker.update = (...a) => { this.frame = walker.now; this.look(); if (walker.tumble && this.game()) this.lies(...a); else Walker.prototype.update.apply(walker, a); this.look(); if (walker.tumble || walker.ride && !this.rides) this.flush(); this.game()?.shown(walker.tumble ? 0 : TICK - (this.rides ? this.drive.spare : walker.spare)) }
   }
   // In a ride the ticks are made by whoever drives it, see drive.js.
-  get rides() { return !this.mode && !!this.drive && !!this.walker.ride?.car }
+  get rides() { return this.seat === null && !!this.drive && !!this.walker.ride?.car }
   beat(side, forward) {
     const { walker: w } = this
     if (this.rides) return
-    if (this.mode) { Walker.prototype.beat.call(w, side, forward); this.hung = w.climb; return }
+    if (this.seat !== null) { Walker.prototype.beat.call(w, side, forward); this.hung = w.climb; return }
     // The player took hold of a dog's rope, or let go of one, since the last tick.
     const { climb } = w, more = climb === this.hung ? 0 : climb ? climb.pace === 1.5 ? 0 : ASK.rope : this.use ? 0 : ASK.lets, paws = this.game()?.wants?.()
     const s = wish(w, side, forward, this.use, more | paws)
@@ -139,19 +136,18 @@ export class Caller {
   }
   // Does it still walk, or has something else begun or ended?
   look() {
-    const now = this.why(), { mode, stood, walker: w } = this
-    if (now ? mode && now.why === mode.why && now.i === mode.i && now.seat === mode.seat : !mode) return
+    const seat = this.sits(), { stood, walker: w } = this
+    if (seat === this.seat) return
     this.flush()
-    this.mode = now; this.stood = null
-    if (now) {
-      if (now.why === 'sit') { this.stood = { ...state(w), slip: null, climb: null }; (w.shown ? w.true : w.ride.back).forEach((v, i) => { this.stood.n[i] = v }) }
+    this.seat = seat; this.stood = null
+    if (seat !== null) {
+      this.stood = { ...state(w), slip: null, climb: null }; (w.shown ? w.true : w.ride.back).forEach((v, i) => { this.stood.n[i] = v })
       this.says(); return
     }
-    if (stood) { put(w, stood); this.send(JSON.stringify({ t: 'up' })) }
-    else { [w.x, w.foot, w.z] = real(w); const s = { ...state(w), slip: null, climb: null, dive: null }; put(w, s); this.send(JSON.stringify({ t: 'walks', e: this.era, s })) }
+    put(w, stood); this.send(JSON.stringify({ t: 'up' }))
     this.hung = null
   }
-  says() { const { walker: w, mode } = this; if (mode.why === 'sit') { this.send(JSON.stringify({ t: 'sit', e: this.era, i: mode.i })); return } this.send(JSON.stringify({ t: 'free', e: this.era, ...this.mode, at: real(w) })) }
+  says() { this.send(JSON.stringify({ t: 'sit', e: this.era, i: this.seat })) }
   flush() {
     const { walker: w, fresh } = this
     if (!fresh.length) return
@@ -163,15 +159,15 @@ export class Caller {
   fix({ upto, era, state: s, force, soft, drop, q = this.asked, g = null, quiet, ...more }) {
     if (soft) this.flush()
     const { walker: w, drive } = this, { yaw, pitch, jump, sprint, crouch, up, chute, held, now } = w, since = this.next - upto, limp = w.tumble
-    const again = !this.mode && !drop && since > 0 && since <= this.notes.length ? this.notes.slice(-since) : []
+    const again = this.seat === null && !drop && since > 0 && since <= this.notes.length ? this.notes.slice(-since) : []
     this.era = era
-    if (soft && (this.mode || since > this.notes.length)) return
+    if (soft && (this.seat !== null || since > this.notes.length)) return
     if (!soft) { Object.assign(this, { next: upto, notes: [], fresh: [] }); if (!quiet) this.fixes++ }
     // It did not know yet what was asked for since, a mini game for instance: its answer to that comes next.
     if (q !== this.asked) return
-    if (this.mode && !force) { if (this.stood) this.stood = { ...s, slip: null, climb: null }; this.says(); return }
+    if (this.seat !== null && !force) { this.stood = { ...s, slip: null, climb: null }; this.says(); return }
     const seen = drive?.sees()
-    this.mode = this.stood = null; this.release()
+    this.seat = this.stood = null; this.release()
     if (!soft) this.plays(g)
     // What the player just took hold of or let go of comes with the next tick.
     const { climb } = w, fresh = climb !== this.hung
@@ -188,9 +184,9 @@ export class Caller {
     drive?.shows(seen)
   }
   // A new line: all begins at nought.
-  begin(era) { Object.assign(this, { era, asked: 0, next: 0, notes: [], fresh: [], hung: this.walker.climb }); if (this.mode) this.says() }
+  begin(era) { Object.assign(this, { era, asked: 0, next: 0, notes: [], fresh: [], hung: this.walker.climb }); if (this.seat !== null) this.says() }
   // Something other than a step, in its turn: into a mini game, once more, out of it.
-  ask(m) { this.flush(); this.mode = this.stood = null; this.send(JSON.stringify({ t: 'game', q: ++this.asked, ...m })) }
+  ask(m) { this.flush(); this.seat = this.stood = null; this.send(JSON.stringify({ t: 'game', q: ++this.asked, ...m })) }
   does(s) {
     // One message is one stretch of time. What came before a gap goes first, from where that led.
     if (this.fresh.length && s.now && Math.abs(this.fresh[0].now + this.fresh.length * TICK - s.now) > 1e-6) this.flush()

@@ -75,7 +75,7 @@ test('a passenger sees the ride where it is, and jumps out at speed', () => {
   assert.ok(most < 0.1, `smooth for the passenger ${most}`)
   assert.ok(net.judge.rides[TRUCK].r.speed > 6); assert.equal(net.judge.rides[TRUCK].r.who[1], b.net.id)
   b.rides.leave(b.walker); assert.equal(b.walker.ride, null); assert.ok(b.walker.tumble, 'it rolls over at once')
-  net.run(0.3); const p = net.at(b); assert.equal(p.ride, null); assert.ok(p.w.tumble); assert.equal(p.free, null, 'nothing is merely believed'); assert.equal(r.who[1], null)
+  net.run(0.3); const p = net.at(b); assert.equal(p.ride, null); assert.ok(p.w.tumble); assert.equal(r.who[1], null)
   net.run(5, p => { p.pads = p === a ? { brake: 1 } : {} })
   assert.ok(!b.walker.tumble && b.walker.grounded); assert.ok(far(p.w, b.walker) < 0.05, `both have it at the same place ${far(p.w, b.walker)}`); assert.deepEqual([p.fixed, p.refused], [0, {}])
   assert.ok(far(a.company.friends[0], b.walker) < 0.2, 'and its friend sees it there')
@@ -112,7 +112,7 @@ test('climbing out of a ride that stands, changing seats, and no seat for two', 
   assert.ok(a.rides.board(a.walker, r, 0) && b.rides.board(b.walker, b.rides.list[TRUCK], 0))
   net.run(3); const sit = [a, b].filter(p => p.walker.ride), at = [a, b].filter(p => net.at(p).ride)
   assert.equal(sit.length, 1); assert.deepEqual(sit, at); assert.equal(truth.who[0], sit[0].net.id)
-  net.run(2); const [other] = [a, b].filter(p => p !== sit[0]); assert.ok(far(net.at(other).w, other.walker) < 0.05); assert.ok(!net.at(other).free)
+  net.run(2); const [other] = [a, b].filter(p => p !== sit[0]); assert.ok(far(net.at(other).w, other.walker) < 0.05)
 })
 
 test('out of the plane, with a parachute and without', () => {
@@ -121,7 +121,7 @@ test('out of the plane, with a parachute and without', () => {
   net.run(28, (p, n) => flies(p, r, n))
   assert.ok(r.flying && r.y > 60, 'high enough ' + r.y)
   a.rides.leave(a.walker); assert.ok(!a.walker.ride && !a.walker.tumble)
-  const p = net.at(a); net.run(1); assert.ok(p.w.dive && !p.ride && !p.free, 'the referee lets it fall as well')
+  const p = net.at(a); net.run(1); assert.ok(p.w.dive && !p.ride, 'the referee lets it fall as well')
   let off = 0; for (let n = 0; n < 60 && (a.walker.dive || a.walker.tumble || !a.walker.grounded && !a.walker.swimming); n++) { net.run(0.5); off = max(off, p.off) }
   net.run(6); assert.ok(!a.walker.tumble && !p.w.tumble && !p.w.dive, 'it gets up, or swims'); assert.ok(far(p.w, a.walker) < 0.05, 'in the same place ' + far(p.w, a.walker)); assert.equal(p.fixed, 0, JSON.stringify([p.refused, off]))
 })
@@ -142,7 +142,7 @@ test('run over: the page says so at once, the referee looks, and all see it fly'
   let hit = null
   net.run(4, (q, n) => { q.pads = q === a && !hit ? { gas: 1 } : {}; if (q === b && b.walker.tumble) hit ??= n })
   assert.ok(hit, 'it was hit'); net.run(6)
-  assert.ok(!b.walker.tumble && !p.w.tumble); assert.ok(far(p.w, b.walker) < 0.05, 'they agree where it lies ' + far(p.w, b.walker)); assert.deepEqual([p.fixed, p.refused, p.free], [0, {}, null])
+  assert.ok(!b.walker.tumble && !p.w.tumble); assert.ok(far(p.w, b.walker) < 0.05, 'they agree where it lies ' + far(p.w, b.walker)); assert.deepEqual([p.fixed, p.refused], [0, {}])
   assert.ok(far(a.company.friends[0], b.walker) < 0.2)
 })
 test('run over and silent about it: it flies all the same', () => {
@@ -172,9 +172,9 @@ test('a cheat drives no faster, no farther, and nothing it does not sit in', () 
   // Twice the ticks: time is only given once.
   const runs = drive.runs; drive.runs = function (...m) { runs.apply(this, m); runs.apply(this, m) }
   x = truth.x; let top = 0; net.run(5, g => { g.pads = g === a ? { gas: 1 } : {}; top = max(top, truth.speed) }); drive.runs = runs
-  assert.ok(truth.x - x < 5 * 18, 'not farther than in five seconds ' + (truth.x - x)); assert.ok(p.fixed > 0 && p.refused['too fast'], JSON.stringify(p.refused))
+  assert.ok(truth.x - x < 5 * 18, 'not farther than in five seconds ' + (truth.x - x)); assert.ok(p.fixed > 0 && (p.refused['too fast'] || p.refused['too late']), JSON.stringify(p.refused))
   net.run(3, g => { g.pads = { brake: 1 } }); net.clean(a, b)
-  assert.ok(truth.who[0] === a.net.id && far(truth, r) < 0.1 + truth.speed * 0.3 && caller.mode === null, 'and it still drives ' + JSON.stringify([truth.who[0] === a.net.id, far(truth, r), caller.mode, p.refused, !!a.walker.ride, truth.speed]))
+  assert.ok(truth.who[0] === a.net.id && far(truth, r) < 0.1 + truth.speed * 0.3 && caller.seat === null, 'and it still drives ' + JSON.stringify([truth.who[0] === a.net.id, far(truth, r), caller.seat, p.refused, !!a.walker.ride, truth.speed]))
   // Ticks for a ride it does not sit in, seats and rides there are not, a car that never came, from afar.
   const says = (page, does, side = 0, forward = 0, n = 1) => { const { caller: c } = page.company, s = { side: side / 127, forward: forward / 127, yaw: 1, pitch: 0, does }; c.flush(); page.net.raw(pack(c.next, c.era, [1, 2, 3], Array(n).fill(s), page.net.now())); net.run(0.5) }
   net.run(5, g => { g.pads = {} }); assert.ok(truth.speed < 0.01, 'it stands ' + truth.speed)

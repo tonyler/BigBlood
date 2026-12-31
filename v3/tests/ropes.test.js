@@ -103,10 +103,7 @@ test('climbing without a rope: nobody climbs what is not there', () => {
   b.ahead = 1; net.run(2)
   assert.ok(net.at(b).w.foot < foot + 0.6 && !net.at(b).w.climb); assert.ok(net.at(b).refused['no rope'] >= 1)
   assert.ok(b.walker.foot < foot + 1, 'put right')
-  assert.equal(net.at(b).free, null)
-  // The old word for it is nonsense now.
-  const { strikes } = net.at(b); says(net, b, { t: 'free', e: net.at(b).era, why: 'rope', at: [x, foot, z] }); net.run(0.3)
-  assert.equal(net.at(b).strikes, strikes + 1); assert.equal(net.at(b).free, null); calm(net, a)
+  calm(net, a)
 })
 test('a rope from elsewhere, too hard, not its own, over no edge or of no such kind', () => {
   const [net, a, b] = two(80); fetch(net, a); net.put([a, 40, 85], [b, 42, 85])
@@ -178,7 +175,7 @@ for (const [ms, shake] of [[80, 0], [150, 30]]) test(`${ms} ms: sits down exactl
   net.put([b, s.at[0] + 3, s.at[2] + 3]); assert.equal(a.interact(), 'chair'); net.run(DT); assert.ok(a.walker.ride?.chair, 'at once')
   net.run(1.5)
   const p = net.at(a), f = b.company.friends[0]
-  assert.ok(p.seat && p.free === null); assert.deepEqual([p.place.x, p.place.foot, p.place.z], s.at)
+  assert.ok(p.seat); assert.deepEqual([p.place.x, p.place.foot, p.place.z], s.at)
   assert.ok(hypot(f.x - s.at[0], f.z - s.at[2]) < 0.06, `${f.x} ${s.at}`)
   assert.equal(a.interact(), 'up'); a.ahead = 1; net.run(1); a.ahead = 0; net.run(0.5)
   assert.equal(p.seat, null); assert.ok(apart(net, a) < 0.05); calm(net, a, b)

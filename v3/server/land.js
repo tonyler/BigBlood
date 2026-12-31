@@ -15,8 +15,12 @@ import { triangles, unfold, weigh } from '../src/game/works.js'
 const SECRET = /^[0-9a-f]{32}$/
 const DOES = new Set(['buy', 'rent', 'offer'])
 // The pieces of a work come in parts, for no word on a line may be long: so many of so many signs, kept for so many seconds.
-const PARTS = 8, SIGNS = 3500, WAITS = 60
-const STANDS = new Set(['build', 'pack', 'clear'])
+// And one player pays for so few things at once: the network is asked again and again for each.
+const PARTS = 8, SIGNS = 3500, WAITS = 60, PAYS = 2, HEAPS = 400
+// Everybody begins with some tokens. So many may begin at one address within a day, or one player could be a hundred.
+// Who came from where is only known for that day and never written down.
+const PURSES = 10, DAY = 86400
+const STANDS = new Set(['build', 'pack', 'clear']), BEGINS = new Set(['buy', 'rent', 'sign'])
 // What somebody calls a work: one short line, or nothing.
 const called = title => typeof title === 'string' ? title.normalize('NFKC').replace(/[^\p{L}\p{N}\p{P}\p{Zs}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40).trim() : ''
 export const who = key => typeof key === 'string' && SECRET.test(key) ? createHash('sha256').update('sunvale land ' + key).digest('hex').slice(0, 20) : null
@@ -26,7 +30,7 @@ export class Office {
   // Of the two, the one in which more was done is the newer.
   // `chain`: the test network (chain.js), if the referee can see it. `stands` is told when something else stands on the land.
   constructor({ folder = null, seed = null, chain = new Chain(), log = () => {}, clock = () => Date.now() / 1000, stands = () => {} } = {}) {
-    Object.assign(this, { file: folder && join(folder, 'land.json'), chain, log, clock, due: null, paying: new Set(), parts: new Map(), stands })
+    Object.assign(this, { file: folder && join(folder, 'land.json'), chain, log, clock, due: null, paying: new Map(), parts: new Map(), purses: new Map(), stands })
     const books = [this.file, seed].filter(Boolean).map(f => this.reads(f)).filter(Boolean)
     this.book = books.sort((a, b) => b.n - a.n)[0] ?? new Book()
     // When a rent ends nobody asks for anything, so the office looks by itself.
@@ -41,16 +45,24 @@ export class Office {
     if (!book) { this.log('trouble', `${file} is no book of land; it is kept beside`); try { renameSync(file, file + '.broken-' + Date.now()) } catch { /* it may not be ours */ } }
     return book
   }
-  // `m`: what a page asks, { key, do, … }; `name`: the player's. The answer always holds the book as it is now.
-  // Everything is answered at once, only a payment is waited for.
-  hears(m, name) {
-    const you = who(m.key), now = this.clock()
+  // `m`: what a page asks, { key, do, … }; `name`: the player's; `home`: the address it comes from. The answer always
+  // holds the book as it is now. Everything is answered at once, only a payment is waited for.
+  hears(m, name, home = null) {
+    const you = who(m.key), now = this.clock(), began = you && this.book.owners[this.book.links[you] ?? you]
     if (!you) return { no: 'nonsense' }
+    if (began || !home || !BEGINS.has(m.do)) return this.answers(you, m, name, now)
+    const day = this.purses.get(home) ?? { n: 0, at: now }
+    if (day.n >= PURSES) return this.says(you, m.do, 'purses')
+    const answer = this.answers(you, m, name, now)
+    if (answer.done) { day.n++; this.purses.set(home, day) }
+    return answer
+  }
+  answers(you, m, name, now) {
     name = plain(name)
     const id = this.book.links[you] ?? you
     if (DOES.has(m.do)) return this.says(you, m.do, this.book.does(id, name, m, now))
     if (m.do === 'part') return this.takes(you, m, now)
-    if (m.do === 'build') return this.builds(you, name, m)
+    if (m.do === 'build') return this.builds(you, id, name, m)
     if (m.do === 'pack' || m.do === 'clear') return this.says(you, m.do, this.book.clear(id, name, m, now))
     if (m.do === 'works') return plot(m.plot) ? { standing: this.book.standing(m.plot, id), plot: m.plot } : { no: 'nonsense' }
     // The pieces of one's own work, also when it is packed away.
@@ -60,7 +72,7 @@ export class Office {
       if (wallet) this.book.joins(you, wallet, name)
       return this.says(you, 'sign', wallet ? null : 'not signed')
     }
-    if (m.do === 'leave') { if (id !== you) this.book.leaves(you); return this.says(you, 'leave', null) }
+    if (m.do === 'leave') { if (id === you) return this.says(you); this.book.leaves(you); return this.says(you, 'leave', null) }
     if (m.do === 'order') {
       const code = randomBytes(6).toString('hex'), no = this.chain.up ? this.book.order(id, name, { ...m, do: m.what }, now, code) : 'away', o = this.book.orders[code]
       return { ...this.says(you, 'order', no), ...o && { order: { code, plot: o.plot, do: o.do, sum: o.sum, ...this.bill(code, o) } } }
@@ -74,6 +86,7 @@ export class Office {
   }
   // Land that has changed hands, or whose rent is over, is cleared for whoever comes next.
   tidies(changed = false) {
+    for (const [home, { at }] of this.purses) if (this.clock() - at > DAY) this.purses.delete(home)
     const seen = this.book.tidies(this.clock()), held = this.held().join()
     if (seen.size) this.keeps()
     if (changed || seen.size || held !== this.told) { this.told = held; this.stands() }
@@ -84,25 +97,27 @@ export class Office {
   takes(you, { i, of, text }, now) {
     for (const [k, p] of this.parts) if (now - p.at > WAITS) this.parts.delete(k)
     if (!Number.isInteger(of) || of < 1 || of > PARTS || !Number.isInteger(i) || i < 0 || i >= of || typeof text !== 'string' || text.length > SIGNS) return { no: 'nonsense' }
-    if (i === 0) { if (this.parts.size >= 100) return { no: 'busy' }; this.parts.set(you, { list: [], of }) }
+    if (i === 0) { if (this.parts.size >= HEAPS) return { no: 'busy' }; this.parts.set(you, { list: [], of }) }
     const p = this.parts.get(you)
     if (!p || p.of !== of || p.list.length !== i) return { no: 'nonsense' }
     p.list.push(text); p.at = now
     return { got: i }
   }
   // Builds what came in parts, or, without parts, moves what is there. The office reads every piece itself: what a page says it costs is only compared.
-  async builds(you, name, m) {
+  async builds(you, id, name, m) {
     const kept = this.parts.get(you), read = async text => weigh(await unfold(text), [1e3, 1e3, 1e3])
     this.parts.delete(you)
     let made = null, old = null
     if (m.pieces) {
       if (!kept || kept.list.length !== kept.of || !plot(m.plot)) return { no: 'nonsense' }
-      const data = kept.list.join('')
-      try { made = weigh(await unfold(data), Array.isArray(m.size) ? m.size : [0, 0, 0], triangles(plot(m.plot).at)) } catch { return { no: 'faulty' } }
+      // To read it all is work, so that is done only for whoever may build there.
+      if (!this.book.holds(id, m.plot, this.clock())) return this.says(you, 'build', 'not yours')
+      const data = kept.list.join(''), room = triangles(plot(m.plot).at)
+      try { made = weigh(await unfold(data), Array.isArray(m.size) ? m.size : [0, 0, 0], room, room) } catch { return { no: 'faulty' } }
       if (made.wrong.length) return { ...this.says(you, 'build', 'faulty'), wrong: made.wrong.slice(0, 8) }
       made.data = data
       const had = typeof m.work === 'string' && Object.hasOwn(this.book.works, m.work) ? this.book.works[m.work] : null
-      if (had) old = (await read(had.data)).parts
+      if (had?.by === id) old = (await read(had.data)).parts
     }
     const now = this.clock()
     // In the meantime the page may have shown another wallet.
@@ -123,8 +138,8 @@ export class Office {
   async checks(you, id, { code, tx }) {
     const o = typeof code === 'string' && Object.hasOwn(this.book.orders, code) ? this.book.orders[code] : null
     if (!o || o.who !== id) return this.says(you, 'paid', 'no order')
-    if (this.paying.has(code)) return this.says(you, 'paid', 'busy')
-    this.paying.add(code)
+    if (this.paying.has(code) || [...this.paying.values()].filter(w => w === id).length >= PAYS) return this.says(you, 'paid', 'busy')
+    this.paying.set(code, id)
     try {
       const is = await this.chain.paid(tx, this.bill(code, o))
       return is === 'paid' ? { ...this.says(you, 'paid', this.book.paid(code, tx, this.clock())), did: o.do, plot: o.plot } : this.says(you, 'paid', is)

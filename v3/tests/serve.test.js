@@ -38,7 +38,7 @@ test('whole pages over real wires, also slow ones, and strangers, floods and big
     const mute = a.net.line, says = mute.send; mute.send = () => {}; for (let k = 0; k < 8 && a.net.line; k++) a.net.ping(); assert.equal(a.net.state, 'offline'); mute.send = says; a.net.wakes(); assert.ok(a.net.line, 'dials at once'); await until(() => a.net.state === 'together', 'and is back'); assert.equal(a.net.id, id)
     a.net.leave(); b.net.leave(); await until(() => judge.players.size === 0, 'gone'); assert.equal(judge.naps.size, 0)
     const c = await socket(s, '2?name=Alone'), d = await socket(s, '3?name=Big')
-    for (let n = 0; n < 400; n++) c.send('{"t":"ping","at":1}')
+    for (let n = 0; n < LIMITS.burst + 400; n++) c.send('{"t":"ping","at":1}')
     d.send(new Uint8Array(5000)); await until(() => c.code && d.code, 'sent away'); await sleep(50)
     assert.deepEqual(s.judges.map(j => j.players.size), [0, 0, 0, 0])
     // The page of the test copy names the referee, and nothing outside its folder is given.

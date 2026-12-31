@@ -92,6 +92,27 @@ short list (`Walker.beside`), and what goes to one player leaves in one parcel e
 
 **Not tested:** real phones, players in different homes and countries, and 100 real people.
 
+## Tried by an attacker (31 December 2026)
+
+On private copies, never on the live server: everything a page can say was said wrongly, too often, too early, too late,
+and by programs without a page. Each of these did something once; `tests/cheats.test.js` holds them shut.
+
+| Tried | Now |
+|---|---|
+| Words of old pages, from before the referee judged everything | gone: no word puts a dog anywhere |
+| Asking for one mini game after the other, to keep the server at work | 15 at once and 2 more in a second, then the line is closed |
+| Filling the list of what waits, and with it a longer arm | at most 300 wait, and an arm grows by 2.4 m at most |
+| Filling a valley with short visits | a place is kept as long as somebody had been there, 10 seconds at least and a minute at most |
+| A clock that runs ahead, to start before the green light | a quarter of a second is believed |
+| Words with something else where a name belongs | nonsense; the line is closed after 20 of them |
+| Putting things into a basket far away, or where there is none | it stays where it was |
+| A short building list that asks for millions of triangles | counted only as far as the plot has room, and only for whoever may build there |
+| Half open lines, forged addresses, big and torn messages, lines that nobody reads | others play on without noticing |
+
+Two faults hit honest players, and are gone. **A line that stood still for two seconds or more**, as in a tunnel, sent all it had
+kept at once and was shut out for that; up to 1500 messages may now come together. And after such a moment the referee
+stayed one to four seconds **behind for good**; what is more than a second too late is now let go, and page and referee agree again.
+
 ## Where it ends
 
 1. **Helpers that press the right keys.** A program that aims or steers better than a person sends only what
@@ -106,11 +127,14 @@ short list (`Walker.beside`), and what goes to one player leaves in one parcel e
    restarted, everybody plays alone until it is back. A restart ends the rounds that are being played.
 6. **40 players in a valley, about 50 for each core.** Whoever finds a valley full is sent on to the next one; when the
    server is full one plays alone until there is room.
-7. **A line that dies is noticed after 12 to 25 seconds.** The place and what one carries are kept for a minute more.
+7. **A line that dies is noticed after 12 to 25 seconds.** The place and what one carries are kept for a minute more,
+   or for as long as somebody had been there, when that was less.
 8. **Voices need a direct way between two browsers.** Strict networks do not allow one without a relay
-   (TURN), and none is set up. Two who hear each other can learn each other's internet address. Muting is
-   done on one's own side.
-9. **Nobody from outside has tried to break it yet.** Before money hangs on a result: accounts, recordings,
+   (TURN), and none is set up. Two who come close to each other can learn each other's internet address, also when
+   one of them only listens. Muting is done on one's own side.
+9. **New tokens for a new browser.** The land office gives them to ten new owners from one address in a day. With many
+   addresses one person still gets more; that ends only when a wallet is what counts.
+10. **Nobody from outside has tried to break it yet.** Before money hangs on a result: accounts, recordings,
    a server of its own and a paid attack by strangers.
 
 ## Without the referee: what was tested (29 December 2026)

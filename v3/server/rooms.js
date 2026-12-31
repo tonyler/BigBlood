@@ -16,7 +16,11 @@ const { max, min } = Math
 // `parcel`: thousandths of a second pictures wait for each other. `home`: lines from one address at once; `knocks`: how many it may open in a row, and `again` seconds for each more.
 // For one process, that is one core: `all`, players; `valleys`; `own`, valleys with a word; `rounds`, fights at once, the dearest thing
 // there is; `busy`, the part of its time it may be at work before it takes nobody new.
-export const LIMITS = { all: 60, rounds: 16, busy: 0.75, valleys: 4, own: 12, bytes: 4096, messages: 150, home: 12, knocks: 30, again: 2, behind: 262144, quiet: 20, parcel: 15, saves: 10 }
+// `messages`: from one page in a second, and `burst` at once: when a line that stood still comes back, all that waited there comes
+// together, seventy for every second and up to `quiet` seconds of it.
+export const LIMITS = { all: 60, rounds: 16, busy: 0.75, valleys: 4, own: 12, bytes: 4096, messages: 150, burst: 1500, home: 12, knocks: 30, again: 2, behind: 262144, quiet: 20, parcel: 15, saves: 10 }
+// Under this name the door tells the valleys which address somebody comes from.
+export const HOME = 'x-home'
 // Why it closes a line: the page is older or newer than this; it went on too long with nonsense; no room.
 export const CLOSES = { old: 4001, rude: 1008, full: 1013 }
 // Some valleys and all who are in them, in one process. `numbers`: which ones; `most`: players in one valley.
@@ -96,11 +100,11 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
         if (!piled.has(line)) { piled.set(line, socket); socket.cork() }
         line.send(m)
       })
-      let id = null, left = LIMITS.messages, at = Date.now(), heard = at, back = true
+      let id = null, left = LIMITS.burst, at = Date.now(), heard = at, back = true
       // Its line has to be known before the judge says the first word.
       const tell = judge.tell; judge.tell = (to, m) => { if (id === null && m.t === 'you') { id = to; m = { ...m, valley: typeof n === 'string' ? 1 : n + 1, most, built }; const old = lines.get(to); lines.set(to, line); old?.terminate() } tell(to, m) }
       let p = null
-      try { p = judge.join(ask.get('name') ?? '', key) } catch (e) { log('trouble', e.stack) } finally { judge.tell = tell }
+      try { p = judge.join(ask.get('name') ?? '', key, q.headers[HOME]) } catch (e) { log('trouble', e.stack) } finally { judge.tell = tell }
       if (!p) { closes(CLOSES.full); return }
       const named = typeof n === 'string' ? 'own' : n
       log('in', named, judge.players.size); changed()
@@ -109,14 +113,14 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
       line.on('pong', () => { heard = Date.now() })
       const does = way(({ data, binary }) => {
         if (lines.get(id) !== line) return
-        // Whatever one page sends, the game goes on for all others.
+        // Whatever one page sends, the game goes on for all others, and for this one too unless it does so again and again.
         let fine = false
-        try { fine = judge.hear(id, binary ? data : data.toString()) } catch (e) { log('trouble', e.stack) }
+        try { fine = judge.hear(id, binary ? data : data.toString()) } catch (e) { log('trouble', e.stack); fine = judge.strikes(p, 'trouble') }
         if (!fine) { back = false; line.close(CLOSES.rude) }
       })
       line.on('message', (data, binary) => {
         const now = Date.now(); heard = now
-        left = min(LIMITS.messages, left + (now - at) / 1000 * LIMITS.messages); at = now
+        left = min(LIMITS.burst, left + (now - at) / 1000 * LIMITS.messages); at = now
         if (left < 1) { back = false; line.close(CLOSES.rude); return }
         left--
         // On purpose, so nobody waits for it.

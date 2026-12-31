@@ -17,7 +17,7 @@ if (process.env.CREW) {
   const says = m => { if (process.connected) process.send(m, () => {}) }
   // What was asked at the land office, until the answer comes: that sits at the door.
   const asked = new Map(); let asks = 0, last = 0
-  const r = here = rooms({ numbers, most, folder: process.env.STATE_DIRECTORY || null, log: (...log) => says({ log }), changed: () => tells(), office: (m, name, answers) => { asked.set(++asks, answers); says({ land: { n: asks, m, name } }) } })
+  const r = here = rooms({ numbers, most, folder: process.env.STATE_DIRECTORY || null, log: (...log) => says({ log }), changed: () => tells(), office: (m, name, home, answers) => { asked.set(++asks, answers); says({ land: { n: asks, m, name, home } }) } })
   const tells = () => {
     const keys = {}; for (const n of [...numbers, ...r.owns.keys()]) { const j = r.owns.get(n) ?? r.judges[numbers.indexOf(n)]; for (const p of j.players.values()) keys[p.key] = n; for (const k of j.naps.keys()) keys[k] = n }
     says({ is: { last, rooms: numbers.map(n => r.room(n)), sizes: numbers.map(n => r.size(n)), keys, owns: [...r.owns.keys()], busy: r.busy(), crowded: r.crowded() } })
@@ -49,7 +49,7 @@ class Crew {
         if (ended) return
         if (m.log) log(...m.log)
         if (m.gone) { this.gones.get(m.gone)?.(); this.gones.delete(m.gone) }
-        if (m.land && office) Promise.resolve(office.hears(m.land.m, m.land.name)).then(answer => { if (p.connected) p.send({ land: { n: m.land.n, answer } }, () => {}) }, e => log('trouble', 'land: ' + e.message))
+        if (m.land && office) Promise.resolve(office.hears(m.land.m, m.land.name, m.land.home)).then(answer => { if (p.connected) p.send({ land: { n: m.land.n, answer } }, () => {}) }, e => log('trouble', 'land: ' + e.message))
         if (m.is) { if (!this.up) { this.sent = {}; this.up = true; this.stands() } this.hears(m.is); yes(this) }
       })
       p.on('error', e => log('trouble', e.message))
