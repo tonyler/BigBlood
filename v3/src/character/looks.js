@@ -57,7 +57,7 @@ export const CHOICES = {
   shoes: { tab: 'Clothes', label: 'Shoes', options: { none: ['None'], boots: ['Boots'] } },
   shoesColour: dye('Clothes', 'Shoe colour', 'shoes'),
   // ---- Weight ----  a number: -1 skinny, 0 the logo, 1 very round
-  weight: { tab: 'Weight', label: 'Weight', range: [-1, 1], ends: ['Skinny', 'Chonky'] }
+  weight: { tab: 'Weight', label: 'Weight', range: [-1, 1], ends: ['Slim', 'Round'] }
 }
 export const TABS = [...new Set(Object.values(CHOICES).map(c => c.tab))]
 

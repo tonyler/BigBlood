@@ -19,19 +19,18 @@ export function sane(saved) {
 }
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null } }
 
-const TABS = { keys: 'Keyboard & mouse', pad: 'Controller', touch: 'Touch' }
+const TABS = { keys: 'Keyboard and mouse', pad: 'Controller', touch: 'Touch' }
+// By what one is doing: [title, [[deed, words, only on, and also], …]].
 const DEEDS = [
-  ['move', 'Walk, swim, steer'], ['look', 'Look around'], ['gas', 'Gas, and brake or reverse', 'pad'], ['sprint', 'Run', '', 'or tap W twice'],
-  ['jump', 'Jump. Again in the air: dive, or open the parachute'], ['crouch', 'Crouch, or slide on snow. A tap stays down'],
-  ['interact', 'Pick up, sit, talk, get in and out'], ['throw', 'Throw: hold for power, let go'], ['use', 'Use what you hold'], ['horn', 'Horn'],
-  ['drop', 'Put it down'], ['slots', 'Choose from the backpack'], ['unpack', 'Take off backpack or parachute'], ['boost', 'Plane: boost'],
-  ['dance', 'Dance'], ['view', 'See yourself, or through your own eyes'], ['dress', 'Dress your Huahua'], ['voice', 'Voice on or off'], ['auto', 'Keep going by yourself'], ['sound', 'Game sound'], ['menu', 'This menu']
+  ['On foot', [['move', 'Walk, swim'], ['look', 'Look around'], ['sprint', 'Run', '', 'or tap W twice'], ['jump', 'Jump'], ['jump', 'In the air: dive, or open the parachute'], ['crouch', 'Crouch, slide on snow'], ['auto', 'Keep walking']]],
+  ['Things', [['interact', 'Pick up, sit, talk, get in or out'], ['use', 'Use what you hold'], ['throw', 'Throw, harder when held'], ['drop', 'Put it down'], ['slots', 'Choose from the backpack'], ['unpack', 'Take off backpack or parachute']]],
+  ['At the wheel', [['turn', 'Steer'], ['gas', 'Drive, brake, reverse'], ['horn', 'Horn'], ['boost', 'Faster, in a plane']]],
+  ['You and others', [['view', 'See yourself, or through your own eyes'], ['dress', 'Change your look'], ['dance', 'Dance'], ['voice', 'Voice chat'], ['sound', 'Game sound'], ['menu', 'This menu']]]
 ]
 const THUMBS = [
-  ['ring', 'Left thumb walks. Push past the ring to run, up to the lock to keep running'], ['look', 'Right thumb looks around, also while it holds a button'],
-  ['jump', 'Jump. Again in the air: dive, or open the parachute'], ['low', 'Crouch, or slide on snow. A tap stays down'], ['use', 'A hand with a thing picks it up; near a seat, dog or car it shows that'],
-  ['drive', 'In a car or boat: left thumb up for gas, right thumb steers'], ['boost', 'In the plane: boost'],
-  ['slide', 'In a kart: left thumb steers, it drives by itself. Hold to hop and drift, let go for a push'], ['out', 'Get out: one touch'], ['splat', 'Hold to shoot, slide the thumb to aim']
+  ['On foot', [['ring', 'Left thumb walks. Further out is faster; up to the lock keeps running'], ['look', 'Right thumb looks around, also while it holds a button'], ['jump', 'Jump. In the air: dive, or open the parachute'], ['low', 'Crouch, or slide on snow. Tap to stay low'], ['use', 'Whatever is near: pick up, sit, talk, get in']]],
+  ['At the wheel', [['drive', 'Left thumb drives, right thumb steers'], ['boost', 'Faster, in a plane'], ['out', 'Get out']]],
+  ['In the games', [['slide', 'Karts drive by themselves: steer with the left thumb, hold to drift, let go for a push'], ['splat', 'Hold to shoot or throw, slide the thumb to aim']]]
 ]
 
 export class Menu {
@@ -39,7 +38,7 @@ export class Menu {
   constructor(root, { close, change, view, behind, sound, silent, extra = () => [] }) {
     Object.assign(this, { root, change, view, behind, sound, silent, extra })
     this.set = sane(read()); this.tab = device.by; this.open = false
-    const head = el('header'), tabs = this.tabs = el('div', 'tabs'), done = el('button', 'done', 'Play on')
+    const head = el('header'), tabs = this.tabs = el('div', 'tabs'), done = el('button', 'lead', 'Back to the valley')
     done.onclick = close
     tabs.setAttribute('role', 'tablist')
     for (const [by, name] of Object.entries(TABS)) {
@@ -48,6 +47,7 @@ export class Menu {
       b.onclick = () => { this.tab = by; this.draw(); this.body.scrollTop = 0 }
       tabs.append(b)
     }
+    this.done = done
     head.append(tabs, done)
     this.body = el('div', 'body')
     root.append(head, this.body)
@@ -65,30 +65,42 @@ export class Menu {
   }
   draw() {
     const { tab, set } = this, list = el('div', tab === 'touch' ? 'deeds thumbs' : 'deeds'), own = el('div', 'own')
+    this.done.textContent = this.extra().length ? 'Back to the game' : 'Back to the valley'
     for (const b of this.tabs.children) b.setAttribute('aria-selected', b.dataset.by === tab)
-    const row = (marks, words) => { const r = el('div', 'deed'), m = el('div', 'marks'); m.innerHTML = marks; r.append(m, el('div', '', words)); list.append(r) }
-    if (tab === 'touch') for (const [name, words] of THUMBS) row(name === 'ring' ? '<i class="ring"></i>' : glyph(name), words)
-    else for (const [deed, words, only, more] of DEEDS) if (binds(deed)[tab === 'pad' ? 1 : 0] && (!only || only === tab)) row(chips(deed, tab), words + (more && tab === 'keys' ? ', ' + more : ''))
+    for (const [title, deeds] of tab === 'touch' ? THUMBS : DEEDS) {
+      const part = el('div', 'part')
+      part.append(el('h3', '', title))
+      for (const [deed, words, only, more] of deeds) {
+        if (tab !== 'touch' && (!binds(deed)[tab === 'pad' ? 1 : 0] || only && only !== tab)) continue
+        const r = el('div', 'deed'), m = el('div', 'marks')
+        m.innerHTML = tab !== 'touch' ? chips(deed, tab) : deed === 'ring' ? '<i class="ring"></i>' : glyph(deed)
+        r.append(el('span', '', words + (more && tab === 'keys' ? ', ' + more : '')), m); part.append(r)
+      }
+      list.append(part)
+    }
     const slide = (k, text) => {
-      const l = el('label', 'range', text), i = el('input'), [min, max] = RANGE[k]
+      const l = el('label', 'range'), i = el('input'), o = el('output'), [min, max] = RANGE[k], tell = () => { o.textContent = Math.round(set[k] * 100) + ' %' }
       Object.assign(i, { type: 'range', min, max, step: 0.05, value: set[k] }); i.setAttribute('aria-label', text)
-      i.oninput = () => this.save(k, +i.value)
-      l.append(i); own.append(l)
+      i.oninput = () => { this.save(k, +i.value); tell() }
+      tell(); l.append(el('span', '', text), o, i); own.append(l)
     }
     const check = (text, on, set) => {
       const l = el('label', 'check'), i = el('input')
       i.type = 'checkbox'; i.checked = on; i.onchange = () => set(i.checked)
-      l.append(i, text); own.append(l)
+      l.append(el('span', '', text), i); own.append(l)
     }
     // In a mini game: ways out of it, first of all.
-    for (const [text, act] of this.extra()) { const b = el('button', 'way', text); b.onclick = act; own.append(b) }
-    if (tab === 'pad') own.append(el('p', '', this.strange ? 'This browser does not know the buttons of your controller. Try Chrome or Edge.' : 'Connect it by cable or Bluetooth, then press any button.'))
-    slide(tab, { keys: 'Mouse speed', touch: 'Look speed', pad: 'Look speed' }[tab])
+    const ways = el('div', 'ways')
+    for (const [text, act] of this.extra()) { const b = el('button', '', text); b.onclick = act; ways.append(b) }
+    if (ways.children.length) own.append(ways)
+    own.append(el('h3', '', 'Settings'))
+    if (tab === 'pad') own.append(el('p', '', this.strange ? 'This browser does not know the buttons of your controller. Chrome and Edge do.' : 'Connect it by cable or Bluetooth, then press any button.'))
+    slide(tab, { keys: 'Mouse speed', touch: 'Looking speed', pad: 'Looking speed' }[tab])
     if (tab === 'touch') slide('size', 'Button size')
-    check('Climb low things by itself', set.climb, v => this.save('climb', v))
-    check('Up looks down', set.flip, v => this.save('flip', v))
-    if (tab === 'pad') check('Shake when it bumps', set.shake, v => this.save('shake', v))
-    check('See my Huahua from behind', this.behind(), this.view)
+    check('Climb low steps automatically', set.climb, v => this.save('climb', v))
+    check('Invert up and down', set.flip, v => this.save('flip', v))
+    if (tab === 'pad') check('Vibration', set.shake, v => this.save('shake', v))
+    check('See yourself from behind', this.behind(), this.view)
     check('Game sound', !this.silent(), this.sound)
     if (document.fullscreenEnabled) check('Full screen', !!document.fullscreenElement, on => { (on ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen())?.catch?.(() => {}) })
     this.body.replaceChildren(list, own)

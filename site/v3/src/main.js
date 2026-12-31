@@ -153,7 +153,7 @@ for (const g of [paintball, dodgeball]) { g.company = company; g.id = arcade.id;
 // A white blink between two places.
 const blink = () => { flash.style.animation = 'none'; void flash.offsetWidth; flash.style.animation = '' ; flash.hidden = false }
 flash.onanimationend = () => { flash.hidden = true }
-company.tight = () => tell('The village', 'Too many games are going on just now. Join somebody, or try again in a minute.', performance.now())
+company.tight = () => tell('The village', 'Too many games are running at the moment. Join one, or try again in a minute.', performance.now())
 let ending = 0
 function playGames(t, dt) {
   arcade.update(dt)
@@ -162,7 +162,7 @@ function playGames(t, dt) {
     if (what === 'count') { score.tell(about[0]); play('beep', { gain: 2.2 }); ending = 0 }
     if (what === 'go') { score.tell('GO!', true); play('horn', { gain: 0.6, rate: 1.5 }) }
     if (what === 'done') { ending = t + 2200; if (about[0].record) setTimeout(() => play('cheer', { gain: 1.4 }), 700) }
-    if (what === 'calls' && !(arcade.away && arcade.together)) { const who = company.get(about[0])?.name || 'Somebody'; const { title, shop } = SHOPS[about[1]]; chat.firstChild.textContent = title; chat.lastChild.textContent = `${who} is waiting on “${about[2].name}”. Join in at the ${shop}!`; spoken = t + 7000; play('beep', { gain: 1.2, rate: 1.3 }) }
+    if (what === 'calls' && !(arcade.away && arcade.together)) { const who = company.get(about[0])?.name || 'Somebody'; const { title, shop } = SHOPS[about[1]]; chat.firstChild.textContent = title; chat.lastChild.textContent = `${who} is waiting on “${about[2].name}”. Join in at the ${shop}.`; spoken = t + 7000; play('beep', { gain: 1.2, rate: 1.3 }) }
   }
   if (ending && t > ending) { ending = 0; if (arcade.phase === 'done' && !menu.open) games.show('result') }
   games.update()
@@ -289,7 +289,7 @@ function pause(on) {
 $('#gear').onclick = () => pause(true)
 // How to begin, until the player has.
 const aside = $('aside')
-const FIRST = { keys: [['move', 'walk'], ['look', 'look'], ['jump', 'jump'], ['interact', 'use things'], ['menu', 'all controls']], pad: [['move', 'walk'], ['look', 'look'], ['jump', 'jump'], ['interact', 'use things'], ['menu', 'all controls']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
+const FIRST = { keys: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'All controls']], pad: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'All controls']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
 const hint = () => { line(aside, FIRST[device.by]); if (!inside) line($('#ready'), device.by === 'pad' ? [['jump', 'Enter the valley']] : []) }
 device.told.push(hint)
 hint()
@@ -638,7 +638,7 @@ function words(t) {
   line(help, guide(t))
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
-  say(lap, arcade.phase === 'wait' ? waits() : arcade.away ? arcade.game.line(clock(arcade.result?.time ?? arcade.game.time), place()) : course.running ? clock(course.time) : t < result ? `${clock(course.last)} · ${course.record ? 'New best!' : 'Best ' + clock(course.best)}` : '')
+  say(lap, arcade.phase === 'wait' ? waits() : arcade.away ? arcade.game.line(clock(arcade.result?.time ?? arcade.game.time), place()) : course.running ? clock(course.time) : t < result ? `${clock(course.last)} · ${course.record ? 'Your best' : 'Best ' + clock(course.best)}` : '')
   hud.hidden = !help.firstChild && !charging && !gasping && !lap.textContent || watch.dressing
   chat.hidden = t > spoken || watch.dressing
   gauge.style.transform = 'scaleX(' + (charging ? charge : walker.air) + ')'

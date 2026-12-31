@@ -6,6 +6,7 @@ const here = new URL('./', import.meta.url), out = new URL('../site/v3/', here),
 await rm(out, { recursive: true, force: true })
 await mkdir(new URL('vendor/', out), { recursive: true })
 await cp(new URL('src/', here), new URL('src/', out), { recursive: true })
+await cp(new URL('fonts/', here), new URL('fonts/', out), { recursive: true })
 for (const file of ['three.module.js', 'three.core.js']) await cp(new URL('build/' + file, three), new URL('vendor/' + file, out))
 await cp(new URL('LICENSE', three), new URL('vendor/LICENSE', out))
 // What lets players find each other and talk directly, loaded when somebody enters.
@@ -32,7 +33,7 @@ for (const file of all) for (const more of needs.get(file) ?? []) all.add(more)
 const ahead = [...all].map(file => `<link rel="modulepreload" href="./v3/${file.slice(out.href.length)}">`).join('\n')
 // One address plays the game. The one it had before leads there.
 const page = await readFile(new URL('index.html', here), 'utf8')
-await writeFile(new URL('../index.html', out), page.replace(/"\.\/(src|vendor)\//g, '"./v3/$1/').replace('</title>', () => `</title>\n${ahead}`))
+await writeFile(new URL('../index.html', out), page.replace(/"\.\/(src|vendor|fonts)\//g, '"./v3/$1/').replace('</title>', () => `</title>\n${ahead}`))
 await writeFile(new URL('index.html', out), `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">

@@ -24,10 +24,10 @@ export class Closet {
       tabs.append(b)
     }
     const button = (text, on, name = '') => { const b = el('button', name, text); b.onclick = on; foot.append(b); return b }
-    button('Surprise me', () => this.set(surprise()))
-    button('Logo dog', () => this.set(LOGO))
+    button('Random look', () => this.set(surprise()))
+    button('Original look', () => this.set(LOGO))
     this.view = button('', () => { this.behind = !this.behind; write('sunvale.behind', this.behind); behind(this.behind); this.draw() })
-    button('Done', close, 'done')
+    button('Done', close, 'done lead')
     panel.append(tabs, body, foot)
     for (const [name, [text]] of Object.entries(MOVES)) {
       const b = el('button', '', text)
@@ -52,7 +52,7 @@ export class Closet {
     const { look, body } = this
     for (const b of this.tabs.children) b.setAttribute('aria-selected', b.textContent === this.tab)
     for (const b of this.row.children) b.setAttribute('aria-pressed', b.dataset.move === this.move)
-    this.view.textContent = this.behind ? 'See: behind' : 'See: own eyes'
+    this.view.textContent = this.behind ? 'View: from behind' : 'View: own eyes'
     const kept = document.activeElement?.dataset?.pick
     body.replaceChildren()
     for (const [key, choice] of Object.entries(CHOICES)) {

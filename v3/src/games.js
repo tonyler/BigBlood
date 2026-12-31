@@ -11,16 +11,18 @@ import { stepTo } from './menu.js'
 const { max } = Math
 const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
 const button = (text, act, className = '') => { const b = el('button', className, text); b.onclick = act; return b }
+const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'
 // `shop`: how the village calls it; `one` and `all`: the words for what one picks there.
 export const SHOPS = {
-  parkour: { title: 'Leap & Bounds', what: 'Parkour maps', shop: 'parkour shop', one: 'map', going: 'still running', fell: n => n ? `Fell ${n === 1 ? 'once' : n + ' times'}.` : 'Not a single fall!' },
-  race: { title: 'Zoomies Karting', what: 'Race tracks · 3 laps', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Off the track ${n === 1 ? 'once' : n + ' times'}.` : 'Never off the track!' },
-  paint: { title: 'Splat Happens', what: 'Paintball arenas · 2:30, most outs wins', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most outs', fell: n => n ? `Painted ${n === 1 ? 'once' : n + ' times'} yourself.` : 'Never out yourself!' },
-  dodge: { title: 'Duck & Cover', what: 'Dodgeball courts · 2:00, most outs wins', shop: 'dodgeball hall', one: 'court', going: 'still playing', best: 'Most outs', fell: n => n ? `Hit ${n === 1 ? 'once' : n + ' times'} yourself.` : 'Never hit yourself!' }
+  parkour: { title: 'Leap & Bounds', what: 'Parkour against the clock', shop: 'parkour shop', one: 'map', going: 'still running', fell: n => n ? `Fell ${times(n)}.` : 'No falls.' },
+  race: { title: 'Zoomies Karting', what: 'Kart races over three laps', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Left the track ${times(n)}.` : 'Never left the track.' },
+  paint: { title: 'Splat Happens', what: 'Paintball for two and a half minutes, most hits win', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' },
+  dodge: { title: 'Duck & Cover', what: 'Dodgeball for two minutes, most hits win', shop: 'dodgeball hall', one: 'court', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' }
 }
 const PRIZE = ['', 'Bronze', 'Silver', 'Gold'], LEVEL = ['', 'Easy', 'Medium', 'Hard', 'Harder', 'Hardest']
 const SORTS = { All: () => true, Easy: m => m.stars < 2, Medium: m => m.stars === 2, Hard: m => m.stars > 2, Big: m => m.crowd }
 const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>`
+const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>'
 const coin = n => `<svg class="coin c${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 7h-4zM17 2h-4l-2 7h4z"/><circle cx="12" cy="15" r="7"/><path class="paw" d="M12 14.3q3 2 1.6 3.5-1.6.7-3.2 0-1.4-1.5 1.6-3.5zM8.8 13.5h.1M10.900 11.700h.1M13.100 11.700h.1M15.200 13.500h.1"/></svg>`
 const mix = (hex, k) => '#' + [0, 2, 4].map(i => Math.round(Math.max(0, Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')
 
@@ -148,7 +150,7 @@ export class Games {
   get maps() { return this.arcade.games[this.kind].maps }
   // `mode`: 'shop' to choose, 'result' after a game.
   show(mode, kind = mode === 'result' && this.arcade.kind || this.kind) {
-    this.mode = mode; this.kind = kind; this.open = true; this.root.hidden = false; this.root.className = mode
+    this.mode = mode; this.kind = kind; this.open = true; this.root.hidden = false; this.root.className = mode + ' ' + kind
     this.map = this.arcade.map ?? (this.maps.includes(this.map) ? this.map : this.arcade.cup(kind))
     this.told()
     this.draw()
@@ -208,14 +210,15 @@ export class Games {
     for (const s of Object.keys(SORTS)) {
       if (!this.maps.some(SORTS[s])) continue
       const b = button(s, () => { this.sort = s; const maps = this.maps.filter(SORTS[s]); if (!maps.includes(this.map)) this.map = maps[0]; this.draw() }); b.setAttribute('aria-pressed', s === this.sort); tabs.append(b) }
-    head.append(name, tabs, button('Close', () => this.hide(), 'close'))
+    const shut = button('', () => this.hide(), 'close'); shut.innerHTML = cross; shut.title = 'Back to the village'; shut.setAttribute('aria-label', 'Close')
+    head.append(name, tabs, shut)
     for (const map of this.maps.filter(SORTS[this.sort])) {
       const best = arcade.best[arcade.key(kind, map)], here = wait.filter(w => w[2] === map), card = button('', () => { if (this.map === map) return; this.map = map; const top = list.scrollTop; this.draw(); this.list.scrollTop = top; this.list.querySelector('[aria-pressed=true]').focus({ preventScroll: true }) }, 'card'), foot = el('span', 'foot')
       card.setAttribute('aria-pressed', map === this.map)
       foot.append(this.stars(map))
       if (best) { const won = arcade.games[kind].medal(map, best), b = el('span', 'best', this.says(best)); if (won) b.prepend(this.medal(won)); foot.append(b) }
       card.append(this.image(map), el('span', 'title', map.name), foot)
-      if (here.length) card.append(el('span', 'badge wait', here.length === 1 ? `${here[0][0].name || 'Somebody'} waits` : here.length + ' wait')); else if (map === cup) card.append(el('span', 'badge', 'Cup of the day')); else if (map.crowd) card.append(el('span', 'badge', 'Big map'))
+      if (here.length) card.append(el('span', 'badge wait', here.length === 1 ? `${here[0][0].name || 'Somebody'} is waiting` : here.length + ' are waiting')); else if (map === cup) card.append(el('span', 'badge', 'Cup of the day')); else if (map.crowd) card.append(el('span', 'badge', 'Big map'))
       list.append(card)
     }
     body.append(list, this.detail(wait.filter(w => w[2] === this.map)))
@@ -227,14 +230,15 @@ export class Games {
     const title = el('h2', '', map.name); title.append(this.stars(map))
     for (const n of [3, 2, 1]) { const g = el('span', 'goal', this.says(game.goal(map, n))); g.prepend(this.medal(n)); goals.append(g) }
     box.append(this.image(map), title, el('p', '', map.about), goals)
-    box.append(this.table(cup ? 'Best today, for the cup' : SHOPS[kind].best ?? 'Best times', arcade.table(kind, map, cup)))
-    go.append(button('Play solo', () => this.play(false), 'solo'), button(here.length ? `Join ${here[0][0].name || 'them'}` : 'Play with others', () => this.play(true), 'both'))
+    box.append(this.table(cup ? 'Best of today, for the cup' : SHOPS[kind].best ?? 'Best times', arcade.table(kind, map, cup)))
+    // Whoever has company waiting is led there, else straight into the game.
+    go.append(button('Play alone', () => this.play(false), here.length ? '' : 'lead'), button(here.length ? `Join ${here[0][0].name || 'them'}` : 'Play with others', () => this.play(true), here.length ? 'lead' : ''))
     box.append(go)
     return box
   }
   table(title, rows) {
     const t = el('div', 'table'); t.append(el('h3', '', title))
-    if (!rows.length) t.append(el('p', '', 'Nobody yet. Be the first one!'))
+    if (!rows.length) t.append(el('p', '', 'Nobody has played it yet.'))
     const list = el('ol'); for (const [time, name, mine] of rows) { const li = el('li', mine ? 'mine' : ''); li.append(el('span', '', name), el('b', '', this.says(time))); list.append(li) }
     if (rows.length) t.append(list)
     return t
@@ -244,13 +248,13 @@ export class Games {
     if (!r) { this.hide(); return }
     const { map, kind, together } = arcade, { low } = arcade.games[kind], ranks = arcade.ranks(), mine = ranks.findIndex(x => x.mine), place = ranks.length > 1 ? nth(mine + 1) : '', { one, going, fell } = SHOPS[kind], box = el('div', 'done')
     const big = el('div', 'big'); if (r.medal) big.append(this.medal(r.medal)); big.append(el('b', '', this.says(r.time)))
-    const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? low ? `New best! ${(r.was - r.time).toFixed(1)} s faster than before.` : `New best! It was ${this.says(r.was)}.` : `Your first time on this ${one}. That is a record!` : r.was ? `Your best is ${this.says(r.was)}.` : 'Everybody starts small.'
-    box.append(el('h2', '', place ? `${place} place!` : r.medal ? PRIZE[r.medal] + ' medal!' : low ? 'You made it!' : 'Time is up!'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} is ${this.says(next)}.` : '')))
+    const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? low ? `Your best so far, ${(r.was - r.time).toFixed(1)} s faster than before` : `Your best so far. It was ${this.says(r.was)}` : `Your first result on this ${one}` : r.was ? `Your best is ${this.says(r.was)}` : 'No hits this time'
+    box.append(el('h2', '', place ? `${place} place` : r.medal ? PRIZE[r.medal] + ' medal' : low ? 'Finished' : 'Time is up'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} starts at ${this.says(next)}.` : '')))
     if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? this.says(x.time) : going)); list.append(li) } box.append(list) }
     else box.append(this.table(r.cup ? 'Cup of the day' : SHOPS[kind].best ?? 'Best times', arcade.table(kind, map, r.cup)))
     const go = el('div', 'go'), maps = this.maps, after = maps[(maps.indexOf(map) + 1) % maps.length]
     this.stages.want(kind, after)
-    go.append(button(together ? 'Once more together' : 'Again', () => { this.hide(); arcade.again() }, 'first solo'), button('Next ' + one, () => { this.map = after; this.play(together) }), button(`All ${one}s`, () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
+    go.append(button('Play again', () => { this.hide(); arcade.again() }, 'first lead'), button('Next ' + one, () => { this.map = after; this.play(together) }), button(`All ${one}s`, () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
     box.append(go)
     this.root.replaceChildren(box)
   }

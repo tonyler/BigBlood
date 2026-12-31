@@ -24,6 +24,9 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
   ([how to test](phone-test.md)).
 - Original or licence-checked work only. The dog is a yellow cartoon Huahua after the logo of HUAHUA
   (chihuahua.wtf), as the owner asked, about half as tall as a human.
+- Menus are paper and ink, set in Alegreya: quiet cream sheets with dark letters, plain sentences, no exclamation marks. Yellow
+  marks what is chosen, green is the way on; what lies over the running game is dark as night. Each shop's sheet is painted
+  like the sign over its door. No system fonts, no emoji, no rounded toy buttons.
 - Round puffy paws with cream toes and no claws; hidden while one walks with empty hands. Less motion for whoever asks for it.
 
 ![The valley](v3/valley.jpg)

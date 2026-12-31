@@ -42,13 +42,13 @@ export class Lobby {
   // Who is here. Built again only when something changed.
   people(friends, net) {
     const here = friends.length + 1
-    const note = { looking: 'Looking for others…', alone: 'You are the first one here', offline: 'Playing alone: no connection', old: 'The game was made new meanwhile: load this page again', apart: 'Somebody is here, but your networks do not let you meet. Being on the same Wi-Fi helps.', full: 'All valleys are full: playing alone until there is room', together: '' }[net.state]
+    const note = { looking: 'Looking for others…', alone: 'You are the first one here', offline: 'No connection, you play alone', old: 'There is a newer version of the game. Please reload the page', apart: 'Somebody is here, but your networks do not let you meet. Being on the same Wi-Fi helps.', full: 'All valleys are full: playing alone until there is room', together: '' }[net.state]
     const key = JSON.stringify([net.state, net.valley, friends.map(f => [f.id, f.name, f.muted, f.talk > 0.06, f.wake])])
     if (key === this.shown) return
     this.shown = key
-    this.sum.textContent = here + ' here' + (net.valley > 1 ? ' · valley ' + net.valley : '') + ({ offline: ' · no connection', old: ' · load again', apart: ' · cannot meet' }[net.state] ?? '')
+    this.sum.textContent = here + (here === 1 ? ' player here' : ' players here') + (net.valley > 1 ? ' · valley ' + net.valley : '') + ({ offline: ' · no connection', old: ' · reload the page', apart: ' · cannot meet' }[net.state] ?? '')
     this.list.replaceChildren(el('li', '', this.name + ' (you)'), ...friends.map(f => {
-      const li = el('li'), b = el('button', '', (f.muted ? '🔇 ' : f.talk > 0.06 ? '🔊 ' : '') + (f.name || 'Somebody') + (f.name && f.wake === false ? ' 💤' : ''))
+      const li = el('li'), b = el('button', [f.muted ? 'hushed' : f.talk > 0.06 ? 'talks' : '', f.name && f.wake === false ? 'sleeps' : ''].join(' '), f.name || 'Somebody')
       b.title = f.muted ? 'Hear this player again' : 'Do not hear this player'
       b.setAttribute('aria-pressed', !!f.muted)
       b.onclick = () => { f.muted = !f.muted; b.blur() }
@@ -77,8 +77,8 @@ export class Lobby {
           const size = Math.max(0.62, Math.min(1.1, 4.5 / d))
           tag.style.transform = `translate(${((p.x + 1) / 2 * page.wide).toFixed(1)}px,${((1 - p.y) / 2 * page.high).toFixed(1)}px) translate(-50%,-100%) scale(${size.toFixed(2)})`
           tag.style.opacity = Math.min(1, (FAR - d) / 8).toFixed(2)
-          const text = (f.talk > 0.06 ? '🔊 ' : '') + f.name + (f.wake ? '' : ' 💤')
-          if (tag.textContent !== text) tag.textContent = text
+          if (tag.textContent !== f.name) tag.textContent = f.name
+          tag.classList.toggle('talks', f.talk > 0.06); tag.classList.toggle('sleeps', !f.wake)
         }
       }
       tag.hidden = !show
