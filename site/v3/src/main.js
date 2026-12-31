@@ -119,6 +119,9 @@ const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality')
 view.heart = heart; view.ages = ages
 town.board = await board
 for (const [n, make] of view.parts.entries()) { await loading(0.48 + 0.2 * n / view.parts.length, n < 3 ? 'Painting the hills' : 'Lighting the lamps'); make() }
+// What the village was built from lives on in the items, the walls and the picture. Kept twice it weighs megabytes.
+town.wares = town.solids = town.houses = town.street = town.ruins = null
+for (const sign of town.signs) sign.kit = null
 await loading(0.68, 'Dressing the Huahuas')
 const speed = ask.has('speed') && new Speed(view, grade)
 

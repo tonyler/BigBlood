@@ -4,11 +4,11 @@ import { faces, floorOf } from './cover.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
 import { draw } from './signs.js'
-import { SHADES } from './plainer.js'
 import { Stowed } from './stowed.js'
 import { Closer } from './closer.js'
 import { once } from './textures.js'
 import { rounded } from './globe.js'
+import { beams } from './beams.js'
 
 // Everything put together from the building kit: houses, furniture, signs, cars. One shader
 // knows every paint of the kit, so a whole house is one or two drawings.
@@ -436,8 +436,10 @@ const LAMPS = {
   club: [[-2.2, 2.5, -3.4, 5.2, [0.69, 0.42, 1]], [2.8, 2.5, -3.4, 5.2, [0.35, 0.85, 1]], [-2.2, 2.5, -9.2, 5.4, [1, 0.31, 0.63]], [2.8, 2.5, -9.2, 5.4, [0.42, 1, 0.6]]],
   cabaret: [[-3, 2.2, -2.42, 4.6, [1, 0.72, 0.42]], [3, 2.2, -2.42, 4.6, [1, 0.72, 0.42]], [0, 2.2, -5.6, 4.6, [1, 0.70, 0.46]], [0, 2.5, -9.4, 6.4, [1, 0.62, 0.72]]],
   cinema: [[0, 1.6, -11.4, 8.5, [0.60, 0.62, 0.95]], [-4.4, 1.6, -3, 3.6, [1, 0.70, 0.42]], [4.4, 1.6, -3, 3.6, [1, 0.70, 0.42]], [0, 2.4, -1.6, 4.2, [1, 0.8, 0.55]]],
-  townhall: [[-2.6, 2.7, -12.7, 5.4, [1, 0.82, 0.58]], [2.6, 2.7, -12.7, 5.4, [1, 0.82, 0.58]], [0, 2.6, -7.6, 6.2, [0.95, 0.70, 0.48]], [0, 2.4, -2.4, 5.6, [1, 0.80, 0.55]]]
+townhall: [[-2.4, 2.9, -13.2, 5.2, [0.92, 0.70, 0.50]], [2.4, 2.9, -13.2, 5.2, [0.92, 0.70, 0.50]], [0, 1.9, -11.2, 7.4, [0.56, 0.40, 0.30]], [0, 2.4, -2.5, 5.4, [1.35, 0.86, 0.48]]]
 }
+// The four spots over the stage of the Town Howl, in the same square: their light hangs in the dark.
+const SPOTS = { townhall: [-3, -1, 1, 3].map(x => ({ from: [x, 3.2, -11.28], to: [x * 1.12, 0.5, -14.05], top: 0.1, low: 1.05 })) }
 
 export class Built {
   constructor(valley, village, stowing = null, writer = null) {
@@ -464,11 +466,13 @@ export class Built {
         LAMPS[h.key].forEach(([x, y, z, r, tint], i) => { const p = at(x, y, z); own.lamps.value[i].set(p.x, p.y, p.z, r); own.lampTint.value[i].set(...tint) })
         own.film.value.copy(at(0, 0.62 + 1.075, -h.d))
         house.tints = LAMPS[h.key].map(l => l[4])
+        if (SPOTS[h.key]) valley.scene.add(house.beams = beams(SPOTS[h.key].map(b => ({ ...b, from: at(...b.from).toArray(), to: at(...b.to).toArray() })), valley.uniforms))
       }
       const shade = house.shade = new Mesh(g, cast)
       shade.matrixAutoUpdate = false
       valley.casting.add(shade); valley.shades.push(shade)
       valley.lowly.push(house.inside)
+      if (house.beams) valley.lowly.push(house.beams)
       return house
     })
     // Ruins: far off nobody can look in, there a dark board stands in the doors.
@@ -499,10 +503,10 @@ export class Built {
       return wanted && ready
     }
     this.late = Infinity      // how far off the nearest thing is that should show and does not yet, for check/race.mjs
-    // Shadows are thrown only near by, on phones by the second of the plainer shapes: side by side
-    // nobody can tell their shadows from the finest ones. One that comes late is drawn at once.
+    // Shadows are thrown only near by, on phones by a plain shape of their own: side by side
+    // nobody can tell its shadow from the finest one. One that comes late is drawn at once.
     const shades = (shade, far, wanted) => {
-      if (wanted && far < 120) plainer.suit(shade, SHADES)
+      if (wanted && far < 120) plainer.cast(shade)
       const close = wanted && far < 120, ready = close && stowed.ready(shade.geometry)
       if (ready && shade.late) this.valley.sunAt = null
       shade.late = close && !ready; shade.visible = ready
@@ -537,8 +541,10 @@ export class Built {
       // Torches flicker, each in its own way.
       if (near) lamps.forEach(([, , , , tint], i) => own.lampTint.value[i].set(...tint).multiplyScalar(0.9 + 0.07 * Math.sin(clock * 11 + i * 2) + 0.05 * Math.sin(clock * 23 + i * 5)))
     }
-    for (const { h, own, tints, shell, shade, inside, blind, middle } of this.houses) {
+    for (const house of this.houses) {
+      const { h, own, tints, shell, shade, inside, blind, middle } = house
       shell.visible = !deep && haze.shows(shell.geometry.boundingSphere, eye)
+      if (house.beams) house.beams.visible = false
       if (!shell.visible) { shade.visible = inside.visible = blind.visible = false; continue }
       const off = Math.hypot(eye.x - middle[0], eye.z - middle[1]), near = off < quality.rooms && Math.abs(eye.y - shell.geometry.boundingSphere.center.y) < quality.rooms + shell.geometry.boundingSphere.radius
       const away = Math.hypot(eye.x - shell.geometry.boundingSphere.center.x, eye.y - shell.geometry.boundingSphere.center.y, eye.z - shell.geometry.boundingSphere.center.z) - shell.geometry.boundingSphere.radius * 0.7
@@ -551,6 +557,7 @@ export class Built {
       inside.visible = has(inside, away * 2.5, near) || !near && off < quality.rooms + 25 && has(inside, 0, false, 1)
       blind.visible = !inside.visible && !shell.whole && has(blind, away, true)
       if (!near || !own) continue
+      if (house.beams) house.beams.visible = inside.visible && off < 14
       own.lampTint.value.forEach((v, i) => {
         // The club's lights take turns on the beat, the film flickers over the seats.
         const beat = Math.floor(clock * 2.0667) + i, k = h.key === 'club' ? 0.45 + 0.8 * (beat % 4 === 0 || beat % 4 === 2 && i % 2 ? 1 - 0.6 * (clock * 2.0667 % 1) : 0.1)

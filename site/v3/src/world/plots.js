@@ -2,8 +2,6 @@
 // have an owner: where it lies (x0, z0, x1, z1), its gate, how high one may build above its floor, and what the
 // game asks for it, to keep or for a day, in tokens. All other land belongs to everybody and is never for sale.
 export const PLOTS = [
-  { id: 'sunvale-r-001', name: 'Village 1', zone: 'residential', at: [23,71,39,87], gate: [31,87], floor: 1, high: 6, buy: 380, day: 8 },
-  { id: 'sunvale-r-002', name: 'Village 2', zone: 'residential', at: [43,71,59,87], gate: [51,87], floor: 1, high: 6, buy: 380, day: 8 },
   { id: 'sunvale-r-003', name: 'Village 3', zone: 'residential', at: [-70,130,-54,146], gate: [-62,130], floor: 1.13, high: 6, buy: 380, day: 8 },
   { id: 'sunvale-r-004', name: 'East Gate 1', zone: 'residential', at: [312,50,328,66], gate: [328,58], floor: 4.64, high: 8, buy: 200, day: 4 },
   { id: 'sunvale-r-005', name: 'East Gate 2', zone: 'residential', at: [312,26,332,46], gate: [332,36], floor: 4.44, high: 8, buy: 320, day: 6 },
@@ -18,6 +16,7 @@ export const PLOTS = [
   { id: 'sunvale-r-014', name: 'West Gate 3', zone: 'residential', at: [-408,66,-388,86], gate: [-398,86], floor: 10.55, high: 8, buy: 320, day: 6 },
   { id: 'sunvale-r-015', name: 'West Gate 4', zone: 'residential', at: [-418,112,-398,132], gate: [-408,112], floor: 12.82, high: 8, buy: 320, day: 6 },
   { id: 'sunvale-r-016', name: 'West Gate 5', zone: 'residential', at: [-446,108,-426,128], gate: [-432,108], floor: 13.52, high: 8, buy: 320, day: 6 },
+  { id: 'sunvale-r-017', name: 'Village 4', zone: 'residential', at: [23.625,124,35.5,138], gate: [29.9,124], floor: 1, high: 6, buy: 247, day: 5 },
   { id: 'sunvale-c-001', name: 'East Gate 9', zone: 'commercial', at: [316,120,340,144], gate: [328,120], floor: 4.16, high: 12, buy: 580, day: 12 },
   { id: 'sunvale-c-002', name: 'East Gate 10', zone: 'commercial', at: [346,121,370,145], gate: [358,121], floor: 3.37, high: 12, buy: 580, day: 12 },
   { id: 'sunvale-c-003', name: 'East Gate 11', zone: 'commercial', at: [352,74,374,98], gate: [363,98], floor: 3.46, high: 10, buy: 530, day: 11 },

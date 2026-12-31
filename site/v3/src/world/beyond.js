@@ -2,13 +2,13 @@ import { clamp, ground, pathway, road, shore, slope, snow } from './terrain.js'
 import { claimed, way } from './lands.js'
 import { KIND, barriers, limbs } from './plants.js'
 import { finish } from './kit.js'
-import { earth, housed, paving, runway, street } from './plan.js'
+import { GREEN, earth, housed, paving, runway, street } from './plan.js'
 
 // What grows outside the old meadow: firs up the mountain, trees around the village, grass in the vale.
 const { sin, cos, abs, hypot } = Math
 const CELL = 7.25
 
-// Trees that stood where the road, the path or the village now runs are taken away.
+// Trees that stood where the road, the path or the village now runs are taken away, and stones where houses stand.
 function cleared(v) {
   const out = new Float32Array(v.length)
   let n = 0, felled = false
@@ -16,6 +16,7 @@ function cleared(v) {
     const k = v[a + 6], x = v[a], z = v[a + 2]
     if (k === KIND.trunk) felled = z > 56 || z < -56 && pathway(x, z)[0] < 4.5
     else if (![KIND.crown, KIND.limb, KIND.root].includes(k)) felled = false
+    if (z > 56 && k === KIND.rock && housed(x, z) < v[a + 3]) continue
     if (felled || k === KIND.spray || k === KIND.shrubSpray) continue
     out.set(v.subarray(a, a + 8), n); n += 8
   }
@@ -31,12 +32,15 @@ export function* growing(meadow) {
   const more = [], shade = [], place = (...record) => more.push(...record)
   let seed = 4211
   const roll = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 }
-  const tree = (x, z, s, t, near = true) => {
+  // Whatever grows around the village has dice of its own, so a new house takes away what stood in
+  // its place and moves nothing else.
+  const dice = (bed, a) => { seed = Math.imul(bed * 4096 + a + 1, 2654435761) >>> 0; roll(); roll() }
+  const tree = (x, z, s, t, near = true, paved = false) => {
     const y = ground(x, z), before = more.length
     place(x, y + 1.4 * s, z, 0.33 * s, 2.35 * s, 0.33 * s, KIND.trunk, t)
     limbs(place, roll, x, y, z, s, t, false, near)
-    // Building land stays clear. The dice are thrown all the same, so everything else grows where it did.
-    if (claimed(x, z, 2.5)) { more.length = before; return }
+    // Building land and the market stay clear. The dice are thrown all the same, for what follows.
+    if (claimed(x, z, 2.5) || !paved && paving(x, z) < 0.6) { more.length = before; return }
     shade.push([x, z, 1.2 * s, 200], [x - 2.65 * s, z + 1.5 * s, 3.6 * s, 120])
   }
   const stone = (x, z, r) => place(x, ground(x, z) + 0.1 * r, z, 1.1 * r, r * (0.6 + 0.7 * roll()), r, KIND.rock, roll())
@@ -55,6 +59,7 @@ export function* growing(meadow) {
   yield 0.15
   // Around the village: a ring of mixed woods below the hills, single trees in the gardens.
   for (let a = 0; a < 420; a++) {
+    dice(1, a)
     const x = roll() * 150 - 75, z = 60 + roll() * 116, rim = Math.max(abs(x) - 62, z - 168, abs(x) > 20 ? 66 - z : -9)
     const s = 0.5 + roll() * 0.55, t = roll()
     if (rim < 0 && a % 13 || a % 3 === 0 && rim < 0 && a % 13 || shore(x, z) < 2 || street(x, z) < 3.4 || housed(x, z) < 3.2 || runway(x, z) < 9 || abs(x - road(z)) < 5 || way(x, z)[0] < 5) continue
@@ -63,12 +68,17 @@ export function* growing(meadow) {
   yield 0.35
   // A row of poplars leads into the village.
   for (const z of [64.5, 68.5]) for (const side of [-1, 1]) tree(road(z) + side * 5.6, z, 0.8, 0.22)
+  // The big tree on the market, and two along the quarter's streets.
+  dice(2, 0)
+  for (const [x, z, s, t] of [[...GREEN, 1.15, 0.52], [18.2, 100, 0.7, 0.5], [59, 69.4, 0.8, 0.4]]) tree(x, z, s, t, true, true)
   for (let a = 0; a < 26; a++) {
+    dice(3, a)
     const turn = a * 2.4, x = -47 + (24 + 3 * roll()) * sin(turn), z = 88 + (19.5 + 3 * roll()) * cos(turn)
-    if (shore(x, z) > 1 && street(x, z) > 1 && x < -24.5) { const r = 0.2 + roll() * 0.5; if (housed(x, z) > r + 0.6) stone(x, z, r); else { roll(); roll() } }
+    if (shore(x, z) > 1 && street(x, z) > 1 && x < -24.5) { const r = 0.2 + roll() * 0.5; if (housed(x, z) > r + 0.6) stone(x, z, r) }
   }
   // Reeds and bushes on the far shore.
   for (let a = 0; a < 40; a++) {
+    dice(4, a)
     const x = -72 + roll() * 144, z = 62 + roll() * 108, r = 0.4 + roll() * 0.4
     if (shore(x, z) < 1.3 || street(x, z) < 2.9 || housed(x, z) < 1.4 || runway(x, z) < 7 || abs(x - road(z)) < 3 || way(x, z)[0] < 3) continue
     const before = more.length
@@ -81,6 +91,7 @@ export function* growing(meadow) {
 
   // Grass, in cells like the meadow's own.
   const blades = []
+  dice(5, 0)
   const sown = function* (from, to, rows, start, many) {
     for (let row = 0; row < rows; row++) for (let col = from; col < to; col++) {
       if (col === from) yield 0.4 + 0.5 * row / rows

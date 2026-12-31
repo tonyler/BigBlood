@@ -54,8 +54,9 @@ export function pathway(x, z) {
 const VALE = { x: 70, from: 40, to: 173, y: 1 }
 const outside = (x, z) => Math.max(Math.abs(x) - VALE.x, VALE.from - z, z - VALE.to)
 
+// Behind the market's houses a bank goes down from the old meadow at once, elsewhere it takes its time.
 function vale(x, z) {
-  const edge = Math.max(Math.abs(x), Math.abs(z)), vale = smooth((z - 57) / 15)
+  const edge = Math.max(Math.abs(x), Math.abs(z)), quarter = smooth((x - 12) / 8) * smooth((78 - x) / 8), vale = smooth((z - 57) / (15 - 11.5 * quarter))
   let meadow = 2.8 * Math.sin(x * 0.095 + 0.2) + 1.53 * Math.sin(z * 0.136 + 0.45) + 2.5 * perlin2(754, x * 0.04, z * 0.04)
   if (vale > 0) meadow += (VALE.y - meadow) * vale
   const bank = brim(x, z)

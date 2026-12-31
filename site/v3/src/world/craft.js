@@ -6,7 +6,7 @@ export { shade }
 // what hangs on a wall takes [x, y, z] and looks along +z. Nothing in here is small enough to be
 // picked up: small things are wares, see game/goods.js.
 const { PI, sin, cos, abs, max, min, round, floor, atan2 } = Math
-const GOLD = 'metal e2b85a', INK = '2b2830', FLAT = { bevel: 0 }
+const GOLD = 'metal e2b85a', INK = '2b2830', FLAT = { bevel: 0 }, BACK = { wall: true }, PLAIN = { ...FLAT, ...BACK }
 
 const hue = paint => paint.match(/[0-9a-f]{6}(?= |$)/)[0]
 
@@ -15,32 +15,32 @@ const hue = paint => paint.match(/[0-9a-f]{6}(?= |$)/)[0]
 export function lintel(k, x, y, w, kind, trim, wall) {
   if (kind === 'brick') {
     const n = max(3, round((w + 0.2) / 0.085)) | 1, each = (w + 0.2) / n
-    for (let i = 0; i < n; i++) k.box(x + (i - (n - 1) / 2) * each, y, 0.02, each - 0.012, 0.2, 0.09, shade('matt ' + hue(wall), [0.82, 0.96, 0.74, 0.9][i * 7 % 4]), { ...FLAT, roll: -(i - (n - 1) / 2) / n * 16 })
-    k.box(x, y - 0.02, 0.05, 0.14, 0.26, 0.1, trim)
+    for (let i = 0; i < n; i++) k.box(x + (i - (n - 1) / 2) * each, y, 0.02, each - 0.012, 0.2, 0.09, shade('matt ' + hue(wall), [0.82, 0.96, 0.74, 0.9][i * 7 % 4]), { ...FLAT, roll: -(i - (n - 1) / 2) / n * 16, ...BACK })
+    k.box(x, y - 0.02, 0.05, 0.14, 0.26, 0.1, trim, BACK)
   } else if (kind === 'wood') {
-    k.box(x, y, 0.03, w + 0.4, 0.15, 0.13, trim); for (const s of [-1, 1]) k.drum(x + s * (w / 2 + 0.1), y + 0.075, 0.09, 0.022, 0.02, INK, { tip: 90, sides: 7, ...FLAT })
-  } else if (kind === 'metal') k.box(x, y + 0.02, 0.1, w + 0.24, 0.025, 0.26, trim, { tip: 12 }).box(x, y, 0.02, w + 0.16, 0.06, 0.06, trim)
-  else k.box(x, y, 0.025, w + 0.24, 0.13, 0.09, trim).box(x, y - 0.015, 0.055, 0.15, 0.18, 0.1, trim).box(x, y + 0.13, 0.045, w + 0.34, 0.04, 0.15, trim)
+    k.box(x, y, 0.03, w + 0.4, 0.15, 0.13, trim, BACK); for (const s of [-1, 1]) k.drum(x + s * (w / 2 + 0.1), y + 0.075, 0.09, 0.022, 0.02, INK, { tip: 90, sides: 7, ...FLAT })
+  } else if (kind === 'metal') k.box(x, y + 0.02, 0.1, w + 0.24, 0.025, 0.26, trim, { tip: 12, ...BACK }).box(x, y, 0.02, w + 0.16, 0.06, 0.06, trim, BACK)
+  else k.box(x, y, 0.025, w + 0.24, 0.13, 0.09, trim, BACK).box(x, y - 0.015, 0.055, 0.15, 0.18, 0.1, trim, BACK).box(x, y + 0.13, 0.045, w + 0.34, 0.04, 0.15, trim, BACK)
 }
-export const brackets = (k, x, y, w, trim) => { for (const s of [-1, 1]) k.box(x + s * (w / 2 - 0.04), y - 0.2, 0.04, 0.09, 0.15, 0.1, trim).box(x + s * (w / 2 - 0.04), y - 0.25, 0.025, 0.06, 0.06, 0.06, trim) }
+export const brackets = (k, x, y, w, trim) => { for (const s of [-1, 1]) k.box(x + s * (w / 2 - 0.04), y - 0.2, 0.04, 0.09, 0.15, 0.1, trim, BACK).box(x + s * (w / 2 - 0.04), y - 0.25, 0.025, 0.06, 0.06, 0.06, trim, BACK) }
 export function shutter(k, x, y, h, colour) {
-  k.box(x, y, 0.035, 0.4, h, 0.045, colour)
-  for (const s of [-1, 1]) k.box(x + s * 0.17, y, 0.065, 0.06, h, 0.025, colour, { bevel: 0.006 }).box(x, y + (s > 0 ? h - 0.07 : 0), 0.065, 0.4, 0.07, 0.025, colour, { bevel: 0.006 })
-  for (let i = 0, n = floor((h - 0.16) / 0.085); i < n; i++) k.box(x, y + 0.09 + i * 0.085, 0.062, 0.28, 0.055, 0.012, shade(colour, 1.12), { ...FLAT, tip: 24 })
-  for (const t of [0.18, 0.8]) k.box(x, y + h * t, 0.082, 0.3, 0.025, 0.012, INK, FLAT)
+  k.box(x, y, 0.035, 0.4, h, 0.045, colour, BACK)
+  for (const s of [-1, 1]) k.box(x + s * 0.17, y, 0.065, 0.06, h, 0.025, colour, { bevel: 0.006, ...BACK }).box(x, y + (s > 0 ? h - 0.07 : 0), 0.065, 0.4, 0.07, 0.025, colour, { bevel: 0.006, ...BACK })
+  for (let i = 0, n = floor((h - 0.16) / 0.085); i < n; i++) k.box(x, y + 0.09 + i * 0.085, 0.062, 0.28, 0.055, 0.012, shade(colour, 1.12), { ...FLAT, tip: 24, ...BACK })
+  for (const t of [0.18, 0.8]) k.box(x, y + h * t, 0.082, 0.3, 0.025, 0.012, INK, PLAIN)
 }
 // A window that is shut for the day: two leaves of boards on a stone sill, each with its laths and iron.
 export function closed(k, x, y, w, h, colour, over, trim, wall) {
-  k.box(x, y, 0.004, w, h + 0.02, 0.02, INK, FLAT)
-  k.box(x, y - 0.05, 0.03, w + 0.24, 0.07, 0.16, trim); brackets(k, x, y, w, trim); lintel(k, x, y + h + 0.03, w, over, trim, wall)
-  for (const s of [-1, 1]) k.box(x + s * (w / 2 + 0.03), y, 0.02, 0.07, h + 0.03, 0.1, trim)
+  k.box(x, y, 0.004, w, h + 0.02, 0.02, INK, PLAIN)
+  k.box(x, y - 0.05, 0.03, w + 0.24, 0.07, 0.16, trim, BACK); brackets(k, x, y, w, trim); lintel(k, x, y + h + 0.03, w, over, trim, wall)
+  for (const s of [-1, 1]) k.box(x + s * (w / 2 + 0.03), y, 0.02, 0.07, h + 0.03, 0.1, trim, BACK)
   for (const s of [-1, 1]) {
     const a = x + s * w / 4, b = w / 2 - 0.02, end = x + s * w / 2, low = 0.14 * h, high = 0.76 * h
-    for (let i = 0; i < 3; i++) k.box(a + (i - 1) * b / 3, y + 0.02, 0.02, b / 3 - 0.008, h - 0.02, 0.05, shade(colour, [1, 0.94, 1.05][(i + (s > 0)) % 3]), { bevel: 0.006 })
-    for (const t of [low, high]) k.box(a, y + t, 0.055, b - 0.04, 0.09, 0.025, shade(colour, 1.14), FLAT).box(end - s * 0.13, y + t + 0.03, 0.072, 0.26, 0.03, 0.012, INK, FLAT)
+    for (let i = 0; i < 3; i++) k.box(a + (i - 1) * b / 3, y + 0.02, 0.02, b / 3 - 0.008, h - 0.02, 0.05, shade(colour, [1, 0.94, 1.05][(i + (s > 0)) % 3]), { bevel: 0.006, ...BACK })
+    for (const t of [low, high]) k.box(a, y + t, 0.055, b - 0.04, 0.09, 0.025, shade(colour, 1.14), PLAIN).box(end - s * 0.13, y + t + 0.03, 0.072, 0.26, 0.03, 0.012, INK, PLAIN)
     k.board([[end - s * 0.05, y + low + 0.09], [end - s * 0.16, y + low + 0.09], [x + s * 0.05, y + high], [x + s * 0.16, y + high]].sort((p, q) => p[1] - q[1] || p[0] - q[0]).reduce((l, p, i, m) => i < 2 ? [...l, p] : i === 2 ? [...l, m[3], m[2]] : l, []), 0.05, 0.066, shade(colour, 1.14))
   }
-  k.box(x, y + h * 0.5, 0.055, 0.2, 0.035, 0.03, INK, FLAT)
+  k.box(x, y + h * 0.5, 0.055, 0.2, 0.035, 0.03, INK, PLAIN)
 }
 // What frames a door, the step before it and a lamp beside it.
 export function porch(k, { x, w, high }, trim, { lamp = true, step = 'slabs c8bfae' } = {}) {
@@ -57,12 +57,12 @@ export function lantern(k, x, y, z, colour = INK) {
 }
 // The edge under a roof: a band with a row of teeth.
 export function cornice(k, length, y, trim, step = 0.3) {
-  k.box(0, y - 0.1, 0.045, length, 0.1, 0.1, trim).box(0, y - 0.21, 0.02, length, 0.035, 0.05, trim, { bevel: 0.006 })
-  for (let i = 0, n = round(length / step); i < n; i++) k.box((i + 0.5 - n / 2) * length / n, y - 0.175, 0.03, step * 0.45, 0.075, 0.07, trim, FLAT)
+  k.box(0, y - 0.1, 0.045, length, 0.1, 0.1, trim, BACK).box(0, y - 0.21, 0.02, length, 0.035, 0.05, trim, { bevel: 0.006, ...BACK })
+  for (let i = 0, n = round(length / step); i < n; i++) k.box((i + 0.5 - n / 2) * length / n, y - 0.175, 0.03, step * 0.45, 0.075, 0.07, trim, PLAIN)
 }
 // Cut stones up a corner, long and short by turns; [ex, ez] is where the corner points.
 export function quoins(k, x, z, ex, ez, h, colour) {
-  for (let i = 0, y = -0.5; y < h; i++, y += 0.27) { const s = i % 2 ? 0.34 : 0.24, t = i % 2 ? 0.24 : 0.34; k.box(x + ex * (0.05 - s / 2), y, z + ez * (0.05 - t / 2), s, min(0.25, h - y), t, shade(colour, 1 - 0.05 * (i * 5 % 3))) }
+  for (let i = 0, y = -0.5; y < h; i++, y += 0.27) { const s = i % 2 ? 0.34 : 0.24, t = i % 2 ? 0.24 : 0.34; k.box(x + ex * (0.05 - s / 2), y, z + ez * (0.05 - t / 2), s, min(0.25, h - y), t, shade(colour, 1 - 0.05 * (i * 5 % 3)), { ...BACK, turn: ez > 0 ? 0 : 180 }) }
 }
 export function pipe(k, x, y0, y1, z, colour, reach = 0.4) {
   k.bar([x, y1, z + reach], [x, y1 - 0.25, z + 0.06], 0.036, colour).bar([x, y1 - 0.24, z + 0.06], [x, y0 + 0.12, z + 0.06], 0.036, colour).bar([x, y0 + 0.14, z + 0.05], [x, y0 + 0.03, z + 0.17], 0.038, colour)
@@ -70,16 +70,18 @@ export function pipe(k, x, y0, y1, z, colour, reach = 0.4) {
 }
 
 // ---- Inside: the face of the wall is z = 0 and looks along +z ------------------------------
-export function wainscot(k, x, w, dado, trim) {
-  k.box(x, 0, 0.012, w, 0.1, 0.05, trim, { bevel: 0.008 }).box(x, 0.735, 0.014, w, 0.04, 0.06, trim, { bevel: 0.01 })
+export function wainscot(k, x, w, dado, trim, high = 0.75) {
+  k.box(x, 0, 0.012, w, 0.1, 0.05, trim, { bevel: 0.008, ...BACK })
+  if (high < 0.4) return
+  if (high >= 0.75) k.box(x, 0.735, 0.014, w, 0.04, 0.06, trim, { bevel: 0.01, ...BACK })
   const n = floor((w - 0.05) / 0.62)
-  for (let i = 0; i < n; i++) { const each = w / n, at = x + (i + 0.5 - n / 2) * each; k.box(at, 0.17, 0.014, each - 0.14, 0.5, 0.022, shade(dado, 0.9), { bevel: 0.008 }).box(at, 0.215, 0.02, each - 0.23, 0.41, 0.026, dado, { bevel: 0.01 }) }
+  for (let i = 0; i < n; i++) { const each = w / n, at = x + (i + 0.5 - n / 2) * each; k.box(at, 0.17, 0.014, each - 0.14, high - 0.25, 0.022, shade(dado, 0.9), { bevel: 0.008, ...BACK }).box(at, 0.215, 0.02, each - 0.23, high - 0.34, 0.026, dado, { bevel: 0.01, ...BACK }) }
 }
-export const crown = (k, length, y, trim, z = 0) => k.box(0, y - 0.1, z + 0.03, length, 0.1, 0.06, trim, { bevel: 0.014 }).box(0, y - 0.045, z + 0.065, length, 0.045, 0.06, trim, { bevel: 0.01 }).box(0, y - 0.15, z + 0.012, length, 0.025, 0.024, trim, { bevel: 0.006 })
+export const crown = (k, length, y, trim, z = 0) => k.box(0, y - 0.1, z + 0.03, length, 0.1, 0.06, trim, { bevel: 0.014, ...BACK }).box(0, y - 0.045, z + 0.065, length, 0.045, 0.06, trim, { bevel: 0.01, ...BACK }).box(0, y - 0.15, z + 0.012, length, 0.025, 0.024, trim, { bevel: 0.006, ...BACK })
 export function casing(k, { x, w, low, high, door }, trim) {
-  for (const s of [-1, 1]) k.box(x + s * (w / 2 + 0.03), door ? 0 : low - 0.02, 0.016, 0.1, high - (door ? 0 : low - 0.02), 0.032, trim, { bevel: 0.008 })
-  k.box(x, high, 0.02, w + 0.2, 0.1, 0.04, trim, { bevel: 0.01 }).box(x, high + 0.1, 0.03, w + 0.26, 0.03, 0.06, trim, { bevel: 0.008 })
-  if (!door) k.box(x, low - 0.05, 0.05, w + 0.24, 0.04, 0.12, trim, { bevel: 0.012 }).box(x, low - 0.13, 0.012, w + 0.12, 0.08, 0.026, trim, { bevel: 0.006 })
+  for (const s of [-1, 1]) k.box(x + s * (w / 2 + 0.03), door ? 0 : low - 0.02, 0.016, 0.1, high - (door ? 0 : low - 0.02), 0.032, trim, { bevel: 0.008, ...BACK })
+  k.box(x, high, 0.02, w + 0.2, 0.1, 0.04, trim, { bevel: 0.01, ...BACK }).box(x, high + 0.1, 0.03, w + 0.26, 0.03, 0.06, trim, { bevel: 0.008, ...BACK })
+  if (!door) k.box(x, low - 0.05, 0.05, w + 0.24, 0.04, 0.12, trim, { bevel: 0.012, ...BACK }).box(x, low - 0.13, 0.012, w + 0.12, 0.08, 0.026, trim, { bevel: 0.006, ...BACK })
 }
 // Curtains on a rod, drawn to the sides of a window; long ones reach nearly to the floor.
 export function curtains(k, { x, w, low, high }, cloth, { long = false, rod = GOLD } = {}) {

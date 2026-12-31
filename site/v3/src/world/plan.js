@@ -7,7 +7,8 @@ import { vault } from './ruins.js'
 const { abs, hypot, max, min } = Math
 
 // Each house: name, middle of its front, width, depth, and which way the front looks
-// (quarter turns: 0 south, 1 east, 2 north, 3 west).
+// (quarter turns: 0 south, 1 east, 2 north, 3 west). `tall` is how high one can stand and still
+// be inside, where it is more than one storey.
 export const HOUSES = [
   { key: 'school', name: 'Sunvale School', x: -6.4, z: 77, w: 13, d: 12, turn: 1 },
   { key: 'diner', name: 'Bone Appétit', x: -6.4, z: 92, w: 11, d: 10, turn: 1 },
@@ -19,8 +20,8 @@ export const HOUSES = [
   { key: 'cinema', name: 'Moonlight Cinema', x: 6.4, z: 120, w: 12, d: 14, turn: 3 },
   { key: 'gym', name: 'Zoomies Gym', x: 6.4, z: 134, w: 10, d: 11, turn: 3 },
   { key: 'library', name: 'Library', x: 6.4, z: 146.5, w: 10, d: 10, turn: 3 },
-  { key: 'cafe', name: 'Café Crumb', x: 29, z: 100.6, w: 9, d: 9, turn: 0 },
-  { key: 'tailor', name: 'Fur & Thread', x: 41, z: 100.6, w: 9, d: 9, turn: 0 },
+  { key: 'cafe', name: 'Café Crumb', x: 30.2, z: 100.6, w: 9, d: 9, turn: 0 },
+  { key: 'tailor', name: 'Fur & Thread', x: 41.9, z: 100.6, w: 9, d: 9, turn: 0 },
   { key: 'parkour', name: 'Leap & Bounds', x: 53.5, z: 100.6, w: 10, d: 9, turn: 0 },
   { key: 'paintball', name: 'Splat Happens', x: 65.5, z: 100.6, w: 10, d: 9, turn: 0 },
   { key: 'dodgeball', name: 'Duck & Cover', x: -25.6, z: 111.4, w: 10, d: 9, turn: 2 },
@@ -29,7 +30,14 @@ export const HOUSES = [
   { key: 'cottage', name: 'Cottage', x: 34, z: 111.4, w: 9, d: 9, turn: 2 },
   { key: 'garage', name: 'Garage', x: 49, z: 111.4, w: 10, d: 10, turn: 2 },
   { key: 'karting', name: 'Zoomies Karting', x: 61.5, z: 111.4, w: 11, d: 9, turn: 2 },
-  { key: 'hangar', name: 'Sunvale Airfield', x: -40, z: 151.5, w: 17, d: 13, turn: 0 }
+  { key: 'hangar', name: 'Sunvale Airfield', x: -40, z: 151.5, w: 17, d: 13, turn: 0, tall: 5 },
+  // The new quarter around the market, with rooms on two floors, and the cabin at the lake; see quarter.js.
+  { key: 'inn', name: 'The Wet Nose', x: 26, z: 70.6, w: 12, d: 10, turn: 0, tall: 6.4 },
+  { key: 'bakery', name: 'The Upper Crust', x: 38.5, z: 70.6, w: 10, d: 9, turn: 0, tall: 6.4 },
+  { key: 'clubhouse', name: 'The Fetch Club', x: 50.5, z: 70.6, w: 11, d: 10, turn: 0, tall: 6.4 },
+  { key: 'lodge', name: 'Slippery Slope', x: 32.2, z: 81.4, w: 10, d: 9, turn: 2, tall: 6.4 },
+  { key: 'post', name: 'Sunvale Post', x: 61, z: 76, w: 10, d: 9, turn: 3, tall: 6.4 },
+  { key: 'tackle', name: 'Gone Fishing', x: -30, z: 72, w: 8, d: 6.5, turn: 0 }
 ]
 // From a house's own square to the land. In its own square the front is at z = 0 and the rooms lie behind it, at negative z.
 export const spin = (turn, x, z) => turn === 0 ? [x, z] : turn === 1 ? [z, -x] : turn === 2 ? [-x, -z] : [-z, x]
@@ -43,19 +51,26 @@ const boxes = HOUSES.map(box)
 const rect = (x, z, a, b, c, d) => { const u = max(a - x, x - c), w = max(b - z, z - d); return u > 0 && w > 0 ? hypot(u, w) : max(u, w) }
 export const housed = (x, z) => boxes.reduce((n, b) => min(n, rect(x, z, ...b)), 99)
 // Whoever stands on a roof, `y` high, is not in the house.
-export const houseAt = (x, z, y = 0) => { const h = HOUSES[boxes.findIndex(b => rect(x, z, ...b) < 0)]; return h && y < (h.key === 'hangar' ? 5 : 3.6) ? h : null }
+export const houseAt = (x, z, y = 0) => { const h = HOUSES[boxes.findIndex(b => rect(x, z, ...b) < 0)]; return h && y < (h.tall ?? 3.6) ? h : null }
 // The light in a house, red green blue, for whoever and whatever is in it. The last number is 0 outdoors.
-const MOOD = { club: [0.62, 0.50, 0.92, 1], cabaret: [0.92, 0.72, 0.70, 1], cinema: [0.62, 0.58, 0.82, 1], townhall: [0.86, 0.80, 0.86, 1] }, DAY = [1, 0.975, 0.94, 1], TOMB = [0.82, 0.68, 0.70, 1], OUT = [1, 1, 1, 0]
-export const mood = (x, z, y) => { const h = houseAt(x, z, y); return h ? MOOD[h.key] ?? DAY : vault(x, z, y) || y !== undefined && below(x, z, y) ? TOMB : OUT }
+const MOOD = { club: [0.62, 0.50, 0.92, 1], cabaret: [0.92, 0.72, 0.70, 1], cinema: [0.62, 0.58, 0.82, 1] }, DAY = [1, 0.975, 0.94, 1], TOMB = [0.82, 0.68, 0.70, 1], OUT = [1, 1, 1, 0]
+// The Town Howl is a theatre: warm where one comes in, dark in the rows, bright on the stage.
+const FOYER = [0.80, 0.68, 0.64, 1], ROWS = [0.43, 0.38, 0.55, 1], STAGE = [1.06, 1.0, 0.90, 1]
+const between = (a, b, t) => a.map((v, i) => v + (b[i] - v) * smooth(t))
+const theatre = ([, z]) => z > -8 ? between(FOYER, ROWS, (-4.6 - z) / 1.6) : between(ROWS, STAGE, (-11.2 - z) / 1.2)
+export const mood = (x, z, y) => { const h = houseAt(x, z, y); return h ? h.key === 'townhall' ? theatre(spin((4 - h.turn) % 4, x - h.x, z - h.z)) : MOOD[h.key] ?? DAY : vault(x, z, y) || y !== undefined && below(x, z, y) ? TOMB : OUT }
 
 export const STRIP = { x: 0, z: 161, half: 64, wide: 5 }
 export const CROSS = { x: 0, z: 106, r: 8.6, island: 2.7 }   // the round square with the fountain
+export const GREEN = [49.8, 84.2]            // the big tree on the market
 // Metres to the nearest street, negative on it.
 export function street(x, z) {
   if (z < 56) return 9
   const main = max(abs(x - road(z)) - 3.1, 66 - z, z - 158), cross = rect(x, z, -32.4, 103.4, 62, 108.6)
   const ring = hypot(x - CROSS.x, z - CROSS.z) - CROSS.r
-  return min(main, cross, ring, runway(x, z), rect(x, z, -47.5, 151.8, -32.5, 157), rect(x, z, 45.6, 108, 52.4, 111.4))
+  // Paw Lane leads north from the cross street, High Street east from its end to the post office.
+  const quarter = min(rect(x, z, 19.8, 73.4, 24.2, 104), rect(x, z, 19.8, 73.4, 60.4, 78.6))
+  return min(main, cross, ring, quarter, runway(x, z), rect(x, z, -47.5, 151.8, -32.5, 157), rect(x, z, 45.6, 108, 52.4, 111.4))
 }
 export const runway = (x, z) => rect(x, z, STRIP.x - STRIP.half, STRIP.z - STRIP.wide, STRIP.x + STRIP.half, STRIP.z + STRIP.wide)
 // Flagstones along the streets and around the houses.
@@ -65,7 +80,8 @@ export function paving(x, z) {
   const side = z < 153 ? street(x, z) - 2.6 : 9, yard = housed(x, z) - 0.7
   // The lane to the Zoomie Run, and no grass through its lowest plate.
   const lane = min(rect(x, z, 40, 108, 42.5, 126), rect(x, z, 38.8, 125.4, 43.7, 131.2))
-  return min(isle, max(min(side, yard, lane), -street(x, z)))
+  const market = min(rect(x, z, 39, 78, 60.6, 90.4), rect(x, z, 46.4, 90, 48.4, 103.4))   // and the alley to it
+  return min(isle, max(min(side, yard, lane, market), -street(x, z)))
 }
 // Bare earth and sand: the trail out of the meadow, the way up the mountain, the beach, the ways out.
 export function earth(x, z) {
@@ -73,7 +89,8 @@ export function earth(x, z) {
   if (z > 50) {
     const trackway = max(abs(x - road(z)) - 1.35 - max(0, z - 60) * 0.12, 50 - z, z - 67)
     const sand = abs(x - LAKE.x) > 32 || abs(z - LAKE.z) > 26 ? 9 : (shore(x, z) - 1.45) * 7
-    return min(trackway, sand, way(x, z)[0] - 1.7)
+    const angler = x < 0 && z < 80 ? hypot(...((t) => [x + 2 + 28 * t, z - 67.6 - 6 * t])(max(0, min(1, (-28 * (x + 2) + 6 * (z - 67.6)) / 820)))) - 0.9 : 9   // to the cabin at the lake
+    return min(trackway, sand, angler, way(x, z)[0] - 1.7)
   }
   return z < -50 ? pathway(x, z)[0] - 1.25 : 9
 }
