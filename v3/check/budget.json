@@ -6,6 +6,8 @@
     "snow": [60, 270],
     "in the caves": [140, 410],
     "pyramids": [45, 130],
+    "farm": [70, 470],
+    "in the corn": [70, 440],
     "sky village": [55, 440],
     "over the valley": [100, 380],
     "village from afar": [205, 760]
@@ -17,6 +19,8 @@
     "snow": [60, 280],
     "in the caves": [205, 430],
     "pyramids": [50, 160],
+    "farm": [85, 560],
+    "in the corn": [70, 540],
     "sky village": [70, 530],
     "over the valley": [100, 380],
     "village from afar": [225, 930]

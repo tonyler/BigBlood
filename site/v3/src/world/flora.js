@@ -4,7 +4,8 @@ import { cleared, ponds, ISLANDS, SITES, SPOTS, inland, lands, lift, river, way 
 import { mouth } from './under.js'
 import { CAMP, sheer } from './mountain.js'
 import { KIND, barriers, limbs } from './plants.js'
-import { BRUSH, low, stand, thick, track, TRAIL } from './thickets.js'
+import { CROP, FIELDS, around, fences, field, placed, roofed } from './farm.js'
+import { BRUSH, beds, facing, low, stand, thick, track, TRAIL } from './thickets.js'
 
 // What grows and lies in the lands outside, square by square of 50 m. Nothing is stored: the
 // same square always grows the same plants, for the eyes, for the feet and for every player.
@@ -34,8 +35,53 @@ function kept(most, grow) {
 }
 const BUILT = [...SITES, ...SPOTS, [CAMP[0], CAMP[1], CAMP[2] + 7], ...ISLANDS.filter(p => p[4]).map(([x, z, , , r, h]) => [x, z, r + 5, h])]
 // Room that nothing may grow into: ways, the places of the ruins, the mouths of the caves, the river, the sea.
-const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && BUILT.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5 && ponds(x, z) > room * 0.5 && open(x, z, room) && !mouth(x, z, room)
+const free = (x, z, room) => !cleared(x, z + (z < -20 ? room : -room)) && lift(x, z) > 2 + room && way(x, z)[0] > 2.2 + room && BUILT.every(([a, b, r]) => hypot(x - a, z - b) > r - 6 + room) && river(x, z) > room * 0.5 && ponds(x, z) > room * 0.5 && open(x, z, room) && !mouth(x, z, room) && field(x, z, 0.6 + room * 0.5) < 0
 
+// What stands in and between the fields: fences, fruit trees in rows, poplars and hedges on the borders,
+// bales where the corn has been cut, and scarecrows. Never of the dice of the square, for the rest of it stays as it is.
+function farmed(place, tree, bush, note, x0, z0) {
+  const here = (x, z) => x >= x0 && z >= z0 && x < x0 + TILE && z < z0 + TILE
+  for (const f of around(x0, z0, x0 + TILE, z0 + TILE, 4)) {
+    const [a, b, c, d, crop] = FIELDS[f], roll = dice(f, 3, 1213)
+    const fence = fences(f)
+    fence.forEach(([x, z, p, q], k) => {
+      const y = ground(x, z), h = ground(p, q), post = (x, y, z) => { if (here(x, z)) place(x, y + 0.38, z, 0.089, 0.61, 0.089, KIND.post, 0) }
+      post(x, y, z)
+      const next = fence[k + 1]
+      if (!next || hypot(next[0] - p, next[1] - q) > 0.1) post(p, h, q)
+      if (here((x + p) / 2, (z + q) / 2)) for (const rail of [0.34, 0.76]) place((x + p) / 2, (y + h) / 2 + rail, (z + q) / 2, 0.052, Math.atan2(p - x, q - z), hypot(p - x, q - z) / 2 + 0.06, KIND.log, (h - y) / 2)
+    })
+    if (crop === CROP.orchard) {
+      const n = max(2, Math.round((c - a) / 6.2)), m = max(2, Math.round((d - b) / 6.2))
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+        const [x, z] = placed(a + (i + 0.5) * (c - a) / n + roll() - 0.5, b + (j + 0.5) * (d - b) / m + roll() - 0.5), size = 0.5 + 0.12 * roll(), t = 0.34 + 0.2 * roll()
+        if (here(x, z) && open(x, z, 1)) {
+          tree(x, z, size, t)
+          // Apples, on the outside of its crown and a few in the grass.
+          for (let k = 0; k < 3; k++) { const e = k * 2.1 + t * 40, r = 1.25 * size; place(x + r * sin(e), ground(x, z) + 4.1 * size, z + r * cos(e), 1.9 * size, 1.5 * size, 1.9 * size, KIND.berries, (e % 1 + 1) % 1) }
+        }
+      }
+    } else if (crop === CROP.straw) {
+      const wide = c - a, deep = d - b, many = Math.round(wide * deep / 95)
+      for (let k = 0; k < many; k++) {
+        // In the lines the reaper took, each turned a little as it rolled off.
+        const [x, z] = placed(a + 3.4 + (wide - 6.8) * ((k * 0.618) % 1), b + 3.4 + (deep - 6.8) * (k + 0.5) / many), t = facing(x, 0.3 * sin(k * 2.4) + (k % 2 ? 0 : 0.5))
+        if (here(x, z) && open(x, z, 1.4)) place(x, ground(x, z) - 0.05, z, 1, 1, 1, KIND.bale, t)
+      }
+    } else if (crop === CROP.pumpkin || crop === CROP.cabbage) {
+      const [x, z] = placed((a + c) / 2 + 1.2, (b + d) / 2 + 1.2)
+      if (here(x, z) && open(x, z, 1)) place(x, ground(x, z) - 0.05, z, 1, 1, 1, KIND.scarecrow, facing(x, f * 2.4))
+    }
+    // On the border behind it: poplars in a line, a hedge, or nothing at all.
+    const kind = (f * 5) % 7, n = Math.round((c - a) / (kind === 1 ? 5.5 : 3.2))
+    if (kind < 3) for (let k = 0; k <= n; k++) {
+      const [x, z] = placed(a + (c - a) * k / n + 0.8 * (roll() - 0.5), b - 2), size = roll(), t = roll()
+      if (!here(x, z) || way(x, z)[0] < 4.5 || !BUILT.every(([p, q, r]) => hypot(x - p, z - q) > r - 3) || !open(x, z, 1) || field(x, z, 0.9) >= 0 || lands(x, z).farm < 0.4) continue
+      if (kind === 1) tree(x, z, 0.85 + 0.35 * size, 0.17 + 0.13 * t)
+      else if (size > 0.16) bush(x, z, 0.55 + 0.4 * size, 0.2 + 0.2 * t)
+    }
+  }
+}
 // `trees`: what of it shows from far away, for woods.bin.
 export function plot(i, j, trees = []) {
   const note = (...tree) => trees.push(tree)
@@ -97,6 +143,7 @@ export function plot(i, j, trees = []) {
     else if (luck > 0.93) { if (free(x, z, 1)) kind < 0.6 ? bush(x, z, 0.4 + 0.5 * size, 0.2 + 0.35 * kind) : stone(x, z, 0.3 + 0.9 * size * size) }
     else if (sea < 60 && luck > 0.9 && free(x, z, 1)) palm(x, z, 0.8 + 0.5 * size)
   }
+  farmed(place, tree, bush, note, x0, z0)
   const records = new Float32Array(v)
   return { v: records, walls: barriers(records, 1e9), x: x0 + TILE / 2, z: z0 + TILE / 2, y: ground(x0 + TILE / 2, z0 + TILE / 2) }
 }
@@ -111,10 +158,13 @@ export const turf = kept(320, (i, j) => {
   if (climb && cz > -79.75) return new Float32Array(0)
   const share = lands(cx, cz), { jungle, desert, alps } = share, shade = thick(cx, cz, share), dark = max(shade.woods, shade.jungle), wild = share.woods + jungle > 0.5
   if (desert > 0.62 && ponds(cx, cz) > 40) return new Float32Array(0)
+  const tilled = share.farm > 0.2
   // Under the trees grass is thin.
   const many = 250 - 130 * shade.woods - 60 * shade.jungle, icy = alps > 0.2
   for (let n = 0; n < many; n++) {
     const x = cx + (roll() - 0.5) * TURF, z = cz + (roll() - 0.5) * TURF, t = roll(), r = roll()
+    if (tilled) { const f = field(x, z, 0.12); if (f >= 0 && FIELDS[f][4] !== CROP.orchard) continue }
+    if (roofed(x, z)) continue
     const high = ground(x, z)
     if (high < 0.5) continue
     const bare = soil(x, z, high).sand
@@ -130,8 +180,11 @@ export const turf = kept(320, (i, j) => {
 // The low green of the woods and the jungle, for the eyes only.
 export const brush = kept(140, (i, j) => {
   const v = []
-  if (max(abs(i + 0.5), abs(j + 0.5)) * BRUSH > 190) low((...record) => v.push(...record), dice(i, j, 907), free, i * BRUSH, j * BRUSH)
-  return new Float32Array(v)
+  let tilt
+  if (max(abs(i + 0.5), abs(j + 0.5)) * BRUSH > 190) { tilt = beds((...record) => v.push(...record), i * BRUSH, j * BRUSH); low((...record) => v.push(...record), dice(i, j, 907), free, i * BRUSH, j * BRUSH) }
+  const all = new Float32Array(v)
+  if (tilt?.length) all.tilt = tilt
+  return all
 })
 
 // Trunks and stones near the walker, written into the free places at the end of the walls,

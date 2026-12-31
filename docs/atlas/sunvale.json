@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "11e8321d929cc5425d53e3c581ba2d3d002410c7",
+  "sourceCommit": "88f099933e46a3869ddcff72acad5329587f31c5",
   "planetId": "sunvale",
   "coordinateSystem": {
     "units": "metres",
@@ -844,8 +844,8 @@
       [23,12,"dry","alps",29.71,67.41,25,25,false,["cave-region-2"],"public_only"],
       [24,12,"dry","alps",31.36,62.64,25,25,false,["cave-region-2","summit"],"public_only"],
       [25,12,"dry","alps",27.35,62.72,25,25,false,["summit"],"public_only"],
-      [26,12,"dry","alps",43,83.72,25,25,true,["mountain-camp-under-the-horn-1","summit"],"public_only"],
-      [27,12,"dry","alps",29.85,85.36,25,25,true,["summit"],"public_only"],
+      [26,12,"dry","alps",43,83.72,25,25,true,["mountain-camp-under-the-horn-1","burrow-59","cave-room-15","cave-region-3","summit"],"public_only"],
+      [27,12,"dry","alps",29.85,85.36,25,25,true,["burrow-59","exit-9","cave-room-15","cave-region-3","summit"],"public_only"],
       [28,12,"dry","alps",0.67,63.62,25,25,true,["summit"],"public_only"],
       [29,12,"mixed","alps",-1.82,3.88,9,25,false,["summit"],"public_only"],
       [30,12,"water","sea",-4.03,-1.59,0,25,false,[],"public_only"],
@@ -908,8 +908,8 @@
       [23,13,"dry","alps",24.08,35.21,25,25,false,["burrow-8","cave-region-2"],"public_only"],
       [24,13,"dry","alps",20.02,43.72,25,25,false,["cave-region-2","summit"],"public_only"],
       [25,13,"dry","alps",36.47,74.76,25,25,true,["summit"],"public_only"],
-      [26,13,"dry","alps",83.35,154.31,25,25,true,["mountain-top-of-the-top-0","mountain-camp-under-the-horn-1","mountain-way-up-the-horn-2","summit"],"public_only"],
-      [27,13,"dry","alps",80.17,158,25,25,true,["mountain-top-of-the-top-0","mountain-way-up-the-horn-2","burrow-58","summit"],"public_only"],
+      [26,13,"dry","alps",83.35,154.31,25,25,true,["mountain-top-of-the-top-0","mountain-camp-under-the-horn-1","mountain-way-up-the-horn-2","cave-room-15","cave-room-16","cave-room-18","cave-region-3","summit"],"public_only"],
+      [27,13,"dry","alps",80.17,158,25,25,true,["mountain-top-of-the-top-0","mountain-way-up-the-horn-2","burrow-58","cave-room-15","cave-room-16","cave-room-17","cave-room-18","cave-region-3","summit"],"public_only"],
       [28,13,"dry","alps",21.8,96.74,25,25,true,["mountain-way-up-the-horn-2","summit"],"public_only"],
       [29,13,"mixed","alps",-0.83,53,23,25,true,["summit"],"public_only"],
       [30,13,"water","sea",-3.12,-0.82,0,25,false,[],"public_only"],
@@ -972,8 +972,8 @@
       [23,14,"dry","alps",25.36,43.46,25,25,false,["cave-room-13","cave-region-2"],"public_only"],
       [24,14,"dry","alps",19.18,47.16,25,25,false,["cave-region-2","summit"],"public_only"],
       [25,14,"dry","alps",31.77,79.15,25,25,true,["summit"],"public_only"],
-      [26,14,"dry","alps",75.63,149.62,25,25,true,["mountain-top-of-the-top-0","mountain-way-up-the-horn-2","summit"],"public_only"],
-      [27,14,"dry","alps",86.12,158,25,25,true,["mountain-top-of-the-top-0","mountain-way-up-the-horn-2","burrow-58","summit"],"public_only"],
+      [26,14,"dry","alps",75.63,149.62,25,25,true,["mountain-top-of-the-top-0","mountain-way-up-the-horn-2","cave-room-18","cave-room-19","cave-region-3","summit"],"public_only"],
+      [27,14,"dry","alps",86.12,158,25,25,true,["mountain-top-of-the-top-0","mountain-way-up-the-horn-2","burrow-58","cave-room-18","cave-room-19","cave-region-3","summit"],"public_only"],
       [28,14,"dry","alps",23.45,98.84,25,25,true,["mountain-way-up-the-horn-2","summit"],"public_only"],
       [29,14,"dry","alps",0.21,46.73,25,25,true,["summit"],"public_only"],
       [30,14,"mixed","alps",-2.7,0.24,1,25,false,[],"public_only"],
@@ -1036,8 +1036,8 @@
       [23,15,"dry","alps",20.63,42.95,25,25,true,["cave-region-2"],"public_only"],
       [24,15,"dry","alps",18.46,32.8,25,25,true,["cave-region-2","summit"],"public_only"],
       [25,15,"dry","alps",24.54,62.97,25,25,false,["summit"],"public_only"],
-      [26,15,"dry","alps",45.95,82.97,25,25,true,["summit"],"public_only"],
-      [27,15,"dry","alps",50.56,86.93,25,25,true,["summit"],"public_only"],
+      [26,15,"dry","alps",45.95,82.97,25,25,true,["cave-region-3","summit"],"public_only"],
+      [27,15,"dry","alps",50.56,86.93,25,25,true,["cave-region-3","summit"],"public_only"],
       [28,15,"dry","alps",17.31,72.36,25,25,true,["summit"],"public_only"],
       [29,15,"dry","alps",0.79,41.7,25,25,true,["summit"],"public_only"],
       [30,15,"mixed","alps",-2.31,0.46,5,25,false,[],"public_only"],
@@ -1100,8 +1100,8 @@
       [23,16,"dry","alps",20.78,51.25,25,25,true,["cave-region-2"],"public_only"],
       [24,16,"dry","alps",23.23,46.07,25,25,true,["cave-region-2","summit"],"public_only"],
       [25,16,"dry","alps",29.15,51.01,25,25,false,["summit"],"public_only"],
-      [26,16,"dry","alps",24.24,55.76,25,25,true,["summit"],"public_only"],
-      [27,16,"dry","alps",23.12,44.43,25,25,true,["summit"],"public_only"],
+      [26,16,"dry","alps",24.24,55.76,25,25,true,["cave-region-3","summit"],"public_only"],
+      [27,16,"dry","alps",23.12,44.43,25,25,true,["cave-region-3","summit"],"public_only"],
       [28,16,"dry","alps",20.41,33.69,25,25,true,["burrow-18","summit"],"public_only"],
       [29,16,"dry","alps",0.34,22.68,25,25,false,["summit"],"public_only"],
       [30,16,"mixed","alps",-2.7,0.33,3,25,false,[],"public_only"],
@@ -1225,7 +1225,7 @@
       [20,18,"dry","alps",0.85,42.33,25,25,false,[],"public_only"],
       [21,18,"dry","alps",32.4,87.36,25,25,false,[],"public_only"],
       [22,18,"dry","alps",50.39,78.72,25,25,false,[],"public_only"],
-      [23,18,"dry","alps",24.4,55.12,25,25,true,["signpost-signpost-7"],"public_only"],
+      [23,18,"dry","alps",24.4,55.12,25,25,true,["signpost-signpost-8"],"public_only"],
       [24,18,"dry","alps",24.04,39.26,25,25,true,["hamlet-alps-2"],"public_only"],
       [25,18,"dry","alps",24,25.87,25,25,true,["hamlet-alps-2"],"public_only"],
       [26,18,"dry","alps",24,26.33,25,25,true,["activity-snow-dog-contest-3","hamlet-alps-2"],"public_only"],
@@ -2072,7 +2072,7 @@
       [35,31,"dry","valley",9.31,28.08,25,25,true,[],"public_only"],
       [36,31,"dry","coast",22.83,30.94,25,25,false,[],"public_only"],
       [37,31,"dry","coast",8.46,21.8,25,25,false,[],"public_only"],
-      [38,31,"dry","coast",3.37,7.16,25,25,true,["signpost-signpost-5"],"public_only"],
+      [38,31,"dry","coast",3.37,7.16,25,25,true,["signpost-signpost-6"],"public_only"],
       [39,31,"dry","coast",1.07,3.28,25,25,true,[],"public_only"],
       [40,31,"mixed","coast",-1.83,0.78,10,25,true,[],"public_only"],
       [41,31,"water","sea",-4.73,-1.56,0,25,false,[],"public_only"],
@@ -2185,7 +2185,7 @@
       [20,33,"mixed","jungle",-1.23,3.91,20,25,true,[],"public_only"],
       [21,33,"dry","jungle",2.88,17.7,25,25,true,[],"public_only"],
       [22,33,"dry","jungle",9.33,18.43,25,25,true,[],"public_only"],
-      [23,33,"dry","jungle",9.05,13.91,25,25,true,["signpost-signpost-4"],"public_only"],
+      [23,33,"dry","jungle",9.05,13.91,25,25,true,["signpost-signpost-5"],"public_only"],
       [24,33,"dry","jungle",5.1,9.85,25,25,true,[],"public_only"],
       [25,33,"dry","jungle",4.15,7.37,25,25,false,[],"public_only"],
       [26,33,"dry","jungle",6.52,19.78,25,25,false,[],"public_only"],
@@ -2264,7 +2264,7 @@
       [35,34,"dry","valley",6.11,25.38,25,25,true,[],"public_only"],
       [36,34,"dry","coast",5.29,26.42,25,25,true,[],"public_only"],
       [37,34,"dry","coast",4.02,15.94,25,25,true,[],"public_only"],
-      [38,34,"dry","coast",3.34,6.04,25,25,true,["signpost-signpost-3","burrow-37"],"public_only"],
+      [38,34,"dry","coast",3.34,6.04,25,25,true,["signpost-signpost-4","burrow-37"],"public_only"],
       [39,34,"dry","coast",1.73,3.13,25,25,true,["harbour-jetty-0","harbour-ramp-1","exit-3"],"public_only"],
       [40,34,"mixed","coast",-1.56,1.66,15,25,true,["harbour-jetty-0","harbour-ramp-1","signpost-signpost-0"],"public_only"],
       [41,34,"water","sea",-4.61,-1.93,0,25,false,["harbour-ramp-1"],"public_only"],
@@ -2306,8 +2306,8 @@
       [13,35,"dry","jungle",1.91,3.97,25,25,true,["hamlet-reeds-3"],"public_only"],
       [14,35,"dry","jungle",1.92,7.33,25,25,true,["hamlet-reeds-3"],"public_only"],
       [15,35,"dry","jungle",2.07,8.38,25,25,true,[],"public_only"],
-      [16,35,"dry","jungle",2.44,8.79,25,25,true,["signpost-signpost-6"],"public_only"],
-      [17,35,"dry","jungle",2.77,5.81,25,25,true,["signpost-signpost-6"],"public_only"],
+      [16,35,"dry","jungle",2.44,8.79,25,25,true,["signpost-signpost-7"],"public_only"],
+      [17,35,"dry","jungle",2.77,5.81,25,25,true,["signpost-signpost-7"],"public_only"],
       [18,35,"dry","jungle",2.79,5.86,25,25,true,["activity-museum-of-ropes-9","burrow-26"],"public_only"],
       [19,35,"mixed","jungle",-1.13,3.3,15,25,true,[],"public_only"],
       [20,35,"mixed","jungle",-0.57,10.71,23,25,false,[],"public_only"],
@@ -2514,7 +2514,7 @@
       [29,38,"dry","woods",8.68,11.45,25,25,false,["activity-scarecrow-who-is-not-7","sky-skytown-0","burrow-41","cave-region-0","sky-region"],"public_only"],
       [30,38,"dry","woods",9.78,14.75,25,25,false,["sky-skytown-0","cave-region-0","sky-region"],"public_only"],
       [31,38,"dry","woods",9.07,11.48,25,25,true,["sky-skytown-0","cave-region-0","sky-region"],"public_only"],
-      [32,38,"dry","woods",4.36,9.33,25,25,true,["sky-skytown-0","signpost-signpost-2","cave-region-0","sky-region"],"public_only"],
+      [32,38,"dry","woods",4.35,9.3,25,25,true,["sky-skytown-0","signpost-signpost-3","cave-region-0","sky-region"],"public_only"],
       [33,38,"dry","woods",2.2,6.94,25,25,false,["cave-room-9","cave-region-0"],"public_only"],
       [34,38,"dry","woods",2.2,6.34,25,25,false,["cave-region-0"],"public_only"],
       [35,38,"dry","woods",5.27,8.4,25,25,false,["cave-region-0"],"public_only"],
@@ -2578,8 +2578,8 @@
       [29,39,"dry","woods",8.53,13.1,25,25,false,["sky-skytown-0","cave-room-0","cave-region-0","sky-region"],"public_only"],
       [30,39,"dry","woods",9.28,14.22,25,25,false,["sky-skytown-0","cave-room-0","cave-region-0","sky-region"],"public_only"],
       [31,39,"dry","woods",8.83,13.1,25,25,false,["sky-skytown-0","cave-region-0","sky-region"],"public_only"],
-      [32,39,"dry","woods",5.4,9.22,25,25,true,["sky-skytown-0","cave-region-0","sky-region"],"public_only"],
-      [33,39,"dry","woods",2.2,5.55,25,25,false,["cave-region-0"],"public_only"],
+      [32,39,"dry","woods",5.31,9.14,25,25,true,["sky-skytown-0","cave-region-0","sky-region"],"public_only"],
+      [33,39,"dry","woods",2.2,5.3,25,25,false,["cave-region-0"],"public_only"],
       [34,39,"dry","woods",2.38,5.27,25,25,false,["cave-room-2","cave-room-8","cave-region-0"],"public_only"],
       [35,39,"dry","woods",5.14,9.22,25,25,false,["cave-room-2","cave-room-8","cave-region-0"],"public_only"],
       [36,39,"dry","woods",8.7,10.41,25,25,false,["cave-region-0"],"public_only"],
@@ -2640,13 +2640,13 @@
       [27,40,"dry","woods",9.4,13.78,25,25,false,[],"public_only"],
       [28,40,"dry","woods",8.82,14.39,25,25,false,["cave-room-0","cave-region-0"],"public_only"],
       [29,40,"dry","woods",12.49,14.95,25,25,false,["sky-skytown-0","cave-room-0","cave-region-0","sky-region"],"public_only"],
-      [30,40,"dry","woods",9.7,14.96,25,25,false,["sky-skytown-0","cave-room-0","cave-room-1","cave-region-0","sky-region"],"public_only"],
-      [31,40,"dry","woods",7.35,14.13,25,25,false,["sky-skytown-0","cave-room-1","cave-region-0","sky-region"],"public_only"],
-      [32,40,"dry","woods",6.93,10.2,25,25,true,["sky-skytown-0","cave-room-1","cave-region-0","sky-region"],"public_only"],
-      [33,40,"dry","woods",2.2,6.93,25,25,true,["cave-region-0"],"public_only"],
-      [34,40,"dry","woods",2.2,5.41,25,25,false,["cave-room-2","cave-region-0"],"public_only"],
-      [35,40,"dry","woods",5.58,9.71,25,25,false,["cave-room-2","cave-region-0"],"public_only"],
-      [36,40,"dry","woods",8.77,10.24,25,25,false,["cave-room-6","cave-region-0"],"public_only"],
+      [30,40,"dry","woods",9.76,14.96,25,25,false,["sky-skytown-0","cave-room-0","cave-room-1","cave-region-0","sky-region"],"public_only"],
+      [31,40,"dry","woods",7.15,14.13,25,25,false,["sky-skytown-0","cave-room-1","cave-region-0","sky-region"],"public_only"],
+      [32,40,"dry","woods",5.77,10.19,25,25,true,["sky-skytown-0","signpost-signpost-2","cave-room-1","cave-region-0","sky-region"],"public_only"],
+      [33,40,"dry","woods",2.2,6.62,25,25,true,["signpost-signpost-2","cave-region-0"],"public_only"],
+      [34,40,"dry","woods",2.2,6.79,25,25,true,["cave-room-2","cave-region-0"],"public_only"],
+      [35,40,"dry","woods",5.86,9.11,25,25,false,["farm-farm-0","cave-room-2","cave-region-0"],"public_only"],
+      [36,40,"dry","woods",7.63,9.26,25,25,false,["farm-farm-0","cave-room-6","cave-region-0"],"public_only"],
       [37,40,"dry","woods",8.82,12.1,25,25,false,["cave-room-6","cave-region-0"],"public_only"],
       [38,40,"dry","woods",9,11.28,25,25,false,["activity-dog-paddle-club-1"],"public_only"],
       [39,40,"dry","woods",9.12,10.13,25,25,false,["activity-dog-paddle-club-1"],"public_only"],
@@ -2702,16 +2702,16 @@
       [25,41,"dry","woods",7.55,14.54,25,25,false,[],"public_only"],
       [26,41,"dry","woods",12.83,15.24,25,25,false,[],"public_only"],
       [27,41,"dry","woods",12.79,17.59,25,25,false,[],"public_only"],
-      [28,41,"dry","woods",12.97,17.18,25,25,false,["cave-region-0"],"public_only"],
+      [28,41,"dry","woods",13.02,17.18,25,25,false,["cave-region-0"],"public_only"],
       [29,41,"dry","woods",0.5,13.62,25,25,false,["cave-region-0"],"public_only"],
-      [30,41,"dry","desert",1.94,11.2,25,25,false,["cave-room-1","cave-room-5","cave-region-0"],"public_only"],
-      [31,41,"dry","desert",5.98,8.33,25,25,false,["cave-room-1","cave-region-0"],"public_only"],
-      [32,41,"dry","desert",5.93,8.89,25,25,true,["cave-room-1","cave-region-0"],"public_only"],
-      [33,41,"dry","desert",3.59,7.49,25,25,true,["cave-room-4","cave-region-0"],"public_only"],
-      [34,41,"dry","desert",3,5.39,25,25,false,["cave-region-0"],"public_only"],
-      [35,41,"dry","woods",4.94,7.2,25,25,false,["cave-region-0"],"public_only"],
-      [36,41,"dry","woods",6.33,9.94,25,25,false,["cave-room-6","cave-region-0"],"public_only"],
-      [37,41,"dry","woods",9,15.88,25,25,false,["cave-room-6","cave-region-0"],"public_only"],
+      [30,41,"dry","woods",1.98,10.95,25,25,false,["farm-field-6","farm-field-7","cave-room-1","cave-room-5","cave-region-0"],"public_only"],
+      [31,41,"dry","farm",5.91,7.57,25,25,false,["farm-field-6","farm-field-7","farm-field-14","farm-field-15","cave-room-1","cave-region-0"],"public_only"],
+      [32,41,"dry","farm",5.29,6.55,25,25,true,["farm-field-14","farm-field-15","farm-field-16","farm-field-21","farm-field-22","cave-room-1","cave-region-0"],"public_only"],
+      [33,41,"dry","farm",4.33,6.13,25,25,true,["farm-field-23","farm-field-26","farm-field-27","cave-room-4","cave-region-0"],"public_only"],
+      [34,41,"dry","farm",4.16,7.18,25,25,true,["farm-field-26","cave-region-0"],"public_only"],
+      [35,41,"dry","woods",7.08,7.6,25,25,true,["farm-farm-0","cave-region-0"],"public_only"],
+      [36,41,"dry","woods",7.6,8.89,25,25,true,["farm-farm-0","cave-room-6","cave-region-0"],"public_only"],
+      [37,41,"dry","woods",8.99,15.88,25,25,false,["cave-room-6","cave-region-0"],"public_only"],
       [38,41,"dry","woods",9,15.92,25,25,false,[],"public_only"],
       [39,41,"dry","woods",9.14,12.3,25,25,false,[],"public_only"],
       [40,41,"dry","woods",6.07,11.7,25,25,false,[],"public_only"],
@@ -2765,16 +2765,16 @@
       [24,42,"dry","woods",7.15,10.47,25,25,false,[],"public_only"],
       [25,42,"dry","woods",8.36,12.7,25,25,false,[],"public_only"],
       [26,42,"dry","woods",12.38,15.09,25,25,false,[],"public_only"],
-      [27,42,"dry","woods",12.77,16.54,25,25,false,[],"public_only"],
-      [28,42,"dry","woods",3.83,15.22,25,25,false,["cave-region-0"],"public_only"],
+      [27,42,"dry","woods",12.86,16.54,25,25,false,[],"public_only"],
+      [28,42,"dry","woods",4.37,15.22,25,25,false,["cave-region-0"],"public_only"],
       [29,42,"mixed","desert",-2.4,2.86,11,25,false,["cave-region-0"],"public_only"],
-      [30,42,"dry","desert",0.23,8.44,25,25,false,["cave-room-5","cave-region-0"],"public_only"],
-      [31,42,"dry","desert",5.81,11.19,25,25,false,["cave-region-0"],"public_only"],
-      [32,42,"dry","desert",4.72,10.7,25,25,true,["exit-2","cave-region-0"],"public_only"],
-      [33,42,"dry","desert",3.58,5.54,25,25,true,["cave-region-0"],"public_only"],
-      [34,42,"dry","desert",2.89,5.91,25,25,false,["cave-region-0"],"public_only"],
-      [35,42,"dry","desert",4.57,9.96,25,25,false,["cave-region-0"],"public_only"],
-      [36,42,"dry","woods",6.84,10.66,25,25,false,["cave-region-0"],"public_only"],
+      [30,42,"dry","desert",0.23,7.85,25,25,false,["farm-field-7","farm-field-8","cave-room-5","cave-region-0"],"public_only"],
+      [31,42,"dry","farm",6.07,6.84,25,25,false,["farm-field-7","farm-field-8","farm-field-15","farm-field-17","farm-heart-1","cave-region-0"],"public_only"],
+      [32,42,"dry","desert",4.72,8.69,25,25,true,["farm-field-15","farm-field-16","farm-field-22","exit-2","cave-region-0"],"public_only"],
+      [33,42,"dry","desert",4.46,5.72,25,25,true,["farm-field-26","farm-field-27","cave-region-0"],"public_only"],
+      [34,42,"dry","farm",5.23,6.49,25,25,false,["farm-field-26","farm-field-28","farm-field-32","cave-region-0"],"public_only"],
+      [35,42,"dry","farm",6.54,7.54,25,25,true,["farm-field-32","farm-field-33","farm-field-35","farm-field-39","farm-farm-0","cave-region-0"],"public_only"],
+      [36,42,"dry","woods",6.86,9.7,25,25,false,["farm-field-35","farm-field-39","farm-farm-0","cave-region-0"],"public_only"],
       [37,42,"dry","woods",9,11.5,25,25,false,["cave-region-0"],"public_only"],
       [38,42,"dry","woods",9,12.45,25,25,false,[],"public_only"],
       [39,42,"dry","woods",8.88,11.52,25,25,false,[],"public_only"],
@@ -2829,17 +2829,17 @@
       [24,43,"dry","woods",8.27,10.38,25,25,false,["burrow-0"],"public_only"],
       [25,43,"dry","woods",9.14,13.41,25,25,false,[],"public_only"],
       [26,43,"dry","woods",10.6,13.83,25,25,false,[],"public_only"],
-      [27,43,"dry","woods",8.03,12.55,25,25,false,[],"public_only"],
-      [28,43,"dry","desert",5.23,10.17,25,25,false,["cave-region-0"],"public_only"],
-      [29,43,"dry","desert",1.58,7.39,25,25,false,["burrow-31","cave-region-0"],"public_only"],
-      [30,43,"dry","desert",1.89,4.76,25,25,false,["cave-region-0"],"public_only"],
-      [31,43,"dry","desert",4.14,6.22,25,25,false,["pyramid-great-pyramid-0","cave-region-0"],"public_only"],
-      [32,43,"dry","desert",4.84,5.3,25,25,false,["pyramid-great-pyramid-0","exit-2","cave-region-0"],"public_only"],
+      [27,43,"dry","woods",7.98,12.55,25,25,false,[],"public_only"],
+      [28,43,"dry","farm",6.06,10.51,25,25,false,["farm-field-0","farm-field-1","cave-region-0"],"public_only"],
+      [29,43,"dry","desert",1.58,6.7,25,25,false,["farm-field-0","farm-field-1","farm-field-2","farm-field-3","burrow-31","cave-region-0"],"public_only"],
+      [30,43,"dry","farm",2,6.45,25,25,false,["farm-field-2","farm-field-3","farm-field-8","farm-field-9","farm-field-10","cave-region-0"],"public_only"],
+      [31,43,"dry","farm",5,6.54,25,25,false,["farm-field-8","farm-field-9","farm-field-10","farm-field-17","pyramid-great-pyramid-0","cave-region-0"],"public_only"],
+      [32,43,"dry","desert",4.84,5.31,25,25,false,["pyramid-great-pyramid-0","exit-2","cave-region-0"],"public_only"],
       [33,43,"dry","desert",4.79,5,25,25,true,["pyramid-great-pyramid-0","cave-region-0"],"public_only"],
-      [34,43,"dry","desert",4.61,8.08,25,25,false,["pyramid-great-pyramid-0","cave-region-0"],"public_only"],
-      [35,43,"dry","desert",3.2,9.32,25,25,false,["burrow-50","cave-region-0"],"public_only"],
-      [36,43,"dry","desert",5.75,12.41,25,25,false,["cave-region-0"],"public_only"],
-      [37,43,"dry","woods",8.96,12.39,25,25,false,["cave-region-0"],"public_only"],
+      [34,43,"dry","desert",4.86,6.5,25,25,false,["farm-field-28","farm-field-32","farm-field-34","pyramid-great-pyramid-0","cave-region-0"],"public_only"],
+      [35,43,"dry","farm",5.27,7.17,25,25,true,["farm-field-32","farm-field-33","farm-field-34","farm-field-35","farm-field-36","farm-field-39","burrow-50","cave-region-0"],"public_only"],
+      [36,43,"dry","farm",6.6,9.67,25,25,false,["farm-field-35","farm-field-36","farm-field-39","farm-field-40","cave-region-0"],"public_only"],
+      [37,43,"dry","woods",9.52,12.48,25,25,false,["farm-field-40","cave-region-0"],"public_only"],
       [38,43,"dry","woods",11.5,13.07,25,25,false,[],"public_only"],
       [39,43,"dry","woods",7.66,12.43,25,25,false,[],"public_only"],
       [40,43,"dry","woods",5.34,8.84,25,25,false,[],"public_only"],
@@ -2894,16 +2894,16 @@
       [25,44,"dry","woods",7.83,13.52,25,25,false,[],"public_only"],
       [26,44,"dry","woods",6.96,13.71,25,25,false,[],"public_only"],
       [27,44,"dry","woods",5.96,10.19,25,25,false,[],"public_only"],
-      [28,44,"dry","desert",4.79,7.46,25,25,false,[],"public_only"],
-      [29,44,"dry","desert",3.32,7.27,25,25,false,[],"public_only"],
-      [30,44,"dry","desert",3.02,5.96,25,25,false,[],"public_only"],
-      [31,44,"dry","desert",4.71,5.94,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
+      [28,44,"dry","farm",5.72,7.23,25,25,false,["farm-field-0","farm-field-1"],"public_only"],
+      [29,44,"dry","farm",5.46,6.03,25,25,false,["farm-field-0","farm-field-1","farm-field-3"],"public_only"],
+      [30,44,"dry","farm",5.38,5.96,25,25,false,["farm-field-3","farm-field-9","farm-field-10"],"public_only"],
+      [31,44,"dry","desert",5,5.79,25,25,false,["farm-field-9","farm-field-10","pyramid-great-pyramid-0"],"public_only"],
       [32,44,"dry","desert",5,5,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
       [33,44,"dry","desert",5,5,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
-      [34,44,"dry","desert",4.91,5,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
-      [35,44,"dry","desert",3.85,11.77,25,25,false,[],"public_only"],
-      [36,44,"dry","desert",6.07,12.43,25,25,false,[],"public_only"],
-      [37,44,"dry","woods",8.48,12.56,25,25,false,[],"public_only"],
+      [34,44,"dry","desert",4.92,5.25,25,25,false,["farm-field-34","pyramid-great-pyramid-0"],"public_only"],
+      [35,44,"dry","farm",5.38,6.84,25,25,true,["farm-field-34","farm-field-35","farm-field-36","farm-field-37"],"public_only"],
+      [36,44,"dry","farm",6.28,9.07,25,25,false,["farm-field-35","farm-field-36","farm-field-37","farm-field-40","farm-field-41"],"public_only"],
+      [37,44,"dry","woods",9.48,12.63,25,25,false,["farm-field-40","farm-field-41"],"public_only"],
       [38,44,"dry","woods",11.77,13.02,25,25,false,[],"public_only"],
       [39,44,"dry","woods",6.48,11.85,25,25,false,[],"public_only"],
       [40,44,"dry","woods",4.24,7.36,25,25,false,["burrow-56"],"public_only"],
@@ -2958,16 +2958,16 @@
       [25,45,"dry","woods",7.68,9.21,25,25,false,[],"public_only"],
       [26,45,"dry","woods",6.55,9.71,25,25,false,[],"public_only"],
       [27,45,"dry","woods",6.76,11.93,25,25,false,[],"public_only"],
-      [28,45,"dry","woods",5.41,9.13,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
-      [29,45,"dry","desert",5.87,6.1,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
+      [28,45,"dry","woods",5.93,9.16,25,25,false,["farm-field-1","pyramid-labyrinth-pyramid-1"],"public_only"],
+      [29,45,"dry","desert",5.89,6.05,25,25,false,["farm-field-1","pyramid-labyrinth-pyramid-1"],"public_only"],
       [30,45,"dry","desert",5.9,6,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
       [31,45,"dry","desert",5.1,6,25,25,false,["pyramid-great-pyramid-0","pyramid-labyrinth-pyramid-1"],"public_only"],
       [32,45,"dry","desert",5,5.2,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
       [33,45,"dry","desert",5,5,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
-      [34,45,"dry","desert",5,5.74,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
-      [35,45,"dry","desert",5.14,8.21,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
-      [36,45,"dry","desert",5.82,7.86,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
-      [37,45,"dry","woods",6.17,13.05,25,25,false,["pyramid-small-pyramid-2","burrow-2"],"public_only"],
+      [34,45,"dry","desert",5,6.19,25,25,true,["pyramid-great-pyramid-0"],"public_only"],
+      [35,45,"dry","farm",6,6.51,25,25,true,["farm-field-36","farm-field-37","pyramid-small-pyramid-2"],"public_only"],
+      [36,45,"dry","farm",5.94,8.02,25,25,false,["farm-field-36","farm-field-37","farm-field-41","pyramid-small-pyramid-2"],"public_only"],
+      [37,45,"dry","woods",6.18,13.02,25,25,false,["farm-field-41","pyramid-small-pyramid-2","burrow-2"],"public_only"],
       [38,45,"dry","woods",12.31,13.88,25,25,false,[],"public_only"],
       [39,45,"dry","woods",7.22,13.3,25,25,false,[],"public_only"],
       [40,45,"dry","woods",4.37,7.02,25,25,false,[],"public_only"],
@@ -3025,14 +3025,14 @@
       [28,46,"dry","woods",6,9.95,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
       [29,46,"dry","desert",6,6,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
       [30,46,"dry","desert",6,6,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
-      [31,46,"dry","desert",5.51,6.49,25,25,false,["pyramid-great-pyramid-0","pyramid-labyrinth-pyramid-1"],"public_only"],
-      [32,46,"dry","desert",5,7.12,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
-      [33,46,"dry","desert",4.94,5.82,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
-      [34,46,"dry","desert",5.04,6.08,25,25,false,["pyramid-great-pyramid-0"],"public_only"],
-      [35,46,"dry","desert",5.99,6,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
+      [31,46,"dry","desert",5.51,6.27,25,25,false,["farm-field-18","pyramid-great-pyramid-0","pyramid-labyrinth-pyramid-1"],"public_only"],
+      [32,46,"dry","desert",5,6.46,25,25,false,["farm-field-18","pyramid-great-pyramid-0"],"public_only"],
+      [33,46,"dry","desert",5,5.76,25,25,false,["farm-field-18","pyramid-great-pyramid-0"],"public_only"],
+      [34,46,"dry","desert",5.04,6.19,25,25,true,["farm-field-29","pyramid-great-pyramid-0"],"public_only"],
+      [35,46,"dry","desert",5.98,6.22,25,25,true,["pyramid-small-pyramid-2"],"public_only"],
       [36,46,"dry","desert",6,6,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
-      [37,46,"dry","desert",6,11.06,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
-      [38,46,"dry","woods",11.67,13.86,25,25,false,[],"public_only"],
+      [37,46,"dry","woods",6,10.99,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
+      [38,46,"dry","woods",11.64,13.86,25,25,false,[],"public_only"],
       [39,46,"dry","woods",7.12,12,25,25,false,[],"public_only"],
       [40,46,"dry","woods",2.94,8.52,25,25,false,[],"public_only"],
       [41,46,"dry","woods",1.26,3.36,25,25,false,["island_landmark-the-fence-9"],"public_only"],
@@ -3086,15 +3086,15 @@
       [25,47,"dry","woods",3.94,8.35,25,25,false,[],"public_only"],
       [26,47,"dry","woods",5.04,10.89,25,25,false,[],"public_only"],
       [27,47,"dry","woods",8.72,11.86,25,25,false,[],"public_only"],
-      [28,47,"dry","woods",5.99,11.18,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
-      [29,47,"dry","desert",5.54,6.32,25,25,false,["pyramid-labyrinth-pyramid-1","burrow-1"],"public_only"],
-      [30,47,"dry","desert",5.97,9.53,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
-      [31,47,"dry","desert",6.19,13.89,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
-      [32,47,"dry","desert",5.94,13.45,25,25,false,[],"public_only"],
-      [33,47,"dry","desert",4.97,7.7,25,25,false,[],"public_only"],
-      [34,47,"dry","desert",5.5,7.33,25,25,false,[],"public_only"],
-      [35,47,"dry","desert",6,6.85,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
-      [36,47,"dry","desert",6,6.98,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
+      [28,47,"dry","woods",6.04,11.18,25,25,false,["pyramid-labyrinth-pyramid-1"],"public_only"],
+      [29,47,"dry","woods",5.77,6.48,25,25,false,["pyramid-labyrinth-pyramid-1","burrow-1"],"public_only"],
+      [30,47,"dry","desert",5.19,6.83,25,25,true,["farm-field-12","pyramid-labyrinth-pyramid-1"],"public_only"],
+      [31,47,"dry","farm",5.36,6.9,25,25,true,["farm-field-11","farm-field-12","farm-field-18","farm-field-19","pyramid-labyrinth-pyramid-1"],"public_only"],
+      [32,47,"dry","farm",5.73,6.59,25,25,false,["farm-field-12","farm-field-18","farm-field-19"],"public_only"],
+      [33,47,"dry","farm",5.55,6.77,25,25,true,["farm-field-18","farm-field-19","farm-field-24"],"public_only"],
+      [34,47,"dry","farm",5.48,6.5,25,25,true,["farm-field-24","farm-field-29","farm-field-30","farm-field-31"],"public_only"],
+      [35,47,"dry","desert",5.96,6.48,25,25,false,["farm-field-30","farm-field-31","pyramid-small-pyramid-2"],"public_only"],
+      [36,47,"dry","desert",6,6.82,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
       [37,47,"dry","woods",6.03,14.43,25,25,false,["pyramid-small-pyramid-2"],"public_only"],
       [38,47,"dry","woods",7.16,13.77,25,25,false,["burrow-39"],"public_only"],
       [39,47,"dry","woods",4.78,11.37,25,25,false,[],"public_only"],
@@ -3151,15 +3151,15 @@
       [26,48,"dry","woods",1.07,7.99,25,25,false,[],"public_only"],
       [27,48,"dry","woods",3.98,8.4,25,25,false,[],"public_only"],
       [28,48,"dry","woods",3.9,7.95,25,25,false,[],"public_only"],
-      [29,48,"dry","woods",4.4,6.92,25,25,false,[],"public_only"],
-      [30,48,"dry","desert",6.52,12.29,25,25,false,[],"public_only"],
-      [31,48,"dry","desert",8.61,14.85,25,25,false,[],"public_only"],
-      [32,48,"dry","desert",7.69,14.69,25,25,false,[],"public_only"],
-      [33,48,"dry","desert",5.57,10.15,25,25,false,["burrow-16"],"public_only"],
-      [34,48,"dry","desert",5.95,9.05,25,25,false,[],"public_only"],
-      [35,48,"dry","desert",6.97,9.95,25,25,false,[],"public_only"],
-      [36,48,"dry","woods",6.57,12.45,25,25,false,[],"public_only"],
-      [37,48,"dry","woods",7.58,15.08,25,25,false,[],"public_only"],
+      [29,48,"dry","woods",3.87,7,25,25,false,[],"public_only"],
+      [30,48,"dry","farm",4.36,5.73,25,25,true,["farm-field-4","farm-field-5","farm-field-12"],"public_only"],
+      [31,48,"dry","farm",4.8,6.12,25,25,true,["farm-field-4","farm-field-5","farm-field-12","farm-field-13","farm-field-19"],"public_only"],
+      [32,48,"dry","farm",4.93,6.16,25,25,true,["farm-field-12","farm-field-13","farm-field-19","farm-field-20"],"public_only"],
+      [33,48,"dry","farm",5.14,7.21,25,25,true,["farm-field-19","farm-field-20","farm-field-24","farm-field-25","burrow-16"],"public_only"],
+      [34,48,"dry","farm",5.46,7.24,25,25,true,["farm-field-24","farm-field-25","farm-field-30","farm-field-31"],"public_only"],
+      [35,48,"dry","farm",6.63,7.84,25,25,false,["farm-field-30","farm-field-31","farm-field-38"],"public_only"],
+      [36,48,"dry","woods",6.43,12.42,25,25,false,[],"public_only"],
+      [37,48,"dry","woods",7.58,15.05,25,25,false,[],"public_only"],
       [38,48,"dry","woods",1.36,12.54,25,25,false,[],"public_only"],
       [39,48,"dry","woods",0.29,4.85,25,25,false,[],"public_only"],
       [40,48,"mixed","woods",-1.51,2.74,16,25,false,[],"public_only"],
@@ -3216,12 +3216,12 @@
       [27,49,"mixed","woods",0,3.99,24,25,false,[],"public_only"],
       [28,49,"dry","woods",2.05,4.34,25,25,false,[],"public_only"],
       [29,49,"dry","woods",2.52,4.98,25,25,false,[],"public_only"],
-      [30,49,"dry","woods",2.72,7.26,25,25,false,[],"public_only"],
-      [31,49,"dry","woods",7.14,10.62,25,25,false,[],"public_only"],
-      [32,49,"dry","woods",6.94,10.21,25,25,false,[],"public_only"],
-      [33,49,"dry","woods",6.16,9.35,25,25,false,["burrow-55"],"public_only"],
-      [34,49,"dry","woods",4.77,8.22,25,25,false,[],"public_only"],
-      [35,49,"dry","woods",2.59,8.06,25,25,false,[],"public_only"],
+      [30,49,"dry","woods",2.71,5.9,25,25,false,["farm-field-5"],"public_only"],
+      [31,49,"dry","woods",5.85,8.13,25,25,false,["farm-field-5","farm-field-13"],"public_only"],
+      [32,49,"dry","woods",5.73,8.3,25,25,false,["farm-field-13","farm-field-20"],"public_only"],
+      [33,49,"dry","woods",6.72,8.28,25,25,false,["farm-field-20","farm-field-25","burrow-55"],"public_only"],
+      [34,49,"dry","woods",4.76,7.46,25,25,false,["farm-field-25","farm-field-31"],"public_only"],
+      [35,49,"dry","woods",2.59,7.57,25,25,false,["farm-field-31"],"public_only"],
       [36,49,"dry","woods",2.02,7.63,25,25,false,[],"public_only"],
       [37,49,"dry","woods",0.93,7.93,25,25,false,[],"public_only"],
       [38,49,"mixed","woods",-1.26,4.09,18,25,false,[],"public_only"],
@@ -3280,7 +3280,7 @@
       [27,50,"mixed","woods",-2.42,1.19,7,25,false,[],"public_only"],
       [28,50,"mixed","woods",-0.93,2.77,22,25,false,[],"public_only"],
       [29,50,"dry","woods",0.25,2.74,25,25,false,[],"public_only"],
-      [30,50,"dry","woods",0.39,5.45,25,25,false,[],"public_only"],
+      [30,50,"dry","woods",0.39,5.47,25,25,false,[],"public_only"],
       [31,50,"dry","woods",1.03,6.38,25,25,false,[],"public_only"],
       [32,50,"dry","woods",1.45,6.72,25,25,false,["landmark-sandcastle-5"],"public_only"],
       [33,50,"dry","woods",1.71,6.46,25,25,false,["landmark-sandcastle-5"],"public_only"],
@@ -7114,6 +7114,1644 @@
       "public": true
     },
     {
+      "id": "farm-field-0",
+      "name": "Farm field 1, lavender",
+      "kind": "farm_field",
+      "position": [
+        -165.61221106561632,
+        6.457668073423935,
+        582.8426571871039
+      ],
+      "boundsXZ": [
+        -182.6981408431137,
+        564.9060545280382,
+        -148.52628128811895,
+        600.7792598461697
+      ],
+      "more": {
+        "crop": "lavender",
+        "corners": [
+          [
+            -182.7,
+            569.09
+          ],
+          [
+            -152.99,
+            564.91
+          ],
+          [
+            -178.23,
+            600.78
+          ],
+          [
+            -148.53,
+            596.59
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-1",
+      "name": "Farm field 2, maize",
+      "kind": "farm_field",
+      "position": [
+        -161.59228912833944,
+        5.8115415494220315,
+        625.7010312535358
+      ],
+      "boundsXZ": [
+        -181.63545270077168,
+        600.553830391693,
+        -141.54912555590712,
+        650.8482321153786
+      ],
+      "more": {
+        "crop": "maize",
+        "corners": [
+          [
+            -181.64,
+            605.3
+          ],
+          [
+            -147.97,
+            600.55
+          ],
+          [
+            -175.22,
+            650.85
+          ],
+          [
+            -141.55,
+            646.1
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-2",
+      "name": "Farm field 3, cabbage",
+      "kind": "farm_field",
+      "position": [
+        -114.98506633783057,
+        5.420642308189571,
+        583.7872294245932
+      ],
+      "boundsXZ": [
+        -146.79810713757624,
+        571.5396649009208,
+        -83.17202553808491,
+        596.0347939482657
+      ],
+      "more": {
+        "crop": "cabbage",
+        "corners": [
+          [
+            -146.8,
+            580.19
+          ],
+          [
+            -85.4,
+            571.54
+          ],
+          [
+            -144.57,
+            596.03
+          ],
+          [
+            -83.17,
+            587.38
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-3",
+      "name": "Farm field 4, wheat",
+      "kind": "farm_field",
+      "position": [
+        -111.07785912779195,
+        5.695231817947235,
+        611.513277318547
+      ],
+      "boundsXZ": [
+        -144.0072448446915,
+        591.3439848251735,
+        -78.14847341089241,
+        631.6825698119206
+      ],
+      "more": {
+        "crop": "wheat",
+        "corners": [
+          [
+            -144.01,
+            600
+          ],
+          [
+            -82.61,
+            591.34
+          ],
+          [
+            -139.54,
+            631.68
+          ],
+          [
+            -78.15,
+            623.03
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-4",
+      "name": "Farm field 5, lavender",
+      "kind": "farm_field",
+      "position": [
+        -71.03438640251048,
+        5.316491105339456,
+        824.0045013540343
+      ],
+      "boundsXZ": [
+        -92.94526724012978,
+        813.1523679768043,
+        -49.12350556489121,
+        834.8566347312644
+      ],
+      "more": {
+        "crop": "lavender",
+        "corners": [
+          [
+            -92.95,
+            819.01
+          ],
+          [
+            -51.36,
+            813.15
+          ],
+          [
+            -90.71,
+            834.86
+          ],
+          [
+            -49.12,
+            829
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-5",
+      "name": "Farm field 6, orchard",
+      "kind": "farm_field",
+      "position": [
+        -59.05249391442353,
+        5.479183148457595,
+        844.5333652389143
+      ],
+      "boundsXZ": [
+        -72.33051701541757,
+        832.956687901057,
+        -45.77447081342954,
+        856.1100425767714
+      ],
+      "more": {
+        "crop": "orchard",
+        "corners": [
+          [
+            -72.33,
+            836.31
+          ],
+          [
+            -48.57,
+            832.96
+          ],
+          [
+            -69.54,
+            856.11
+          ],
+          [
+            -45.77,
+            852.76
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-6",
+      "name": "Farm field 7, orchard",
+      "kind": "farm_field",
+      "position": [
+        -58.63404207115698,
+        6.8537004548241605,
+        474.8580686635887
+      ],
+      "boundsXZ": [
+        -74.17158339386472,
+        461.0218731040177,
+        -43.09650074844923,
+        488.6942642231597
+      ],
+      "more": {
+        "crop": "orchard",
+        "corners": [
+          [
+            -74.17,
+            464.93
+          ],
+          [
+            -46.45,
+            461.02
+          ],
+          [
+            -70.82,
+            488.69
+          ],
+          [
+            -43.1,
+            484.79
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-7",
+      "name": "Farm field 8, lavender",
+      "kind": "farm_field",
+      "position": [
+        -51.922558374530645,
+        6.289604784660469,
+        515.3173813936626
+      ],
+      "boundsXZ": [
+        -68.28394419140085,
+        488.74792099797156,
+        -35.56117255766046,
+        541.8868417893535
+      ],
+      "more": {
+        "crop": "lavender",
+        "corners": [
+          [
+            -68.28,
+            492.38
+          ],
+          [
+            -42.54,
+            488.75
+          ],
+          [
+            -61.31,
+            541.89
+          ],
+          [
+            -35.56,
+            538.26
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-8",
+      "name": "Farm field 9, maize",
+      "kind": "farm_field",
+      "position": [
+        -50.175568852670494,
+        6.34516949760007,
+        563.5454647850903
+      ],
+      "boundsXZ": [
+        -70.65077596273844,
+        542.2195847934539,
+        -29.70036174260253,
+        584.8713447767268
+      ],
+      "more": {
+        "crop": "maize",
+        "corners": [
+          [
+            -70.65,
+            547.24
+          ],
+          [
+            -35,
+            542.22
+          ],
+          [
+            -65.35,
+            584.87
+          ],
+          [
+            -29.7,
+            579.85
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-9",
+      "name": "Farm field 10, straw",
+      "kind": "farm_field",
+      "position": [
+        -62.98931885100841,
+        5.571793299852848,
+        608.7760718004743
+      ],
+      "boundsXZ": [
+        -78.65298909465741,
+        587.1576913858464,
+        -47.32564860735941,
+        630.394452215102
+      ],
+      "more": {
+        "crop": "straw",
+        "corners": [
+          [
+            -78.65,
+            590.79
+          ],
+          [
+            -52.91,
+            587.16
+          ],
+          [
+            -73.07,
+            630.39
+          ],
+          [
+            -47.33,
+            626.77
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-10",
+      "name": "Farm field 11, pumpkin",
+      "kind": "farm_field",
+      "position": [
+        -39.76889320677908,
+        5.225836875211812,
+        594.3951179760293
+      ],
+      "boundsXZ": [
+        -48.94650920827831,
+        584.3668290929618,
+        -30.591277205279862,
+        604.423406859097
+      ],
+      "more": {
+        "crop": "pumpkin",
+        "corners": [
+          [
+            -48.95,
+            586.6
+          ],
+          [
+            -33.1,
+            584.37
+          ],
+          [
+            -46.43,
+            604.42
+          ],
+          [
+            -30.59,
+            602.19
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-11",
+      "name": "Farm field 12, orchard",
+      "kind": "farm_field",
+      "position": [
+        -15.907020602614644,
+        6.19731329044837,
+        763.7220533283902
+      ],
+      "boundsXZ": [
+        -29.185043703608667,
+        752.145375990533,
+        -2.6289975016206526,
+        775.2987306662476
+      ],
+      "more": {
+        "crop": "orchard",
+        "corners": [
+          [
+            -29.19,
+            755.49
+          ],
+          [
+            -5.42,
+            752.15
+          ],
+          [
+            -26.39,
+            775.3
+          ],
+          [
+            -2.63,
+            771.95
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-12",
+      "name": "Farm field 13, straw",
+      "kind": "farm_field",
+      "position": [
+        -25.151707572628794,
+        5.659660609137563,
+        791.2817297202939
+      ],
+      "boundsXZ": [
+        -51.58162485367553,
+        775.9105598996363,
+        1.2782097084179682,
+        806.6528995409515
+      ],
+      "more": {
+        "crop": "straw",
+        "corners": [
+          [
+            -51.58,
+            782.89
+          ],
+          [
+            -2.07,
+            775.91
+          ],
+          [
+            -48.23,
+            806.65
+          ],
+          [
+            1.28,
+            799.68
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-13",
+      "name": "Farm field 14, pumpkin",
+      "kind": "farm_field",
+      "position": [
+        -18.035008725772734,
+        6.020164010659341,
+        841.7827455271383
+      ],
+      "boundsXZ": [
+        -44.6044691214637,
+        825.4213597102682,
+        8.534451669918269,
+        858.1441313440085
+      ],
+      "more": {
+        "crop": "pumpkin",
+        "corners": [
+          [
+            -44.6,
+            832.4
+          ],
+          [
+            4.91,
+            825.42
+          ],
+          [
+            -40.98,
+            858.14
+          ],
+          [
+            8.53,
+            851.17
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-14",
+      "name": "Farm field 15, wheat",
+      "kind": "farm_field",
+      "position": [
+        -12.944563130731428,
+        6.266840702924889,
+        469.4293013861664
+      ],
+      "boundsXZ": [
+        -42.205585285771875,
+        454.6297182177888,
+        16.316459024308994,
+        484.2288845545441
+      ],
+      "more": {
+        "crop": "wheat",
+        "corners": [
+          [
+            -42.21,
+            462.44
+          ],
+          [
+            13.25,
+            454.63
+          ],
+          [
+            -39.14,
+            484.23
+          ],
+          [
+            16.32,
+            476.41
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-15",
+      "name": "Farm field 16, maize",
+      "kind": "farm_field",
+      "position": [
+        -15.28456651466309,
+        6.737054811948527,
+        510.15428615182583
+      ],
+      "boundsXZ": [
+        -38.57746430502173,
+        482.60802395362515,
+        8.008331275695573,
+        537.7005483500265
+      ],
+      "more": {
+        "crop": "maize",
+        "corners": [
+          [
+            -38.58,
+            488.19
+          ],
+          [
+            1.03,
+            482.61
+          ],
+          [
+            -31.6,
+            537.7
+          ],
+          [
+            8.01,
+            532.12
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-16",
+      "name": "Farm field 17, pumpkin",
+      "kind": "farm_field",
+      "position": [
+        13.166025339917908,
+        6.566057418245691,
+        497.056048746585
+      ],
+      "boundsXZ": [
+        4.99203952833431,
+        480.3753341193174,
+        21.340011151501507,
+        513.7367633738526
+      ],
+      "more": {
+        "crop": "pumpkin",
+        "corners": [
+          [
+            4.99,
+            482.05
+          ],
+          [
+            16.87,
+            480.38
+          ],
+          [
+            9.46,
+            513.74
+          ],
+          [
+            21.34,
+            512.06
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-17",
+      "name": "Farm field 18, cabbage",
+      "kind": "farm_field",
+      "position": [
+        -19.033415238740048,
+        6.140098847502844,
+        548.0481660434915
+      ],
+      "boundsXZ": [
+        -31.042136114232957,
+        538.5914638127039,
+        -7.024694363247168,
+        557.5048682742793
+      ],
+      "more": {
+        "crop": "cabbage",
+        "corners": [
+          [
+            -31.04,
+            541.66
+          ],
+          [
+            -9.26,
+            538.59
+          ],
+          [
+            -28.81,
+            557.5
+          ],
+          [
+            -7.02,
+            554.43
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-18",
+      "name": "Farm field 19, sunflower",
+      "kind": "farm_field",
+      "position": [
+        27.802026345385627,
+        6.227756575959175,
+        758.5723722802564
+      ],
+      "boundsXZ": [
+        -1.1799095803663455,
+        745.7532211043042,
+        56.783962271137575,
+        771.3915234562089
+      ],
+      "more": {
+        "crop": "sunflower",
+        "corners": [
+          [
+            -1.18,
+            753.57
+          ],
+          [
+            54.27,
+            745.75
+          ],
+          [
+            1.33,
+            771.39
+          ],
+          [
+            56.78,
+            763.58
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-19",
+      "name": "Farm field 20, wheat",
+      "kind": "farm_field",
+      "position": [
+        32.267406014001196,
+        6.1912238036275635,
+        790.2592841590608
+      ],
+      "boundsXZ": [
+        1.890038941806857,
+        767.5379730209821,
+        62.64477308619551,
+        812.9805952971396
+      ],
+      "more": {
+        "crop": "wheat",
+        "corners": [
+          [
+            1.89,
+            775.35
+          ],
+          [
+            57.34,
+            767.54
+          ],
+          [
+            7.19,
+            812.98
+          ],
+          [
+            62.64,
+            805.17
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-20",
+      "name": "Farm field 21, maize",
+      "kind": "farm_field",
+      "position": [
+        38.26775994370337,
+        5.325052083882479,
+        832.8385719962042
+      ],
+      "boundsXZ": [
+        8.867194674018684,
+        817.0487728316141,
+        67.66832521338802,
+        848.6283711607946
+      ],
+      "more": {
+        "crop": "maize",
+        "corners": [
+          [
+            8.87,
+            824.86
+          ],
+          [
+            64.32,
+            817.05
+          ],
+          [
+            12.22,
+            848.63
+          ],
+          [
+            67.67,
+            840.81
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-21",
+      "name": "Farm field 22, sunflower",
+      "kind": "farm_field",
+      "position": [
+        30.764483817268818,
+        5.50484962203261,
+        464.2796203380327
+      ],
+      "boundsXZ": [
+        17.486460716274827,
+        452.7029430001754,
+        44.042506918262845,
+        475.85629767588995
+      ],
+      "more": {
+        "crop": "sunflower",
+        "corners": [
+          [
+            17.49,
+            456.05
+          ],
+          [
+            41.25,
+            452.7
+          ],
+          [
+            20.28,
+            475.86
+          ],
+          [
+            44.04,
+            472.51
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-22",
+      "name": "Farm field 23, cabbage",
+      "kind": "farm_field",
+      "position": [
+        34.25306168337473,
+        5.725307581494764,
+        489.03502024334864
+      ],
+      "boundsXZ": [
+        20.8354954677365,
+        476.46812690927874,
+        47.67062789901299,
+        501.6019135774185
+      ],
+      "more": {
+        "crop": "cabbage",
+        "corners": [
+          [
+            20.84,
+            479.82
+          ],
+          [
+            44.6,
+            476.47
+          ],
+          [
+            23.91,
+            501.6
+          ],
+          [
+            47.67,
+            498.25
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-23",
+      "name": "Farm field 24, orchard",
+      "kind": "farm_field",
+      "position": [
+        59.99867758490331,
+        5.419110298337302,
+        485.4068992625985
+      ],
+      "boundsXZ": [
+        52.52240734654088,
+        473.6772646163941,
+        67.47494782326572,
+        497.1365339088029
+      ],
+      "more": {
+        "crop": "orchard",
+        "corners": [
+          [
+            52.52,
+            475.35
+          ],
+          [
+            64.4,
+            473.68
+          ],
+          [
+            55.59,
+            497.14
+          ],
+          [
+            67.47,
+            495.46
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-24",
+      "name": "Farm field 25, maize",
+      "kind": "farm_field",
+      "position": [
+        81.35957648070034,
+        6.6060837844470734,
+        780.3114804382112
+      ],
+      "boundsXZ": [
+        61.302998714565085,
+        761.9562484352126,
+        101.41615424683559,
+        798.6667124412097
+      ],
+      "more": {
+        "crop": "maize",
+        "corners": [
+          [
+            61.3,
+            766.98
+          ],
+          [
+            96.95,
+            761.96
+          ],
+          [
+            65.77,
+            798.67
+          ],
+          [
+            101.42,
+            793.64
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-25",
+      "name": "Farm field 26, straw",
+      "kind": "farm_field",
+      "position": [
+        92.57668242705117,
+        6.908137682210503,
+        831.2445397826914
+      ],
+      "boundsXZ": [
+        68.28015444677692,
+        810.3507033286908,
+        116.87321040732544,
+        852.138376236692
+      ],
+      "more": {
+        "crop": "straw",
+        "corners": [
+          [
+            68.28,
+            816.49
+          ],
+          [
+            111.85,
+            810.35
+          ],
+          [
+            73.3,
+            852.14
+          ],
+          [
+            116.87,
+            846
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-26",
+      "name": "Farm field 27, maize",
+      "kind": "farm_field",
+      "position": [
+        111.17058057756302,
+        5.461995755360116,
+        497.383390573071
+      ],
+      "boundsXZ": [
+        89.56561435663819,
+        474.9277514705778,
+        132.77554679848788,
+        519.8390296755642
+      ],
+      "more": {
+        "crop": "maize",
+        "corners": [
+          [
+            89.57,
+            480.23
+          ],
+          [
+            127.19,
+            474.93
+          ],
+          [
+            95.15,
+            519.84
+          ],
+          [
+            132.78,
+            514.54
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-27",
+      "name": "Farm field 28, pumpkin",
+      "kind": "farm_field",
+      "position": [
+        78.24119486066348,
+        5.685118720206341,
+        485.8657711876402
+      ],
+      "boundsXZ": [
+        68.36586328594308,
+        470.88640232350934,
+        88.1165264353839,
+        500.8451400517709
+      ],
+      "more": {
+        "crop": "pumpkin",
+        "corners": [
+          [
+            68.37,
+            473.12
+          ],
+          [
+            84.21,
+            470.89
+          ],
+          [
+            72.27,
+            500.85
+          ],
+          [
+            88.12,
+            498.61
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-28",
+      "name": "Farm field 29, cabbage",
+      "kind": "farm_field",
+      "position": [
+        130.04374245802947,
+        6.061516632990096,
+        538.1486179198394
+      ],
+      "boundsXZ": [
+        117.4902633176626,
+        517.9390828453568,
+        142.59722159839635,
+        558.3581529943218
+      ],
+      "more": {
+        "crop": "cabbage",
+        "corners": [
+          [
+            117.49,
+            520.73
+          ],
+          [
+            137.29,
+            517.94
+          ],
+          [
+            122.79,
+            558.36
+          ],
+          [
+            142.6,
+            555.57
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-29",
+      "name": "Farm field 30, cabbage",
+      "kind": "farm_field",
+      "position": [
+        117.49305265680289,
+        5.889383211426118,
+        742.9033008589931
+      ],
+      "boundsXZ": [
+        104.92615932273303,
+        729.4857346433548,
+        130.05994599087273,
+        756.3208670746312
+      ],
+      "more": {
+        "crop": "cabbage",
+        "corners": [
+          [
+            104.93,
+            732.56
+          ],
+          [
+            126.71,
+            729.49
+          ],
+          [
+            108.28,
+            756.32
+          ],
+          [
+            130.06,
+            753.25
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-30",
+      "name": "Farm field 31, cabbage",
+      "kind": "farm_field",
+      "position": [
+        135.36258434735373,
+        6.286228251585108,
+        790.8791264085384
+      ],
+      "boundsXZ": [
+        117.84461103222068,
+        776.7638446196788,
+        152.88055766248675,
+        804.9944081973977
+      ],
+      "more": {
+        "crop": "cabbage",
+        "corners": [
+          [
+            117.84,
+            781.23
+          ],
+          [
+            149.53,
+            776.76
+          ],
+          [
+            121.19,
+            804.99
+          ],
+          [
+            152.88,
+            800.53
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-31",
+      "name": "Farm field 32, sunflower",
+      "kind": "farm_field",
+      "position": [
+        149.29808044045996,
+        7.251629878229282,
+        825.2710142403952
+      ],
+      "boundsXZ": [
+        115.81052226498349,
+        801.140857762171,
+        182.78563861593645,
+        849.4011707186191
+      ],
+      "more": {
+        "crop": "sunflower",
+        "corners": [
+          [
+            115.81,
+            809.79
+          ],
+          [
+            177.2,
+            801.14
+          ],
+          [
+            121.39,
+            849.4
+          ],
+          [
+            182.79,
+            840.75
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-32",
+      "name": "Farm field 33, sunflower",
+      "kind": "farm_field",
+      "position": [
+        157.76979035198332,
+        6.899544707100027,
+        534.2414107098007
+      ],
+      "boundsXZ": [
+        141.25544722676588,
+        513.4737031767412,
+        174.28413347720073,
+        555.0091182428602
+      ],
+      "more": {
+        "crop": "sunflower",
+        "corners": [
+          [
+            141.26,
+            517.38
+          ],
+          [
+            168.98,
+            513.47
+          ],
+          [
+            146.56,
+            555.01
+          ],
+          [
+            174.28,
+            551.1
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-33",
+      "name": "Farm field 34, lavender",
+      "kind": "farm_field",
+      "position": [
+        188.5926151555163,
+        7.209117626356692,
+        537.9768452401747
+      ],
+      "boundsXZ": [
+        181.1163449171539,
+        526.2472105939703,
+        196.06888539387876,
+        549.7064798863792
+      ],
+      "more": {
+        "crop": "lavender",
+        "corners": [
+          [
+            181.12,
+            527.92
+          ],
+          [
+            193,
+            526.25
+          ],
+          [
+            184.19,
+            549.71
+          ],
+          [
+            196.07,
+            548.03
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-34",
+      "name": "Farm field 35, wheat",
+      "kind": "farm_field",
+      "position": [
+        162.9194714001171,
+        6.4000032633733035,
+        577.9504576578009
+      ],
+      "boundsXZ": [
+        151.07712202667437,
+        555.9000337055375,
+        174.76182077355978,
+        600.0008816100645
+      ],
+      "more": {
+        "crop": "wheat",
+        "corners": [
+          [
+            151.08,
+            558.41
+          ],
+          [
+            168.9,
+            555.9
+          ],
+          [
+            156.94,
+            600
+          ],
+          [
+            174.76,
+            597.49
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-35",
+      "name": "Farm field 36, pumpkin",
+      "kind": "farm_field",
+      "position": [
+        192.90503751578464,
+        6.861203591639035,
+        575.7445962108991
+      ],
+      "boundsXZ": [
+        182.76403390547875,
+        551.9928264954988,
+        203.04604112609059,
+        599.4963659262995
+      ],
+      "more": {
+        "crop": "pumpkin",
+        "corners": [
+          [
+            182.76,
+            553.95
+          ],
+          [
+            196.63,
+            551.99
+          ],
+          [
+            189.18,
+            599.5
+          ],
+          [
+            203.05,
+            597.54
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-36",
+      "name": "Farm field 37, wheat",
+      "kind": "farm_field",
+      "position": [
+        194.79157015228907,
+        6.5504588683434015,
+        624.9628955985395
+      ],
+      "boundsXZ": [
+        179.8390296755642,
+        601.5036263061306,
+        209.74411062901393,
+        648.4221648909484
+      ],
+      "more": {
+        "crop": "wheat",
+        "corners": [
+          [
+            179.84,
+            604.85
+          ],
+          [
+            203.6,
+            601.5
+          ],
+          [
+            185.98,
+            648.42
+          ],
+          [
+            209.74,
+            645.07
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-37",
+      "name": "Farm field 38, lavender",
+      "kind": "farm_field",
+      "position": [
+        192.3120236537132,
+        6.140720256633496,
+        664.6976643679864
+      ],
+      "boundsXZ": [
+        170.69364323908536,
+        649.0339941243373,
+        213.93040406834103,
+        680.3613346116354
+      ],
+      "more": {
+        "crop": "lavender",
+        "corners": [
+          [
+            170.69,
+            654.62
+          ],
+          [
+            210.3,
+            649.03
+          ],
+          [
+            174.32,
+            680.36
+          ],
+          [
+            213.93,
+            674.78
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-38",
+      "name": "Farm field 39, orchard",
+      "kind": "farm_field",
+      "position": [
+        190.17602251446658,
+        6.940857610979605,
+        821.5301785324067
+      ],
+      "boundsXZ": [
+        182.56020916145988,
+        808.8103278899896,
+        197.79183586747322,
+        834.2500291748238
+      ],
+      "more": {
+        "crop": "orchard",
+        "corners": [
+          [
+            182.56,
+            810.48
+          ],
+          [
+            194.44,
+            808.81
+          ],
+          [
+            185.91,
+            834.25
+          ],
+          [
+            197.79,
+            832.58
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-39",
+      "name": "Farm field 40, orchard",
+      "kind": "farm_field",
+      "position": [
+        214.82933254710693,
+        6.9912196609563955,
+        573.6648636849386
+      ],
+      "boundsXZ": [
+        200.8670080665947,
+        550.345137507174,
+        228.79165702761915,
+        596.9845898627033
+      ],
+      "more": {
+        "crop": "orchard",
+        "corners": [
+          [
+            200.87,
+            553.42
+          ],
+          [
+            222.65,
+            550.35
+          ],
+          [
+            207.01,
+            596.98
+          ],
+          [
+            228.79,
+            593.91
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-40",
+      "name": "Farm field 41, maize",
+      "kind": "farm_field",
+      "position": [
+        229.44913001973137,
+        7.915759034262463,
+        620.0788865859912
+      ],
+      "boundsXZ": [
+        207.56507756951805,
+        595.6428154910727,
+        251.3331824699447,
+        644.5149576809098
+      ],
+      "more": {
+        "crop": "maize",
+        "corners": [
+          [
+            207.57,
+            600.95
+          ],
+          [
+            245.19,
+            595.64
+          ],
+          [
+            213.7,
+            644.51
+          ],
+          [
+            251.33,
+            639.21
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-field-41",
+      "name": "Farm field 42, straw",
+      "kind": "farm_field",
+      "position": [
+        236.87174348328188,
+        6.944076595692641,
+        658.4182242089955
+      ],
+      "boundsXZ": [
+        214.2631470724414,
+        642.6150108507024,
+        259.4803398941223,
+        674.221437567289
+      ],
+      "more": {
+        "crop": "straw",
+        "corners": [
+          [
+            214.26,
+            648.48
+          ],
+          [
+            255.85,
+            642.62
+          ],
+          [
+            217.89,
+            674.22
+          ],
+          [
+            259.48,
+            668.36
+          ]
+        ],
+        "bounds": "square round a turned field"
+      },
+      "public": true
+    },
+    {
       "id": "pyramid-great-pyramid-0",
       "name": "great pyramid",
       "kind": "pyramid",
@@ -8319,6 +9957,62 @@
       "public": true
     },
     {
+      "id": "farm-farm-0",
+      "name": "farm",
+      "kind": "farm",
+      "position": [
+        205,
+        7.6,
+        480
+      ],
+      "boundsXZ": [
+        176,
+        451,
+        234,
+        509
+      ],
+      "more": {
+        "sourceSite": [
+          205,
+          480,
+          29,
+          7.6
+        ],
+        "sourceWidth": 28,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "surface"
+      },
+      "public": true
+    },
+    {
+      "id": "farm-heart-1",
+      "name": "heart",
+      "kind": "farm",
+      "position": [
+        -12.622401012516825,
+        6.757412576219315,
+        512.183606545326
+      ],
+      "boundsXZ": [
+        -17.622401012516825,
+        507.18360654532603,
+        -7.622401012516825,
+        517.183606545326
+      ],
+      "more": {
+        "sourceSite": [
+          -12.622401012516825,
+          512.183606545326,
+          5,
+          6.757412576219315
+        ],
+        "sourceWidth": 5,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "surface"
+      },
+      "public": true
+    },
+    {
       "id": "jungle-temple-0",
       "name": "temple",
       "kind": "jungle",
@@ -9439,7 +11133,119 @@
       "public": true
     },
     {
-      "id": "cave-ramp-24",
+      "id": "cave-heart-landing-24",
+      "name": "heart landing",
+      "kind": "cave",
+      "position": [
+        -243,
+        36,
+        -950
+      ],
+      "boundsXZ": [
+        -267,
+        -974,
+        -219,
+        -926
+      ],
+      "more": {
+        "sourceSite": [
+          -243,
+          -950,
+          11,
+          36
+        ],
+        "sourceWidth": 24,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-heart-hall-25",
+      "name": "heart hall",
+      "kind": "cave",
+      "position": [
+        -243,
+        31,
+        -906
+      ],
+      "boundsXZ": [
+        -263,
+        -926,
+        -223,
+        -886
+      ],
+      "more": {
+        "sourceSite": [
+          -243,
+          -906,
+          20,
+          31
+        ],
+        "sourceWidth": 20,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-heart-vault-26",
+      "name": "heart vault",
+      "kind": "cave",
+      "position": [
+        -243,
+        27,
+        -864
+      ],
+      "boundsXZ": [
+        -259,
+        -880,
+        -227,
+        -848
+      ],
+      "more": {
+        "sourceSite": [
+          -243,
+          -864,
+          16,
+          27
+        ],
+        "sourceWidth": 16,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-heart-way-out-27",
+      "name": "heart way out",
+      "kind": "cave",
+      "position": [
+        -249,
+        0,
+        -796
+      ],
+      "boundsXZ": [
+        -257,
+        -804,
+        -241,
+        -788
+      ],
+      "more": {
+        "sourceSite": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceWidth": 8,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-ramp-28",
       "name": "ramp",
       "kind": "cave",
       "position": [
@@ -9467,7 +11273,7 @@
       "public": true
     },
     {
-      "id": "cave-runway-25",
+      "id": "cave-runway-29",
       "name": "runway",
       "kind": "cave",
       "position": [
@@ -9495,7 +11301,7 @@
       "public": true
     },
     {
-      "id": "cave-neck-26",
+      "id": "cave-neck-30",
       "name": "neck",
       "kind": "cave",
       "position": [
@@ -9523,7 +11329,7 @@
       "public": true
     },
     {
-      "id": "cave-stairway-27",
+      "id": "cave-stairway-31",
       "name": "stairway",
       "kind": "cave",
       "position": [
@@ -9551,7 +11357,7 @@
       "public": true
     },
     {
-      "id": "cave-deep-road-28",
+      "id": "cave-deep-road-32",
       "name": "deep road",
       "kind": "cave",
       "position": [
@@ -9579,7 +11385,7 @@
       "public": true
     },
     {
-      "id": "cave-gallery-29",
+      "id": "cave-gallery-33",
       "name": "gallery",
       "kind": "cave",
       "position": [
@@ -9607,7 +11413,7 @@
       "public": true
     },
     {
-      "id": "cave-vein-way-30",
+      "id": "cave-vein-way-34",
       "name": "vein way",
       "kind": "cave",
       "position": [
@@ -9635,7 +11441,7 @@
       "public": true
     },
     {
-      "id": "cave-crawl-31",
+      "id": "cave-crawl-35",
       "name": "crawl",
       "kind": "cave",
       "position": [
@@ -9663,7 +11469,7 @@
       "public": true
     },
     {
-      "id": "cave-squeeze-32",
+      "id": "cave-squeeze-36",
       "name": "squeeze",
       "kind": "cave",
       "position": [
@@ -9691,7 +11497,7 @@
       "public": true
     },
     {
-      "id": "cave-tangle-33",
+      "id": "cave-tangle-37",
       "name": "tangle",
       "kind": "cave",
       "position": [
@@ -9719,7 +11525,7 @@
       "public": true
     },
     {
-      "id": "cave-loop-34",
+      "id": "cave-loop-38",
       "name": "loop",
       "kind": "cave",
       "position": [
@@ -9747,7 +11553,7 @@
       "public": true
     },
     {
-      "id": "cave-chute-35",
+      "id": "cave-chute-39",
       "name": "chute",
       "kind": "cave",
       "position": [
@@ -9775,7 +11581,7 @@
       "public": true
     },
     {
-      "id": "cave-nook-way-36",
+      "id": "cave-nook-way-40",
       "name": "nook way",
       "kind": "cave",
       "position": [
@@ -9803,7 +11609,7 @@
       "public": true
     },
     {
-      "id": "cave-bone-way-37",
+      "id": "cave-bone-way-41",
       "name": "bone way",
       "kind": "cave",
       "position": [
@@ -9831,7 +11637,7 @@
       "public": true
     },
     {
-      "id": "cave-secret-38",
+      "id": "cave-secret-42",
       "name": "secret",
       "kind": "cave",
       "position": [
@@ -9859,7 +11665,7 @@
       "public": true
     },
     {
-      "id": "cave-hush-39",
+      "id": "cave-hush-43",
       "name": "hush",
       "kind": "cave",
       "position": [
@@ -9887,7 +11693,7 @@
       "public": true
     },
     {
-      "id": "cave-shrine-east-40",
+      "id": "cave-shrine-east-44",
       "name": "shrine east",
       "kind": "cave",
       "position": [
@@ -9915,7 +11721,7 @@
       "public": true
     },
     {
-      "id": "cave-shrine-west-41",
+      "id": "cave-shrine-west-45",
       "name": "shrine west",
       "kind": "cave",
       "position": [
@@ -9943,7 +11749,7 @@
       "public": true
     },
     {
-      "id": "cave-gem-way-42",
+      "id": "cave-gem-way-46",
       "name": "gem way",
       "kind": "cave",
       "position": [
@@ -9971,7 +11777,7 @@
       "public": true
     },
     {
-      "id": "cave-root-way-43",
+      "id": "cave-root-way-47",
       "name": "root way",
       "kind": "cave",
       "position": [
@@ -9999,7 +11805,7 @@
       "public": true
     },
     {
-      "id": "cave-ice-south-44",
+      "id": "cave-ice-south-48",
       "name": "ice south",
       "kind": "cave",
       "position": [
@@ -10027,7 +11833,7 @@
       "public": true
     },
     {
-      "id": "cave-ice-north-45",
+      "id": "cave-ice-north-49",
       "name": "ice north",
       "kind": "cave",
       "position": [
@@ -10055,7 +11861,7 @@
       "public": true
     },
     {
-      "id": "cave-den-way-46",
+      "id": "cave-den-way-50",
       "name": "den way",
       "kind": "cave",
       "position": [
@@ -10083,7 +11889,7 @@
       "public": true
     },
     {
-      "id": "cave-slide-47",
+      "id": "cave-slide-51",
       "name": "slide",
       "kind": "cave",
       "position": [
@@ -10111,7 +11917,147 @@
       "public": true
     },
     {
-      "id": "cave-mouth-underpaw-48",
+      "id": "cave-heart-lock-52",
+      "name": "heart lock",
+      "kind": "cave",
+      "position": [
+        -243,
+        0,
+        -931.5
+      ],
+      "boundsXZ": [
+        -255.5,
+        -944,
+        -230.5,
+        -919
+      ],
+      "more": {
+        "sourceSite": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceWidth": 12.5,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-heart-neck-53",
+      "name": "heart neck",
+      "kind": "cave",
+      "position": [
+        -243,
+        0,
+        -883
+      ],
+      "boundsXZ": [
+        -253,
+        -893,
+        -233,
+        -873
+      ],
+      "more": {
+        "sourceSite": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceWidth": 10,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-heart-roar-54",
+      "name": "heart roar",
+      "kind": "cave",
+      "position": [
+        -247.5,
+        0,
+        -815
+      ],
+      "boundsXZ": [
+        -287.7523291251575,
+        -855.2523291251574,
+        -207.24767087484253,
+        -774.7476708748426
+      ],
+      "more": {
+        "sourceSite": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceWidth": 40.252329125157466,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-heart-nook-west-55",
+      "name": "heart nook west",
+      "kind": "cave",
+      "position": [
+        -255,
+        0,
+        -938.75
+      ],
+      "boundsXZ": [
+        -264.1685604104461,
+        -947.9185604104462,
+        -245.83143958955387,
+        -929.5814395895538
+      ],
+      "more": {
+        "sourceSite": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceWidth": 9.168560410446124,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-heart-nook-east-56",
+      "name": "heart nook east",
+      "kind": "cave",
+      "position": [
+        -231,
+        0,
+        -938.75
+      ],
+      "boundsXZ": [
+        -240.16856041044613,
+        -947.9185604104462,
+        -221.83143958955387,
+        -929.5814395895538
+      ],
+      "more": {
+        "sourceSite": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceWidth": 9.168560410446124,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-mouth-underpaw-57",
       "name": "mouth underpaw",
       "kind": "cave",
       "position": [
@@ -10139,19 +12085,19 @@
       "public": true
     },
     {
-      "id": "cave-mouth-big-echo-49",
+      "id": "cave-mouth-big-echo-58",
       "name": "mouth big echo",
       "kind": "cave",
       "position": [
-        67.9533320108729,
+        67.57163886818833,
         0,
-        513.6528193938155
+        513.3298482730825
       ],
       "boundsXZ": [
-        40.6533320108729,
-        486.35281939381554,
-        95.2533320108729,
-        540.9528193938155
+        40.27163886818833,
+        486.02984827308245,
+        94.87163886818833,
+        540.6298482730824
       ],
       "more": {
         "sourceSite": [
@@ -10167,7 +12113,7 @@
       "public": true
     },
     {
-      "id": "cave-mouth-shroomwood-50",
+      "id": "cave-mouth-shroomwood-59",
       "name": "mouth shroomwood",
       "kind": "cave",
       "position": [
@@ -10195,7 +12141,7 @@
       "public": true
     },
     {
-      "id": "cave-mouth-shrine-51",
+      "id": "cave-mouth-shrine-60",
       "name": "mouth shrine",
       "kind": "cave",
       "position": [
@@ -10223,7 +12169,7 @@
       "public": true
     },
     {
-      "id": "cave-mouth-ice-52",
+      "id": "cave-mouth-ice-61",
       "name": "mouth ice",
       "kind": "cave",
       "position": [
@@ -10245,6 +12191,34 @@
           0
         ],
         "sourceWidth": 86.60332156642707,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "underground"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-mouth-heart-62",
+      "name": "mouth heart",
+      "kind": "cave",
+      "position": [
+        -249.76700759520983,
+        0,
+        -791.3979544287411
+      ],
+      "boundsXZ": [
+        -261.9264295699644,
+        -803.5573764034956,
+        -237.60758562045527,
+        -779.2385324539865
+      ],
+      "more": {
+        "sourceSite": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceWidth": 12.159421974754553,
         "bounds": "conservative plan extent; not mesh footprint",
         "verticalLayer": "underground"
       },
@@ -10395,6 +12369,34 @@
       "name": "signpost",
       "kind": "signpost",
       "position": [
+        47.6,
+        5.880950517664273,
+        436.2
+      ],
+      "boundsXZ": [
+        46.1,
+        434.7,
+        49.1,
+        437.7
+      ],
+      "more": {
+        "sourceSite": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceWidth": 1.5,
+        "bounds": "conservative plan extent; not mesh footprint",
+        "verticalLayer": "surface"
+      },
+      "public": true
+    },
+    {
+      "id": "signpost-signpost-3",
+      "name": "signpost",
+      "kind": "signpost",
+      "position": [
         17.4,
         9.06049067165021,
         326.6
@@ -10419,7 +12421,7 @@
       "public": true
     },
     {
-      "id": "signpost-signpost-3",
+      "id": "signpost-signpost-4",
       "name": "signpost",
       "kind": "signpost",
       "position": [
@@ -10447,7 +12449,7 @@
       "public": true
     },
     {
-      "id": "signpost-signpost-4",
+      "id": "signpost-signpost-5",
       "name": "signpost",
       "kind": "signpost",
       "position": [
@@ -10475,7 +12477,7 @@
       "public": true
     },
     {
-      "id": "signpost-signpost-5",
+      "id": "signpost-signpost-6",
       "name": "signpost",
       "kind": "signpost",
       "position": [
@@ -10503,7 +12505,7 @@
       "public": true
     },
     {
-      "id": "signpost-signpost-6",
+      "id": "signpost-signpost-7",
       "name": "signpost",
       "kind": "signpost",
       "position": [
@@ -10531,7 +12533,7 @@
       "public": true
     },
     {
-      "id": "signpost-signpost-7",
+      "id": "signpost-signpost-8",
       "name": "signpost",
       "kind": "signpost",
       "position": [
@@ -10584,7 +12586,7 @@
       "kind": "transit",
       "position": [
         -120,
-        5.633716688740426,
+        5.842833662072797,
         792
       ],
       "boundsXZ": [
@@ -10604,7 +12606,7 @@
       "kind": "transit",
       "position": [
         288,
-        10.826205832869782,
+        10.77590791697546,
         696
       ],
       "boundsXZ": [
@@ -10884,7 +12886,7 @@
       "kind": "transit",
       "position": [
         67,
-        6.413805698507879,
+        5.222946173606623,
         814
       ],
       "boundsXZ": [
@@ -11184,7 +13186,7 @@
       "kind": "transit",
       "position": [
         -108,
-        1.8542149294491916,
+        1.8636504646801018,
         555
       ],
       "boundsXZ": [
@@ -11564,7 +13566,7 @@
       "kind": "transit",
       "position": [
         184,
-        3.7475503358701334,
+        7.034020074030313,
         574
       ],
       "boundsXZ": [
@@ -11664,7 +13666,7 @@
       "kind": "transit",
       "position": [
         65,
-        7.6231440652625935,
+        7.617659408634178,
         893
       ],
       "boundsXZ": [
@@ -11732,6 +13734,26 @@
         -898.8,
         -238.8,
         -896.8
+      ],
+      "more": {
+        "destination": "heart"
+      },
+      "public": true
+    },
+    {
+      "id": "burrow-59",
+      "name": "Burrow 60",
+      "kind": "transit",
+      "position": [
+        -250.5,
+        89.02238613907731,
+        -953
+      ],
+      "boundsXZ": [
+        -251.5,
+        -954,
+        -249.5,
+        -952
       ],
       "more": {
         "destination": "howlhorn"
@@ -11915,6 +13937,26 @@
       ],
       "more": {
         "yaw": -1.2
+      },
+      "public": true
+    },
+    {
+      "id": "exit-9",
+      "name": "heart exit",
+      "kind": "transit",
+      "position": [
+        -243,
+        86.72656251967013,
+        -955
+      ],
+      "boundsXZ": [
+        -246,
+        -958,
+        -240,
+        -952
+      ],
+      "more": {
+        "yaw": 3.141592653589793
       },
       "public": true
     },
@@ -12339,6 +14381,141 @@
       "public": true
     },
     {
+      "id": "cave-room-15",
+      "kind": "cave_room",
+      "position": [
+        -243,
+        36,
+        -950
+      ],
+      "boundsXZ": [
+        -254,
+        -959,
+        -232,
+        -941
+      ],
+      "more": {
+        "ceiling": 47,
+        "source": [
+          -243,
+          -950,
+          11,
+          9,
+          36,
+          11
+        ]
+      },
+      "public": true
+    },
+    {
+      "id": "cave-room-16",
+      "kind": "cave_room",
+      "position": [
+        -251,
+        36,
+        -930.5
+      ],
+      "boundsXZ": [
+        -253.6,
+        -933.1,
+        -248.4,
+        -927.9
+      ],
+      "more": {
+        "ceiling": 41.2,
+        "source": [
+          -251,
+          -930.5,
+          2.6,
+          2.6,
+          36,
+          5.2
+        ]
+      },
+      "public": true
+    },
+    {
+      "id": "cave-room-17",
+      "kind": "cave_room",
+      "position": [
+        -235,
+        36,
+        -930.5
+      ],
+      "boundsXZ": [
+        -237.6,
+        -933.1,
+        -232.4,
+        -927.9
+      ],
+      "more": {
+        "ceiling": 41.2,
+        "source": [
+          -235,
+          -930.5,
+          2.6,
+          2.6,
+          36,
+          5.2
+        ]
+      },
+      "public": true
+    },
+    {
+      "id": "cave-room-18",
+      "kind": "cave_room",
+      "position": [
+        -243,
+        31,
+        -906
+      ],
+      "boundsXZ": [
+        -263,
+        -922,
+        -223,
+        -890
+      ],
+      "more": {
+        "ceiling": 46,
+        "source": [
+          -243,
+          -906,
+          20,
+          16,
+          31,
+          15
+        ]
+      },
+      "public": true
+    },
+    {
+      "id": "cave-room-19",
+      "kind": "cave_room",
+      "position": [
+        -243,
+        27,
+        -864
+      ],
+      "boundsXZ": [
+        -259,
+        -876,
+        -227,
+        -852
+      ],
+      "more": {
+        "ceiling": 37,
+        "source": [
+          -243,
+          -864,
+          16,
+          12,
+          27,
+          10
+        ]
+      },
+      "public": true
+    },
+    {
       "id": "cave-region-0",
       "name": "Cave reserve 1",
       "kind": "cave_reserve",
@@ -12392,6 +14569,26 @@
         -954,
         -374,
         -786
+      ],
+      "more": {
+        "bounds": "full underground region; protect surface above"
+      },
+      "public": true
+    },
+    {
+      "id": "cave-region-3",
+      "name": "Cave reserve 4",
+      "kind": "cave_reserve",
+      "position": [
+        -243,
+        0,
+        -874
+      ],
+      "boundsXZ": [
+        -280,
+        -978,
+        -206,
+        -770
       ],
       "more": {
         "bounds": "full underground region; protect surface above"
@@ -13561,6 +15758,163 @@
             20.6,
             3,
             4.5
+          ]
+        ],
+        [
+          [
+            -243,
+            -944,
+            36,
+            2.4,
+            4.4
+          ],
+          [
+            -243,
+            -936,
+            34.4,
+            2,
+            4
+          ],
+          [
+            -243,
+            -926,
+            32.4,
+            2,
+            4
+          ],
+          [
+            -243,
+            -919,
+            31,
+            3,
+            5
+          ]
+        ],
+        [
+          [
+            -243,
+            -893,
+            31,
+            3.4,
+            6
+          ],
+          [
+            -243,
+            -883,
+            29,
+            3.6,
+            6
+          ],
+          [
+            -243,
+            -873,
+            27,
+            4.6,
+            7
+          ]
+        ],
+        [
+          [
+            -243,
+            -855,
+            27,
+            4.6,
+            7
+          ],
+          [
+            -246,
+            -836,
+            27,
+            4.6,
+            7
+          ],
+          [
+            -246,
+            -816,
+            26.6,
+            4.6,
+            7
+          ],
+          [
+            -249,
+            -796,
+            26.2,
+            4.6,
+            6.4
+          ],
+          [
+            -251,
+            -784,
+            26,
+            4.8,
+            6
+          ],
+          [
+            -252,
+            -775,
+            26,
+            5.2,
+            6
+          ]
+        ],
+        [
+          [
+            -251,
+            -947,
+            36,
+            1.9,
+            3.4
+          ],
+          [
+            -259,
+            -940,
+            36,
+            1.7,
+            3
+          ],
+          [
+            -258,
+            -931.5,
+            36,
+            1.7,
+            3
+          ],
+          [
+            -252,
+            -930.5,
+            36,
+            1.9,
+            3.4
+          ]
+        ],
+        [
+          [
+            -235,
+            -947,
+            36,
+            1.9,
+            3.4
+          ],
+          [
+            -227,
+            -940,
+            36,
+            1.7,
+            3
+          ],
+          [
+            -228,
+            -931.5,
+            36,
+            1.7,
+            3
+          ],
+          [
+            -234,
+            -930.5,
+            36,
+            1.9,
+            3.4
           ]
         ]
       ],

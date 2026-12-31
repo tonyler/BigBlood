@@ -12,6 +12,8 @@ import { PLACES } from '../../v3/src/world/places.js'
 import { ISLES } from '../../v3/src/world/isles.js'
 import { SOULS } from '../../v3/src/world/souls.js'
 import { HAMLETS } from '../../v3/src/world/hamlets.js'
+import { FARMSTEAD } from '../../v3/src/world/farmstead.js'
+import { CROP, FIELDS, placed } from '../../v3/src/world/farm.js'
 import { JUNGLE } from '../../v3/src/world/jungle.js'
 import { HARBOUR } from '../../v3/src/world/harbour.js'
 import { SUNKEN } from '../../v3/src/world/sunken.js'
@@ -45,9 +47,10 @@ add('village-square','Village square','infrastructure',[P.CROSS.x,1,P.CROSS.z],s
 add('airstrip','Airstrip','infrastructure',[P.STRIP.x,1,P.STRIP.z],rect(P.STRIP.x-P.STRIP.half,P.STRIP.z-P.STRIP.wide,P.STRIP.x+P.STRIP.half,P.STRIP.z+P.STRIP.wide))
 for(const [i,p] of T.PONDS.entries()) {let r=i===2?10*p.k:10;add('village-water-'+i,i===2?'Village lake':'Meadow pond '+(i+1),'water',[p.x,p.y,p.z],square(p.x,p.z,r),{bounds:'conservative water surround'})}
 for(const [i,p] of T.FIELDS.entries()) add('field-'+i,'Meadow field '+(i+1),'public_activity',[p.x,height(p.x,p.z),p.z],rect(p.x-6,p.z-5.5,p.x+6,p.z+5.5))
+for(const [i,[a,b,c,d,crop]] of FIELDS.entries()) {const at=[[a,b],[c,b],[a,d],[c,d]].map(p=>placed(...p)),[x,z]=placed((a+c)/2,(b+d)/2),xs=at.map(p=>p[0]),zs=at.map(p=>p[1]);add('farm-field-'+i,'Farm field '+(i+1)+', '+Object.keys(CROP)[crop],'farm_field',[x,height(x,z),z],rect(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)),{crop:Object.keys(CROP)[crop],corners:at.map(p=>p.map(round)),bounds:'square round a turned field'})}
 const groups={
   pyramid:L.SITES.slice(0,3).map((site,i)=>({name:['great pyramid','labyrinth pyramid','small pyramid'][i],site,wide:site[2]})),
-  landmark:PLACES,island_landmark:ISLES,activity:SOULS,hamlet:HAMLETS,jungle:JUNGLE,harbour:HARBOUR,sunken:SUNKEN,sky:SKYTOWN,cave:DEPTHS,mountain:HORN,signpost:SIGNPOSTS
+  landmark:PLACES,island_landmark:ISLES,activity:SOULS,hamlet:HAMLETS,farm:FARMSTEAD,jungle:JUNGLE,harbour:HARBOUR,sunken:SUNKEN,sky:SKYTOWN,cave:DEPTHS,mountain:HORN,signpost:SIGNPOSTS
 }
 for(const [kind,plans] of Object.entries(groups)) for(const [i,p] of plans.entries()) {
   const [x,z,r,y]=p.site; const [mx,mz]=p.middle??[x,z]

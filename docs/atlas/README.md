@@ -1,7 +1,7 @@
 # Sunvale planet atlas — planning snapshot
 
 - [Machine-readable atlas](sunvale.json) · [visual map and village detail](sunvale.svg).
-- Source world: V3 main at `11e8321d929cc5425d53e3c581ba2d3d002410c7`. Regenerate the data after terrain changes; these files do not affect the game.
+- Source world: the commit named in `sourceCommit`. Regenerate the data after terrain changes; these files do not affect the game.
 - Every 50 m cell of the 3,200 × 3,200 m world is indexed (64 × 64 = 4,096). A **draft study rectangle** around the existing village, X −150 to 150 and Z 25 to 225, also has 2,400 cells at 5 m resolution. This is a review envelope, not approved land for rent.
 - X east, Z south, Y elevation, metres; wrap horizontally to [−1600, 1600). Cell boundaries are exact, half-open. Terrain elevations/water and path proximity are sampled at the spacing specified in JSON. Feature positions, plan dimensions, cave reserves and arena anchors come from the game code; the broad landmark bounds are conservative plan extents, not surveyed mesh footprints.
 - Outside the study rectangle, all land stays public (including oceans, trails, caves, puzzles, treasure hunts, landmarks and neutral exploration). Inside, orange cells flag water/paths/known features for protection; green cells are **unapproved** areas for further survey. This atlas approves no plot. The decided plots are in [the land registry](../zoning/README.md), which came after this study: the village turned out to be almost full, so most plots lie outside the study rectangle, where the east and west roads leave the hills. The atlas is a planning tool, not a collision test or on-chain registry.

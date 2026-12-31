@@ -13,20 +13,20 @@ import { tidy } from '../character/looks.js'
 const { sin, cos, PI, max, min, hypot } = Math
 const [, , , , , WOODS, SEA, ALPS, REEDS] = SITES
 // How high the ground lies in a hamlet's own square.
-const floor = ([a, b, , high]) => (x, z) => ground(a + x, b + z) - high
+export const floor = ([a, b, , high]) => (x, z) => ground(a + x, b + z) - high
 const BARK = 'grain 7d5a3c', HEART = 'e8c288', CORD = 'grain c9ac70', SNOW = 'f4f6fb'
 
 // A window box, planted with a light hand.
-const blooms = (k, x, y, z, w, colours = ['e8574a', 'f6c945', 'f3a0c0']) => { k.box(x, y, z, w, 0.12, 0.16, 'planks 8a5a3a', { bevel: 0 }).box(x, y + 0.1, z, w - 0.04, 0.07, 0.2, 'leaf 5f9a4f', { bevel: 0 }); const n = Math.round(w / 0.2); for (let i = 0; i < n; i++) k.ball(x + ((i + 0.5) / n - 0.5) * w, y + 0.17 + 0.025 * (i % 2), z + 0.05 * (i % 3 - 1), 0.085, colours[i % colours.length], { sides: 6, tall: 0.75 }) }
+export const blooms = (k, x, y, z, w, colours = ['e8574a', 'f6c945', 'f3a0c0']) => { k.box(x, y, z, w, 0.12, 0.16, 'planks 8a5a3a', { bevel: 0 }).box(x, y + 0.1, z, w - 0.04, 0.07, 0.2, 'leaf 5f9a4f', { bevel: 0 }); const n = Math.round(w / 0.2); for (let i = 0; i < n; i++) k.ball(x + ((i + 0.5) / n - 0.5) * w, y + 0.17 + 0.025 * (i % 2), z + 0.05 * (i % 3 - 1), 0.085, colours[i % colours.length], { sides: 6, tall: 0.75 }) }
 // A fire between stones; its smoke goes up.
-function fire(k, x, z, y = 0) {
+export function fire(k, x, z, y = 0) {
   ring(9, 0.62, (a, b, t, i) => k.ball(x + a, y + 0.07, z + b, 0.17 + 0.03 * (i % 3), ['8d8894', 'a39ba0', '7c7886'][i % 3], { sides: 7, tall: 0.75 }))
   for (const t of [10, 75, 130]) k.within(x, y + 0.1, z, t, k => log(k, [-0.42, 0, 0], [0.42, 0.06, 0], 0.075, 'grain 4c372b', '6b4a35'))
   for (const [a, b, r, h, c] of [[0, 0, 0.2, 0.62, 'glow ff9a3c'], [0.12, 0.08, 0.13, 0.42, 'glow ffc04a'], [-0.12, 0.05, 0.12, 0.36, 'glow ff7a30'], [0.02, 0.1, 0.09, 0.3, 'glow ffe89a']]) k.lathe(x + a, y + 0.1, z + b, [[0, 0], [r, h * 0.22], [r * 0.6, h * 0.6], [0, h]], c, { sides: 7 })
   k.solid(x - 0.45, z - 0.45, x + 0.45, z + 0.45, y, y + 0.3); k.smoke?.(x, y + 0.9, z)
 }
 // A stove with a pipe through the ceiling.
-function stove(k, x, z, turn, top, colour = '4a4650') {
+export function stove(k, x, z, turn, top, colour = '4a4650') {
   k.within(x, 0, z, turn, k => {
     k.box(0, 0.1, 0, 0.56, 0.62, 0.46, colour, { bevel: 0.04 }).box(0, 0.7, 0, 0.64, 0.05, 0.54, '2f2c36').box(0, 0.24, 0.235, 0.34, 0.26, 0.02, 'glow ff9a3c').box(0, 0.36, 0.25, 0.36, 0.02, 0.02, '2f2c36').box(0, 0.24, 0.25, 0.02, 0.26, 0.02, '2f2c36')
     for (const s of [-1, 1]) k.box(s * 0.2, 0, 0, 0.07, 0.12, 0.36, '2f2c36')
@@ -288,8 +288,8 @@ function light(k, under) {
 // ---- Howlhorn, high up in the snow ---------------------------------------------------------
 const drift = (k, x, z, r, tall = 0.35, n = 0) => k.ball(x, 0.02, z, r, n % 2 ? 'eaf0fa' : SNOW, { tall, sides: 11 })
 // Hay: a bale to climb on, and a heap that throws.
-const bale = (k, x, y, z, turn = 0) => k.within(x, y, z, turn, k => { k.box(0, 0, 0, 1.3, 0.78, 0.9, 'grain dcb452', { bevel: 0.08, solid: true }); for (const s of [-0.36, 0.36]) k.box(s, -0.005, 0, 0.05, 0.795, 0.915, 'b5633f', { bevel: 0 }) })
-const hay = (k, x, z, r, h, speed) => bouncy(k, x, 0, z, r * 1.7, r * 1.7, h, speed, k => { k.ball(x, 0.05, z, r, 'grain e2bc58', { tall: h / r * 1.02, sides: 13 }); for (let i = 0; i < 6; i++) { const a = i * 1.1 + 0.4; k.ball(x + r * 0.86 * sin(a), 0.04, z + r * 0.86 * cos(a), r * 0.34, i % 2 ? 'grain d2a546' : 'grain e8c870', { tall: 0.7, sides: 8 }) } })
+export const bale = (k, x, y, z, turn = 0) => k.within(x, y, z, turn, k => { k.box(0, 0, 0, 1.3, 0.78, 0.9, 'grain dcb452', { bevel: 0.08, solid: true }); for (const s of [-0.36, 0.36]) k.box(s, -0.005, 0, 0.05, 0.795, 0.915, 'b5633f', { bevel: 0 }) })
+export const hay = (k, x, z, r, h, speed) => bouncy(k, x, 0, z, r * 1.7, r * 1.7, h, speed, k => { k.ball(x, 0.05, z, r, 'grain e2bc58', { tall: h / r * 1.02, sides: 13 }); for (let i = 0; i < 6; i++) { const a = i * 1.1 + 0.4; k.ball(x + r * 0.86 * sin(a), 0.04, z + r * 0.86 * cos(a), r * 0.34, i % 2 ? 'grain d2a546' : 'grain e8c870', { tall: 0.7, sides: 8 }) } })
 const ski = (k, x, y, z, turn, colour) => k.within(x, y, z, turn, k => { for (const s of [-0.09, 0.09]) k.box(s, 0, 0, 0.1, 1.55, 0.025, colour, { bevel: 0 }).box(s, 1.52, 0.035, 0.09, 0.16, 0.025, colour, { bevel: 0, tip: 28 }).box(s, 0.6, 0.02, 0.1, 0.16, 0.05, '3f3a46', { bevel: 0 }) }, { tip: -11 })
 function sled(k, x, y, z, turn, colour, tip = 0) {
   k.within(x, y, z, turn, k => {

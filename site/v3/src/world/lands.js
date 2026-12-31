@@ -36,7 +36,9 @@ export const ISLANDS = [
 // Level places for what is built out there: x, z, how wide, how high. Three pyramids, the temple, the camp in the trees.
 export const SITES = [[60, 640, 84, 5], [-95, 712, 58, 6], [202, 735, 50, 6], [-760, -150, 52, 9], [-462, -12, 20, 10],
   // Hamlets, one on each toe: in the woods, by the sea, in the mountains, on the jungle river.
-  [330, -690, 34, 10], [1066, -130, 32, 2.8], [-330, -690, 32, 24], [-905, 146, 32, 2]]
+  [330, -690, 34, 10], [1066, -130, 32, 2.8], [-330, -690, 32, 24], [-905, 146, 32, 2],
+  // The farm among the fields, see farm.js and hamlets.js.
+  [205, 480, 29, 7.6]]
 // Level too, for the ground opens there: the way down into the wood of mushrooms.
 const EVEN = [[258, 392, 20, 8.7]]
 // Places with a soul, see places.js: a giant asleep, a bus, stones that wait, a picnic, a drive-in, a castle of sand, a very small village.
@@ -46,6 +48,8 @@ export const SPOTS = [[-810, -330, 26, 10.5], [-900, 360, 16, 10.6], [-380, 420,
   // Hot springs, a swimming club, a court, a contest, a lift, a hall, a kite, a field, a shed, a museum, a queue: see souls.js.
   [-664, 317, 13, 2.4], [365, 411, 15, 9.3], [335, 240, 13, 3.3], [-264, -676, 14, 24], [-213, -239, 16, 29.9], [-537, -889, 14, 26.1], [550, 450, 12, 2.9], [-136, 325, 13, 8.7], [361, -251, 15, 2.6], [-672, 206, 14, 4.6], [527, -736, 15, 10.2]]
 // Not the castle, which stands on the beach on a shelf of sand, nor the houses between the pools.
+// The farm too, though a hill begins right behind it.
+const BUILT = [...SPOTS, [...SITES[9], 21]]
 const LEVELS = [...SITES, ...EVEN, ...SPOTS.filter(p => p[3] > 2 && !p[4])]
 // Hills like all the others, with grass, trees and snow on them: x, z, how wide the foot, how high it
 // lies, how much the top rises over it, from how far out, and over how many metres. Under the second
@@ -84,7 +88,11 @@ const WAYS = [
   [[-445, 60, 11], [-400, 20], [-350, -60], [-306, -150], [-276, -230], [-270, -300], [-280, -350, 2.4], [-304, -410, 1.9], [-340, -480, 2.6], [-384, -560, 16], [-424, -640, 24], [-400, -678, 25], [-352, -687, 24]],
   [[-470, 24], [-540, 60, 3], [-604, 112, 1.6], [-700, 175], [-760, 165], [-860, 150], [-900, 153]],
   // On to the caves in the hills.
-  [[-748, 167], [-712, 220], [-706, 290], [-737, 306]], [[-400, -678, 25], [-452, -740, 24], [-452, -792, 21], [-447, -802, 20.6], [-424, -803, 21], [-400, -808, 20.5]]
+  [[-748, 167], [-712, 220], [-706, 290], [-737, 306]], [[-400, -678, 25], [-452, -740, 24], [-452, -792, 21], [-447, -802, 20.6], [-424, -803, 21], [-400, -808, 20.5]],
+  // The cart track of the farmland: past the farm, between the fields, round behind the pyramids.
+  [[44, 440], [74, 441, 6.4], [110, 447, 6.8], [146, 464, 7.2], [168, 482, 7.5], [176, 520, 7.4], [180, 580, 7], [172, 640, 6.6], [150, 706, 6.2], [130, 762, 5.8], [98, 802, 5.4], [30, 818, 5], [-40, 812, 4.8], [-74, 806, 4.8]],
+  // Into its yard.
+  [[169, 484, 7.5], [184, 480, 7.6], [204, 480, 7.6]]
 ]
 
 // Up to the camp on the Top of the Top, and once round its horn. Its sides are steep, so they are cut in only a little.
@@ -140,19 +148,28 @@ const pad = (x, z) => { if (x !== lastX || z !== lastZ) stand(x, z); return heel
 
 // The desert lies around the pyramids and the oasis; how far it reaches from its middle.
 const DESERT = { x: 48, z: 660, r: 205 }
+// Of all that dry land only what lies round the pyramids, the oasis and the end of the way is still sand: x, z, how wide.
+// The rest has been watered for so long that it is the best farmland there is.
+const SAND = [[60, 640, 106], [-95, 712, 84], [202, 735, 66], [-120, 520, 52], [56, 545, 48]]
 // How much of a place belongs to each land; together 1.
-export const lot = { coast: 0, desert: 0, woods: 0, jungle: 0, alps: 0 }
+export const lot = { coast: 0, desert: 0, farm: 0, woods: 0, jungle: 0, alps: 0 }
 export function lands(x, z) {
   const { of, far } = footing(x, z)
   // A toe is one land from shore to shore. Between it and the pad lies water.
-  if (of && far > -30 && far > pad(x, z)) { lot.coast = lot.desert = lot.woods = lot.jungle = lot.alps = 0; lot[of.name] = 1; return lot }
+  if (of && far > -30 && far > pad(x, z)) { lot.coast = lot.desert = lot.farm = lot.woods = lot.jungle = lot.alps = 0; lot[of.name] = 1; return lot }
   const u = x + 70 * perlin2(41, x * 0.0045, z * 0.0045), w = z + 70 * perlin2(42, x * 0.0045, z * 0.0045)
   const share = (s, a, b, c) => smooth((s - max(a, b, c)) / 220 + 0.5)
   const e = share(u, -u, w, -w), s = share(w, -w, u, -u), j = share(-u, u, w, -w), n = share(-w, w, u, -u), all = e + s + j + n || 1
   lot.coast = e / all; lot.jungle = j / all; lot.alps = n / all
   // The knoll stands in the woods, whatever the desert does.
   const dry = s && smooth((DESERT.r - hypot(u - DESERT.x, w - DESERT.z)) / 90 + 0.5) * smooth(hypot(x - HILLS[0][0], z - HILLS[0][1]) / 60 - 0.9)
-  lot.desert = s / all * dry; lot.woods = s / all * (1 - dry)
+  let bare = 0
+  if (dry) {
+    // The rims of these circles waver, and where two meet they grow together.
+    const rim = 13 * perlin2(65, x * 0.017, z * 0.017)
+    for (let k = 0; k < SAND.length; k++) { const p = SAND[k]; bare = max(bare, smooth((p[2] + rim - hypot(x - p[0], z - p[1])) / 44 + 0.5)) }
+  }
+  lot.desert = s / all * dry * bare; lot.farm = s / all * dry * (1 - bare); lot.woods = s / all * (1 - dry)
   return lot
 }
 
@@ -186,6 +203,8 @@ function dunes(x, z) {
   const a = 1 - min(1, abs(perlin2(51, x * 0.0085 + z * 0.002, z * 0.0048)) * 2), b = 1 - min(1, abs(perlin2(52, x * 0.021, z * 0.013 + x * 0.004)) * 2)
   return 4 + 5 * perlin2(53, x * 0.0022, z * 0.0022) + 13 * a * a * (0.55 + 0.6 * perlin2(54, x * 0.004, z * 0.004)) + 2.4 * b * b
 }
+// Fields lie almost level: a dog can run through all of them, and rows stand straight.
+const acres = (x, z) => 6.2 + 2.6 * perlin2(66, x * 0.0052, z * 0.0052)
 function peaks(x, z) {
   const a = 1 - min(1, abs(perlin2(61, x * 0.0036, z * 0.0036)) * 1.9), b = 1 - min(1, abs(perlin2(62, x * 0.011, z * 0.011)) * 1.9), far = 0.62 * smooth((-z - 180) / 500)
   return 12 + 26 * far + (30 + 62 * far) * a * a * (0.7 + 0.5 * perlin2(63, x * 0.002, z * 0.002)) + 13 * b * b * a + 3 * perlin2(64, x * 0.05, z * 0.05)
@@ -202,12 +221,13 @@ export function wild(x, z) {
   if (far > -520) {
     if (far < 0) h = max(DEEP, far * 0.052 - 0.5 * smooth(-far / 6))
     else {
-      const { coast, desert, woods, jungle, alps } = lands(x, z)
+      const { coast, desert, farm, woods, jungle, alps } = lands(x, z)
       // Sand lies wide in the warm lands; jungle, woods and mountains stand almost in the sea.
       const flat = 34 - 26 * jungle - 24 * alps - 14 * woods, rise = 120 - 74 * jungle - 40 * alps - 40 * woods
       let land = 0
       if (coast > 0) land += coast * hills(x, z)
       if (desert > 0) land += desert * dunes(x, z)
+      if (farm > 0) land += farm * acres(x, z)
       if (woods > 0) land += woods * groves(x, z)
       if (jungle > 0) land += jungle * wood(x, z)
       if (alps > 0) land += alps * peaks(x, z)
@@ -234,7 +254,7 @@ export function wild(x, z) {
       const pond = ponds(x, z)
       if (pond < 60) {
         // Round the oasis and the lagoon lies sand, in the woods and the jungle green comes down to the water.
-        const bank = 14 + 38 * max(coast, desert), low = min(pond * 0.12, 1.4)
+        const bank = 14 + 38 * max(coast, desert, farm), low = min(pond * 0.12, 1.4)
         h = pond < 0 ? -2.4 * smooth(-pond / 9) : low + (h - low) * smooth((pond - bank * 0.11) / bank)
         const rim = ISLE[2] + 4 * perlin2(49, x * 0.05, z * 0.05) - hypot(x - ISLE[0], z - ISLE[1])
         if (rim > -20) h = max(h, rim < 0 ? rim * 0.13 : ISLE[3] * smooth(rim / 16))
@@ -242,7 +262,7 @@ export function wild(x, z) {
     }
   }
   // What is built stands level, on the shore too, where the land has not yet risen to its height.
-  if (far > -40) for (let k = 0; k < SPOTS.length; k++) { const p = SPOTS[k], u = x - p[0], w = z - p[1], r = p[2], side = p[4] ?? 24; if (u * u + w * w < (r + side) * (r + side)) h += (p[3] - h) * (1 - smooth((sqrt(u * u + w * w) - r) / side)) }
+  if (far > -40) for (let k = 0; k < BUILT.length; k++) { const p = BUILT[k], u = x - p[0], w = z - p[1], r = p[2], side = p[4] ?? 24; if (u * u + w * w < (r + side) * (r + side)) h += (p[3] - h) * (1 - smooth((sqrt(u * u + w * w) - r) / side)) }
   if (far < 20) for (let k = 0; k < ISLANDS.length; k++) {
     const p = ISLANDS[k], a = p[0], b = p[1], r = p[2], u = x - a, w = z - b, wide = r * 1.3 + 100
     if (u * u + w * w > wide * wide) continue

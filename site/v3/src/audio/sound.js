@@ -331,8 +331,8 @@ let walker, around = 0, bird = 3, quiet = false
 export const rest = on => { quiet = on }
 // Call once per frame. `state` is Blood's array m, `records` returns the planted
 // scenery (read once), `dt` is seconds since the last frame.
-// `floor` names what is underfoot where the meadow's own rules do not know it.
-export function hear(state, records, dt, floor = null) {
+// `floor` names what is underfoot where the meadow's own rules do not know it, `crop` that one goes through a field.
+export function hear(state, records, dt, floor = null, crop = false) {
   const surface = (...a) => floor ?? ground(...a)
   if (!trees) survey(records())
   dt = Math.min(dt, .1)
@@ -378,7 +378,7 @@ export function hear(state, records, dt, floor = null) {
       play(surface(x, z, foot, depth), {gain: (sprint ? 1 : low ? .35 : .75) * (.85 + Math.random() * .3), pan: Math.random() * .16 - .08})
     }
   }
-  if (walking && inCorn(x, z)) {
+  if (walking && (crop || inCorn(x, z))) {
     w.corn += moved
     if (w.corn >= .5) { w.corn %= .5; play('corn', {gain: sprint ? 1 : .7, pan: Math.random() * .8 - .4}) }
   } else w.corn = .3

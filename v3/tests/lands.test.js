@@ -46,7 +46,7 @@ test('the sea is deep enough to swim, the islands stand out of it, and the land 
 })
 test('the same square always grows the same, off the ways and out of the water', () => {
   const kinds = new Set()
-  for (const [i, j] of [[-10, 1], [-12, 0], [0, 9], [-3, 10], [7, 2], [8, -3], [0, -8], [5, 3], [13, 0], [16, -4]]) {
+  for (const [i, j] of [[-10, 1], [-12, 0], [0, 14], [-3, 10], [7, 2], [8, -3], [0, -8], [5, 3], [13, 0], [16, -4]]) {
     const { v } = flora(i, j)
     for (let k = 0; k < v.length; k += 8) {
       kinds.add(v[k + 6])

@@ -46,6 +46,21 @@ float groundAt(vec2 xz){
  return texelFetch(land,cell+1,0).r*(f.x+f.y-1.)+dot(1.-f,vec2(x,z));
 }
 `
+// What stands in the fields parts for whoever walks there: round the feet, and along the line from the eye to
+// them, so that one always sees whom one follows. `feet`: x, z, their ground, and how far that line counts.
+const yielding = /* glsl */`
+uniform vec4 feet;
+vec3 yielding(vec3 p,vec3 root){
+ vec2 to=eye.xz-feet.xy,off=root.xz-feet.xy;
+ float t=feet.w*clamp(dot(off,to)/(dot(to,to)+.01),0.,1.);
+ off-=t*to;
+ float d=length(off),high=p.y-root.y,part=(1.-smoothstep(.28,mix(.95,1.35,min(1.,t*3.)),d))*(1.-smoothstep(1.2,2.6,feet.z-root.y))*(1.-step(.99,t)*smoothstep(.0,3.,length(root.xz-eye.xz)));
+ if(part<=0.)return p;
+ p.xz+=off/max(.08,d)*high*.75*part;
+ p.y=root.y+high*(1.-(t>.02?.88:.62)*part);
+ return p;
+}
+`
 const finish = /* glsl */`
 #ifdef CAST
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
@@ -696,6 +711,10 @@ in vec3 tone;
 in float sway;
 uniform float clock;
 ${place}
+#ifdef CROP
+${yielding}
+in vec2 bend,foot;
+#endif
 #ifdef FAR
 ${handing}
 #endif
@@ -711,6 +730,12 @@ void main(){
  local.xz=turn*local.xz;n.xz=turn*n.xz;
  local.x+=.045*gust*sway;
  world=base.xyz+local*vec3(base.w,shape.x,shape.y);
+#ifdef CROP
+ // A bed lies as the ground does, and its stems give way one by one.
+ vec2 root=base.xz+turn*foot*base.w;
+ world.y+=dot(bend,world.xz-base.xz);
+ world=yielding(world,vec3(root.x,base.y+dot(bend,root-base.xz),root.y));
+#endif
  vNormal=normalize(n);vTone=tone*(.90+.20*fract(shape.w*13.));thin=sway;
  // Ferns turn to copper in autumn.
  if(floor(shape.z)==40.&&shape.w>1.)vTone=vec3(vTone.g*1.18,vTone.r*.95+.10*vTone.g,vTone.b*.6);
@@ -748,6 +773,94 @@ void main(){
  // Leaves glow when the sun is behind them.
  if(leaf)c+=vTone*vec3(1.1,1.,.5)*(smoothstep(.0,.5,-dot(n,sun))*.42+.4*pow(max(0.,dot(ray,sun)),3.))*(1.-dark);
  color=vec4(air(c,world,eye),.45);
+}`
+
+// The cloth of the fields, see fields.js. `deep`: how far out their plants are drawn one by one.
+export const fieldVert = /* glsl */`
+in vec4 lane;
+in vec3 sown;
+uniform float deep;
+${place}
+out vec3 world;
+out vec4 vLane;
+out float far;
+flat out vec2 kind;
+void main(){
+ world=position;vLane=lane;kind=sown.xy;
+ // Whoever looks down from above would see mostly earth between the plants: there it is the cloth sooner, and
+ // before that the earth wears its colours.
+ float up=eye.y-world.y,h=max(0.,up-5.)*2.2,d=length(vec3(world.xz-eye.xz,h));
+ far=smoothstep(deep-11.,deep-2.,d);
+ world.y+=.04+far*sown.z;
+ far=max(far,.9*smoothstep(2.5,15.,up));
+ gl_Position=project(world);
+ // The land far away is laid with a wider mesh: only what hides the cloth counts it as nearer than it is.
+ vec4 near_=project(world+normalize(eye-world)*min(.05+.012*d,.4*d));
+ gl_Position.z=near_.z/near_.w*gl_Position.w;
+}`
+export const fieldFrag = /* glsl */`
+in vec3 world;
+in vec4 vLane;
+in float far;
+flat in vec2 kind;
+uniform vec3 eye;
+uniform sampler2D surface;
+out vec4 color;
+${brush}
+${shadow}
+float paw(vec2 p){
+ float best=1.-length(p*vec2(1./9.4,1./7.2)-vec2(0.,5./7.2));
+ best=max(best,1.-length((vec2(abs(p.x),p.y)-vec2(12.6,-3.4))/vec2(3.9,5.6)));
+ return max(best,1.-length((vec2(abs(p.x),p.y)-vec2(4.8,-9.6))/vec2(4.,6.)));
+}
+void main(){
+ vec2 p=world.xz,q=vLane.xy;
+ float crop=floor(kind.x+.5),d=distance(world,eye);
+ vec4 fine=texture(surface,p*.42),broad=texture(surface,mat2(.8,-.6,.6,.8)*p*.137);
+ float grass=mix(fine.r,broad.r,.35),soil=mix(fine.g,broad.g,.22);
+ vec2 room=vLane.zw-abs(q);
+ // Grass laps over its edge, as it does in the gardens of the valley.
+ if(crop!=8.&&min(room.x,room.y)<.34*paint(p*2.)+.5*(grass-.42))discard;
+ // Which row, and where in it: 1 on its ridge.
+ float row=(q.x+vLane.z)/(2.*vLane.z)*kind.y,wide=fwidth(row),stripe=mix(.5,.5-.5*cos(row*6.28319),1.-smoothstep(.35,.9,wide));
+ float bed=paint(vec2(floor(row/3.)*7.3,q.y*.21)),drift=paint(p*.045)*.6+paint(p*.13)*.4,tuft=paint(p*2.3)*.6+paint(p*5.1)*.4;
+ vec3 earth=mix(vec3(.235,.145,.105),vec3(.56,.375,.225),smoothstep(-.35,.45,2.*stripe-1.+1.4*(soil-.5)))*(.42+1.08*soil),green=earth,gold=vec3(.93,.72,.33)*(.66+.62*grass);
+ float shut=0.;
+ if(crop==9.&&paw(q.yx)>.02*(tuft-.5))crop=3.;
+ if(crop==0.){
+  green=mix(vec3(.15,.255,.075),vec3(.50,.55,.17),smoothstep(.12,.92,stripe*.55+.45*tuft));
+  green=mix(green,vec3(.90,.70,.33),smoothstep(.52,.86,.45*stripe+.55*paint(p*3.7+9.))*(.42+.3*drift));shut=.62;
+ }else if(crop==1.||crop==9.){
+  green=mix(vec3(.66,.47,.17),vec3(.99,.80,.40),smoothstep(.10,.85,.35*tuft+.35*drift+.3*bed));
+  // Two lines where the cart went when it was sown.
+  float cart=abs(abs(fract(q.x/9.6)-.5)*9.6-.75);green*=1.-.30*(1.-smoothstep(.12,.34+wide,cart));
+  earth=mix(earth,gold*.62,.45);shut=.35;
+ }else if(crop==2.){
+  green=mix(vec3(.17,.27,.08),vec3(.44,.52,.15),tuft);
+  green=mix(green,mix(vec3(.98,.70,.08),vec3(1.,.86,.30),grass),smoothstep(.46,.66,.45*stripe+.55*paint(p*2.9+4.)));shut=.55;
+ }else if(crop==3.||crop==8.){
+  // Cut: pale and dark by turns, as the reaper went up and down.
+  float swath=smoothstep(-.12,.12,sin(q.x*.98)*(1.+.2*(paint(p)-.5)));
+  green=mix(vec3(.74,.55,.26),vec3(.97,.79,.42),.25+.45*swath+.45*(grass-.35))*(.80+.25*drift);
+  if(crop==8.)green=vec3(.90,.725,.50)*(.44+1.02*soil);
+  earth=crop==8.?green:mix(earth,green,.55+.35*smoothstep(.35,.6,grass));
+ }else if(crop==4.){
+  green=mix(earth,mix(vec3(.17,.31,.10),vec3(.46,.58,.19),tuft),smoothstep(.30,.52,.5*stripe+.5*paint(p*1.7)));
+  vec2 cell=floor(p*.92);float one=length(fract(p*.92)-.5-.5*(dice(cell).rg-.5));
+  green=mix(green,vec3(.95,.50,.12),step(.42,hash(cell+5.))*(1.-smoothstep(.22,.28+wide,one)));shut=.2;
+ }else if(crop==5.){
+  float head=smoothstep(.25,.62,stripe*(.55+.45*mix(.7,sin(q.y*10.47)*.5+.5,1.-smoothstep(.3,.8,wide))));
+  green=mix(earth,mix(vec3(.30,.49,.28),vec3(.66,.77,.45),tuft),head);
+  green=mix(green,vec3(.50,.31,.48),head*step(.86,hash(vec2(floor(row),floor(q.y*.42)))));
+ }else{
+  green=mix(vec3(.33,.38,.24),mix(vec3(.45,.31,.68),vec3(.72,.53,.88),tuft),smoothstep(.18,.55,stripe));shut=.15;
+ }
+ vec3 face=cross(dFdx(world),dFdy(world)),n=normalize(face.y<0.?-face:face);
+ // Its sides are in the shade of what stands above them.
+ float side=smoothstep(.75,.35,n.y),light=.80+.34*dot(mix(vec3(0,1,0),n,.6),sun);
+ vec3 c=mix(earth*(1.-shut),green*mix(1.,.62,side*step(.5,shut+.2)),far)*light;
+ c*=mix(vec3(1),vec3(.45,.484,.653),d<90.?hiddenSoft(world+vec3(0,.03,0))*.94:0.);
+ color=vec4(air(c,world,eye),0.);
 }`
 
 // ---- How they are painted --------------------------------------------------

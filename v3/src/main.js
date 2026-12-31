@@ -2,6 +2,7 @@ import { plant, SHADE } from './world/plants.js'
 import { dig, ground } from './world/terrain.js'
 import { below, cave } from './world/under.js'
 import { growing } from './world/beyond.js'
+import { brushed, field } from './world/farm.js'
 import { Walker } from './game/walker.js'
 import { CUE, Hand, STOWED, WORN, laid, socketWalls, stock } from './game/items.js'
 import { KINDS, nameOf } from './game/kinds.js'
@@ -689,6 +690,7 @@ function surface(who) {
   if (aloft(who.foot)) return 'wood'
   // Tiles and tar outside, boards indoors.
   if (who.support > -50) return walls.blocks.near(who.x, who.z).length ? who.foot > 3.6 ? 'rock' : 'wood' : null
+  if (field(who.x, who.z) >= 0) return 'dirt'
   return Math.abs(who.z) < 54 && Math.abs(who.x) < 57 ? null : FLOORS[terra(who.x, who.z, who.foot)] ?? null
 }
 const state = new Float32Array(68)
@@ -701,7 +703,7 @@ function listen(dt) {
   const { body } = view.me
   state[60] = watch.shown ? 2 * (body.steps + body.phase) + 0.5 : paws.stride
   sink(walker.under); vault(cave(walker.x, walker.z) > 0 && below(walker.x, walker.z, walker.foot) && ground(walker.x, walker.z) > walker.foot + 3 ? 1 : 0, dt)
-  hear(state, () => records, dt, surface(walker))
+  hear(state, () => records, dt, surface(walker), walker.grounded && walker.support < -50 && brushed(walker.x, walker.z))
 }
 
 // ---- One frame ---------------------------------------------------------------

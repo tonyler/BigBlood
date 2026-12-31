@@ -68,6 +68,6 @@ test('the referee knows about it', () => {
 
 test('they come out in every kind of land, never in the snow of the peak', () => {
   assert.equal(new Set(BURROWS.map(b => b[2])).size, OUTSIDE.length, 'every way out is used')
-  const kinds = new Set(BURROWS.map(([x, z]) => { const l = { ...lands(x, z) }; return Object.keys(l).sort((a, b) => l[b] - l[a])[0] })); assert.equal(kinds.size, 5)
+  const kinds = new Set(BURROWS.map(([x, z]) => { const l = { ...lands(x, z) }; return Object.keys(l).sort((a, b) => l[b] - l[a])[0] })); assert.equal(kinds.size, 6)
   assert.ok(BURROWS.every(([x, z]) => snow(x, z) < 0.3) && SITES.length > 8)
 })

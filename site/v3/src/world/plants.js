@@ -10,7 +10,9 @@ export const KIND = {
   tree: 22, bulk: 23,
   // Whole shapes of graphics/greenery.js, sized one by default.
   willow: 30, snag: 31, kapok: 32, fig: 33, fernTree: 34, banana: 35, bamboo: 36,
-  fern: 40, taro: 41, torch: 42, bells: 43, toads: 44, berries: 45, vines: 46, liana: 47
+  fern: 40, taro: 41, torch: 42, bells: 43, toads: 44, berries: 45, vines: 46, liana: 47,
+  // What stands in the fields, a whole bed of it each; a bale of straw and who watches over it all.
+  maize: 48, wheat: 49, sunflower: 50, straw: 51, pumpkin: 52, cabbage: 53, lavender: 54, bale: 55, scarecrow: 56
 }
 // Where one bumps into such a shape: around its middle [how thick, how high], and from one place
 // to another [x, z, height there, x, z, height there, how thick], before it is turned.
@@ -22,7 +24,9 @@ const SOLID = {
   [KIND.snag]: { walls: ring(0.87, Math.PI / 4, 6, Math.PI / 4, 4.6) },
   [KIND.kapok]: { post: [1.02, 12], walls: FINS.map(a => [0.8 * Math.cos(a), 0.8 * Math.sin(a), 3.1, 2.35 * Math.cos(a), 2.35 * Math.sin(a), 0.45, 0.12]) },
   [KIND.fig]: { post: [0.95, 7], walls: PROPS.map(([x, z]) => [x, z, 5, x, z, 5, 0.1]) },
-  [KIND.fernTree]: { post: [0.2, 3] }, [KIND.banana]: { post: [0.2, 2] }, [KIND.bamboo]: { post: [0.62, 6] }
+  [KIND.fernTree]: { post: [0.2, 3] }, [KIND.banana]: { post: [0.2, 2] }, [KIND.bamboo]: { post: [0.62, 6] },
+  // A bale lies on its round side, along x.
+  [KIND.bale]: { walls: [[-0.42, 0, 1.32, 0.42, 0, 1.32, 0.6]] }, [KIND.scarecrow]: { post: [0.14, 1.9] }
 }
 const { sin, cos, abs, fround } = Math
 export const SHADE = 1024
@@ -243,6 +247,8 @@ export function barriers(v, far = 57) {
     if (abs(x) > far || abs(z) > far) continue
     if (k === KIND.rock && h < 0.2) continue
     if (k === KIND.rail && v[a + 1] - ground(x, z) < 0.54) continue
+    // The lower rail of a fence: the upper one does.
+    if (k === KIND.log && r < 0.06 && v[a + 1] - ground(x, z) < 0.54) continue
     const log = k === KIND.log
     // Out in the lands one bumps into a trunk where it leans to, near the ground.
     const lean = k === KIND.trunk && far > 1e8 ? (t > 3.5 ? 0.4 : 1) * h * (0.023 * sin(17 * t) - 0.074 * sin(33 * t)) : 0

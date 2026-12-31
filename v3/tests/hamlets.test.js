@@ -9,7 +9,7 @@ import { Walker } from '../src/game/walker.js'
 
 const town = village(), spots = new Spots(town), walls = new Float32Array(0), { sin, cos, PI, hypot, max, atan2 } = Math
 walls.blocks = new Blocks(town.solids)
-const [, , , , , WOODS, SEA, ALPS, REEDS] = SITES, HAMLETS = { woods: WOODS, sea: SEA, alps: ALPS, reeds: REEDS }
+const [, , , , , WOODS, SEA, ALPS, REEDS, FARM] = SITES, HAMLETS = { woods: WOODS, sea: SEA, alps: ALPS, reeds: REEDS, farm: FARM }
 const put = (x, z, foot = ground(x, z)) => { const w = new Walker(walls); w.helps = true; w.x = x; w.z = z; w.foot = foot; return w }
 const spot = w => `${w.x.toFixed(1)} ${w.z.toFixed(1)}, ${w.foot.toFixed(2)} high`
 // In a hamlet's own square: from its middle and its height.
@@ -58,7 +58,8 @@ const HOUSES = [
   [WOODS, 8, -9, 0, 0.16, -1.2], [WOODS, -8.4, 2, 90, 0.16, 1.1], [WOODS, 9, 11, 180, 0.16, 0], [WOODS, 17.6, 2.4, -90, 0.12, 0, 0.55], [WOODS, -12, 16.4, 180, 6.12, -0.9],
   [SEA, 32, 1.2, 0, 1, 1.2], [SEA, 41.5, 1.2, 0, 1, -1.2], [SEA, 37, 6.8, 180, 1, 0], [SEA, 11, -9, 90, under0(SEA, 11, -9) + 0.14, 0], [SEA, 14, 12, 180, under0(SEA, 14, 12) + 0.14, 0],
   [ALPS, -11, -9, 0, 0.12, 0], [ALPS, 8.5, -10, 0, 0.12, -1.4], [ALPS, 14.5, 3, -90, 0.12, 1.2], [ALPS, -15, 5, 90, 0.12, 0], [ALPS, 4, 13.4, 180, 0.36, 0],
-  [REEDS, -14.2, -4, 90, 2, -0.6], [REEDS, 14.2, -5.1, -90, 2, 0.8], [REEDS, -9.2, -15.4, 0, 2, 1.2]
+  [REEDS, -14.2, -4, 90, 2, -0.6], [REEDS, 14.2, -5.1, -90, 2, 0.8], [REEDS, -9.2, -15.4, 0, 2, 1.2],
+  [FARM, 8, -2, -90, 0.14, 0], [FARM, -7, -12, 0, 0.42, 0]
 ]
 for (const [name, site] of Object.entries(HAMLETS)) test(`every house of ${name} can be entered and left, and has its furniture`, () => {
   for (const [, x, z, turn, y, door, deep = 1.1] of HOUSES.filter(h => h[0] === site)) {
@@ -74,7 +75,7 @@ for (const [name, site] of Object.entries(HAMLETS)) test(`every house of ${name}
 
 test('two dogs in each hamlet, on their feet and brief', () => {
   for (const [a, b, , high] of Object.values(HAMLETS)) {
-    const here = town.folk.filter(f => hypot(f.at[0] - a, f.at[2] - b) < 65 && f.name)
+    const here = town.folk.filter(f => hypot(f.at[0] - a, f.at[2] - b) < 65 && f.name && f.at[1] > high - 20)
     assert.equal(here.length, 2)
     for (const f of here) { for (const l of f.lines) assert.ok(l.length < 120, l); assert.ok(Math.abs(under(f.at[0], f.at[2], f.at[1]) - f.at[1]) < 0.35, `${f.name} floats: ${f.at[1] - high} over ${under(f.at[0], f.at[2], f.at[1]) - high}`) }
   }
@@ -85,7 +86,8 @@ test('a way leads into every hamlet, gently', () => {
     woods: [[330, 108], [342, 40], [342, -40], [326, -130], [296, -210], [280, -290], [284, -350], [304, -420], [330, -490], [372, -570], [404, -650], [396, -712], [357, -711], [342, -698]],
     sea: [[342, -40], [400, -62], [470, -72], [530, -74], [600, -76], [680, -86], [780, -104], [880, -108], [980, -84], [1060, -80], [1082, -94], [1089, -126]],
     alps: [[-445, 60], [-400, 20], [-350, -60], [-306, -150], [-276, -230], [-270, -300], [-280, -350], [-304, -410], [-340, -480], [-384, -560], [-424, -640], [-400, -678], [-352, -687]],
-    reeds: [[-470, 24], [-540, 60], [-604, 112], [-700, 175], [-760, 165], [-860, 150], [-900, 153]]
+    reeds: [[-470, 24], [-540, 60], [-604, 112], [-700, 175], [-760, 165], [-860, 150], [-900, 153]],
+    farm: [[17, 340], [44, 440], [74, 441], [110, 447], [146, 464], [168, 482], [169, 484], [184, 480], [203, 480]]
   })) {
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1], [c, d] = points[i], n = Math.ceil(hypot(c - a, d - b) / 2); let last = ground(a, b)
@@ -142,4 +144,17 @@ test('the river: drum, roof, drum, roof, and over the leaves to the frog', () =>
   assert.ok(low > 2.3, `${low}`)
   const u = put(a + 5.4, b - 42, high - 1.5)
   for (const p of [[5.4, -46.4], [4.2, -49.8], [6.4, -53.2], [5, -56.6], [7.2, -60], [8, -63], [9, -67.3]]) { assert.equal(hop(u, a + p[0], b + p[1]), ''); assert.ok(!u.swimming, spot(u)) }
+})
+test('the farm: up the bales into the loft, out of the hatch, and the hay throws one back up', () => {
+  const [a, b, , high] = FARM, w = put(a + 5, b - 2)
+  assert.equal(go(w, at(FARM, [[9, -2], [15, -3.6]])), '')
+  for (const p of [[15.75, -5.75], [14.8, -5.75], [13.85, -5.75], [12.4, -5.6]]) assert.equal(hop(w, a + p[0], b + p[1]), '')
+  assert.ok(Math.abs(w.foot - high - 2.89) < 0.05, spot(w))
+  assert.equal(go(w, at(FARM, [[10, -4.2], [9.4, -2]])), ''); assert.equal(hop(w, a + 4.2, b - 4.4), ''); assert.ok(w.rise > 5, spot(w))
+})
+test('the farm: up the rope, over the barn, and from hay to hay to the wind pump', () => {
+  const [a, b, , high] = FARM, v = vine(FARM, 12.6, 9.59), u = put(v.at[0], v.at[1] + 0.9); climb(u, v); assert.ok(Math.abs(u.foot - high - 6.1) < 0.05, spot(u))
+  assert.equal(go(u, at(FARM, [[10.1, 8.9], [10.1, 4.2], [12.6, 4], [12.6, -1.4], [12.6, -2], [7.8, -2]])), ''); assert.ok(u.foot > high + 6.2, spot(u))
+  for (const p of [[3.4, -5.4], [0.4, -10.4], [-3.6, -13], [-11, -15], [-14.2, -14.6], [-18.3, -13.6]]) { assert.equal(hop(u, a + p[0], b + p[1]), '', spot(u)); }
+  assert.ok(Math.abs(u.foot - high - 4.1) < 0.05, spot(u))
 })

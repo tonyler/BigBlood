@@ -17,12 +17,15 @@ import { Globe } from './globe.js'
 import { Plainer } from './plainer.js'
 import * as glsl from './valley.glsl.js'
 import { cactus, fan, flower, palm, puff, puffs, rock, tube, tuft } from './models.js'
-import { GREENS } from './greenery.js'
+import { CROPS, STALKS } from './crops.js'
+import { Fields } from './fields.js'
+import { GREENS as WILD } from './greenery.js'
 import { Lands, made } from './lands.js'
 import { under } from './cover.js'
 import { leaves, once, surfaces } from './textures.js'
 import { BIG, FIRST, SQUARES, Woods, squares } from './woods.js'
 
+const GREENS = { ...WILD, ...CROPS }
 const FLOATS = 10                      // base 4, shape 4, bend 2
 const CELL = KIND.cell
 // Squares around one's own, the nearest first.
@@ -80,6 +83,8 @@ const WHOLE = new Set([KIND.crown, KIND.bulk, KIND.limb, KIND.vines, KIND.liana,
 // From where to where, in metres, each shape of a crown turns into the next one of LEAVES.
 export const TURNS = [[8, 18], [22, 42], [45, 70]]
 const SWELL = 20            // metres in which a tree takes over from its card
+// Up to where, in metres, the corn of the fields is drawn stalk by stalk, like that of the valley, and over how many it goes.
+const STALKED = [7, 9.5], GOES = 2
 // Up to where, in metres, a tree has its whole crown; over the last WANES of them that turns into a few big
 // lobes. Those have another outline, so it happens where a tree is small in the picture, and slowly.
 export const CROWNED = plants => Math.min(74, 0.6 * plants), WANES = 0.45
@@ -226,6 +231,7 @@ export class Valley {
       tracks: { value: Array.from({ length: 6 }, () => new Vector4()) }, viewport: { value: new Vector2(1, 1) },
       land: { value: land }, shade: { value: soft }, plan: { value: plan }, grain: { value: dice }, reflection: { value: this.mirror.texture },
       leafMap: { value: leaves(512, quality.sharp) }, surface: { value: surfaces(1024, quality.sharp) },
+      feet: { value: new Vector4() }, deep: { value: quality.plants * 0.26 },
       grown: { value: this.grown }, hand: { value: new Vector2(quality.plants, quality.woods) },
       sunMap: { value: this.sun.depthTexture }, sunMatrix: { value: new Matrix4() }, sunTexel: { value: 1 / size },
       caves: { value: null }, cavelight: { value: null }, dug: { value: 0 }          // see under.js
@@ -250,6 +256,7 @@ export class Valley {
     const soil = paint(glsl.groundVert, glsl.groundFrag)
     this.land = terrain().map(kinds => { const o = mesh(kinds[0], soil, 2); o.kinds = kinds.filter(Boolean); o.ball = kinds[0].boundingSphere; o.weave = 0; return o })
     this.lands = new Lands(this.scene, [paint(glsl.landVert, glsl.landFrag), paint(glsl.landVert, glsl.landFrag, { defines: { DUG: 1 } })], paint(glsl.seaVert, glsl.seaFrag, { transparent: true, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: ZeroFactor }), quality.split)
+    this.fields = new Fields(this.lands.group, paint(glsl.fieldVert, glsl.fieldFrag))
     this.sky = mesh(new SphereGeometry(1, 24, 16), paint(glsl.skyVert, glsl.skyFrag, { side: BackSide }), 9)
     // The pools and the lake, slightly larger than their banks.
     this.water = new Group()
@@ -281,27 +288,27 @@ export class Valley {
     this.timber = [flock(tubes[0], bark, 700, 0), flock(tubes[1], bark, timber, 1)]
     this.rocks = [1, 2, 3].map(seed => flock(rock(seed), stone, rocks, 1))
     this.pebbles = flock(rock(7, 7), stone, rocks, 4)
-    this.trinkets = balls.map(b => flock(b, paint(glsl.solidVert, glsl.solidFrag), total('pad', 'petal', 'ear'), 1))
+    this.trinkets = balls.map(b => flock(b, paint(glsl.solidVert, glsl.solidFrag), total('pad', 'petal', 'ear') + 800, 1))
     const blade = paint(glsl.ribbonVert, glsl.ribbonFrag)
-    this.corn = flock(strip, blade, total('corn'), 1)
+    this.corn = flock(strip, blade, total('corn') + 1100, 1)
     this.stalks = flock(ribbons(true), blade, total('corn'), 1)
     this.blades = flock(strip, blade, 4000, 1)
     this.tufts = flock(tuft(), paint(glsl.tuftVert, glsl.tuftFrag, edged), 40000, 3)
     this.flowers = flock(flower(), paint(glsl.flowerVert, glsl.flowerFrag), 4000, 1)
-    const plant = paint(glsl.plantVert, glsl.plantFrag)
+    const plant = paint(glsl.plantVert, glsl.plantFrag), crop = paint(glsl.plantVert, glsl.plantFrag, { defines: { CROP: 1 } })
     this.palms = [flock(palm(true), plant, 160, 1), flock(palm(false), plant, 1400, 1)]
     this.cacti = flock(cactus(), plant, 300, 1)
     this.fans = [flock(fan(true), plant, 240, 1), flock(fan(false), plant, 2000, 1)]
     // What only grows in the woods and the jungle, each fine and plain; and trunks for far away.
     this.greens = {}
-    for (const [kind, { build, room }] of Object.entries(GREENS)) this.greens[kind] = room.map((n, k) => flock(build(!k), plant, n, 1))
+    for (const [kind, { build, room, crop: yields }] of Object.entries(GREENS)) this.greens[kind] = room.map((n, k) => flock(build(!k), yields ? crop : plant, n, 1))
     this.poles = flock(tube(5, 1, false), bark, 2500, 1)
     this.woods = new Woods(this.scene, this.uniforms, paint, glsl, edged, records)
     this.flocks = [...Object.values(this.greens).flat(), this.poles, ...this.palms, this.cacti, ...this.fans, ...this.crowns, ...this.timber, ...this.rocks, this.pebbles, ...this.trinkets, this.corn, this.stalks, this.blades, this.tufts, this.flowers]
     this.lowly = [this.lands.group, this.lands.waters, this.water, this.corn.mesh, this.stalks.mesh, this.blades.mesh, this.tufts.mesh, this.flowers.mesh, ...this.trinkets.map(f => f.mesh)]
 
-    const caster = (shape, vert, frag, room) => {
-      const f = new Flock(shape, paint(vert, frag, { defines: { CAST: 1 }, colorWrite: false }), room)
+    const caster = (shape, vert, frag, room, more = {}) => {
+      const f = new Flock(shape, paint(vert, frag, { defines: { CAST: 1, ...more }, colorWrite: false }), room)
       this.casting.add(f.mesh)
       return f
     }
@@ -311,7 +318,7 @@ export class Valley {
       corn: caster(strip, glsl.ribbonVert, glsl.castFrag, total('corn')),
       palm: caster(this.palms[0].mesh.geometry, glsl.plantVert, glsl.castFrag, 160), cactus: caster(this.cacti.mesh.geometry, glsl.plantVert, glsl.castFrag, 60), fan: caster(this.fans[1].mesh.geometry, glsl.plantVert, glsl.castFrag, 300)
     }
-    for (const [kind, { shade }] of Object.entries(GREENS)) if (shade) this.casters[kind] = caster(this.greens[kind].at(-1).mesh.geometry, glsl.plantVert, glsl.castFrag, 200)
+    for (const [kind, { shade, crop }] of Object.entries(GREENS)) if (shade) this.casters[kind] = caster(this.greens[kind].at(-1).mesh.geometry, glsl.plantVert, glsl.castFrag, crop ? 900 : 200, crop ? { CROP: 1 } : {})
     // Stones must throw the shadow of their own shape, or they would shade themselves.
     this.boulders = this.rocks.map(f => caster(f.mesh.geometry, glsl.rockVert, glsl.castFrag, rocks))
   }
@@ -359,6 +366,37 @@ export class Valley {
   // How far off a stone is still drawn: on phones a small one goes before a big one.
   pebbled(size, far, zoom) { return this.light ? Math.min(far, (18 + size * 130) * zoom) : far }
 
+  // A bed of a field, d being its squared distance. It leans with the ground, see `tilt` in thickets.js.
+  // Corn close by is the very corn of the valley: stalk by stalk it takes over from the bed.
+  bed(v, at, d, full, ex, ey, ez, feet, inView, scale) {
+    const kind = v[at + 6], lean = v.tilt, a = at / 4, u = lean[a], w = lean[a + 1], r = Math.sqrt(d), [from, to] = STALKED
+    if (kind !== KIND.maize) { this.plant(d, v, at, u, w, 1, full); return }
+    const [flock] = this.greens[kind], part = clamp((r - from) / (to - from), 0, 1)
+    if (part > 0) { flock.turn = part < 1 ? 0.51 + 0.48 * part : 0; flock.add(v, at, u, w, 1, full) }
+    const much = clamp((to + GOES - r) / GOES, 0, 1)
+    if (!much) return
+    const turn = v[at + 7] * 47 + v[at], s = Math.sin(turn), c = Math.cos(turn), one = this.stalk ??= new Float32Array(8), k = v[at + 3], f = this.uniforms.feet.value
+    for (const [p, q, t] of STALKS) {
+      const x = v[at] + (c * p + s * q) * k, z = v[at + 2] + (c * q - s * p) * k, y = v[at + 1] + u * (x - v[at]) + w * (z - v[at + 2])
+      if (!inView(x - ex, y + 0.8 - ey, z - ez, 1.1 * scale)) continue
+      let bx = 0, bz = 0, tall = much, a = x - f.x, b = z - f.y
+      // It leans away from whoever pushes through, and lies down between the eye and the dog.
+      const near = Math.hypot(a, b), push = clamp(1.15 - near, 0, 1) * clamp(2.4 - (f.z - y), 0, 1)
+      if (push) { bx = a / Math.max(0.1, near) * push * 0.9; bz = b / Math.max(0.1, near) * push * 0.9 }
+      if (feet) {
+        const g = ex - f.x, h = ez - f.y, e = clamp((a * g + b * h) / (g * g + h * h + 0.01), 0, 1)
+        if (e > 0) tall *= clamp((Math.hypot(a - e * g, b - e * h) - 0.62) / 0.5, 0.08, 1)
+      }
+      one[0] = x; one[1] = y; one[2] = z; one[3] = 1; one[4] = (1.36 + 0.5 * t) * v[at + 4] * tall; one[5] = 1; one[6] = KIND.corn; one[7] = t * 7.3 % 1
+      ;(this.light && near > 5 ? this.stalks : this.corn).add(one, 0, bx, bz)
+      if (t < 0.55 || tall < 0.95) continue
+      // A cob, in the leaves halfway up.
+      const e = t * 41
+      one[0] = x + 0.07 * Math.sin(e) + bx * 0.2; one[1] = y + (0.66 + 0.2 * t) * v[at + 4]; one[2] = z + 0.07 * Math.cos(e) + bz * 0.2; one[3] = 0.069; one[4] = 0.174; one[5] = 0.069; one[6] = KIND.ear
+      this.trinkets[near < 7 ? 0 : 1].add(one, 0, 0, 0)
+    }
+  }
+
   // Picks what can be seen, bends what is touched and lays the shadows.
   // `feet` is who walks through the grass, when that is not where the eye is.
   // `open` leaves out the grass between the two.
@@ -375,6 +413,7 @@ export class Valley {
     const ex = walker.x, ey = walker.eye, ez = walker.z
     u.eye.value.set(ex, ey, ez)
     u.clock.value = clock
+    u.feet.value.set(feet.x, feet.z, feet.foot ?? ey, open ? 1 : 0)
     for (let j = 0; j < 6; j++) u.tracks.value[j].fromArray(feet.tracks, j * 4)
 
     const m = camera.matrixWorld.elements, up = camera.projectionMatrix.elements
@@ -401,6 +440,7 @@ export class Valley {
     if (this.buried) this.sunAt = null
     this.buried = false
     this.lands.update(ex, ey, ez, seen, haze)
+    this.fields.update(seen)
     this.lands.make(dt ? this.lands.busy > 10 ? 3 : 3 * prep : 40)   // bare sky below would be worse than a late frame
     const spare = this.light ? this.quality.close : 1.5
     for (const o of this.land) {
@@ -490,7 +530,7 @@ export class Valley {
   // Deep in the caves nothing of the land above is drawn, and nothing of it throws a shadow.
   bury(renderer, ex, ey, ez) {
     const none = () => false
-    this.lands.update(ex, ey, ez, none); this.lands.make(1); this.woods.update(ex, ez, none, 1)
+    this.lands.update(ex, ey, ez, none); this.fields.update(none); this.lands.make(1); this.woods.update(ex, ez, none, 1)
     for (const o of [...this.land, ...this.water.children]) o.visible = false
     for (const f of this.flocks) { f.clear(); f.send() }
     if (this.buried) return
@@ -557,8 +597,10 @@ export class Valley {
       const v = brush(i, j)
       if (!v.length || gap > 20 && !inView(x, v[1] - ey, z, 20 * scale)) continue
       for (let at = 0; at < v.length; at += 8) {
-        const kind = v[at + 6], x = v[at] - ex, z = v[at + 2] - ez, h = max(0, ey - v[at + 1] - 5), d = x * x + z * z + h * h, end = min(deep, GREENS[kind]?.end ?? deep)
-        if (d >= end * end || thin && d > 400 && (at >> 3) % 3 === 0 || !inView(x, v[at + 1] - ey, z, 2 * scale)) continue
+        const kind = v[at + 6], tilled = CROPS[kind]?.crop, x = v[at] - ex, z = v[at + 2] - ez, h = max(0, ey - v[at + 1] - 5) * (tilled ? 2.2 : 1), d = x * x + z * z + h * h, end = min(deep, GREENS[kind]?.end ?? deep)
+        if (d >= end * end || !tilled && thin && d > 400 && (at >> 3) % 3 === 0 || !inView(x, v[at + 1] - ey, z, 2 * scale)) continue
+        // Every bed of a field counts, or it would have holes; its plants give way one by one.
+        if (tilled) { this.bed(v, at, d / (zoom * zoom), clamp((end - sqrt(d)) / 9, 0.05, 1), ex, ey, ez, feet, inView, scale); continue }
         if (feet && between(v, at, feet, ex, ez, 0.75 * v[at + 3])) continue
         this.plant(d / (zoom * zoom), v, at, 0, 0, 1, clamp((end - Math.sqrt(d)) / 9, 0.05, 1))
       }
@@ -627,7 +669,7 @@ export class Valley {
     const casters = [...Object.values(this.casters), ...this.boulders]
     for (const f of casters) f.clear()
     const c = this.casters
-    const cast = (v, i) => {
+    const cast = (v, i, u = 0, w = 0) => {
       const k = v[i + 6], dx = v[i] - x, dz = v[i + 2] - z, d = dx * dx + dz * dz
       if (d > 6400 || k === KIND.water || k === KIND.pad || k === KIND.petal || k === KIND.spray || k === KIND.shrubSpray || k === KIND.tree || GREENS[k] && !GREENS[k].shade) return
       const a = e[0] * v[i] + e[4] * v[i + 1] + e[8] * v[i + 2] + e[12], b = e[1] * v[i] + e[5] * v[i + 1] + e[9] * v[i + 2] + e[13]
@@ -635,7 +677,7 @@ export class Valley {
       const small = k === KIND.ear || k === KIND.root || k === KIND.limb || v[i + 3] < 0.3 && k === KIND.rock
       if (d > (small ? 400 : 6400)) return
       const caster = c[k] ?? (k === KIND.crown || k === KIND.shrub || k === KIND.bulk ? c.leaf : k === KIND.rock ? this.boulders[(i >> 3) % 3] : k === KIND.corn ? c.corn : k === KIND.ear ? c.solid : k === KIND.palm ? c.palm : k === KIND.cactus ? c.cactus : k === KIND.leafy ? c.fan : c.bark)
-      caster.add(v, i, 0, 0)
+      caster.add(v, i, u, w)
     }
     for (let i = 0; i < v.length && v[i + 6] !== CELL; i += 8) cast(v, i)
     if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 80) for (let i = Math.floor((x - 60) / TILE); i <= Math.floor((x + 60) / TILE); i++) for (let j = Math.floor((z - 60) / TILE); j <= Math.floor((z + 60) / TILE); j++) {
@@ -646,6 +688,12 @@ export class Valley {
         if (at === skip) { at = over; if (at >= plants.length) break }
         if (plants[at + 6] === KIND.tree) { skip = at + 16 + plants[at + 4] * 8; over = skip + plants[at + 5] * 8 } else cast(plants, at)
       }
+    }
+    // Of the fields only what is tall.
+    if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 40) for (let i = Math.floor((x - box) / BRUSH); i <= Math.floor((x + box) / BRUSH); i++) for (let j = Math.floor((z - box) / BRUSH); j <= Math.floor((z + box) / BRUSH); j++) {
+      if (!brush.has(i, j)) continue
+      const v = brush(i, j), lean = v.tilt
+      if (lean) for (let at = 0; at < v.length && at / 4 < lean.length; at += 8) if (CROPS[v[at + 6]]?.shade) cast(v, at, lean[at / 4], lean[at / 4 + 1])
     }
     for (const f of casters) f.send()
     // Of what is built only that whose box reaches it: the street of the village is one shape, and the ball

@@ -952,6 +952,8 @@
     {"id": "sunvale-p-road-east", "label": "East road, from the village to the beach", "line": [[62, 106], [82, 106], [104, 110], [150, 114], [205, 110], [262, 122], [330, 108], [398, 112]], "halfWidth": 8},
     {"id": "sunvale-p-road-south", "label": "South road, from the village to the desert", "line": [[20, 167], [22, 184], [16, 206], [6, 262], [14, 330], [44, 440], [56, 540]], "halfWidth": 8},
     {"id": "sunvale-p-road-west", "label": "West road, from the village to the rope bridge", "line": [[-25, 106], [-36, 114], [-52, 121], [-78, 122], [-120, 130], [-205, 124], [-300, 132], [-420, 96], [-470, 24], [-500, -8], [-531, -20]], "halfWidth": 8},
+    {"id": "sunvale-p-road-farm", "label": "Farm road, between the fields and round behind the pyramids", "line": [[44, 440], [74, 441], [110, 447], [146, 464], [168, 482], [176, 520], [180, 580], [172, 640], [150, 706], [130, 762], [98, 802], [30, 818], [-40, 812], [-74, 806]], "halfWidth": 8},
+    {"id": "sunvale-p-farmyard", "label": "Farmyard", "circle": [205, 480, 53]},
     {"id": "sunvale-p-road-temple", "label": "Temple road", "line": [[-634, -20], [-672, -52], [-704, -112], [-738, -150]], "halfWidth": 8},
     {"id": "sunvale-p-road-north-east", "label": "North-east road, to the red woods", "line": [[330, 108], [342, 40], [342, -40], [326, -130], [296, -210], [280, -290], [284, -350], [304, -420], [330, -490], [372, -570], [404, -650], [396, -712], [357, -711], [342, -698]], "halfWidth": 8},
     {"id": "sunvale-p-road-cape", "label": "Cape road, to the sea hamlet", "line": [[342, -40], [400, -62], [470, -72], [530, -74], [600, -76], [680, -86], [780, -104], [880, -108], [980, -84], [1060, -80], [1082, -94], [1089, -126]], "halfWidth": 8},

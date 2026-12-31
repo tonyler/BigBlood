@@ -2,6 +2,7 @@ import { ground, soil } from './terrain.js'
 import { lands, smooth } from './lands.js'
 import { perlin2 } from './noise.js'
 import { KIND, limbs } from './plants.js'
+import { BED, BEDS, CROP, FIELDS, around, placed, trodden, turned } from './farm.js'
 import { TINT, leafOf, lobes as far, tip } from './afar.js'
 
 // The woods in the south and the jungle in the west: how thick they are at a place, where the
@@ -34,9 +35,6 @@ export function track(x, z) {
   }
   return best
 }
-
-// Where a turned shape looks: plantVert turns by tint * 47 + x.
-const facing = (x, angle) => (((angle - x) % (2 * PI) + 2 * PI) % (2 * PI)) / 47
 
 // Every tree is written as: a header, its trunk, the few lobes it has from afar, its whole crown.
 function trees(put, roll, note) {
@@ -238,6 +236,27 @@ export function stand(put, roll, free, x0, z0, side, note = () => {}) {
 
 // The low green, in squares of its own; nothing of it is solid.
 export const BRUSH = 25
+// The tint that turns a plant which stands at `x` by an angle, see plantVert.
+export const facing = (x, angle) => (((angle - x) % (2 * PI) + 2 * PI) % (2 * PI)) / 47
+// The beds of the fields whose middles lie in a square. `tilt`: how the ground falls under each, so that a
+// whole bed can lean with it.
+const GROWN = [KIND.maize, KIND.wheat, KIND.sunflower, KIND.straw, KIND.pumpkin, KIND.cabbage, KIND.lavender]
+export function beds(put, x0, z0) {
+  const tilt = []
+  for (const f of around(x0, z0, x0 + BRUSH, z0 + BRUSH)) {
+    const [a, b, , , crop] = FIELDS[f], { n, m, wide, deep } = BEDS[f], angle = turned(f)
+    if (crop === CROP.orchard) continue
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const u = a + (i + 0.5) * wide, w = b + (j + 0.5) * deep, [x, z] = placed(u, w)
+      if (x < x0 || z < z0 || x >= x0 + BRUSH || z >= z0 + BRUSH || trodden(f, u, w) > 0) continue
+      // Every other bed the other way round, so that no two next to each other look the same.
+      const odd = (i * 7 + j * 13 + (i * j) % 3) % 2, y = ground(x, z), s = (wide + deep) / 2 / BED, high = 0.94 + 0.12 * ((i * 0.618 + j * 0.382) % 1)
+      put(x, y - 0.03, z, s, high, s, GROWN[crop], facing(x, angle + (odd && crop !== CROP.sunflower ? PI : 0)))
+      tilt.push((ground(x + 1.1, z) - ground(x - 1.1, z)) / 2.2, (ground(x, z + 1.1) - ground(x, z - 1.1)) / 2.2)
+    }
+  }
+  return tilt
+}
 export function low(put, roll, free, x0, z0) {
   const bush = (x, y, z, r, t, berries) => {
     for (let f = 0; f < 3; f++) {
