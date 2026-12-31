@@ -66,6 +66,7 @@ test('every deed has a drawing for the thumb and a name on keys and controllers'
 test('settings from the browser are checked, and the cross finds the next button', () => {
   assert.deepEqual(sane(null), sane({ keys: 'fast', flip: 1, evil: 2 }))
   assert.ok(sane({ keys: 1e9 }).keys <= 3 && sane({ size: -4 }).size >= 0.8 && sane({ flip: true }).flip === true)
+  assert.equal(sane(null).near, true); assert.equal(sane({ near: false }).near, false)
   const box = (left, top) => ({ left, top, width: 50, height: 20 }), boxes = [['right', box(100, 4)], ['under', box(0, 60)], ['far', box(300, 0)]]
   assert.equal(nearest(box(0, 0), boxes, 1, 0), 'right'); assert.equal(nearest(box(0, 0), boxes, 0, 1), 'under'); assert.equal(nearest(box(0, 0), boxes, 0, -1), null)
 })

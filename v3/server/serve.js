@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -5,6 +6,9 @@ import { RULES } from './judge.js'
 import { CLOSES, HOME, LIMITS, rooms } from './rooms.js'
 import { Office } from './land.js'
 import { Chain } from './chain.js'
+
+// Written beside it by update.sh, which asks for it afterwards: is it the new one that answers?
+const VERSION = (() => { try { return readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim() } catch { return null } })()
 
 // The referee on a wire: node server/serve.js. It listens on this computer only, unless HOST says otherwise.
 export { CLOSES, LIMITS }
@@ -23,7 +27,7 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
       a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(away ? '{"away":true}\n' : office.text()); return
     }
     if (q.url !== '/health') { if (hand) hand(q, a); else a.writeHead(404).end(); return }
-    a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: crews.every(c => c.up !== false), players: numbers.map(n => crewOf(n).size(n)), most, busy: Math.round(max(...crews.map(c => c.busy())) * 100), cores: crews.length, ...office && { land: office.counts() } }))
+    a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: crews.every(c => c.up !== false), version: VERSION, players: numbers.map(n => crewOf(n).size(n)), most, busy: Math.round(max(...crews.map(c => c.busy())) * 100), cores: crews.length, ...office && { land: office.counts() } }))
   })
   const local = origin => { try { return ['localhost', '127.0.0.1'].includes(new URL(origin).hostname) } catch { return false } }
   // Behind a web server on this computer everybody seems to come from here; that server says who it is.

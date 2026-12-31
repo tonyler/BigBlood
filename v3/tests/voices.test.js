@@ -122,6 +122,20 @@ test('a browser that cannot do it is left alone', async () => {
   place(net, [a, 0], [b, 4], [c, 8]); await run(net, 1.5)
   assert.equal(live(a).length, 1); assert.equal(b.net.voices.lines.size, 0); assert.equal(live(c)[0].id, a.net.id); assert.ok(!net.at(b).voice)
 })
+test('who wants no voices from nearby gets no line and gives no address away, also in the middle of a talk', async () => {
+  const [net, a, b, c] = setup(['Rex', 'Ada', 'Coco']); b.net.voices.allow(false); await run(net, 0.5)
+  place(net, [a, 0], [b, 4], [c, 8]); talks(a); talks(b); await run(net, 1.5)
+  assert.equal(net.at(b).voice ?? null, null, 'for the referee like a page that cannot do it'); assert.equal(b.net.voices.lines.size, 0); assert.equal(live(a).length, 1, 'only the third'); assert.equal(Peer.all.length, 2)
+  // Wanted after all, with the microphone that is on already; and off again: closed at once, on both ends.
+  b.net.voices.allow(true); await run(net, 1.5); assert.equal(live(b).length, 2); assert.equal(live(a).length, 2)
+  const ends = live(b).map(l => l.peer); b.net.voices.allow(false); assert.ok(ends.every(p => p.connectionState === 'closed'))
+  await run(net, 1); assert.equal(live(a).length, 1); assert.equal(net.judge.voices.pairs.size, 1)
+  assert.ok(Peer.all.filter(p => p.connectionState === 'connected').length === 2, 'and it is not tried again')
+  // Off and on is no way to more words than everybody has.
+  net.at(b).voice.words = 0; b.net.voices.allow(true); await run(net, 0.1); assert.ok(net.at(b).voice.words < VOICES.most / 2); b.net.voices.allow(false); await run(net, 0.5)
+  // Who comes back over a new line still does not want them.
+  b.net.line.close?.(); await run(net, 3); assert.equal(b.net.voices.lines.size, 0); assert.deepEqual(net.at(a).refused, {})
+})
 test('in a mini game the arena counts, not where it stands in the village', async () => {
   const [net, a, b] = setup(['Rex', 'Ada']), shop = valley.town.uses.find(u => u.does === 'race'); await run(net, 0.5); talks(a)
   net.put([a, shop.at[0], shop.at[2], shop.at[1]], [b, shop.at[0] + 2, shop.at[2], shop.at[1]]); await run(net, 1.5); assert.equal(live(a).length, 1)

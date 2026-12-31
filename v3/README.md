@@ -228,7 +228,7 @@ Everybody types a name, any name, and walks in. Up to 40 share one valley; whoev
 - Only voices go straight from browser to browser, over WebRTC.
 - The microphone stays off until the player asks for it. Voices fade with distance; the radio carries them further.
   A tap on a name in the list silences that player for you.
-- Players see names, looks and movements. Nothing is stored anywhere, but a direct connection lets players find out each other's internet address, and the name screen says so.
+- Players see names, looks and movements. Nothing is stored anywhere, but a direct connection lets players find out each other's internet address, and the name screen says so. "Voices of dogs nearby" in the menu switches those connections off; the Town Howl goes through the server and stays.
 - All that comes from others is checked and bounded in `friends.js` before the game uses it.
 
 ## Items and keys

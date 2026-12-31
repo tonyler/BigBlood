@@ -34,7 +34,7 @@ own dog at once and does the last steps again after a correction.
 | `server/rooms.js` | the valleys of one process and the lines of all who are in them; `LIMITS` |
 | `server/crews.js` | more than one process, one for each core the server gives it (`CORES` says another number); the door hands each line to the right one |
 | `server/copy.js` | the test copy: the built game and a referee on one port, on this computer only; `?lag=150&shake=40` imitates a slow, uneven line |
-| `server/update.sh` | puts this version on the server; the version before comes back when the new one does not answer |
+| `server/update.sh` | puts this version on the server, with the libraries it was tested with and the book of land of the running one; it counts as up when `/health` names this version, else the version before comes back. Played through by `tests/update.test.js` |
 | `server/nginx.conf` | the way from the internet, for the web server in front of it |
 | `src/wire.js`, `src/referee.js` | the page's side of the wire, and where the referee is |
 | `tests/judge`, `games`, `races`, `fights`, `drive`, `ropes`, `voices` | honest players on good and bad lines, and the cheats |
@@ -161,6 +161,8 @@ stayed one to four seconds **behind for good**; what is more than a second too l
 8. **Voices need a direct way between two browsers.** Strict networks do not allow one without a relay
    (TURN), and none is set up. Two who come close to each other can learn each other's internet address, also when
    one of them only listens. Muting is done on one's own side.
+   Whoever does not want that switches off "Voices of dogs nearby" in the menu: the referee then sends nobody to them, and
+   the Town Howl, which goes through the server, still works.
 9. **New tokens for a new browser.** The land office gives them to ten new owners from one address in a day. With many
    addresses one person still gets more; that ends only when a wallet is what counts.
 10. **Nobody from outside has tried to break it yet.** Before money hangs on a result: accounts, recordings,

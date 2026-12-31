@@ -44,7 +44,7 @@ test('whole pages over real wires, also slow ones, and strangers, floods and big
     // The page of the test copy names the referee, and nothing outside its folder is given.
     const read = path => new Promise(yes => get({ port: s.port, path }, r => { let all = ''; r.on('data', d => { all += d }).on('end', () => yes([r.statusCode, all])) }))
     assert.match((await read('/'))[1], /sunvaleReferee = /); assert.equal((await read('/%2e%2e/AGENTS.md'))[0], 404); assert.equal((await read('/..%2f..%2fv3/package.json'))[0], 404)
-    assert.equal(JSON.parse((await read('/health'))[1]).ok, true)
+    const health = JSON.parse((await read('/health'))[1]); assert.equal(health.ok, true); assert.equal(health.version, null, 'only what update.sh has put there has one')
   } finally { await s.close() }
 })
 

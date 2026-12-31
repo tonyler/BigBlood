@@ -6,7 +6,7 @@ import { glyph } from './glyphs.js'
 const KEY = 'sunvale.controls'
 const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
 const coarse = matchMedia('(pointer:coarse)').matches
-const START = { keys: 1, touch: 1, pad: 1, size: 1, flip: false, climb: coarse, shake: true }
+const START = { keys: 1, touch: 1, pad: 1, size: 1, flip: false, climb: coarse, shake: true, near: true }
 const RANGE = { keys: [0.3, 3], touch: [0.4, 2.5], pad: [0.4, 2.2], size: [0.8, 1.3] }
 // Whatever lies in the browser's store is checked before it is believed.
 export function sane(saved) {
@@ -102,6 +102,8 @@ export class Menu {
     if (tab === 'pad') check('Vibration', set.shake, v => this.save('shake', v))
     check('See yourself from behind', this.behind(), this.view)
     check('Game sound', !this.silent(), this.sound)
+    check('Voices of dogs nearby', set.near, v => this.save('near', v))
+    own.append(el('p', 'fine', 'Voices nearby go straight from browser to browser, so whoever is close could find out your internet address. Switched off, no other player can. The Town Howl works either way.'))
     if (document.fullscreenEnabled) check('Full screen', !!document.fullscreenElement, on => { (on ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen())?.catch?.(() => {}) })
     this.body.replaceChildren(list, own)
   }

@@ -261,6 +261,7 @@ async function speak(on) {
   const { mic, net } = company, fresh = on && !mic.stream
   if (on) { if (!await mic.start()) { lobby.microphone(false, true); return } } else mic.toggle(false)
   if (fresh) net.speak(mic.stream)
+  if (mic.on && !menu.set.near && !hall.inside) tell('Your microphone', 'Voices of dogs nearby are switched off in the menu, so only the Town Howl can hear you.', performance.now())
   lobby.microphone(mic.on)
 }
 // The talks in the Town Howl. On the stage, and wherever one listens, the mouse is free for the names and buttons.
@@ -317,7 +318,7 @@ function catchMouse() {
 const menu = new Menu($('#menu'), {
   close: () => pause(false), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
   extra: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : [],
-  change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size) }
+  change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size); company.net.voices?.allow(set.near) }
 })
 function pause(on) {
   if (!inside || on === menu.open || on && (watch.dressing || sheet())) return

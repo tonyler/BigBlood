@@ -9,17 +9,19 @@ const MOST = 3500                       // letters in an offer, see server/voice
 export class Voices {
   // `send(words)` to the referee; `sound(id, stream)` when somebody may be heard; Peer: what a browser calls RTCPeerConnection.
   constructor(send, sound, Peer = globalThis.RTCPeerConnection) {
-    Object.assign(this, { send, sound, Peer, lines: new Map(), track: null, on: false, told: null, heard: 0 })
+    Object.assign(this, { send, sound, Peer, lines: new Map(), track: null, on: false, may: true, begun: false, told: null })
   }
   // A new line to the referee: it knows nothing of this page yet.
-  begins() { this.shuts(); this.told = null; this.tells() }
-  tells() { if (!this.Peer || this.told === this.on) return; this.told = this.on; this.send({ t: 'mic', on: this.on }) }
+  begins() { this.shuts(); this.told = null; this.begun = true; this.tells() }
+  // Whoever wants no lines to other players at all is `null` for the referee, like a page that cannot do it.
+  tells() { const on = this.may ? this.on : null; if (!this.Peer || this.told === on) return; this.told = on; this.send({ t: 'mic', on }) }
+  allow(may) { if (may === this.may) return; this.may = may; if (!may) this.shuts(); if (this.begun) this.tells() }
   // The microphone, once the player allows it, and whether it is on.
   speak(stream) { this.track = stream?.getAudioTracks()[0] ?? null; for (const l of this.lines.values()) this.gives(l) }
   mic(on) { if (on !== this.on) { this.on = on; this.tells() } }
   gives({ way }) { if (this.track && way) way.sender.replaceTrack(this.track).catch(() => {}) }
   hears(m) {
-    if (!this.Peer) return
+    if (!this.Peer || !this.may) return
     if (m.on === true) { this.opens(m); return }
     const line = this.lines.get(m.id)
     if (!line || line.n !== m.n) return

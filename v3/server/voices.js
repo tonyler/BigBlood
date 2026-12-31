@@ -20,17 +20,19 @@ const text = (v, most) => typeof v === 'string' && v.length <= most
 export class Voices {
   constructor(judge) { this.judge = judge; this.pairs = new Map(); this.count = 0; this.beat = 0; this.poor = new Map() }
   key(a, b) { return a.id < b.id ? a.id + b.id : b.id + a.id }
-  // A page that can do it says whether its player's microphone is on. All others are left alone.
+  // A page that can do it says whether its player's microphone is on. All others are left alone, and so is whoever wants no
+  // voices from nearby (`null`).
   mic(p, on, now) {
+    if (on === null) { if (p.voice) { this.parts(p); p.voice.on = false; p.voice.shut = true } return true }
     if (typeof on !== 'boolean') return this.judge.strikes(p, 'nonsense')
     if (p.voice?.on && !on) p.voice.off = now
-    p.voice = { off: -1e9, words: VOICES.most, at: now, ...p.voice, on }
+    p.voice = { off: -1e9, words: VOICES.most, at: now, ...p.voice, on, shut: false }
     return true
   }
   // Four times a second.
   step(now) {
     if (this.beat++ % 5) return
-    const all = [...this.judge.players.values()].filter(p => p.voice), live = p => p.voice.on || now - p.voice.off < VOICES.rest
+    const all = [...this.judge.players.values()].filter(p => p.voice && !p.voice.shut), live = p => p.voice.on || now - p.voice.off < VOICES.rest
     if (!this.pairs.size && !all.some(p => p.voice.on)) return
     // In the Town Howl everybody hears the stage and nobody the neighbour, see stage.js.
     const radios = new Set(), hall = new Set(all.filter(p => this.judge.stage.inside(p)))
@@ -60,7 +62,8 @@ export class Voices {
     this.pairs.delete(key)
     this.judge.tell(a, { t: 'voice', id: b, n, on: false }); this.judge.tell(b, { t: 'voice', id: a, n, on: false })
   }
-  leaves(p) { for (const [key, { a, b }] of this.pairs) if (a === p.id || b === p.id) this.cuts(key); p.voice = null; for (const key of this.poor.keys()) if (key.includes(p.id)) this.poor.delete(key) }
+  parts(p) { for (const [key, { a, b }] of this.pairs) if (a === p.id || b === p.id) this.cuts(key) }
+  leaves(p) { this.parts(p); p.voice = null; for (const key of this.poor.keys()) if (key.includes(p.id)) this.poor.delete(key) }
   // An offer, an answer or a way to a computer, for the other one of a pair and for nobody else.
   says(p, { to, n, d, poor }, now) {
     const { judge } = this

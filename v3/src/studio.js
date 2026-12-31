@@ -378,13 +378,16 @@ export class Studio {
     part(el('h3', '', 'Where, from the middle'), spot, el('p', 'soft', 'Or drag it over the land. The arrow shows its front.'))
     // Who builds it.
     const key = el('input'), keeps = el('input'), get = el('a', '', 'Get a key'), more = el('details'), sum = el('summary'), models = el('div', 'with'), line = el('div', 'line'), check = el('label', 'check')
-    Object.assign(key, { type: 'password', value: this.secret, placeholder: 'sk-ant-…', autocomplete: 'off', spellcheck: false }); key.dataset.key = 'key'; key.setAttribute('aria-label', 'Your key for Claude'); key.oninput = () => { this.secret = key.value }
+    Object.assign(key, { type: 'password', value: this.secret, placeholder: 'sk-ant-…', autocomplete: 'off', spellcheck: false }); key.dataset.key = 'key'; key.setAttribute('aria-label', 'Your key for Claude'); key.oninput = () => { this.secret = key.value; forget.hidden = !this.secret }
     Object.assign(keeps, { type: 'checkbox', checked: this.keeps }); keeps.onchange = () => { this.keeps = keeps.checked; write(KEY, this.keeps && this.secret.trim() ? this.secret.trim() : null) }
     Object.assign(get, { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener' })
     for (const [id, name, says] of [['claude-opus-5-6', 'Opus 5.6', 'builds best'], ['claude-sonnet-5-6', 'Sonnet 5.6', 'half the price']]) { const b = button('', () => { this.model = id; this.tells() }, '', id); b.append(el('b', '', name), el('small', '', says)); this.lives.push(() => b.setAttribute('aria-pressed', this.model === id)); models.append(b) }
-    check.append(keeps, el('span', '', 'Keep it on this device')); line.append(check, get); sum.append(el('h3', '', 'Your own Claude'))
+    // Out of the field, out of what this page remembers and out of the browser, all at once.
+    const forget = button('Forget it', () => { this.secret = key.value = ''; this.keeps = keeps.checked = false; write(KEY, null); this.words = ['The key is forgotten here. At Anthropic it still works until you delete it there.', true]; this.tells() }, '', 'forget')
+    this.lives.push(() => { forget.hidden = !this.secret })
+    check.append(keeps, el('span', '', 'Keep it on this device')); line.append(check, forget, get); sum.append(el('h3', '', 'Your own Claude'))
     more.open = this.more ?? !this.secret; more.ontoggle = () => { this.more = more.open }
-    more.append(sum, key, line, models, el('p', 'soft', 'The key goes to Anthropic only, never to the game. Anthropic bills every wish to your account there, for a house perhaps some tens of cents.')); part(more)
+    more.append(sum, key, line, models, el('p', 'soft', 'The key goes to Anthropic only, never to the game. Kept on this device, whoever uses this browser after you can use it too. Anthropic bills every wish to your account there, for a house perhaps some tens of cents.')); part(more)
     const ask = button('', () => this.job ? this.job.off.abort() : this.claude(), '', 'ask'), spent = el('p', 'soft')
     this.lives.push(() => {
       const { job } = this
