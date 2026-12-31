@@ -16,16 +16,17 @@ if (process.env.CREW) {
   // The door may be gone already; then this one ends too.
   const says = m => { if (process.connected) process.send(m, () => {}) }
   // What was asked at the land office, until the answer comes: that sits at the door.
-  const asked = new Map(); let asks = 0
+  const asked = new Map(); let asks = 0, last = 0
   const r = here = rooms({ numbers, most, folder: process.env.STATE_DIRECTORY || null, log: (...log) => says({ log }), changed: () => tells(), office: (m, name, answers) => { asked.set(++asks, answers); says({ land: { n: asks, m, name } }) } })
   const tells = () => {
     const keys = {}; for (const n of [...numbers, ...r.owns.keys()]) { const j = r.owns.get(n) ?? r.judges[numbers.indexOf(n)]; for (const p of j.players.values()) keys[p.key] = n; for (const k of j.naps.keys()) keys[k] = n }
-    says({ is: { rooms: numbers.map(n => r.room(n)), sizes: numbers.map(n => r.size(n)), keys, owns: [...r.owns.keys()], busy: r.busy(), crowded: r.crowded() } })
+    says({ is: { last, rooms: numbers.map(n => r.room(n)), sizes: numbers.map(n => r.size(n)), keys, owns: [...r.owns.keys()], busy: r.busy(), crowded: r.crowded() } })
   }
   process.on('message', ({ n, q, head, token, land, stands }, socket) => {
     if (stands) { r.stands(stands); return }
     if (land) { asked.get(land.n)?.(land.answer); asked.delete(land.n); return }
     if (!token) return
+    last = token
     if (!socket) { says({ gone: token }); return }
     r.enters(n, q, socket, Buffer.from(head, 'base64'), () => says({ gone: token }))
   })
@@ -36,26 +37,36 @@ if (process.env.CREW) {
 
 // ---- At the door ----
 class Crew {
-  constructor(numbers, how) { Object.assign(this, { numbers, how, gones: new Map(), token: 0, up: false }); this.quiet() }
+  constructor(numbers, how) { Object.assign(this, { numbers, how, gones: new Map(), given: new Map(), token: 0, up: false }); this.quiet() }
   quiet() { this.is = { rooms: this.numbers.map(() => 0), sizes: this.numbers.map(() => 0), keys: {}, owns: [], busy: 0, crowded: true } }
   starts() {
     const { numbers, how: { most, log, office, file = fileURLToPath(import.meta.url), args = [] } } = this
     return new Promise(yes => {
       const p = this.process = fork(file, args, { env: { ...process.env, CREW: JSON.stringify({ numbers, most, limits: LIMITS }) } })
+      let ended = false
+      // What it said last may still arrive after its end; by then it no longer counts.
       p.on('message', m => {
+        if (ended) return
         if (m.log) log(...m.log)
         if (m.gone) { this.gones.get(m.gone)?.(); this.gones.delete(m.gone) }
         if (m.land && office) Promise.resolve(office.hears(m.land.m, m.land.name)).then(answer => { if (p.connected) p.send({ land: { n: m.land.n, answer } }, () => {}) }, e => log('trouble', 'land: ' + e.message))
-        if (m.is) { if (!this.up) { this.sent = {}; this.up = true; this.stands() } this.is = m.is; yes(this) }
+        if (m.is) { if (!this.up) { this.sent = {}; this.up = true; this.stands() } this.hears(m.is); yes(this) }
       })
       p.on('error', e => log('trouble', e.message))
       // Its players lost their lines and dial again; until it is back they find room in the other valleys.
       p.once('exit', code => {
-        this.up = false; this.quiet(); for (const gone of this.gones.values()) gone(); this.gones.clear()
+        ended = true; this.up = false; this.quiet(); for (const gone of this.gones.values()) gone(); this.gones.clear(); this.given.clear()
         if (!this.over) { log('trouble', `the process with the valleys ${numbers} ended (${code}) and is started again`); setTimeout(() => this.starts(), AGAIN) }
       })
     })
   }
+  // Whoever was handed over after it said this is not counted in it yet. `last`: the last one it had taken in.
+  hears(is) {
+    this.is = is
+    for (const [token, k] of this.given) if (token <= is.last) this.given.delete(token); else this.counts(k)
+  }
+  // Until it says so itself, one place less.
+  counts(k) { this.is.rooms[k]--; this.is.sizes[k]++ }
   // Tells it what stands on the land; it only gets what is new to it.
   stands() { const { office } = this.how; if (!office || !this.up) return; const stands = office.news(this.sent); if (this.process.connected) this.process.send({ stands }, () => {}) }
   get owns() { return new Set(this.is.owns) }
@@ -67,9 +78,8 @@ class Crew {
   enters(n, { url, method, headers }, socket, head, gone) {
     const token = ++this.token, k = this.numbers.indexOf(n)
     this.gones.set(token, gone)
-    // Until it says so itself, one place less.
-    if (k >= 0) { this.is.rooms[k]--; this.is.sizes[k]++ }
-    this.process.send({ n, q: { url, method, headers }, head: head.toString('base64'), token }, socket, e => { if (e) { this.gones.get(token)?.(); this.gones.delete(token); socket.destroy() } })
+    if (k >= 0) { this.given.set(token, k); this.counts(k) }
+    this.process.send({ n, q: { url, method, headers }, head: head.toString('base64'), token }, socket, e => { if (e) { this.gones.get(token)?.(); this.gones.delete(token); this.given.delete(token); socket.destroy() } })
   }
   close() { this.over = true; this.process.kill() }
 }
