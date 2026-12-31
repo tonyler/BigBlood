@@ -235,10 +235,14 @@ export class Machines {
       const { ride: r, body, shade, own } = set, u = shade.material.uniforms, away = hypot(r.x - eye.value.x, r.z - eye.value.z)
       body.position.set(r.x, r.y, r.z); body.quaternion.copy(r.turn)
       body.visible = away < min(r.family === 'plane' ? FAR : FAR * this.close, this.valley.haze.reach(r.y))
+      // Their full shapes lie pressed together while nobody is near, see stowed.js.
+      const { plainer } = this.valley, { stowed } = plainer, there = m => stowed.ready(m.geometry)
+      if (set.full && body.visible && (!plainer.on || away < STEPS[0][0] + this.valley.ahead)) for (const g of set.full) stowed.ready(g)
       // Far off, where phones draw everything plainer, the body, wheels and doors are one shape and one call.
-      const one = !!set.whole && away > WHOLE - (set.whole.visible ? 3 : 0)
+      const far = away > WHOLE - (set.whole?.visible ? 3 : 0), one = !!set.whole && body.visible && (far || !set.parts.every(there))
+      if (body.visible && !(one ? !set.blade || there(set.blade) : set.parts.every(there))) body.visible = false
       if (set.whole && set.whole.visible !== one) { set.whole.visible = one; for (const m of set.parts) if (m !== set.blade) m.layers.mask = one ? 0 : 1 }
-      if (body.visible) for (const m of set.parts) if (!one || m === set.blade) this.valley.plainer.suit(m, away)
+      if (body.visible) for (const m of set.parts) if (!one || !far || m === set.blade) plainer.suit(m, away)
       own.mud.value = r.mud ?? [0, 0.56, 0.67, 0.78][r.dents]
       if (r.cab && away < least) { least = away; roofed = body }
       const under = set.low = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]
@@ -247,6 +251,7 @@ export class Machines {
       if (plane) this.plane(set, dt, traces, clock); else if (r.family === 'boat') this.boat(set, dt, traces, clock); else this.car(set, dt, traces)
       body.updateMatrixWorld(true)            // the valley's scene leaves this to whoever moves
       if (set.whole === undefined) { set.whole = this.valley.plainer.on ? whole(set) : null; if (set.whole) { set.whole.visible = false; body.add(set.whole) } }
+      set.full ??= set.parts.map(m => stowed.keep(m.geometry, { stays: !plainer.on }))
     }
     // Nothing that grows shows inside a roofed car. There is one such room at a time: the nearest.
     cabs.value = roofed ? 1 : 0
