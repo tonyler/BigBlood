@@ -14,7 +14,7 @@ export class Seats {
     const { judge } = this, { w } = p, seat = Number.isInteger(i) ? p.spots.seats[i] : typeof i === 'string' ? judge.world.estate?.seats.get(i) : null
     if (p.seat?.i === i) return true
     const taken = () => [...judge.players.values()].some(o => o !== p && o.seat?.i === i) ? 'taken' : ''
-    const no = !seat ? 'no seat' : w.tumble || w.dive || w.climb || w.vault || w.slip || w.swimming || p.ride || p.game ? 'busy'
+    const no = !seat ? 'no seat' : w.tumble || w.dive || w.climb || w.vault || w.slip || w.swimming || p.ride || p.game || judge.hide.veils(p) ? 'busy'
       : seat.from ? judge.stage.bars(p, seat) || taken()
       : hypot(seat.at[0] - w.x, seat.at[2] - w.z) > SEATS.far || abs(seat.at[1] - w.foot) > SEATS.tall ? 'too far'
         : taken()

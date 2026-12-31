@@ -21,6 +21,7 @@ own dog at once and does the last steps again after a correction.
 | Kart races: start, laps, time, place, the dogs of the village | the referee, tick by tick | `races.js` |
 | Paintball and dodgeball: every ball, hit, refill and point, the clock, the dogs of the village | the referee, tick by tick | `fights.js` |
 | Parkour: start, flags and time | the referee, tick by tick | `games.js` |
+| Hide & Sniff: the clock, the sides, who is which thing, what a nose reaches, points | the referee; whoever hides is told to nobody, see below | `hide.js` |
 | Ropes, chairs, doors in the mountain | the referee | `ropes.js`, `seats.js`, `judge.js` |
 | Who may hear whom outside | the referee; that sound itself never goes through it | `voices.js` |
 | The talks in the Town Howl: host, stage, raised paws, who may speak | the referee; the sound goes through it, or the right to speak would be no more than a wish | `stage.js` |
@@ -67,6 +68,15 @@ One voice is 24000 samples a second, four bits each: 12 KB a second to everybody
 says anything. Measured on the shared server with 40 in the hall (31 December 2026): one voice 0.5 MB a second in all and no
 load that could be told from the rest, nine at once 4.2 MB a second and 3 % of a core more. Between two pages on one
 computer a word is heard 0.12 to 0.13 seconds after it was said; the way to the server comes on top.
+
+## Who hides is not told
+
+In Hide & Sniff a page that is open to its player must not give a hidden dog away. So the referee sends no place, no look and
+no voice of a dog that hides to anybody but itself, and no name with it in the list of things: the chairs, barrels and tins
+of a round come as one list, real ones and dogs mixed, under numbers that are new every round. A dog that walks as a barrel
+is a barrel that walks. Whoever waits blindfolded in the inn is told no things at all until the sniffing starts. A nose
+reaches 1.7 metres, and after a wrong thing it needs four seconds: trying every barrel in the village costs the round.
+`tests/hide.test.js` plays whole rounds and reads what each page was told.
 
 ## What was measured (30 December 2026)
 

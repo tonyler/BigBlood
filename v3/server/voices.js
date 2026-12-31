@@ -34,12 +34,14 @@ export class Voices {
     if (!this.pairs.size && !all.some(p => p.voice.on)) return
     // In the Town Howl everybody hears the stage and nobody the neighbour, see stage.js.
     const radios = new Set(), hall = new Set(all.filter(p => this.judge.stage.inside(p)))
+    // A voice would give away who hides, and already that there is somebody to talk to.
+    const veiled = new Set(all.filter(p => this.judge.hide.veils(p)))
     for (const o of this.judge.changed.values()) if (o.kind === RADIO) radios.add(this.judge.has(o))
     // As in company.js: who has a radio hears whoever speaks into one.
     const speaks = p => p.voice.on && radios.has(p.id) && p.picture?.[AT.held] === RADIO && p.picture[AT.on] > 0
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j], key = this.key(a, b), pair = this.pairs.get(key), p = a.place, q = b.place
-      const air = radios.has(a.id) && radios.has(b.id) && (speaks(a) || speaks(b)), on = (live(a) || live(b)) && !hall.has(a) && !hall.has(b)
+      const air = radios.has(a.id) && radios.has(b.id) && (speaks(a) || speaks(b)), on = (live(a) || live(b)) && !hall.has(a) && !hall.has(b) && !veiled.has(a) && !veiled.has(b)
       const close = this.judge.gap(p, q) < (pair ? VOICES.far : VOICES.near)
       if (pair && air) pair.air = now
       if (pair ? !on || !close && now - pair.air > VOICES.air : on && (close || air) && !(this.poor.get(key)?.until > now)) if (pair) this.cuts(key); else this.joins(key, a, b, air ? now : -1e9)

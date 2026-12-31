@@ -15,6 +15,7 @@ import { Burrows } from './burrows.js'
 import { Doorway } from './heart.js'
 import { Gale } from './gale.js'
 import { Lures } from './lures.js'
+import { Decoys } from './decoys.js'
 import { Hiding } from './cover.js'
 import { Machines } from './machines.js'
 import { Arena } from './arena.js'
@@ -177,6 +178,7 @@ export class View {
         this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
         this.skyward = course && new Skyward(this.valley, this.built.signs, course)
         this.lures = village?.uses && new Lures(this.valley, this.built.signs, village.uses)
+        this.decoys = village && new Decoys(this.valley, this.built.signs, this.built.houses)
         this.burrows = village && new Burrows(this.valley, this.built.signs)
         this.gale = village && new Gale(this.valley)
         this.doorway = village && new Doorway(this.valley, this.built.signs)
@@ -332,7 +334,8 @@ export class View {
     const dome = DOMES.find(([x, y, z, r]) => Math.hypot(watch.x - x, watch.eye - y, watch.z - z) < r + 90)
     if (dome) p.dome.value.set(...dome); else p.dome.value.w = 0
     // The Huahua first: seen from outside, it holds the things, the rope and the light.
-    const { me } = this
+    // Unless it is a chair just now, see decoys.js.
+    const { me } = this, seen = watch.shown && !this.sniff?.hides
     if (watch.shown && paws.gone.item && !paws.gone.clock) me.leave(paws)
     const pen = Math.max(1.1, Math.min(this.width, this.height) / 560), { ride } = walker
     if (walker.tumble || walker.dive) lie(me, walker)
@@ -354,7 +357,7 @@ export class View {
     this.traces.dog('me', walker, dt); if (wild) { this.machines?.hides(this.traces); this.rally.update(game, camera, clock, dt, this.traces) } else if (!away) this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
     if (away) {
-      me.show(watch.shown)
+      me.show(seen)
       this.arena.update(renderer, camera.position, walker, game, clock, dt)
       this.print(this.arena.scene)
       return
@@ -364,18 +367,18 @@ export class View {
     if (walker.slip) { this.built?.update(ABOVE.copy(camera.position).setY(camera.position.y + 7), clock); this.under?.update(camera.position, 4 * this.quality.prep); p.sunk.value = p.deep.value = p.dim.value = 0; this.burrows.update(camera.position, dt); this.print(this.burrows.slide(walker.slip, camera.aspect), this.burrows.lens); return }
     this.burrows?.update(camera.position, dt); this.gale?.update(camera.position, dt, walker.now); this.doorway?.update(camera.position, dt, this.heart, this.ages)
     this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60, dt && this.quality.haze ? camera.position.y - ground(camera.position.x, camera.position.z) : 0); this.valley.deep = !!this.under?.deep
-    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt); this.works?.update(camera.position, this.valley.deep)
+    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt); this.decoys?.update(this.sniff, walker, camera, watch.shown); this.works?.update(camera.position, this.valley.deep)
     this.built?.closer.update(renderer, camera, this.height, dt)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
-    me.show(true); me.disc.visible = false
+    me.show(!this.sniff?.hides); me.disc.visible = false
     this.folk?.hide(true); this.guests.hide(true)
     this.small.echo(me.things, this.valley.uniforms.waterY.value)
     this.valley.update(renderer, camera, watch, clock, dt, paws.zoom, walker, watch.front > 0.5)
     this.hide(false)
     this.folk?.hide(false); this.guests.hide(false)
     this.small.echo([])
-    me.show(watch.shown)
+    me.show(seen)
     const { globe } = this.valley
     if (globe.k) this.valley.settle()
     const back = globe.k ? globe.look(this.valley.scene, this.valley.inView, 2.4 / Math.min(1, camera.aspect)) : this.hiding.look(camera, this.valley, this.built, this.works, this.machines, this.folk, this.guests, this.skyward)

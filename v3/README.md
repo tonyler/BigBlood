@@ -125,6 +125,11 @@ In the land office, also in the village, plots are bought, rented and offered. `
 In the village are the houses for the small games: parkour (24 maps), kart racing (four roads through the country, 16 tracks), paintball (8 fields) and
 dodgeball (6 courts), alone or together.
 
+Hide & Sniff is played in the streets themselves, for up to 20 dogs at once; Bramble at The Wet Nose starts it. Half of the dogs
+turn into a chair, a stool, a barrel, a crate, a plant, a sack of flour or a tin of beans and hide, the others wait blindfolded in the inn and then
+sniff them out; after that they change sides. With too few hiders dogs of the village join in. The rules are in
+`src/game/hideaway.js`, the referee in `server/hide.js`, the page in `src/hide.js` and the things in `src/graphics/decoys.js`.
+
 The village is a small town: a round square with the fountain, and east of it Paw Lane, High Street and a market square under a
 big oak, with stalls, lampposts, bunting and a poster column. Around it stand the inn, the bakery, the Fetch Club, the ski lodge
 and the post office with the clock tower, all with stairs to rooms on a second floor. The fishing cabin with its jetty is at the lake.

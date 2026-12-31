@@ -106,7 +106,7 @@ export const QUARTER = {
       for (const [x, z] of [[-2.7, -2.0], [2.7, -2.0], [-2.5, -4.7]]) { table(k, x, z, 0, { round: true, w: 1.0, colour: 'planks 9a6a42' }); for (const s of [-1, 1]) chair(k, x + s * 0.74, z, s * -90, { colour: 'planks 7a4a2c', pad: 'cloth b8503c' }); pendant(k, x, z, { colour: 'e6b23a' }); k.ware('Candle', x, 0.485, z); plate(k, x - 0.25, 0.485, z + 0.12, x > 0 ? 'Fish' : 'Loaf'); mug(k, x + 0.25, 0.48, z - 0.12, 'c8ccd0') }
       pendant(k, -0.6, -7.1, { colour: 'b8503c' }); pendant(k, 1.8, -7.1, { colour: 'b8503c' }); k.within(-3.4, 0, -0.26, 180, k => pegs(k, 0, 1.35, 0, 4)); picture(k, -2.6, 1.6, -9.74, 1.2, 0.85, 'map', { draw: 'map' }); left(k, h, -1.6, k => picture(k, 0, 1.5, 0, 0.7, 0.9, 'bone', { draw: 'poster' }))
       k.box(-3.3, 0, -9.2, 1.0, 0.45, 0.6, 'planks 9a6a42', { solid: true }); k.ware('Backpack', -3.3, 0.45, -9.2, { hue: 'c7584a', turn: 20 })
-      k.dog(0.7, -8.2, 0, { name: 'Bramble', look: LOOKS.innkeeper, doing: { loop: 'talk' }, lines: ['Welcome to The Wet Nose! Two floors, four beds, no fleas.', 'The rooms are up the stairs. Wipe your paws.', 'Breakfast is when you wake up.'] })
+      k.dog(0.7, -8.2, 0, { name: 'Bramble', hosts: 'Hide & Sniff', look: LOOKS.innkeeper, doing: { loop: 'talk' }, lines: ['Welcome to The Wet Nose! Two floors, four beds, no fleas.', 'The rooms are up the stairs. Wipe your paws.', 'Breakfast is when you wake up.', 'Hide & Sniff begins here. Do not trust my chairs.'] })
       k.dog(3.7, -5, 90, { name: 'Otto', look: LOOKS.guide, doing: { sit: 1, calm: true }, lines: ['A fire, a sofa and nowhere to be. That is the whole trick.'] }, 0.3)
       k.song('cafe', 0, -6)
     }

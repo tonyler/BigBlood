@@ -33,8 +33,12 @@ out float gloom;
 #endif
 void main(){
  rest=position;flatways=normal;tone=tint;kind=look.x;at=look.yz/(kind==SIGN?${DOTS}.:${PATTERN}.);
- world=(modelMatrix*vec4(position,1.)).xyz;
- facing=mat3(modelMatrix)*normal;
+ mat4 here=modelMatrix;
+#ifdef USE_INSTANCING
+ here*=instanceMatrix;
+#endif
+ world=(here*vec4(position,1.)).xyz;
+ facing=mat3(here)*normal;
  // What lives in the sea moves by itself.
  if(kind==KELP){
   // Swaying: at.y is how far above its root.

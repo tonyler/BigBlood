@@ -233,6 +233,8 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 #ranks.side{left:max(12px,var(--sl,0px));top:calc(62px + var(--st));transform:none;padding:6px 10px;font-size:14.5px}#ranks.side li{grid-template-columns:16px minmax(0,96px);gap:4px;counter-increment:n}#ranks.side li::before{content:counter(n)}#ranks.side :is(i,b){display:none}
 #track{position:fixed;top:calc(62px + var(--st));right:12px;width:min(calc(30*var(--h)),150px);height:auto;aspect-ratio:1;pointer-events:none}
 #ranks i{height:8px;border-radius:4px;background:linear-gradient(90deg,currentColor var(--far),#fff3 var(--far))}
+/* Hide & Sniff: whoever is to sniff waits without looking. */
+#blind:not([hidden]){position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 24px;background:#14231f;color:#fff6df;text-align:center;pointer-events:none}#blind strong{font:800 min(calc(8*var(--h)),44px)/1.1 var(--head)}#blind b{font:800 min(calc(30*var(--h)),170px)/1 var(--head);font-variant-numeric:lining-nums tabular-nums;color:var(--sun)}#blind p{margin:0;max-width:26em;font-size:18px;line-height:1.35}
 /* Paintball and dodgeball (src/fighting.js): the aim, the hopper, who got whom, paint on the glasses. */
 #fight{position:fixed;inset:0;pointer-events:none;font-weight:700}#fight>canvas{position:absolute;inset:0;width:100%;height:100%}
 #fight .aim{position:absolute;left:50%;top:50%;--open:0px;--hit:0;--wait:0}#fight .aim i{position:absolute;width:3px;height:10px;margin:-5px 0 0 -1.5px;border-radius:2px;background:#fffdf5;box-shadow:0 0 0 1.5px #2e1e1acc}#fight .aim.on i{background:#ff6a4d}
@@ -303,7 +305,7 @@ body.dressing>#crowd,body.dressing>#mic,body.dressing>#talk{display:none}
 #turn p{margin:0;padding:12px 20px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);font-weight:700}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
-body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#studio,#count,#ranks,#track,#fight,#closet,#moves,#bag,#name,#crowd,#talk,#tags,#chat){display:none!important}
+body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#studio,#count,#ranks,#blind,#track,#fight,#closet,#moves,#bag,#name,#crowd,#talk,#tags,#chat){display:none!important}
 /* The phone will not turn: the page does. Its top is the right edge of the screen. */
 .laid{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--w:1dvh;--h:1vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
 .laid #turn{display:none}
@@ -324,6 +326,7 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#studio,#co
 <details id="crowd" hidden><summary>1 player here</summary><ul></ul></details>
 <section id="talk" aria-label="The talk in the Town Howl" hidden></section>
 <button id="mic" hidden aria-pressed="false" aria-label="Your voice is off (N)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/><path class="cross" d="M4 3l16 18" stroke="#ff8a6a" stroke-width="3"/></svg></button>
+<div id="blind" role="status" hidden><strong>Everybody is hiding</strong><b></b><p>No peeking! When this reaches zero, go out and sniff. Not every chair is a chair.</p></div>
 <div id="hud" role="status" hidden><div id="bar" hidden><div id="gauge"></div></div><div id="lap"></div><div id="help"></div></div>
 <div id="chat" role="status" hidden><strong></strong><div></div></div>
 <div id="stick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path class="open" d="M8 11V7a4 4 0 0 1 7.6-1.8"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><i></i></div>

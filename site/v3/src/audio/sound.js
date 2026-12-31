@@ -18,7 +18,7 @@ const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) =>
 export const level = {grass: .3, dirt: .3, rock: .22, wood: .3, wade: .3, splash: .5, jump: .2, land: .45,
   corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25,
   hiss: .1, beep: .1, strike: .3, click: .3, creak: .22,
-  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2, yap: .13, open: .5, flap: .3, bounce: .4, whoosh: .22, pop: .26, splat: .3, clack: .3, drip: .2}
+  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2, yap: .13, open: .5, flap: .3, bounce: .4, whoosh: .22, pop: .26, splat: .3, clack: .3, drip: .2, sneeze: .3, sniff: .2}
 // Short sounds made from numbers: seconds, then the wave at a moment t with fresh noise n.
 const {sin, exp, PI} = Math
 const made = {
@@ -36,6 +36,9 @@ const made = {
   skid: [.35, (t, n) => (n * .5 + sin(2 * PI * (700 + 60 * sin(t * 90)) * t) * .25) * sin(PI * t / .35)],
   crash: [.8, (t, n) => (n * exp(-t * 7) + sin(2 * PI * 70 * t) * exp(-t * 9) + .4 * sin(2 * PI * 531 * t) * exp(-t * 12))],
   door: [.22, (t, n) => (n * .5 + sin(2 * PI * 95 * t)) * exp(-t * 26)],
+  // Air drawn in, and out it comes; and two short sniffs.
+  sneeze: [.52, (t, n) => { const u = t - .3; return u < 0 ? n * .16 * (t / .3) ** 2 + .12 * sin(2 * PI * (560 + 900 * t) * t) * (t / .3) ** 2 : (n * .8 * exp(-u * 22) + (sin(2 * PI * (900 * u - 1300 * u * u)) + .4 * sin(4 * PI * (900 * u - 1300 * u * u))) * .55 * exp(-u * 15)) * Math.min(1, u * 300) }],
+  sniff: [.34, (t, n) => { const u = t % .17 / .13; return u < 1 ? n * .55 * sin(PI * u) ** 2 : 0 }],
   yap: [.12, t => { const u = t / .12, f = 520 + 360 * sin(PI * u); return (sin(2 * PI * f * t) + .5 * sin(4 * PI * f * t) + .25 * sin(6 * PI * f * t)) * .5 * sin(PI * u) }],
   // A canopy: the cloth rustles out of its bag and claps open.
   open: [.75, (t, n) => t < .3 ? n * .45 * (t / .3) * (.5 + .5 * sin(t * 190)) : n * exp(-(t - .3) * 9) + sin(2 * PI * 62 * (t - .3)) * exp(-(t - .3) * 11)],

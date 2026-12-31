@@ -125,7 +125,7 @@ export class Friend {
   constructor(id) {
     this.id = id; this.name = ''; this.look = null
     this.reel = new Reel()
-    this.ride = null; this.radio = this.hall = this.paw = false; this.here = false
+    this.ride = null; this.radio = this.hall = this.paw = this.veiled = false; this.here = false
     this.lean = new Quaternion(); this.fall = { turn: new Quaternion(), at: [0, 0, 0], limbs: [], limp: 0, head: 0, kind: 0 }; this.tumble = this.dive = null; this.oofs = 0; this.oof = 0
     this.seat = { lean: null, yaw: 0, car: null, seat: 0 }
     Object.assign(this, { x: 0, foot: 0, z: 0, yaw: 0, lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, swimming: false, sliding: false, crouching: false })
@@ -136,8 +136,9 @@ export class Friend {
   // `me`: whoever looks; across the seam of the world a friend is seen on the nearer side, see round.js.
   update(dt, rides, me = null) {
     const now = this.reel.tick(dt)
-    this.here = !!now
-    if (!now) return
+    // Who plays hide and seek is nowhere to be seen, see hide.js.
+    this.here = !!now && !this.veiled
+    if (!this.here) return
     const [a, late, k] = now, n = {}, high = aloft(late.foot) || aloft(a.foot)
     // Whoever passed over it between two pictures went on by a few metres only.
     const b = high ? late : { ...late, x: nearest(late.x, a.x), z: nearest(late.z, a.z) }

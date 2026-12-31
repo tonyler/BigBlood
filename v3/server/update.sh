@@ -8,7 +8,7 @@ node -e "import('$HERE/scripts/stamp.mjs').then(async s => process.exit(await s.
 rm -rf "$KEPT"; mkdir -p "$KEPT"; cp -r "$TO/." "$KEPT/"
 # The service runs as a user of its own, which has to be able to read all of it. Whether it started is asked afterwards.
 puts() { rsync -a --checksum --delete --chmod=D755,F644 "$1/server" "$1/src" "$1/node_modules" "$1/VERSION" "$TO/"; sudo -n /usr/bin/systemctl restart sunvale-referee || true; }
-answers() { sleep 3; for _ in $(seq 45); do curl -fsS -m 2 "http://127.0.0.1:$1/health" 2>/dev/null && return 0; sleep 1; done; return 1; }
+answers() { sleep 3; for _ in $(seq 150); do curl -fsS -m 2 "http://127.0.0.1:$1/health" 2>/dev/null && return 0; sleep 1; done; return 1; }
 NEW=$(mktemp -d); trap 'rm -rf "$NEW"' EXIT
 cp -r "$HERE/server" "$HERE/src" "$NEW/"; git -C "$HERE" rev-parse --short HEAD > "$NEW/VERSION"
 # First beside the running one, so that one that cannot start disturbs nobody.

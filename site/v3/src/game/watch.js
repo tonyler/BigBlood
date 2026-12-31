@@ -42,6 +42,7 @@ export class Watch {
     this.walls = walls
     this.outside = false      // follow the dog from behind
     this.dressing = false     // stand in front of it
+    this.small = false        // it hides as a thing
     this.out = 0; this.front = 0
     this.back = 2.2           // how far behind there is room
     this.tight = 0            // 1 where there is none
@@ -90,16 +91,18 @@ export class Watch {
     this.above = go(this.above ?? 0, walker.dive, walker.dive ? 0.7 : 0.45)
     // Under a canopy there is time to look about, and something big to see.
     const hangs = walker.dive?.kind === 2; this.far = go(this.far ?? 0, hangs, 0.9)
+    // A dog that has become a chair is lower than a dog, and wants to see itself whole.
+    this.low = go(this.low ?? 0, this.small, 0.4)
     this.wide = adrift && this.rode ? 1 : go(this.wide, adrift, 0.4)
     if (walker.oofs !== this.oofs) { this.quake = walker.oof === KO.splat && !this.calm ? 1 : 0; this.oofs = walker.oofs }
     this.quake = max(0, (this.quake ?? 0) - step / 0.4)
     if (!o) this.tight = 0
     if (o > 0) {
       // A ride is followed from farther off, right behind.
-      const tilt = max(-1.35, clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1) - (0.42 - 0.2 * smooth(this.far)) * smooth(this.above)), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low, car ? car.y + car.view.high : 0), side = to(0.24, 0)
+      const tilt = max(-1.35, clamp(pitch, -1.2, to(0.5, 0.35)) - to(0.06, 0.1) - (0.42 - 0.2 * smooth(this.far)) * smooth(this.above) - 0.15 * smooth(this.low)), [dx, dy, dz] = look(yaw, tilt), top = to(walker.foot + 0.98 - 0.22 * walker.low - 0.42 * smooth(this.low), car ? car.y + car.view.high : 0), side = to(0.24, 0)
       const mx = to(x, car?.x ?? 0), mz = to(z, car?.z ?? 0), { mid, wide } = this, soon = 1 - Math.exp(-step * 13)
       ;[mx, adrift ? walker.foot + 0.75 + 0.9 * smooth(this.far) : top, mz].forEach((v, i) => mid[i] += (v - mid[i]) * (wide ? soon : 1))
-      const drag = (v, i) => v + (mid[i] - v) * smooth(wide), ox = drag(mx, 0), oy = drag(top, 1), oz = drag(mz, 2), aside = side * (1 - smooth(wide))
+      const drag = (v, i) => v + (mid[i] - v) * smooth(wide), ox = drag(mx, 0), oy = drag(top, 1), oz = drag(mz, 2), aside = side * (1 - smooth(wide)) * (1 - smooth(this.low))
       // Up out of its body, over its shoulder, then back: each step only as far as there is room.
       const body = car ? [mx, max(oy - 1.2, car.y + 0.9), mz] : [x, max(walker.foot + 0.5, min(walker.eye, walker.foot + 0.82)), z], over = this.toward(body, [ox, oy, oz])
       const [cx, cy, cz] = this.toward(over, [over[0] + aside * cos(yaw), over[1], over[2] + aside * sin(yaw)])

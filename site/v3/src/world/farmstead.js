@@ -20,7 +20,7 @@ const FLAT = { bevel: 0 }
 const pumpkin = (k, x, y, z, r, turn = 0, colour = 'e8862e') => k.within(x, y, z, turn, k => {
   ring(6, r * 0.48, (a, b, t, i) => k.ball(a, r * 0.72, b, r * 0.58, i % 2 ? colour : 'f09a3e', { sides: 7, tall: 1.26 })); k.bar([0, r * 1.25, 0], [r * 0.16, r * 1.75, r * 0.08], r * 0.11, 'leaf 6f7f3f', 5)
 })
-const crate = (k, x, y, z, turn, fill, { w = 0.8, d = 0.55, h = 0.34, tip = 0 } = {}) => k.within(x, y, z, turn, k => {
+export const crate = (k, x, y, z, turn, fill, { w = 0.8, d = 0.55, h = 0.34, tip = 0 } = {}) => k.within(x, y, z, turn, k => {
   k.box(0, 0.02, 0, w, 0.03, d, 'planks a8784a', FLAT); for (const s of [-1, 1]) for (const e of h < 0.25 ? [0.03] : [0.03, 0.19]) k.box(0, e, s * d / 2, w, 0.12, 0.03, 'planks c89a62', FLAT).box(s * w / 2, e, 0, 0.03, 0.12, d, 'planks b98a55', FLAT)
   for (const s of [-1, 1]) for (const t of [-1, 1]) k.box(s * (w / 2 - 0.03), 0, t * (d / 2 - 0.03), 0.05, h, 0.05, 'grain 8a6240', FLAT)
   fill?.(k, h - 0.08); if (!tip) k.solid(-w / 2, -d / 2, w / 2, d / 2, 0, h)
