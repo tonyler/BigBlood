@@ -132,13 +132,23 @@ test('no pattern of the coat is worked out only at some places, that draws a dot
   assert.ok(asks.length > 6)
   for (const ask of asks) assert.match(ask, /^(patched|spots|blaze|belly|socks|cheeks==\d|mouth==\d|open>\.02)$/, `'if (${ask})' depends on the place`)
 })
+test('no piece of clothing is torn off its dog when its numbers are made short, not even where a skirt opens', () => {
+  let least = 0
+  for (const part of ['top', 'bottom', 'neck', 'hat', 'hair', 'beard', 'shoes']) for (const name of Object.keys(CHOICES[part].options)) {
+    const d = dress({ ...LOGO, [part]: name }, 0.045), { share: [share] } = short(d)
+    let off = 0
+    for (let i = 0; i < share.length; i++) { off = Math.max(off, Math.abs(share[i] / 32767 - d.share[i])); least = Math.min(least, d.share[i]) }
+    assert.ok(off < 0.0001, `${part} ${name}: ${off}`)
+  }
+  assert.ok(least < -0.1, 'no skirt opens any more, so this says nothing about one')
+})
 test('BUDGET: the short numbers of a body say the same as the long ones, in two thirds of the room', () => {
   const d = dress(LOGO, 0.018), s = short(d), n = d.position.length / 3
   let off = 0, bent = 0
-  for (let i = 0; i < n * 4; i++) off = Math.max(off, Math.abs(s.info[0][i] / 2048 - d.info[i]), Math.abs(s.share[0][i] / 65535 - d.share[i]) * 8)
+  for (let i = 0; i < n * 4; i++) off = Math.max(off, Math.abs(s.info[0][i] / 2048 - d.info[i]), Math.abs(s.share[0][i] / 32767 - d.share[i]) * 8)
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) bent = Math.max(bent, Math.abs(s.normal[0][i * 4 + k] / 32767 - d.normal[i * 3 + k]))
   assert.ok(off < 0.0004 && bent < 0.0001, `${off}, ${bent}`)
-  for (let i = 0; i < n; i++) assert.equal(s.share[0].slice(i * 4, i * 4 + 4).reduce((a, b) => a + b), 65535, 'a dog far from the middle of the valley would tremble')
+  for (let i = 0; i < n; i++) assert.equal(s.share[0].slice(i * 4, i * 4 + 4).reduce((a, b) => a + b), 32767, 'a dog far from the middle of the valley would tremble')
   assert.deepEqual([...s.index], [...d.index])
   const bytes = [s.position, s.rest, s.normal, s.info, s.carry, s.share].reduce((b, [l]) => b + l.byteLength, s.index.byteLength), was = Object.entries(d).reduce((b, [k, l]) => b + (['position', 'rest', 'normal', 'info', 'bones', 'share', 'index'].includes(k) ? l.byteLength : 0), 0)
   assert.ok(bytes < was * 0.7, `${bytes} of ${was}`)
