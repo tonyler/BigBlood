@@ -4,6 +4,8 @@ import { Kit, finish, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
 import { FLAT, GOLD, INK, barrel, basket, bike, bottled, brackets, bulbs, bunting, cart, casing, ceiling, chimney, closed, column, cooler, cornice, crown, curtains, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, lantern, lintel, locker, logs, notice, paw, pegs, porch, post, quoins, radiator, ropes, sack, sconce, shade, shutter, sink, skylight, stairs, tank, tiled, truss, vane, vent, wainscot, wheelchair } from './craft.js'
 import { DETAILS } from './details.js'
+import { engine } from './engine.js'
+import { freezer, lift, rail, trolley } from './shop.js'
 import { LAKE, road } from './terrain.js'
 import { OASIS } from './lands.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO, ROCK, ROPE } from '../game/kinds.js'
@@ -97,7 +99,15 @@ function leaf(k, w, h, colour, light = false) {
   }
   k.box(x, 0.02, 0, wide * 0.92, 0.13, 0.06, 'metal c8b080', { bevel: 0.006 })
   // A handle on its plate, hinges, and a bone to knock with.
-  k.box(w * 0.9, h * 0.4, 0, 0.06, 0.2, 0.064, GOLD, { bevel: 0.008 }); for (const s of [-1, 1]) k.bar([w * 0.9, h * 0.46, s * 0.03], [w * 0.9, h * 0.46, s * 0.075], 0.012, GOLD, 6).bar([w * 0.92, h * 0.46, s * 0.075], [w * 0.92 - Math.sign(w) * 0.12, h * 0.46, s * 0.075], 0.013, GOLD, 6)
+  for (const s of [-1, 1]) k.within(w * 0.9, h * 0.46, s * 0.03, s > 0 ? 0 : 180, k => {
+    const away = -Math.sign(w) * s
+    k.box(0, -0.1, 0.004, 0.05, 0.19, 0.01, GOLD, { bevel: 0.004 }).ball(0, -0.1, 0.004, 0.025, GOLD, { sides: 12, flat: 0.3 }).ball(0, 0.09, 0.004, 0.025, GOLD, { sides: 12, flat: 0.3 })
+    k.lathe(0, 0, 0.006, [[0.024, 0], [0.022, 0.008], [0.012, 0.014], [0.011, 0.034], [0, 0.034]], GOLD, { tip: 90, sides: 12 })
+    // The lever bends down a little and ends in a curl; below it is the keyhole.
+    const line = [[0, 0, 0.04], [0.035, 0.004, 0.044], [0.075, -0.002, 0.044], [0.105, -0.012, 0.042]].map(([a, b, c]) => [away * a, b, c])
+    for (let i = 0; i < 3; i++) k.bar(line[i], line[i + 1], 0.0125 - i * 0.0015, GOLD, 8); for (const [i, r] of [[0, 0.015], [1, 0.0125], [2, 0.011], [3, 0.0145]]) k.ball(...line[i], r, GOLD, { sides: 8 })
+    k.ball(0, -0.062, 0.009, 0.008, INK, { sides: 7, flat: 0.3 }).box(0, -0.085, 0.0098, 0.006, 0.022, 0.002, INK, FLAT)
+  })
   for (const t of [0.1, 0.5, 0.86]) k.box(Math.sign(w) * 0.07, h * t, 0, 0.14, 0.035, 0.064, INK, { bevel: 0.004 })
   if (!light) for (const s of [-1, 1]) bone(k, x, h * 0.74, s * 0.05, 0.13, GOLD)
 }
@@ -393,15 +403,7 @@ const BUILD = {
     },
     out(k) { k.box(-1.1, 2.5, 0.08, 4.4, 0.42, 0.07, 'c7352a').sign(-1.1, 2.71, 0.12, 4.2, 0.36, 'FIRE STATION', { as: 'steel', paper: '#c7352a', ink: '#fff3d0' }).drum(-3.6, 2.2, 0.12, 0.1, 0.12, 'neon ff4030 1').drum(1.4, 2.2, 0.12, 0.1, 0.12, 'neon ff4030 3'); k.drum(2.2, -0.05, 1.3, 0.13, 0.5, 'd9382c', { solid: true }).ball(2.2, 0.47, 1.3, 0.13, 'd9382c').bar([2.0, 0.3, 1.3], [2.4, 0.3, 1.3], 0.055, 'metal e8c060') },
     fill(k) {
-      // The engine, washed every morning.
-      k.within(-1.1, 0, -3.7, 0, k => {
-        const R = 'd9382c'
-        k.box(0, 0.22, -0.2, 1.25, 0.62, 3.2, R, { bevel: 0.05 }).box(0, 0.8, 0.85, 1.2, 0.62, 1.05, R, { bevel: 0.07 }).box(0, 0.92, 1.385, 1.0, 0.36, 0.02, 'glass 7f95a8').box(0, 0.4, 1.42, 1.3, 0.12, 0.1, STEEL)
-        for (const s of [-1, 1]) { k.box(s * 0.605, 0.92, 0.85, 0.02, 0.34, 0.7, 'glass 7f95a8').box(s * 0.63, 0.44, -0.8, 0.03, 0.22, 1.7, STEEL).ball(s * 0.42, 0.55, 1.41, 0.09, 'glow fff3c0', { sides: 10 }); for (const z of [0.85, -1.15]) k.drum(s * 0.5 + (s < 0 ? -0.16 : -0.0), 0.27, z, 0.27, 0.16, '2b2830', { roll: -90, sides: 18 }).drum(s * 0.5 + (s < 0 ? -0.18 : 0.17), 0.27, z, 0.13, 0.015, STEEL, { roll: -90, sides: 14 }) }
-        for (const s of [-1, 1]) k.bar([s * 0.22, 1.0, 0.2], [s * 0.22, 1.12, -1.9], 0.03, 'metal e8ecef'); for (let i = 0; i < 9; i++) k.bar([-0.22, 1.005 + i * 0.013, 0.1 - i * 0.23], [0.22, 1.005 + i * 0.013, 0.1 - i * 0.23], 0.018, 'metal e8ecef', 6)
-        k.drum(-0.3, 1.42, 0.85, 0.09, 0.12, 'neon 4aa0ff 0').drum(0.3, 1.42, 0.85, 0.09, 0.12, 'neon 4aa0ff 3')
-        k.solid(-0.64, -1.8, 0.64, 1.45, 0, 0.86).solid(-0.62, 0.3, 0.62, 1.4, 0.86, 1.42).seat(-0.3, 1.43, 0.6)
-      })
+      k.within(-1.1, 0, -3.7, 0, engine)
       // Up the stairs to the beds; down again by the pole.
       k.box(0.4, 1.42, -7.6, 7.6, 0.1, 2.2, 'planks b98a55').solid(-3.4, -8.7, 4.2, -6.5, 1.42, 1.52)
       for (let i = 0; i < 9; i++) k.box(-3.85, i * 0.168, -4.35 - i * 0.27, 0.85, 0.168, 0.3, 'planks b98a55'); k.solid(-4.26, -6.7, -3.42, -4.2, 0, 1.52, 0, -1.52).solid(-4.26, -8.7, -3.4, -6.7, 1.42, 1.52).box(-3.83, 1.42, -7.7, 0.88, 0.1, 2.0, 'planks b98a55')
@@ -457,9 +459,9 @@ const BUILD = {
       for (const [x, of] of [[-2.7, ['tins', 'boxes', 'jars']], [-0.3, ['loaves', 'fruit', 'cakes']], [2.1, ['bottles', 'tins', 'toys']]]) for (const s of [-1, 1]) shelf(k, x + s * 0.14, -5.6, s * 90, { w: 3.4, h: 1.25, rows: 3, of, colour: PALE })
       for (const [x, of] of [[-3.3, ['boxes']], [-1.1, ['tins', 'bottles']], [1.1, ['jars', 'loaves']]]) shelf(k, x, -9.6, 0, { w: 2.1, h: 1.5, rows: 4, of, colour: PALE })
       counter(k, 3.6, -2.4, -90, { w: 2.2, colour: 'planks 4f9a57', till: -0.5 }); k.box(3.6, 0.57, -2.1, 0.3, 0.03, 0.4, STEEL).drum(3.6, 0.6, -2.1, 0.13, 0.04, STEEL); k.ware('Pear', 3.6, 0.64, -2.1)
-      k.box(4.2, 0, -8.3, 1.0, 0.62, 2.4, 'ffffff', { solid: true }).box(4.2, 0.6, -8.3, 0.86, 0.03, 2.2, 'glass a8d4e4'); for (let i = 0; i < 12; i++) i % 3 ? k.ware('Packet', 3.98 + i % 2 * 0.42, 0.63, -9.2 + (i / 2 | 0) * 0.36, { tip: 90, turn: 90, hue: HUES[i % 8] }) : k.ware('Fish', 3.98 + i % 2 * 0.42, 0.63, -9.2 + (i / 2 | 0) * 0.36, { tip: 90, turn: i * 20 })
+      freezer(k, 4.2, -8.3, 0, { fill: k => { for (let i = 0; i < 10; i++) { const x = -0.2 + i % 2 * 0.4, z = -0.42 + (i / 2 | 0) * 0.33; i % 3 ? k.ware('Packet', x, 0.03, z, { tip: 90, turn: 90 + 9 * (i % 3 - 1), hue: HUES[i % 8] }) : k.ware('Fish', x, 0.03, z, { tip: 90, turn: i * 20 }) } } })
       k.within(-4.2, 0, -2, 0, k => { k.box(0, 0, 0, 0.8, 0.3, 1.6, 'planks b98a55', { solid: true }); for (const s of [-1, 1]) k.box(s * 0.385, 0.3, 0, 0.03, 0.06, 1.6, 'planks 8a5a3a').box(0, 0.3, s * 0.785, 0.8, 0.06, 0.03, 'planks 8a5a3a'); for (const z of [-0.27, 0.27]) k.box(0, 0.3, z, 0.76, 0.05, 0.025, 'planks 8a5a3a'); for (let i = 0; i < 75; i++) { const a = i / 25 | 0, b = i % 25; k.ware(['Banana', 'Tomato', 'Carrot'][a], -0.29 + b % 5 * 0.145, 0.3, -0.7 + a * 0.54 + (b / 5 | 0) * 0.095, { tip: a === 1 ? 0 : 90, turn: a === 1 ? b * 50 : 90, hue: a === 1 ? 'd9483f' : undefined }) } })
-      k.bar([-1.6, 0.42, -2.3], [-1.2, 0.42, -2.3], 0.015, 'd9483f').box(-1.4, 0.16, -2, 0.42, 0.24, 0.6, 'metal c8ccd0').drum(-1.55, 0.02, -2.2, 0.05, 0.05, '2b2830').drum(-1.25, 0.02, -1.8, 0.05, 0.05, '2b2830').solid(-1.62, -2.3, -1.18, -1.7, 0, 0.42)
+      trolley(k, -1.4, -2, 0, { of: [['Loaf', 0.03, -0.1, { turn: 70 }], ['Carton', -0.08, 0.12, { turn: 20, hue: '3f7fbf' }], ['Apple', 0.07, 0.1], ['Orange', 0.02, 0.16]] })
       for (const x of [-2.5, 2]) for (const z of [-2, -7.6]) pendant(k, x, z, { colour: '4f9a57' })
       k.sign(0, 2.3, -9.74, 3.2, 0.42, 'EAT YOUR GREENS (or don\'t)', { paper: '#fbf0d6', ink: '#4f7a4a' })
       k.dog(4.25, -2.4, -90, { name: 'Clover', look: LOOKS.grocer, doing: { wave: 1 }, lines: ['Fresh corn! Take one, take two. We grow it by the trail.', 'Binoculars came in this morning. Try them on the mountain.'] })
@@ -580,7 +582,7 @@ const BUILD = {
       shelf(k, 1.6, -8.62, 0, { w: 2, h: 0.8, y: 1.15, rows: 2, of: ['mugs', 'loaves'], back: false })
       picture(k, -2.4, 1.55, -8.74, 1.9, 1.1, 'COFFEE  2\nCOCOA  2\nPUP CUP  1\nCAKE  3\nEXTRA CAKE  3', { paper: '#33423f', ink: '#fff3e0', size: 0.15 })
       for (const [x, z, c] of [[-3.2, -1.4, 'd8707f'], [3.2, -1.4, '5a8a86'], [-3.2, -3.6, '5a8a86'], [3.2, -3.6, 'd8707f']]) { table(k, x, z, 0, { round: true, w: 0.85, cloth: 'cloth fff3e0' }); for (const s of [-1, 1]) chair(k, x + s * 0.66, z, s * -90, { pad: 'cloth ' + c }); k.ware('Vase', x, 0.485, z, { hue: c }); k.ware('Flowers', x, 0.535, z); plate(k, x - 0.2, 0.485, z + 0.12, x * z > 0 ? 'Cupcake' : 'Cookie', c); mug(k, x + 0.22, 0.48, z + 0.1); pendant(k, x, z, { colour: 'fff3e0' }) }
-      for (const x of [-0.8, 0.6, 2]) pendant(k, x, -5.5, { colour: 'd8707f' }); plant(k, -4, -5.4, 0, { h: 1 }); rug(k, 0, -2, 1.4, 2.4, 'cloth 5a8a86')
+      for (const x of [-0.8, 0.6, 2]) pendant(k, x, -5.5, { colour: 'd8707f' }); plant(k, -4, -5.4, 0, { h: 1 }); rug(k, 0, -2.25, 1.4, 2.4, 'cloth 5a8a86')
       k.dog(0.8, -6.9, 0, { name: 'Mocha', look: LOOKS.barista, doing: { loop: 'talk' }, lines: ['One cocoa with extra crumbs? Coming up.', 'Sit down, stay a while. Good dog.'] })
       k.dog(3.86, -3.6, -90, { name: 'Pip', look: LOOKS.reader, doing: { sit: 1, loop: 'eat' }, lines: ['I am on a diet. This is the diet.'] }, 0.28)
       k.song('cafe', 0, -6)
@@ -643,10 +645,9 @@ const BUILD = {
       const form = (x, z, turn, c, s) => k.within(x, 0, z, turn, k => { k.drum(0, 0, 0, 0.15, 0.03, DARK).bar([0, 0, 0], [0, 0.32, 0], 0.018, DARK).lathe(0, 0.3, 0, [[0, 0], [0.13, 0.02], [0.155, 0.12], [0.12, 0.3], [0.05, 0.38], [0.05, 0.44], [0, 0.45]], c, { smooth: true, sides: 14 }); if (s) k.lathe(0, 0.2, 0, [[0.21, 0], [0.135, 0.18], [0.13, 0.18]], s, { sides: 14 }).lathe(0, 0.2, 0, [[0.13, 0.18], [0.205, 0]], s, { sides: 14 }); k.solid(-0.13, -0.13, 0.13, 0.13, 0, 0.75) })
       k.box(-2.8, 0, -0.75, 2.4, 0.2, 0.8, 'planks a88fae', { solid: true }).box(2.8, 0, -0.75, 2.4, 0.2, 0.8, 'planks a88fae', { solid: true })
       k.within(0, 0.2, 0, 0, () => { for (const [x, c, s] of [[-3.4, 'cloth d9483f', 'cloth f6dc7a'], [-2.4, 'cloth 3f7fbf'], [2.4, 'cloth 4f9a57', 'cloth 3f7a86'], [3.4, 'cloth f08bb0']]) form(x, -0.75, 0, c, s) })
-      const rack = (x, z, turn, first) => k.within(x, 0, z, turn, k => { for (const s of [-1, 1]) k.bar([s * 0.8, 0, 0], [s * 0.8, 1.05, 0], 0.02, STEEL).box(s * 0.8, 0, 0, 0.05, 0.03, 0.45, STEEL); k.bar([-0.82, 1.04, 0], [0.82, 1.04, 0], 0.016, STEEL); for (let i = 0; i < 12; i++) k.box(-0.68 + i * 0.124, 0.42 + 0.06 * (i % 3), 0, 0.07, 0.56 - 0.06 * (i % 3), 0.34, 'cloth ' + HUES[(first + i * 3) % 9], { bevel: 0.03 }); k.solid(-0.85, -0.2, 0.85, 0.2, 0, 1.05) })
-      rack(-3.9, -3.6, 90, 0); rack(-3.9, -5.6, 90, 4); rack(-1.8, -4.6, 90, 2)
+      rail(k, -3.9, -3.6, 90, { first: 0 }); rail(k, -3.9, -5.6, 90, { first: 4 }); rail(k, -1.8, -4.6, 90, { first: 2 })
       // The mirror and the little stage before it: here one changes clothes.
-      k.drum(2.6, 0, -4.6, 0.85, 0.12, 'planks a88fae', { sides: 24, solid: true }); ring(k, 2.6, -4.6, 0.8, 'cloth 8a5fb0', 'cloth f3e6cc')
+      k.drum(2.6, 0, -4.6, 0.85, 0.12, 'planks a88fae', { sides: 24, solid: true }); k.within(0, 0.12, 0, 0, k => ring(k, 2.6, -4.6, 0.7, 'cloth 8a5fb0', 'cloth f3e6cc'))
       for (const [a, t] of [[-0.95, 28], [0, 0], [0.95, -28]]) k.within(2.6 + a, 0.12, -6.0 + abs(a) * 0.25, t, k => k.box(0, 0, 0, 0.92, 1.8, 0.06, 'metal e2b85a').box(0, 0.07, 0.03, 0.78, 1.66, 0.02, 'glass c8dce8')); k.solid(1.2, -6.1, 4.1, -5.65, 0, 1.9)
       k.use('Change clothes', 'closet', 2.6, 0.12, -4.6, 1.3)
       counter(k, -1.4, -7.4, 0, { w: 3, colour: 'planks a88fae', till: 1.0 }); shelf(k, -1.4, -8.6, 0, { w: 3.4, h: 1.5, of: ['cloths'], rows: 4 }); shelf(k, 2.4, -8.6, 0, { w: 2.6, h: 1.1, of: ['cloths', 'hats'], rows: 3 })
@@ -940,9 +941,9 @@ const BUILD = {
       k.ware('Wrench', 0.9, 0.56, -9.3, { tip: 90, turn: 40 }); k.ware('Hammer', 3.2, 0.56, -9.3, { tip: 90, turn: -60, hue: 'd9483f' }); mug(k, -0.6, 0.56, -9.4, 'e6b23a')
       k.box(2.6, 0.56, -9.4, 0.5, 0.24, 0.3, 'd9483f').bar([2.4, 0.86, -9.4], [2.8, 0.86, -9.4], 0.018, STEEL); k.box(0.2, 0.56, -9.35, 0.24, 0.2, 0.2, '4a5a68').box(0.2, 0.7, -9.2, 0.3, 0.1, 0.1, '4a5a68')
       // The lift, marked out for whatever wants mending.
-      for (const x of [-3.2, 1.4]) k.box(x, 0, -4.6, 0.22, 2.6, 0.22, 'e6b23a', { solid: true }).box(x + (x < 0 ? 0.35 : -0.35), 0.03, -4.6, 0.7, 0.07, 0.14, 'e6b23a'); k.box(-0.9, 2.55, -4.6, 4.8, 0.14, 0.2, 'e6b23a')
+      lift(k, -0.9, -4.6)
       for (const x of [-2.3, 0.5]) k.box(x, 0, -3.9, 0.12, 0.008, 6, 'ffe36a', { bevel: 0 })
-      for (const [x, z] of [[-4.4, -8.6], [-4.4, -7.7], [-4.4, -6.8]]) { for (let i = 0; i < 4; i++) k.lathe(x, i * 0.17, z, [[0.2, 0.02], [0.32, 0], [0.36, 0.085], [0.32, 0.17], [0.2, 0.15]], '2b2830', { sides: 16 }); k.solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0, 0.68) }
+      for (const [x, z] of [[-4.4, -8.6], [-4.4, -7.7], [-4.4, -6.8]]) { for (let i = 0; i < 4; i++) { const y = i * 0.17, u = x + 0.02 * Math.sin(i * 2.7 + z), v = z + 0.02 * Math.cos(i * 3.1); k.lathe(u, y, v, [[0.19, 0.16], [0.19, 0.01], [0.21, 0], [0.31, 0.004], [0.348, 0.03], [0.35, 0.14], [0.31, 0.166], [0.21, 0.17], [0.19, 0.16]], '2b2830', { sides: 24 }); for (let n = 0; n < 24; n++) k.box(u + 0.347 * Math.sin(n * PI / 12), y + 0.03 + 0.055 * (n % 2), v + 0.347 * Math.cos(n * PI / 12), 0.055, 0.055, 0.02, '3d3942', { ...FLAT, turn: n * 15 }) }; k.solid(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0, 0.68) }
       for (const [z, c] of [[-1.6, '3f7fbf'], [-2.3, 'd9483f']]) k.drum(4.4, 0, z, 0.26, 0.72, c, { sides: 18, solid: true }).drum(4.4, 0.24, z, 0.27, 0.03, c, { sides: 18 }).drum(4.4, 0.48, z, 0.27, 0.03, c, { sides: 18 })
       shelf(k, 4.6, -7, -90, { w: 2.4, h: 1.5, of: ['boxes', 'tins', 'bottles'], colour: STEEL }); sofa(k, 4.3, -4.4, -90, { w: 1.4, colour: 'cloth 6a5a4a', cushions: 'cloth 8a745c' })
       for (const z of [-2.5, -6.5]) for (const x of [-2.5, 1.6]) k.within(0, 0.4, 0, 0, () => strip(k, x, z, 1.6))

@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, FrontSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, Vector3, Vector4 } from '../../vendor/three.core.js'
-import { PAINTS, round } from '../world/kit.js'
+import { DOTS, PAINTS, PATTERN, round } from '../world/kit.js'
 import { faces, floorOf } from './cover.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
@@ -32,7 +32,7 @@ uniform vec2 size;
 out float gloom;
 #endif
 void main(){
- rest=position;flatways=normal;tone=tint;at=look.yz;kind=look.x;
+ rest=position;flatways=normal;tone=tint;kind=look.x;at=look.yz/(kind==SIGN?${DOTS}.:${PATTERN}.);
  world=(modelMatrix*vec4(position,1.)).xyz;
  facing=mat3(modelMatrix)*normal;
  // What lives in the sea moves by itself.
@@ -413,7 +413,7 @@ export function shaped({ position, normal, tint, look, index }, about = round(po
   g.setAttribute('position', new BufferAttribute(position, 3))
   g.setAttribute('normal', new BufferAttribute(normal, 3, true))
   g.setAttribute('tint', new BufferAttribute(tint, 4, true))
-  g.setAttribute('look', new BufferAttribute(look, 3))
+  g.setAttribute('look', new BufferAttribute(look, 4))
   g.setIndex(new BufferAttribute(index, 1))
   ;[g.boundingSphere, g.boundingBox] = about
   return g

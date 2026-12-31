@@ -1,4 +1,5 @@
 import { DARK, HUES, OAK, PALE, STEEL, counter, picture } from './furniture.js'
+import { compressor } from './shop.js'
 import { FLAT, GOLD, INK, barrel, basket, bike, bottled, bulbs, bunting, cart, chimney, column, cooler, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, locker, logs, notice, paw, pegs, radiator, ropes, sack, sconce, sink, skylight, stairs, tank, truss, vane, vent, wheelchair } from './craft.js'
 
 // What makes each house of the village its own: a second round over the shell (`top` and `out`)
@@ -98,8 +99,6 @@ export const DETAILS = {
       picture(k, 0.2, 0.95, -8.74, 1.1, 0.62, 'map', { draw: 'map' }); k.within(3.2, 0, -0.24, 180, k => S.clock(k, 0, 2.3, 0))
       for (const x of [-2.15, -0.05]) for (let i = 0; i < 13; i++) k.box(x, 0, -1.4 - i * 0.36, 0.13, 0.006, 0.34, i % 2 ? '2b2830' : 'ffd23a', FLAT)
       k.box(-1.1, 0, -0.75, 2.4, 0.007, 0.16, '4a4a50', FLAT); for (let i = 0; i < 24; i++) k.box(-2.24 + i * 0.099, 0.006, -0.75, 0.05, 0.004, 0.13, '1f1f24', FLAT)
-      // What the engine still needed: a reel, lockers, a bumper that means it.
-      k.within(-1.1, 0, -3.7, 0, k => { for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) k.box(s * 0.632, 0.44, -1.4 + i * 0.6, 0.02, 0.32, 0.54, 'metal e4e8ea').box(s * 0.648, 0.58, -1.4 + i * 0.6, 0.014, 0.03, 0.14, INK, FLAT); k.box(s * 0.64, 0.86, -0.6, 0.02, 0.05, 2.3, GOLD) } k.lathe(0, 0.62, -1.82, [[0.05, 0], [0.24, 0], [0.24, 0.02], [0.14, 0.05], [0.24, 0.09], [0.24, 0.11], [0, 0.11]], 'metal e8c060', { tip: 90, sides: 18 }); k.box(0, 0.26, -1.86, 1.2, 0.1, 0.1, STEEL).box(0, 0.86, 1.46, 0.3, 0.07, 0.03, GOLD) })
       sack(k, 3.9, -7.0, -20)
     }
   },
@@ -279,7 +278,7 @@ export const DETAILS = {
       // The rolled-up door in its box, with the chain.
       k.bar([-3.75, 2.98, -0.52], [1.95, 2.98, -0.52], 0.2, 'metal a8b0b4', 14).bar([1.98, 2.98, -0.52], [1.98, 1.2, -0.52], 0.01, INK, 5); for (const x of [-3.8, 2.0]) k.box(x, 2.72, -0.5, 0.05, 0.52, 0.5, '4a5a68')
       drawers(k, 4.3, -9.4, 0); k.ware('Wrench', 4.2, 0.75, -9.4, { tip: 90, turn: 30 }); motor(k, -4.2, -5.6, 90); S.clock(k, 1.2, 2.72, -9.74)
-      k.within(-2.45, 0, -9.3, 0, k => { k.drum(0, 0.34, -0.3, 0.2, 0.62, 'd9483f', { tip: 90, sides: 18 }).box(0, 0.52, 0, 0.24, 0.2, 0.3, INK).drum(0.02, 0.6, 0.17, 0.07, 0.02, 'fffaf0', { tip: 90, sides: 12 }).drum(-0.17, 0.12, 0.2, 0.1, 0.05, INK, { roll: -90, sides: 12 }).drum(0.12, 0.12, 0.2, 0.1, 0.05, INK, { roll: -90, sides: 12 }).solid(-0.22, -0.32, 0.22, 0.34, 0, 0.72); k.lathe(0, 0.95, -0.42, [[0.12, 0], [0.16, -0.03], [0.2, 0], [0.16, 0.03], [0.12, 0]], '3f7fbf', { tip: 90, sides: 16 }) })
+      compressor(k, -2.45, -9.3, -90); k.within(-2.45, 0, -9.3, 0, k => { for (const [r, z] of [[0.15, 0], [0.165, 0.025], [0.142, 0.045]]) k.lathe(0, 0.95, -0.42 + z, [[r - 0.014, 0], [r, -0.013], [r + 0.014, 0], [r, 0.013], [r - 0.014, 0]], '3f7fbf', { tip: 90, sides: 24, smooth: true }); k.box(0, 1.07, -0.4, 0.05, 0.03, 0.09, INK, { bevel: 0.006 }).bar([0.15, 0.93, -0.38], [0.17, 0.72, -0.37], 0.013, '3f7fbf', 8).bar([0.17, 0.72, -0.37], [0.172, 0.65, -0.365], 0.017, 'metal e2b85a', 8) })
       left(k, h, -3.2, k => { extinguisher(k, 0, 0.75, 0); k.box(-1.35, 1.3, 0.02, 1.3, 0.62, 0.04, DARK).sign(-1.35, 1.61, 0.045, 1.22, 0.54, 'DAYS WITHOUT\nCHEWED TYRES: 0', { as: 'chalk', paper: '#33303a', ink: '#ffd84a', size: 0.13 }) })
       for (const s of [-1, 1]) k.bar([s * 4.66, 3.1, -0.4], [s * 4.66, 3.1, -9.6], 0.045, s < 0 ? 'metal c87a4a' : STEEL, 8); k.bar([-4.66, 3.1, -7.7], [-4.66, 0.8, -7.7], 0.04, 'metal c87a4a', 8)
       k.box(0.3, 0, -2.0, 0.9, 0.09, 0.42, 'cloth c7352a', { bevel: 0.03 }); for (const a of [-1, 1]) for (const b of [-1, 1]) k.ball(0.3 + a * 0.36, 0.03, -2 + b * 0.16, 0.03, INK, { sides: 7 })

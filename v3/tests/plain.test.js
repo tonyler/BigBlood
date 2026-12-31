@@ -7,9 +7,9 @@ import { Plainer, joined } from '../src/graphics/plainer.js'
 // A flat sheet of n by n squares, `side` metres wide.
 const sheet = (n, side, kind = 0) => {
   const position = [], normal = [], tint = [], look = [], index = []
-  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { position.push(i / n * side, 0, j / n * side); normal.push(0, 127, 0); tint.push(200, 100, 50, 255); look.push(kind, i, j) }
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { position.push(i / n * side, 0, j / n * side); normal.push(0, 127, 0); tint.push(200, 100, 50, 255); look.push(kind, i, j, 0) }
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j; index.push(a, a + 1, a + n + 1, a + n + 1, a + 1, a + n + 2) }
-  return { position: new Float32Array(position), normal: new Int8Array(normal), tint: new Uint8Array(tint), look: new Float32Array(look), index: new Uint32Array(index) }
+  return { position: new Float32Array(position), normal: new Int8Array(normal), tint: new Uint8Array(tint), look: new Int16Array(look), index: new Uint32Array(index) }
 }
 const area = ({ position: p, index: e }) => { let sum = 0; for (let i = 0; i < e.length; i += 3) { const [a, b, c] = [e[i] * 3, e[i + 1] * 3, e[i + 2] * 3]; sum += Math.abs((p[b] - p[a]) * (p[c + 2] - p[a + 2]) - (p[b + 2] - p[a + 2]) * (p[c] - p[a])) / 2 } return sum }
 

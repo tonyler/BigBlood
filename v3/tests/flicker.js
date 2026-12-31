@@ -29,9 +29,9 @@ export function flicker(kit, { least = 0.0004, hidden = () => false } = {}) {
     for (let k = 0; k < 3; k++) n[k] /= l
     // Seen along its widest direction, the shape stays the same way round.
     const w = n.map(abs).indexOf(max(...n.map(abs))), [s, t] = n[w] > 0 ? [(w + 1) % 3, (w + 2) % 3] : [(w + 2) % 3, (w + 1) % 3], flat = [a, b, c].map(q => [q[s], q[t]])
-    const off = n[0] * a[0] + n[1] * a[1] + n[2] * a[2], j = index[i], paint = [tint[j * 4], tint[j * 4 + 1], tint[j * 4 + 2], look[j * 3]].join()
+    const off = n[0] * a[0] + n[1] * a[1] + n[2] * a[2], j = index[i], paint = [tint[j * 4], tint[j * 4 + 1], tint[j * 4 + 2], look[j * 4]].join()
     // Leaves lie in each other wherever a tree grows.
-    const one = { leaf: look[j * 3] === LEAF, n, off, w, s, t, flat, paint, a, box: [min(...flat.map(q => q[0])), min(...flat.map(q => q[1])), max(...flat.map(q => q[0])), max(...flat.map(q => q[1]))] }
+    const one = { leaf: look[j * 4] === LEAF, n, off, w, s, t, flat, paint, a, box: [min(...flat.map(q => q[0])), min(...flat.map(q => q[1])), max(...flat.map(q => q[0])), max(...flat.map(q => q[1]))] }
     const key = n.map(k => round(k * 40)).join() + ',' + round(off / 0.05)
     if (!planes.has(key)) planes.set(key, [])
     planes.get(key).push(one)

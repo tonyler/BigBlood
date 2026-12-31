@@ -222,15 +222,16 @@ const X = new Vector3(1, 0, 0), lean = new Quaternion(), spin = new Quaternion()
 const CELLS = [0, 0.018, 0.045], UPTO = [9, 26, Infinity]
 export const rest = d => d < 14 ? 1 : d < 40 ? 2 : d < 90 ? 3 : 5
 // A body is thousands of points, and dozens of bodies are about: its numbers are kept as short as nobody can see.
-// What the bones share adds up to exactly one, or a dog far from the middle of the valley would tremble.
+// What the bones share adds up to exactly one, or a dog far from the middle of the valley would tremble. Where a skirt
+// opens the hips hold back: they have less than nothing of it, so a share needs room for its minus.
 export const short = d => {
-  const n = d.position.length / 3, normal = new Int16Array(n * 4), info = new Int16Array(n * 4), share = new Uint16Array(n * 4)
+  const n = d.position.length / 3, normal = new Int16Array(n * 4), info = new Int16Array(n * 4), share = new Int16Array(n * 4)
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 3; k++) normal[i * 4 + k] = Math.round(d.normal[i * 3 + k] * 32767)
-    let left = 65535, most = 0
+    let left = 32767, most = 0
     for (let k = 0; k < 4; k++) {
       const j = i * 4 + k
-      info[j] = Math.round(d.info[j] * FINE); left -= share[j] = Math.round(d.share[j] * 65535)
+      info[j] = Math.round(d.info[j] * FINE); left -= share[j] = Math.round(d.share[j] * 32767)
       if (d.share[j] > d.share[i * 4 + most]) most = k
     }
     share[i * 4 + most] += left

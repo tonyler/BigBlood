@@ -25,41 +25,82 @@ const spun = (mesh, rows, colour, at, more = {}) => turned(mesh, rows, colour, a
 // A ball, squashed or stretched as `tall`, `long` and `deep` say.
 const orb = (mesh, r, colour, at = put(), { tall = 1, long = 1, deep = 1, rows = 5, ...more } = {}) =>
   spun(mesh, Array.from({ length: rows + 1 }, (_, i) => [max(0, r * sin(i / rows * PI)), -r * cos(i / rows * PI)]), colour, at.clone().multiply(new Matrix4().makeScale(long, tall, deep)), { round: true, ...more })
+// A soft outline through a few points, as many as `n` steps between two: what grew or was baked has no corners.
+const soft = (rows, n = 2) => rows.flatMap((b, i) => {
+  const c = rows[i + 1], a = rows[i - 1] ?? [-b[0], b[1]], d = rows[i + 2] ?? (c && [-c[0], c[1]])
+  return c ? Array.from({ length: n }, (_, k) => { const t = k / n; return [0, 1].map(j => { const v = b[j] + t / 2 * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + t * (3 * (b[j] - c[j]) + d[j] - a[j]))); return j ? v : max(0, v) }) }) : [b]
+})
+const grown = (mesh, rows, colour, more) => spun(mesh, soft(rows), colour, put(), { round: true, sides: 14, ...more })
 // A closed cylinder or cone from low to top.
 const can = (mesh, low, top, r, colour, at, more, s = r) => spun(mesh, [[0, low], [r, low], [s, top], [0, top]], colour, at, more)
 const bent = (mesh, points, thick, colour, more) => tube(mesh, points.map(p => vec(...p)), thick, colour, put(), { sides: 6, ...more })
 
-export const apple = m => {
-  spun(m, [[0, -0.034], [0.02, -0.038], [0.041, -0.014], [0.043, 0.01], [0.032, 0.032], [0.012, 0.034], [0, 0.026]], OWN, put(), { round: true, paint: SHINE })
-  bent(m, [[0, 0.024, 0], [0.003, 0.04, 0], [0.01, 0.052, 0]], 0.0035, BARK); orb(m, 0.014, LEAF, put(0.02, 0.046, 0, 0, 0, 0.4), { tall: 0.25, deep: 0.55, rows: 3, sides: 6 })
+// A round mark on the front of what is `r` thick there: a cream disc with a rim, bent round it, and a spot in the thing's own colour.
+const seal = (mesh, size, y, r) => {
+  for (const [part, out, colour, paint] of [[1, 0.0008, GOLD, MATTE], [0.88, 0.0013, CREAM, MATTE], [0.5, 0.0018, OWN, TINT]]) {
+    const first = mesh.corners, corner = (x, h) => { const a = x / r; mesh.corner(vec((r + out) * sin(a), y + h, (r + out) * cos(a)), vec(sin(a), 0, cos(a)), paint, ...colour) }
+    corner(0, 0); for (let i = 0; i <= 16; i++) corner(size * part * cos(i / 8 * PI), size * part * sin(i / 8 * PI))
+    for (let i = 1; i <= 16; i++) mesh.e.push(first, first + i, first + i + 1)
+  }
 }
-export const orange = m => { orb(m, 0.043, hex('ef8f2e'), put(), { rows: 6 }); can(m, 0.041, 0.045, 0.006, LEAF, put(), { sides: 5 }) }
-export const lemon = m => spun(m, [[0, -0.052], [0.011, -0.046], [0.031, -0.024], [0.036, 0], [0.031, 0.024], [0.011, 0.046], [0, 0.052]], hex('f4d23c'), put(), { round: true })
-export const pear = m => { spun(m, [[0, -0.05], [0.026, -0.048], [0.042, -0.024], [0.037, 0.004], [0.021, 0.026], [0.015, 0.044], [0, 0.05]], OWN, put(), { round: true, paint: TINT }); bent(m, [[0, 0.046, 0], [0.004, 0.066, 0]], 0.0035, BARK) }
-export const tomato = m => { orb(m, 0.041, hex('dc4030'), put(), { tall: 0.86, paint: GLOSSY }); for (let i = 0; i < 5; i++) slab(m, 0.026, 0.003, 0.007, LEAF, put(0.012 * cos(i * 1.257), 0.034, 0.012 * sin(i * 1.257), 0, -i * 1.257, -0.25)) }
+
+// A small leaf that is folded along its middle, seen from above and from below.
+const leafed = (mesh, at, long, colour = LEAF) => {
+  const line = [[0, 0.12], [0.3, 0.9], [0.62, 0.8], [1, 0]]
+  for (const side of [-1, 1]) for (const up of [-1, 1]) {
+    const first = mesh.corners, tone = side * up > 0 ? colour : colour.map(c => c * 0.8)
+    for (const [t, w] of line) for (const k of [0, 1]) mesh.corner(vec(t * long, long * (0.16 * sin(t * PI) + k * w * 0.1), side * k * w * long * 0.27).applyMatrix4(at), vec(0, up, side * up * 0.35).transformDirection(at), MATTE, ...tone)
+    for (let i = 0; i < 3; i++) { const o = first + i * 2; mesh.e.push(...side * up > 0 ? [o, o + 1, o + 2, o + 2, o + 1, o + 3] : [o, o + 2, o + 1, o + 1, o + 2, o + 3]) }
+  }
+}
+
+export const apple = m => {
+  grown(m, [[0, -0.032], [0.016, -0.039], [0.038, -0.022], [0.0445, 0.006], [0.033, 0.032], [0.014, 0.034], [0, 0.024]], OWN, { paint: SHINE })
+  bent(m, [[0, 0.022, 0], [0.003, 0.04, 0], [0.01, 0.053, 0]], k => 0.003 + k * 0.0007, BARK); leafed(m, put(0.004, 0.041, 0, 0, 0.5, 0.45), 0.034)
+}
+export const orange = m => { orb(m, 0.043, hex('ef8f2e'), put(), { rows: 10, sides: 14, tall: 0.95 }); can(m, 0.0385, 0.043, 0.0065, hex('7a8f3a'), put(), { sides: 6 }, 0.004); leafed(m, put(0.002, 0.04, 0, 0, -0.6, 0.35), 0.03) }
+export const lemon = m => grown(m, [[0, -0.053], [0.009, -0.047], [0.027, -0.029], [0.0365, 0], [0.027, 0.029], [0.01, 0.046], [0.006, 0.053], [0, 0.055]], hex('f4d23c'))
+export const pear = m => { grown(m, [[0, -0.048], [0.022, -0.05], [0.0425, -0.026], [0.037, 0.003], [0.022, 0.025], [0.0155, 0.042], [0, 0.049]], OWN, { paint: TINT }); bent(m, [[0, 0.045, 0], [0.002, 0.057, 0], [0.008, 0.068, 0]], k => 0.0028 + k * 0.0006, BARK); leafed(m, put(0.002, 0.056, 0, 0, 2.4, 0.3), 0.03) }
+export const tomato = m => {
+  grown(m, [[0, -0.033], [0.02, -0.0345], [0.0385, -0.018], [0.042, 0.004], [0.031, 0.027], [0.013, 0.033], [0, 0.028]], hex('dc4030'), { paint: GLOSSY })
+  for (let i = 0; i < 5; i++) leafed(m, put(0.002 * cos(i * 1.257), 0.0315, 0.002 * sin(i * 1.257), 0, -i * 1.257, -0.12), 0.027)
+  bent(m, [[0, 0.029, 0], [0.002, 0.045, 0]], 0.0028, hex('4f8a3a'))
+}
 export const banana = m => {
   const arc = Array.from({ length: 9 }, (_, i) => { const a = (i - 4) / 4 * 0.95; return [0.052 - 0.095 * cos(a) + 0.016, 0.095 * sin(a), 0] })
   bent(m, arc, k => [0.006, 0.013, 0.019, 0.021, 0.022, 0.021, 0.019, 0.012, 0.006][k], hex('f5cf3f'), { sides: 7 })
   bent(m, [arc[8], [arc[8][0] + 0.013, arc[8][1] + 0.016, 0]], 0.006, hex('8a6a2c')); orb(m, 0.007, BARK, put(...arc[0]), { rows: 3, sides: 5 })
 }
 export const carrot = m => {
-  spun(m, [[0, -0.085], [0.009, -0.076], [0.019, -0.02], [0.026, 0.034], [0.018, 0.05], [0, 0.052]], hex('ec7f2c'), put(), { round: true, sides: 9 })
-  for (let i = 0; i < 4; i++) can(m, 0, 0.055, 0.007, LEAF, put(0, 0.046, 0, 0.4 * cos(i * 1.6), 0, 0.4 * sin(i * 1.6)), { sides: 5 }, 0.001)
+  grown(m, [[0, -0.087], [0.007, -0.077], [0.016, -0.03], [0.0255, 0.03], [0.02, 0.048], [0.008, 0.052], [0, 0.049]], hex('ec7f2c'), { sides: 12 })
+  // Thin grooves across, and a bunch of green.
+  for (const [y, r, a] of [[0.028, 0.0252, 0.4], [0.005, 0.022, 2.6], [-0.018, 0.0182, 4.9], [-0.044, 0.0137, 1.4]]) slab(m, r * 1.1, 0.0018, 0.002, hex('b85a1c'), put(r * 0.98 * sin(a), y, r * 0.98 * cos(a), 0, a))
+  for (let i = 0; i < 5; i++) { const a = i * 1.257, w = i % 2 ? 0.26 : 0.4; bent(m, [[0, 0.046, 0], [0.018 * w * cos(a), 0.072, 0.018 * w * sin(a)], [0.09 * w * cos(a), 0.1 + 0.008 * (i % 2), 0.09 * w * sin(a)]], k => [0.0035, 0.0065, 0.0012][k], i % 2 ? LEAF : hex('4f8a3a'), { sides: 5 }) }
 }
 export const loaf = m => {
-  orb(m, 0.056, CRUST, put(), { long: 1.7, tall: 0.86, rows: 6 })
-  for (const x of [-0.045, 0, 0.045]) slab(m, 0.012, 0.006, 0.062, hex('f6dfa8'), put(x, 0.047 - abs(x) * 0.13, 0, 0, 0.5))
+  orb(m, 0.056, CRUST, put(), { long: 1.7, tall: 0.86, rows: 10, sides: 14 })
+  // Cut before it was baked: the pale inside shows in three slanting splits, which lie on the crust.
+  for (const x of [-0.05, 0, 0.05]) {
+    const top = (u, w) => { const a = x + u * 0.016 + w, z = u * 0.034, h = 0.0482 * Math.sqrt(max(0, 1 - (a / 0.0952) ** 2 - (z / 0.056) ** 2)); return vec(a, h + 0.0012, z) }, first = m.corners
+    for (let i = 0; i <= 6; i++) { const u = i / 3 - 1, wide = 0.0085 * Math.sqrt(1 - u * u * 0.94); for (const [w, c] of [[-1, 'e9c07a'], [0, 'f8e6b8'], [1, 'e9c07a']]) { const p = top(u, w * wide); m.corner(p, vec(p.x / 3, p.y, p.z).normalize(), MATTE, ...hex(c)) } }
+    for (let i = 0; i < 6; i++) for (const k of [0, 1]) { const o = first + i * 3 + k; m.e.push(o, o + 3, o + 1, o + 1, o + 3, o + 4) }
+  }
 }
 const abs = Math.abs
-export const bun = m => { spun(m, [[0, -0.026], [0.034, -0.026], [0.045, -0.008], [0.04, 0.014], [0.022, 0.028], [0, 0.031]], hex('dc9c4a'), put(), { round: true }); for (let i = 0; i < 6; i++) orb(m, 0.0045, CREAM, put(0.022 * cos(i * 1.05), 0.027, 0.022 * sin(i * 1.05)), { rows: 2, sides: 4 }) }
-export const cookie = m => { can(m, -0.008, 0.006, 0.043, hex('d9a05a'), put(), { sides: 12 }, 0.039); for (const [x, z] of [[0.012, 0.018], [-0.02, 0.008], [0.006, -0.02], [0.026, -0.006], [-0.012, -0.024], [-0.008, 0.028]]) orb(m, 0.007, BARK, put(x, 0.006, z), { tall: 0.6, rows: 2, sides: 5 }) }
+export const bun = m => { grown(m, [[0, -0.026], [0.034, -0.026], [0.0455, -0.01], [0.041, 0.012], [0.024, 0.027], [0, 0.0315]], hex('dc9c4a')); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.0098 * Math.sqrt(i + 0.3); orb(m, 0.0036, CREAM, put(r * cos(a), 0.0318 - r * r * 7.5, r * sin(a), 0, -a), { long: 1.5, tall: 0.7, rows: 2, sides: 5 }) } }
+export const cookie = m => { grown(m, [[0, -0.008], [0.036, -0.008], [0.0435, -0.002], [0.039, 0.005], [0.02, 0.0072], [0, 0.0072]], hex('d9a05a'), { sides: 16 }); for (const [x, z] of [[0.012, 0.018], [-0.02, 0.008], [0.006, -0.02], [0.026, -0.006], [-0.012, -0.024], [-0.008, 0.028]]) orb(m, 0.0065, BARK, put(x, 0.0065, z), { tall: 0.55, rows: 3, sides: 6 }) }
 export const donut = m => {
   const ring = (y, wide, thick, colour, paint) => bent(m, Array.from({ length: 13 }, (_, i) => [wide * cos(i / 6 * PI), y, wide * sin(i / 6 * PI)]), thick, colour, { paint, sides: 8 })
   ring(0, 0.03, 0.0195, hex('dfa35a'), MATTE); ring(0.006, 0.03, 0.0178, OWN, SHINE)
 }
 export const cupcake = m => {
-  spun(m, [[0, -0.045], [0.026, -0.045], [0.037, -0.004], [0, -0.004]], OWN, put(), { paint: TINT, sides: 12 })
-  spun(m, [[0.041, -0.006], [0.037, 0.012], [0.027, 0.014], [0.025, 0.026], [0.013, 0.028], [0, 0.044]], CREAM, put(), { round: true }); orb(m, 0.011, RED, put(0, 0.047, 0), { rows: 4, sides: 7, paint: GLOSSY })
+  // A pleated paper case, cream in a swirl that grows narrower, and a cherry.
+  const first = m.corners, pleat = i => i % 2 ? 0.94 : 1.03
+  for (let i = 0; i < 18; i++) for (const [k, r, y] of [[i, 0.0265, -0.045], [i, 0.0375, -0.003], [i + 1, 0.0265, -0.045], [i + 1, 0.0375, -0.003]]) { const a = k / 9 * PI, b = (i + 0.5) / 9 * PI + (i % 2 ? -0.5 : 0.5); m.corner(vec(r * pleat(k) * cos(a), y, r * pleat(k) * sin(a)), vec(cos(b), -0.25, sin(b)).normalize(), TINT, ...(i % 2 ? OWN : [0.86, 0.86, 0.86])) }
+  for (let i = 0; i < 18; i++) { const o = first + i * 4; m.e.push(o, o + 1, o + 2, o + 2, o + 1, o + 3) }
+  can(m, -0.0452, -0.0445, 0.026, OWN, put(), { paint: TINT, sides: 9 })
+  bent(m, Array.from({ length: 33 }, (_, i) => { const t = i / 32, a = t * 6 * PI, r = 0.0275 * (1 - t) ** 0.8; return [r * cos(a), 0.0045 + 0.037 * t, r * sin(a)] }), k => 0.0125 - 0.0065 * k / 32, CREAM)
+  spun(m, [[0.03, 0], [0.012, 0.024], [0, 0.036]], CREAM, put(), { round: true }); orb(m, 0.0098, RED, put(0.001, 0.0475, 0), { rows: 6, sides: 9, paint: GLOSSY }); bent(m, [[0.001, 0.055, 0], [0.005, 0.066, 0]], 0.0014, BARK, { sides: 4 })
 }
 export const mug = m => {
   spun(m, [[0, -0.036], [0.029, -0.036], [0.033, -0.03], [0.034, 0.036], [0.028, 0.036], [0.028, 0.026]], OWN, put(), { paint: SHINE, sides: 12 }); spun(m, [[0.028, 0.025], [0, 0.025]], hex('6b3f24'), put(), { sides: 12 })
@@ -75,16 +116,53 @@ export const glass = m => {
   bent(m, [[0.012, 0.03, 0], [0.05, 0.085, 0]], 0.003, RED, { sides: 5 }); orb(m, 0.011, hex('f0913a'), put(-0.034, 0.05, 0.012), { rows: 4, sides: 6 })
 }
 export const bottle = m => {
-  spun(m, [[0, -0.11], [0.03, -0.11], [0.034, -0.102], [0.034, 0.025], [0.013, 0.068], [0.012, 0.098]], OWN, put(), { paint: SHINE }); can(m, 0.096, 0.114, 0.015, GOLD, put(), { sides: 8 }); spun(m, [[0.0348, -0.07], [0.0348, -0.005]], CREAM)
+  spun(m, [[0, -0.11], [0.028, -0.11], [0.033, -0.107], [0.0345, -0.1], [0.0345, 0.022], [0.031, 0.036], [0.021, 0.051], [0.0145, 0.064], [0.0122, 0.08], [0.0122, 0.098]], OWN, put(), { round: true, paint: SHINE, sides: 16 })
+  spun(m, [[0.0122, 0.09], [0.0152, 0.0915], [0.0152, 0.097]], OWN, put(), { paint: SHINE, sides: 12 }); can(m, 0.097, 0.114, 0.0146, GOLD, put(), { sides: 12, paint: GLOSSY }, 0.0138)
+  // A paper label with a gold line above and below, and a round mark in front.
+  spun(m, [[0.0352, -0.075], [0.0352, -0.004]], CREAM, put(), { sides: 16 }); for (const y of [-0.071, -0.0115]) spun(m, [[0.0356, y], [0.0356, y + 0.0035]], GOLD, put(), { sides: 16 })
+  seal(m, 0.014, -0.0395, 0.0352)
 }
-export const jar = m => { spun(m, [[0, -0.075], [0.044, -0.075], [0.05, -0.066], [0.05, 0.038], [0.04, 0.05]], OWN, put(), { paint: SHINE }); can(m, 0.046, 0.075, 0.045, GOLD, put(), { paint: GLOSSY }); spun(m, [[0.0508, -0.045], [0.0508, 0.012]], PAPER) }
-export const tin = m => { can(m, -0.06, 0.06, 0.045, STEEL, put(), { paint: GLOSSY, sides: 12 }); spun(m, [[0.0464, -0.045], [0.0464, 0.045]], OWN, put(), { paint: TINT, sides: 12 }); spun(m, [[0.047, -0.014], [0.047, 0.016]], CREAM, put(), { sides: 12 }) }
+export const jar = m => {
+  spun(m, [[0, -0.075], [0.042, -0.075], [0.0485, -0.071], [0.0505, -0.062], [0.0505, 0.03], [0.047, 0.041], [0.041, 0.047]], OWN, put(), { round: true, paint: SHINE, sides: 18 })
+  spun(m, [[0.0445, 0.047], [0.0465, 0.05], [0.0465, 0.07]], GOLD, put(), { paint: GLOSSY, sides: 18 }); spun(m, [[0.0465, 0.07], [0.044, 0.0745], [0.037, 0.075], [0.036, 0.0735], [0, 0.0735]], GOLD, put(), { paint: GLOSSY, sides: 18 })
+  spun(m, [[0.0512, -0.045], [0.0512, 0.014]], PAPER, put(), { sides: 18 }); for (const y of [-0.042, 0.0085]) spun(m, [[0.0516, y], [0.0516, y + 0.0025]], OWN, put(), { paint: TINT, sides: 18 })
+  seal(m, 0.0185, -0.0155, 0.0512)
+}
+export const tin = m => {
+  // Rolled rims, a lid that lies a little deeper, and a paper label with stripes and a round mark.
+  spun(m, [[0, -0.059], [0.0462, -0.059], [0.0462, -0.0545], [0.0445, -0.0515]], STEEL, put(), { paint: GLOSSY, sides: 16 })
+  spun(m, [[0.0445, 0.0515], [0.0462, 0.0545], [0.0462, 0.0595], [0.0425, 0.0595], [0.0415, 0.0545], [0, 0.0545]], STEEL, put(), { paint: GLOSSY, sides: 16 })
+  spun(m, [[0.0452, -0.052], [0.0452, 0.052]], OWN, put(), { paint: TINT, sides: 16 })
+  for (const [y, h, colour] of [[-0.045, 0.005, CREAM], [-0.0365, 0.0025, GOLD], [0.0395, 0.005, CREAM]]) spun(m, [[0.0457, y], [0.0457, y + h]], colour, put(), { sides: 16 })
+  seal(m, 0.0235, 0, 0.0452)
+}
 export const carton = m => {
-  slab(m, 0.072, 0.13, 0.072, PAPER, put(0, -0.025, 0)); slab(m, 0.0735, 0.05, 0.0735, OWN, put(0, -0.05, 0), TINT)
+  slab(m, 0.072, 0.13, 0.072, PAPER, put(0, -0.025, 0)); slab(m, 0.0735, 0.046, 0.0735, OWN, put(0, -0.052, 0), TINT); slab(m, 0.0735, 0.005, 0.0735, OWN, put(0, -0.021, 0), TINT)
   for (const s of [-1, 1]) slab(m, 0.0715, 0.052, 0.003, OWN, put(0, 0.058, s * 0.018, -s * 0.78), TINT)
-  slab(m, 0.0715, 0.018, 0.006, PAPER, put(0, 0.083, 0)); slab(m, 0.034, 0.026, 0.002, hex('5a8fd0'), put(0, 0.012, 0.0362))
+  // Folded in at the sides under the roof, and glued together on top.
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) slab(m, 0.004, 0.0125, 0.052 - i * 0.017, PAPER, put(s * (0.032 - i * 0.004), 0.0455 + i * 0.012, 0))
+  slab(m, 0.0715, 0.018, 0.006, PAPER, put(0, 0.083, 0)); slab(m, 0.0718, 0.004, 0.0072, OWN, put(0, 0.0865, 0), TINT)
+  // A drop on a round spot, in front and behind.
+  for (const s of [-1, 1]) {
+    const at = (y, z) => put(0, y, s * z, s * PI / 2)
+    spun(m, [[0.0205, 0], [0.0195, 0.0012], [0, 0.0012]], hex('5a8fd0'), at(0.01, 0.0362), { sides: 14 }); spun(m, [[0.0095, 0], [0.0088, 0.001], [0, 0.001]], PAPER, at(0.0065, 0.0374), { sides: 10 }); slab(m, 0.0105, 0.0105, 0.001, PAPER, put(0, 0.0145, s * 0.0378, 0, 0, PI / 4))
+  }
 }
-export const packet = m => { slab(m, 0.1, 0.17, 0.09, OWN, put(), TINT); slab(m, 0.072, 0.056, 0.002, CREAM, put(0, 0.022, 0.0455)); slab(m, 0.05, 0.014, 0.002, DARK, put(0, 0.022, 0.0468)); slab(m, 0.1008, 0.02, 0.0908, CREAM, put(0, -0.058, 0)) }
+export const packet = m => {
+  slab(m, 0.1, 0.166, 0.09, OWN, put(0, -0.002, 0), TINT)
+  // The top is folded shut, with a flap over it.
+  slab(m, 0.0985, 0.004, 0.0885, CREAM, put(0, 0.083, 0)); slab(m, 0.1, 0.0035, 0.048, OWN, put(0, 0.0852, 0.0205, 0.035), TINT)
+  // In front a window with the sun over a field in it, and lines to read; bands all round.
+  for (const [y, h, colour] of [[-0.071, 0.01, CREAM], [-0.0615, 0.003, GOLD], [0.071, 0.006, CREAM]]) slab(m, 0.1008, h, 0.0908, colour, put(0, y, 0))
+  for (const s of [-1, 1]) {
+    const at = (x, y, z) => put(x, y, 0, 0, s < 0 ? PI : 0).multiply(put(0, 0, z))
+    slab(m, 0.074, 0.074, 0.002, CREAM, at(0, 0.0205, 0.0455)); slab(m, 0.066, 0.066, 0.002, hex('9fd0e8'), at(0, 0.0205, 0.0461))
+    spun(m, [[0.016, 0], [0.0145, 0.0012], [0, 0.0012]], GOLD, at(0.012 * s, 0.031, 0.047).multiply(put(0, 0, 0, PI / 2)), { sides: 12 })
+    slab(m, 0.066, 0.022, 0.002, LEAF, at(0, -0.0015, 0.0476)); slab(m, 0.066, 0.008, 0.002, hex('d9b04a'), at(0, 0.0105, 0.047))
+    for (const [y, w] of [[-0.029, 0.066], [-0.0385, 0.05], [-0.047, 0.058]]) slab(m, w, 0.0045, 0.002, y > -0.03 ? CREAM : DARK, at(0, y, 0.0453))
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) slab(m, 0.002, 0.0035, i === 3 ? 0.03 : 0.055, CREAM, put(s * 0.0502, 0.045 - i * 0.012, 0))
+}
 export const book = m => {
   for (const s of [-1, 1]) slab(m, 0.126, 0.17, 0.006, OWN, put(0, 0, s * 0.017), TINT)
   slab(m, 0.007, 0.17, 0.04, OWN, put(-0.0635, 0, 0), TINT); slab(m, 0.118, 0.16, 0.029, PAPER, put(-0.001, 0, 0))

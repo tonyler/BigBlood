@@ -11,7 +11,7 @@ export const WRITTEN = ['sign', 'screen'].map(k => PAINTS.indexOf(k))
 function put(g, { position, normal, tint, look, index }) {
   const out = new BufferGeometry()
   out.setAttribute('position', new BufferAttribute(position, 3)); out.setAttribute('normal', new BufferAttribute(normal, 3, true))
-  out.setAttribute('tint', new BufferAttribute(tint, 4, true)); out.setAttribute('look', new BufferAttribute(look, 3))
+  out.setAttribute('tint', new BufferAttribute(tint, 4, true)); out.setAttribute('look', new BufferAttribute(look, 4))
   out.setIndex(new BufferAttribute(index, 1))
   out.boundingSphere = g.boundingSphere; out.boundingBox = g.boundingBox
   // The chip keeps its own copy.

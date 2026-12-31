@@ -9,6 +9,9 @@ import { KINDS, kindOf } from '../game/kinds.js'
 // or just 'f6e3c0'. The names are below; graphics/built.js paints them.
 export const PAINTS = ['matt', 'glow', 'neon', 'planks', 'grain', 'brick', 'tiles', 'sign', 'checks', 'disco', 'screen', 'leaf', 'metal', 'wet', 'cloth', 'plaster', 'glass', 'dirty', 'slabs', 'lamp', 'blocks', 'kelp', 'fish', 'bubble', 'foam', 'paper', 'rock']
 const { sin, cos, PI, min, max, hypot, abs } = Math
+// How a corner is painted lies in four short numbers: the kind of paint and where on its pattern, in steps of
+// one to `PATTERN` metres, for a sign in quarters of a dot of the sheet. The fourth is empty: chips like it in fours.
+export const PATTERN = 800, DOTS = 8192
 const paints = new Map()
 export function paint(text) {
   let p = paints.get(text)
@@ -35,12 +38,12 @@ export class Kit {
   // a village has millions of numbers, and plain lists of them take seconds.
   room(n) {
     const more = (list, old, size) => { const l = new list(n * size); if (old) l.set(old); return l }
-    this.places = more(Float32Array, this.places, 3); this.ways = more(Int8Array, this.ways, 3); this.tints = more(Uint8Array, this.tints, 4); this.looks = more(Float32Array, this.looks, 3)
+    this.places = more(Float32Array, this.places, 3); this.ways = more(Int8Array, this.ways, 3); this.tints = more(Uint8Array, this.tints, 4); this.looks = more(Int16Array, this.looks, 4)
     this.space = n
   }
   // Built: no list is longer than it has to be. After `take` they belong to whoever asked for them.
   fit() {
-    if (this.space !== this.corners) { const { places, ways, tints, looks, corners: n } = this; Object.assign(this, { places: places.slice(0, n * 3), ways: ways.slice(0, n * 3), tints: tints.slice(0, n * 4), looks: looks.slice(0, n * 3), space: n }) }
+    if (this.space !== this.corners) { const { places, ways, tints, looks, corners: n } = this; Object.assign(this, { places: places.slice(0, n * 3), ways: ways.slice(0, n * 3), tints: tints.slice(0, n * 4), looks: looks.slice(0, n * 4), space: n }) }
     if (Array.isArray(this.index)) this.index = new (this.corners < 65536 ? Uint16Array : Uint32Array)(this.index)
     return this
   }
@@ -51,7 +54,7 @@ export class Kit {
     for (const m of marks) used.fill(1, m.at, m.at + 4)
     let n = 0
     for (let i = 0; i < used.length; i++) if (used[i]) {
-      if (n < i) for (const [list, size] of [[this.places, 3], [this.ways, 3], [this.tints, 4], [this.looks, 3]]) list.copyWithin(n * size, i * size, (i + 1) * size)
+      if (n < i) for (const [list, size] of [[this.places, 3], [this.ways, 3], [this.tints, 4], [this.looks, 4]]) list.copyWithin(n * size, i * size, (i + 1) * size)
       to[i] = n++
     }
     this.corners = n; for (const m of marks) m.at = to[m.at]
@@ -66,7 +69,7 @@ export class Kit {
   get position() { return this.places.subarray(0, this.corners * 3) }
   get normal() { return this.ways.subarray(0, this.corners * 3) }
   get tint() { return this.tints.subarray(0, this.corners * 4) }
-  get look() { return this.looks.subarray(0, this.corners * 3) }
+  get look() { return this.looks.subarray(0, this.corners * 4) }
   // Everything made inside `make` is moved to x, y, z and turned by degrees round the upright axis.
   // `tip` leans it towards its front, `roll` to its side.
   within(x, y, z, turn, make, { tip = 0, roll = 0, size = 1 } = {}) {
@@ -94,7 +97,7 @@ export class Kit {
     places[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; places[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; places[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]
     ways[i] = Math.round(a * l); ways[i + 1] = Math.round(b * l); ways[i + 2] = Math.round(c * l)
     tints[j] = colour[0]; tints[j + 1] = colour[1]; tints[j + 2] = colour[2]; tints[j + 3] = this.indoor * 255
-    looks[i] = p.kind; looks[i + 1] = u; looks[i + 2] = v
+    looks[j] = p.kind; looks[j + 1] = Math.round(u * PATTERN); looks[j + 2] = Math.round(v * PATTERN)
     return n
   }
   // One flat piece of wall; seen from its front, the four corners go round it anticlockwise.
@@ -247,7 +250,7 @@ export class Kit {
   sign(x, y, z, w, h, text, more = {}) {
     const mark = { text, w, h, ...more }, p = paint((more.glow ? 'sign 0000ff 0 0' : 'sign 0000fe 0 0'))
     this.signs.push(mark)
-    const q = [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].map(([s, t, u, v]) => this.corner(x + s * w / 2, y + t * h / 2, z, 0, 0, 1, p, u, v))
+    const q = [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].map(([s, t, u, v]) => this.corner(x + s * w / 2, y + t * h / 2, z, 0, 0, 1, p, u * DOTS / PATTERN, v * DOTS / PATTERN))
     this.index.push(q[0], q[1], q[2], q[0], q[2], q[3])
     // Where its corners are, to be told its place on the sheet of signs.
     mark.kit = this; mark.at = q[0]
@@ -329,8 +332,8 @@ export function sheet(signs, size = 2048, scale = 110) {
 function hang(s, size) {
   const { look, tint, position: p, normal } = s.kit, n = s.at * 3, inset = 0.5
   for (const [k, u, v] of [[0, 0, 1], [1, 1, 1], [2, 1, 0], [3, 0, 0]]) {
-    look[(s.at + k) * 3 + 1] = (s.x + inset + u * (s.pw - 2 * inset)) / size
-    look[(s.at + k) * 3 + 2] = (s.y + inset + v * (s.ph - 2 * inset)) / size
+    look[(s.at + k) * 4 + 1] = (s.x + inset + u * (s.pw - 2 * inset)) / size * DOTS
+    look[(s.at + k) * 4 + 2] = (s.y + inset + v * (s.ph - 2 * inset)) / size * DOTS
     tint[(s.at + k) * 4] = s.nr & 255; tint[(s.at + k) * 4 + 1] = s.nr >> 8
   }
   s.spot = [0, 1, 2].map(k => (p[n + k] + p[n + 6 + k]) / 2); s.way = [0, 1, 2].map(k => normal[n + k] / 127)

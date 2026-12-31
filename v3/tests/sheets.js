@@ -11,7 +11,7 @@ export function fights(draw, near = 0.0008, least = 0.001) {
     const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = hypot(...n)
     if (l < 1e-6) continue
     const m = n.map(q => q / l), c = k.index[i]
-    list.push({ v, m, d: m.reduce((s, q, j) => s + q * v[0][j], 0), paint: k.tint.slice(c * 4, c * 4 + 3) + '/' + k.look[c * 3], lo: [0, 1, 2].map(j => min(...v.map(p => p[j]))), hi: [0, 1, 2].map(j => max(...v.map(p => p[j]))) })
+    list.push({ v, m, d: m.reduce((s, q, j) => s + q * v[0][j], 0), paint: k.tint.slice(c * 4, c * 4 + 3) + '/' + k.look[c * 4], lo: [0, 1, 2].map(j => min(...v.map(p => p[j]))), hi: [0, 1, 2].map(j => max(...v.map(p => p[j]))) })
   }
   list.sort((a, b) => a.d - b.d)
   const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0) / 2

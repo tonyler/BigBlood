@@ -1,4 +1,5 @@
-import { DARK, HUES, OAK, STEEL, WHITE, turned } from './furniture.js'
+import { DARK, HUES, OAK, STEEL, WHITE, shade, turned } from './furniture.js'
+export { shade }
 
 // What a careful builder adds to a house: stones over the windows, gutters, mouldings, curtains,
 // lamps by the door. And larger pieces that several rooms want. Furniture stands at [x, z, turn];
@@ -7,8 +8,6 @@ import { DARK, HUES, OAK, STEEL, WHITE, turned } from './furniture.js'
 const { PI, sin, cos, abs, max, min, round, floor, atan2 } = Math
 const GOLD = 'metal e2b85a', INK = '2b2830', FLAT = { bevel: 0 }
 
-// The same paint, a little darker or lighter.
-export const shade = (paint, k) => paint.replace(/[0-9a-f]{6}(?= |$)/, h => [0, 2, 4].map(i => min(255, round(parseInt(h.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join(''))
 const hue = paint => paint.match(/[0-9a-f]{6}(?= |$)/)[0]
 
 // ---- On the outside of a wall: its face is z = 0 ------------------------------------------

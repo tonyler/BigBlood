@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, Scene, Vector3 } from 'three'
 import { Stowed } from '../src/graphics/stowed.js'
 import { press, unfold } from '../src/graphics/stower.js'
 import { village } from '../src/world/village.js'
-import { Kit } from '../src/world/kit.js'
+import { DOTS, Kit, PATTERN, sheet } from '../src/world/kit.js'
 import { geometry } from '../src/graphics/built.js'
 import { land } from '../src/world/terrain.js'
 
@@ -17,7 +17,7 @@ const rest = (ms = 5) => new Promise(r => setTimeout(r, ms)), until = async what
 const big = () => {
   const n = 900, g = new BufferGeometry(), wave = (l, f) => l.map((_, i) => f(i))
   g.setAttribute('position', new BufferAttribute(wave(new Float32Array(n * 3), i => Math.sin(i) * 9), 3)); g.setAttribute('normal', new BufferAttribute(wave(new Int8Array(n * 3), i => i % 255 - 127), 3, true))
-  g.setAttribute('tint', new BufferAttribute(wave(new Uint8Array(n * 4), i => i * 7), 4, true)); g.setAttribute('look', new BufferAttribute(wave(new Float32Array(n * 3), i => i / 3), 3))
+  g.setAttribute('tint', new BufferAttribute(wave(new Uint8Array(n * 4), i => i * 7), 4, true)); g.setAttribute('look', new BufferAttribute(wave(new Int16Array(n * 4), i => i * 3), 4))
   g.setIndex(new BufferAttribute(wave(new Uint16Array(n), i => n - 1 - i), 1))
   return g
 }
@@ -73,6 +73,16 @@ test('without a second thread, or before it has answered, shapes stay as they ar
   none.keep(g, { off: true }); drawn(g); none.tidy()
   dumb.keep(g, { off: true }); drawn(g); dumb.tidy()
   assert.ok(g.index.array && none.ready(g) && dumb.ready(g))
+})
+test('the short numbers of a corner are long enough for every wall, and exact on the sheet of signs', () => {
+  const { corner } = Kit.prototype; let widest = 0
+  Kit.prototype.corner = function (...a) { const [p, u = p.u, v = p.v] = a.slice(6); widest = Math.max(widest, Math.abs(u), Math.abs(v)); return corner.apply(this, a) }
+  try { village() } finally { Kit.prototype.corner = corner }
+  assert.ok(widest > 20 && widest * PATTERN < 32768, `${widest} m of wall in one piece`)
+  const k = new Kit()
+  for (let i = 0; i < 40; i++) k.sign(i, 1, 0, 0.7 + i * 0.03, 0.4, `Shop ${i}`)
+  sheet(k.signs)
+  for (const s of k.signs) assert.deepEqual([0, 1, 2, 3].map(i => [1, 2].map(j => k.look[(s.at + i) * 4 + j] / DOTS * 2048)), [[s.x + 0.5, s.y + s.ph - 0.5], [s.x + s.pw - 0.5, s.y + s.ph - 0.5], [s.x + s.pw - 0.5, s.y + 0.5], [s.x + 0.5, s.y + 0.5]])
 })
 test('BUDGET: the village and the ruins take no more memory than they have to', () => {
   const kits = [], town = village()
