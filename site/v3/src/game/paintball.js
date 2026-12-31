@@ -141,9 +141,8 @@ export class Paintball extends Fight {
   mark(at, n, on, b) {
     // Not on what nobody sees: the invisible walls around the place.
     if (on.unseen) return
-    // Smaller close to an edge, or it would hang in the air.
-    const [x0, z0, x1, z1, , top] = on, [x, y, z] = at, edge = min(abs(n[0]) > 0.5 ? 9 : min(x - x0, x1 - x), abs(n[2]) > 0.5 ? 9 : min(z - z0, z1 - z), abs(n[1]) > 0.5 || on[6] || on[7] ? 9 : top - y)
-    const m = { at, n, hue: b.by.coat, size: min(0.17 + (b.n * 7 % 10) * 0.013, max(0.07, edge * 1.3)), turn: b.n * 2.4, seed: b.n % 4 }
+    // Where the wall ends it is cut off, see graphics/splats.js.
+    const m = { at, n, hue: b.by.coat, size: 0.17 + (b.n * 7 % 10) * 0.013, turn: b.n * 2.4, seed: b.n % 4 }
     if (this.marks.length < MARKS) this.marks.push(m); else this.marks[this.marked % MARKS] = m
     this.marked++
     this.events.push(['splat', ...at, b.by.coat])

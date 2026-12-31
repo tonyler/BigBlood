@@ -1,5 +1,5 @@
 import { Kit, Plan } from './kit.js'
-import { THEMES, placeOf, seeded } from './arenas.js'
+import { THEMES, frond, placeOf, seeded } from './arenas.js'
 
 // The fields of the paintball shop: small places with walls to hide behind, stairs to climb and
 // windows to look out of, high above the lands like all maps of the mini games.
@@ -15,7 +15,8 @@ const STOREY = 2.1
 
 // ---- Things to build a field from ------------------------------------------------
 export const block = (k, x0, z0, x1, z1, low, top, paint, bevel = 0) => k.box((x0 + x1) / 2, low, (z0 + z1) / 2, x1 - x0, top - low, z1 - z0, paint, { solid: true, bevel })
-// A wall along x with holes in it: [middle, width, from, to], from its own floor up.
+// A wall along x with holes in it: [middle, width, from, to], from its own floor up. The frame of a hole
+// stands a little way into it: were it flush with the wall inside, one would see both at once, in streaks.
 function wall(k, long, high, holes, paint, { thick = 0.16, trim = null, sill = false } = {}) {
   const side = [...holes].sort((a, b) => a[0] - b[0]); let x = -long / 2
   const put = (a, b, low, top) => { if (b - a > 0.01 && top - low > 0.01) block(k, a, -thick / 2, b, thick / 2, low, top, paint) }
@@ -23,9 +24,10 @@ function wall(k, long, high, holes, paint, { thick = 0.16, trim = null, sill = f
     const a = m - w / 2, b = m + w / 2
     put(x, a, 0, high); put(a, b, 0, low); put(a, b, top, high); x = b
     if (trim) {
-      const t = thick + 0.07, e = 0.09
-      k.box(a - e / 2, low, 0, e, top - low + e, t, trim, { bevel: 0 }).box(b + e / 2, low, 0, e, top - low + e, t, trim, { bevel: 0 }).box(m, top, 0, w, e, t, trim, { bevel: 0 })
-      if (low > 0.1) k.box(m, low - e, 0, w + 2 * e, e, t + (sill ? 0.1 : 0), trim, { bevel: 0 })
+      const t = thick + 0.07, e = 0.09, lip = 0.015, wide = w + 2 * (e - lip), foot = low > 0.1 ? low + lip : low
+      for (const x of [a + lip - e / 2, b - lip + e / 2]) k.box(x, foot, 0, e, top - lip - foot, t, trim, { bevel: 0 })
+      k.box(m, top - lip, 0, wide, e, t, trim, { bevel: 0 })
+      if (low > 0.1) k.box(m, foot - e, 0, wide + (sill ? 0.06 : 0), e, t + (sill ? 0.1 : 0), trim, { bevel: 0 })
     }
   }
   put(x, long / 2, 0, high)
@@ -48,14 +50,14 @@ export function stairs(k, x, y, z, turn, long, wide, rise, paint, edge = paint) 
 }
 function crate(k, x, y, z, s = 0.9, paint = 'planks c8965a', frame = 'planks 9a6a3c') {
   const e = s * 0.11, h = s / 2 - e / 2
-  k.box(x, y, z, s - 0.04, s - 0.02, s - 0.04, paint, { bevel: 0 }).solid(x - s / 2, z - s / 2, x + s / 2, z + s / 2, y, y + s)
+  k.box(x, y + 0.01, z, s - 0.04, s - 0.02, s - 0.04, paint, { bevel: 0 }).solid(x - s / 2, z - s / 2, x + s / 2, z + s / 2, y, y + s)
   for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(x + a * h, y, z + b * h, e, s, e, frame, { bevel: 0 }).box(x, y + (a > 0 ? s - e : 0), z + b * h, s, e, e, frame, { bevel: 0 }).box(x + a * h, y + (b > 0 ? s - e : 0), z, e, e, s, frame, { bevel: 0 })
 }
 const pile = (k, x, z, turn = 0) => k.within(x, 0, z, turn, k => { crate(k, 0, 0, 0); crate(k, 0.95, 0, 0.05); crate(k, 0.45, 0.9, 0) })
 function barrel(k, x, y, z, paint = 'e2574a', word = '') {
   k.drum(x, y, z, 0.36, 0.95, 'metal ' + paint, { sides: 18, solid: true })
   for (const h of [0.27, 0.62]) k.drum(x, y + h, z, 0.38, 0.05, 'metal ' + paint, { sides: 18, bevel: 0 })
-  if (word) k.box(x, y + 0.36, z + 0.35, 0.36, 0.22, 0.03, 'fff8ea', { bevel: 0 }).sign(x, y + 0.47, z + 0.368, 0.34, 0.2, word, { paper: '#fff8ea', ink: '#3a2c2a' })
+  if (word) k.box(x, y + 0.36, z + 0.35, 0.36, 0.22, 0.03, 'fff8ea', { bevel: 0 }).sign(x, y + 0.47, z + 0.374, 0.34, 0.2, word, { paper: '#fff8ea', ink: '#3a2c2a' })
 }
 function dustbin(k, x, z, y = 0, open = false) {
   k.lathe(x, y, z, [[0, 0], [0.3, 0], [0.36, 0.78], [0.38, 0.8], [0.38, 0.86], [0, 0.86]], 'metal a8b0b4', { sides: 16, solid: true })
@@ -75,8 +77,8 @@ function container(k, x, y, z, turn, paint, { open = false, word = '', ink = '#f
     } else { block(k, -l, -w, l, w, 0, TALL, p); k.box(l + 0.02, 0.08, 0, 0.03, TALL - 0.16, 0.03, dark, { bevel: 0 }); for (const s of [-1, 1]) for (const t of [0.28, 0.62]) k.box(l + 0.03, 0.1, s * t, 0.035, TALL - 0.2, 0.035, 'metal c8ccd0', { bevel: 0 }) }
     // Waves in the steel, posts in the corners, and whose it is.
     for (const s of [-1, 1]) { for (let i = -10; i <= 10; i++) k.box(i * 0.216, 0.14, s * (w + 0.015), 0.11, TALL - 0.28, 0.05, p, { bevel: 0 }); k.box(0, TALL - 0.1, s * (w + 0.01), LONG, 0.1, 0.08, p, { bevel: 0 }).box(0, 0, s * (w + 0.01), LONG, 0.1, 0.08, p, { bevel: 0 }) }
-    for (const s of [-1, 1]) for (const t of [-1, 1]) k.box(s * (l - 0.04), 0, t * (w - 0.02), 0.13, TALL + 0.02, 0.13, dark, { bevel: 0 })
-    if (word) for (const t of [0, 180]) k.within(0, 0, 0, t, k => k.box(0, 0.6, w + 0.04, 2.6, 0.72, 0.03, paint, { bevel: 0 }).sign(0, 0.96, w + 0.058, 2.5, 0.66, word, { as: 'card', font: 'block', paper: '#' + paint, ink }))
+    for (const s of [-1, 1]) for (const t of [-1, 1]) k.box(s * (l - 0.04), -0.006, t * (w - 0.02), 0.13, TALL + 0.026, 0.13, dark, { bevel: 0 })
+    if (word) for (const t of [0, 180]) k.within(0, 0, 0, t, k => k.box(0, 0.6, w + 0.04, 2.6, 0.72, 0.03, paint, { bevel: 0 }).sign(0, 0.96, w + 0.064, 2.5, 0.66, word, { as: 'card', font: 'block', paper: '#' + paint, ink }))
   })
 }
 export function tree(k, x, z, rnd, high = 1.7, y = 0, colours = ['5fae4a', '7cc256', '4d9a44']) {
@@ -93,7 +95,7 @@ const wheels = (k, list, r = 0.3, w = 0.2) => { for (const [x, z] of list) k.wit
 // A small car, its nose towards +x. Seen from a dog it is a good wall.
 function car(k, x, z, turn, paint, word = '') {
   k.within(x, 0, z, turn, k => {
-    k.box(0, 0.22, 0, 3, 0.52, 1.4, 'wet ' + paint, { bevel: 0.12 }).box(-0.2, 0.7, 0, 1.6, 0.5, 1.2, 'wet ' + paint, { bevel: 0.14 })
+    k.box(0, 0.22, 0, 3, 0.52, 1.4, 'metal ' + paint, { bevel: 0.12 }).box(-0.2, 0.7, 0, 1.6, 0.5, 1.2, 'metal ' + paint, { bevel: 0.14 })
     k.solid(-1.5, -0.7, 1.5, 0.7, 0, 0.74).solid(-1, -0.6, 0.6, 0.6, 0.74, 1.2)
     for (const s of [-1, 1]) k.box(-0.2, 0.8, s * 0.6, 1.3, 0.3, 0.03, '3d4a66', { bevel: 0 }).box(1.5, 0.45, s * 0.45, 0.04, 0.16, 0.26, 'glow fff0c0', { bevel: 0 }).box(-1.5, 0.45, s * 0.5, 0.04, 0.14, 0.2, 'glow ff5a4a', { bevel: 0 })
     k.box(0.61, 0.79, 0, 0.03, 0.3, 1, '3d4a66', { bevel: 0 }).box(-1.01, 0.79, 0, 0.03, 0.3, 1, '3d4a66', { bevel: 0 })
@@ -108,10 +110,10 @@ function bed(k, x, z, turn, paint, y = 0) { k.within(x, y, z, turn, k => { k.box
 export function board(k, x, z, turn, w, h, text, { up = 0.9, y = 0, paper = '#fff8ea', ink = '#3a2c2a', font = 'round', post = 'grain 8a6240' } = {}) {
   k.within(x, y, z, turn, k => {
     for (const s of [-1, 1]) k.box(s * (w / 2 - 0.12), 0, -0.05, 0.09, up + h, 0.09, post, { bevel: 0.01 })
-    k.box(0, up, 0, w, h, 0.07, paper.slice(1), { bevel: 0.02 }).sign(0, up + h / 2, 0.037, w - 0.1, h - 0.1, text, { paper, ink, font }); k.solid(-w / 2, -0.06, w / 2, 0.05, up, up + h)
+    k.box(0, up, 0, w, h, 0.07, paper.slice(1), { bevel: 0.02 }).sign(0, up + h / 2, 0.044, w - 0.1, h - 0.1, text, { paper, ink, font }); k.solid(-w / 2, -0.06, w / 2, 0.05, up, up + h)
   })
 }
-export const poster = (k, x, y, z, turn, w, h, text, more = {}) => k.within(x, y, z, turn, k => k.box(0, -h / 2, 0, w, h, 0.03, (more.paper ?? '#fff8ea').slice(1), { bevel: 0 }).sign(0, 0, 0.018, w, h, text, { paper: '#fff8ea', ink: '#3a2c2a', font: 'round', ...more }))
+export const poster = (k, x, y, z, turn, w, h, text, more = {}) => k.within(x, y, z, turn, k => k.box(0, -h / 2, 0, w, h, 0.03, (more.paper ?? '#fff8ea').slice(1), { bevel: 0 }).sign(0, 0, 0.024, w, h, text, { paper: '#fff8ea', ink: '#3a2c2a', font: 'round', ...more }))
 const rock = (k, x, z, r, tall, rnd, paint) => { k.within(x, 0, z, rnd() * 360, k => k.lathe(0, -0.1, 0, [[r * 1.08, 0], [r, tall * 0.45], [r * 0.7, tall * 0.85], [0, tall + 0.1]], paint, { sides: 8 })); k.solid(x - r * 0.86, z - r * 0.86, x + r * 0.86, z + r * 0.86, 0, tall * 0.62).solid(x - r * 0.6, z - r * 0.6, x + r * 0.6, z + r * 0.6, 0, tall * 0.9) }
 
 // A plan in letters, one for every S metres. '#' and others with a height become walls, as few as will do;
@@ -144,7 +146,7 @@ function plan(k, set, rows, S, how, rnd) {
 // The front of a house looks along +z. Stairs inside, a balcony with stairs at the back.
 function home(k, set, { wall: w, trim, roof, inside, sofa: cushion, name }) {
   const W = 7.4, D = 6, H = STOREY, F = 0.14, x = W / 2, z = D / 2, up = H + F, top = up + H, o = { trim, sill: true }
-  k.box(0, 0, 0, W, 0.03, D, 'planks b88a58', { bevel: 0 })
+  k.box(0, 0, 0, W - 0.1, 0.03, D - 0.1, 'planks b88a58', { bevel: 0 })
   // Below, then above.
   k.within(0, 0, z - 0.08, 0, k => wall(k, W, H, [[0.2, 1.25, 0, 1.6], [-2.2, 1.3, 0.62, 1.55], [2.5, 1.3, 0.62, 1.55]], w, o))
   k.within(0, 0, -z + 0.08, 0, k => wall(k, W, H, [[2.35, 1.25, 0, 1.6]], w, o))
@@ -152,7 +154,8 @@ function home(k, set, { wall: w, trim, roof, inside, sofa: cushion, name }) {
   // The floor between, with a hole over the stairs.
   const a = -2.75, b = 0.1, c = -z + 1.35
   block(k, -x, c, x, z, H, up, 'planks a87a4c'); block(k, b, -z, x, c, H, up, 'planks a87a4c'); block(k, -x, -z, a, c, H, up, 'planks a87a4c')
-  k.box(0, H - 0.03, 0, W + 0.08, 0.2, 0.01, trim, { bevel: 0 })
+  // Outside a band of white boards hides where one floor ends and the next begins.
+  k.box(0, H - 0.05, z, W + 0.06, F + 0.09, 0.06, trim, { bevel: 0 }); for (const s of [-1, 1]) k.box(s * x, H - 0.05, 0, 0.06, F + 0.09, D - 0.06, trim, { bevel: 0 })
   stairs(k, b, 0, -z + 0.76, 180, b - a, 1.1, up, 'planks c89a68', 'planks 9a6a42')
   block(k, a + 0.95, c - 0.04, b, c + 0.04, up, up + 0.62, trim)
   k.within(0, up, z - 0.08, 0, k => wall(k, W, H, [[-2, 1.7, 0.55, 1.6], [2, 1.7, 0.55, 1.6]], w, o))
@@ -172,7 +175,7 @@ function home(k, set, { wall: w, trim, roof, inside, sofa: cushion, name }) {
   sofa(k, -2.4, 1.4, 180, cushion); table(k, -2.3, 0, 1.1, 0.6)
   k.box(-2.3, 0.49, 0, 0.44, 0.03, 0.3, 'fff8ea', { bevel: 0 }); k.box(x - 0.6, 0, 1.2, 0.6, 0.5, 1.2, 'grain 8a5a3a', { solid: true, bevel: 0.02 }).box(x - 0.55, 0.5, 1.2, 0.14, 0.62, 1, '2b2735', { bevel: 0.03 }).within(x - 0.63, 0.81, 1.2, -90, k => k.sign(0, 0, 0, 0.9, 0.52, 'NAP CHANNEL', { as: 'lamp', font: 'round', paper: '#8fc4f0', ink: '#ffffff', glow: true }))
   bed(k, x - 0.8, 0.9, 90, cushion, up); k.box(-x + 0.5, up, 1.6, 0.6, 1, 1.3, 'grain 9a6a42', { solid: true, bevel: 0.02 })
-  poster(k, 0.9, up + 1.15, -z + 0.18, 0, 1, 0.6, 'LIVE\nNAP\nLOVE'); poster(k, -1.2, 1.25, z - 0.17, 180, 0.9, 0.5, 'Beware of\nthe human')
+  poster(k, 0.9, up + 1.15, -z + 0.18, 0, 1, 0.6, 'LIVE\nNAP\nLOVE'); poster(k, -0.98, 1.25, z - 0.17, 180, 0.84, 0.47, 'Beware of\nthe human')
   poster(k, 0.2, 1.86, z + 0.03, 0, 1.3, 0.3, name, { paper: '#' + trim })
 }
 function napTown(k, set, rnd) {
@@ -183,16 +186,16 @@ function napTown(k, set, rnd) {
   // Garages, the doors open.
   for (const s of [-1, 1]) k.within(s * 12.4, 0, s * 7, s * -90, k => {
     const p = s < 0 ? 'planks f2c25a' : 'planks 78b4b0'
-    k.box(0, 0, 0, 3.8, 0.03, 5, 'slabs 9a9aa2', { bevel: 0 })
+    k.box(0, 0, 0, 3.8, 0.03, 4.9, 'slabs 9a9aa2', { bevel: 0 })
     for (const q of [-1, 1]) block(k, q * 1.9 - 0.08, -2.5, q * 1.9 + 0.08, 2.5, 0, 2, p)
     k.within(0, 0, -2.42, 0, k => wall(k, 3.8, 2, [[-1, 1.1, 0, 1.55]], p, { trim: 'fff8ea' }))
-    block(k, -2.05, -2.6, 2.05, 2.7, 2, 2.16, 'slabs 8a8690'); block(k, -1.98, 2.42, 1.98, 2.58, 1.7, 2, 'fff8ea')
+    block(k, -2.05, -2.6, 2.05, 2.7, 2, 2.16, 'slabs 8a8690'); block(k, -2.01, 2.42, 2.01, 2.58, 1.7, 2, 'fff8ea')
     crate(k, 1.35, 0, -1.9, 0.8); crate(k, 1.35, 0.8, -1.95, 0.6)
     if (s > 0) car(k, 0.1, 0.3, 90, 'e8703f', 'ZZZ 1'); else { table(k, -1.3, 1, 0.9, 2); barrel(k, 1.35, 0, 1.6, '3f8fe0', 'SOAP') }
   })
   // The bus and the removal truck.
   k.within(-0.9, 0, -4, 84, k => {
-    k.box(0, 0.3, 0, 6.2, 1.5, 1.9, 'wet ffc02e', { bevel: 0.12 }).box(0, 1.8, 0, 5.9, 0.12, 1.7, 'fff0c0', { bevel: 0.05 }).box(3.25, 0.3, 0, 0.7, 0.75, 1.7, 'wet ffc02e', { bevel: 0.1 })
+    k.box(0, 0.3, 0, 6.2, 1.5, 1.9, 'metal ffc02e', { bevel: 0.12 }).box(0, 1.8, 0, 5.9, 0.12, 1.7, 'fff0c0', { bevel: 0.05 }).box(3.25, 0.3, 0, 0.7, 0.75, 1.7, 'metal ffc02e', { bevel: 0.1 })
     for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(-2.5 + i * 0.95, 1.05, s * 0.95, 0.76, 0.5, 0.03, '3d4a66', { bevel: 0.01 }); k.box(0, 0.72, s * 0.955, 6, 0.06, 0.03, '2b2735', { bevel: 0 }); k.within(0, 0, 0, s > 0 ? 0 : 180, k => k.sign(0, 0.9, 0.985, 3.4, 0.2, 'SUNVALE SCHOOL OF NAPPING', { as: 'steel', font: 'round', paper: '#ffc02e', ink: '#2b2735' })) }
     wheels(k, [[-2, -0.86], [-2, 0.86], [2.2, -0.86], [2.2, 0.86]], 0.38, 0.26)
   }).solid(-1.95, -7.6, 0.15, -0.5, 0, 1.92)
@@ -201,7 +204,7 @@ function napTown(k, set, rnd) {
     k.box(-0.6, 0.25, 0, 4, 0.12, 1.9, 'grain 8a6240', { bevel: 0 }).solid(-2.6, -0.95, 1.4, 0.95, 0, 0.37)
     for (const s of [-1, 1]) block(k, -2.6, s > 0 ? 0.87 : -0.95, 1.4, s > 0 ? 0.95 : -0.87, 0.37, 1.95, 'fff8ea')
     block(k, 1.32, -0.95, 1.4, 0.95, 0.37, 1.95, 'fff8ea'); block(k, -2.6, -0.95, 1.4, 0.95, 1.95, 2.03, 'fff8ea')
-    k.box(2.1, 0.3, 0, 1.3, 1.25, 1.8, 'wet e2574a', { bevel: 0.14, solid: true }).box(2.55, 0.95, 0, 0.45, 0.45, 1.5, '3d4a66', { bevel: 0.03 })
+    k.box(2.1, 0.3, 0, 1.3, 1.25, 1.8, 'metal e2574a', { bevel: 0.14, solid: true }).box(2.55, 0.95, 0, 0.45, 0.45, 1.5, '3d4a66', { bevel: 0.03 })
     for (const s of [0, 180]) k.within(-0.6, 0, 0, s, k => k.sign(0, 1.2, 0.965, 3.4, 0.9, 'BONE MOVERS\nWe bury with care', { as: 'card', font: 'brush', paper: '#fff8ea', ink: '#e2574a' }))
     ramp(k, -3.7, 0, 0, 0, 1.1, 1.3, 0.36, 'metal b8bec6'); wheels(k, [[-1.7, -0.86], [-1.7, 0.86], [2, -0.86], [2, 0.86]], 0.34, 0.24)
   })
@@ -251,8 +254,8 @@ function dustbinTwo(k, set, rnd) {
   for (const [x, z, t, letter, why] of [[-15, -9.2, 0, 'A', 'snacks'], [15.4, -9.2, 0, 'B', 'also snacks']]) { k.drum(x, 0, z + 2.6, 1.3, 0.02, 'e2574a', { sides: 28, bevel: 0 }).drum(x, 0.01, z + 2.6, 1.05, 0.02, 'dirty e0be84', { sides: 28, bevel: 0 }); board(k, x, -12.6, t, 2.4, 1.3, letter + '\n' + why, { up: 0.9, paper: '#fff0c8', ink: '#b04a2a' }) }
   board(k, 3.4, 12.6, 180, 3.6, 1.2, 'DUSTBIN II\nfull again', { up: 1.1, paper: '#c89c5c', ink: '#fff8ea' })
   for (const [x, z] of [[-8.6, 11.6], [9, -11.6], [-18.6, 3.2], [18.6, -1.2]]) { // palms
-    k.solid(x - 0.14, z - 0.14, x + 0.14, z + 0.14, 0, 3); for (let i = 0; i < 6; i++) k.drum(x + 0.03 * i * i * 0.4, i * 0.55, z, 0.17 - i * 0.012, 0.58, i % 2 ? 'grain a87848' : 'grain 9a6a3c', { sides: 9, bevel: 0 })
-    for (let i = 0; i < 8; i++) k.within(x + 0.4, 3.3, z, i * 45, k => { for (let s = 0; s < 4; s++) k.box(0, -0.12 * s * s, 0.28 + s * 0.42, 0.34 - 0.06 * s, 0.04, 0.5, 'leaf 6fae4a', { tip: 10 + s * 16, bevel: 0 }) })
+    k.solid(x - 0.14, z - 0.14, x + 0.14, z + 0.14, 0, 3); for (let i = 0; i < 6; i++) k.drum(x + 0.03 * i * i * 0.4, i * 0.55, z, 0.17 - i * 0.012, 0.55, i % 2 ? 'grain a87848' : 'grain 9a6a3c', { sides: 9, bevel: 0 })
+    for (let i = 0; i < 8; i++) k.within(x + 0.3, 3.26, z, i * 45, k => frond(k, [[0, 0], [0.5, 0.14], [0.98, 0.02], [1.38, -0.3], [1.66, -0.78]], [0.26, 0.38, 0.32, 0.18], 'leaf ' + (i % 2 ? '6fae4a' : '5f9f42')))
   }
   for (const [x, z] of [[-1.2, 4.4], [7.6, 4.6], [-12.4, 1.2]]) barrel(k, x, 0, z, 'c8703a', 'SAND')
   // Awnings and a cat that sees everything.
@@ -268,14 +271,14 @@ function shipmeant(k, set, rnd) {
   const words = ['DUCKS\n(rubber)', 'THIS WAY UP\nor not', 'SQUEAKERS', 'MORE BOXES']
   for (const [q, a, b] of [[0, -1, -1], [1, 1, -1], [2, 1, 1], [3, -1, 1]]) {
     container(k, a * 5.9, 0, b * 2.75, 0, STEEL[q], { open: true, word: words[q] })
-    container(k, a * 5.9, 0, b * 4.75, 0, STEEL[(q + 2) % 6], { word: ['WRONG SHIPMENT', 'FRAGILE-ISH', 'HEAVY AIR', 'BONES, ASSORTED'][q] })
-    if (q % 2) container(k, a * 5, TALL, b * 4.7, 0, STEEL[(q + 4) % 6], { word: 'DO NOT STACK' })
+    container(k, a * 5.9, 0, b * 4.85, 0, STEEL[(q + 2) % 6], { word: ['WRONG SHIPMENT', 'FRAGILE-ISH', 'HEAVY AIR', 'BONES, ASSORTED'][q] })
+    if (q % 2) container(k, a * 5, TALL, b * 4.8, 0, STEEL[(q + 4) % 6], { word: 'DO NOT STACK' })
   }
   // Something to climb up by, and the famous duck that caused it all.
   for (const [x, z] of [[-9.1, -5], [9.1, 5], [2.75, -4.9], [-2.75, 4.9]]) crate(k, x, 0, z, 1)
   crate(k, 0.7, 0, -8.4, 1); crate(k, -0.7, 0, 8.4, 1); crate(k, 12.6, 0, -0.6, 1); crate(k, -12.6, 0, 0.6, 1)
-  k.ball(0, 0.72, 0.1, 0.95, 'wet ffd23a', { sides: 22, tall: 0.75 }).ball(0, 1.62, 0.55, 0.52, 'wet ffd23a', { sides: 18 }).box(0, 1.46, 1.02, 0.5, 0.14, 0.4, 'wet f5813a', { bevel: 0.06 }).within(0, 1.05, -0.85, 0, k => k.board([[-0.3, 0], [0.3, 0], [0, 0.4]], -0.1, 0.1, 'wet ffd23a'), { tip: -40 })
-  for (const s of [-1, 1]) k.ball(s * 0.22, 1.75, 0.98, 0.075, '2b2735', { sides: 9 }).ball(s * 0.82, 0.86, -0.05, 0.42, 'wet f5c020', { sides: 12, tall: 0.8 })
+  k.ball(0, 0.72, 0.1, 0.95, 'metal ffd23a', { sides: 22, tall: 0.75 }).ball(0, 1.62, 0.55, 0.52, 'metal ffd23a', { sides: 18 }).box(0, 1.46, 1.02, 0.5, 0.14, 0.4, 'metal f5813a', { bevel: 0.06 }).within(0, 1.05, -0.85, 0, k => k.board([[-0.3, 0], [0.3, 0], [0, 0.4]], -0.1, 0.1, 'metal ffd23a'), { tip: -40 })
+  for (const s of [-1, 1]) k.ball(s * 0.22, 1.75, 0.98, 0.075, '2b2735', { sides: 9 }).ball(s * 0.82, 0.86, -0.05, 0.42, 'metal f5c020', { sides: 12, tall: 0.8 })
   k.solid(-0.78, -0.75, 0.78, 0.95, 0, 1.3).solid(-0.42, 0.1, 0.42, 1, 1.3, 2)
   for (const [x, z, p, w] of [[12.4, 8, 'e2574a', 'HAM'], [-12.4, -8, '3a78b8', 'FISH'], [-12, 7.8, '4a9a5c', 'PEAS'], [12, -7.8, 'd8a030', 'GRAVY']]) { barrel(k, x, 0, z, p, w); barrel(k, x - Math.sign(x) * 0.8, 0, z + 0.2, p) }
   board(k, 0, -9.8, 0, 4, 1.2, 'SHIPMEANT\nto arrive last week', { up: 1.7, paper: '#3a78b8', ink: '#fff8ea' })
@@ -306,7 +309,7 @@ function crust(k, set, rnd) {
   crate(k, -3.6, A, -3.4, 0.8); crate(k, 3.5, A, 3.6, 0.8); barrel(k, -2.2, B, -2.2, 'e2574a', 'SAUCE'); barrel(k, 2.3, B, 2, 'fff0c8', 'CHEESE')
   // The chimney and what it is all about.
   k.drum(0.9, C, -0.9, 0.3, 3, 'metal 8a8f98', { sides: 14, solid: true }).lathe(0.9, C + 3.1, -0.9, [[0.55, 0], [0, 0.35]], 'metal 8a8f98', { sides: 14 })
-  k.within(-0.4, C + 1.5, 0.2, 30, k => { k.board([[0, -1.3], [1.15, 0.9], [0.6, 1.12], [0, 1.2], [-0.6, 1.12], [-1.15, 0.9]], -0.07, 0.07, 'ffd66b'); const rim = Array.from({ length: 9 }, (_, i) => [1.2 * sin((i - 4) * 0.25), -0.1 + 1.28 * cos((i - 4) * 0.2), 0]); for (let i = 0; i < 8; i++) k.bar(rim[i], rim[i + 1], 0.15, 'd8944a', 10); for (const [x, y] of [[-0.45, 0.6], [0.4, 0.45], [0, -0.2], [-0.05, 0.85]]) k.drum(x, y, -0.09, 0.2, 0.18, 'e2574a', { sides: 14, tip: 90, bevel: 0 }) })
+  k.within(-0.4, C + 1.5, 0.2, 30, k => { k.board([[0, -1.3], [1.15, 0.9], [0.6, 1.12], [0, 1.2], [-0.6, 1.12], [-1.15, 0.9]], -0.06, 0.06, 'ffd66b'); const rim = Array.from({ length: 9 }, (_, i) => [1.2 * sin((i - 4) * 0.25), -0.1 + 1.28 * cos((i - 4) * 0.2), 0]); for (let i = 0; i < 8; i++) k.bar(rim[i], rim[i + 1], 0.15, 'd8944a', 10); for (const [x, y] of [[-0.45, 0.6], [0.4, 0.45], [0, -0.2], [-0.05, 0.85]]) k.drum(x, y, -0.09, 0.2, 0.18, 'e2574a', { sides: 14, tip: 90, bevel: 0 }) })
   // The yard.
   const pipe = (x, z, turn, long) => k.within(x, 0, z, turn, k => { k.bar([-long / 2, 0.42, 0], [long / 2, 0.42, 0], 0.4, 'metal c8a070', 14); for (const s of [-1, 1]) k.bar([s * (long / 2 - 0.1), 0.42, 0], [s * (long / 2 + 0.06), 0.42, 0], 0.48, 'metal 9a7850', 14); k.solid(-long / 2, -0.38, long / 2, 0.38, 0, 0.8) })
   pipe(-9.6, -3.4, 90, 5); pipe(9.6, 3.4, 90, 5); pipe(-3.6, 9, 0, 4.6); pipe(3.6, -9, 0, 4.6)
@@ -351,7 +354,7 @@ function friday(k, set, rnd) {
   plan(k, set, row, S, {
     '#': { high: 2.5, paint: paper, cap, foot: 'grain 8a6240' }, n: { low: 1.6, high: 2.5, paint: paper, cap }, p: { high: 1.12, paint: soft, thin: 0.16, cap: 'metal c8ccd0' }, d: desk,
     T: { high: 0.5, paint: 'grain b0784a' }, M: { high: 1, paint: 'metal c8ccd0', cap: 'e8e2d4' },
-    f: (k, x, z, rnd) => { k.drum(x, 0, z, 0.3, 0.42, 'c8703a', { sides: 14, solid: true }); for (let i = 0; i < 8; i++) k.within(x, 0.45, z, i * 45, k => k.box(0, 0.3, 0.26, 0.14, 0.7, 0.03, 'leaf 4d9a44', { tip: 34, bevel: 0 })) },
+    f: (k, x, z, rnd) => { k.drum(x, 0, z, 0.3, 0.42, 'c8703a', { sides: 14, solid: true }); for (let i = 0; i < 8; i++) k.within(x, 0.45, z, i * 45, k => k.box(0, -0.06, 0.05, 0.14, 0.78, 0.03, 'leaf 4d9a44', { tip: 30, bevel: 0 })) },
     k: (k, x, z) => { k.box(x, 0, z, 0.8, 1.5, 0.7, 'e2574a', { solid: true, bevel: 0.05 }).sign(x, 1.2, z + 0.36, 0.7, 0.3, 'COFFEE?', { paper: '#2b2735', ink: '#ffd66b', glow: true }).box(x, 0.5, z + 0.3, 0.44, 0.36, 0.12, '2b2735', { bevel: 0.02 }) },
     K: (k, x, z) => { k.box(x, 0, z, 0.55, 0.95, 0.55, 'fff8ea', { solid: true, bevel: 0.04 }).drum(x, 0.95, z, 0.23, 0.52, 'glass 8cc4f2', { sides: 14 }) },
     c: (k, x, z) => { k.box(x, 0, z, 1.1, 0.85, 0.75, 'e8e2d4', { solid: true, bevel: 0.04 }).box(x, 0.85, z, 1.14, 0.09, 0.79, '5a6068', { bevel: 0.02 }).sign(x, 0.55, z + 0.38, 0.9, 0.24, 'PAPER JAM (tasty)', { paper: '#ffd66b' }); for (let i = 0; i < 9; i++) k.box(x + rnd() * 1.6 - 0.8, 0.002 + i * 0.002, z + 0.6 + rnd() * 0.7, 0.2, 0.006, 0.28, 'fff8ea', { turn: rnd() * 180, bevel: 0 }) }
@@ -365,7 +368,9 @@ function friday(k, set, rnd) {
 // ---- Two Forks: two forts and a bridge ---------------------------------------------------------------
 function twoForks(k, set, rnd) {
   const deep = -1.05, G = 4.6
-  k.box(0, deep - 0.4, 0, 2 * G + 0.1, 0.4, 24, 'tiles d8e4ea', { solid: true, bevel: 0 }).box(0, deep, 0, 2 * G, 0.12, 24, 'wet 6ab8dc', { bevel: 0 })
+  // The sink has a rim at both ends too.
+  for (const s of [-1, 1]) k.box(0, deep - 0.4, s * 12.02, 2 * G, 0.39 - deep, 0.12, 'tiles d8e4ea', { bevel: 0 })
+  k.box(0, deep - 0.42, 0, 2 * G + 0.1, 0.42, 24, 'tiles d8e4ea', { solid: true, bevel: 0 }).box(0, deep, 0, 2 * G, 0.12, 24, 'wet 6ab8dc', { bevel: 0 })
   for (const s of [-1, 1]) {
     const C = s < 0 ? ['e2574a', 'c23e36', 'ffd8c8'] : ['3f8fe0', '2f6fb8', 'cfe4fa'], x = s * (G + 7.7)
     block(k, x - 7.7, -12, x + 7.7, 12, deep - 0.4, 0, 'grain c8965a'); k.box(x, 0, 0, 15.4, 0.02, 24, 'cloth ' + C[2], { bevel: 0 })
@@ -377,7 +382,7 @@ function twoForks(k, set, rnd) {
       for (const s of [-1, 1]) k.within(s * (x - 0.15), 0, 0, 90, k => wall(k, D, H, [[0, 1.4, 0, 1.6]], p, { thick: 0.3, trim: 'fff8ea' }))
       block(k, -x, -0.2, x, z, H, up, 'planks c89a68'); block(k, -x, -z, -2.1, -0.2, H, up, 'planks c89a68'); block(k, 2.1, -z, x, -0.2, H, up, 'planks c89a68')
       // Two stairs in the hall come up through the hole, back to back.
-      stairs(k, 0.15, 0, -2.3, 0, 2, 1.3, up, C[1], 'fff8ea'); stairs(k, -0.15, 0, -0.95, 180, 2, 1.3, up, C[1], 'fff8ea')
+      stairs(k, 0.15, 0, -2.3, 0, 1.95, 1.3, up, C[1], 'fff8ea'); stairs(k, -0.15, 0, -0.95, 180, 1.95, 1.3, up, C[1], 'fff8ea')
       const teeth = (a, b, zz, along) => { const n = round((b - a) / 1.4); for (let i = 0; i < n; i++) { const m = a + (i + 0.5) * (b - a) / n, h = i % 2 ? 0.45 : 0.95, w = (b - a) / n / 2; along ? block(k, m - w, zz - 0.14, m + w, zz + 0.14, up, up + h, p) : block(k, zz - 0.14, m - w, zz + 0.14, m + w, up, up + h, p) } }
       teeth(-x, x, z - 0.14, true); teeth(-z, z, -x + 0.14, false); teeth(-z, z, x - 0.14, false); block(k, -x, -z, x, -z + 0.2, up, up + 0.5, p)
       // The fork that gives it its name.
@@ -387,7 +392,7 @@ function twoForks(k, set, rnd) {
       crate(k, -5.6, 0, 1.6, 0.9); barrel(k, 5.8, 0, 1.8, C[1], s < 0 ? 'TOMATO' : 'JAM'); table(k, 3.3, 1.2, 1.6, 0.8); crate(k, 5, up, 1.4, 0.8); crate(k, -4.2, up, -1.2, 0.8)
     })
     // The shore: things to hide behind on the way to the water.
-    k.within(s * 7.2, 0, s * 5.6, 0, k => { k.box(0, 0, 0, 1.1, 1, 2.6, 'wet ' + C[0], { bevel: 0.1, solid: true }).box(0, 1, 0, 1.14, 0.12, 2.64, 'fff8ea', { bevel: 0.04 }); k.within(0, 0, 0, s * 90, k => k.sign(0, 0.55, 0.56, 2, 0.5, 'LUNCH', { as: 'enamel', font: 'diner', paper: '#' + C[0], ink: '#fff8ea' })) })
+    k.within(s * 7.2, 0, s * 5.6, 0, k => { k.box(0, 0, 0, 1.1, 1, 2.6, 'metal ' + C[0], { bevel: 0.1, solid: true }).box(0, 1, 0, 1.14, 0.12, 2.64, 'fff8ea', { bevel: 0.04 }); k.within(0, 0, 0, s * 90, k => k.sign(0, 0.55, 0.56, 2, 0.5, 'LUNCH', { as: 'enamel', font: 'diner', paper: '#' + C[0], ink: '#fff8ea' })) })
     k.drum(s * 7.4, 0, s * -5, 0.8, 0.85, 'fff8ea', { sides: 24, solid: true }).drum(s * 7.4, 0.8, s * -5, 0.72, 0.06, 'c8523c', { sides: 24, bevel: 0 }).solid(s * 7.4 - 0.75, s * -5 - 0.75, s * 7.4 + 0.75, s * -5 + 0.75, 0, 0.85)
     crate(k, s * 6.2, 0, s * 10.6, 0.95); crate(k, s * 6.6, 0, s * -10.4, 0.95); crate(k, s * 6.6, 0.95, s * -10.4, 0.7)
     // Out of the water again.
@@ -396,9 +401,9 @@ function twoForks(k, set, rnd) {
     set.start(s * 13.4, 5.4, 2.2); set.gift(s * 12, -5.6, 2.2)
   }
   // The bridge is a chopping board with a roof of a cookbook; a knife block and a sponge in the sink.
-  block(k, -G - 0.4, -1.5, G + 0.4, 1.5, -0.16, 0.02, 'grain d8a868'); for (const s of [-1, 1]) { block(k, -G + 0.4, s * 1.42 - 0.07, G - 0.4, s * 1.42 + 0.07, 0.02, 0.55, 'grain b0824a'); for (const t of [-1, 1]) block(k, t * 2 - 0.09, s * 1.42 - 0.09, t * 2 + 0.09, s * 1.42 + 0.09, 0.02, 1.9, 'grain b0824a') }
+  block(k, -G - 0.4, -1.5, G + 0.4, 1.5, -0.16, 0.03, 'grain d8a868'); for (const s of [-1, 1]) { block(k, -G + 0.4, s * 1.42 - 0.07, G - 0.4, s * 1.42 + 0.07, 0.02, 0.55, 'grain b0824a'); for (const t of [-1, 1]) block(k, t * 2 - 0.09, s * 1.42 - 0.09, t * 2 + 0.09, s * 1.42 + 0.09, 0.02, 1.9, 'grain b0824a') }
   k.within(0, 1.9, 0, 90, k => k.board([[-1.9, 0], [1.9, 0], [0, 0.75]], -2.6, 2.6, 'e8a020')).solid(-2.6, -1.9, 2.6, 1.9, 1.9, 2.15); for (const s of [0, 180]) k.within(0, 0, 0, s, k => k.within(0, 2.28, 0.98, 0, k => k.sign(0, 0, 0.03, 3.6, 0.6, '101 USES FOR GRAVY', { as: 'card', font: 'stage', paper: '#e8a020', ink: '#fff8ea' }), { tip: -68 }))
-  k.box(-1.4, deep, 6, 1.6, 0.75, 1.1, 'foam ffd66b', { bevel: 0.08, solid: true }).box(-1.4, deep + 0.75, 6, 1.6, 0.14, 1.1, 'cloth 4a9a5c', { bevel: 0.03, solid: true }); k.within(1.4, deep, -5.4, 0, k => { k.drum(0, 0, 0, 1.1, 0.12, 'fff8ea', { sides: 26, top: 1.4 }).ball(0, 0.4, 0, 0.55, 'e2574a', { sides: 14 }).solid(-0.5, -0.5, 0.5, 0.5, 0, 0.9) })
+  k.box(-1.4, deep, 6, 1.6, 0.75, 1.1, 'foam ffd66b', { bevel: 0.08, solid: true }).box(-1.4, deep + 0.75, 6, 1.6, 0.14, 1.1, 'cloth 4a9a5c', { bevel: 0.03, solid: true }); k.within(1.4, deep, -5.4, 0, k => { k.drum(0, 0, 0, 1.1, 0.15, 'fff8ea', { sides: 26, top: 1.4 }).ball(0, 0.4, 0, 0.55, 'e2574a', { sides: 14 }).solid(-0.5, -0.5, 0.5, 0.5, 0, 0.9) })
   set.gift(0, 0, 0.02); set.gift(0, 10.4, deep + 0.12)
 }
 
@@ -430,7 +435,7 @@ function gulch(k, set, rnd) {
   // The mud, and the vehicle nobody is insured to drive.
   k.drum(0, 0, 0, 2.7, 0.03, 'wet 7a5a48', { sides: 26, bevel: 0 }); for (let i = 0; i < 7; i++) k.ball(sin(i * 2.1) * 1.7, 0.02, cos(i * 2.1) * 1.5, 0.12 + 0.1 * rnd(), 'wet 8a6a56', { sides: 9 })
   k.within(0, 0, 0.2, 24, k => {
-    k.box(0, 0.42, 0, 2.7, 0.42, 1.3, 'wet 5f8f4a', { bevel: 0.1 }).box(0.95, 0.8, 0, 0.8, 0.18, 1.2, 'wet 5f8f4a', { bevel: 0.06 }).box(-0.3, 0.84, 0, 0.7, 0.4, 1, '3a3a44', { bevel: 0.05 }); for (const s of [-1, 1]) k.bar([0.4, 0.84, s * 0.55], [0.1, 1.5, s * 0.55], 0.04, 'metal b8bccb').bar([0.1, 1.5, s * 0.55], [-0.9, 1.4, s * 0.55], 0.04, 'metal b8bccb').bar([-0.9, 1.4, s * 0.55], [-1.1, 0.8, s * 0.55], 0.04, 'metal b8bccb')
+    k.box(0, 0.42, 0, 2.7, 0.42, 1.3, 'metal 5f8f4a', { bevel: 0.1 }).box(0.95, 0.8, 0, 0.8, 0.18, 1.2, 'metal 5f8f4a', { bevel: 0.06 }).box(-0.3, 0.84, 0, 0.7, 0.4, 1, '3a3a44', { bevel: 0.05 }); for (const s of [-1, 1]) k.bar([0.4, 0.84, s * 0.55], [0.1, 1.5, s * 0.55], 0.04, 'metal b8bccb').bar([0.1, 1.5, s * 0.55], [-0.9, 1.4, s * 0.55], 0.04, 'metal b8bccb').bar([-0.9, 1.4, s * 0.55], [-1.1, 0.8, s * 0.55], 0.04, 'metal b8bccb')
     k.bar([0.1, 1.5, -0.55], [0.1, 1.5, 0.55], 0.04, 'metal b8bccb'); wheels(k, [[-0.95, -0.7], [-0.95, 0.7], [0.95, -0.7], [0.95, 0.7]], 0.46, 0.36); for (const s of [0, 180]) k.within(0, 0, 0, s, k => k.sign(0, 0.62, 0.66, 1.6, 0.26, 'BORKHOG', { as: 'steel', font: 'farm', paper: '#5f8f4a', ink: '#fff8ea' }))
   }).solid(-1.25, -0.75, 1.25, 1.15, 0, 1.05)
   board(k, 0, -12.8, 0, 4.4, 1.3, 'MUD BATH GULCH\nplease shower after', { up: 1.1, paper: '#6c6c80', ink: '#ffffff', post: 'metal b8bccb' })
@@ -441,9 +446,9 @@ function gulch(k, set, rnd) {
 function highRise(k, set, rnd) {
   const G = 3.1
   for (const s of [-1, 1]) {
-    const x = s * (G + 7.6), wallp = s < 0 ? 'brick a85a44' : 'plaster c8b8a0'
-    block(k, x - 7.6, -12.5, x + 7.6, 12.5, -20, 0, wallp); k.box(x, 0, 0, 15, 0.02, 24.8, 'slabs 9a96a0', { bevel: 0 })
-    for (const t of [0, 180]) for (let y = -2.4; y > -19; y -= 3) for (let i = -3; i <= 3; i++) k.within(x, y, 0, s * 90 + t, k => k.box(i * 3.2, -0.8, 7.62, 1.5, 1.6, 0.06, 'fff0d8', { bevel: 0 }).box(i * 3.2, -0.7, 7.65, 1.3, 1.4, 0.05, rnd() < 0.4 ? 'glow ffd98a' : '3d4a66', { bevel: 0 }))
+    const x = s * (G + 7.7), wallp = s < 0 ? 'brick a85a44' : 'plaster c8b8a0'
+    block(k, x - 7.7, -12.5, x + 7.7, 12.5, -20, 0, wallp); k.box(x, 0, 0, 15.2, 0.02, 24.8, 'slabs 9a96a0', { bevel: 0 })
+    for (const t of [0, 180]) for (let y = -2.4; y > -19; y -= 3) for (let i = -3; i <= 3; i++) k.within(x, y, 0, s * 90 + t, k => k.box(i * 3.2, -0.8, 7.72, 1.5, 1.6, 0.06, 'fff0d8', { bevel: 0 }).box(i * 3.2, -0.7, 7.75, 1.3, 1.4, 0.05, rnd() < 0.4 ? 'glow ffd98a' : '3d4a66', { bevel: 0 }))
     // A low wall at the edge, open where one gets across.
     for (const [a, b] of [[-12.5, -9.4], [-6.6, -1.6], [1.6, 5.6], [8.4, 12.5]]) block(k, s * G - (s > 0 ? 0 : 0.25), a, s * G + (s > 0 ? 0.25 : 0), b, 0, 0.5, 'c8bca8')
     // The little house with the stairs, and one can get on top of it.
@@ -513,6 +518,8 @@ function edge(k, w, d, T, map) {
     for (let i = 0; i < n; i++) k.box((i + 0.5) * long / n - long / 2, 0, off + 0.1, long / n - 0.02, low, 0.18, i % 2 ? C.a : C.b, { bevel: 0.03 })
     for (let i = 0; i <= n; i++) k.box(i * long / n - long / 2, -0.4, off + 0.1, 0.11, 2.9, 0.11, C.post, { bevel: 0.01 })
     for (const y of [1.2, 1.85, 2.48]) k.bar([-long / 2, y, off + 0.1], [long / 2, y, off + 0.1], 0.022, C.hub, 5)
+    // The rim it all stands on begins where the ground ends, so that no daylight comes in below.
+    k.box(0, -0.38, off + 0.1, long + 0.4, 0.38, 0.2, C.post, { bevel: 0 })
     k.box(0, -T.deep * 0.12 - 0.5, off + 0.05, long + 0.4, T.deep * 0.12 + 0.12, 0.1, C.post, { bevel: 0 })
   })
 }

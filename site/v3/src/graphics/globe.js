@@ -16,8 +16,13 @@ export const curve = high => smooth((high - FROM) / (TO - FROM)) / RADIUS
 const NEAR = 50, OPEN = 180, LOW = 130, HIGH = 300
 const lofty = y => y > LOW ? y * smooth((y - LOW) / (HIGH - LOW)) : 0
 
+// From a place to the picture, by the way from the eye. With the place itself, a thousand metres out or up,
+// the numbers of a graphics card are too coarse: what lies a finger's breadth apart would fight for the front.
+export const seen = /* glsl */`
+vec4 seen(vec3 p){return projectionMatrix*vec4(mat3(viewMatrix)*(p-cameraPosition),1.);}`
+
 // `ball`: one over the radius in metres, 0 while everything is flat. Needs `eye`.
-export const rounded = /* glsl */`
+export const rounded = /* glsl */`${seen}
 uniform float ball;
 vec3 rounded(vec3 p){
  if(ball<=0.)return p;

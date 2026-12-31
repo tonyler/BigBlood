@@ -4,9 +4,11 @@ import { kindOf } from '../game/paintball.js'
 import { geometry } from './built.js'
 import { brush, heaven, shadow } from './paint.js'
 import { cards } from './traces.js'
+import { seen as onto } from './globe.js'
+import { topAt } from '../world/blocks.js'
 
 // Paint in the air and on the walls, and what lies about to be found, see game/paintball.js.
-const { sin, min, max } = Math
+const { abs, sin, min, max } = Math
 const ROOM = 420, BALLS = 200
 const made = draw => { const k = new Kit(); draw(k); return geometry(k) }
 const seen = new Map()
@@ -14,12 +16,13 @@ const seen = new Map()
 export const rgb = hex => { let c = seen.get(hex); if (!c) seen.set(hex, c = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)); return c }
 
 const splatVert = /* glsl */`
-in vec4 spot,look;
+in vec4 spot,look,ends;
 in vec3 up,colour;
 uniform vec3 eye;
 out vec2 at;
 out vec3 world,tone,side,over;
 out float seed,age,steep;
+out vec4 room;
 void main(){
  vec3 n=normalize(up),a=abs(n.y)>.7?vec3(1.,0.,0.):vec3(0.,1.,0.);
  // On a wall the picture's own up is up, so that paint runs down.
@@ -28,6 +31,8 @@ void main(){
  float turn=look.z*(1.-steep),s=sin(turn),c=cos(turn),grow=1.-pow(1.-clamp(age*7.,0.,1.),3.);
  at=position.xy*vec2(1.,1.35)-vec2(0.,.35);
  vec2 q=mat2(c,s,-s,c)*at*spot.w*(.35+.65*grow);
+ // How far it still is to where the wall ends.
+ room=ends+vec4(q.x,-q.x,q.y,-q.y);
  world=spot.xyz+n*.006+side*q.x+over*q.y;
  vec4 p=viewMatrix*vec4(world,1.);
  p.xyz*=1.-min(.012,.02/max(.1,-p.z));
@@ -41,6 +46,7 @@ uniform vec3 eye;
 in vec2 at;
 in vec3 world,tone,side,over;
 in float seed,age,steep;
+in vec4 room;
 out vec4 color;
 // How thick the paint is here: a middle with arms, drops around it, and what runs down a wall.
 float wet(vec2 p){
@@ -59,15 +65,17 @@ float wet(vec2 p){
  return d;
 }
 void main(){
+ vec2 near=min(room.xz,room.yw);float left=min(near.x,near.y);
+ if(left<0.)discard;
  float d=wet(at),far=distance(world,eye);
  float soft=max(.10,fwidth(d)),a=smoothstep(.30-soft,.30+soft*.5,d);
  if(a<.03)discard;
  // Lit as if it stood out a little: a bright upper edge, a dark lower one.
  vec2 e=vec2(.035,0.);vec2 slope=vec2(wet(at+e.xy)-d,wet(at+e.yx)-d)*(1.-smoothstep(9.,20.,far));
  vec3 n=cross(side,over),lean=normalize(n-side*slope.x*1.5-over*slope.y*1.5);
- float day=1.-hiddenSoft(world+n*.05),lit=max(0.,dot(n,sun))*day;
+ float day=1.-hiddenSoft(world+lift(n)),lit=max(0.,dot(n,sun))*day;
  vec3 c=tone*(.93+.12*paint(at*5.+seed));
- c*=mix(inShade,inLight,smoothstep(.0,.35,lit))*(1.+.55*dot(lean-n,normalize(sun+vec3(0.,.4,0.))));
+ c*=mix(inShade*indoors(open(world,n)),inLight,smoothstep(.0,.35,lit))*(1.+.55*dot(lean-n,normalize(sun+vec3(0.,.4,0.))));
  c+=tone*fromBelow*.2;
  vec3 ray=(world-eye)/far;
  c+=.35*pow(max(0.,dot(reflect(ray,lean),normalize(sun+vec3(0.,.5,0.)))),18.)*smoothstep(.4,.9,d);
@@ -76,7 +84,7 @@ void main(){
 const ballVert = /* glsl */`
 in vec4 spot;
 in vec3 go,colour;
-uniform vec3 eye;
+uniform vec3 eye;${onto}
 out vec2 at;
 out vec3 tone,world;
 void main(){
@@ -88,7 +96,7 @@ void main(){
  float r=spot.w*(1.+.004*min(20.,distance(spot.xyz,eye)));
  world=spot.xyz+s*at.x*r+u*(at.y*(r+l*.11)-l*.11);
  at.y*=1.+l*.11/r;
- gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+ gl_Position=seen(world);
 }`
 const ballFrag = /* glsl */`
 in vec2 at;
@@ -114,14 +122,37 @@ const GIFT = {
 const PAD = k => { k.drum(0, 0, 0, 0.34, 0.05, 'fff6dc', { sides: 26, bevel: 0.015 }); k.drum(0, 0.05, 0, 0.25, 0.012, '2e2a33', { sides: 26, bevel: 0 }) }
 
 const m = new Matrix4(), v = new Vector3()
+// How far a splat can spread each way before what it sits on ends or something stands in front:
+// [left, right, down, up], as splatVert lays it out.
+const STEPS = 8, SKIN = 0.03
+export function reach(solids, { at, n, size }) {
+  const far = size * 1.75, flat = abs(n[1]) > 0.7
+  const side = flat ? [0, -n[2], n[1]] : [n[2], 0, -n[0]], s = Math.hypot(...side), a = side.map(v => v / s)
+  const over = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]]
+  const near = solids.filter(b => !b.unseen && at[0] > b[0] - far && at[0] < b[2] + far && at[2] > b[1] - far && at[2] < b[3] + far && at[1] > b[4] - far)
+  const full = (x, y, z) => near.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3] && y > b[4] && y < topAt(b, x, z))
+  const holds = (d, t) => { const [x, y, z] = at.map((v, i) => v + d[i] * t); return full(...[x, y, z].map((v, i) => v - n[i] * SKIN)) && !full(...[x, y, z].map((v, i) => v + n[i] * SKIN)) }
+  // What it hit is no box, or it is gone: then it spreads as it likes.
+  if (!holds(a, 0)) return [9, 9, 9, 9]
+  return [[a, -1], [a, 1], [over, -1], [over, 1]].map(([d, sign]) => {
+    let on = 0
+    for (let i = 1; i <= STEPS; i++) {
+      if (holds(d, sign * far * i / STEPS)) { on = far * i / STEPS; continue }
+      let off = far * i / STEPS
+      for (let k = 0; k < 5; k++) { const mid = (on + off) / 2; if (holds(d, sign * mid)) on = mid; else off = mid }
+      return on
+    }
+    return 9
+  })
+}
 // When a splat was made is kept in full: the games' clock counts from 1970, and in half the digits
 // it is up to a minute off. A splat from the future grew larger than the whole place.
 export class Splats {
   // Its two paints, for whoever gets them ready beforehand.
   static paints(u, taps) { const { marks, balls } = Splats.cards(u, taps, 1, 1); return [marks, balls].map(c => { c.g.dispose(); return c.mesh.material }) }
   static cards(u, taps, room, many) {
-    const marks = cards(room, { spot: 4, look: 4, up: 3, colour: 3 }, splatVert, splatFrag, u, 3)
-    marks.mesh.material.defines = { TAPS: taps }
+    const marks = cards(room, { spot: 4, look: 4, ends: 4, up: 3, colour: 3 }, splatVert, splatFrag, u, 3)
+    marks.mesh.material.defines = { TAPS: taps, ARENA: 1 }
     return { marks, balls: cards(many, { spot: 4, go: 3, colour: 3 }, ballVert, ballFrag, u, 11) }
   }
   // `add(geometry, casts)` puts a shape on the stage, `u` has the colours of its sky.
@@ -137,17 +168,17 @@ export class Splats {
   }
   update(game, t) {
     const { marks, balls } = this
-    const { spot, look, up, colour } = marks.sets
+    const { spot, look, ends, up, colour } = marks.sets
     let fresh = false
     marks.g.instanceCount = min(ROOM, game.marks.length)
     game.marks.forEach((s, i) => {
       if (this.got[i] !== s) {
         this.got[i] = s; this.born[i] = t; fresh = true
-        spot.setXYZW(i, ...s.at, s.size); up.setXYZ(i, ...s.n); colour.setXYZ(i, ...rgb(s.hue)); look.setXYZW(i, s.seed + (i * 0.37) % 5, 0, s.turn, 0)
+        spot.setXYZW(i, ...s.at, s.size); up.setXYZ(i, ...s.n); colour.setXYZ(i, ...rgb(s.hue)); ends.setXYZW(i, ...reach(game.solids ?? [], s)); look.setXYZW(i, s.seed + (i * 0.37) % 5, 0, s.turn, 0)
       }
       look.setY(i, max(0, t - this.born[i]))
     })
-    if (fresh) spot.needsUpdate = up.needsUpdate = colour.needsUpdate = true
+    if (fresh) spot.needsUpdate = ends.needsUpdate = up.needsUpdate = colour.needsUpdate = true
     look.needsUpdate = true
     const n = balls.g.instanceCount = min(BALLS, game.balls.length), b = balls.sets
     for (let i = 0; i < n; i++) { const o = game.balls[i]; b.spot.setXYZW(i, o.x, o.y, o.z, 0.045); b.go.setXYZ(i, o.vx, o.vy, o.vz); b.colour.setXYZ(i, ...rgb(o.by.coat)) }

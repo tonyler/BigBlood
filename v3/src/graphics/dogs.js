@@ -38,20 +38,19 @@ void main(){
  float s=0.;
  for(int i=0;i<6;i++){float t=float(i)*2.4;s+=hidden(from+vec3(.16*cos(t),.25+.14*float(i),.16*sin(t)));}
  gloom=dusk(from+vec3(0,.3,0),s/6.);
- mat4 lens=projectionMatrix*viewMatrix;
  vec3 p=placed;
  if(mirrored)p.y=2.*waterY-p.y;
  p=rounded(p);
- gl_Position=lens*vec4(p,1);
+ gl_Position=seen(p);
  if(hull!=0.){
   vec3 f=facing;
   if(mirrored)f.y=-f.y;
-  vec4 q=lens*vec4(p+f*.001,1);
+  vec4 q=seen(p+f*.001);
   vec2 d=(q.xy/q.w-gl_Position.xy/gl_Position.w)*viewport;
   gl_Position.xy+=d/max(length(d),.0001)*hull*(1.+.18*sin(rest.x*17.+rest.y*23.))*2./viewport*gl_Position.w;
   gl_Position.z+=.0004*gl_Position.w;
   // Eyes lie flat on the face: their line only shows where they stand out against the open.
-  if(int(mark.x+.5)==${1}){vec4 back=projectionMatrix*(viewMatrix*vec4(p,1)-vec4(0,0,.05,0));gl_Position.z=back.z/back.w*gl_Position.w;}
+  if(int(mark.x+.5)==${1}){vec4 back=projectionMatrix*vec4(mat3(viewMatrix)*(p-cameraPosition)-vec3(0,0,.05),1);gl_Position.z=back.z/back.w*gl_Position.w;}
  }
 }`
 const n = v => '(' + v.toFixed(5) + ')'
@@ -257,7 +256,7 @@ export class Dog {
   constructor(scene, valley) {
     const { sunMap, sunMatrix, sunTexel, shade, plan, viewport, mirrored, waterY, eye, murk, ball } = valley.uniforms
     this.body = new Body()
-    this.close = valley.quality?.close ?? 1     // how far off it is still drawn finely
+    this.valley = valley; this.close = valley.quality?.close ?? 1     // how far off it is still drawn finely
     this.frame = new Matrix4()
     this.place = null; this.moved = [0, 0]
     const thing = shape => ({ shape, lit: 0, bites: 0, held: false, on: true, frame: new Matrix4() })
@@ -370,7 +369,7 @@ export class Dog {
     this.follow()
     const away = Math.hypot(e[12] - eye.x, e[13] + 0.5 - eye.y, e[14] - eye.z)
     u.blink.value = body.blink; u.open.value = body.open; u.wide.value = body.wide
-    u.gaze.value.set(...body.gaze); u.room.value.set(...mood(place.x, place.z, place.y))
+    u.gaze.value.set(...body.gaze); u.room.value.set(...(this.valley.moodAt ?? mood)(place.x, place.z, place.y))
     this.line.value = Math.min(1.5, 3.4 / Math.max(away, 0.1)) * pen
     this.ink.visible = this.shown && away < 40 * this.close
     this.disc.visible = this.shown && away < 60 * this.close

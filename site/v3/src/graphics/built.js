@@ -66,7 +66,9 @@ void main(){
  #endif
  vec3 p=world;
  if(mirrored)p.y=2.*waterY-p.y;
- gl_Position=projectionMatrix*viewMatrix*vec4(rounded(p),1.);
+ gl_Position=seen(rounded(p));
+ // A sign is a finger's breadth in front of its board: too little from afar, where the two would fight.
+ if(kind==SIGN)gl_Position.z-=min(1.2e-6*gl_Position.w,.004/max(gl_Position.w,.1));
 }`
 const frag = /* glsl */`
 in vec3 world,rest,facing,flatways;
@@ -335,13 +337,17 @@ void main(){
   #ifdef MOVING
   float day=smoothstep(-.12,.38,l)*(1.-.8*gloom),high=smoothstep(.30,.80,l+.12*dab)*(1.-gloom);
   #else
-  float hid=smoothstep(.12,.88,hiddenSoft(world+lift(n)));
-  l=mix(l,min(l,-.05),hid);
+  float hid=hiddenSoft(world+lift(n));
+  #ifdef ARENA
+  float day=smoothstep(-.03,.05,l)*(1.-smoothstep(.04,.96,hid)),high=smoothstep(.40,.50,l+.12*dab);
+  #else
+  l=mix(l,min(l,-.05),smoothstep(.12,.88,hid));
   float day=smoothstep(-.03,.05,l),high=smoothstep(.40,.50,l+.12*dab);
+  #endif
   #endif
   #ifdef ARENA
   // Every place of the mini games has a light of its own, some of it from below.
-  c=base*mix(inShade*(.93+.13*n.y),inLight,day);
+  c=base*mix(inShade*(.93+.13*n.y)*indoors(open(world,n)),inLight,day);
   c+=base*fromBelow*smoothstep(.35,-1.,n.y+.25*dab);
   c+=high*day*.10*c*(1.-c);
   #else

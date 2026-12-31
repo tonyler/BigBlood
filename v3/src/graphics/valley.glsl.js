@@ -14,7 +14,7 @@ uniform float waterY;
 ${rounded}
 vec4 project(vec3 world){
  if(mirrored)world.y=2.*waterY-world.y;
- return projectionMatrix*viewMatrix*vec4(rounded(world),1.);
+ return seen(rounded(world));
 }
 `
 // What the far woods and the plants near by share. `grown`: the squares that have been planted, 1 each;

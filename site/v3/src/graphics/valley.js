@@ -1,7 +1,7 @@
 import {
   Box3, BufferGeometry, BufferAttribute, DataTexture, DepthTexture, DoubleSide, FloatType, Frustum, GLSL3, Group, InstancedBufferGeometry,
   InstancedInterleavedBuffer, InterleavedBufferAttribute, LessEqualCompare, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
-  NearestFilter, OrthographicCamera, RedFormat, Scene, ShaderMaterial, SphereGeometry, CircleGeometry, BackSide, UnsignedByteType,
+  NearestFilter, OrthographicCamera, Quaternion, RedFormat, Scene, ShaderMaterial, SphereGeometry, CircleGeometry, BackSide, UnsignedByteType,
   RepeatWrapping, UnsignedIntType, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, Vector2, Vector3, Vector4, WebGLRenderTarget, DynamicDrawUsage
 } from '../../vendor/three.core.js'
 import { HALF, PONDS, SIZE, TILE, clamp, ground, heights } from '../world/terrain.js'
@@ -650,8 +650,18 @@ export class Valley {
   }
 
   // The sun looks down at a place.
-  sunLooks({ x, y, z }) {
-    const { sunCamera: cam } = this, texel = 2 * this.quality.reach / this.quality.shadow
+  // `reach`: how far it sees each way.
+  // Where the sun has to look to see all of a box, given by two corners.
+  sunSees(low, high) {
+    const turn = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(sunward, new Vector3(), this.sunCamera.up)), back = turn.clone().conjugate(), box = new Box3()
+    for (let i = 0; i < 8; i++) box.expandByPoint(new Vector3(...low.map((v, q) => i >> q & 1 ? high[q] : v)).applyQuaternion(back))
+    const { x, y, z } = box.getCenter(new Vector3()).applyQuaternion(turn), size = box.getSize(new Vector3())
+    // Its picture fades out towards the edge, see `beyond` in paint.js.
+    return { x, y, z, reach: Math.max(size.x, size.y) / 2 / 0.86 }
+  }
+  sunLooks({ x, y, z, reach = this.quality.reach }) {
+    const { sunCamera: cam } = this, texel = 2 * reach / this.quality.shadow
+    if (cam.top !== reach) { cam.left = cam.bottom = -reach; cam.right = cam.top = reach; cam.updateProjectionMatrix() }
     // Move by whole texels, so standing edges do not crawl.
     cam.position.copy(sunward); cam.lookAt(0, 0, 0); cam.updateMatrixWorld()
     const turn = cam.quaternion.clone(), at = new Vector3(x, y, z).applyQuaternion(turn.clone().conjugate())

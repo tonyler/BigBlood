@@ -1,7 +1,8 @@
-import { BackSide, BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Frustum, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Data3DTexture, DoubleSide, Frustum, GLSL3, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PlaneGeometry, RedFormat, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three'
 import { Kit } from '../world/kit.js'
 import { drawn, joined } from '../game/stages.js'
 import { THEMES, seeded } from '../world/arenas.js'
+import { lightAt } from '../world/daylight.js'
 import { geometry, none, painted, shaped } from './built.js'
 import { brush, heaven, shadow } from './paint.js'
 import { castFrag } from './valley.glsl.js'
@@ -17,6 +18,13 @@ import { once } from './textures.js'
 // and light of its own. Its plan is a way of world/parkour.js; here is what moves on it as well.
 const { sin, cos, PI, atan2, max, min, exp, abs, floor } = Math
 const GROUNDS = ['clouds', 'boards', 'tiles', 'city', 'lava', 'sea', 'leaves', 'craters', 'plates']
+const smooth = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t) }
+// How light it is where, for the graphics chip (`open` in paint.js).
+function volume({ at, size, cells, bytes }) {
+  const map = new Data3DTexture(bytes, ...cells)
+  Object.assign(map, { format: RedFormat, minFilter: LinearFilter, magFilter: LinearFilter, unpackAlignment: 1, needsUpdate: true })
+  return { dayMap: { value: map }, dayAt: { value: new Vector3(...at) }, daySize: { value: new Vector3(...size) } }
+}
 const made = draw => { const k = new Kit(); draw(k); return geometry(k) }
 const tint = hex => { const n = parseInt(hex, 16); return new Vector3(n >> 16 & 255, n >> 8 & 255, n & 255).divideScalar(255) }
 
@@ -31,6 +39,11 @@ uniform float clock,cloudy,starry,sunny;
 out vec4 color;
 ${brush}
 ${heaven}
+// Noise along a ring of 'n' cells that closes: at 'x' = n it is where it began.
+float ring(float x,float n,float y){
+ float c=floor(x),f=x-c;
+ return mix(paint(vec2(mod(c,n),y)),paint(vec2(mod(c+1.,n),y)),f*f*(3.-2.*f));
+}
 void main(){
  vec3 ray=normalize(world-eye),c=heaven(ray);
  float up=max(0.,ray.y);
@@ -47,11 +60,12 @@ void main(){
   // Banks of cloud, one behind the other, lit from the sun's side and slowly on their way.
   float turn=atan(ray.z,ray.x);
   for(float i=0.;i<3.;i++){
-   vec2 p=vec2(turn*(5.-i)+i*3.7+clock*.004*(i+1.),0.);
-   float base=.03+.09*i,h=(ray.y-base)/(.10+.05*i),edge=paint(vec2(p.x*1.2,i*9.))*1.1+.35*paint(vec2(p.x*4.1,i*5.+2.))+.12*paint(vec2(p.x*11.,ray.y*40.))-.62;
+   // Once around, in whole cells of noise, or the clouds would be cut off where the ring meets itself.
+   float x=turn/6.2831853+i*.17+clock*.00064*(i+1.)/(5.-i),n=floor(6.2831853*(5.-i)*1.2+.5),n4=floor(n*3.42),n9=floor(n*9.17);
+   float base=.03+.09*i,h=(ray.y-base)/(.10+.05*i),edge=ring(x*n,n,i*9.)*1.1+.35*ring(x*n4,n4,i*5.+2.)+.12*ring(x*n9,n9,ray.y*40.)-.62;
    float body=smoothstep(0.,.05,edge-abs(h)*(h>0.?.62:1.7)*.8);
    vec3 white=mix(mix(skyLow,sunLight,.35),vec3(1.),.45),dark=mix(skyLow,skyTop,.30);
-   float lit=smoothstep(-.25,.75,h+.45*(paint(vec2(p.x*5.,h*4.))-.5));
+   float lit=smoothstep(-.25,.75,h+.45*(ring(x*n4,n4,h*4.+30.)-.5));
    c=mix(c,mix(dark,white,lit),body*cloudy*(.88-.13*i));
   }
   // Thin veils higher up.
@@ -194,8 +208,10 @@ export class Arena {
     this.stage = null; this.sunAt = null; this.tick = 0
     // One of every paint that any map needs. They are never let go: view.js has them ready before
     // anybody opens a mini game, and so the picture does not stand still when one begins.
-    const { uniforms, quality: { taps } } = valley, nine = new BufferAttribute(new Float32Array(9), 3), bare = new BufferGeometry().setAttribute('position', nine), dot = bare.clone().setAttribute('normal', nine), blank = { image: { height: 2048 } }
-    this.paints = [painted(valley, blank, none(), false, {}), domePaint(uniforms), ...GROUNDS.map(kind => floorPaint(kind, uniforms, taps)), casting, ...Splats.paints(uniforms, taps)].map((paint, i, { length }) => {
+    // Where there is no inside, all is under the open sky.
+    this.open = volume({ at: [0, 0, 0], size: [1, 1, 1], cells: [1, 1, 1], bytes: new Uint8Array([255]) })
+    const { quality: { taps } } = valley, uniforms = { ...valley.uniforms, ...this.open }, nine = new BufferAttribute(new Float32Array(9), 3), bare = new BufferGeometry().setAttribute('position', nine), dot = bare.clone().setAttribute('normal', nine), blank = { image: { height: 2048 } }
+    this.paints = [painted(valley, blank, none(), false, this.open), domePaint(uniforms), ...GROUNDS.map(kind => floorPaint(kind, uniforms, taps)), casting, ...Splats.paints(uniforms, taps)].map((paint, i, { length }) => {
       // three.js makes another one for shapes that have no normals.
       const o = new Mesh(i < length - 2 ? dot : bare, paint); o.frustumCulled = o.matrixAutoUpdate = false
       if (paint.uniforms.signs) paint.uniforms.signs.value = null
@@ -206,10 +222,10 @@ export class Arena {
   enter(map, stage) {
     if (this.stage === stage) return
     this.leave()
-    const { valley, scene } = this, T = THEMES[map.theme], C = T.hits, { way } = stage, { lists, patches, about, signs: marks, used, picture } = stage.drawn ?? drawn(stage)
+    const { valley, scene } = this, T = THEMES[map.theme], C = T.hits, { way } = stage, { lists, patches, about, signs: marks, used, picture, day } = stage.drawn ?? drawn(stage)
     this.stage = stage
     const v = value => ({ value }), sky = this.sky = {
-      skyTop: v(tint(T.sky[0])), skyLow: v(tint(T.sky[1])), skyMist: v(tint(T.mist)), inShade: v(tint(T.shade)), inLight: v(tint(T.day)), fromBelow: v(T.glow ? tint(T.glow) : new Vector3()), thickness: v(T.thick)
+      skyTop: v(tint(T.sky[0])), skyLow: v(tint(T.sky[1])), skyMist: v(tint(T.mist)), inShade: v(tint(T.shade)), inLight: v(tint(T.day)), fromBelow: v(T.glow ? tint(T.glow) : new Vector3()), thickness: v(T.thick), ...day ? volume(day) : this.open
     }
     const signs = this.signs = once(new CanvasTexture(picture ?? draw(marks, used)))
     signs.minFilter = LinearMipmapLinearFilter; signs.magFilter = LinearFilter; signs.anisotropy = valley.quality.sharp; signs.flipY = false
@@ -274,6 +290,11 @@ export class Arena {
     this.dome.renderOrder = 9
     scene.add(this.group, this.live); this.casting.add(this.shades)
     this.sunAt = null
+    // A field is small enough for the sun to see all of it at once. So its shadows lie still.
+    const { box, kit } = stage.field ?? {}
+    this.whole = box ? valley.sunSees([box[0], way.middle[1] - 1, box[1]], [box[2], day.at[1] + day.size[1], box[3]]) : null
+    // Whoever is in a room is in its shade.
+    if (day) valley.moodAt = (x, z, y) => [0.60, 0.54, 0.66, 1 - smooth((lightAt(day, x, y + 0.6, z) - 0.04) / 0.7)]
   }
   leave() {
     if (!this.stage) return
@@ -283,7 +304,8 @@ export class Arena {
     for (const g of this.shapes) g.dispose()
     this.splats?.dispose()
     for (const m of [this.paint, this.floor.material, this.dome.material, this.signs]) m.dispose()
-    this.stage = this.karts = this.splats = this.balls = null; this.valley.sunAt = null
+    if (this.sky.dayMap !== this.open.dayMap) this.sky.dayMap.value.dispose()
+    this.stage = this.karts = this.splats = this.balls = null; this.valley.sunAt = this.valley.moodAt = null
   }
   // `game` is game/parkour.js: which flags are reached, and what the time is.
   move(game, dt, eye) {
@@ -329,7 +351,7 @@ export class Arena {
     const often = game.karts || this.valley.quality.shadow > 1024 ? 1 : 2, { sunAt: s } = this
     if (!s || abs(s.x - walker.x) + abs(s.y - walker.foot) + abs(s.z - walker.z) > 3 || ++this.tick % often === 0) {
       this.sunAt = { x: walker.x, y: walker.foot, z: walker.z }
-      this.valley.sunLooks(this.sunAt)
+      this.valley.sunLooks(this.whole ?? this.sunAt)
       renderer.setRenderTarget(this.valley.sun)
       renderer.render(this.casting, this.valley.sunCamera)
     }

@@ -5,6 +5,7 @@ import * as race from '../world/race.js'
 import * as fields from '../world/fields.js'
 import { DODGE } from '../world/courts.js'
 import { Ways } from './ways.js'
+import { daylight } from '../world/daylight.js'
 
 // The places of the mini games: half a second of drawing each. So that nobody waits for it and nothing
 // stands still, a thread of its own draws the one that is chosen in the shop, while one still reads about it.
@@ -18,11 +19,13 @@ const KITS = {
 const PATCH = 45                                             // metres
 const IDLE = 30                                              // seconds until the thread goes home
 
-// All one sees of a stage: { lists, about, signs, used }; with `bots` also the ways through it, for those who have to find them.
+// All one sees of a stage: { lists, about, signs, used }, and how light it is inside where there is an inside
+// (see world/daylight.js); with `bots` also the ways through it, for those who have to find them.
 export function drawn({ kind, map }, bots = false) {
   const { kit, box, starts } = KITS[kind](map), used = sheet(kit.signs), lists = kit.take()
   return {
     lists, patches: patched(lists), about: round(lists.position), used, signs: kit.signs.map(({ kit, at, spot, way, ...s }) => s),
+    ...box && { day: daylight(kit.solids, box) },
     ...bots && box && { ways: new Ways(kit.solids, box, map.at[1] - 2).packed() }
   }
 }
@@ -78,7 +81,7 @@ if (typeof WorkerGlobalScope === 'function' && self instanceof WorkerGlobalScope
     if (idle) setTimeout(() => {
       const [n, kind, map] = next, all = drawn({ kind, map: MAPS[map] }, true)
       next = null
-      postMessage([n, { ...all, about: plainly(all.about) }], [...Object.values(all.lists), ...Object.values(all.ways ?? {}).filter(ArrayBuffer.isView)].map(l => l.buffer))
+      postMessage([n, { ...all, about: plainly(all.about) }], [...Object.values(all.lists), ...Object.values(all.ways ?? {}).filter(ArrayBuffer.isView), ...all.day ? [all.day.bytes] : []].map(l => l.buffer))
     })
   }
 }

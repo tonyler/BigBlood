@@ -73,6 +73,16 @@ uniform float thickness;
 vec3 heaven(vec3 r){
  return mix(mix(skyMist,skyLow,smoothstep(-.04,.16,r.y)),skyTop,pow(smoothstep(.02,.85,r.y),.8));
 }
+// How much of the sky gets to a surface at 'p' that faces 'n', see world/daylight.js: just in front of it, and a
+// step further out, so that of two walls the one that looks at the door is the lighter one.
+uniform highp sampler3D dayMap;
+uniform vec3 dayAt,daySize;
+float open(vec3 p,vec3 n){
+ vec3 q=(p-dayAt)/daySize,d=n/daySize;
+ return .6*textureLod(dayMap,q+d*.45,0.).r+.4*textureLod(dayMap,q+d*1.3,0.).r;
+}
+// The shade in there: darker and a little cooler, never so dark that one cannot play.
+vec3 indoors(float o){return mix(vec3(.66,.62,.70),vec3(1.),smoothstep(.04,.80,o));}
 vec3 misty(vec3 c,vec3 r,float far){return mix(c,heaven(r),max(1.-exp(-pow(far*thickness,1.35)),smoothstep(420.,640.,far)));}
 `
 
@@ -84,10 +94,17 @@ uniform sampler2D shade,plan;
 uniform float sunTexel;
 float beyond(vec3 q){vec2 e=abs(q.xy*2.-1.);return smoothstep(.86,.99,max(e.x,e.y));}
 float baked(vec2 p){return max(max(abs(p.x),abs(p.y))<79.?textureLod(shade,p/160.+.5,0.).r:0.,textureLod(plan,p/400.+.5,0.).a);}
+// How far in front of what casts it a shadow begins. In the mini games a lot is thin: the sun would shine in
+// between a wall and its ceiling. There the shades keep clear of themselves by 'lift' alone.
+#ifdef ARENA
+#define BIAS .00012
+#else
+#define BIAS .0006
+#endif
 // One filtered look, for vertices.
 float hidden(vec3 p){
  vec3 q=(sunMatrix*vec4(p,1.)).xyz;
- return mix(1.-texture(sunMap,vec3(q.xy,q.z-.0006)),0.,beyond(q));
+ return mix(1.-texture(sunMap,vec3(q.xy,q.z-BIAS)),0.,beyond(q));
 }
 // Where to ask for a surface that faces 'n': the flatter the sun comes in, the further off it, or it shades itself in stripes.
 vec3 lift(vec3 n){
@@ -99,7 +116,7 @@ float hiddenSoft(vec3 p){
  vec3 q=(sunMatrix*vec4(p,1.)).xyz;
  float far=beyond(q);
  if(far>=1.)return 0.;
- float s=0.,z=q.z-.0006,u=sunTexel;
+ float s=0.,z=q.z-BIAS,u=sunTexel;
  #define LOOK(x,y) s+=texture(sunMap,vec3(q.xy+u*vec2(x,y),z));
  #if TAPS < 4
  LOOK(-.86,-.5)LOOK(.86,-.5)LOOK(0.,1.)

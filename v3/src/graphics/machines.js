@@ -161,7 +161,7 @@ const shadeVert = 'in vec2 how;out vec2 at;flat out vec2 as;void main(){at=uv;as
 const shadeFrag = `in vec2 at;flat in vec2 as;out vec4 color;void main(){vec2 q=abs(at);float d=mix(length(at),max(q.x,q.y)*.7+.3*length(at),as.y);color=vec4(.13,.10,.18,as.x*(1.-smoothstep(.45,1.,d)));}`
 const NET = 8, CORNERS = (NET + 1) ** 2, FAR = 700                 // so many metres away it is a dot
 const blurFrag = `uniform float weight;in vec2 at;out vec4 color;void main(){float r=length(at);color=vec4(mix(vec3(.80,.62,.40),vec3(.98,.80,.3),smoothstep(.86,.9,r)),weight*(1.-smoothstep(.95,1.,r))*smoothstep(.1,.25,r));}`
-const blurVert = `uniform vec3 eye;${rounded}out vec2 at;void main(){at=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(rounded((modelMatrix*vec4(position*.87,1.)).xyz),1.);}`
+const blurVert = `uniform vec3 eye;${rounded}out vec2 at;void main(){at=position.xy;gl_Position=seen(rounded((modelMatrix*vec4(position*.87,1.)).xyz));}`
 
 // What is below a ride at a place: the ground, the water, or a floor that would carry it.
 const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z, r.y) < 1 ? pool(x, z, r.y) : -99)

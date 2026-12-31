@@ -343,7 +343,7 @@ export class Small {
     this.worldLens = { value: new Matrix4() }; this.handLens = { value: new Matrix4() }
     this.worldEye = { value: new Vector3() }; this.handEye = { value: new Vector3() }
     this.worldSun = { value: sunward }; this.handSun = { value: new Vector3() }
-    this.taps = valley.quality.taps; this.close = valley.quality.close ?? 1
+    this.valley = valley; this.taps = valley.quality.taps; this.close = valley.quality.close ?? 1
     this.shared.murk = valley.uniforms.murk
     this.wear(colours(LOGO), true)
     this.pool = []; this.echoes = []
@@ -470,7 +470,8 @@ export class Small {
   // Seen from outside, `dog` shows what the walker holds and the walker's own paws stay away.
   update(camera, walker, paws, w, h, dog = null, others = []) {
     const eye = this.worldEye.value.copy(camera.position)
-    this.shared.spot.value.copy(eye); this.shared.room.value.set(...mood(walker.x, walker.z, walker.foot))
+    const { moodAt } = this.valley
+    this.shared.spot.value.copy(eye); this.shared.room.value.set(...moodAt ? moodAt(eye.x, eye.z, eye.y - 0.6) : mood(walker.x, walker.z, walker.foot))
     this.worldLens.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     sight.setFromProjectionMatrix(this.worldLens.value)
     const { half, aspect } = paws.lens, near = 0.02, far = 4

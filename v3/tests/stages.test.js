@@ -6,6 +6,7 @@ import { Dodgeball } from '../src/game/dodgeball.js'
 import { Ways } from '../src/game/ways.js'
 import { drawn, joined } from '../src/game/stages.js'
 import { Blocks } from '../src/world/blocks.js'
+import { lightAt } from '../src/world/daylight.js'
 import * as parkour from '../src/world/parkour.js'
 import * as fields from '../src/world/fields.js'
 import { DODGE } from '../src/world/courts.js'
@@ -30,6 +31,8 @@ test('A stage drawn in a thread of its own arrives whole, with the ways through 
   for (const [game, map] of [[new Paintball(walls), fields.PAINT[0]], [new Dodgeball(walls), DODGE[0]]]) {
     const stage = game.get(map), { about, ...rest } = drawn(stage, true), all = structuredClone(rest)
     assert.ok(all.lists.position.length > 1000 && all.lists.index.length > 1000 && all.used > 0 && about[0].radius > 10)
+    const { day } = all; assert.ok(day.bytes instanceof Uint8Array && day.bytes.length === day.cells.reduce((a, b) => a * b))
+    assert.ok(stage.field.starts.every(([x, y, z]) => lightAt(day, x, y + 1, z) > 0.05), 'a start in the dark')
     const { solids } = stage.field.kit, near = Ways.from(all.ways, solids), own = new Ways(solids, stage.field.box, map.at[1] - 2)
     assert.equal(near.nodes.length, own.nodes.length); assert.ok(JSON.stringify(near.nodes) === JSON.stringify(own.nodes))
     const [a, b] = [stage.field.starts[0], stage.field.starts.at(-1)], way = w => w.path(w.near(...a), w.near(...b)).map(n => n.id)
