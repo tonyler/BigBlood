@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { RULES } from './judge.js'
 import { CLOSES, LIMITS, rooms } from './rooms.js'
 import { Office } from './land.js'
+import { Chain } from './chain.js'
 
 // The referee on a wire: node server/serve.js. It listens on this computer only, unless HOST says otherwise.
 export { CLOSES, LIMITS }
@@ -53,13 +54,15 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
 }
 // Both in one process.
 export async function serve({ slow, valley, log, most, office = new Office({ log }), ...more } = {}) {
-  const crew = rooms({ slow, valley, log, most, office: (m, name, answers) => answers(office.hears(m, name)) }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e })
+  const crew = rooms({ slow, valley, log, most, office: (m, name, answers) => { Promise.resolve(office.hears(m, name)).then(answers, e => log?.('trouble', 'land: ' + e.message)) } }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e })
   return { port: at.port, office, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // As many processes as the server gives it cores; with one, all is done here.
   const { HOST: host, PORT, PAGES, MOST, CORES } = process.env, log = (...a) => console.log(new Date().toISOString(), ...a), cores = max(1, min(8, +CORES || availableParallelism())), most = MOST ? +MOST : undefined
-  const office = new Office({ folder: process.env.STATE_DIRECTORY || null, seed: process.env.SEED || 'land.json', log })
+  // CHAIN: where the Chihuahua test network answers, as seen from here. It may come and go; without it land costs play tokens.
+  const chain = new Chain(process.env.CHAIN || null, { log }), office = new Office({ folder: process.env.STATE_DIRECTORY || null, seed: process.env.SEED || 'land.json', chain, log })
+  chain.looks(); if (chain.url) setInterval(() => chain.looks(), 60000).unref()
   const how = { office, host, port: PORT ? +PORT : undefined, most, pages: PAGES?.split(',') ?? [] }, s = cores > 1 ? await door({ ...how, crews: await (await import('./crews.js')).crews(cores, { most, log, office }) }) : await serve({ ...how, log })
   for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); process.exit(0) })
   console.log(`The referee listens on port ${s.port}, on ${cores} ${cores > 1 ? 'cores' : 'core'}`)

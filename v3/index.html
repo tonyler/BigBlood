@@ -8,7 +8,7 @@
 <title>BigBlood · Sunvale</title>
 <link rel="preload" href="./fonts/alegreya-800.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-html{overflow:hidden;scrollbar-gutter:auto}
+html{overflow:hidden;scrollbar-gutter:auto;scrollbar-color:#a8977e transparent}
 /* Two faces, both under the Open Font License (fonts/LICENSE): one for titles and big numbers, one for the rest. */
 @font-face{font-family:Alegreya;font-weight:800;font-display:swap;src:url("./fonts/alegreya-800.woff2") format("woff2")}
 @font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url("./fonts/alegreya-sans-500.woff2") format("woff2")}
@@ -191,6 +191,9 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 #land .deal{display:flex;flex-direction:column;gap:9px;margin-top:auto}#land .deal>button,#land .row>button.lead{min-height:46px}#land .deal button{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}
 #land .row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}#land .row .off{padding-left:10px}#land .tick{min-width:102px}#land .days{display:flex;flex-wrap:wrap}#land .days>button{flex:1 0 auto;white-space:nowrap}#land .days .counter{flex:1 0 auto}
 #land .counter{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:138px}#land .counter button{width:40px;padding:0;font-size:22px}#land .counter b{font-variant-numeric:lining-nums tabular-nums}
+#land header .purse{min-height:36px;color:inherit}#land header .purse:hover,#land header .purse[aria-pressed=true]{background:#0005!important}
+#land .with{display:grid;grid-template-columns:1fr 1fr}#land .with button{min-height:36px;padding:0 6px;font-size:15px}#land .with button:first-child{border-radius:8px 0 0 8px}#land .with button:last-child{border-left:0;border-radius:0 8px 8px 0}
+#land .get{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:46px;border:1.5px solid var(--ink);border-radius:8px;background:var(--leaf);color:#fffaf0;font-weight:700;text-decoration:none}#land .said.wait{color:var(--soft)}
 #land button:disabled{opacity:.5;cursor:default}
 @keyframes rise{0%{opacity:0;margin-top:16px}}
 @media(prefers-reduced-motion:reduce){#arcade.result{animation:none}}

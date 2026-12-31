@@ -122,7 +122,7 @@ test('two in the same moment, in different processes: one of them gets it', asyn
     const a = await asks(s.port), b = await asks(s.port)
     const got = await Promise.all([a.ask({ key: KEY(1), do: 'buy', plot: one.id, price: one.buy }), b.ask({ key: KEY(2), do: 'buy', plot: one.id, price: one.buy })])
     assert.deepEqual(got.map(g => g.no ?? g.done).sort(), ['buy', 'gone']); assert.equal(office.book.n, 1)
-    assert.deepEqual(JSON.parse((await reads(s.port, '/health'))[1]).land, { kept: false, deeds: 1, game: PLOTS.length - 1, players: 0, taken: 1 })
+    assert.deepEqual(JSON.parse((await reads(s.port, '/health'))[1]).land, { kept: false, chain: false, deeds: 1, game: PLOTS.length - 1, players: 0, taken: 1 })
     a.l.terminate(); b.l.terminate()
   } finally { crew.forEach(c => c.close()); await s.close() }
 })

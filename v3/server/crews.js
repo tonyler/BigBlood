@@ -43,7 +43,7 @@ class Crew {
       p.on('message', m => {
         if (m.log) log(...m.log)
         if (m.gone) { this.gones.get(m.gone)?.(); this.gones.delete(m.gone) }
-        if (m.land && office && p.connected) p.send({ land: { n: m.land.n, answer: office.hears(m.land.m, m.land.name) } }, () => {})
+        if (m.land && office) Promise.resolve(office.hears(m.land.m, m.land.name)).then(answer => { if (p.connected) p.send({ land: { n: m.land.n, answer } }, () => {}) }, e => log('trouble', 'land: ' + e.message))
         if (m.is) { this.is = m.is; this.up = true; yes(this) }
       })
       p.on('error', e => log('trouble', e.message))

@@ -31,6 +31,19 @@ Rules: everybody starts with 1000 tokens. A plot costs what its zone and size sa
 
 **A trial, and what that means:** whoever has no wallet yet is known by a secret their browser keeps, so another browser is another person with another 1000 tokens. The referee keeps the book in memory and carries it over when it is updated; until it is given a folder to write in, a crash or a restart of the computer forgets the deals since the last update.
 
+## With a wallet, on the Chihuahua test network
+
+Nobody needs a wallet to play, nor to buy land with play tokens. Whoever signs in with Keplr has their land on every device, and may pay with test HUAHUA of `woofnet-6`, a network whose coins are free and worth nothing. One play token is 10,000 test HUAHUA.
+
+1. **Signing in** (`src/wallet.js`): the wallet signs a letter with the number and the time of this browser's visit. The referee checks the signature itself (`server/chain.js`); what the browser had so far goes along to the wallet, once.
+2. **Paying**: the referee writes an order (plot, exact sum, who, a code) and keeps the plot for three minutes. The page has the wallet send that sum with the code as its note. The referee looks the payment up on the network, by itself, and only then writes the deed, with the number of the payment in it. Each payment counts once.
+3. **Who is paid**: for land of the game an address nobody has a key to, for a player's land that player's wallet.
+4. **When something goes wrong**: a payment that comes too late is worth its sum in play tokens. A page that was closed in between asks for its payment the next time.
+
+The referee needs a way to the network for it, `CHAIN=<address of a REST node>`; without one, signing in works and paying is with play tokens only. The page says nothing about test HUAHUA then. `node check/wallet.mjs` buys a plot on the real test network, with a stand-in for the wallet.
+
+**No real money:** only `woofnet-6` is accepted. Another network needs the word of the owner first.
+
 ## How the land was chosen
 
 - **The village is nearly full.** Its valley floor is level, but houses, streets, runway, lake, meadow and the obstacle course take it up. Steep hills stand all round, up to about 300 m out. The first level land by a road is outside them, at the two gates, a walk of about 330 m from the square. So most plots lie outside the study rectangle of the [atlas](../atlas/README.md).
