@@ -144,7 +144,9 @@ test('a first crash dents it, the third wrecks it, and nobody is taken home', ()
   assert.equal(walker.ride, null)
   assert.equal(plane.doors().length, 0)
   // Far away and alone for a while, the wreck is cleared away.
-  walker.x = 40; walker.z = 120; go(55)
+  walker.x = 40; walker.z = 120; go(1)
+  assert.equal(plane.dents, 3, 'not at once')
+  plane.since -= 55; go(1)                    // the clock on the wall, not the one of the game
   assert.equal(plane.dents, 0)
 })
 
@@ -265,7 +267,7 @@ test('the plane boosts, and never rolls over', () => {
 test('buggies and the second truck wait in the new lands, drive, and let both seats in and out', () => {
   const { walker, rides, go, board } = garage()
   go(3)
-  const more = rides.list.slice(2).filter(r => r.family === 'car')
+  const more = rides.list.slice(2).filter(r => r.family === 'car' && !r.spare)
   assert.equal(more.length, 11)
   for (const r of more) {
     assert.ok(Math.hypot(r.x - r.home[0], r.z - r.home[1]) < 0.3, `${r.name} stays where it stands`)
@@ -283,7 +285,7 @@ test('buggies and the second truck wait in the new lands, drive, and let both se
 test('six planes stand at the airfield, clear of the runway and of each other, and each takes off', () => {
   const { rides, go } = garage()
   go(4)
-  const planes = rides.list.filter(r => r.family === 'plane')
+  const planes = rides.list.filter(r => r.family === 'plane' && !r.spare)
   assert.equal(planes.length, 6)
   assert.equal(new Set(planes.map(p => p.coat)).size, 6, 'each in its own colour')
   for (const p of planes) assert.ok(Math.hypot(p.x - p.home[0], p.z - p.home[1]) < 0.3 && !p.dents, `${p.name} stays where it stands`)

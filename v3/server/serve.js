@@ -59,11 +59,11 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
   return new Promise((yes, no) => { http.once('error', no); http.listen(port, host, () => yes({ port: http.address().port, close: () => { clearInterval(forgets); return new Promise(r => http.close(r)) } })) })
 }
 // Both in one process.
-export async function serve({ slow, valley, log, most, office = new Office({ log }), ...more } = {}) {
-  const crew = rooms({ slow, valley, log, most, office: (m, name, answers) => { Promise.resolve(office.hears(m, name)).then(answers, e => log?.('trouble', 'land: ' + e.message)) } }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e }), sent = {}
+export async function serve({ slow, valley, log, most, folder, office = new Office({ log }), ...more } = {}) {
+  const crew = rooms({ slow, valley, log, most, folder, office: (m, name, answers) => { Promise.resolve(office.hears(m, name)).then(answers, e => log?.('trouble', 'land: ' + e.message)) } }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e }), sent = {}
   office.stands = () => crew.stands(office.news(sent))
   await office.stands()
-  return { port: at.port, office, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }
+  return { port: at.port, office, saves: crew.saves, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // As many processes as the server gives it cores; with one, all is done here.
@@ -73,7 +73,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   chain.looks(); if (chain.url) setInterval(() => chain.looks(), 60000).unref()
   const all = cores > 1 && await (await import('./crews.js')).crews(cores, { most, log, office })
   if (all) office.stands = () => { for (const c of all) c.stands() }
-  const how = { office, host, port: PORT ? +PORT : undefined, most, pages: PAGES?.split(',') ?? [] }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log })
-  for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); process.exit(0) })
+  const how = { office, host, port: PORT ? +PORT : undefined, most, pages: PAGES?.split(',') ?? [] }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log, folder: process.env.STATE_DIRECTORY || null })
+  for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); s.saves?.(); process.exit(0) })
   console.log(`The referee listens on port ${s.port}, on ${cores} ${cores > 1 ? 'cores' : 'core'}`)
 }

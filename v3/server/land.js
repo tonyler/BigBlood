@@ -69,11 +69,17 @@ export class Office {
     return this.says(you)
   }
   says(you, done, no) {
-    if (done && !no) { this.log('land', done); this.keeps(); this.tidies(); if (STANDS.has(done)) this.stands() }
+    if (done && !no) { this.log('land', done); this.keeps(); this.tidies(STANDS.has(done)) }
     return { ...no ? { no } : done && { done }, book: { ...this.book.shows(this.book.links[you] ?? you, this.clock()), you, chain: this.chain.up } }
   }
   // Land that has changed hands, or whose rent is over, is cleared for whoever comes next.
-  tidies() { const seen = this.book.tidies(this.clock()); if (seen.size) { this.keeps(); this.stands() } }
+  tidies(changed = false) {
+    const seen = this.book.tidies(this.clock()), held = this.held().join()
+    if (seen.size) this.keeps()
+    if (changed || seen.size || held !== this.told) { this.told = held; this.stands() }
+  }
+  // The plots that somebody owns or rents: rides left there stay (src/game/keepers.js).
+  held() { const now = this.clock(); return Object.keys(this.book.plots).filter(id => { const s = this.book.at(id, now); return s.guest || s.owner !== HOUSE }).sort() }
   // One part of a list of pieces, until all of them are there.
   takes(you, { i, of, text }, now) {
     for (const [k, p] of this.parts) if (now - p.at > WAITS) this.parts.delete(k)
@@ -103,11 +109,12 @@ export class Office {
     return this.says(you, 'build', this.book.build(this.book.links[you] ?? you, name, { ...m, title: called(m.title) }, made, old, now))
   }
   // What stands on the plots now, for whoever makes the walls of it: { of, plots }, with the pieces only of plots that
-  // look different from what `sent` says, which is then up to date.
+  // look different from what `sent` says, which is then up to date; and `held`.
   news(sent) {
     const of = this.book.built(), plots = {}
     for (const id of new Set([...Object.keys(sent), ...Object.keys(of)])) if (sent[id] !== of[id]) { plots[id] = this.book.standing(id); if (of[id]) sent[id] = of[id]; else delete sent[id] }
-    return { of, plots }
+    const held = this.held(); this.told = held.join()
+    return { of, plots, held }
   }
   // Takes a work away that should not stand there, without a word about money.
   away(work) { const { works } = this.book; if (!Object.hasOwn(works, work)) return false; this.log('land', `work ${work} "${works[work].title}" taken away by hand`); delete works[work]; this.book.n++; this.keeps(); this.stands(); return true }

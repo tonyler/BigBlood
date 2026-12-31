@@ -48,6 +48,7 @@ for (const [lag, shake] of [[80, 16], [150, 30]]) test(`paint: at ${lag} ms the 
     }
     r.shoots = function (o) {
       const did = shoots.call(this, o), foe = this.fighters.find(f => f !== o), at = saw.get(o.id + o.shot)
+      if (!foe) return did      // that shot was the last of the match
       const [a, b] = [foe.past.at(-6), foe.past.at(-1)]
       if (did && at && a && foe.body && !foe.down && !foe.body.tumble && Math.hypot(a.x - b.x, a.z - b.z) > 0.6) { const f = this.seen(foe, o); off.push(Math.hypot(f.x - at[0], f.z - at[1])) }
       return did

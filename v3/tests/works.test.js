@@ -97,7 +97,7 @@ test('one builds on one’s own land, for what it costs', async () => {
   assert.equal((await make(A, { price: 1 })).no, 'changed')
   assert.equal((await make(A, { price: cost, at: [9, 0] })).no, 'no room')
   assert.equal((await make(A, { price: cost }, [{ do: 'box' }])).no, 'faulty')
-  assert.equal(told.length, 0)
+  assert.equal(told.length, 1, 'whose land it is now, said once'); told.length = 0
   const { book, no } = await make(A, { price: cost })
   assert.equal(no, undefined); assert.equal(book.tokens, START - p.buy - cost); assert.equal(told.length, 1)
   const [w] = book.works; assert.equal(w.title, 'Hut')

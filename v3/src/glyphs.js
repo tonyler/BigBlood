@@ -54,7 +54,7 @@ export const GLYPHS = {
 }
 // Which drawing belongs to which word of the game, see action() and the words in kinds.js.
 export const DRAWS = {
-  'Talk': 'talk', 'Change clothes': 'dress', 'Sit': 'sit', 'Get up': 'rise', 'Drive': 'drive', 'Ride': 'drive', 'Ride along': 'ride', 'Fly': 'fly', 'Get out': 'out', 'To flag': 'flag',
+  'Talk': 'talk', 'Ask': 'talk', 'Change clothes': 'dress', 'Sit': 'sit', 'Get up': 'rise', 'Drive': 'drive', 'Ride': 'drive', 'Ride along': 'ride', 'Fly': 'fly', 'Get out': 'out', 'To flag': 'flag',
   'Let down': 'put', 'Pull up': 'pull',
   'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Put in': 'put', 'Press': 'press', 'Read': 'read', 'See the plots': 'plot', 'See this plot': 'plot',
   'Eat': 'eat', 'Look': 'look', 'Aim': 'splat', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',

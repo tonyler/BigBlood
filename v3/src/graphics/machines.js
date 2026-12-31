@@ -1,4 +1,4 @@
-import { GLSL3, Group, Matrix3, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, GLSL3, Group, InstancedMesh, Matrix3, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import { rounded } from './globe.js'
 import { Kit } from '../world/kit.js'
 import { ground, pool, shore, snow } from '../world/terrain.js'
@@ -154,128 +154,229 @@ export function propeller(k) {
   for (const s of [0, 180]) k.within(0, 0, 0.02, 0, () => { k.board([[-0.045, 0.05], [0.045, 0.05], [0.085, 0.35], [0.075, 0.72], [0.03, 0.86], [-0.03, 0.86], [-0.075, 0.72], [-0.07, 0.35]], -0.014, 0.014, WOOD); k.board([[-0.012, 0.16], [0.012, 0.16], [0.02, 0.70], [-0.02, 0.70]], -0.0165, 0.0165, 'grain 8f5426'); k.board([[-0.066, 0.74], [0.066, 0.74], [0.03, 0.865], [-0.03, 0.865]], -0.016, 0.016, 'f2b632') }, { roll: s })
 }
 
+const panel = k => { windows(k); doorglass(1)(k); doorglass(-1)(k) }
+
 // The soft shadow underneath; every corner of its net lies on the ground.
-const shadeVert = 'out vec2 at;void main(){at=uv*2.-1.;vec4 p=viewMatrix*vec4(position,1.);p.xyz*=.985;gl_Position=projectionMatrix*p;}'
-const shadeFrag = `uniform float weight,square;in vec2 at;out vec4 color;void main(){vec2 q=abs(at);float d=mix(length(at),max(q.x,q.y)*.7+.3*length(at),square);color=vec4(.13,.10,.18,weight*(1.-smoothstep(.45,1.,d)));}`
-const NET = 8, FAR = 700                 // so many metres away it is a dot
+const shadeVert = 'in vec2 how;out vec2 at;flat out vec2 as;void main(){at=uv;as=how;vec4 p=viewMatrix*vec4(position,1.);p.xyz*=.985;gl_Position=projectionMatrix*p;}'
+const shadeFrag = `in vec2 at;flat in vec2 as;out vec4 color;void main(){vec2 q=abs(at);float d=mix(length(at),max(q.x,q.y)*.7+.3*length(at),as.y);color=vec4(.13,.10,.18,as.x*(1.-smoothstep(.45,1.,d)));}`
+const NET = 8, CORNERS = (NET + 1) ** 2, FAR = 700                 // so many metres away it is a dot
 const blurFrag = `uniform float weight;in vec2 at;out vec4 color;void main(){float r=length(at);color=vec4(mix(vec3(.80,.62,.40),vec3(.98,.80,.3),smoothstep(.86,.9,r)),weight*(1.-smoothstep(.95,1.,r))*smoothstep(.1,.25,r));}`
 const blurVert = `uniform vec3 eye;${rounded}out vec2 at;void main(){at=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(rounded((modelMatrix*vec4(position*.87,1.)).xyz),1.);}`
 
 // What is below a ride at a place: the ground, the water, or a floor that would carry it.
 const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z, r.y) < 1 ? pool(x, z, r.y) : -99)
 
-// All that is always there of a machine in one plain shape, the way it stands: far off nobody sees a wheel turn.
+// The shadows of all of them, one mesh: every ride has its own net of corners in it, and only those in sight are drawn.
+class Shades {
+  constructor(most) {
+    const g = new BufferGeometry(), add = (name, size) => { const a = new BufferAttribute(new Float32Array(most * CORNERS * size), size); g.setAttribute(name, a); return a }
+    this.at = add('position', 3); this.how = add('how', 2)
+    const uv = add('uv', 2), net = this.net = []
+    for (let i = 0; i < uv.count; i++) { const k = i % CORNERS; uv.setXY(i, k % (NET + 1) / NET * 2 - 1, floor(k / (NET + 1)) / NET * 2 - 1) }
+    for (let v = 0; v < NET; v++) for (let u = 0; u < NET; u++) { const a = v * (NET + 1) + u, b = a + NET + 1; net.push(a, b, a + 1, b, b + 1, a + 1) }
+    g.setIndex(new BufferAttribute(new Uint16Array(most * net.length), 1)); g.setDrawRange(0, 0)
+    this.mesh = new Mesh(g, new ShaderMaterial({ glslVersion: GLSL3, vertexShader: shadeVert, fragmentShader: shadeFrag, ...soft }))
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.shown = ''
+  }
+  // How dark the one with this number is, and how square.
+  tone(n, weight, square) {
+    const { array } = this.how, at = n * CORNERS * 2
+    if (abs(array[at] - weight) < 0.002 && array[at + 1] === square) return
+    for (let i = 0; i < CORNERS; i++) { array[at + i * 2] = weight; array[at + i * 2 + 1] = square }
+    this.sends(this.how, n)
+  }
+  sends(a, n) { a.addUpdateRange(n * CORNERS * a.itemSize, CORNERS * a.itemSize); a.needsUpdate = true }
+  shows(list) {
+    const key = list.join(), { index } = this.mesh.geometry
+    if (key === this.shown) return
+    this.shown = key
+    list.forEach((n, i) => this.net.forEach((v, k) => { index.array[i * this.net.length + k] = n * CORNERS + v }))
+    index.needsUpdate = true; this.mesh.geometry.setDrawRange(0, list.length * this.net.length); this.mesh.visible = list.length > 0
+  }
+}
+
+// The glass of all that look alike, one mesh: windscreens, and trucks with their doors shut.
+class Panes {
+  constructor(g, clear, most) {
+    this.mesh = new InstancedMesh(g, clear, most); this.mesh.renderOrder = 9; this.mesh.matrixAutoUpdate = false; this.mesh.visible = false; this.many = this.mesh.count = 0; this.moved = false
+  }
+  add({ elements }) {
+    const { array } = this.mesh.instanceMatrix, at = this.many++ * 16
+    for (let i = 0; i < 16; i++) { const was = array[at + i]; array[at + i] = elements[i]; if (array[at + i] !== was) this.moved = true }
+  }
+  sends() {
+    const { mesh } = this
+    if (this.moved || mesh.count !== this.many) { mesh.count = this.many; mesh.instanceMatrix.needsUpdate = true; if (this.many) mesh.computeBoundingSphere() }
+    mesh.visible = this.many > 0; this.many = 0; this.moved = false
+  }
+}
+
+// Several parts of a machine in one shape, the way they stand.
 const WHOLE = STEPS[1][0] + 8
-function whole({ parts, blade }) {
-  const some = parts.filter(m => m !== blade && m.visible), at = new Vector3(), way = new Matrix3()
-  const lists = some.map(({ geometry: { attributes: { position, normal, tint, look }, index }, matrix }) => {
-    const p = position.array.slice(), n = normal.array.slice(); way.setFromMatrix4(matrix)
+function fused(all) {
+  const at = new Vector3(), way = new Matrix3()
+  const lists = all.map(({ lists: { position, normal, tint, look, index }, matrix }) => {
+    const p = position.slice(), n = normal.slice(); way.setFromMatrix4(matrix)
     for (let i = 0; i < p.length; i += 3) { at.fromArray(p, i).applyMatrix4(matrix).toArray(p, i); at.fromArray(n, i).applyMatrix3(way).toArray(n, i) }
-    return { position: p, normal: n, tint: tint.array, look: look.array, index: index.array }
+    return { position: p, normal: n, tint, look, index }
   })
-  return new Mesh(shaped(plain(joined(lists), STEPS[1][1], WRITTEN)), some[0].material)
+  return joined(lists)
 }
 export class Machines {
   constructor(valley, signs, rides) {
     this.rides = rides; this.valley = valley; this.close = valley.quality.close ** 2
     // The same thing twice is drawn once.
     const drawn = new Map(), of = (draw, turn = 180, key = draw) => { if (!drawn.has(key)) drawn.set(key, made(draw, turn)); return drawn.get(key) }
-    this.sets = rides.list.map(ride => {
+    this.wholes = new Map(); this.stills = new Map(); this.frame = this.made = 0
+    this.shades = new Shades(rides.list.length); valley.scene.add(this.shades.mesh); valley.lowly.push(this.shades.mesh)
+    const clear = glass(valley.uniforms), lots = [['truck', panel], ['boat', screen], ['plane', panes]]
+    this.panes = Object.fromEntries(lots.map(([kind, draw]) => { const p = new Panes(of(draw), clear, rides.list.filter(r => r.kind === kind || r.family === kind && kind === 'plane').length); valley.scene.add(p.mesh); valley.lowly.push(p.mesh); return [kind, p] }))
+    this.builds = ride => {
+      const same = this.same(ride), once = (name, draw) => of(draw, 180, same + name)
       const body = new Group(), own = { ...none(), stands: { value: body.matrixWorld }, size: { value: [ride.half * 0.8, ride.long * 0.8] } }, skin = painted(valley, signs, own, true), parts = [], add = (g, parent = body) => { const m = new Mesh(g, skin); parent.add(m); parts.push(m); return m }
       body.matrixAutoUpdate = true
       valley.scene.add(body)
-      const shade = new Mesh(new PlaneGeometry(2, 2, NET, NET), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: shadeVert, fragmentShader: shadeFrag, ...soft, uniforms: { weight: { value: 0.5 }, square: { value: 0 } } }))
-      shade.frustumCulled = false; shade.renderOrder = 5
-      valley.scene.add(shade); valley.lowly.push(shade)
-      const set = { ride, own, body, shade, parts, marks: 0, throws: 0, turn: 0 }, [x, y, z] = ride.seats[0]
+      const set = { ride, own, body, parts, marks: 0, throws: 0, turn: 0 }, [x, y, z] = ride.seats[0]
       const loose = list => list.map(([draw, [x, y, z], pull, rub, far]) => { const m = add(of(draw)); m.position.set(-x, y, -z); return { m, pull, rub, far, a: 0, b: 0, va: 0, vb: 0 } })
       if (ride.family === 'car') {
         const steel = ride.kind === 'truck', dye = draw => steel && ride.coat ? dyed(ride.coat, draw) : draw
-        add(made(steel ? dye(truck) : buggy(ride.coat, ride.board)))
+        add(once('body', steel ? dye(truck) : buggy(ride.coat, ride.board)))
         set.wheels = ride.make.wheels.map(() => { const m = add(of(steel ? wheel : tyre)); m.rotation.order = 'YXZ'; return m })
         set.helm = add(of(steering, 0)); set.helm.position.set(x, y + 0.44, z - 0.285)
         set.brakes = add(of(steel ? braking : stopping))
         valley.heavy.push(ride)
         // Loose things: they swing after every bump. Each is where it hangs, and how it moves.
         if (steel) {
-          set.doors = [1, -1].map(s => add(made(dye(door(s))))); set.ajar = [0, 0]
+          set.doors = [1, -1].map(s => add(once('door' + s, dye(door(s))))); set.ajar = [0, 0]
           add(of(pillars))
-          const clear = glass(valley.uniforms), see = (draw, parent) => { const m = new Mesh(made(draw), clear); m.renderOrder = 9; parent.add(m); valley.lowly.push(m) }
+          const see = (draw, parent) => { const m = new Mesh(once(parent === body ? 'glass' : 'glass' + set.doors.indexOf(parent), draw), clear); m.renderOrder = 9; parent.add(m); valley.lowly.push(m) }
           see(windows, body); set.doors.forEach((d, i) => see(doorglass(i ? -1 : 1), d))
+          set.clear = [body.children.at(-1), ...set.doors.map(d => d.children[0])]
           set.backs = add(of(backing))
           set.loose = loose([[nod, NOD, 330, 5, 0.5], [dice, DICE, 60, 1.6, 1], [aerial, AERIAL, 150, 2.2, 0.35]])
         } else set.loose = loose([[aerial, FLAG, 150, 2.2, 0.5]])
       } else if (ride.kind === 'jet') {
-        add(made(jet(ride.coat)))
+        add(once('body', jet(ride.coat)))
         const [y, z] = ride.make.bars.at
         set.bars = add(of(bars)); set.bars.position.set(0, y, z); set.loose = []
       } else if (ride.family === 'boat') {
-        add(made(boat(ride.coat)))
+        add(once('body', boat(ride.coat)))
         set.helm = add(of(steering, 0)); set.helm.position.set(x, y + 0.44, z - 0.285)
-        set.motor = add(made(motor(ride.coat))); set.motor.position.set(-MOTOR[0], MOTOR[1], -MOTOR[2])
-        const m = new Mesh(made(screen), glass(valley.uniforms)); m.renderOrder = 9; body.add(m); valley.lowly.push(m)
+        set.motor = add(once('motor', motor(ride.coat))); set.motor.position.set(-MOTOR[0], MOTOR[1], -MOTOR[2])
         set.loose = loose([[aerial, PENNANT, 150, 2.2, 0.4]])
       } else {
-        add(made(flown(ride.coat, plane, rides.list.filter(r => r.family === 'plane').indexOf(ride) + 1)))
-        const clear = new Mesh(of(panes), glass(valley.uniforms)); clear.renderOrder = 9; body.add(clear); valley.lowly.push(clear)
+        add(once('body', flown(ride.coat, plane, rides.list.filter(r => r.family === 'plane').findIndex(r => r.coat === ride.coat) + 1)))
         set.blade = add(of(propeller)); set.blade.position.set(0, 0.95, -1.97)
         set.blur = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: blurVert, fragmentShader: blurFrag, ...soft, uniforms: { eye: valley.uniforms.eye, ball: valley.uniforms.ball, weight: { value: 0 } } }))
         set.blur.position.set(0, 0.95, -1.99); set.blur.renderOrder = 11; body.add(set.blur)
-        set.rudder = add(made(flown(ride.coat, rudder))); set.rudder.position.set(0, 0.95, 2.62)
+        set.rudder = add(once('rudder', flown(ride.coat, rudder))); set.rudder.position.set(0, 0.95, 2.62)
         set.lift = add(of(flap)); set.lift.position.set(0, 1.03, 2.55)
         set.lean = [-1, 1].map(s => { const m = add(of(aileron)); m.position.set(s * 2.62, 1.985, -0.04); return m })
       }
       return set
-    })
+    }
+    // One that is nowhere to be seen is drawn when it is first brought out.
+    this.sets = []; this.of = new Map()
+    this.comes()
   }
+  comes() { for (const r of this.rides.list) if (!r.away && !this.of.has(r)) { const set = this.builds(r); set.n = this.sets.length; this.of.set(r, set); this.sets.push(set) } }
+  same({ kind, coat = '', board = '' }) { return kind + coat + board }
   update(dt, traces, clock) {
     const { eye, cab, cabs } = this.valley.uniforms
     let roofed = null, least = 80
+    const shades = []
+    this.comes(); this.frame++
     for (const set of this.sets) {
-      const { ride: r, body, shade, own } = set, u = shade.material.uniforms, away = hypot(r.x - eye.value.x, r.z - eye.value.z)
+      const { ride: r, body, own } = set, away = hypot(r.x - eye.value.x, r.z - eye.value.z)
+      if (r.away) { body.visible = false; continue }
       body.position.set(r.x, r.y, r.z); body.quaternion.copy(r.turn)
       body.visible = away < min(r.family === 'plane' ? FAR : FAR * this.close, this.valley.haze.reach(r.y))
       // Their full shapes lie pressed together while nobody is near, see stowed.js.
       const { plainer } = this.valley, { stowed } = plainer, there = m => stowed.ready(m.geometry)
-      if (set.full && body.visible && (!plainer.on || away < STEPS[0][0] + this.valley.ahead)) for (const g of set.full) stowed.ready(g)
-      // Far off, where phones draw everything plainer, the body, wheels and doors are one shape and one call.
-      const far = away > WHOLE - (set.whole?.visible ? 3 : 0), one = !!set.whole && body.visible && (far || !set.parts.every(there))
-      if (body.visible && !(one ? !set.blade || there(set.blade) : set.parts.every(there))) body.visible = false
-      if (set.whole && set.whole.visible !== one) { set.whole.visible = one; for (const m of set.parts) if (m !== set.blade) m.layers.mask = one ? 0 : 1 }
-      if (body.visible) for (const m of set.parts) if (!one || !far || m === set.blade) plainer.suit(m, away)
+      // Asked before any of them is made plainer: from then on it is not the full shape that hangs there.
+      set.full ??= set.parts.map(m => stowed.keep(m.geometry, { stays: !plainer.on }))
+      // Parked, with nobody in it, nothing on it moves: then it is one shape and one call however near, and its parts are
+      // only fetched for whoever could get in. Far off nobody sees a wheel turn: there phones always draw one shape.
+      const still = body.visible && this.rests(set), far = away > WHOLE - (set.one && set.one === set.whole ? 3 : 0)
+      if (still && !set.still) this.stands(set)
+      const parked = still && !!set.still && there(set.still)
+      if (body.visible && (!plainer.on || away < (parked ? 6 : STEPS[0][0]) + this.valley.ahead)) for (const g of set.full) stowed.ready(g)
+      const one = !body.visible ? null : parked ? set.still : set.whole && (far || !set.parts.every(there)) ? set.whole : null
+      if (body.visible && !(one ? one === set.still || !set.blade || there(set.blade) : set.parts.every(there))) body.visible = false
+      if (set.one !== one) {
+        set.one = one
+        for (const m of [set.whole, set.still]) if (m) m.visible = m === one
+        for (const m of set.parts) m.layers.mask = one && (m !== set.blade || one === set.still) ? 0 : 1
+        if (set.clear) for (const m of set.clear) m.layers.mask = one ? 0 : 1      // its doors are shut then
+      }
+      if (body.visible) if (parked) plainer.suit(set.still, away); else for (const m of set.parts) if (!one || !far || m === set.blade) plainer.suit(m, away)
       own.mud.value = r.mud ?? [0, 0.56, 0.67, 0.78][r.dents]
       if (r.cab && away < least) { least = away; roofed = body }
-      const under = set.low = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]
-      this.lay(set, w * (1 + high * 0.02), l * (1 + high * 0.02))
-      u.weight.value = (plane ? 0.42 : 0.62) / (1 + high * 0.05); u.square.value = plane ? 0 : 1
+      const under = below(r, r.x, r.z), high = max(0, r.y - under), plane = r.family === 'plane', [w, l] = plane ? [2.4, 2.1] : [r.half * 1.28, r.long * 1.155]
+      if (away < 260) { shades.push(set.n); this.lay(set, w * (1 + high * 0.02), l * (1 + high * 0.02)); this.shades.tone(set.n, (plane ? 0.42 : 0.62) / (1 + high * 0.05), plane ? 0 : 1) }
       if (plane) this.plane(set, dt, traces, clock); else if (r.family === 'boat') this.boat(set, dt, traces, clock); else this.car(set, dt, traces)
       body.updateMatrixWorld(true)            // the valley's scene leaves this to whoever moves
-      if (set.whole === undefined) { set.whole = this.valley.plainer.on ? whole(set) : null; if (set.whole) { set.whole.visible = false; body.add(set.whole) } }
-      set.full ??= set.parts.map(m => stowed.keep(m.geometry, { stays: !plainer.on }))
+      if (body.visible && (!set.clear || set.one)) this.panes[r.family === 'plane' ? 'plane' : r.kind]?.add(body.matrixWorld)
+      if (set.whole === undefined) { set.whole = plainer.on ? this.plain(set) : null; if (set.whole) { set.whole.visible = false; body.add(set.whole) } }
     }
+    this.shades.shows(shades); for (const p of Object.values(this.panes)) p.sends()
     // Nothing that grows shows inside a roofed car. There is one such room at a time: the nearest.
     cabs.value = roofed ? 1 : 0
     if (roofed) cab.value.copy(roofed.matrixWorld).invert()
     for (const [x, y, z] of this.valley.crushed.splice(0)) traces.spray('grass', x, y + 0.25, z, 3, 1.6, { v: [0, 0.8, 0], kind: CLOD, size: 0.035, wide: 0.25, floor: y })
   }
+  // Whether it stands there the way it was left, with nothing about it that could move.
+  rests({ ride: r, turn, loose, ajar }) {
+    return r.who.every(w => w === null) && !r.dents && !r.wreck && !r.flying && r.lit !== 1 && abs(r.vx) + abs(r.vz) < 0.05 && !(abs(r.wheel ?? 0) > 0.02) && !(r.blades > 0) && abs(sin(turn)) < 0.01 &&
+      !r.sag?.some(v => abs(v) > 0.05) && !r.flaps?.some(v => abs(v) > 0.02) && !ajar?.some(v => v > 0.01) && !loose?.some(q => abs(q.a) + abs(q.b) > 0.01)
+  }
+  // Those that look the same share a shape, one is made at a time. What it shares with others may lie pressed already, and then takes a moment.
+  fuses(all, set, parts, shape) {
+    const same = this.same(set.ride)
+    if (!all.has(same)) {
+      const { stowed } = this.valley.plainer, some = set.parts.map((m, i) => [m, set.full[i]]).filter(([m]) => parts(m) && m.visible), got = []
+      let left = some.length
+      all.set(same, null)
+      some.forEach(([m, g], i) => {
+        const matrix = m.matrix.clone()
+        stowed.lists(g, (lists, own) => {
+          got[i] = { matrix, lists: own ? lists : Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.slice()])) }
+          if (!--left) all.set(same, shaped(shape(fused(got))))
+        })
+      })
+    }
+    return all.get(same)
+  }
+  plain(set) {
+    const g = this.fuses(this.wholes, set, m => m !== set.blade, lists => plain(lists, STEPS[1][1], WRITTEN))
+    return g ? new Mesh(g, set.parts[0].material) : undefined
+  }
+  stands(set) {
+    // It has been drawn in parts at least once, so that all of them are where they belong; and never two of these in one go.
+    if (set.whole === undefined || !this.stills.has(this.same(set.ride)) && this.frame - this.made < 10) return
+    if (!this.stills.has(this.same(set.ride))) this.made = this.frame
+    const g = this.fuses(this.stills, set, () => true, lists => lists), { plainer } = this.valley
+    if (!g) return
+    plainer.stowed.keep(g, { stays: !plainer.on })
+    set.still = new Mesh(g, set.parts[0].material); set.still.visible = false; set.body.add(set.still)
+  }
   behind(off) {
-    for (const { ride: r, body, shade, low } of this.sets) {
+    for (const { ride: r, body } of this.sets) {
+      if (r.away) continue
       const w = r.family === 'plane' ? 5 : 3.6
       off.bounds(body, r.x - w, r.y - 1.2, r.z - w, r.x + w, r.y + 3.6, r.z + w)
-      off.bounds(shade, r.x - w, low - 2, r.z - w, r.x + w, low + 2, r.z + w)
     }
   }
   // The shadow stays on the ground, or on the water, and grows pale when the plane climbs.
   lay(set, w, l) {
-    const { ride: r, shade } = set, p = shade.geometry.attributes.position, s = sin(r.yaw), c = cos(r.yaw), key = r.x + r.z * 3 + r.yaw * 7 + w
-    shade.visible = hypot(r.x - this.valley.uniforms.eye.value.x, r.z - this.valley.uniforms.eye.value.z) < 260
-    if (set.laid === key || !shade.visible) return
+    const { ride: r } = set, { at, sends } = this.shades, s = sin(r.yaw), c = cos(r.yaw), key = r.x + r.z * 3 + r.yaw * 7 + w
+    if (set.laid === key) return
     set.laid = key
-    for (let i = 0; i < p.count; i++) {
+    for (let i = 0; i < CORNERS; i++) {
       const a = (i % (NET + 1) / NET * 2 - 1) * w, b = (floor(i / (NET + 1)) / NET * 2 - 1) * l, x = r.x + a * c - b * s, z = r.z + a * s + b * c
-      p.setXYZ(i, x, below(r, x, z) + 0.03, z)
+      at.setXYZ(set.n * CORNERS + i, x, below(r, x, z) + 0.03, z)
     }
-    p.needsUpdate = true
+    sends(at, set.n)
   }
   car(set, dt, traces) {
     const { ride: r, wheels, helm, doors, brakes, backs, loose } = set, { droop, bump, wheels: axles } = r.make
@@ -376,6 +477,8 @@ export class Machines {
   plane(set, dt, traces, clock) {
     const { ride: r, blade, blur, rudder, lift, lean } = set
     set.turn += r.blades * dt * 55
+    // When the engine is off it swings on until it is upright again.
+    if (r.blades < 0.01) { const up = Math.round(set.turn / PI) * PI; set.turn = abs(up - set.turn) < 0.004 ? up : set.turn + (up - set.turn) * min(1, dt * 2) }
     blade.rotation.z = set.turn; blade.visible = r.blades < 0.55
     blur.visible = r.blades > 0.2; blur.material.uniforms.weight.value = 0.42 * min(1, (r.blades - 0.2) * 2) * (0.85 + 0.15 * sin(clock * 47))
     const [roll, up, yaw] = r.flaps

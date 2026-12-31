@@ -1,13 +1,15 @@
 import { ground } from './terrain.js'
+import { tidy } from '../character/looks.js'
 
 // Where the way to the sea ends: a jetty the boats lie at, steps down into the water at its end,
 // and out in the bay a ramp that floats, for whoever would rather jump than sail.
 const { min } = Math
 const WOOD = 'planks 9a6c42', DARK = 'planks 6f4a30', ROPE = 'e2cfa0', RED = 'e2543f', WHITE = 'fff6e2'
+const MARLIN = tidy({ coat: 'blue', hat: 'cap', hatColour: 'cream', top: 'stripes', topColour: 'coral', bottom: 'trousers', bottomColour: 'navy', shoes: 'boots', shoesColour: 'sun', beard: 'goatee', hairColour: 'ash' })
 export const JETTY = { x: 424, z: 112, from: 412, to: 441, half: 1.5, high: 0.75 }
 export const RAMP = { x: 474, z: 112, long: 7, half: 2.6, low: -0.55, high: 1.45 }
 
-function jetty(shell) {
+function jetty(shell, inside) {
   const a = JETTY.from - JETTY.x, b = JETTY.to - JETTY.x, { half, high } = JETTY
   for (let x = a + 0.25, i = 0; x < b; x += 0.5, i++) shell.box(x, high - 0.09, 0.02 * (i % 3 - 1), 0.455, 0.09, 2 * half + 0.05 * (i * 7 % 3), i % 5 === 3 ? 'planks 8a5e3a' : WOOD, { bevel: 0.02, turn: (i * 5 % 7 - 3) * 0.18 })
   for (const s of [-1, 1]) shell.box((a + b) / 2, high - 0.27, s * (half - 0.35), b - a, 0.18, 0.16, DARK, { bevel: 0.02 })
@@ -22,6 +24,8 @@ function jetty(shell) {
   for (let i = 0; i < 7; i++) shell.box(b + 0.28 + i * 0.5, high - 0.29 - i * 0.2, 0, 0.5, 0.09, 2 * half - 0.2, i % 2 ? WOOD : 'planks 8a5e3a', { bevel: 0.02 })
   for (const s of [-1, 1]) shell.bar([b, high - 0.25, s * (half - 0.3)], [b + 3.7, high - 1.73, s * (half - 0.3)], 0.06, DARK, 6)
   shell.solid(b, -half + 0.1, b + 3.6, half - 0.1, -1, high - 0.02, -1.42)
+  // Marlin keeps the boats, see game/keepers.js.
+  inside.dog(-7.3, 0.85, -60, { name: 'Marlin', keeper: 'boat', look: MARLIN, doing: { loop: 'talk' }, lines: ['Slow is dry. Fast is fun.', 'The red ramp out there? I never told you about it.', 'Back? You can swim. I have seen you try.'] }, high)
   // What lies about: a coil of rope, two boxes and a ring to throw to whoever swims.
   shell.lathe(-6.2, high, 0.95, [[0.3, 0], [0.33, 0.05], [0.3, 0.1], [0.27, 0.14], [0.14, 0.14], [0.12, 0.02]], ROPE, { sides: 16 })
   shell.box(-9.3, high, -0.95, 0.7, 0.55, 0.6, 'planks b98a52', { bevel: 0.03, solid: true, turn: 0 }).box(-8.55, high, -1.02, 0.5, 0.4, 0.5, 'planks a57846', { bevel: 0.03, solid: true, turn: 0 })

@@ -28,7 +28,7 @@ export function world() {
     return [f.b[0] + x0 - 5, f.b[4] + y0 - 5, f.b[1] + z0 - 5, f.b[2] + x1 + 5, f.b[5] + y1 + 5, f.b[3] + z1 + 5]
   })
   // Rides sink into their springs in the first seconds. Every page sees that, so it is done here as well.
-  const parked = new Rides(walls).list.map(r => { for (let n = 0; n < 240; n++) r.update(1 / 60, {}); return r.pack() })
+  const parked = new Rides(walls).list.filter(r => !r.spare).map(r => { for (let n = 0; n < 240; n++) r.update(1 / 60, {}); return r.pack() })
   // The doors in the mountain stand in the ground of all valleys; how far each is open is up to its judge.
   return { walls, town, items, course, floats, parked, ages: new Ages(walls), heart: new Heart(walls), start: { x: 53.4, z: 105, foot: ground(53.4, 105), yaw: -1.62 } }
 }

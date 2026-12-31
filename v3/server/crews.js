@@ -17,7 +17,7 @@ if (process.env.CREW) {
   const says = m => { if (process.connected) process.send(m, () => {}) }
   // What was asked at the land office, until the answer comes: that sits at the door.
   const asked = new Map(); let asks = 0
-  const r = here = rooms({ numbers, most, log: (...log) => says({ log }), changed: () => tells(), office: (m, name, answers) => { asked.set(++asks, answers); says({ land: { n: asks, m, name } }) } })
+  const r = here = rooms({ numbers, most, folder: process.env.STATE_DIRECTORY || null, log: (...log) => says({ log }), changed: () => tells(), office: (m, name, answers) => { asked.set(++asks, answers); says({ land: { n: asks, m, name } }) } })
   const tells = () => {
     const keys = {}; for (const n of [...numbers, ...r.owns.keys()]) { const j = r.owns.get(n) ?? r.judges[numbers.indexOf(n)]; for (const p of j.players.values()) keys[p.key] = n; for (const k of j.naps.keys()) keys[k] = n }
     says({ is: { rooms: numbers.map(n => r.room(n)), sizes: numbers.map(n => r.size(n)), keys, owns: [...r.owns.keys()], busy: r.busy(), crowded: r.crowded() } })
@@ -29,7 +29,8 @@ if (process.env.CREW) {
     if (!socket) { says({ gone: token }); return }
     r.enters(n, q, socket, Buffer.from(head, 'base64'), () => says({ gone: token }))
   })
-  process.on('disconnect', () => process.exit(0))
+  const ends = () => { r.saves(); process.exit(0) }
+  process.once('disconnect', ends); process.once('SIGTERM', ends); process.once('SIGINT', ends)
   setInterval(tells, TELLS); tells()
 }
 

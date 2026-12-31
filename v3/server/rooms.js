@@ -1,6 +1,9 @@
 // The valleys of one process and the lines of all who are in them. Every valley has its own judge; the ground,
 // the trees and the houses are there once.
 import { performance } from 'node:perf_hooks'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { rename, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { WebSocketServer } from 'ws'
 import { SPEAKS } from '../src/game/steps.js'
 import { STAMP } from '../src/game/stamp.js'
@@ -13,13 +16,14 @@ const { max, min } = Math
 // `parcel`: thousandths of a second pictures wait for each other. `home`: lines from one address at once; `knocks`: how many it may open in a row, and `again` seconds for each more.
 // For one process, that is one core: `all`, players; `valleys`; `own`, valleys with a word; `rounds`, fights at once, the dearest thing
 // there is; `busy`, the part of its time it may be at work before it takes nobody new.
-export const LIMITS = { all: 60, rounds: 16, busy: 0.75, valleys: 4, own: 12, bytes: 4096, messages: 150, home: 12, knocks: 30, again: 2, behind: 262144, quiet: 20, parcel: 15 }
+export const LIMITS = { all: 60, rounds: 16, busy: 0.75, valleys: 4, own: 12, bytes: 4096, messages: 150, home: 12, knocks: 30, again: 2, behind: 262144, quiet: 20, parcel: 15, saves: 10 }
 // Why it closes a line: the page is older or newer than this; it went on too long with nonsense; no room.
 export const CLOSES = { old: 4001, rude: 1008, full: 1013 }
 // Some valleys and all who are in them, in one process. `numbers`: which ones; `most`: players in one valley.
 // `office`: whom to ask about land, see land.js.
+// `folder`: where it is kept in which valley which ride was left, if there is a place that lasts.
 // `slow`: a page may ask for a slow line, `?lag=150&shake=40` in thousandths of a second; for tests only.
-export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS.valleys }, (_, n) => n), slow = false, valley = world(), log = () => {}, changed = () => {}, office = null } = {}) {
+export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS.valleys }, (_, n) => n), slow = false, valley = world(), log = () => {}, changed = () => {}, office = null, folder = null } = {}) {
   const lines = new Map(), owns = new Map(), makes = () => Object.assign(new Judge(valley, (id, m) => {
     const line = lines.get(id)
     if (!line) return
@@ -27,11 +31,34 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
     if (line.bufferedAmount > LIMITS.behind) { if (!(m instanceof Uint8Array)) line.terminate(); return }
     line.says(m instanceof Uint8Array ? m : JSON.stringify(m))
   }, undefined, most), { tight: kind => tight(kind), office }), judges = numbers.map(makes)
+  // Where the rides stand outlives this process; in valleys with a word only for as long as it runs.
+  const written = new Map(), words = new Map(), file = n => join(folder, `rides-${n}.json`)
+  let writing = false, held = office ? null : new Set()
+  for (const j of judges) j.fleet.held = held
+  if (folder) numbers.forEach((n, i) => {
+    let text = null
+    try { text = readFileSync(file(n), 'utf8') } catch { return }
+    try { judges[i].road.loads(JSON.parse(text)) } catch (e) { log('trouble', `${file(n)}: ${e.message}`) }
+    written.set(n, judges[i].road.news)
+  })
+  const saves = async () => {
+    if (writing) return
+    writing = true
+    for (const [i, n] of numbers.entries()) { const { road } = judges[i]; if (written.get(n) !== road.news) try { written.set(n, road.news); await writeFile(file(n) + '.new', JSON.stringify(road.keeps())); await rename(file(n) + '.new', file(n)) } catch (e) { log('trouble', `${file(n)}: ${e.message}`) } }
+    writing = false
+  }
+  const savings = folder && setInterval(saves, LIMITS.saves * 1000)
+  const savesNow = () => { if (folder) for (const [i, n] of numbers.entries()) try { writeFileSync(file(n) + '.last', JSON.stringify(judges[i].road.keeps())); renameSync(file(n) + '.last', file(n)) } catch (e) { log('trouble', `${file(n)}: ${e.message}`) } }
   lays(valley)
   // What players have built stands in all valleys alike. One plot after the other, so that no game waits long for it.
   const estate = valley.estate = new Estate(valley.walls.blocks)
   let built = {}, busy = Promise.resolve()
-  const stands = ({ of, plots }) => busy = busy.then(async () => {
+  const stands = ({ of, plots, held: now }) => {
+    if (now) { held = new Set(now); for (const j of every()) j.road.holds(held) }
+    return busy = busy.then(() => builds(of, plots))
+  }
+  const builds = async (of, plots) => {
+    if (!Object.keys(plots).length) return      // only whose the land is has changed
     for (const [id, works] of Object.entries(plots)) try {
       const was = (estate.of(id) ?? '').split(' ')
       if (works.length) estate.puts(id, of[id], await plans(id, works)); else estate.clears(id)
@@ -40,7 +67,7 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
     } catch (e) { log('trouble', `what stands on ${id}: ${e.message}`) }
     built = of
     for (const j of every()) j.all({ t: 'built', of })
-  })
+  }
   const piled = new Map(), sends = line => { piled.get(line)?.uncork(); piled.delete(line) }, parcels = setInterval(() => { for (const line of piled.keys()) sends(line) }, LIMITS.parcel)
   // How much there is to do. Everybody who plays already goes before whoever wants to come in.
   const every = () => [...judges, ...owns.values()], load = { is: 0, last: performance.eventLoopUtilization() }
@@ -57,7 +84,7 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
       if (n === null) { closes(CLOSES.full); return }
       // Page and referee must play the very same game.
       if ((ask.get('v') ?? String(SPEAKS)) !== String(SPEAKS) || (ask.get('s') ?? STAMP) !== STAMP) { closes(CLOSES.old); return }
-      if (typeof n === 'string' && !owns.has(n)) owns.set(n, makes())
+      if (typeof n === 'string' && !owns.has(n)) { const j = makes(); j.fleet.held = held; j.road.loads(words.get(n)); owns.set(n, j) }
       const judge = judgeOf(n), late = k => slow ? max(0, min(2000, +ask.get(k) || 0)) : 0, lag = late('lag') / 2, shake = late('shake')
       // Words keep their order, however late they are.
       const way = does => { const queue = []; let last = 0; return lag + shake ? what => { last = max(last, Date.now() + lag + Math.random() * shake); queue.push(what); setTimeout(() => does(queue.shift()), last - Date.now()) } : does }
@@ -100,12 +127,12 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
       line.on('close', () => { clearInterval(tick); piled.delete(line); if (lines.get(id) === line) { try { judge.leave(id, back) } catch (e) { log('trouble', e.stack); judge.players.delete(id) } lines.delete(id) } log('out', named, judge.players.size); changed() })
     })
   }
-  const beat = setInterval(() => { for (const [word, j] of owns) if (!j.players.size && !j.naps.size) owns.delete(word); for (const j of [...judges, ...owns.values()]) if (j.players.size || j.naps.size) { try { j.step() } catch (e) { log('trouble', e.stack) } } else j.last = null }, 50)
+  const beat = setInterval(() => { for (const [word, j] of owns) if (!j.players.size && !j.naps.size) { words.delete(word); words.set(word, j.road.keeps()); if (words.size > 50) words.delete(words.keys().next().value); owns.delete(word) } for (const j of [...judges, ...owns.values()]) if (j.players.size || j.naps.size) { try { j.step() } catch (e) { log('trouble', e.stack) } } else j.last = null }, 50)
   return {
-    numbers, judges, owns, enters, stands, crowded, busy: () => load.is,
+    numbers, judges, owns, enters, stands, crowded, saves: savesNow, busy: () => load.is,
     // Places for somebody new. Whoever lost the line a moment ago finds its own still free.
     room: n => { const j = judgeOf(n); return j ? most - j.players.size - j.naps.size : most }, size: n => judgeOf(n)?.players.size ?? 0,
     knows: key => key ? [...owns.keys(), ...numbers].find(n => judgeOf(n).knows(key)) ?? null : null,
-    close: () => { clearInterval(beat); clearInterval(parcels); clearInterval(weighs); for (const l of wires.clients) l.terminate() }
+    close: () => { savesNow(); clearInterval(savings); clearInterval(beat); clearInterval(parcels); clearInterval(weighs); for (const l of wires.clients) l.terminate() }
   }
 }

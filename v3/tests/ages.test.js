@@ -77,7 +77,7 @@ test('shut it lets nobody through, open it leads to the vault and the truck that
   assert.ok(walk() < way.length && w.z < GATE.z, `${[w.x - X, w.z - Z]}`)
   for (const s of [-3, -1.8, 1.8, 3]) { Object.assign(w, { x: X, z: Z + 11, foot: ground(X, Z + 11, 31) }); for (let n = 0; n < 500; n++) { w.yaw = atan2(X + s - w.x, w.z - Z - 18); if (n % 50 === 0) w.jump = true; w.update(1 / 60, 0, 1) } assert.ok(w.z < GATE.z, `past it at ${s}`) }
   a.up = 1; a.until = 1e9; a.update(0.01, []); assert.equal(walk(), way.length, `${[w.x - X, w.z - Z]}`)
-  const klin = new Rides(walls).list.at(-1); assert.equal(klin.name, 'Klin'); assert.ok(below(klin.x, klin.z, klin.y) && hypot(klin.x - VAULT[0], klin.z - VAULT[1]) < 4 && ROAR.length > 3)
+  const klin = new Rides(walls).list.filter(r => !r.spare).at(-1); assert.equal(klin.name, 'Klin'); assert.ok(below(klin.x, klin.z, klin.y) && hypot(klin.x - VAULT[0], klin.z - VAULT[1]) < 4 && ROAR.length > 3)
 })
 test('a paw in stone stands at four places far apart, and each can be read', () => {
   const town = village(), spots = new Spots(town), walls = new Float32Array(0), stones = town.uses.filter(u => u.does.startsWith('paw')); walls.blocks = new Blocks(town.solids)

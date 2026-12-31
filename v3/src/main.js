@@ -26,6 +26,7 @@ import { bands } from './audio/bands.js'
 import { engines } from './audio/engines.js'
 import { howl } from './audio/gale.js'
 import { Rides } from './game/rides.js'
+import { answer } from './game/keepers.js'
 import { Watch } from './game/watch.js'
 import { Doing } from './character/moves.js'
 import { hire, sewn, warm } from './character/wardrobe.js'
@@ -505,12 +506,29 @@ function meet(t) {
   else if (spot?.vine) { spots.grab(walker, spot.vine); company.asks(); play('creak') }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
   else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else if (spot.use.word === 'Read') { const [who, what] = ages.read(spot.use.does); tell(who, what, t) } else if (spot.use.does.startsWith('land')) land.show(spot.use.does.slice(5)); else games.show('shop', spot.use.does); return }
-  else if (spot?.folk) {
-    const line = spots.line(spot.folk), time = tell(spot.folk.name, line, t)
-    view.folk.speak(spot.folk, Math.min(time - 0.8, line.length * 0.05))
-    yap(spot.folk, line)
-  } else return
+  else if (spot?.folk?.keeper) fetches(spot.folk)
+  else if (spot?.folk) speaks(spot.folk, spots.line(spot.folk), t)
+  else return
   press.interact = false
+}
+function speaks(folk, line, t) {
+  const time = tell(folk.name, line, t)
+  view.folk.speak(folk, Math.min(time - 0.8, line.length * 0.05))
+  yap(folk, line)
+}
+// Ace, Sprocket and Marlin bring out a plane, a car or a boat, see game/keepers.js. With a referee he picks it, for everybody in the valley.
+let keeper = null
+function fetches(folk) {
+  keeper = folk
+  if (company.boss && company.net.up) { company.net.raw(JSON.stringify({ t: 'ride', k: folk.keeper })); return }
+  const { r, gone, no } = rides.brings(folk.keeper, 'me', Date.now() / 1000, [walker, ...rides.eyes])
+  for (const one of [gone, r]) if (one) company.fleet.takes(one)
+  company.keeper({ i: rides.list.indexOf(r), no, swap: gone })
+}
+company.keeper = ({ i, no, swap }) => {
+  if (!keeper) return
+  speaks(keeper, answer(keeper.keeper, { name: rides.list[i]?.name, no, swap }) + (no || swap ? '' : ' ' + spots.line(keeper)), performance.now())
+  keeper = null
 }
 // Dogs talk in little yaps, each in a pitch of its own.
 function yap({ name, at }, line) {

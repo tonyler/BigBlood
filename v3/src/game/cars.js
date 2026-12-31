@@ -34,9 +34,9 @@ export class Car extends Ride {
     this.make = { ...MAKE, ...make }; this.family = 'car'
     this.reset()
   }
-  reset() {
+  reset(at = this.home) {
     Object.assign(this, { wheel: 0, wish: 0, aft: 0, gas: 0, mud: 0, slip: 0, whirl: 0, lit: 0, on: 4, drift: 0, over: 0, afloat: 0, w: [0, 0, 0], rolled: [0, 0], sag: [0, 0, 0, 0], floor: ['road', 'road', 'road', 'road'] })
-    super.reset()
+    super.reset(at)
   }
   // Lying on its side or its roof.
   get tipped() { return cos(this.pitch) * cos(this.roll) < 0.35 }

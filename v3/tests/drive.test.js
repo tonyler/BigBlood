@@ -6,6 +6,7 @@ import { ASK, pack } from '../src/game/steps.js'
 import { KINDS } from '../src/game/kinds.js'
 import { pool } from '../src/world/terrain.js'
 import { REACH, nearest } from '../src/world/lands.js'
+import { KEEP } from '../src/game/keepers.js'
 
 // Driving with a referee: every tick of a ride is done by both, and what the referee has is the truth.
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
@@ -93,9 +94,10 @@ test('a driver jumps out at speed: its ride rolls on without it and comes to res
   assert.ok(f.asleep, 'it stands, and costs nothing'); assert.ok(far(truth, mine) < 0.01 && far(truth, theirs) < 0.01, [far(truth, mine), far(truth, theirs)] + '')
   assert.deepEqual(net.judge.movers, net.judge.road.stands(), 'and stands in the way of all'); assert.ok(net.judge.movers.length)
   assert.ok(far(net.at(a).w, a.walker) < 0.05); assert.deepEqual([net.at(a).fixed, net.at(a).refused], [0, {}])
-  // Nobody near: after a while it is at home again, for all.
+  // Nobody near: there it stays, and after two days it is at home again, for all.
   net.put([a, -300, 150], [b, -300, 152])
-  net.run(r.waits + 3)
+  net.run(r.waits + 3); assert.ok(far(truth, mine) < 0.01 && hypot(truth.x - r.home[0], truth.z - r.home[1]) > 6, 'it waits where it was left')
+  truth.since -= KEEP; net.run(3)
   for (const q of [truth, mine, theirs]) assert.ok(hypot(q.x - r.home[0], q.z - r.home[1]) < 1, 'at home')
   assert.ok(f.asleep || (net.run(4), f.asleep))
 })

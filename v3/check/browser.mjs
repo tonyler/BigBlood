@@ -36,6 +36,13 @@ try {
       must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
       must(missing < 4, `${level}, ${name}: ${missing} dots differ because something in sight counts as hidden; see THE RULE in cover.js`)
     }
+    // All the planes and cars that the dogs can bring out, parked in one place: rides stay where they are left, so this can happen.
+    {
+      const [c, k] = most.gathering, [calls, triangles] = await p.run(`await go(-62,158,Math.PI/2);s.rides.list.filter(r=>r.spare&&r.family!=='boat').forEach((r,i)=>s.rides.comes(r,[-50+(i>>2)*7,148+i%4*7,0],Date.now()/1000));blind(true);for(let i=0;i<260;i++)await __step(1);return await cost()`)
+      say(`  a gathering of rides: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})`)
+      must(calls <= c, `${level}, a gathering of rides: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, a gathering of rides: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
+      await p.run(`s.rides.list.filter(r=>r.spare).forEach(r=>r.vanish());await go(3,105,0)`)
+    }
     // Every mini game opens, and everything is given back afterwards.
     const tour = `blind(true);for(const [kind,g] of Object.entries(s.arcade.games)){s.arcade.play(kind,g.maps[0]);await __step(4);if(!s.view.arena.stage)throw Error(kind+' does not open');s.arcade.leave();await __step(3)}await go(3,105,0);`
     await p.run(tour); const first = await p.run('return s.report()')

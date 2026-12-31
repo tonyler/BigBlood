@@ -65,6 +65,7 @@ export function engines(rides, walker, dt, karts = []) {
   }
   for (; sets.has('kart' + n); n++) sets.get('kart' + n).volume.gain.setTargetAtTime(0, d.ctx.currentTime, 0.1)
   for (const r of rides.list) {
+    if (r.away && !sets.has(r)) continue
     const { distance, pan } = d.at(r.x, r.z), { far } = VOICES[r.kind], inside = walker.ride?.car === r, near = inside ? INSIDE : max(0, 1 - Math.hypot(distance, r.y - walker.foot) / far) ** 2
     let s = sets.get(r)
     const busy = r.family === 'plane' ? r.blades > 0.02 : r.whirl > 0.05 || r.who[0] !== null

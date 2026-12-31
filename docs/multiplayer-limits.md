@@ -127,7 +127,7 @@ to 0.4 s late, uneven, and break and mend. At the end all must agree.
 | Who has a thing | Always one. Two who grab at once: the smaller id gets it, for all the same |
 | A wire breaks while something is in the hand or in the backpack | It is kept, and the others see it again when the wire is back |
 | Somebody leaves | What they carried falls where they stood; the last place of things is told once more to all |
-| Rides | The driver works out the movement. When the driver is lost the ride stands and is free. Two drivers after a break: one keeps the wheel, the same for all |
+| Rides | The driver works out the movement. When the driver is lost the ride stands and is free. Two drivers after a break: one keeps the wheel, the same for all. Empty ones stay where they were left, two days on open land, and outlive a restart of the referee |
 | Mini games | One common round and one list of results; who drops out is not waited for; who comes back gets the best times |
 | Voice | Only after the button and the browser's question; only to friends in the same valley; off sends silence; ends when somebody leaves |
 

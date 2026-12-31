@@ -27,7 +27,7 @@ test('a dog walks, runs and creeps as fast as always, however many pictures a se
   }
 })
 test('every car, boat and plane is as fast as always', () => {
-  const names = new Set(new Rides(walls).list.map(r => r.name))
+  const all = new Rides(walls).list, names = new Set(all.filter(r => !r.spare).map(r => r.name))
   for (const name of names) {
     const walker = new Walker(walls), rides = new Rides(walls), car = rides.list.find(r => r.name === name)
     rides.board(walker, car, 0); walker.ride.way = null
@@ -40,6 +40,9 @@ test('every car, boat and plane is as fast as always', () => {
     near(top, RIDES[name], name)
   }
   assert.equal(names.size, Object.keys(RIDES).length, 'and nothing new without a speed here')
+  // What the three dogs hand over is made like one that was always there.
+  const made = r => r.family + JSON.stringify(r.make), own = new Set(all.filter(r => !r.spare).map(made))
+  for (const r of all.filter(r => r.spare)) assert.ok(own.has(made(r)), `${r.name} is made in its own way`)
 })
 test('the race of the check stays out of the game', () => {
   const all = dir => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? all(new URL(e.name + '/', dir)) : [new URL(e.name, dir)])

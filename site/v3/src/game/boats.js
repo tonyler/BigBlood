@@ -16,15 +16,15 @@ export class Boat extends Ride {
     super(kind, name, walls, home, seats)
     this.make = make; this.family = 'boat'; this.word = 'Ride'
     this.half = make.half; this.long = make.long
-    // Nobody can fetch it on foot, so it waits longer; and it is never taken from under somebody's nose.
+    // It is never taken from under somebody's nose.
     this.waits = 300; this.sight = 200
     this.reset()
   }
-  reset() {
+  reset(at = this.home) {
     Object.assign(this, { wheel: 0, wish: 0, gas: 0, whirl: 0, air: 0, aground: 0, last: null, drift: 0, clock: 0, fast: 0, rests: 0, thud: 0 })
-    super.reset()
+    super.reset(at)
     if (!this.make) return
-    const [x, z] = this.home
+    const [x, z] = at
     if (wet(x, z)) this.y = max(ground(x, z), pool(x, z) - this.make.draft)
     this.pose()
   }

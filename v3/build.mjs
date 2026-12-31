@@ -20,12 +20,13 @@ await cp(from('@noble/secp256k1/index.js'), new URL('secp256k1.js', net))
 await cp(from('@noble/secp256k1/LICENSE'), new URL('LICENSE-secp256k1', net))
 // What talks to Claude for whoever builds with it (src/builder.js), loaded with the first wish: many small files, laid together
 // as one, and beside it the licences of all that is in it.
-const { metafile: { inputs } } = await build({ stdin: { contents: "export { default } from '@anthropic-ai/sdk'", resolveDir: fileURLToPath(here) }, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, metafile: true, logLevel: 'warning', legalComments: 'none', absWorkingDir: fileURLToPath(here), outfile: fileURLToPath(new URL('vendor/anthropic.js', out)) })
+const { metafile: { inputs } } = await build({ stdin: { contents: "export { default } from '@anthropic-ai/sdk'", resolveDir: fileURLToPath(here) }, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, metafile: true, preserveSymlinks: true, logLevel: 'warning', legalComments: 'none', absWorkingDir: fileURLToPath(here), outfile: fileURLToPath(new URL('vendor/anthropic.js', out)) })
 const used = [...new Set(Object.keys(inputs).map(f => /^node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(f)?.[1]).filter(Boolean))].sort(), papers = []
 for (const name of used) {
   const file = (await readdir(from(name + '/'))).find(f => /^licen[cs]e/i.test(f)), { version, license } = JSON.parse(await readFile(from(name + '/package.json'), 'utf8'))
   papers.push(`${name} ${version} (${license})\n\n${file ? (await readFile(from(`${name}/${file}`), 'utf8')).trim() : 'Its package holds no text of the licence.'}\n`)
 }
+if (!used.includes('@anthropic-ai/sdk')) throw Error('The licences of what talks to Claude were not found.')
 await writeFile(new URL('vendor/LICENSE-anthropic', out), papers.join('\n' + '-'.repeat(80) + '\n\n'))
 // Workers know no import map, so the library is named by its place; its small half where that is enough.
 const words = text => text.split(',').map(w => w.trim().split(/\s+as\s+/).at(-1)).filter(Boolean)

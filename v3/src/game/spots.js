@@ -27,7 +27,7 @@ export class Spots {
       if (d * weight < best) { best = d * weight; this.near = make() }
     }
     if (!walker.swimming) {
-      for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: 'Talk', title: f.name, help: 'talk' }))
+      for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: f.keeper ? 'Ask' : 'Talk', title: f.name, help: f.keeper ? `ask for a ${f.keeper}` : 'talk' }))
       for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: u.word.toLowerCase() }))
       for (const all of [this.seats, this.more.values()]) for (const q of all) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
       for (const v of this.vines) if (y > v.floor - 1 && y < v.ceiling + 0.6) offer([v.at[0], y, v.at[1]], 1.6, 0.3, 0.7, () => ({ vine: v, word: 'Climb', title: '', help: 'climb' }))

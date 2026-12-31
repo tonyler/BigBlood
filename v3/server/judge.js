@@ -26,6 +26,7 @@ import { Games } from './games.js'
 import { Races } from './races.js'
 import { plot } from '../src/game/land.js'
 import { lot, stands } from '../src/game/works.js'
+import { KEEPERS, by } from '../src/game/keepers.js'
 
 // The referee of one valley. A page sends what its player presses, sixty small wishes a second; the
 // dog is moved here, by the game's own rules, and what comes out is the truth for everybody. A page that
@@ -44,7 +45,7 @@ export const RULES = {
   throws: 9.5,                         // metres a second, the hardest throw
   lands: 0.5,                          // metres a thing may come down from where it does here; 60 honest throws: 0.17 at most
   strikes: 20,                         // nonsense until the door closes
-  words: { thing: [120, 20], game: [40, 10], land: [12, 1.5] }, // how many at once, and how many more in a second; what is over that is not passed on
+  words: { thing: [120, 20], game: [40, 10], land: [12, 1.5], ride: [3, 0.5] }, // how many at once, and how many more in a second; what is over that is not passed on
   dresses: 1,                          // seconds between two looks that others are told
   // What is not worked out here, but watched: metres a second, how much of a jump may be in it, for how long, and how far from where it began.
   free: { away: [0, 0, 1e9, 3] },
@@ -159,11 +160,19 @@ export class Judge {
     else if (m.t === 'land') {
       // The office may sit in another process, so its answer comes when it comes.
       if (this.spares(p, 'land', now)) this.office?.(m, p.name, answer => this.tell(id, { t: 'land', n: m.n, ...answer })); else { this.note(p, 'too many words'); this.tell(id, { t: 'land', n: m.n, no: 'busy' }) }
+    } else if (m.t === 'ride') { if (!Object.hasOwn(KEEPERS, m.k)) return this.strikes(p, 'nonsense'); this.tell(id, { t: 'ride', k: m.k, ...this.brings(p, m.k, now) })
     } else if (m.t === 'echo') this.games.echoes(p, m.n, now)
     else if (m.t === 'ping' && Number.isFinite(m.at)) this.tell(id, { t: 'pong', at: m.at, now })
     else return this.strikes(p, 'nonsense')
     return true
   }
+  // One of the dogs who look after the rides is asked for one, see keepers.js.
+  brings(p, k, now) {
+    if (!this.spares(p, 'ride', now)) return { no: 'soon' }
+    if (p.game || p.ride || p.free || !this.world.town.folk.some(f => f.keeper === k && by(f.at, p.w))) return { no: 'far' }
+    return this.road.brings(p, k, now)
+  }
+  eyes() { return [...this.players.values()].map(p => p.place) }
   strikes(p, why) { this.note(p, why); return ++p.strikes < RULES.strikes }
   // What players tell each other in words.
   says(p, { k, d, to }, now) {

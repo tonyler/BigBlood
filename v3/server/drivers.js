@@ -6,6 +6,8 @@ import { tossed } from '../src/game/rides.js'
 import { REACH, nearest } from '../src/world/lands.js'
 import { Thicket } from '../src/world/flora.js'
 import { over } from '../src/game/round.js'
+import { plotAt } from '../src/game/keepers.js'
+import { STAMP } from '../src/game/stamp.js'
 
 // The rides of one valley, worked out by its referee. A driver's page sends what the driver asks for, tick by
 // tick, see src/game/drive.js; here the same ticks are done with the same rides, and that is the truth for all.
@@ -24,7 +26,8 @@ export const ROAD = {
   late: 0.16,                          // seconds others are shown behind the time, see LATE in friends.js
   room: 0.9, sure: 0.05,               // metres to spare when a page says it was run over, and when it does not
   ahead: 0.6,                          // and then only by its nose, not by a side that comes along
-  grace: 20                            // ticks it has for saying so
+  grace: 20,                           // ticks it has for saying so
+  looks: 1                             // seconds between two looks at what stands empty for too long
 }
 const ROW = 8                            // clock, x, y, z, yaw, vx, vz, its own time
 
@@ -39,8 +42,11 @@ export class Drivers {
       r.judged = true
       return { r, i, last: null, frame: null, count: 0, time: 0, told: 0, spare: 0, still: 0, asleep: false, trees: null, horn: 0, past: new Float64Array(ROAD.past * ROW), at: 0, rows: 0 }
     })
-    this.awake = []
-    for (const f of this.list) { fleet.list[f.i].unpack(world.parked[f.i]); f.r.pose(); this.sleeps(f) }
+    // What each is called in the file it is kept in, see `keeps`: the list may be another one after an update.
+    const same = new Map()
+    for (const f of this.list) { const { kind, name, coat = '', spare } = f.r, k = [kind, name, coat, spare ? 'spare' : 'own'].join(' '), n = same.get(k) ?? 0; same.set(k, n + 1); f.key = k + ' ' + n }
+    this.awake = []; this.looked = 0; this.news = 0  // how often one came to rest somewhere else
+    for (const f of this.list) { if (!f.r.spare) { f.r.unpack(world.parked[f.i]); f.r.pose() } this.sleeps(f) }
   }
   // A new player: how all of them stand and move.
   greet(p) {
@@ -48,7 +54,8 @@ export class Drivers {
     w.me = p.id; w.drive = this.drive
     // How it is thrown, to tell a page that cannot know so exactly.
     w.thrown = (v, swears, turn) => { if (!w.tumble) w.toss = { v: [...v], swears, yaw: w.yaw }; Walker.prototype.thrown.call(w, v, swears, turn) }
-    for (const f of this.list) this.judge.tell(p.id, f.frame)
+    // Of those in the shed only what may have been outside when it was here last.
+    for (const f of this.list) if (!f.r.away || !f.r.spare || f.count) this.judge.tell(p.id, f.frame)
   }
   // Trees are walls only where somebody is, so a ride that moves brings its own.
   grows(f) {
@@ -69,7 +76,43 @@ export class Drivers {
     const k = this.awake.indexOf(f)
     f.asleep = true; if (k >= 0) { this.awake.splice(k, 1); f.trees = null; f.r.walls = this.judge.world.walls }
     f.time += TICK; f.r.unpack(Array.from(this.shows(f).subarray(3))); f.r.vx = f.r.vz = 0; f.r.pose(); f.r.asked[0] = 1e9
-    if (k >= 0) this.judge.stirs()
+    if (k >= 0) { this.judge.stirs(); this.news++ }
+  }
+  // It was put somewhere else, or into the shed.
+  moved(f) { f.time += 6; f.count++; if (f.r.away) { this.wakes(f); this.sleeps(f) } else this.wakes(f) }
+
+  // ---- What stays ----
+  // A dog who looks after them brings one out for a player: a word for its page.
+  brings(p, family, now) {
+    const got = this.fleet.brings(family, p.id, now, this.judge.eyes())
+    if (got.no) return got
+    const f = this.list.find(f => f.r === got.r)
+    if (got.gone) this.moved(this.list.find(f => f.r === got.gone))
+    this.moved(f); this.bangs(f, null)
+    return { i: f.i, ...got.gone && { swap: 1 } }
+  }
+  // Where all of them are, to be read again by `loads`, also by a referee that knows other rides.
+  keeps() { return { stamp: STAMP, rides: Object.fromEntries(this.list.filter(f => !f.r.away || !f.r.spare).map(f => [f.key, { since: Math.round(f.r.since), ...!f.asleep && { moves: 1 }, ...!f.r.away && { at: f.r.pack().map(v => +(+v).toFixed(4)) } }])) } }
+  loads(kept) {
+    if (!kept || typeof kept.rides !== 'object' || !kept.rides) return
+    for (const f of this.list) {
+      const { r } = f, was = Object.hasOwn(kept.rides, f.key) ? kept.rides[f.key] : null, at = was?.at
+      if (!was || !Number.isFinite(was.since)) continue
+      r.since = was.since
+      if (!at) { if (!r.spare) { r.vanish(); this.sleeps(f) } continue }
+      if (!Array.isArray(at) || at.length !== r.pack().length || !at.every(Number.isFinite) || abs(at[0]) > REACH || abs(at[2]) > REACH || at[1] < -60 || at[1] > 2000) continue
+      r.reset([at[0], at[2], at[3], at[1]]); r.unpack(at); r.vx = r.vz = 0; r.pose()
+      f.count++; this.sleeps(f)
+      // Whatever was on its way comes to rest first, and all of them do where the land may be another one now.
+      if (was.moves || kept.stamp !== STAMP) this.wakes(f)
+    }
+    this.judge.stirs()
+  }
+  // Whose land is whose has changed. Where somebody owned or rented until now the days begin.
+  holds(held) {
+    const { fleet } = this, old = fleet.held
+    if (old) for (const { r } of this.list) if (!r.away) { const id = plotAt(r.x, r.z); if (id && old.has(id) && !held.has(id)) r.since = this.judge.clock() }
+    fleet.held = held
   }
 
   // ---- Every tick of a ride, whoever asks for it ----
@@ -128,7 +171,7 @@ export class Drivers {
   may(p, f, seat) {
     if (!f || !(seat >= 0 && seat < f.r.seats.length)) return 'nonsense'
     const { r } = f, { w } = p
-    return p.game ? 'busy' : p.ride || r.who[seat] !== null ? 'taken' : w.tumble || w.dive ? 'busy' : this.judge.gap({ x: w.x, foot: w.foot, z: w.z }, { x: r.x, foot: r.y, z: r.z }) > r.long + ROAD.board ? 'too far' : hypot(r.vx, r.vz) > ROAD.quick ? 'too fast' : ''
+    return p.game ? 'busy' : r.away ? 'too far' : p.ride || r.who[seat] !== null ? 'taken' : w.tumble || w.dive ? 'busy' : this.judge.gap({ x: w.x, foot: w.foot, z: w.z }, { x: r.x, foot: r.y, z: r.z }) > r.long + ROAD.board ? 'too far' : hypot(r.vx, r.vz) > ROAD.quick ? 'too fast' : ''
   }
   rides(p, s) {
     const { judge } = this, { w, ride } = p, { r, i, seat } = ride, f = this.list[i], now = judge.clock()
@@ -195,7 +238,7 @@ export class Drivers {
     return this.was(f, row(j), then, part)
   }
   // The walls that rides are: those that stand, for all, and those that move, where this one sees them.
-  stands() { const list = []; for (const f of this.list) if (f.asleep && !f.r.gone) this.fleet.bars(f.r, list); return new Float32Array(list) }
+  stands() { const list = []; for (const f of this.list) if (f.asleep && !f.r.gone && !f.r.away) this.fleet.bars(f.r, list); return new Float32Array(list) }
   walls(p, t) {
     let list = null
     for (const f of this.awake) {
@@ -249,11 +292,12 @@ export class Drivers {
     this.clock += dt
     const { judge, fleet } = this
     for (const p of judge.players.values()) if (p.ride && !p.ride.seat && !p.lost && !p.queue.length && now - p.heard > ROAD.silent) p.lost = true
-    const eyes = [...judge.players.values()].map(p => p.place)
+    const looks = now - this.looked >= ROAD.looks || now < this.looked, eyes = looks && judge.eyes()
+    if (looks) this.looked = now
     for (const f of this.list) {
       const { r } = f, driver = r.who[0] === null ? null : judge.players.get(r.who[0])
-      if (driver && !driver.lost) { f.still = 0; r.left = 0; continue }
-      if (fleet.homes(r, dt, eyes)) { this.wakes(f); f.time += 6 }
+      if (driver && !driver.lost) { f.still = 0; r.since = now; continue }
+      if (looks && fleet.homes(r, now, eyes)) this.moved(f)
       if (f.asleep) continue
       judge.here(); f.trees.update(r.x, r.z)
       f.spare = min(f.spare + dt, 0.5)

@@ -56,7 +56,7 @@ test('crouch: a tap stays down until the next one, held it ends with the button'
 test('every deed has a drawing for the thumb and a name on keys and controllers', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), body = main.slice(main.indexOf('function action()'), main.indexOf('// Falling with a parachute'))
   const said = [...body.matchAll(/'([A-Z][A-Za-z ]+)'/g)].map(m => m[1]), rides = new Rides(new Float32Array(0))
-  const words = [...said, ...village().uses.map(u => u.word), ...rides.list.flatMap(r => [r.word, 'Ride along']), 'Talk', 'Sit', ...KINDS.flatMap(k => k.use ? [k.use.word, k.use.stop ?? k.use.word] : [])]
+  const words = [...said, ...village().uses.map(u => u.word), ...rides.list.flatMap(r => [r.word, 'Ride along']), 'Talk', 'Ask', 'Sit', ...KINDS.flatMap(k => k.use ? [k.use.word, k.use.stop ?? k.use.word] : [])]
   assert.ok(said.length > 8)
   // These show the thing itself.
   for (const w of words) if (!['Drop', 'Pick up', 'Put on'].includes(w)) assert.ok(GLYPHS[DRAWS[w]], `no drawing for "${w}"`)

@@ -9,7 +9,7 @@ import { AFLOAT, along } from './walker.js'
 // Each one is worked out in small ticks, by whoever drives it.
 const { sin, cos, abs, min, max, hypot, ceil, exp, tanh, PI } = Math
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), one = new Quaternion(), v = new Vector3()
-export const G = 9.8
+export const G = 9.8, AWAY = -900
 export const near = a => { a %= 2 * PI; return a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a }
 
 // How well tyres hold on each ground, and how much it slows them down.
@@ -24,18 +24,22 @@ export class Ride {
     this.turn = new Quaternion()
     this.events = []                        // what happened, for eyes and ears: [name, x, y, z, how hard]
     this.beside = []; this.asked = [1e9, 0, false] // walls near by, looked up again every few metres
-    this.left = 0           // time since somebody last sat in it
+    // `since`: when somebody last sat in it, by the clock. `spare`: it has no home but the shed of a dog who hands it out,
+    // see keepers.js; `by`: whom it was brought for, until somebody gets in. `hurries`: it goes home soon, as it did before there were such dogs.
+    this.since = 0; this.by = null; this.spare = this.hurries = false
     // With a referee, see drive.js: `fated`, chance falls alike on both sides; `judged`, this one is the referee's own.
     this.fated = this.judged = false
-    this.waits = 150; this.sight = 45      // alone so many seconds, with nobody so near, it goes home
+    this.waits = 150; this.sight = 45      // a wreck goes home after a third of so many seconds, with nobody so near
     this.reset()
   }
-  reset() {
-    const [x, z, yaw, y = ground(x, z)] = this.home
+  reset([x, z, yaw, y = ground(x, z)] = this.home) {
     Object.assign(this, { x, z, yaw, y, vx: 0, vz: 0, vy: 0, spin: 0, pitch: 0, roll: 0, calm: 0 })
     this.asked[0] = 1e9
     this.pose()
   }
+  // Nowhere to be seen: it waits until it is brought out again.
+  get away() { return this.y < -500 }
+  vanish() { this.reset([0, 0, 0]); this.y = AWAY; this.pose() }
   pose() { this.turn.setFromAxisAngle(Y, -this.yaw).multiply(one.setFromAxisAngle(X, this.pitch)).multiply(one.setFromAxisAngle(Z, -this.roll)) }
   // A point of the ride, in the valley.
   spot(x, y, z) { v.set(x, y, z).applyQuaternion(this.turn); return [this.x + v.x, this.y + v.y, this.z + v.z] }
@@ -51,7 +55,7 @@ export class Ride {
   // Doors: walk up from any side, the first free seat is offered.
   doors() {
     const seat = this.who.indexOf(null)
-    if (seat < 0 || this.gone || this.flying || this.loose || this.wreck || abs(this.speed) > 2.5) return []
+    if (seat < 0 || this.gone || this.away || this.flying || this.loose || this.wreck || abs(this.speed) > 2.5) return []
     return this.entries.map(([x, z]) => ({ at: this.spot(x, 0.2, z), reach: 1.35, seat, word: seat ? 'Ride along' : this.word }))
   }
   // Where one can get out: beside the seat, or wherever there is room. In the lake one swims;

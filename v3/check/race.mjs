@@ -82,11 +82,11 @@ const inside = async (TIMES, seed) => {
   }
   const kinds = {
     dog: async n => { free(); await go(null, [walkable(), walkable(), walkable()], n) },
-    car: async n => { const [x, z] = walkable(), car = among(s.rides.list.filter(r => ['truck', 'buggy'].includes(r.kind) || r.family === 'car')); board(car, x, z, 0); await go(car, [walkable(), walkable(), walkable()], n) },
-    plane: async n => { const [x, z] = among(spots), car = among(s.rides.list.filter(r => r.family === 'plane')); board(car, x, z, 0, Math.max(land(x, z), 0) + 60); await go(car, [among(spots), [-40, 345, 125], among(spots), [...among(spots), 160], among(spots)], n) },
+    car: async n => { const [x, z] = walkable(), car = among(s.rides.list.filter(r => !r.spare && r.family === 'car')); board(car, x, z, 0); await go(car, [walkable(), walkable(), walkable()], n) },
+    plane: async n => { const [x, z] = among(spots), car = among(s.rides.list.filter(r => !r.spare && r.family === 'plane')); board(car, x, z, 0, Math.max(land(x, z), 0) + 60); await go(car, [among(spots), [-40, 345, 125], among(spots), [...among(spots), 160], among(spots)], n) },
     caves: async n => { free(); const way = among([...WAYS, ...HILLWAYS]).map(([x, z, f]) => [x, z, f]); if (roll() < 0.5) way.reverse(); const [x, z, f] = way[0]; s.stand(x, z, 0, 0, f + 1); await go(null, way.slice(1), n) },
     'car in the caves': async n => { const way = WAYS[1].map(([x, z, f]) => [x, z, f]), car = s.rides.list[0]; board(car, 146, 590, 0); await go(car, way, n) },
-    boat: async n => { const car = among(s.rides.list.filter(r => r.family === 'boat')); board(car, 470, 110, 1.57, 0); await go(car, [[600, 150], [560, 300], [725, 335], [640, 420]], n) },
+    boat: async n => { const car = among(s.rides.list.filter(r => !r.spare && r.family === 'boat')); board(car, 470, 110, 1.57, 0); await go(car, [[600, 150], [560, 300], [725, 335], [640, 420]], n) },
     'mini game': async n => { free(); const [kind, g] = among(Object.entries(s.arcade.games)); const map = among(g.maps); await s.stages.want(kind, map); s.arcade.play(kind, map); R.how = kind; for (let i = 0; i < Math.min(n, 90); i++) { key('KeyW'); w.yaw += span(-0.1, 0.1); mischief(); await R.picture() } s.arcade.leave() }
   }
   const order = ['dog', 'car', 'caves', 'plane', 'mini game', 'boat', 'car in the caves', 'dog', 'plane']

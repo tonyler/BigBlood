@@ -252,7 +252,11 @@ export const soft = { transparent: true, depthWrite: false, side: 2, blending: C
 // From outside it is dark and shows the sky with two bright stripes; from inside it is hardly there.
 export const glass = ({ eye, ball }) => new ShaderMaterial({
   glslVersion: GLSL3, ...soft, uniforms: { eye, ball },
-  vertexShader: `uniform vec3 eye;${rounded}out vec3 world,way,here;void main(){here=position;vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;way=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*vec4(rounded(world),1.);}`,
+  vertexShader: `uniform vec3 eye;${rounded}out vec3 world,way,here;
+#ifndef USE_INSTANCING
+#define instanceMatrix mat4(1.)
+#endif
+void main(){here=position;mat4 on=modelMatrix*instanceMatrix;vec4 p=on*vec4(position,1.);world=p.xyz;way=mat3(on)*normal;gl_Position=projectionMatrix*viewMatrix*vec4(rounded(world),1.);}`,
   fragmentShader: `uniform vec3 eye;in vec3 world,way,here;out vec4 color;void main(){
  vec3 n=normalize(way),v=normalize(eye-world);float d=dot(n,v),out_=step(0.,d),f=pow(1.-abs(d),3.);
  vec3 r=reflect(-v,n);vec3 sky=r.y<0.?vec3(.50,.55,.38):mix(vec3(.93,.91,.84),vec3(.50,.72,.88),smoothstep(0.,.55,r.y));

@@ -10,6 +10,7 @@ import { chance } from './ragdoll.js'
 import { DRAG, G, Ride, near } from './ride.js'
 import { Buggy, Truck } from './cars.js'
 import { Jet, Launch } from './boats.js'
+import { HOLDS, IDLE, KEEP, KEEPERS, KEPT, free, plotAt } from './keepers.js'
 
 // The plane, and all the rides together: who sits where, how one gets in and out.
 export { DRAG, GRIP, near } from './ride.js'
@@ -43,9 +44,9 @@ export class Plane extends Ride {
     // round. Two lower wings, high enough to climb on, and the tail; the upper wing is overhead.
     this.wings = [[-1.6, 0.8, -0.35, 0.9, 0.42], [1.6, 0.8, -0.35, 0.9, 0.42], [0, 1.05, 2.32, 0.95, 0.2]]
   }
-  reset() {
+  reset(at = this.home) {
     Object.assign(this, { power: 0, blades: 0, flying: false, loose: false, path: 0, s: 0, dents: 0, sore: 0, mending: 0, afloat: 0, slips: 0, gone: false, flaps: [0, 0, 0], whirls: [0, 0, 0], shaken: 0, prop: 0, ache: 0, boost: 0, wedged: { x: 0, z: 0, long: 0 } })
-    super.reset()
+    super.reset(at)
     this.pitch = 0.15; this.y -= 0.95 * sin(0.15); this.pose()
   }
   get speed() { return this.s }
@@ -376,6 +377,14 @@ export const HOMES = { truck: [49, 107.2, -PI / 2], plane: [-50, 161, PI / 2], d
   klin: [VAULT[0] + 2, VAULT[1] + 1, PI, VAULT[4]] }
 // The flight line: more planes side by side south of the runway, slantwise, so each has a free way out onto it.
 export const LINE = [['Blue biplane', '3578c4'], ['Yellow biplane', 'f0b429'], ['Green biplane', '3f9a5a'], ['Purple biplane', '8a4fc0'], ['Orange biplane', 'ee7a2b']].map(([name, coat], i) => ({ name, coat, home: [-46 + 12 * i, 169.8, 0.95] }))
+// What the dogs who look after the rides can bring out (keepers.js), one after the other. Each looks like one of those above, so
+// nothing new has to be drawn for it.
+export const SPARES = { plane: [['Red biplane', 'c93a2e'], ...LINE.map(p => [p.name, p.coat])],
+  car: [['Orange buggy', 'f28a2e'], ['Red truck', 'b8483a', 1], ['Blue buggy', '3f6fb0'], ['Steel truck', '', 1], ['Green buggy', '58a64c'], ['Jungle truck', '6f8455', 1], ['Yellow buggy', 'f0b429'], ['Purple buggy', '7a4fa8']],
+  boat: [['Red jet ski', 'e8574a'], ['Motorboat', '2fa3a0'], ['Yellow jet ski', 'f2b632'], ['Blue jet ski', '3f8fd0'], ['Motorboat', '2fa3a0'], ['Green jet ski', '4fa35c']] }
+const MANY = { plane: 24, car: 32, boat: 18 }        // so many of each; the number of a ride has to fit into seven bits, see drive.js
+const makes = { plane: (w, [name, coat]) => new Plane(w, NOWHERE, name, coat), car: (w, [name, coat, truck]) => truck ? new Truck(w, NOWHERE, name, coat) : new Buggy(w, NOWHERE, name, coat), boat: (w, [name, coat]) => /jet/i.test(name) ? new Jet(w, NOWHERE, name, coat) : new Launch(w, NOWHERE, name, coat) }
+const NOWHERE = [0, 0, 0]
 const JUMP = 4                         // faster than this one does not step out, one jumps
 const HIGH = 3                            // metres of air below: enough to lie on the wind
 const stand = (x, z) => max(ground(x, z), shore(x, z) < 1.25 ? pool(x, z) - AFLOAT : -99)
@@ -387,7 +396,11 @@ export class Rides {
       ...LINE.map(p => new Plane(walls, p.home, p.name, p.coat)), new Truck(walls, HOMES.square, 'Red truck', 'b8483a'), new Buggy(walls, HOMES.corner, 'Village buggy', '58a64c'), new Buggy(walls, HOMES.field, 'Airfield buggy', 'f0b429'),
       new Buggy(walls, HOMES.redwood, 'Woods buggy', '7a4fa8'), new Buggy(walls, HOMES.cape, 'Cape buggy', 'e8e2d0', true), new Buggy(walls, HOMES.howl, 'Howlhorn buggy', '3f6fb0'), new Buggy(walls, HOMES.bongo, 'River buggy', 'e07a3a'),
       new Truck(walls, HOMES.klin, 'Klin', '3b4668')]
+    this.list.at(-1).hurries = true         // whoever finds the way there shall find it there
+    for (const [family, n] of Object.entries(MANY)) for (let i = 0; i < n; i++) { const r = makes[family](walls, SPARES[family][i % SPARES[family].length]); r.spare = true; r.vanish(); this.list.push(r) }
     for (const r of this.list) r.others = this.list
+    this.turns = { plane: 0, car: 0, boat: 0 } // which of the spare ones was brought out last
+    this.held = new Set()                    // plots that somebody owns or rents: what is left there stays
     this.still = { yaw: 0, pitch: 0 }
     this.knocked = 0
     this.eyes = []                          // friends who may see what goes home
@@ -396,6 +409,7 @@ export class Rides {
   // Up to the door, over the sill, onto the seat: `way` is that path, see mount.js.
   board(walker, ride, seat) {
     if (ride.who[seat] !== null) return false
+    ride.by = null
     ride.who[seat] = walker.me ?? 'me'
     walker.ride = { seat, car: ride, yaw: walker.yaw, lean: new Quaternion(), grips: null, since: 0, still: 9, hand: 0, was: ride.yaw, sat: 0, way: null }
     walker.go[0] = walker.go[1] = walker.rise = 0
@@ -483,9 +497,10 @@ export class Rides {
     // `guest` is the player's kart in a race: it belongs to no place in the valley.
     for (const r of this.guest ? [...this.list, this.guest] : this.list) {
       if (r.remote) { r.remote(dt); continue }
+      if (r.away) continue
       if (this.drive?.does(r, mine)) continue
       r.update(dt, r.mine && mine === r && ride.seat === 0 && !ride.way ? this.wants(dt, walker, ask) : {})
-      if (r !== this.guest) this.homes(r, dt, [walker])
+      if (r !== this.guest) this.homes(r, Date.now() / 1000, [walker, ...this.eyes])
     }
     if (ride?.car) this.seated(dt, walker, ask.turned)
     this.doors(walker.ride)
@@ -505,13 +520,43 @@ export class Rides {
     }
     return { gas, steer, brake, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
   }
-  // Left behind somewhere, it is brought home when nobody looks: neither of these, nor a friend.
-  homes(r, dt, near) {
-    const alone = r.who.every(w => w === null), astray = hypot(r.x - r.home[0], r.z - r.home[1]) > 6, far = e => hypot(e.x - r.x, e.z - r.z) > r.sight
-    r.left = alone && (astray || r.wreck) ? r.left + dt : 0
-    if (r.left <= (r.wreck ? r.waits / 3 : r.decked ? r.waits * 4 : r.waits) || r.theirs || !this.eyes.every(far) || !near.every(far)) return false
-    r.reset(); r.left = 0
+  // It stays where it is left. Empty for two days on land that is everybody's, it goes home, or back to the shed it came from, when nobody
+  // looks: none of these. A wreck goes soon. True when it is somewhere else now.
+  homes(r, now, near) {
+    const alone = r.who.every(w => w === null), astray = !r.away && (r.spare || hypot(r.x - r.home[0], r.z - r.home[1]) > 6)
+    if (r.theirs) return false
+    r.since ||= now
+    // Its home was taken when it had to go; when that is free again it is back.
+    if (r.away) return !r.spare && this.unseen(r, r.home, near) && free(this.list, r, r.home) && this.comes(r, r.home, now)
+    if (!alone || !astray && !r.wreck || !(r.since <= now) || !r.wreck && this.stays(r)) { r.since = now; return false }
+    if (now - r.since <= (r.wreck ? r.waits / 3 : r.hurries ? r.waits : KEEP) || !this.unseen(r, [r.x, r.z], near)) return false
+    this.goes(r, now)
     return true
+  }
+  unseen(r, [x, z], near) { return near.every(e => hypot(e.x - x, e.z - z) > r.sight) }
+  goes(r, now) { r.by = null; r.since = now; if (r.spare || !free(this.list, r, r.home)) r.vanish(); else r.reset() }
+  comes(r, at, now) { r.reset(at); r.since = now; r.by = null; return true }
+  // On a plot that somebody rents or owns, and not more of them there than have room. Not known yet whose it is: then it stays, too.
+  stays(r) {
+    if (this.held && !this.held.size) return false
+    const id = plotAt(r.x, r.z)
+    return !!id && (!this.held || this.held.has(id)) && this.list.reduce((n, o) => n + (o !== r && !o.away && o.since > r.since && plotAt(o.x, o.z) === id ? 1 : 0), 0) < KEPT
+  }
+  // One of the dogs who look after them brings one out for `id`: { r, gone }, or { no } with a word why not. Asked again before
+  // anybody got into it, another one takes its place. `near`: all who are about, `gone`: what went back for it.
+  brings(family, id, now, near) {
+    const { pads } = KEEPERS[family], all = this.list.filter(r => r.family === family && !r.hurries), fresh = r => !r.away && r.by !== null && r.who.every(w => w === null)
+    const old = all.find(r => fresh(r) && r.by === id) ?? all.find(r => fresh(r) && now - r.since > HOLDS), at = old ? [old.x, old.z] : null
+    const shed = all.filter(r => r.away), next = shed.find(r => this.list.indexOf(r) > this.turns[family]) ?? shed[0]
+      // None left: the one that is empty for longest, where nobody sees it go.
+      ?? (old ? null : all.filter(r => !r.wreck && r.by === null && r.who.every(w => w === null) && now - r.since > IDLE && (r.spare || hypot(r.x - r.home[0], r.z - r.home[1]) > 6) && !this.stays(r) && this.unseen(r, [r.x, r.z], near)).sort((a, b) => a.since - b.since)[0])
+    if (!next) return { no: 'none' }
+    const pad = pads.find(p => at && hypot(at[0] - p[0], at[1] - p[1]) < 3 && free(this.list.filter(r => r !== old), next, p, near)) ?? pads.find(p => free(this.list, next, p, near))
+    if (!pad) return { no: 'blocked' }
+    if (old) old.vanish()
+    this.comes(next, pad, now); next.by = id; this.turns[family] = this.list.indexOf(next)
+    next.happen('fresh')
+    return { r: next, gone: old ?? null }
   }
   // Whoever sits in one: the eyes turn along, and the way in or out goes on.
   seated(dt, walker, turned) {
@@ -554,7 +599,7 @@ export class Rides {
   walls(walker, dt) {
     const list = [], mine = walker.ride?.car
     this.knocked = 0
-    for (const r of this.list) if (r !== mine && !r.gone && !r.flying && !r.loose) {
+    for (const r of this.list) if (r !== mine && !r.gone && !r.away && !r.flying && !r.loose) {
       this.bars(r, list)
       const hit = this.runs(r, walker)
       if (!hit) continue

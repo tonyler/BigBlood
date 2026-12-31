@@ -28,7 +28,7 @@ const FIELDS = [
   ['nod', -1.6, 1.6, GLIDE], ['look', -1.6, 1.6, GLIDE], ['pace', 0, 12, GLIDE], ['way', -4, 4, ROUND], ['low', 0, 1, GLIDE], ['wet', 0, 1, GLIDE], ['rise', -60, 20, GLIDE], ['high', 0, 2000, GLIDE],
   ['aloft', 0, 1], ['climb', 0, 3], ['ropeX', -3, 3, GLIDE], ['ropeZ', -3, 3, GLIDE], ['leanX', -3, 3, GLIDE], ['leanZ', -3, 3, GLIDE], ['span', 0, 12, GLIDE], ['top', -12, 12, GLIDE], ['up', 0, 12, GLIDE],
   ['held', -1, KINDS.length - 1], ['hue', 0, 0xffffff], ['on', 0, 1], ['bites', 0, 9], ['charge', 0, 1, GLIDE], ['act', 0, ACTS.length - 1], ['acts', 0, 1e6], ['goalX', -2, 2], ['goalY', -2, 2], ['goalZ', -2, 2],
-  ['pack', 0, 2], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 40], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 2000], ['sit', 0, 1],
+  ['pack', 0, 2], ['talk', 0, 1, GLIDE], ['dance', 0, 1], ['swim', 0, 1], ['under', 0, 1, GLIDE], ['slide', 0, 1], ['tip', -1.6, 1.6, GLIDE], ['car', 0, 127], ['seat', 0, 9], ['chair', 0, 1], ['chairYaw', -10, 10], ['calm', 0, 1], ['support', -100, 2000], ['sit', 0, 1],
   // On the wind, see sky.js, or limp, see ragdoll.js: how it lies and where its paws and feet are.
   ['sky', 0, 2], ['down', 0, 1], ['limp', 0, 1, GLIDE], ['oofs', 0, 1e6], ['oof', 0, 3], ['head', -1, 1, GLIDE], ...TURN.map(n => [n, -1, 1]), ...LIMBS.map(n => [n, -2, 2, GLIDE]),
   // Which float it stands on, counted from 1, and how far that was from its middle.
@@ -333,7 +333,7 @@ export class Fleet {
   play(r, fact, dt) {
     const now = fact.reel.tick(dt)
     if (!now) return
-    const [a, late, k] = now, b = { a: late.a.map((v, i) => i === 0 || i === 2 ? nearest(v, a.a[i]) : v) }, jump = hypot(b.a[0] - a.a[0], b.a[2] - a.a[2]) > 12
+    const [a, late, k] = now, b = { a: late.a.map((v, i) => i === 0 || i === 2 ? nearest(v, a.a[i]) : v) }, jump = hypot(b.a[0] - a.a[0], b.a[2] - a.a[2]) > 12 || abs(b.a[1] - a.a[1]) > 100
     const seen = fact.starts && fact.glide?.sees(r)
     r.unpack(b.a.map((v, i) => jump || i > 10 ? v : i > 2 && i < 6 ? a.a[i] + near(v - a.a[i]) * k : a.a[i] + (v - a.a[i]) * k))
     r.ghost?.(dt)
@@ -342,6 +342,12 @@ export class Fleet {
     fact.starts = false; fact.glide?.adds(r, dt)
     // Long nothing: it stands where it is, and anybody may take it from here.
     if (fact.reel.silent > 4) r.remote = null
+  }
+  // This player answers for it from now on, for it was just brought out here: everybody hears where it is.
+  takes(r) {
+    if (this.sure) return
+    const fact = this.facts[this.rides.list.indexOf(r)]
+    Object.assign(fact, { by: MINE, count: fact.count + 1, sent: null, next: 0, calm: 0 }); r.remote = null; r.theirs = false
   }
   // Friends take seats. Two in one seat: the smaller id stays.
   seats(friends, walker, moved) {

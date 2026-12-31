@@ -928,7 +928,7 @@ const BUILD = {
       shelf(k, 4.6, -7, -90, { w: 2.4, h: 1.5, of: ['boxes', 'tins', 'bottles'], colour: STEEL }); sofa(k, 4.3, -4.4, -90, { w: 1.4, colour: 'cloth 6a5a4a', cushions: 'cloth 8a745c' })
       for (const z of [-2.5, -6.5]) for (const x of [-2.5, 1.6]) k.within(0, 0.4, 0, 0, () => strip(k, x, z, 1.6))
       picture(k, -3.2, 1.7, -9.74, 1.3, 0.9, 'truck', { draw: 'poster' })
-      k.dog(3.0, -3.0, -40, { name: 'Sprocket', look: LOOKS.mechanic, doing: { loop: 'talk' }, lines: ['The steel truck outside is yours. Walk up and press E.', 'On grass she slides like butter. Steer early, brake earlier.', 'Muddy? Drive her through the lake\'s edge.'] })
+      k.dog(3.0, -3.0, -40, { name: 'Sprocket', keeper: 'car', look: LOOKS.mechanic, doing: { loop: 'talk' }, lines: ['On grass she slides like butter. Steer early, brake earlier.', 'Muddy? Drive her through the lake\'s edge.'] })
       k.ware(ROPE, 1.4, 0.56 + 0.05, -9.35); k.ware(LIGHTER, 1.9, 0.56 + 0.026, -9.3)
     }
   },
@@ -953,7 +953,7 @@ const BUILD = {
       sofa(k, -7.7, -3.4, 90, { w: 1.7, colour: 'cloth a86a3a', cushions: 'cloth c88a5a' }); k.within(0, 1.35, 0, 0, () => { for (const x of [-4, 0, 4]) for (const z of [-3.5, -8.5]) strip(k, x, z, 2) })
       for (let i = 0; i < 6; i++) k.box(-5 + i * 2, 3.95, -6.4, 0.12, 0.2, 12.4, 'metal 8a9894')
       k.within(-2.4, 2.8, -12.7, 0, k => { k.bar([-1.3, 0, 0.12], [1.3, 0, 0.12], 0.06, 'grain a8743f').ball(0, 0, 0.14, 0.12, 'metal e2b85a') }, { roll: 14 })
-      k.dog(4.6, -2.2, 0, { name: 'Ace', look: LOOKS.pilot, doing: { loop: 'talk' }, lines: ['The plane is on the apron. Press E to climb in.', 'Hold W for power. At the end of the strip, look up. That is all there is to flying.', 'Landing: look down a bit, less power, and hope.'] })
+      k.dog(4.6, -2.2, 0, { name: 'Ace', keeper: 'plane', look: LOOKS.pilot, doing: { loop: 'talk' }, lines: ['Hold W for power. At the end of the strip, look up. That is all there is to flying.', 'Landing: look down a bit, less power, and hope.'] })
       k.ware(BINOCULARS, 7.2, 0.48 + 0.04, -9.4); k.ware(6, 5.9, 0.15, -11.8); k.ware(PARACHUTE, 5.3, 0.15, -11.8)
     }
   }

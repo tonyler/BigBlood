@@ -13,7 +13,7 @@ const walls = new Float32Array(0)
 walls.blocks = new Blocks(village().solids)
 const EAST = Math.PI / 2
 function harbour() {
-  const walker = new Walker(walls), rides = new Rides(walls), boats = rides.list.filter(r => r.family === 'boat'), heard = []
+  const walker = new Walker(walls), rides = new Rides(walls), boats = rides.list.filter(r => r.family === 'boat' && !r.spare), heard = []
   const go = (seconds, ask = {}, each) => {
     for (let n = 0; n < seconds * 60; n++) {
       rides.update(1 / 60, walker, ask)
