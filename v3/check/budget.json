@@ -2,6 +2,7 @@
   "pocket": { "objects": 60, "lists": 185, "gathering": [165, 900], "races": [130, 520], "places": {
     "village": [180, 1090],
     "square": [145, 1160],
+    "market": [165, 1175],
     "jungle": [60, 340],
     "snow": [60, 270],
     "in the caves": [140, 410],
@@ -15,6 +16,7 @@
   "phone": { "objects": 60, "lists": 185, "gathering": [170, 970], "races": [140, 580], "places": {
     "village": [195, 1210],
     "square": [155, 1360],
+    "market": [180, 1370],
     "jungle": [70, 430],
     "snow": [60, 280],
     "in the caves": [205, 430],

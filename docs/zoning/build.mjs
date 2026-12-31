@@ -114,14 +114,14 @@ function planet({ planet, protected: areas, plots }, [px, py], size) {
 export const mark = json => createHash('sha256').update(json).digest('hex')
 export const drawnFrom = svg => svg.match(/drawn from registry sha256 (\w+)/)?.[1]
 function draw(registry) {
-  const { plots, zones } = registry, wide = 2435, high = 1690
+  const { zones } = registry, plots = registry.plots.filter(p => p.status !== 'retired'), wide = 2435, high = 1690
   const pattern = (id, size, d, colour, line, back = 'none') => `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse"><rect width="${size}" height="${size}" fill="${back}"/><path d="${d}" stroke="${colour}" stroke-width="${line}" fill="none"/></pattern>`
   let g = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wide} ${high}" width="${wide}" height="${high}" font-family="DejaVu Sans, Verdana, Arial, sans-serif"><!-- drawn from registry sha256 ${mark(text(registry))} --><title>Sunvale: plots and public land</title>
 <style>text{fill:#111}.head{font-size:34px;font-weight:700}.title{font-size:21px;font-weight:700}.small{font-size:13px}.line{font-size:17px}.id{font-size:18px;font-weight:700;text-anchor:middle}.fact{font-size:11px;text-anchor:middle}.name{font-size:12px;font-style:italic;font-weight:700;text-anchor:middle;stroke:#fff;stroke-width:3.5px;paint-order:stroke}.house{font-size:9.4px;fill:#fff;text-anchor:middle}.far{font-size:12px;font-weight:700;text-anchor:middle;stroke:#fff;stroke-width:3px;paint-order:stroke}.key{font-size:17px;font-weight:700;fill:#c2006b;text-anchor:middle;stroke:#fff;stroke-width:4px;paint-order:stroke}</style>
 <defs>${pattern('green', 2.4, 'M0 2.4L2.4 0', '#4f9a62', 0.32, '#d3ebd2')}${pattern('wide', 40, 'M0 40L40 0', '#4f9a62', 6, '#d3ebd2')}${pattern('residential', 3, 'M0 0', '#000', 0)}${pattern('commercial', 3, 'M0 1.5H3', '#ffb3a1', 0.7)}${pattern('community', 4, 'M2 0V4M0 2H4', '#b9d3ff', 0.6)}</defs>
 <rect width="${wide}" height="${high}" fill="#fff"/><text class="head" x="40" y="54">Sunvale: plots for rent or to own, and public land</text>`
   g += `<text class="line" x="40" y="86">${plots.length} plots, all for sale at first. An ID is written in two lines: sunvale- and r-001 make sunvale-r-001. Metres; x runs east, z runs south, north is up. Drawn from sunvale.json by build.mjs. Who owns what is not here: that is in the book of the land office.</text>`
-  g += PARTS.map(p => part(p, registry)).join('\n') + planet(registry, [855, 865], 760)
+  g += PARTS.map(p => part(p, { ...registry, plots })).join('\n') + planet({ ...registry, plots }, [855, 865], 760)
   // The legend.
   let y = 1310
   const row = (swatch, head, more) => { g += `<g transform="translate(40 ${y})">${swatch}<text class="line" x="62" y="13" font-weight="700">${esc(head)}</text><text class="small" x="62" y="31">${esc(more)}</text></g>`; y += 45 }
@@ -142,9 +142,9 @@ function draw(registry) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) for (const [id, { registry: name, map }] of Object.entries(JSON.parse(readFileSync(file('planets.json'))).planets)) {
   const registry = JSON.parse(readFileSync(file(name)))
-  for (const p of registry.plots) p.survey = survey(p, registry)
+  for (const p of registry.plots) if (p.status !== 'retired') p.survey = survey(p, registry)
   const wrong = problems(registry, id)
   if (wrong.length) { console.error(wrong.join('\n')); process.exitCode = 1; continue }
   writeFileSync(file(name), text(registry)); if (id === 'sunvale') writeFileSync(file('../../v3/src/world/plots.js'), forGame(registry)); writeFileSync(file(map), draw(registry))
-  console.log(`${id}: ${registry.plots.length} plots, ${registry.protected.length} protected areas, no conflicts`)
+  console.log(`${id}: ${registry.plots.filter(p => p.status !== 'retired').length} plots, ${registry.protected.length} protected areas, no conflicts`)
 }

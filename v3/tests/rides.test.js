@@ -28,7 +28,7 @@ function garage() {
   const put = (r, x, z, yaw = 0) => { Object.assign(r, { x, z, yaw, vx: 0, vz: 0, vy: 0, spin: 0, y: ground(x, z) }); r.asked[0] = 1e9; if (walker.ride?.car === r) walker.yaw = yaw }
   return { walker, rides, truck, plane, heard, go, put, board }
 }
-const GRASS = [20, 66, Math.PI / 2]
+const GRASS = [24, 140, Math.PI / 2]
 
 test('the truck drives, brakes and lets its driver out on free ground', () => {
   const { walker, rides, truck, go, board } = garage()
@@ -211,7 +211,7 @@ test('friends see the same ride: it packs into a few numbers', () => {
 
 test('nobody is run over: a push up in the air', () => {
   const { walker, rides, truck, go, put } = garage()
-  put(truck, ...GRASS); truck.vx = 9; truck.y = ground(20, 66)
+  put(truck, ...GRASS); truck.vx = 9; truck.y = ground(24, 140)
   walker.x = truck.x + 3; walker.z = truck.z; walker.foot = ground(walker.x, walker.z)
   let rise = 0
   for (let n = 0; n < 40; n++) { go(1 / 60); rise = Math.max(rise, walker.rise) }

@@ -2,13 +2,13 @@
 
 ![Map of the plots](sunvale.svg)
 
-27 plots, all free: 16 for homes, 7 for businesses and entertainment, 4 for community headquarters of teams, validators or DAOs. Together 17,000 m², 0.17 % of the planet. **Everything else stays public, and nobody may build there.**
+26 plots: 15 for homes, 7 for businesses and entertainment, 4 for community headquarters of teams, validators or DAOs. Together 16,700 m², 0.17 % of the planet. **Everything else stays public, and nobody may build there.**
 
 The game sells and lets these plots for play tokens, in the land office Home Turf in the village and at the plots themselves. There is no real money in it, and nobody can build on a plot yet: that comes with the Studio.
 
 | Where | Homes | Businesses | Community | What it is like |
 | --- | --- | --- | --- | --- |
-| Village | 3 | | | the last free level corners of the village, 16 × 16 m, up to 6 m high like the houses there |
+| Village | 2 | | | the last free level corners of the village: one between the cinema and the Zoomie Run, one in the west, up to 6 m high like the houses there |
 | East Gate | 8 | 4 | 2 | where the east road leaves the hills, before the beach |
 | West Gate | 5 | 3 | 2 | where the west road leaves the hills, before the rope bridge |
 
@@ -49,6 +49,7 @@ The referee needs a way to the network for it, `CHAIN=<address of a REST node>`;
 - **The village is nearly full.** Its valley floor is level, but houses, streets, runway, lake, meadow and the obstacle course take it up. Steep hills stand all round, up to about 300 m out. The first level land by a road is outside them, at the two gates, a walk of about 330 m from the square. So most plots lie outside the study rectangle of the [atlas](../atlas/README.md).
 - **Measured on the game's own ground**, not on the drawing: height and slope every half metre, buildings, animals, seats, wares, parked rides, burrow holes, water, caves and trees. No plot is steeper than 20 %, and none has a building in it. 79 trees stand in the plots and may be cleared.
 - **Kept free:** 8 m on each side of the middle of a road, 20 m to water, at least 25 m to landmarks, at least 4 m of public ground between plots. The south and the north have no plots.
+- **Given up:** Village 1 and Village 2 (`sunvale-r-001`, `-002`) became the market quarter in December 2026, before anybody had bought them. They stay in the file as `retired`, and nobody gets their numbers again.
 - **Reached on foot:** a walker with the game's collisions goes from the village square to every gate, into the plot and out again.
 
 ## Files

@@ -67,7 +67,7 @@
       "heightDatumY": 1,
       "highestY": 7,
       "lowestY": -0.05,
-      "status": "available",
+      "status": "retired",
       "tenureAllowed": ["rent", "own"],
       "price": {
         "buy": 380,
@@ -105,7 +105,7 @@
       "heightDatumY": 1,
       "highestY": 7,
       "lowestY": -0.07,
-      "status": "available",
+      "status": "retired",
       "tenureAllowed": ["rent", "own"],
       "price": {
         "buy": 380,
@@ -659,6 +659,44 @@
       }
     },
     {
+      "id": "sunvale-r-017",
+      "planetId": "sunvale",
+      "name": "Village 4",
+      "zone": "residential",
+      "district": "village",
+      "boundary": {
+        "shape": "rectangle",
+        "min": [23.625, 124],
+        "max": [35.5, 138]
+      },
+      "areaSquareMetres": 166.25,
+      "allowedUses": ["home", "garden", "workshop at home"],
+      "maxBuildingHeight": 6,
+      "heightDatumY": 1,
+      "highestY": 7,
+      "lowestY": -0.05,
+      "status": "available",
+      "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 247,
+        "day": 5
+      },
+      "ownership": null,
+      "permissions": [],
+      "access": {
+        "road": "sunvale-p-village-shops",
+        "route": [[24.5, 108.6], [24.5, 122.9], [29.9, 122.9], [29.9, 124]]
+      },
+      "survey": {
+        "lowestGroundY": 1,
+        "highestGroundY": 1,
+        "maxSlope": 0,
+        "trees": 0,
+        "walkToRoadMetres": 20.8,
+        "roadDistanceMetres": 3
+      }
+    },
+    {
       "id": "sunvale-c-001",
       "planetId": "sunvale",
       "name": "East Gate 9",
@@ -1078,8 +1116,11 @@
     }
   ],
   "protected": [
-    {"id": "sunvale-p-village", "label": "Village: houses, square and streets", "rect": [-32, 62, 21.5, 156]},
-    {"id": "sunvale-p-village-shops", "label": "Village: shops, halls and the obstacle course", "rect": [21.5, 89, 72, 156]},
+    {"id": "sunvale-p-village", "label": "Village: houses, square and streets", "rect": [-32, 62, 18, 156]},
+    {"id": "sunvale-p-village-shops", "label": "Village: shops, market and halls", "rect": [18, 60, 72, 121]},
+    {"id": "sunvale-p-village-cinema", "label": "Village: cinema", "rect": [6, 113, 20.6, 127]},
+    {"id": "sunvale-p-village-course", "label": "Village: the obstacle course", "rect": [36, 121, 76, 138]},
+    {"id": "sunvale-p-village-course-end", "label": "Village: the end of the obstacle course", "rect": [18, 138, 76, 156]},
     {"id": "sunvale-p-village-hangar", "label": "Village: hangar", "rect": [-52, 134, -28, 156]},
     {"id": "sunvale-p-airstrip", "label": "Runway, parked planes and the way in and out", "rect": [-200, 150, 200, 176]},
     {"id": "sunvale-p-lake", "label": "Lake", "rect": [-85, 52, -15, 120]},

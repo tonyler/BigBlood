@@ -35,9 +35,14 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 
 Valley, village, sea and islands, woods, jungle, farmland, desert with pyramids, high mountains, caves with cities, sunken cities
 and a village in the sky; cars, planes, boats; things to carry, throw and eat; ropes and climbing; parkour, kart races,
-paintball and dodgeball; names, looks and voices nearby; the Town Howl, a hall with a stage for talks. In detail: [`v3/README.md`](../v3/README.md).
+paintball and dodgeball; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner). In detail: [`v3/README.md`](../v3/README.md).
 
-**Land.** 27 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
+**The village is a small town** (owner: "more like a central town"). Its middle is the fountain; from there Paw Lane and High Street
+lead to a market square under an oak. Houses at the fountain and in the new streets have two floors: in five of them the rooms upstairs
+are real, with stairs and balconies, the others show lived-in windows. New houses take the same walls, corners, windows and roofs
+(`v3/src/world/walls.js`, `craft.js`, `upstairs.js`, `quarter.js`), so that a street looks as if built over many years by the same hands.
+
+**Land.** 26 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
 offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, with 1000 play
 tokens for everybody, or with test HUAHUA of the Chihuahua **test** network and a Keplr wallet. In the [Studio](studio.md) owners
 build whatever they like by telling Claude, with their own key: free shapes, not a fixed kit of walls and roofs (owner).
@@ -46,8 +51,10 @@ build whatever they like by telling Claude, with their own key: free shapes, not
 
 Each one is shipped alone.
 
-1. **Still more players.** 40 fit in a valley and about 50 on each core of the server: see [what limits them](multiplayer-limits.md).
-2. **Limits per player** for land, and what tokens can be earned with. Both are open.
+1. **Seven more mini games** (owner: "I love all the minigames. Deploy them."), one after the other: Hide & Sniff, Quiz Night, Who Ate
+   the Pie?, Fetch Cup, Avalanche Run, Air Mail, Gone Fishing. Six of them get one of the new houses, the quiz the stage of the Town Howl.
+2. **Still more players.** 40 fit in a valley and about 50 on each core of the server: see [what limits them](multiplayer-limits.md).
+3. **Limits per player** for land, and what tokens can be earned with. Both are open.
 
 Ideas for later, none of them assigned: a car for two where one steers and one works the pedals, standing on each
 other's shoulders, a flashlight, a stage and karaoke, text chat, red-rock canyons, an enchanted wood, venues run by players.

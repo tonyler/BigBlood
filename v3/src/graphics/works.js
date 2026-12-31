@@ -2,7 +2,7 @@ import { Box3, Mesh, Sphere, Vector3 } from 'three'
 import { Kit } from '../world/kit.js'
 import { HALVES } from '../world/masonry.js'
 import { HIDES, shaped } from './built.js'
-import { Plainer, SHADES } from './plainer.js'
+import { Plainer } from './plainer.js'
 
 // What players have built on their plots: a shape for each plot, in the paints of the village, laid by mason.js.
 // Close by it is drawn as it was built, further away with fewer triangles, like the village itself (plainer.js). There
@@ -75,7 +75,7 @@ export class Works {
       mesh.visible = far > 24 + valley.ahead / later && !stowed.here(mesh.geometry) ? false : stowed.ready(mesh.geometry)
       if (!mesh.visible) this.late = min(this.late, h.far)
       if (h.far > 120) { shade.late = false; continue }
-      plainer.suit(shade, SHADES)
+      plainer.cast(shade)
       shade.visible = stowed.ready(shade.geometry)
       if (shade.visible && shade.late) valley.sunAt = null
       shade.late = !shade.visible

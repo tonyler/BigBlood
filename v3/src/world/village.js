@@ -2,11 +2,14 @@ import { Matrix4 } from 'three'
 import { HOUSES, CROSS, STRIP } from './plan.js'
 import { Kit, finish, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
-import { FLAT, GOLD, INK, barrel, basket, bike, bottled, brackets, bulbs, bunting, cart, casing, ceiling, chimney, closed, column, cooler, cornice, crown, curtains, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, lantern, lintel, locker, logs, notice, paw, pegs, porch, post, quoins, radiator, ropes, sack, sconce, shade, shutter, sink, skylight, stairs, tank, tiled, truss, vane, vent, wainscot, wheelchair } from './craft.js'
+import { FLAT, GOLD, INK, barrel, ceiling, closed, column, crown, curtains, lantern, paw, post, quoins, stairs } from './craft.js'
+import { T, awning, blanks, deck, door, flatRoof, gable, leaf, lodger, pane, part, wall } from './walls.js'
 import { DETAILS } from './details.js'
+import { QUARTER, quarter } from './quarter.js'
+import { UPSTAIRS } from './upstairs.js'
 import { engine } from './engine.js'
 import { freezer, lift, rail, trolley } from './shop.js'
-import { LAKE, road } from './terrain.js'
+import { LAKE } from './terrain.js'
 import { OASIS } from './lands.js'
 import { BINOCULARS, CORN, LIGHTER, PARACHUTE, RADIO, ROCK, ROPE } from '../game/kinds.js'
 import { course, trampoline } from './course.js'
@@ -18,157 +21,7 @@ import { body, parked, wheel } from '../graphics/karts.js'
 // In a house's own square the front is at z = 0, the rooms lie behind it at negative z,
 // and the floor is at height 0. Where the houses stand is written in plan.js.
 export const FLOOR = 1.05            // height of the floors above the sea
-const T = 0.24                       // how thick the walls are
 const { PI, sin, cos, abs } = Math
-
-// ---- Walls, windows, roofs ---------------------------------------------------------
-const door = (x = 0, w = 1.5, high = 1.75, more) => ({ x, w, low: 0, high, door: true, ...more })
-const pane = (x, w = 1.5, low = 0.62, high = 2.0, more) => ({ x, w, low, high, ...more })
-// One wall along x, looking to +z, its outer face at z = 0. `h` tall, cut open by `holes`.
-// Where a wall has a long stretch without a window or a door.
-function blanks(length, holes) {
-  const list = []
-  let from = -length / 2 + 0.3
-  for (const c of [...[...holes].sort((a, b) => a.x - b.x), { x: length / 2 - 0.3, w: 0 }]) {
-    const to = c.x - c.w / 2, many = Math.floor((to - from) / 3.1)
-    for (let i = 0; i < many; i++) list.push({ x: from + (i + 0.5) * (to - from) / many, w: 1.3 })
-    from = c.x + c.w / 2
-  }
-  return list
-}
-function wall(shell, inside, blind, length, h, holes, { out, base, inner, dado, trim, sash = trim, deep = 0.5, over = 'stone', drapes, crest = true, lamp, frames = trim, moulds = trim }) {
-  const cuts = [...holes].sort((a, b) => a.x - b.x), half = T / 2
-  const slab = (x0, x1, low, high) => {
-    if (x1 - x0 < 0.005 || high - low < 0.005) return
-    const x = (x0 + x1) / 2, w = x1 - x0
-    shell.box(x, low, -half / 2, w, high - low, half, out, { bevel: 0 })
-    inside.box(x, low, -half * 1.5, w, high - low, half, inner, { bevel: 0 })
-    if (low <= 0) {
-      if (base) shell.box(x, -deep, 0, w, deep + Math.min(0.42, high), 0.06, base, { bevel: 0.012 })
-      if (base && high > 0.42) shell.box(x, 0.4, 0.015, w, 0.05, 0.1, shade(base, 1.08), { bevel: 0.012 })
-      if (dado) { inside.box(x, 0, -T, w, Math.min(high, 0.75), 0.03, dado, { bevel: 0.006 }); if (high > 0.75) indoors(k => wainscot(k, -x, w, dado, moulds)) }
-      else inside.box(x, 0, -T, w, 0.12, 0.05, moulds, { bevel: 0.012 })
-    }
-  }
-  // The inner face, seen from the room.
-  const indoors = make => inside.within(0, 0, -T, 180, make), mirror = c => ({ ...c, x: -c.x })
-  indoors(k => crown(k, length, h - 0.1, moulds))
-  if (crest) cornice(shell, length, h, trim)
-  let from = -length / 2
-  for (const c of [...cuts, null]) {
-    const to = c ? c.x - c.w / 2 : length / 2
-    slab(from, to, -deep, h)
-    shell.solid(from, -T, to, 0, -deep, h)
-    if (!c) break
-    from = c.x + c.w / 2
-    slab(to, from, c.high, h)
-    if (!c.door) slab(to, from, -deep, c.low); else shell.box(c.x, -deep, -half, c.w, deep - 0.005, T, base ?? out, { bevel: 0 })
-    shell.solid(to, -T, from, 0, c.door ? c.high : -deep, h)
-    // The frame reaches through the wall; a window has bars and a sill.
-    const f = c.door ? 0.09 : 0.065, wide = T + 0.07, y = c.low, tall = c.high - c.low
-    for (const k of [shell]) {
-      for (const s of [-1, 1]) k.box(c.x + s * (c.w / 2), y, -half, f, tall, wide, trim)
-      k.box(c.x, c.high - f / 2, -half, c.w + f * 1.6, f * 1.2, wide + 0.02, trim)
-      if (c.door) { if (c.w < 2.4) porch(k, c, frames, { lamp }); indoors(k => casing(k, mirror(c), moulds)); if (c.w < 2.4) inside.box(c.x, 0, -T - 0.42, c.w * 0.72, 0.014, 0.5, 'cloth 6a5a4a', { bevel: 0.004 }).box(c.x, 0.004, -T - 0.42, c.w * 0.72 - 0.1, 0.014, 0.4, 'cloth 8a7660', { bevel: 0.004 }); continue }
-      indoors(k => { casing(k, mirror(c), moulds); if (drapes) curtains(k, mirror(c), drapes) })
-      lintel(k, c.x, c.high + 0.005, c.w, over, frames, out); if (!c.box) brackets(k, c.x, y, c.w, frames)
-      k.box(c.x, y - 0.05, -half + 0.02, c.w + 0.2, 0.07, wide + 0.12, trim)
-      for (let i = 1, n = c.bars ?? Math.max(1, Math.round(c.w / 0.75) - 1); i <= n; i++) k.box(c.x - c.w / 2 + c.w * i / (n + 1), y, -half, 0.035, tall, 0.05, sash, { bevel: 0.006 })
-      k.box(c.x, y + tall * 0.6, -half, c.w, 0.035, 0.05, sash, { bevel: 0.006 })
-    }
-    // The sash: a second, thinner frame that holds the panes.
-    for (const s of [-1, 1]) shell.box(c.x + s * (c.w / 2 - 0.055), y, -half, 0.05, tall - 0.04, 0.09, sash, FLAT)
-    for (const v of [y + 0.02, c.high - 0.09]) shell.box(c.x, v, -half, c.w - 0.08, 0.05, 0.09, sash, FLAT)
-    if (c.shut) for (const s of [-1, 1]) shutter(shell, c.x + s * (c.w / 2 + 0.27), y - 0.02, tall + 0.04, c.shut)
-    if (c.box) flowers(shell, c.x, y - 0.13, 0.14, c.w * 0.9)
-    if (c.awning) awning(shell, c.x, c.high + 0.42, 0, c.w + 0.5, 0.75, c.awning)
-    if (c.leaf) shell.within(c.x - c.w / 2 + 0.05, 0.02, -T, 98, k => leaf(k, c.w * 0.94, c.high - 0.08, c.leaf, true))
-    if (c.pair) for (const s of [-1, 1]) shell.within(c.x + s * (c.w / 2 - 0.04), 0.02, -T, s < 0 ? 100 : -100, k => leaf(k, c.w * 0.47 * -s, c.high - 0.08, c.pair))
-    // Far away nobody can look in: dark glass, so nothing has to be drawn behind it.
-    blind.box(c.x, Math.max(y, 0), -half, c.w, c.high - Math.max(y, 0), 0.03, c.leaf ?? c.pair ?? 'glass 5b6f86', { bevel: 0 })
-  }
-}
-// A door with its panels, seen from both sides. `light` gives it a window, `w` below zero hangs it the other way round.
-function leaf(k, w, h, colour, light = false) {
-  const wide = abs(w), x = w / 2, dark = shade(colour, 0.86), pale = shade(colour, 1.1)
-  k.box(x, 0, 0, wide, h, 0.05, colour)
-  for (const [y, tall] of [[0.2, h * 0.27], [0.2 + h * 0.33, light ? h * 0.12 : h * 0.44]]) k.box(x, y, 0, wide * 0.74, tall, 0.062, dark, { bevel: 0.012 }).box(x, y + 0.045, 0, wide * 0.74 - 0.1, tall - 0.09, 0.078, pale, { bevel: 0.014 })
-  if (light) {
-    const y = 0.2 + h * 0.5, tall = h * 0.36 - 0.06
-    k.box(x, y, 0, wide * 0.74, tall, 0.066, dark).box(x, y + 0.045, 0, wide * 0.74 - 0.1, tall - 0.09, 0.074, 'glass 9fc0cc', FLAT).box(x, y, 0, 0.035, tall, 0.082, colour, FLAT).box(x, y + tall / 2, 0, wide * 0.74, 0.035, 0.082, colour, FLAT)
-  }
-  k.box(x, 0.02, 0, wide * 0.92, 0.13, 0.06, 'metal c8b080', { bevel: 0.006 })
-  // A handle on its plate, hinges, and a bone to knock with.
-  for (const s of [-1, 1]) k.within(w * 0.9, h * 0.46, s * 0.03, s > 0 ? 0 : 180, k => {
-    const away = -Math.sign(w) * s
-    k.box(0, -0.1, 0.004, 0.05, 0.19, 0.01, GOLD, { bevel: 0.004 }).ball(0, -0.1, 0.004, 0.025, GOLD, { sides: 12, flat: 0.3 }).ball(0, 0.09, 0.004, 0.025, GOLD, { sides: 12, flat: 0.3 })
-    k.lathe(0, 0, 0.006, [[0.024, 0], [0.022, 0.008], [0.012, 0.014], [0.011, 0.034], [0, 0.034]], GOLD, { tip: 90, sides: 12 })
-    // The lever bends down a little and ends in a curl; below it is the keyhole.
-    const line = [[0, 0, 0.04], [0.035, 0.004, 0.044], [0.075, -0.002, 0.044], [0.105, -0.012, 0.042]].map(([a, b, c]) => [away * a, b, c])
-    for (let i = 0; i < 3; i++) k.bar(line[i], line[i + 1], 0.0125 - i * 0.0015, GOLD, 8); for (const [i, r] of [[0, 0.015], [1, 0.0125], [2, 0.011], [3, 0.0145]]) k.ball(...line[i], r, GOLD, { sides: 8 })
-    k.ball(0, -0.062, 0.009, 0.008, INK, { sides: 7, flat: 0.3 }).box(0, -0.085, 0.0098, 0.006, 0.022, 0.002, INK, FLAT)
-  })
-  for (const t of [0.1, 0.5, 0.86]) k.box(Math.sign(w) * 0.07, h * t, 0, 0.14, 0.035, 0.064, INK, { bevel: 0.004 })
-  if (!light) for (const s of [-1, 1]) bone(k, x, h * 0.74, s * 0.05, 0.13, GOLD)
-}
-function awning(k, x, y, z, w, d, [a, b]) {
-  const n = Math.max(3, Math.round(w / 0.32)), each = w / n
-  k.within(x, y, z, 0, k => {
-    for (let i = 0; i < n; i++) k.box((i - (n - 1) / 2) * each, -0.02, d / 2, each, 0.03, d * 1.12, i % 2 ? b : a, { bevel: 0.004 }).drum((i - (n - 1) / 2) * each, -0.07 - d * 0.17, d * 1.045, each / 2, 0.02, i % 2 ? b : a, { sides: 10, tip: 90, bevel: 0 })
-  }, { tip: 20 })
-}
-// A roof with two slopes. The ridge runs along z, or along x when `across`.
-function gable(k, w, d, y, rise, colour, fill, trim, { over = 0.4, across = false, attic, gutter } = {}) {
-  k.within(0, y, -d / 2, across ? 90 : 0, k => {
-    if (across) [w, d] = [d, w]
-    const s = rise / (w / 2), low = -over * s, t = 0.13
-    k.board([[-w / 2, 0], [w / 2, 0], [0, rise]], -d / 2, d / 2, fill)
-    k.board([[-w / 2 - over, low], [0, rise], [0, rise + t], [-w / 2 - over, low + t]], -d / 2 - over, d / 2 + over, colour)
-    k.board([[0, rise], [w / 2 + over, low], [w / 2 + over, low + t], [0, rise + t]], -d / 2 - over, d / 2 + over, colour)
-    k.box(0, rise + t - 0.05, 0, 0.16, 0.1, d + over * 2 + 0.04, trim)
-    tiled(k, w, d, y, rise, over, t, colour, fill, trim, { attic, gutter })
-    k.roof(-d / 2 - over, d / 2 + over, -0.05, [[-w / 2 - over, low + t], [0, rise + t], [w / 2 + over, low + t]])
-  })
-}
-// Where two pipes can come down a wall of length d without crossing a window.
-function spouts(d, holes = []) {
-  const free = t => holes.every(c => abs(-d * t - c.z) > c.w / 2 + 0.3)
-  return [[0.28, 0.2, 0.36, 0.12, 0.44, 0.06], [0.72, 0.8, 0.64, 0.88, 0.56, 0.94]].map(list => -d * (list.find(free) ?? list[0]))
-}
-function flatRoof(k, w, d, y, colour, trim, high = 0.4) {
-  k.box(0, y, -d / 2, w + 0.3, 0.16, d + 0.3, trim).box(0, y + 0.14, -d / 2, w + 0.02, 0.06, d + 0.02, 'slabs b9b0a0', { bevel: 0 })
-  for (const [x, z, a, b] of [[0, 0.02, w + 0.14, 0.2], [0, -d - 0.02, w + 0.14, 0.2], [-w / 2, -d / 2, 0.2, d - 0.1], [w / 2, -d / 2, 0.2, d - 0.1]]) k.box(x, y + 0.14, z, a, high, b, colour, { solid: true }).box(x, y + 0.14 + high, z, a + 0.08, 0.06, b + 0.08, trim)
-  k.solid(-w / 2, -d, w / 2, 0, y, y + 0.2)
-  // Posts on the corners and along the edge, and spouts for the rain.
-  for (const a of [-1, 1]) for (const b of [0, -d]) k.box(a * (w / 2 - 0.02), y + 0.14, b + (b ? -0.02 : 0.02), 0.34, high + 0.12, 0.34, colour).box(a * (w / 2 - 0.02), y + 0.26 + high, b + (b ? -0.02 : 0.02), 0.42, 0.07, 0.42, trim)
-  for (const s of [-1, 1]) for (const z of spouts(d, k.holes?.[s])) { const x = s * (w / 2 + 0.12); k.box(x, y + 0.02, z, 0.24, 0.12, 0.18, STEEL).bar([x + s * 0.03, y + 0.04, z], [x + s * 0.03, 0.12, z], 0.04, STEEL, 7).bar([x + s * 0.03, 0.14, z], [x + s * 0.14, -0.02, z], 0.042, STEEL, 7); for (let h = 0.6; h < y - 0.2; h += 0.85) k.box(x - s * 0.02, h, z, 0.16, 0.03, 0.1, STEEL, { bevel: 0.004 }) }
-}
-// A wall inside: from one point to another along x or z, seen from both sides.
-function part(k, x0, z0, x1, z1, h, holes, colour, trim, dado) {
-  const flat = z0 === z1, l = flat ? x1 - x0 : z1 - z0
-  k.within((x0 + x1) / 2, 0, (z0 + z1) / 2, flat ? 0 : -90, k => {
-    let from = -l / 2
-    const slab = (a, b, low, high) => {
-      if (b - a < 0.005 || high - low < 0.005) return
-      k.box((a + b) / 2, low, 0, b - a, high - low, 0.14, colour, { bevel: 0 })
-      if (!low) k.box((a + b) / 2, 0, 0, b - a, dado ? 0.75 : 0.1, 0.18, dado ?? trim, { bevel: 0.006 })
-      k.solid(a, -0.07, b, 0.07, low, high)
-      // Both sides are finished like the outer walls.
-      if (!low) for (const s of [0, 180]) k.within(0, 0, 0, s, k => { const x = (s ? -1 : 1) * (a + b) / 2; if (dado) k.within(0, 0, 0.088, 0, k => wainscot(k, x, b - a, dado, trim)); else k.box(x, 0, 0.08, b - a, 0.12, 0.04, trim, { bevel: 0.01 }) })
-    }
-    for (const s of [0, 180]) k.within(0, 0, 0, s, k => crown(k, l, h, trim, 0.07))
-    for (const c of [...holes.sort((a, b) => a.x - b.x), null]) {
-      const to = c ? c.x - c.w / 2 : l / 2
-      slab(from, to, 0, h)
-      if (!c) break
-      from = c.x + c.w / 2
-      slab(to, from, c.high, h); slab(to, from, 0, c.low)
-      for (const s of [-1, 1]) k.box(c.x + s * c.w / 2, c.low, 0, 0.07, c.high - c.low, 0.2, trim)
-      k.box(c.x, c.high - 0.035, 0, c.w + 0.14, 0.08, 0.21, trim)
-      for (const s of [0, 180]) k.within(0, 0, 0, s, k => k.within(0, 0, 0.075, 0, k => casing(k, { ...c, x: s ? -c.x : c.x, door: !c.low }, trim)))
-    }
-  })
-}
 
 // ---- Dogs of the village -------------------------------------------------------------
 const as = (coat, more) => tidy({ coat, ...more })
@@ -402,7 +255,7 @@ const BUILD = {
   },
   // Where the whole valley talks: rows of seats below, a stage nobody walks onto, see stage.js. It stands in the lake with its back.
   townhall: {
-    closed: 'grain 34466e', wall: 'plaster ecd9b4', base: 'slabs b0a898', inner: 'paper 3c5080 1', dado: 'planks 8a5a38', trim: 'fbf0d8', ceiling: 'plaster 2c3a5e', beams: ['boxes', 'planks 7a4e30'], drapes: 'cloth d99a3a', floor: 'planks b5834f', indoor: 0.7, height: 3.6,
+    closed: 'grain 34466e', wall: 'plaster ecd9b4', base: 'slabs b0a898', inner: 'paper 3c5080 1', dado: 'planks 8a5a38', trim: 'fbf0d8', ceiling: 'plaster 2c3a5e', beams: ['boxes', 'planks 7a4e30'], drapes: 'cloth d99a3a', floor: 'planks b5834f', indoor: 0.28, height: 3.6,
     front: [door(0, 2.0, 1.95, { pair: 'planks 34466e' }), pane(-4.4, 1.7, 0.7, 2.1), pane(4.4, 1.7, 0.7, 2.1)],
     top(k, h) {
       gable(k, h.w, h.d, 3.7, 2.7, 'tiles 3f5284', 'plaster ecd9b4', 'fbf0d8', { over: 0.5, attic: 'back' })
@@ -418,8 +271,10 @@ const BUILD = {
     },
     fill(k, h, inner, trim) {
       const curtain = k.spot(-6.0, 0, -11.55), seats = 'cloth d99a3a', sofa = 'cloth c7584a', wood = 'planks 7a4e30', blue = 'cloth 2f4478'
-      // The stage: six armchairs in a bow, a microphone for each, and the moon.
-      k.box(0, 0, -13.88, 10.5, 0.5, 3.72, 'planks a8703f', { solid: true }).box(0, 0.06, -12.0, 10.5, 0.36, 0.05, wood).box(0, 0.44, -11.99, 10.5, 0.06, 0.1, GOLD)
+      // The stage: six armchairs in a bow, a microphone for each, and the moon. All the light is up here, the rows are in the dark.
+      const dark = k.indoor; k.indoor = 0.85
+      k.box(0, 0, -13.88, 10.5, 0.5, 3.72, 'planks a8703f', { solid: true })
+      k.indoor = 0.5; k.box(0, 0.06, -12.0, 10.5, 0.36, 0.05, wood).box(0, 0.44, -11.99, 10.5, 0.06, 0.1, GOLD); k.indoor = 0.85
       for (let i = 0; i < 30; i++) k.drum(-5.1 + i * 0.352, 0.5, -15.6, 0.19, 3.1, blue, { sides: 8, bevel: 0 })
       k.lathe(0, 2.35, -15.36, [[1.12, 0], [1.12, 0.05], [1.04, 0.07], [0, 0.07]], GOLD, { tip: 90, sides: 40 }).lathe(0, 2.35, -15.28, [[1.03, 0], [1, 0.02], [0, 0.03]], 'glow fff0b8', { tip: 90, sides: 40 }); howler(k, -0.06, 1.62, -15.23, 1.3)
       for (const [x, y] of [[-3.9, 2.9], [-3.1, 2.2], [-2.2, 3.05], [-1.7, 1.75], [1.8, 2.95], [2.5, 2.1], [3.3, 2.85], [4.2, 2.3]]) k.ball(x, y, -15.38, 0.045, `neon ffe9b0 ${(x * 3 + 20).toFixed(1)}`, { sides: 8 })
@@ -431,6 +286,7 @@ const BUILD = {
       })
       for (const x of [-3, 0, 3]) { table(k, x, -13.62 + abs(x) * 0.05, 0, { round: true, w: 0.42, h: 0.34, colour: DARK, y: 0.5 }) }
       for (let i = 0; i < 15; i++) k.ball(-4.9 + i * 0.7, 0.52, -12.13, 0.05, 'glow ffe6b0', { sides: 8 })
+      k.indoor = dark
       // Its frame reaches from wall to wall. The way up is behind the curtain on the left, and over the edge there is none.
       for (const s of [-1, 1]) {
         part(k, s < 0 ? -6.76 : 5.25, -12, s < 0 ? -5.25 : 6.76, -12, 3.6, [door(0, 1.0, 1.9)], inner, trim, 'planks 8a5a38')
@@ -453,6 +309,8 @@ const BUILD = {
           for (const a of [-1, 1]) k.box(a * 0.36, 0, 0, 0.06, 0.4, 0.46, wood).box(a * 0.36, 0.4, 0.01, 0.1, 0.035, 0.5, DARK)
           k.solid(-0.3, -0.32, 0.3, 0.22, 0, 0.26).seat(0, 0.27, 0.02)
         })
+        // Little lamps low on the first seats show the way down the aisle.
+        for (const s of [-1, 1]) k.box(s * 0.725, y + 0.09, z + 0.05, 0.02, 0.035, 0.11, 'glow ffae5c', FLAT)
       }
       for (const [z, y] of [[-5.35, 0.32], [-4.9, 0.16]]) k.box(0, 0, z, 1.5, y, 0.45, 'planks 9a6a40', { solid: true, bevel: 0.01 }).box(0, y, z, 1.3, 0.012, 0.45, 'cloth b8483a', FLAT)
       for (const s of [-1, 1]) k.box(s * 2.95, 0, -5.52, 4.2, 0.94, 0.1, wood, { solid: true }).box(s * 2.95, 0.94, -5.52, 4.3, 0.05, 0.16, GOLD)
@@ -1062,7 +920,7 @@ function streets(k) {
   const b = (x, z, t) => bench(k, x, z, t, { y: 1 })
   b(-7.7, 106, 90); b(18.5, 109.9, 180); b(5.4, 103.3 - 1.6, -40); b(-5.2, 86, 90); b(5.2, 127.4 + 0.9, -90); b(-5.1, 113.2 - 2, 60)
   // Trampolines in the alleys: the way up to the roofs. From one house to the next it is a jump.
-  for (const [x, z] of [[35, 98.4], [39.45, 118.6], [10, 127.5], [10, 86], [-10, 85], [-10, 127.2]]) trampoline(k, x, 1, z, 1.7, 1.7)
+  for (const [x, z] of [[59.5, 98.4], [39.45, 118.6], [10, 127.5], [10, 86], [-10, 85], [-10, 127.2]]) trampoline(k, x, 1, z, 1.7, 1.7)
   // Where everybody arrives, at the end of the street: a stand with something for every trip.
   k.within(61, 1, 101.8, 0, k => {
     counter(k, 0, 0, 0, { w: 3.2, d: 0.6, h: 0.5, colour: 'planks d9864a' })
@@ -1079,15 +937,16 @@ function streets(k) {
     k.within(0, 0.78, 0.5, 0, k => k.box(0, -0.14, 0.02, 0.62, 0.28, 0.03, 'metal c8a050').sign(0, 0, 0.037, 0.58, 0.24, 'HUAHUA\nfirst of us', { as: 'brass', paper: '#c8a050', ink: '#4a3420' }))
     k.dog(0, 0, 0, { name: 'Statue', statue: true, look: tidy({ coat: 'gold', marks: 'plain' }), doing: { wave: 1 }, lines: ['HUAHUA. First of us.'] }, 1.18)
   })
+  quarter(k)
   course(k)
   k.dog(39.3, 125, 35, { name: 'Coach', look: LOOKS.runner, doing: { wave: 1 }, lines: ['The Zoomie Run! Flag to flag, all the way up to the arch.', 'The red bar? Jump it. The red balls? Wait, then go.', 'Too high to jump? Jump at the edge and keep pushing, you will pull yourself up.', 'Jump twice and you fly a little farther. It hurts, but only your belly.', 'Fell off? Go back to your flag. The clock is patient. A little.'] }, 1)
   // Crossings, the marks on the strip, a post that shows the way.
   for (const [x, z, t] of [[0, 97.6, 0], [0, 114.8, 0], [9.2, 106, 1]]) for (let i = 0; i < 6; i++) k.box(x + (t ? 0 : -2.5 + i), 1, z + (t ? -2 + i * 0.8 : 0), t ? 1.6 : 0.5, 0.006, t ? 0.45 : 1.6, 'f4efe2', { bevel: 0 })
   for (let x = -54; x <= 54; x += 9) k.box(x, 1, STRIP.z, 4, 0.006, 0.3, 'f4efe2', { bevel: 0 })
   for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(s * 61, 1, STRIP.z - 3.6 + i * 1.44, 3.4, 0.006, 0.6, 'f4efe2', { bevel: 0 }); for (let x = -60; x <= 60; x += 12) k.drum(x, 1, STRIP.z + s * 5.4, 0.07, 0.14, `lamp ${s > 0 ? 'bfe8ff' : 'ffe0a0'}`, { sides: 8 }) }
-  post(k, 3.9, 1, 68.2, [['VILLAGE', 0, 106], ['MOUNTAIN', 0, -60], ['LAKE', LAKE.x, LAKE.z], ['AIRFIELD', 0, STRIP.z]])
+  post(k, 3.9, 1, 68.2, [['VILLAGE', 0, 106], ['MOUNTAIN', 0, -60], ['LAKE', LAKE.x, LAKE.z], ['MARKET', 49, 80], ['AIRFIELD', 0, STRIP.z]])
   // By the fountain: where the games are.
-  post(k, 3.9, 1, 97.0, [['TOWN HOWL', -33.5, 103.4], ['DODGEBALL', -25.6, 107], ['LAND OFFICE', -23.5, 104], ['PARKOUR', 53.5, 104], ['KARTS', 61.5, 108], ['PAINTBALL', 65.5, 104]])
+  post(k, 3.9, 1, 97.0, [['MARKET', 49, 104], ['TOWN HOWL', -33.5, 103.4], ['DODGEBALL', -25.6, 107], ['LAND OFFICE', -23.5, 104], ['PARKOUR', 53.5, 104], ['KARTS', 61.5, 108], ['PAINTBALL', 65.5, 104]])
   // The ways out: to the sea, into the desert, into the jungle.
   post(k, 63.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
   post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
@@ -1111,38 +970,54 @@ export function* building() {
   }
   const houses = []
   for (const h of HOUSES) {
-    const b = BUILD[h.key], shell = kit(h.key), inside = kit(h.key), blind = kit(h.key), high = b.height ?? 2.8
+    const b = { ...BUILD, ...QUARTER }[h.key], shell = kit(h.key), inside = kit(h.key), blind = kit(h.key), high = b.height ?? 2.8, more = DETAILS[h.key]
     inside.indoor = b.indoor ?? 1
     // The three pictures of a house move together.
     const kits = [shell, inside, blind], home = new Matrix4().makeRotationY(h.turn * PI / 2).setPosition(h.x, FLOOR, h.z)
-    const paints = { out: b.wall, base: b.base, inner: b.inner, dado: b.dado, trim: b.trim, over: b.over, drapes: b.drapes, crest: b.crest, lamp: b.lamp, frames: b.frames, moulds: b.moulds }
-    // Outside walls of plaster show their years: how high they are and where they stand, for the paint.
-    if (b.wall.startsWith('plaster')) paints.out += ` ${high + 0.1} ${FLOOR}`
+    // One storey, or two: rooms with stairs to them, or a flat that is only seen from the street.
+    const upper = b.upper ?? UPSTAIRS[h.key], lift = upper ? high + 0.2 : 0
+    const storeys = [{ ...b, y: 0, high, deep: b.deep ?? 0.5 }]
+    if (upper) storeys.push({ ...b, base: null, front: null, left: null, right: null, back: null, lamp: false, fill: null, ...upper, y: lift, deep: 0.1 })
+    const top = lift + storeys.at(-1).high + 0.1
     shell.holes = {}
-    for (const [name, x, z, turn, length] of [['front', 0, 0, 0, h.w], ['back', 0, -h.d, 180, h.w], ['left', -h.w / 2, -h.d / 2, -90, h.d - 2 * T], ['right', h.w / 2, -h.d / 2, 90, h.d - 2 * T]]) {
-      const side = home.clone().multiply(new Matrix4().makeRotationY(turn * PI / 180).setPosition(x, 0, z))
-      for (const k of kits) k.matrix = side.clone()
-      wall(shell, inside, blind, length, high + 0.1, b[name] ?? [], paints)
-      if (name === 'front') continue
-      // Where nobody can look in there are shutters, and they are closed.
-      const shut = b.closed ? blanks(length, b[name] ?? []) : []
-      for (const c of shut) closed(shell, c.x, 0.72, c.w, 1.15, b.closed, b.over ?? 'stone', b.frames ?? b.trim, b.wall)
-      if (x) shell.holes[Math.sign(x)] = [...b[name] ?? [], ...shut].map(c => ({ z: -h.d / 2 - Math.sign(x) * c.x, w: c.w }))
+    for (const f of storeys) {
+      const flat = f.y && !f.fill, room = flat ? kit(h.key) : inside
+      const paints = { out: f.wall, base: f.base, inner: f.inner, dado: f.dado, trim: f.trim, over: f.over, drapes: flat ? null : f.drapes, crest: f.crest, lamp: f.lamp, frames: f.frames, moulds: f.moulds, deep: f.deep }
+      // Outside walls of plaster show their years: how high they are and where they stand, for the paint.
+      if (f.wall.startsWith('plaster')) paints.out += ` ${top} ${FLOOR}`
+      for (const [name, x, z, turn, length] of [['front', 0, 0, 0, h.w], ['back', 0, -h.d, 180, h.w], ['left', -h.w / 2, -h.d / 2, -90, h.d - 2 * T], ['right', h.w / 2, -h.d / 2, 90, h.d - 2 * T]]) {
+        const side = home.clone().multiply(new Matrix4().makeRotationY(turn * PI / 180).setPosition(x, f.y, z)), holes = f[name] ?? []
+        for (const k of [...kits, room]) k.matrix = side.clone()
+        wall(shell, room, blind, length, f.high + 0.1, holes, paints)
+        if (flat) holes.forEach((c, i) => lodger(shell, c, f.drapes ?? 'cloth fff3e0', i + turn / 90 + 1))
+        if (name === 'front') continue
+        // Where nobody can look in there are shutters, and they are closed.
+        const shut = f.closed ? blanks(length, holes) : []
+        for (const c of shut) closed(shell, c.x, 0.72, c.w, 1.15, f.closed, f.over ?? 'stone', f.frames ?? f.trim, f.wall)
+        if (x) (shell.holes[Math.sign(x)] ??= []).push(...[...holes, ...shut].map(c => ({ z: -h.d / 2 - Math.sign(x) * c.x, w: c.w })))
+      }
+      for (const k of kits) k.matrix = home.clone().multiply(new Matrix4().setPosition(0, f.y, 0))
+      const foot = f.y ? 0 : -f.deep
+      for (const [x, z] of [[-1, 0], [1, 0], [-1, -1], [1, -1]]) {
+        if (f.corner === 'round') shell.drum(x * (h.w / 2 - 0.05), foot, z * h.d + (z ? 0.05 : -0.05), 0.17, f.high + 0.1 - foot, f.trim, { sides: 14 })
+        else if (f.corner === 'plain') shell.box(x * (h.w / 2 - 0.05), foot, z * h.d + (z ? 0.05 : -0.05), 0.2, f.high + 0.1 - foot, 0.2, f.trim)
+        else quoins(shell, x * h.w / 2, z * h.d, x, z ? -1 : 1, f.high + 0.1, f.stones ?? f.trim)
+      }
+      if (flat) { shell.solid(-h.w / 2, -h.d, h.w / 2, 0, -0.1, f.high + 0.1); continue }
+      inside.box(0, f.high, -h.d / 2, h.w - T, 0.08, h.d - T, f.ceiling ?? 'plaster fbf4e4', { bevel: 0 })
+      if (f.beams) inside.within(0, 0, -T, 0, k => ceiling(k, h.w - 2 * T, h.d - 2 * T, f.high, ...f.beams))
+      if (f.y) f.fill(inside, h, f.inner, f.trim)
     }
     for (const k of kits) k.matrix = home.clone()
-    for (const [x, z] of [[-1, 0], [1, 0], [-1, -1], [1, -1]]) {
-      if (b.corner === 'round') shell.drum(x * (h.w / 2 - 0.05), -0.5, z * h.d + (z ? 0.05 : -0.05), 0.17, high + 0.6, b.trim, { sides: 14 })
-      else if (b.corner === 'plain') shell.box(x * (h.w / 2 - 0.05), -0.5, z * h.d + (z ? 0.05 : -0.05), 0.2, high + 0.6, 0.2, b.trim)
-      else quoins(shell, x * h.w / 2, z * h.d, x, z ? -1 : 1, high + 0.1, b.stones ?? b.trim)
-    }
-    inside.box(0, -0.12, -h.d / 2, h.w - T, 0.12, h.d - T, b.floor, { bevel: 0 }).box(0, high, -h.d / 2, h.w - T, 0.08, h.d - T, b.ceiling ?? 'plaster fbf4e4', { bevel: 0 })
-    if (b.beams) inside.within(0, 0, -T, 0, k => ceiling(k, h.w - 2 * T, h.d - 2 * T, high, ...b.beams))
-    inside.solid(-h.w / 2, -h.d, h.w / 2, 0.06, -0.5, 0)
-    b.top?.(shell, h); b.out?.(shell, h); b.fill(inside, h, b.inner, b.trim)
-    const more = DETAILS[h.key]
-    more.top?.(shell, h, S); more.out?.(shell, h, S); more.fill?.(inside, h, S)
+    inside.box(0, -0.12, -h.d / 2, h.w - T, 0.12, h.d - T, b.floor, { bevel: 0 }).solid(-h.w / 2, -h.d, h.w / 2, 0.06, -0.5, 0)
+    if (upper?.fill) deck(inside, h.w, h.d, high, lift, upper.floor ?? b.floor, upper.hole)
+    // The roof lies on the topmost storey, and its pipes come all the way down.
+    shell.lift = lift
+    shell.within(0, lift, 0, 0, k => { b.top?.(k, h); more?.top?.(k, h, S) })
+    b.out?.(shell, h); b.fill(inside, h, b.inner, b.trim)
+    more?.out?.(shell, h, S); more?.fill?.(inside, h, S)
     for (const k of kits) k.fit()
-    houses.push({ h, high, dim: b.indoor ?? 1, shell, inside, blind })
+    houses.push({ h, high: top, dim: b.indoor ?? 1, shell, inside, blind })
     yield 0.4 * houses.length / HOUSES.length
   }
   const street = kit(null)

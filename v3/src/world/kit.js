@@ -41,12 +41,31 @@ export class Kit {
     this.places = more(Float32Array, this.places, 3); this.ways = more(Int8Array, this.ways, 3); this.tints = more(Uint8Array, this.tints, 4); this.looks = more(Int16Array, this.looks, 4)
     this.space = n
   }
-  // Built: no list is longer than it has to be. After `take` they belong to whoever asked for them.
-  fit() {
+  // Built: no list is longer than it has to be, and where the corners are lies there half as long, as steps of the
+  // building's own size (less than a tenth of a millimetre in a house). After `take` they belong to whoever asked for them.
+  fit(small = true) {
     if (this.space !== this.corners) { const { places, ways, tints, looks, corners: n } = this; Object.assign(this, { places: places.slice(0, n * 3), ways: ways.slice(0, n * 3), tints: tints.slice(0, n * 4), looks: looks.slice(0, n * 4), space: n }) }
     if (Array.isArray(this.index)) this.index = new (this.corners < 65536 ? Uint16Array : Uint32Array)(this.index)
+    if (small) this.pack()
     return this
   }
+  pack() {
+    const { places: p, corners: n } = this
+    if (this.packed || !n) return
+    const low = [1e9, 1e9, 1e9], most = [-1e9, -1e9, -1e9], small = new Uint16Array(n * 3)
+    for (let i = 0; i < p.length; i++) { const v = p[i], k = i % 3; if (v < low[k]) low[k] = v; if (v > most[k]) most[k] = v }
+    const step = low.map((v, k) => (most[k] - v) / 65535 || 1)
+    for (let i = 0; i < p.length; i++) small[i] = Math.round((p[i] - low[i % 3]) / step[i % 3])
+    this.places = small; this.packed = { low, step }
+  }
+  unpack() {
+    if (!this.packed) return
+    const { places: small, packed: { low, step } } = this, p = new Float32Array(small.length)
+    for (let i = 0; i < p.length; i++) p[i] = low[i % 3] + small[i] * step[i % 3]
+    this.places = p; this.packed = null
+  }
+  // Where one corner is.
+  point(i) { const { places, packed } = this; return [0, 1, 2].map(k => packed ? packed.low[k] + places[i * 3 + k] * packed.step[k] : places[i * 3 + k]) }
   // Corners that no triangle asks for any more are let go of, before it is built.
   squeeze() {
     const used = new Uint8Array(this.corners), to = new Uint32Array(this.corners), marks = this.signs.filter(m => m.kit === this)
@@ -61,12 +80,13 @@ export class Kit {
     for (let i = 0; i < this.index.length; i++) this.index[i] = to[this.index[i]]
   }
   take() {
-    const { places: position, ways: normal, tints: tint, looks: look, index } = this.fit()
+    this.fit(false).unpack()
+    const { places: position, ways: normal, tints: tint, looks: look, index } = this
     this.places = this.ways = this.tints = this.looks = null
     this.corners = 0; this.index = []; this.room(1)
     return { position, normal, tint, look, index }
   }
-  get position() { return this.places.subarray(0, this.corners * 3) }
+  get position() { this.unpack(); return this.places.subarray(0, this.corners * 3) }
   get normal() { return this.ways.subarray(0, this.corners * 3) }
   get tint() { return this.tints.subarray(0, this.corners * 4) }
   get look() { return this.looks.subarray(0, this.corners * 4) }
@@ -149,11 +169,13 @@ export class Kit {
   }
 
   // A box with its edges taken off, so they catch the light.
-  box(x, y, z, w, h, d, colour, { bevel = min(0.022, min(w, h, d) * 0.22), solid = false, turn = 0, tip = 0, roll = 0 } = {}) {
-    if (turn || tip || roll) return this.within(x, y, z, turn, () => this.box(0, 0, 0, w, h, d, colour, { bevel, solid }), { tip, roll })
+  // `wall`: its back lies against one or in it, where nobody can look; that is a third of its triangles.
+  box(x, y, z, w, h, d, colour, { bevel = min(0.022, min(w, h, d) * 0.22), solid = false, wall = false, turn = 0, tip = 0, roll = 0 } = {}) {
+    if (turn || tip || roll) return this.within(x, y, z, turn, () => this.box(0, 0, 0, w, h, d, colour, { bevel, solid, wall }), { tip, roll })
     const p = paint(colour), base = this.corners, a = w / 2, b = h / 2, c = d / 2, cy = y + b
     if (!bevel) {
       for (const [nx, ny, nz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+        if (wall && nz < 0) continue
         // Two directions along the face, so that their cross is the way it looks.
         const [ux, uy, uz] = ny ? [1, 0, 0] : [nz, 0, -nx], vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux
         const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => this.corner(x + (nx + ux * s + vx * t) * a, cy + (ny + uy * s + vy * t) * b, z + (nz + uz * s + vz * t) * c, nx, ny, nz, p))
@@ -163,20 +185,21 @@ export class Kit {
       // Eight corners, each with three points: one for every face that meets there.
       const id = (sx, sy, sz, k) => base + ((sx > 0 ? 4 : 0) + (sy > 0 ? 2 : 0) + (sz > 0 ? 1 : 0)) * 3 + k
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) {
-        this.corner(x + sx * (k === 0 ? a : a - bevel), cy + sy * (k === 1 ? b : b - bevel), z + sz * (k === 2 ? c : c - bevel), k === 0 ? sx : 0, k === 1 ? sy : 0, k === 2 ? sz : 0, p)
+        this.corner(x + sx * (k === 0 ? a : a - bevel), cy + sy * (k === 1 ? b : b - bevel), z + sz * (k === 2 || wall && sz < 0 ? c : c - bevel), k === 0 ? sx : 0, k === 1 ? sy : 0, k === 2 ? sz : 0, p)
       }
       const quad = (i, j, k, l, flip) => flip ? this.index.push(i, k, j, i, l, k) : this.index.push(i, j, k, i, k, l)
       for (const s of [-1, 1]) {
         quad(id(s, -1, -1, 0), id(s, 1, -1, 0), id(s, 1, 1, 0), id(s, -1, 1, 0), s < 0)
         quad(id(-1, s, -1, 1), id(-1, s, 1, 1), id(1, s, 1, 1), id(1, s, -1, 1), s < 0)
-        quad(id(-1, -1, s, 2), id(1, -1, s, 2), id(1, 1, s, 2), id(-1, 1, s, 2), s < 0)
+        if (!wall || s > 0) quad(id(-1, -1, s, 2), id(1, -1, s, 2), id(1, 1, s, 2), id(-1, 1, s, 2), s < 0)
       }
       for (const s of [-1, 1]) for (const t of [-1, 1]) {
         quad(id(s, t, -1, 0), id(s, t, -1, 1), id(s, t, 1, 1), id(s, t, 1, 0), s * t < 0)
+        if (wall && t < 0) continue
         quad(id(s, -1, t, 2), id(s, -1, t, 0), id(s, 1, t, 0), id(s, 1, t, 2), s * t < 0)
         quad(id(-1, s, t, 1), id(-1, s, t, 2), id(1, s, t, 2), id(1, s, t, 1), s * t < 0)
       }
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of wall ? [1] : [-1, 1]) {
         const [i, j, k] = [id(sx, sy, sz, 0), id(sx, sy, sz, 1), id(sx, sy, sz, 2)]
         if (sx * sy * sz > 0) this.index.push(i, j, k); else this.index.push(i, k, j)
       }
@@ -330,13 +353,14 @@ export function sheet(signs, size = 2048, scale = 110) {
 // Tells the four corners of a sign where on the sheet its picture is, and its number in the two colours that
 // nobody sees (see graphics/closer.js); and the sign where in the valley it hangs and which way it looks.
 function hang(s, size) {
-  const { look, tint, position: p, normal } = s.kit, n = s.at * 3, inset = 0.5
+  const { look, tint, normal } = s.kit, n = s.at * 3, inset = 0.5
   for (const [k, u, v] of [[0, 0, 1], [1, 1, 1], [2, 1, 0], [3, 0, 0]]) {
     look[(s.at + k) * 4 + 1] = (s.x + inset + u * (s.pw - 2 * inset)) / size * DOTS
     look[(s.at + k) * 4 + 2] = (s.y + inset + v * (s.ph - 2 * inset)) / size * DOTS
     tint[(s.at + k) * 4] = s.nr & 255; tint[(s.at + k) * 4 + 1] = s.nr >> 8
   }
-  s.spot = [0, 1, 2].map(k => (p[n + k] + p[n + 6 + k]) / 2); s.way = [0, 1, 2].map(k => normal[n + k] / 127)
+  const low = s.kit.point(s.at), far = s.kit.point(s.at + 2)
+  s.spot = low.map((v, k) => (v + far[k]) / 2); s.way = [0, 1, 2].map(k => normal[n + k] / 127)
 }
 
 // Does a piece of work that stops now and then (a generator) in one go.

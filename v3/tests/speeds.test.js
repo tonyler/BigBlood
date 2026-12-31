@@ -19,7 +19,7 @@ const PACE = { walk: 2.71, run: 4.82, creep: 1.08 }, RIDES = {
 }
 test('a dog walks, runs and creeps as fast as always, however many pictures a second there are', () => {
   for (const rate of [30, 60, 144]) for (const [how, was] of Object.entries(PACE)) {
-    const w = new Walker(walls); Object.assign(w, { x: 20, z: 66, yaw: Math.PI / 2 }); w.foot = ground(20, 66)
+    const w = new Walker(walls); Object.assign(w, { x: -20, z: 161, yaw: Math.PI / 2 }); w.foot = ground(-20, 161)
     w.sprint = how === 'run' ? 1 : 0; w.crouch = how === 'creep'
     const go = seconds => { for (let n = 0; n < seconds * rate; n++) w.update(1 / rate, 0, 1) }
     go(1); const { x, z } = w; go(2)

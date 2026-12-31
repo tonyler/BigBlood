@@ -35,7 +35,7 @@ Edit `v3/`, run the build, and commit both.
 | Leaves, needles, ferns, grass, bark, stone, earth and moss | new in v3, drawn by code when the page starts, no downloaded art |
 | Crowns, bushes, trunks, boulders, tufts, flowers | new shapes in the original places and sizes |
 | Mountain, lake, swimming, sliding, falling snow and footprints | new in v3 |
-| Village with 16 houses to walk into, its dogs, seats and music | new in v3, drawn and played by code |
+| Village with 27 houses to walk into, five of them with rooms upstairs, its dogs, seats and music | new in v3, drawn and played by code |
 | Steel truck and biplane | new in v3, drawn by code, engine sounds too |
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
@@ -55,6 +55,7 @@ Edit `v3/`, run the build, and commit both.
 - `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `greenery.js` whole trees and plants of the woods and the jungle, `skytown.js` what moves in the sky village, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` cars, boats and plane, `rally.js` a kart race through the open country, `boats.js` the drawings of the boats, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` what a sign is made of and how it is painted, `letters.js` its letters (`../fonts/sign-*`), `doodles.js`, `posters.js` and `pictures.js` what is drawn on it, `signwriter.js` paints all of them in a thread of its own, `closer.js` once more and larger when one stands before it, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/menu.js`: the menu and its settings; `src/glyphs.js`: the drawings on the touch buttons
+- `src/world/plan.js` says where houses and streets are, `village.js` how the houses around the fountain are made, `quarter.js` those around the market, `upstairs.js` the flats above the older ones, `walls.js` walls, doors, windows, roofs, stairs
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
 - `src/land.js`: the sheet of the land office, `src/wallet.js` Keplr; `src/studio.js`: the Studio, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
 - `src/net.js`: the connection and the microphone; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
@@ -124,7 +125,11 @@ In the land office, also in the village, plots are bought, rented and offered. `
 In the village are the houses for the small games: parkour (24 maps), kart racing (four roads through the country, 16 tracks), paintball (8 fields) and
 dodgeball (6 courts), alone or together.
 
-The Town Howl is the hall for talks: a stage with six armchairs, 42 seats below it. Whoever goes up first is the host; the others
+The village is a small town: a round square with the fountain, and east of it Paw Lane, High Street and a market square under a
+big oak, with stalls, lampposts, bunting and a poster column. Around it stand the inn, the bakery, the Fetch Club, the ski lodge
+and the post office with the clock tower, all with stairs to rooms on a second floor. The fishing cabin with its jetty is at the lake.
+
+The Town Howl is the hall for talks: a stage with six armchairs, 42 seats below it. It is lit like a theatre: the rows are dark, four spots light the stage (`src/graphics/beams.js`, `mood` in `src/world/plan.js` for the dogs). Whoever goes up first is the host; the others
 raise a paw to speak. Everybody in the hall hears whoever speaks equally loud, and nobody outside does.
 
 Two cities lie at the bottom of the bay, east of the beach. One has a tower that still looks out of the water, and a temple in a

@@ -29,12 +29,12 @@ import { board } from '../src/world/stakes.js'
 
 const { hypot, atan2, max, min } = Math, folder = new URL('../../docs/zoning/', import.meta.url)
 const read = name => readFileSync(new URL(name, folder), 'utf8'), index = JSON.parse(read('planets.json')).planets
-const file = read(index.sunvale.registry), registry = JSON.parse(file), { plots, protected: areas, rules, planet } = registry
+const file = read(index.sunvale.registry), registry = JSON.parse(file), { protected: areas, rules, planet } = registry, plots = registry.plots.filter(p => p.status !== 'retired')
 const town = village(), own = PLOTS.map(board), round = planet.wrapMetres, last = a => a.at(-1)
 const from = (b, area) => distance(b, area, round), point = (x, z) => [x, z, x, z]
 const quick = [...areas].sort((a, b) => !!a.line - !!b.line) // lines take longest to ask
 const covered = b => [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].every(([x, z]) => quick.some(a => from(point(x, z), a) <= 1e-9))
-const spoilt = change => { const r = structuredClone(registry); change(r); return problems(r) }
+const spoilt = change => { const r = structuredClone({ ...registry, plots }); change(r); return problems(r) }
 
 // The boards of the plots themselves are no obstacle to them.
 { const boards = town.solids.length; town.solids = town.solids.filter(s => !own.some(([x, z]) => hypot((s[0] + s[2]) / 2 - x, (s[1] + s[3]) / 2 - z) < 0.01)); assert.equal(boards - town.solids.length, PLOTS.length); const uses = town.uses.length; town.uses = town.uses.filter(u => !/^land:/.test(u.does)); assert.equal(uses - town.uses.length, PLOTS.length) }
@@ -44,7 +44,7 @@ test('every planet has its own file, and nothing is wrong in it', () => {
   for (const [id, { registry: name, map }] of Object.entries(index)) {
     const r = JSON.parse(read(name)), svg = read(map)
     assert.deepEqual(problems(r, id), [])
-    for (const p of r.plots) assert.ok(svg.includes(`<title>${p.id}</title>`), `${p.id} is not on the map`)
+    for (const p of r.plots) assert.equal(svg.includes(`<title>${p.id}</title>`), p.status !== 'retired', `${p.id} on the map`)
   }
   assert.equal(round, 3200); assert.equal(wrap(round + 5), 5)
   assert.equal(file, text(registry), 'run node docs/zoning/build.mjs')
@@ -54,7 +54,7 @@ test('every planet has its own file, and nothing is wrong in it', () => {
 test('the check does find what is wrong', () => {
   const finds = (change, words) => assert.ok(spoilt(change).some(s => s.includes(words)), words)
   const over = (r, i, x, z) => { const [a, b, c, d] = rect(r.plots[i]); r.plots[i].boundary = { shape: 'rectangle', min: [x, z], max: [x + c - a, z + d - b] } }
-  finds(r => over(r, 4, 320, 55), `is too close to ${plots[3].id}`)
+  finds(r => over(r, 2, 320, 55), `is too close to ${plots[1].id}`)
   finds(r => over(r, 0, -10, 95), 'reaches into sunvale-p-village')
   finds(r => over(r, 3, 335, 55), 'reaches into sunvale-p-road-north-east')
   finds(r => over(r, 3, -250, -900), 'reaches into sunvale-p-mountain')
@@ -153,7 +153,7 @@ test('from the village square a dog walks to the gate of every plot, in, and out
 })
 
 test('only authorised members may build, only inside their plot', () => {
-  const r = structuredClone(registry), p = r.plots[0], q = r.plots[1], [x, z] = p.boundary.min, y = p.heightDatumY, day = '2030-01-10'
+  const r = structuredClone({ ...registry, plots }), p = r.plots[0], q = r.plots[1], [x, z] = p.boundary.min, y = p.heightDatumY, day = '2030-01-10'
   const cube = (a, b, c, d = 2) => ({ min: [a, b, c], max: [a + d, b + d, c + d] }), good = cube(x, y, z), may = (who, b = good, on = day) => mayEdit(r, who, b, on)?.id ?? null
   assert.equal(may('anna'), null)
   Object.assign(p, { status: 'held', ownership: { type: 'wallet', id: 'anna', tenure: 'rent', until: '2030-01-31' }, permissions: [{ member: 'ben', role: 'builder', until: '2030-01-15' }] })
@@ -162,8 +162,8 @@ test('only authorised members may build, only inside their plot', () => {
   assert.equal(may('anna'), p.id); assert.equal(may('ben'), p.id); assert.equal(may('cleo'), null)
   assert.equal(may('ben', good, '2030-01-16'), null); assert.equal(may('anna', good, '2030-02-01'), null)
   assert.equal(may('anna', cube(x - 0.1, y, z)), null); assert.equal(may('anna', cube(x, p.highestY - 1, z)), null); assert.equal(may('anna', cube(x, p.lowestY - 1, z)), null)
-  const [a, b] = q.boundary.min
-  assert.equal(may('cleo', cube(a, y, b)), q.id); assert.equal(may('team', cube(a, y, b)), null); assert.equal(may('anna', cube(a, y, b)), null)
+  const [a, b] = q.boundary.min, h = q.heightDatumY
+  assert.equal(may('cleo', cube(a, h, b)), q.id); assert.equal(may('team', cube(a, h, b)), null); assert.equal(may('anna', cube(a, h, b)), null)
   assert.equal(may('anna', cube(0, 1, 100)), null); assert.equal(may(undefined), null)
 })
 

@@ -96,8 +96,10 @@ test('BUDGET: the village and the ruins take no more memory than they have to', 
   }
   // It was 220 million before; add rooms, but not by raising this without measuring the start again.
   assert.ok(bytes < 90e6, `${(bytes / 1e6).toFixed(1)} million bytes`)
-  const k = kits.find(k => k.corners > 900), list = k.places, g = geometry(k)
-  assert.ok(g.attributes.position.array === list && k.corners === 0 && k.places.length < 9, 'a kit hands its lists over and keeps nothing')
+  // Where the corners are lies there half as long, and nobody could see the difference.
+  const k = kits.find(k => k.corners > 900), spots = Array.from({ length: 900 }, (_, i) => k.point(i)).flat(), list = k.look, g = geometry(k), { array } = g.attributes.position
+  assert.ok(array instanceof Float32Array && spots.every((v, i) => Math.abs(v - array[i]) < 1e-4), 'the corners are where they were')
+  assert.ok(g.attributes.look.array.length === list.length && k.corners === 0 && k.places.length < 9, 'a kit hands its lists over and keeps nothing')
 })
 test('the rock of the caves is put away when it is made, called for before one sees it, and let go of again', async () => {
   const { Under } = await import('../src/graphics/under.js'), { DOORS } = await import('../src/world/under.js')

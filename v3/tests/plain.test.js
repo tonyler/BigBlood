@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BufferAttribute, BufferGeometry } from 'three'
 import { plain } from '../src/graphics/plain.js'
+import { Kit } from '../src/world/kit.js'
 import { Plainer, joined } from '../src/graphics/plainer.js'
+import { Stowed } from '../src/graphics/stowed.js'
+import { press, unfold } from '../src/graphics/stower.js'
 
 // A flat sheet of n by n squares, `side` metres wide.
 const sheet = (n, side, kind = 0) => {
@@ -46,4 +49,46 @@ test('from the last step on a mesh holds its partner, before that it does not', 
   p.suit(shell, 100, blind); assert.ok(shell.geometry !== full && !shell.whole); const alone = shell.geometry.index.count
   p.suit(shell, 300, blind); assert.ok(shell.whole); assert.ok(shell.geometry.index.count > 0 && [...shell.geometry.attributes.look.array].includes(1), 'the boards are in it')
   p.suit(shell, 100, blind); assert.ok(!shell.whole); assert.equal(shell.geometry.index.count, alone)
+})
+test('a plain shape that was put away while it is worn is called for again', async () => {
+  const thread = { awake: true, async postMessage([n, open, lists]) { this.onmessage({ data: [n, await (open ? unfold : press)(lists)] }) } }
+  const until = async what => { for (let i = 0; i < 900 && !what(); i++) await new Promise(r => setTimeout(r, 2)); assert.ok(what()) }
+  const p = new Plainer(true), l = sheet(90, 90), g = new BufferGeometry(), stowed = p.stowed = new Stowed(thread)
+  for (const [k, n] of [['position', 3], ['normal', 3], ['tint', 4], ['look', 4]]) g.setAttribute(k, new BufferAttribute(l[k], n))
+  g.setIndex(new BufferAttribute(l.index, 1))
+  const mesh = { geometry: stowed.keep(g) }
+  p.suit(mesh, 30)
+  const worn = mesh.geometry, at = stowed.all.get(worn)
+  assert.ok(worn !== g && at, 'the keeper looks after it like after any other')
+  stowed.let(at); await until(() => at.pressed); assert.ok(!stowed.here(worn))
+  p.suit(mesh, 30); await until(() => stowed.here(worn)); assert.equal(mesh.geometry, worn)
+})
+// Which way each triangle looks, from the order of its corners, and how large it is.
+const faces = ({ position: p, index: e }) => {
+  const all = []
+  for (let i = 0; i < e.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => p.slice(e[i + k] * 3, e[i + k] * 3 + 3)), u = b.map((v, k) => v - a[k]), v = c.map((w, k) => w - a[k])
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], long = Math.hypot(...n)
+    if (long > 1e-9) all.push([...n.map(x => x / long), long / 2])
+  }
+  return all
+}
+test('what stands with its back to a wall has no back, and from in front nothing is missing', () => {
+  for (const bevel of [0, 0.02]) {
+    const [whole, backed] = [false, true].map(wall => faces(new Kit().box(0, 0, 0, 1, 0.6, 0.2, 'matt ffffff', { bevel, wall }).take()))
+    assert.ok(backed.length < whole.length * (bevel ? 0.7 : 0.9), `${backed.length} of ${whole.length}`)
+    assert.ok(backed.every(([, , z]) => z > -0.01))
+    // As large as before, seen from in front and from every side.
+    for (const way of [[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]) {
+      const [a, b] = [whole, backed].map(l => l.reduce((sum, [x, y, z, size]) => sum + Math.max(0, x * way[0] + y * way[1] + z * way[2]) * size, 0))
+      assert.ok(b > a - 1e-6 && b < a * 1.01, `${way}: ${a} and ${b}`)
+    }
+  }
+})
+test('what throws a shadow is where the thing is, whatever its paint, and has no triangle twice', () => {
+  const full = sheet(40, 4); for (let i = 0; i < full.tint.length; i++) full.tint[i] = i * 97 % 256
+  const twice = joined([full, full]), cast = plain(twice, 0.2, [0], true), keys = new Set()
+  for (let i = 0; i < cast.index.length; i += 3) keys.add([...cast.index.slice(i, i + 3)].sort((a, b) => a - b).join())
+  assert.equal(keys.size, cast.index.length / 3); assert.ok(cast.index.length < full.index.length / 2)
+  assert.ok(Math.abs(area(cast) - 16) < 1.5, `${area(cast)}`)
 })

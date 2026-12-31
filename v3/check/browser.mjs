@@ -14,7 +14,7 @@ const must = (fine, what) => { if (!fine) { wrong.push(what); say('  TOO MUCH OR
 within(20)
 const proof = `window.open=${open}`       // the page has no use for its own
 const PLACES = {
-  village: [53.4, 105, -1.62], square: [3, 105, 0], jungle: [-760, -120, 0.5], snow: [-330, -690, 0], 'in the caves': [-108, 393, 0, -20], pyramids: [60, 690, 0],
+  village: [53.4, 105, -1.62], square: [3, 105, 0], market: [59.5, 87, -1.2], jungle: [-760, -120, 0.5], snow: [-330, -690, 0], 'in the caves': [-108, 393, 0, -20], pyramids: [60, 690, 0],
   farm: [181, 481, 1.57], 'in the corn': [105, 505, 2.9],
   'sky village': [-40, 345, 0, 97], 'over the valley': [-60, 250, 2.6, 120], 'village from afar': [-136, 341, 0]
 }

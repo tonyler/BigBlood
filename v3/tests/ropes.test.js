@@ -10,7 +10,7 @@ const setup = how => { const net = new Lines(how); let was = 0; clock = 1.8e12; 
 
 // Ropes that dogs hold and seats, with a referee: whole pages on slow lines, and pages that cheat.
 const { hypot, abs, PI } = Math
-const TREE = [37.96, 175.55], EDGE = [-74, 160, 0], ROPES = [rope(61.1, 101.9), rope(47.6, 120.8)], BOULDER = [55.3, 55.6]
+const TREE = [-37.37, 175.29], EDGE = [42.1, 144.8, 0], ROPES = [rope(61.1, 101.9), rope(47.6, 120.8)], BOULDER = [-8.9, 43.14]
 const lag = (ms, shake = 0) => () => (ms / 2 + (Math.random() * 2 - 1) * shake / 2) / 1000
 const two = (ms, shake, names = ['Rex', 'Ada']) => {
   const net = setup({ late: lag(ms, shake) }), pages = names.map(n => net.page(n))
@@ -38,7 +38,7 @@ function hooked(net, page, more = []) {
 }
 function lowered(net, page, more = []) {
   fetch(net, page)
-  const top = 6.45, w = page.walker
+  const top = 4.9, w = page.walker
   w.yaw = EDGE[2]; net.put([page, EDGE[0], EDGE[1], top], ...more)
   w.yaw = EDGE[2]; w.pitch = 0; net.run(0.3)
   page.press = { use: true }; net.run(DT * 2)
@@ -148,8 +148,8 @@ test('a rope does not catch through a wall, nor farther than it is long', () => 
   // The same throw that catches, with a rock in between. The page says there is none.
   a.press = { drop: true }; net.run(0.5); const o = a.items[ROPES[0]]; net.put([a, o.at.x + 0.5, o.at.z]); assert.ok(a.hold(ROPES[0])); net.run(0.5)
   net.at(a).w.walls.blocks = new Blocks([[TREE[0] - 1.9, TREE[1] - 4, TREE[0] - 1.6, TREE[1] + 4, 0, 12]])
-  net.put([a, TREE[0] - 4, TREE[1]]); looks(a, ...TREE, 0.18); throws(net, a); net.run(1.5)
-  assert.equal(net.at(a).cord?.known ?? false, false); assert.ok(!key(a)?.hook, 'its own page is told')
+  net.put([a, TREE[0] - 4, TREE[1]]); looks(a, ...TREE, 0.18); throws(net, a); assert.ok(until(net, () => key(a)?.hook) < 3); assert.ok(until(net, () => !key(a)?.hook) < 3, 'its own page is told')
+  assert.equal(net.at(a).cord?.known ?? false, false)
 })
 test('a rope on a boulder', () => {
   const [net, a, b] = two(80); fetch(net, a)
