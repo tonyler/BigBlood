@@ -1249,10 +1249,10 @@ void main(){
   // Cobbles in bowed rows across the street, and in rings around the fountain; the airstrip is one smooth grey band.
   float deep=6.*road,ring=distance(p,vec2(0,106)),wheel=0.,length_;
   vec2 along=vec2(1,0),across=vec2(0,1);
-  bool round_=ring<8.7,side_=!round_&&abs(p.y-106.)<2.7;
-  vec2 q=vec2(p.x,p.y+.055*p.x*p.x);
+  bool round_=ring<8.7,side_=!round_&&(abs(p.y-106.)<2.7||(abs(p.x)>6.&&abs(p.y-106.)<20.));
+  vec2 q=vec2(p.x,p.y+.055*min(9.,p.x*p.x));
   if(round_){across=(p-vec2(0,106))/ring;along=vec2(-across.y,across.x);q=vec2(atan(across.y,across.x),ring);length_=q.x*8.6;}
-  else if(side_){along=vec2(0,1);across=vec2(1,0);q=vec2(p.y-106.,p.x+.055*(p.y-106.)*(p.y-106.));length_=p.x;}
+  else if(side_){along=vec2(0,1);across=vec2(1,0);q=vec2(p.y-106.,p.x+.055*min(9.,(p.y-106.)*(p.y-106.)));length_=p.x;}
   else length_=p.y<67.?p.x:p.y;
   if(!round_)wheel=1.-smoothstep(.12,.42,abs(abs(abs(q.x)-1.35)-.72)+.25*(soil-.5));
   vec4 s=laid(q,vec2(.235,.185),round_);
