@@ -40,7 +40,7 @@ test('whole pages over real wires, also slow ones, and strangers, floods and big
     const c = await socket(s, '2?name=Alone'), d = await socket(s, '3?name=Big')
     for (let n = 0; n < 400; n++) c.send('{"t":"ping","at":1}')
     d.send(new Uint8Array(5000)); await until(() => c.code && d.code, 'sent away'); await sleep(50)
-    assert.deepEqual(s.judges.map(j => j.players.size), [0, 0, 0, 0, 0, 0])
+    assert.deepEqual(s.judges.map(j => j.players.size), [0, 0, 0, 0])
     // The page of the test copy names the referee, and nothing outside its folder is given.
     const read = path => new Promise(yes => get({ port: s.port, path }, r => { let all = ''; r.on('data', d => { all += d }).on('end', () => yes([r.statusCode, all])) }))
     assert.match((await read('/'))[1], /sunvaleReferee = /); assert.equal((await read('/%2e%2e/AGENTS.md'))[0], 404); assert.equal((await read('/..%2f..%2fv3/package.json'))[0], 404)
@@ -62,4 +62,18 @@ test('too much to do: nobody new gets in, whoever comes back does, and no more r
     Object.assign(LIMITS, { rounds: was.rounds }); a.arcade.play('paint', a.paint.maps[0], false); await until(() => p.game, 'now it goes')
     a.net.leave(); b.net.leave()
   } finally { Object.assign(LIMITS, was); await s.close() }
+})
+
+test('full valleys: the next one opens, and whoever lost the line finds its place kept', async () => {
+  const s = await serve({ port: 0, valley, most: 2 }), all = []
+  const comes = (key = '') => new Promise((yes, no) => { const l = new WebSocket(`ws://127.0.0.1:${s.port}/valley/any?name=X&key=${key}`); all.push(l); l.on('error', () => {}); l.on('close', no); l.on('message', (m, binary) => { const you = !binary && JSON.parse(m); if (you?.t === 'you') yes({ l, you }) }) })
+  try {
+    const a = await comes(), b = await comes(), c = await comes()
+    assert.deepEqual([a, b, c].map(p => p.you.valley), [1, 1, 2]); assert.equal(a.you.most, 2)
+    a.l.terminate(); await until(() => s.judges[0].naps.size === 1, 'it sleeps')
+    const d = await comes(); assert.equal(d.you.valley, 2, 'the place is kept')
+    const again = await comes(a.you.key); assert.equal(again.you.valley, 1); assert.equal(again.you.id, a.you.id)
+    // On purpose: the place is free at once.
+    b.l.send('{"t":"bye"}'); await until(() => s.judges[0].players.size === 1, 'gone'); assert.equal((await comes()).you.valley, 1)
+  } finally { all.forEach(l => l.terminate()); await s.close() }
 })

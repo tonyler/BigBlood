@@ -31,7 +31,7 @@ import { Races } from './races.js'
 // All that players tell each other comes through here as well, so nobody hears what is not true.
 const { abs, hypot, min, max } = Math
 export const RULES = {
-  most: 20,                            // players in one valley
+  most: 40,                            // players in one valley
   off: 0.05,                           // metres a page may differ before it is put right
   moving: 1.2,                         // the same close to what moves: it was a little elsewhere on that screen
   saved: 60,                           // ticks a player may catch up at once after a slow moment: a second
@@ -76,8 +76,10 @@ export class Judge {
     // It is back over a new line before anybody noticed that the old one is dead.
     const twin = key && [...this.players.values()].find(o => o.key === key)
     if (twin) this.leave(twin.id, true)
-    if (this.players.size >= this.most) return null
-    const { world } = this, nap = this.naps.get(key), used = new Set([...this.players.values()].map(o => o.no))
+    const { world } = this, nap = this.naps.get(key)
+    // Whoever only lost the line finds its place still free.
+    if (this.players.size + (nap ? 0 : this.naps.size) >= this.most) return null
+    const used = new Set([...this.players.values()].map(o => o.no))
     this.naps.delete(key)
     let p = nap?.p
     if (!p) {

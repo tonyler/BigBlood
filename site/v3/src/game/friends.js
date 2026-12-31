@@ -14,7 +14,7 @@ import { CORD, Lent } from './pair.js'
 // What players tell each other, and how it is played back smoothly. Nothing here knows how the
 // words travel (see net.js), and nothing that arrives is trusted: every number has its limits.
 const { floor, hypot, min, max, abs } = Math
-export const MOST = 10                  // players in one valley
+export const MOST = 10                  // players in one valley without the referee, from page to page
 export const OFTEN = 1 / 12             // seconds between two pictures of a moving dog
 const LATE = 0.16                       // friends are shown this long ago, so there is always a next picture
 const WEAR = ['', 'pack', 'chute']       // on its back, as `worn` in kinds.js

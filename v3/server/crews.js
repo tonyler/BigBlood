@@ -1,0 +1,68 @@
+import { fork } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { LIMITS, rooms } from './rooms.js'
+
+// More players than one core can carry: several processes, each with valleys of its own. The first valley
+// is in the first process, the second in the second, and so on, so the work is spread as the valleys fill.
+// The door (serve.js) hands over the line itself; from then on the two have nothing to do with each other.
+// `file`: what to start instead, for tests. What is known here about a process is what it said last, always all of it: who is where, and how busy it is.
+const TELLS = 250, AGAIN = 1000
+
+// ---- In the process with the valleys ----
+export let here = null
+if (process.env.CREW) {
+  const { numbers, most, limits } = JSON.parse(process.env.CREW)
+  Object.assign(LIMITS, limits)
+  // The door may be gone already; then this one ends too.
+  const says = m => { if (process.connected) process.send(m, () => {}) }
+  const r = here = rooms({ numbers, most, log: (...log) => says({ log }), changed: () => tells() })
+  const tells = () => {
+    const keys = {}; for (const n of [...numbers, ...r.owns.keys()]) { const j = r.owns.get(n) ?? r.judges[numbers.indexOf(n)]; for (const p of j.players.values()) keys[p.key] = n; for (const k of j.naps.keys()) keys[k] = n }
+    says({ is: { rooms: numbers.map(n => r.room(n)), sizes: numbers.map(n => r.size(n)), keys, owns: [...r.owns.keys()], busy: r.busy(), crowded: r.crowded() } })
+  }
+  process.on('message', ({ n, q, head, token }, socket) => {
+    if (!token) return
+    if (!socket) { says({ gone: token }); return }
+    r.enters(n, q, socket, Buffer.from(head, 'base64'), () => says({ gone: token }))
+  })
+  process.on('disconnect', () => process.exit(0))
+  setInterval(tells, TELLS); tells()
+}
+
+// ---- At the door ----
+class Crew {
+  constructor(numbers, how) { Object.assign(this, { numbers, how, gones: new Map(), token: 0, up: false }); this.quiet() }
+  quiet() { this.is = { rooms: this.numbers.map(() => 0), sizes: this.numbers.map(() => 0), keys: {}, owns: [], busy: 0, crowded: true } }
+  starts() {
+    const { numbers, how: { most, log, file = fileURLToPath(import.meta.url), args = [] } } = this
+    return new Promise(yes => {
+      const p = this.process = fork(file, args, { env: { ...process.env, CREW: JSON.stringify({ numbers, most, limits: LIMITS }) } })
+      p.on('message', m => {
+        if (m.log) log(...m.log)
+        if (m.gone) { this.gones.get(m.gone)?.(); this.gones.delete(m.gone) }
+        if (m.is) { this.is = m.is; this.up = true; yes(this) }
+      })
+      p.on('error', e => log('trouble', e.message))
+      // Its players lost their lines and dial again; until it is back they find room in the other valleys.
+      p.once('exit', code => {
+        this.up = false; this.quiet(); for (const gone of this.gones.values()) gone(); this.gones.clear()
+        if (!this.over) { log('trouble', `the process with the valleys ${numbers} ended (${code}) and is started again`); setTimeout(() => this.starts(), AGAIN) }
+      })
+    })
+  }
+  get owns() { return new Set(this.is.owns) }
+  room(n) { return this.is.rooms[this.numbers.indexOf(n)] ?? 0 }
+  size(n) { return this.is.sizes[this.numbers.indexOf(n)] ?? 0 }
+  knows(key) { return Object.hasOwn(this.is.keys, key) ? this.is.keys[key] : null }
+  busy() { return this.is.busy }
+  crowded() { return this.is.crowded }
+  enters(n, { url, method, headers }, socket, head, gone) {
+    const token = ++this.token, k = this.numbers.indexOf(n)
+    this.gones.set(token, gone)
+    // Until it says so itself, one place less.
+    if (k >= 0) { this.is.rooms[k]--; this.is.sizes[k]++ }
+    this.process.send({ n, q: { url, method, headers }, head: head.toString('base64'), token }, socket, e => { if (e) { this.gones.get(token)?.(); this.gones.delete(token); socket.destroy() } })
+  }
+  close() { this.over = true; this.process.kill() }
+}
+export const crews = (cores, how) => Promise.all(Array.from({ length: cores }, (_, i) => new Crew(Array.from({ length: LIMITS.valleys }, (_, k) => i + k * cores), how).starts()))

@@ -13,7 +13,7 @@ NEW=$(mktemp -d); trap 'rm -rf "$NEW"' EXIT
 cp -r "$HERE/server" "$HERE/src" "$NEW/"; git -C "$HERE" rev-parse --short HEAD > "$NEW/VERSION"
 # First beside the running one, so that one that cannot start disturbs nobody.
 cp -r "$TO/node_modules" "$TO/package.json" "$NEW/"
-(cd "$NEW" && HOST=127.0.0.1 PORT=8092 exec node server/serve.js) & TRY=$!
+(cd "$NEW" && HOST=127.0.0.1 PORT=8092 CORES=1 exec node server/serve.js) & TRY=$!
 if answers 8092; then kill $TRY; echo; else kill $TRY 2>/dev/null || true; echo "The new one does not start. Nothing was changed."; exit 1; fi
 puts "$NEW"
 if answers 8090; then echo; echo "The referee runs, version $(cat "$TO/VERSION")."; exit 0; fi

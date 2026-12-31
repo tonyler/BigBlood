@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
 import { BONE, BONES, EAR, EYE, chin } from '../character/huahua.js'
 import { Body } from '../character/moves.js'
-import { CHOICES, POT, POTS, colours, tidy } from '../character/looks.js'
+import { CHOICES, LOGO, POT, POTS, colours, tidy } from '../character/looks.js'
 import { STRANDS, dressing } from '../character/wardrobe.js'
 import { FLAME, partOf } from '../character/paws.js'
 import { AWAY } from '../game/items.js'
@@ -231,6 +231,10 @@ const sized = d => {
   return g
 }
 
+// The plain body of any Huahua: another player who comes is seen at once in this one, in its own colours, and gets
+// hat and coat as soon as they are made. It is made once and never let go.
+const bare = { work: null, shape: null, make() { this.work ??= dressing(LOGO, CELLS[2]); const { done, value } = this.work.next(); if (done) this.shape = sized(jawed(value)); return done } }
+
 // One Huahua standing in the valley.
 export class Dog {
   constructor(scene, valley) {
@@ -303,14 +307,21 @@ export class Dog {
     this.skin.geometry = this.ink.geometry = this.levels[level]
     this.old?.forEach(g => g?.dispose()); this.old = null
   }
-  get ready() { return !!this.wish && (this.levels.some(Boolean) || !!this.old?.some(Boolean)) }
+  get ready() { return !!this.wish && (this.levels.some(Boolean) || !!this.old?.some(Boolean) || this.skin.geometry === bare.shape) }
+  // Seen already, though its own shape is not made yet; true once it can be.
+  bares(until) {
+    while (!bare.shape && performance.now() < until) bare.make()
+    if (bare.shape) this.skin.geometry = this.ink.geometry = bare.shape
+    return this.ready
+  }
   // The right mesh for how large it is seen, `d` being its distance; the next finer one is made
-  // ahead of time, until the clock says `until`.
-  sharpen(d, until) {
-    const { levels, close } = this, best = UPTO.findIndex(far => d < far * close), soon = UPTO.findIndex(far => d < far * close * 1.5)
+  // ahead of time, until the clock says `until`. `least`: 1 or 2 when others are nearer and so many are
+  // about that not all can be made of the finest.
+  sharpen(d, until, least = 0) {
+    const { levels, close } = this, fits = d => Math.max(least, UPTO.findIndex(far => d < far * close)), best = fits(d), soon = fits(d / 1.5)
     for (const level of [...levels.some(Boolean) ? [] : [2], best, soon]) while (!levels[level] && performance.now() < until) this.make(level)
     // The finest is large: it goes once the dog is well out of reach.
-    if (levels[0] && d > 60 * close && levels[2]) { levels[0].dispose(); levels[0] = null }
+    if (levels[0] && (d > 60 * close || least === 2) && levels[2]) { levels[0].dispose(); levels[0] = null }
     const use = levels[best] ? best : [0, 1, 2].filter(k => levels[k]).sort((a, b) => Math.abs(a - best) - Math.abs(b - best))[0]
     if (use !== undefined && this.skin.geometry !== levels[use]) this.put(use)
   }

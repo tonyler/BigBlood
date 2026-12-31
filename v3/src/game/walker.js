@@ -29,7 +29,7 @@ const HELP = 0.18             // seconds against an edge before it climbs up by 
 const REST = 0.5              // seconds on its feet before the next dive
 const BURIED = 6              // metres under the ground while it slides through a burrow
 const HIGH = 2                // metres of air below it before a parachute opens
-const FLAT = [0, 0]
+const FLAT = [0, 0], NONE = []
 const hypot = (a, b) => Math.sqrt(a * a + b * b)
 const PLACE = ['x', 'foot', 'z']
 
@@ -38,7 +38,7 @@ export const along = (x, z, u, v) => clamp((x * u + z * v) / Math.max(0.00001, u
 
 export class Walker {
   constructor(walls = new Float32Array(0)) {
-    this.walls = walls
+    this.walls = walls; this.nigh = { of: null, grown: 0, x: 0, z: 0, all: [] }
     this.x = 2.25; this.z = 0
     this.yaw = -0.38; this.pitch = -0.135
     this.foot = ground(this.x, this.z)
@@ -458,12 +458,23 @@ export class Walker {
     t[3] = shore(this.x, this.z, this.foot) < 1 && pool(this.x, this.z, this.foot + 0.5) > this.foot ? 1 : 0
   }
 
+  // Of all the walls those a few steps away, in the order of the list. They are looked for again a metre and a
+  // half further on, or when others have taken their places (see Thicket).
+  beside() {
+    const { walls: w, nigh } = this
+    if (nigh.of !== w || nigh.grown !== w.grown || Math.abs(this.x - nigh.x) > 1.5 || Math.abs(this.z - nigh.z) > 1.5) {
+      Object.assign(nigh, { of: w, grown: w.grown, x: this.x, z: this.z }); nigh.all.length = 0
+      for (let a = 0; a < w.length; a += 7) if (Math.abs(this.x - w[a]) < 6 && Math.abs(this.z - w[a + 1]) < 6) nigh.all.push(a)
+    }
+    return nigh.all
+  }
+
   // The height that would carry the feet at a spot, without moving the walker.
   footing(px, pz) {
     const w = this.walls
     let floor = ground(px, pz, this.foot) - this.sunk
     // What grows on the hill has no trunk in the cave under it.
-    if (!below(px, pz, this.foot)) for (let a = 0; a < w.length; a += 7) {
+    if (!below(px, pz, this.foot)) for (const a of this.beside()) {
       const x = px - w[a], z = pz - w[a + 1]
       if (Math.abs(x) > 4 || Math.abs(z) > 4) continue
       const t = along(x, z, w[a + 2], w[a + 3]), top = w[a + 5] + t * w[a + 6]
@@ -489,13 +500,14 @@ export class Walker {
   // At full sprint a tick moves less than 8 cm, well inside a 27 cm body. Push out only
   // along the contact normal, so sliding along a wall keeps its speed.
   resolve(oldX, oldZ) {
-    const w = this.walls, still = w.length, all = still + this.movers.length, deep = below(this.x, this.z, this.foot)
+    const w = this.walls, deep = below(this.x, this.z, this.foot)
     let support = -100
     for (let pass = 0; pass < 5; pass++) {
       support = -100; this.deck = null
       let moved = false
-      for (let b = deep ? still : 0; b < all; b += 7) {
-        const w = b < still ? this.walls : this.movers, a = b < still ? b : b - still, x = this.x - w[a], z = this.z - w[a + 1]
+      const close = deep ? NONE : this.beside(), still = close.length, all = still + this.movers.length / 7
+      for (let b = 0; b < all; b++) {
+        const w = b < still ? this.walls : this.movers, a = b < still ? close[b] : (b - still) * 7, x = this.x - w[a], z = this.z - w[a + 1]
         if (Math.abs(x) > 3 || Math.abs(z) > 3) continue
         const t = along(x, z, w[a + 2], w[a + 3]), dx = x - w[a + 2] * t, dz = z - w[a + 3] * t
         const r = w[a + 4] + BODY

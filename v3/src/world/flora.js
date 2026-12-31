@@ -147,6 +147,7 @@ export class Thicket {
     if (hypot(x - this.at[0], z - this.at[1]) < 9) return
     this.at = [x, z]
     const { walls } = this
+    walls.grown = (walls.grown ?? 0) + 1
     let k = this.from
     const near = []
     if (max(abs(x), abs(z)) > HALF - 80) for (let i = floor((x - far) / TILE); i <= floor((x + far) / TILE); i++) for (let j = floor((z - far) / TILE); j <= floor((z + far) / TILE); j++) {

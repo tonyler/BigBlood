@@ -197,11 +197,12 @@ A car is one block of numbers in `src/game/cars.js` (`MAKE`: weight, wheels, spr
 
 ## Playing together
 
-Everybody types a name, any name, and walks in. Up to 10 share one valley; the 11th gets the next one.
+Everybody types a name, any name, and walks in. Up to 40 share one valley; whoever comes later gets the next one.
 `?valley=word` in the address opens a valley of its own for whoever has the same address. There are no accounts and no passwords.
 
-- There is no game server. Browsers find each other through public Nostr relays with Trystero, then talk directly over WebRTC.
-  Each browser moves its own dog and tells the others about it, 12 times a second or so. What lies in the valley, and who drives, is agreed between them.
+- A server is the referee: it runs the same game and decides everything that counts, see [docs/multiplayer-limits.md](../docs/multiplayer-limits.md).
+  Each browser moves its own dog at once and is put right when it was wrong.
+- Only voices go straight from browser to browser, over WebRTC.
 - The microphone stays off until the player asks for it. Voices fade with distance; the radio carries them further.
   A tap on a name in the list silences that player for you.
 - Players see names, looks and movements. Nothing is stored anywhere, but a direct connection lets players find out each other's internet address, and the name screen says so.
@@ -282,13 +283,13 @@ For a quiz or a task, `about(item)` in `src/game/kinds.js` gives the name and th
 
 ## Limits
 
-- Some strict networks (offices, some mobile providers) do not allow direct connections. Players behind them do not see each other, because there is no relay server.
-- Finding each other depends on free public relays. When none answers, the game goes on alone.
-- Trust is mutual: each browser decides about its own dog, so a changed game could cheat. There is no moderation beyond silencing somebody for yourself.
+- Some strict networks (offices, some mobile providers) allow no direct connection between two browsers. Players there see each other, but cannot hear each other.
+- When the referee cannot be reached, the game goes on alone and tries again by itself.
+- There is no moderation beyond silencing somebody for yourself.
 - A player whose browser crashes stands asleep for a while before leaving.
 - Two dogs are more than one (`game/pair.js`): friends see each other's ropes, a rope that caught on something or was let down over an edge can be climbed by everybody, and whoever holds it can also let go. A friend that stands still is a step: from its head one gets up about 2.8 metres, alone about 2.
 - The Top of the Top needs two dogs (`world/mountain.js` the numbers, `world/horn.js` what stands there, `tests/mountain.test.js` the proof). A road leads to a camp at 84 metres, where ropes lie. Above it the ground is `sheer`: whoever leaves the way slides all the way down, and cannot jump there. Four walls of 2.4 metres cross the way: one dog stands on the other and lets a rope down. All clocks share the gusts (`gust`); one keeps standing by crouching (C) or next to a friend. The wind over the top (`gale`) blows planes, divers and parachutes off, so there is no way in from above; nothing invisible stops anybody.
-- The door in its heart needs two as well: both plates pressed within about a second (`world/heart.js`, `game/heart.js`, `graphics/heart.js`, `tests/heart.test.js`). Every player's computer decides it from what friends say they touch, so nobody is told twice and no server is asked.
+- The door in its heart needs two as well: both plates pressed within about a second (`world/heart.js`, `game/heart.js`, `graphics/heart.js`, `tests/heart.test.js`). The referee decides it from who stands on them.
 - The hall behind it holds a riddle (`world/ages.js`, `world/sculpt.js`, `game/ages.js`, `tests/ages.test.js`). Its solution is written nowhere in this repository, and must not be: `world/verse.js` is sealed, and what lies in the basins makes the key. A page's code is public, so somebody patient can still try all orders by machine.
 - The truck pulls up slopes of about 40 degrees, often up to 50; cliffs and mountain sides still stop it (`climbs` and `bite` in `cars.js`). Whoever sits in front lays the ears back under the roof. Plants under it are pressed flat (grass gets up again, corn hardly) and nothing that grows is drawn inside its walls. `ROOF` in `cars.js` is the line of the roof for the drawing, the ears and the plants alike.
 - Nobody gets lost for long: 58 burrows (`world/burrows.js`) lie all over the lands, plain holes that nothing points at but four birds circling above. Whoever steps in slides a few seconds through the dark (`Walker.slip`, `graphics/burrows.js`) and flies out near a ride, always at the same place. No spot on land is further than 200 m from a ride, a hamlet or a hole, see `tests/burrows.test.js`.

@@ -3,10 +3,10 @@ import { sewn } from '../character/wardrobe.js'
 import { attend } from '../game/friends.js'
 import { ground } from '../world/terrain.js'
 
-// The Huahuas of the other players. Nine at most, each with its own look; far away they rest
+// The Huahuas of the other players. Each with its own look; far away they rest
 // from being drawn, but never from being there.
 const { hypot } = Math
-const FAR = 260
+const FAR = 260, FINE = [3, 8]
 
 // Limp, it lies any which way over the ground below.
 export const lie = (dog, { tumble, dive, support }, { at: [x, y, z], turn } = tumble ?? dive) => dog.stand(x, y, z, Math.PI, Math.min(y, support > -50 ? support : ground(x, z, y)), turn)
@@ -28,16 +28,19 @@ export class Guests {
   get busy() { return [...this.list.values()].filter(g => g.dog && g.on && (g.dog.things.length || g.dog.body.doing.climb % 3 || g.dog.body.doing.out)).map(g => g.dog) }
   // `lens`: how many times nearer things look than with the usual one.
   update(dt, pen, eye, traces, lens = 1) {
+    // However many stand around one: a few are of the finest, some more are fine, all others plain.
+    this.wait = (this.wait ?? 0) - 1
+    if (this.wait <= 0 && this.list.size) { this.wait = 10; let k = 0; for (const [, g] of [...this.list].map(([f, g]) => [f.here ? hypot(f.x - eye.x, f.foot - eye.y, f.z - eye.z) : Infinity, g]).sort((a, b) => a[0] - b[0])) { g.least = k < FINE[0] ? 0 : k < FINE[1] ? 1 : 2; k++ } }
     let made = false; const until = performance.now() + 3 * (this.valley.quality?.prep ?? 1)
     for (const [f, g] of this.list) {
       const want = f.look && JSON.stringify(f.look) + (f.pack ?? '')
-      if (f.here && want && want !== g.wears && !made) {
-        made = true
-        if (sewn({ ...f.look, pack: f.pack })) { g.dog ??= this.spare.pop() ?? new Dog(this.scene, this.valley); g.dog.wear(f.look, f.pack, true); g.wears = want }
+      if (f.here && want && want !== g.wears) {
+        if (!g.dog) { g.dog = this.spare.pop() ?? new Dog(this.scene, this.valley); g.dog.wear(f.look, f.pack, true) }
+        if (!made) { made = true; if (sewn({ ...f.look, pack: f.pack })) { g.dog.wear(f.look, f.pack, true); g.wears = want } }
       }
       if (!g.dog) continue
       const d = hypot(f.x - eye.x, f.foot - eye.y, f.z - eye.z) / lens, near = f.here && d < FAR
-      if (near) g.dog.sharpen(d, until)
+      if (near && (g.dog.ready || g.dog.bares(until)) && g.wears) g.dog.sharpen(d, until, g.least)
       const on = g.on = near && g.dog.ready
       if (g.dog.shown !== on) g.dog.show(on)
       if (!on) continue

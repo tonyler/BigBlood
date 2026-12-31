@@ -1,4 +1,4 @@
-import { MOST, plain } from './game/friends.js'
+import { plain } from './game/friends.js'
 import { houseAt } from './world/plan.js'
 import { page } from './sideways.js'
 import { room } from './game/watch.js'
@@ -46,7 +46,7 @@ export class Lobby {
     const key = JSON.stringify([net.state, net.valley, friends.map(f => [f.id, f.name, f.muted, f.talk > 0.06, f.wake])])
     if (key === this.shown) return
     this.shown = key
-    this.sum.textContent = here + ' of ' + MOST + (net.valley > 1 ? ' · valley ' + net.valley : '') + ({ offline: ' · no connection', old: ' · load again', apart: ' · cannot meet' }[net.state] ?? '')
+    this.sum.textContent = here + ' here' + (net.valley > 1 ? ' · valley ' + net.valley : '') + ({ offline: ' · no connection', old: ' · load again', apart: ' · cannot meet' }[net.state] ?? '')
     this.list.replaceChildren(el('li', '', this.name + ' (you)'), ...friends.map(f => {
       const li = el('li'), b = el('button', '', (f.muted ? '🔇 ' : f.talk > 0.06 ? '🔊 ' : '') + (f.name || 'Somebody') + (f.name && f.wake === false ? ' 💤' : ''))
       b.title = f.muted ? 'Hear this player again' : 'Do not hear this player'

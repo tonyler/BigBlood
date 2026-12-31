@@ -27,13 +27,18 @@ own dog at once and does the last steps again after a correction.
 | Other files | What they do |
 | --- | --- |
 | `server/world.js` | the valley without a picture: built once for all valleys |
-| `server/serve.js` | the wire (WebSocket): `node server/serve.js`, on this computer only unless `HOST` and `PAGES` say otherwise; limits for size, number and origin of messages |
+| `server/serve.js` | the door (WebSocket): `node server/serve.js`, on this computer only unless `HOST` and `PAGES` say otherwise; who may come in, and into which valley |
+| `server/rooms.js` | the valleys of one process and the lines of all who are in them; `LIMITS` |
+| `server/crews.js` | more than one process, one for each core the server gives it (`CORES` says another number); the door hands each line to the right one |
 | `server/copy.js` | the test copy: the built game and a referee on one port, on this computer only; `?lag=150&shake=40` imitates a slow, uneven line |
 | `server/update.sh` | puts this version on the server; the version before comes back when the new one does not answer |
 | `server/nginx.conf` | the way from the internet, for the web server in front of it |
 | `src/wire.js`, `src/referee.js` | the page's side of the wire, and where the referee is |
 | `tests/judge`, `games`, `races`, `fights`, `drive`, `ropes`, `voices` | honest players on good and bad lines, and the cheats |
 | `tests/wire`, `serve` | whole pages and a referee together, on slow and broken lines |
+| `tests/crews` | two processes behind one door |
+| `check/crowd.mjs` | the crash test: as many script players as wanted, who walk, drive, fight, race, cheat and lose their line, and two real pages among them |
+| `check/friends.mjs` | what 9, 19 or 39 other players close by cost the page |
 | `check/together.mjs` | two real Chrome pages and a referee; cheats from the browser's console |
 
 **Page and referee must be the very same version** (`SPEAKS`, `STAMP`): a page that is older reads that it
@@ -54,11 +59,38 @@ tests say so. Whatever is new and counts is decided at the referee first.
 - **Cost on the shared server** (busy with other work at that time): ten players at once, of whom eight each play
   paintball with dogs of the village in a round of their own, take 32 % of one core while the bots kept only a
   third of the pace; reckoned up to the full pace no more than 87 %. The memory was 390 MB.
-- So the server has limits (`LIMITS` in `serve.js`): **24 players in all valleys, 8 fights at once, 12 lines from
-  one address**, and when it is at work for more than three quarters of its time it takes nobody new and begins
-  no more rounds. Who plays already, or comes back, goes first.
 
-**Not tested:** real phones, players in different homes and countries, more than ten at once.
+### The crash test (`check/crowd.mjs`, 30 December 2026)
+
+Script players that walk, jump, throw, drive, race and fight, send nonsense and lose their line, together with two
+real Chrome pages. The server was busy with other projects, and the test players themselves worked on it too, so
+these numbers are rather too bad than too good. "Answer" is what a player waits for the referee, without the way there.
+
+| Players | Cores | Work of the referee (100 = one core) | Answer, middle | Answer, slowest 5 % | Holds? |
+| --- | --- | --- | --- | --- | --- |
+| 25 | 1, before | 54 | 3 ms | not measured | yes |
+| 51 | 1, before | 75 | 4 ms | 56 ms | yes |
+| 59 | 1, before | 103 to 109 | 21 to 43 ms | not measured | just |
+| 99 | 1, before | 91 | 111 ms | 393 ms | **no**, ticks come half a second late |
+| 62 | 1, now | 88 | 7 ms | 111 ms | yes |
+| 52, 50 of them in one valley | 1, now | 86 | 9 ms | 70 ms | yes |
+| 100 | 3, now | 41 + 54 + 59 | 16 ms | 176 ms | yes |
+| 139 | 3, now | 51 + 58 + 53 | 106 ms | 564 ms | **no**: the whole computer was full, the test players with it |
+
+Nothing broke in any of them: no error at the referee, nobody twice in one seat or with one thing, and the two real pages
+were not put right once. Two savings made the difference between before and now: the walls near a dog are kept in a
+short list (`Walker.beside`), and what goes to one player leaves in one parcel every 15 thousandths of a second.
+
+- **One core carries about 60 players.** It lets in about 50 and keeps the rest of its strength for those who play.
+- **The limits** (`LIMITS` in `rooms.js`, for each core): 60 players, 16 fights at once; when it is at work for more than three
+  quarters of its time it takes nobody new and begins no more rounds. 40 players in a valley. 12 lines from one address.
+  Who plays already, or comes back, goes first, and whoever loses the line finds its place kept.
+- **100 at once needs two cores or more.** The service has one until somebody with the right to do so gives it more.
+- **The page with many others close by** (`check/friends.mjs`, square, phone level): nine others cost 1.59 million triangles
+  before; now nine cost 1.47, nineteen 1.42 and thirty-nine 1.47. The three nearest dogs are of the finest shape, the next five fine,
+  all others plain, and whoever comes is seen at once in a plain body in its own colours until its clothes are made.
+
+**Not tested:** real phones, players in different homes and countries, and 100 real people.
 
 ## Where it ends
 
@@ -72,8 +104,8 @@ tests say so. Whatever is new and counts is decided at the referee first.
 4. **The code is public, and so are the answers in it**, such as where the treasure lies.
 5. **One server, shared with other projects.** When it is overloaded, attacked with masses of traffic or
    restarted, everybody plays alone until it is back. A restart ends the rounds that are being played.
-6. **Ten players in a valley, 24 on the whole server.** The eleventh is sent on to the next valley; the 25th plays
-   alone until there is room. More needs a server of its own.
+6. **40 players in a valley, about 50 for each core.** Whoever finds a valley full is sent on to the next one; when the
+   server is full one plays alone until there is room.
 7. **A line that dies is noticed after 12 to 25 seconds.** The place and what one carries are kept for a minute more.
 8. **Voices need a direct way between two browsers.** Strict networks do not allow one without a relay
    (TURN), and none is set up. Two who hear each other can learn each other's internet address. Muting is
