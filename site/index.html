@@ -69,6 +69,7 @@
 <link rel="modulepreload" href="./v3/src/world/arenas.js">
 <link rel="modulepreload" href="./v3/src/game/round.js">
 <link rel="modulepreload" href="./v3/src/games.js">
+<link rel="modulepreload" href="./v3/src/land.js">
 <link rel="modulepreload" href="./v3/src/graphics/karts.js">
 <link rel="modulepreload" href="./v3/src/graphics/splats.js">
 <link rel="modulepreload" href="./v3/src/fighting.js">
@@ -135,6 +136,9 @@
 <link rel="modulepreload" href="./v3/src/world/courts.js">
 <link rel="modulepreload" href="./v3/src/game/ways.js">
 <link rel="modulepreload" href="./v3/src/game/fight.js">
+<link rel="modulepreload" href="./v3/src/game/land.js">
+<link rel="modulepreload" href="./v3/src/world/plots.js">
+<link rel="modulepreload" href="./v3/src/landmap.js">
 <link rel="modulepreload" href="./v3/src/graphics/truck.js">
 <link rel="modulepreload" href="./v3/src/graphics/paint.js">
 <link rel="modulepreload" href="./v3/src/world/hollows.js">
@@ -174,6 +178,7 @@
 <link rel="modulepreload" href="./v3/src/world/sunken.js">
 <link rel="modulepreload" href="./v3/src/world/depths.js">
 <link rel="modulepreload" href="./v3/src/world/posts.js">
+<link rel="modulepreload" href="./v3/src/world/stakes.js">
 <link rel="modulepreload" href="./v3/src/world/places.js">
 <link rel="modulepreload" href="./v3/src/world/horn.js">
 <link rel="modulepreload" href="./v3/src/world/isles.js">
@@ -243,20 +248,20 @@ button,.key,strong,h1,h2,h3{font-variant-numeric:lining-nums!important}
 @media(hover:hover){:is(#gear,#dog,#mic):hover{background:#2b4a43}}
 #gear svg,#dog svg{display:block;width:100%;height:100%}
 /* What all menus share. */
-:is(#name,#menu,#arcade,#closet){box-sizing:border-box;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 12px 32px #10201c66}
-:is(#name,#menu,#arcade,#closet,#moves) button{box-sizing:border-box;min-height:40px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:#fffaf0;color:var(--ink);font:700 16px/1.1 var(--text);touch-action:manipulation;cursor:pointer;transition:background .12s}
-@media(hover:hover){:is(#name,#menu,#arcade,#closet,#moves) button:hover{background:var(--shade)}}
-:is(#name,#menu,#arcade,#closet,#moves) button:active{background:#e3d2ab}
-:is(#closet,#moves,#arcade) [aria-pressed=true],:is(#closet,#moves,#arcade) button[aria-pressed=true]:hover{background:var(--sun)}
-:is(#name,#menu,#arcade,#closet) button.lead{background:var(--leaf);color:#fffaf0}
-@media(hover:hover){:is(#name,#menu,#arcade,#closet) button.lead:hover{background:#2f653d}}
-:is(#name,#menu,#arcade,#closet,#moves) :focus-visible,.by-pad :is(#menu,#closet,#moves,#name,#arcade) :focus{outline:3px solid #2f78b8;outline-offset:2px}
-:is(#name,#menu,#arcade,#closet) :is(h1,h2,h3){margin:0;font-family:var(--head);font-weight:800;line-height:1.1}
+:is(#name,#menu,#arcade,#land,#closet){box-sizing:border-box;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 12px 32px #10201c66}
+:is(#name,#menu,#arcade,#land,#closet,#moves) button{box-sizing:border-box;min-height:40px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:#fffaf0;color:var(--ink);font:700 16px/1.1 var(--text);touch-action:manipulation;cursor:pointer;transition:background .12s}
+@media(hover:hover){:is(#name,#menu,#arcade,#land,#closet,#moves) button:hover{background:var(--shade)}}
+:is(#name,#menu,#arcade,#land,#closet,#moves) button:active{background:#e3d2ab}
+:is(#closet,#moves,#arcade,#land) [aria-pressed=true],:is(#closet,#moves,#arcade,#land) button[aria-pressed=true]:hover{background:var(--sun)}
+:is(#name,#menu,#arcade,#land,#closet) button.lead{background:var(--leaf);color:#fffaf0}
+@media(hover:hover){:is(#name,#menu,#arcade,#land,#closet) button.lead:hover{background:#2f653d}}
+:is(#name,#menu,#arcade,#land,#closet,#moves) :focus-visible,.by-pad :is(#menu,#closet,#moves,#name,#arcade,#land) :focus{outline:3px solid #2f78b8;outline-offset:2px}
+:is(#name,#menu,#arcade,#land,#closet) :is(h1,h2,h3){margin:0;font-family:var(--head);font-weight:800;line-height:1.1}
 /* Leaves of a menu: words, and a line under the open one. */
-:is(#name,#menu,#arcade,#closet) .tabs{display:flex;gap:20px}
-:is(#menu,#arcade,#closet) .tabs button{min-height:38px;padding:0 1px;border:0;border-radius:0;background:none;color:var(--soft);white-space:nowrap}
-:is(#menu,#arcade,#closet) .tabs button:hover{background:none;color:var(--ink)}
-:is(#menu,#arcade,#closet) .tabs :is([aria-selected=true],[aria-pressed=true]){background:none!important;color:var(--ink);box-shadow:inset 0 -3px var(--sun)}
+:is(#name,#menu,#arcade,#land,#closet) .tabs{display:flex;gap:20px}
+:is(#menu,#arcade,#land,#closet) .tabs button{min-height:38px;padding:0 1px;border:0;border-radius:0;background:none;color:var(--soft);white-space:nowrap}
+:is(#menu,#arcade,#land,#closet) .tabs button:hover{background:none;color:var(--ink)}
+:is(#menu,#arcade,#land,#closet) .tabs :is([aria-selected=true],[aria-pressed=true]){background:none!important;color:var(--ink);box-shadow:inset 0 -3px var(--sun)}
 /* A switch and a slider, the same in every browser. */
 :is(#name,#menu) .check{display:flex;gap:14px;align-items:center;justify-content:space-between;cursor:pointer}
 :is(#name,#menu) input[type=checkbox]{appearance:none;flex:none;box-sizing:border-box;width:40px;height:24px;margin:0;border:1.5px solid var(--ink);border-radius:12px;background:radial-gradient(circle,#fffaf0 7px,var(--ink) 7.6px 8.4px,#0000 9px) -8px 50%/36px 36px no-repeat #d9c8a4;transition:background-position .15s,background-color .15s;cursor:pointer}
@@ -332,27 +337,27 @@ body.paused>nav,body.paused>#stick,body.paused>aside,body.paused>#bag,body.pause
 body.away>:is(aside,#dog,#bag){display:none!important}
 @media(max-height:560px){#menu .lead{min-height:36px;margin-bottom:7px}#menu header{padding:7px 8px 0 18px}#menu .deeds{padding:12px 18px}#menu .own{padding:12px 16px}}
 /* The shop of a mini game, and how a game went (src/games.js). Its top is the sign over the door of that shop, in the same paint. */
-#arcade{position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);--sign:#3f7a86;--letters:#fff3d0}
+:is(#arcade,#land){position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);--sign:#3f7a86;--letters:#fff3d0}
 #arcade.race{--sign:#2e2e38;--letters:#ffd84a}#arcade.paint{--sign:#2f4a3c}#arcade.dodge{--sign:#3a5f9a;--letters:#fff6e4}
-#arcade.shop{width:min(calc(95*var(--w)),1160px);height:min(calc(93*var(--h)),740px);display:flex;flex-direction:column;overflow:hidden}
-#arcade header{display:flex;align-items:center;gap:26px;padding:10px 12px 10px 22px;background:var(--sign);border-bottom:2px solid var(--ink);box-shadow:inset 0 3px #ffc93a;color:var(--letters)}
-#arcade .name{flex:1;min-width:0;line-height:1.1}#arcade .name strong{display:block;font:800 27px/1.1 var(--head)}#arcade .name span{font-size:15px;opacity:.85}
-#arcade .tabs button{color:var(--letters);opacity:.72}#arcade .tabs button:hover{color:var(--letters);opacity:1}#arcade .tabs [aria-pressed=true]{color:var(--letters);opacity:1}
-#arcade header .close{width:40px;padding:9px;border:0;background:none;color:var(--letters)}#arcade header .close:hover{background:#0003}#arcade .close svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-#arcade .body{flex:1;min-height:0;display:grid;grid-template-columns:1fr min(38%,350px)}
-#arcade .cards{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));align-content:start;gap:16px;padding:18px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
-#arcade .card{position:relative;display:flex;justify-content:flex-start;flex-direction:column;gap:2px;min-width:0;padding:0 0 7px;overflow:hidden;text-align:left;touch-action:pan-y}
-#arcade .card[aria-pressed=true]{background:#fffaf0;box-shadow:0 0 0 3px var(--sun),0 0 0 4.5px var(--ink)}
-#arcade canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:pan-y;border-bottom:1.5px solid var(--ink)}
-#arcade .title{padding:7px 11px 0;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#arcade .foot{display:flex;justify-content:space-between;align-items:center;padding:0 11px;min-height:22px;font-size:15px}
+#arcade.shop,#land{width:min(calc(95*var(--w)),1160px);height:min(calc(93*var(--h)),740px);display:flex;flex-direction:column;overflow:hidden}
+:is(#arcade,#land) header{display:flex;align-items:center;gap:26px;padding:10px 12px 10px 22px;background:var(--sign);border-bottom:2px solid var(--ink);box-shadow:inset 0 3px #ffc93a;color:var(--letters)}
+:is(#arcade,#land) .name{flex:1;min-width:0;line-height:1.1}:is(#arcade,#land) .name strong{display:block;font:800 27px/1.1 var(--head)}:is(#arcade,#land) .name span{font-size:15px;opacity:.85}
+:is(#arcade,#land) .tabs button{color:var(--letters);opacity:.72}:is(#arcade,#land) .tabs button:hover{color:var(--letters);opacity:1}:is(#arcade,#land) .tabs [aria-pressed=true]{color:var(--letters);opacity:1}
+:is(#arcade,#land) header .close{width:40px;padding:9px;border:0;background:none;color:var(--letters)}:is(#arcade,#land) header .close:hover{background:#0003}:is(#arcade,#land) .close svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+:is(#arcade,#land) .body{flex:1;min-height:0;display:grid;grid-template-columns:1fr min(38%,350px)}
+:is(#arcade,#land) .cards{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));align-content:start;gap:16px;padding:18px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+:is(#arcade,#land) .card{position:relative;display:flex;justify-content:flex-start;flex-direction:column;gap:2px;min-width:0;padding:0 0 7px;overflow:hidden;text-align:left;touch-action:pan-y}
+:is(#arcade,#land) .card[aria-pressed=true]{background:#fffaf0;box-shadow:0 0 0 3px var(--sun),0 0 0 4.5px var(--ink)}
+:is(#arcade,#land) canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:pan-y;border-bottom:1.5px solid var(--ink)}
+:is(#arcade,#land) .title{padding:7px 11px 0;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#arcade,#land) .foot{display:flex;justify-content:space-between;align-items:center;padding:0 11px;min-height:22px;font-size:15px}
 #arcade .stars{display:inline-flex;gap:1px}#arcade .stars svg{width:13px;height:13px;fill:#2e1e1a26}#arcade .stars .on{fill:#c9821b}
 #arcade .best{display:flex;align-items:center;gap:3px;font-variant-numeric:lining-nums tabular-nums}
 #arcade .coin{display:block;width:21px;height:21px;stroke:var(--ink);stroke-width:1.3;stroke-linejoin:round;fill:#b5493a}#arcade .coin circle{fill:#c08656}#arcade .c2 circle{fill:#cfd6d9}#arcade .c3 circle{fill:#f3bf2b}#arcade .paw{fill:var(--ink);stroke-linecap:round;stroke-width:1.9}
-#arcade .badge{position:absolute;left:0;top:0;padding:4px 10px 3px;border:solid var(--ink);border-width:0 1.5px 1.5px 0;border-radius:0 0 8px 0;background:var(--sun);font-size:14px;line-height:1.1}#arcade .badge.wait{background:var(--leaf);color:#fffaf0}
-#arcade .detail{display:flex;flex-direction:column;gap:12px;padding:18px 20px;overflow-y:auto;border-left:1px solid var(--line);background:#f1e4c680;touch-action:pan-y;scrollbar-width:thin}
-#arcade .detail>canvas{border:1.5px solid var(--ink);border-radius:8px;flex:none;box-sizing:border-box}
-#arcade h2{font-size:26px;display:flex;justify-content:space-between;align-items:center;gap:10px}#arcade h3{font-size:18px}#arcade p{margin:0;line-height:1.35}
+:is(#arcade,#land) .badge{position:absolute;left:0;top:0;padding:4px 10px 3px;border:solid var(--ink);border-width:0 1.5px 1.5px 0;border-radius:0 0 8px 0;background:var(--sun);font-size:14px;line-height:1.1}:is(#arcade,#land) .badge.wait{background:var(--leaf);color:#fffaf0}
+:is(#arcade,#land) .detail{display:flex;flex-direction:column;gap:12px;padding:18px 20px;overflow-y:auto;border-left:1px solid var(--line);background:#f1e4c680;touch-action:pan-y;scrollbar-width:thin}
+:is(#arcade,#land) .detail>canvas{border:1.5px solid var(--ink);border-radius:8px;flex:none;box-sizing:border-box}
+:is(#arcade,#land) h2{font-size:26px;display:flex;justify-content:space-between;align-items:center;gap:10px}:is(#arcade,#land) h3{font-size:18px}:is(#arcade,#land) p{margin:0;line-height:1.35}
 #arcade .goals{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;padding:8px 0;border:solid var(--line);border-width:1px 0;font-weight:700;font-variant-numeric:lining-nums tabular-nums}#arcade .goal{display:flex;align-items:center;gap:5px}
 #arcade .table{flex:1}#arcade ol{margin:5px 0 0;padding:0;list-style:none;counter-reset:n}#arcade li{display:flex;gap:8px;justify-content:space-between;padding:4px 8px;border-top:1px solid var(--line);counter-increment:n}#arcade li::before{content:counter(n);min-width:1.1em;color:var(--soft);font-variant-numeric:lining-nums tabular-nums}#arcade li span{flex:1;overflow:hidden;text-overflow:ellipsis}#arcade li b{font-variant-numeric:lining-nums tabular-nums}#arcade li.mine{background:#f6c92759;font-weight:700}
 #arcade .go{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:0}#arcade .go button{min-height:46px;padding:0 8px;overflow:hidden;text-overflow:ellipsis}
@@ -360,9 +365,21 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 #arcade .done{display:flex;flex-direction:column;gap:10px;padding:26px 28px 24px;text-align:center}#arcade .done h2{justify-content:center;font-size:32px}#arcade .done .on{margin-top:-7px;color:var(--soft)}
 #arcade .big{display:flex;justify-content:center;align-items:center;gap:12px;font:800 58px/1 var(--head);font-variant-numeric:lining-nums tabular-nums}#arcade .big .coin{width:52px;height:52px}
 #arcade .record{font-weight:700;color:#2f653d}#arcade .done :is(.table,.ranks){margin:4px 0;text-align:left}
+/* The land office (src/land.js): the same sheet, with the sign of its house on top. */
+#land{--sign:#37523f;--letters:#fff3d0}
+.token{display:block;flex:none;width:19px;height:19px;fill:#f3bf2b;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.token path{fill:var(--ink)}
+#land .costs{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+#land .purse{padding:4px 12px 4px 7px;border:1.5px solid #0004;border-radius:20px;background:#0003;font-weight:700;font-size:17px}
+#land .size,#land .off{color:var(--soft);font-weight:500}#land .none{grid-column:1/-1;color:var(--soft);font-size:16px}
+#land .facts{margin:-4px 0 0;padding:0;list-style:none;line-height:1.35}#land .facts li{padding:5px 0;border-top:1px solid var(--line)}#land .facts li:first-child{border:0;padding-top:0}
+#land .held{font-weight:700}#land .short{color:var(--soft);font-size:15px}#land .said{min-height:22px;font-weight:700;color:#a33a24}#land .said.good{color:#2f653d}
+#land .deal{display:flex;flex-direction:column;gap:9px;margin-top:auto}#land .deal>button,#land .row>button.lead{min-height:46px}#land .deal button{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}
+#land .row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}#land .row .off{padding-left:10px}#land .tick{min-width:102px}#land .days{display:flex;flex-wrap:wrap}#land .days>button{flex:1 0 auto;white-space:nowrap}#land .days .counter{flex:1 0 auto}
+#land .counter{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:138px}#land .counter button{width:40px;padding:0;font-size:22px}#land .counter b{font-variant-numeric:lining-nums tabular-nums}
+#land button:disabled{opacity:.5;cursor:default}
 @keyframes rise{0%{opacity:0;margin-top:16px}}
 @media(prefers-reduced-motion:reduce){#arcade.result{animation:none}}
-@media(max-height:560px){#arcade header{padding:5px 8px 5px 16px}#arcade .name strong{font-size:22px}#arcade .name span{display:none}#arcade .cards{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;padding:12px}#arcade .title{padding-top:5px;font-size:15px}#arcade .detail{padding:12px 14px;gap:8px}#arcade .detail>canvas{display:none}#arcade h2{font-size:22px}#arcade p{line-height:1.25}#arcade .goals{padding:5px 0;font-size:15px}#arcade .goal svg{width:16px}#arcade.result{width:min(calc(92*var(--w)),620px)}#arcade .done{padding:14px 20px;gap:5px}#arcade .done h2{font-size:25px}#arcade .done .on{margin-top:-4px}#arcade .big{font-size:38px}#arcade .big .coin{width:34px;height:34px}#arcade .done .go{grid-template-columns:repeat(4,auto)}#arcade .done .go button{min-height:42px;font-size:15px}}
+@media(max-height:560px){:is(#arcade,#land) header{padding:5px 8px 5px 16px}:is(#arcade,#land) .name strong{font-size:22px}:is(#arcade,#land) .name span{display:none}:is(#arcade,#land) .cards{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;padding:12px}:is(#arcade,#land) .title{padding-top:5px;font-size:15px}:is(#arcade,#land) .detail{padding:12px 14px;gap:8px}:is(#arcade,#land) .detail>canvas{display:none}:is(#arcade,#land) h2{font-size:22px}:is(#arcade,#land) p{line-height:1.25}#arcade .goals{padding:5px 0;font-size:15px}#arcade .goal svg{width:16px}#arcade.result{width:min(calc(92*var(--w)),620px)}#arcade .done{padding:14px 20px;gap:5px}#arcade .done h2{font-size:25px}#arcade .done .on{margin-top:-4px}#arcade .big{font-size:38px}#arcade .big .coin{width:34px;height:34px}#arcade .done .go{grid-template-columns:repeat(4,auto)}#arcade .done .go button{min-height:42px;font-size:15px}#land .deal>button,#land .row>button.lead{min-height:40px}#land .facts li{padding:2px 0}#land .deal{gap:6px}}
 /* Over a mini game: three, two, one, and who is how far. */
 #count{position:fixed;z-index:2;top:30%;left:0;right:0;text-align:center;font:800 min(calc(34*var(--h)),190px)/1 var(--head);font-variant-numeric:lining-nums;color:var(--sun);-webkit-text-stroke:min(calc(2*var(--h)),11px) #2e1e1a;paint-order:stroke fill;pointer-events:none;animation:count .9s cubic-bezier(.2,1.6,.4,1) both}#count.last{color:#7be08a}
 @keyframes count{0%{transform:scale(2.2);opacity:0}30%{transform:scale(1);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
@@ -430,11 +447,11 @@ body.dressing>#crowd,body.dressing>#mic{display:none}
 #turn p{margin:0;padding:12px 20px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);font-weight:700}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
-body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#track,#fight,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
+body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#count,#ranks,#track,#fight,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
 /* The phone will not turn: the page does. Its top is the right edge of the screen. */
 .laid{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--w:1dvh;--h:1vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
 .laid #turn{display:none}
-.laid :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul,#menu .body,#arcade .cards,#arcade .card,#arcade canvas,#arcade .detail){touch-action:pan-x pan-y}
+.laid :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul,#menu .body,#arcade .cards,#arcade .card,#arcade canvas,#arcade .detail,#land .cards,#land .card,#land canvas,#land .detail){touch-action:pan-x pan-y}
 /* The keyboard comes up over the page's right half: the form moves once and stays, or the button would run from the finger. */
 .laid #name.typed{right:auto;left:max(5%,var(--sl))}
 }
@@ -460,6 +477,7 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#count,#ranks,#tr
 <button id="gear" aria-label="Controls and settings" title="Controls and settings (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
 <section id="menu" aria-label="Controls and settings" hidden></section>
 <section id="arcade" aria-label="Mini games" hidden></section>
+<section id="land" aria-label="Land office" hidden></section>
 <div id="count" role="status" hidden></div>
 <canvas id="track" aria-hidden="true" hidden></canvas>
 <ol id="ranks" aria-label="Who is how far" hidden></ol>

@@ -30,7 +30,8 @@ test('an old page, broken knocks and valleys of one\'s own', async () => {
     const a = await socket(s, 'any?name=A&s=' + STAMP), b = await socket(s, 'own?name=B&word=' + encodeURIComponent('Τροία')), c = await socket(s, 'own?name=C&word=' + encodeURIComponent('Τροία'))
     assert.deepEqual([a, b, c].map(l => l.first.others.length), [0, 0, 1]); assert.equal(s.owns.size, 1)
     for (const l of [a, b, c]) l.send('{"t":"bye"}')
-    await sleep(200); assert.equal(s.owns.size, 0, 'an empty one is forgotten')
+    for (let n = 0; s.owns.size && n < 60; n++) await sleep(50)
+    assert.equal(s.owns.size, 0, 'an empty one is forgotten')
   } finally { await s.close() }
 })
 test('one house cannot take all places, nor knock without end, and others do not suffer for it', async () => {

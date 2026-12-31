@@ -77,6 +77,24 @@ const PICTURES = {
     g.fillStyle = '#4a3420'; g.font = `700 ${h * 0.055}px ${FONTS.serif}`; g.textAlign = 'center'; for (const [t, x, z] of [['Mountain', 0, -125], ['Meadow', 45, 0], ['Sunvale', -40, 110], ['Lake', 60, 84]]) g.fillText(t, ...at(x, z))
     star(g, w * 0.9, h * 0.1, h * 0.05, '#d8503a')
   },
+  // The board at the gate of a plot, see stakes.js.
+  plot(g, w, h, name) {
+    g.fillStyle = '#37523f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e2b85a'; g.lineWidth = h * 0.03; g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86)
+    g.fillStyle = '#fff3d0'; fit(g, name, w / 2, h * 0.41, w * 0.8, h * 0.44, FONTS.serif, 700); bone(g, w * 0.5, h * 0.76, w * 0.13, 0, '#f6c945')
+    g.fillStyle = '#e2b85a'; for (const s of [-1, 1]) g.fillRect(w * (0.5 + s * 0.24) - w * 0.12, h * 0.75, w * 0.24, h * 0.02)
+  },
+  // The plan in the land office: plots along a way, with numbers; a red bone means gone.
+  lots(g, w, h) {
+    g.fillStyle = '#f3e6c4'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,90,50,.16)'; g.lineWidth = 1; for (let i = 1; i < 12; i++) { g.beginPath(); g.moveTo(w * i / 12, 0); g.lineTo(w * i / 12, h); g.moveTo(0, h * i / 15); g.lineTo(w, h * i / 15); g.stroke() }
+    g.lineCap = g.lineJoin = 'round'; const line = (points, colour, wide) => { g.strokeStyle = colour; g.lineWidth = w * wide; g.beginPath(); for (const [x, y] of points) g.lineTo(w * x, h * y); g.stroke() }
+    line([[-0.05, 0.3], [0.18, 0.36], [0.5, 0.33], [0.8, 0.42], [1.05, 0.38]], '#6f9fb0', 0.075); line([[-0.05, 0.3], [0.18, 0.36], [0.5, 0.33], [0.8, 0.42], [1.05, 0.38]], '#a8d0d8', 0.055)
+    line([[0.46, 1.05], [0.48, 0.8], [0.45, 0.6], [0.5, 0.33], [0.47, 0.14]], '#8a6238', 0.066); line([[0.46, 1.05], [0.48, 0.8], [0.45, 0.6], [0.5, 0.33], [0.47, 0.14]], '#e8d09a', 0.048)
+    const lots = [[0.08, 0.46, 0.29, 0.13, '#bcd69a'], [0.08, 0.62, 0.29, 0.13, '#f0c987'], [0.08, 0.78, 0.29, 0.15, '#bcd69a'], [0.56, 0.5, 0.17, 0.17, '#bcd69a'], [0.76, 0.5, 0.17, 0.17, '#a9c8dc'], [0.56, 0.7, 0.37, 0.1, '#f0c987'], [0.56, 0.83, 0.37, 0.1, '#bcd69a'], [0.08, 0.16, 0.29, 0.12, '#a9c8dc'], [0.58, 0.16, 0.34, 0.15, '#f0c987']]
+    g.textAlign = 'center'; g.textBaseline = 'middle'
+    lots.forEach(([x, y, a, b, colour], i) => { g.fillStyle = colour; g.fillRect(w * x, h * y, w * a, h * b); g.strokeStyle = '#4a3420'; g.lineWidth = w * 0.008; g.strokeRect(w * x, h * y, w * a, h * b); if (i % 4 === 1) bone(g, w * (x + a / 2), h * (y + b / 2), w * 0.14, -0.5, '#c8402f'); else { g.fillStyle = '#4a3420'; g.font = `700 ${h * 0.05}px ${FONTS.serif}`; g.fillText(i + 1, w * (x + a / 2), h * (y + b / 2)) } })
+    for (const [x, y] of [[0.43, 0.24], [0.4, 0.5], [0.52, 0.47], [0.4, 0.72], [0.52, 0.9], [0.95, 0.46], [0.04, 0.42]]) { g.fillStyle = '#6f9a52'; g.beginPath(); g.arc(w * x, h * y, w * 0.024, 0, 7); g.fill() }
+    g.fillStyle = '#4a3420'; fit(g, 'Sunvale, plot by plot', w / 2, h * 0.075, w * 0.84, h * 0.07, FONTS.serif, 700); g.fillRect(w * 0.08, h * 0.12, w * 0.84, h * 0.004)
+  },
   // What the old Huahuas carved into their walls: rows of small pictures, and dogs that walk between them.
   glyphs(g, w, h, what) {
     g.fillStyle = '#d9b57c'; g.fillRect(0, 0, w, h)

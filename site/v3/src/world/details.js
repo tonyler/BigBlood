@@ -196,6 +196,27 @@ export const DETAILS = {
       k.within(1.4, 0, -0.24, 180, k => pegs(k, 0, 1.45, 0, 3)); for (const s of [-1, 1]) basket(k, s * 3.9, 2.75, -0.75, 0.4)
     }
   },
+  office: {
+    top(k, h) { vane(k, 0, 5.45, -h.d + 1.2, 40); chimney(k, 3, -6.6, 3.6, 5.6, 'brick a8674a') },
+    out(k, h) {
+      const wood = 'grain 7a5232'
+      timber(k, h.w, [-4.2, -1.35, 1.35, 4.2], [], wood)
+      for (const s of [-1, 1]) k.within(s * h.w / 2, 0, -h.d / 2, s * 90, k => timber(k, h.d, [-4.2, 0, 4.2], s < 0 ? [[0.3, 3.9]] : [[-3.9, -0.3]], wood)); k.within(0, 0, -h.d, 180, k => timber(k, h.w, [-4.2, -1.4, 1.4, 4.2], [[-3.9, -1.7], [1.7, 3.9]], wood))
+      // The round window in the gable: a small house, as on a seal.
+      k.lathe(0, 4.05, 0.02, [[0.42, 0], [0.5, 0], [0.5, 0.07], [0.42, 0.07]], 'fff6e0', { tip: 90, sides: 24 }).drum(0, 4.05, 0.02, 0.43, 0.02, 'planks 37523f', { tip: 90, sides: 24, bevel: 0 }).box(0, 3.84, 0.05, 0.34, 0.24, 0.03, 'fff3d0').board([[-0.26, 4.07], [0.26, 4.07], [0, 4.3]], 0.035, 0.07, 'fff3d0').box(0, 3.84, 0.07, 0.1, 0.16, 0.02, 'd9483f')
+      hanging(k, -1.62, 2.62, 0, k => { k.box(0, -0.13, 0.008, 0.2, 0.14, 0.016, 'fff3d0').board([[-0.15, 0], [0.15, 0], [0, 0.14]], 0, 0.018, 'fff3d0').box(0, -0.13, 0.018, 0.06, 0.09, 0.01, 'd9483f') }, { colour: 'planks 37523f' })
+      ivy(k, 4.2, 0, 0.06, 0.5, 2.3, 30); notice(k, 1.32, 0.95, 0.03, 0.5, 0.62, { hood: true })
+    },
+    fill(k, h, S) {
+      const wood = 'grain 8a5a34'
+      // Plans lie flat in the chest, the others stand rolled up in a barrel.
+      drawers(k, -3.98, -3.4, 90, { w: 1.5, h: 0.7, d: 0.46, rows: 7, cols: 2, colour: wood, knob: GOLD, wheels: false }); k.ware('Globe', -3.98, 0.72, -3.9); for (const [i, a] of [4, -7, 12].entries()) k.box(-3.98, 0.705 + i * 0.006, -3.2, 0.3, 0.005, 0.42, ['fffaf0', 'dfe9f0', 'f6ecd0'][i], { turn: a, bevel: 0 })
+      barrel(k, -3.9, -4.75, 0, { lid: false, h: 0.5, r: 0.24 }); for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.12 : 0, x = -3.9 + Math.cos(a) * r, z = -4.75 + Math.sin(a) * r; k.bar([x, 0.1, z], [x + Math.cos(a) * r * 0.5, 0.86 + i % 3 * 0.08, z + Math.sin(a) * r * 0.5], 0.036, ['fffaf0', 'f3e6c4', 'dfe9f0'][i % 3], 9) }
+      grandfather(k, 3.98, -4.95, -90); ladder(k, 3.6, -8.45, 0, { h: 1.9, colour: wood }); basket(k, -3.0, 2.75, -0.8, 0.4)
+      left(k, h, -3.4, k => picture(k, 0, 1.7, 0, 1.25, 0.86, 'map', { draw: 'map', frame: GOLD })); right(k, h, -3.3, k => picture(k, 0, 1.55, 0, 1.0, 0.75, 'sun', { draw: 'child' })); right(k, h, -6.7, k => pegs(k, 0, 1.45, 0, 3)); left(k, h, -6.6, k => notice(k, 0, 1.0, 0, 1.0, 0.75))
+      extinguisher(k, -1.05, 0.7, -0.44); S.clock(k, -3.3, 2.2, -8.74)
+    }
+  },
   tailor: {
     top(k) { for (const s of [-1, 1]) dormer(k, s * 2.3, 3.4, -1.1, 'tiles 7a5f8a', 'plaster 9fb4cf', 'fff8ec', { w: 0.9, h: 0.7, deep: 2 }); chimney(k, -3, -6.4, 3.8, 5.6, 'brick 8a93a8') },
     out(k) {

@@ -15,12 +15,15 @@ if (process.env.CREW) {
   Object.assign(LIMITS, limits)
   // The door may be gone already; then this one ends too.
   const says = m => { if (process.connected) process.send(m, () => {}) }
-  const r = here = rooms({ numbers, most, log: (...log) => says({ log }), changed: () => tells() })
+  // What was asked at the land office, until the answer comes: that sits at the door.
+  const asked = new Map(); let asks = 0
+  const r = here = rooms({ numbers, most, log: (...log) => says({ log }), changed: () => tells(), office: (m, name, answers) => { asked.set(++asks, answers); says({ land: { n: asks, m, name } }) } })
   const tells = () => {
     const keys = {}; for (const n of [...numbers, ...r.owns.keys()]) { const j = r.owns.get(n) ?? r.judges[numbers.indexOf(n)]; for (const p of j.players.values()) keys[p.key] = n; for (const k of j.naps.keys()) keys[k] = n }
     says({ is: { rooms: numbers.map(n => r.room(n)), sizes: numbers.map(n => r.size(n)), keys, owns: [...r.owns.keys()], busy: r.busy(), crowded: r.crowded() } })
   }
-  process.on('message', ({ n, q, head, token }, socket) => {
+  process.on('message', ({ n, q, head, token, land }, socket) => {
+    if (land) { asked.get(land.n)?.(land.answer); asked.delete(land.n); return }
     if (!token) return
     if (!socket) { says({ gone: token }); return }
     r.enters(n, q, socket, Buffer.from(head, 'base64'), () => says({ gone: token }))
@@ -34,12 +37,13 @@ class Crew {
   constructor(numbers, how) { Object.assign(this, { numbers, how, gones: new Map(), token: 0, up: false }); this.quiet() }
   quiet() { this.is = { rooms: this.numbers.map(() => 0), sizes: this.numbers.map(() => 0), keys: {}, owns: [], busy: 0, crowded: true } }
   starts() {
-    const { numbers, how: { most, log, file = fileURLToPath(import.meta.url), args = [] } } = this
+    const { numbers, how: { most, log, office, file = fileURLToPath(import.meta.url), args = [] } } = this
     return new Promise(yes => {
       const p = this.process = fork(file, args, { env: { ...process.env, CREW: JSON.stringify({ numbers, most, limits: LIMITS }) } })
       p.on('message', m => {
         if (m.log) log(...m.log)
         if (m.gone) { this.gones.get(m.gone)?.(); this.gones.delete(m.gone) }
+        if (m.land && office && p.connected) p.send({ land: { n: m.land.n, answer: office.hears(m.land.m, m.land.name) } }, () => {})
         if (m.is) { this.is = m.is; this.up = true; yes(this) }
       })
       p.on('error', e => log('trouble', e.message))

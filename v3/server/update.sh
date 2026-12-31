@@ -15,6 +15,8 @@ cp -r "$HERE/server" "$HERE/src" "$NEW/"; git -C "$HERE" rev-parse --short HEAD 
 cp -r "$TO/node_modules" "$TO/package.json" "$NEW/"
 (cd "$NEW" && HOST=127.0.0.1 PORT=8092 CORES=1 exec node server/serve.js) & TRY=$!
 if answers 8092; then kill $TRY; echo; else kill $TRY 2>/dev/null || true; echo "The new one does not start. Nothing was changed."; exit 1; fi
+# The book of land is carried over, up to the last moment before the new start.
+if curl -fsS -m 5 http://127.0.0.1:8090/land -o "$NEW/land.json" && [ -s "$NEW/land.json" ]; then install -m 644 "$NEW/land.json" "$TO/land.json.new" && mv "$TO/land.json.new" "$TO/land.json"; fi
 puts "$NEW"
 if answers 8090; then echo; echo "The referee runs, version $(cat "$TO/VERSION")."; exit 0; fi
 puts "$KEPT"; answers 8090 && echo && echo "The new one did not start. The version before is back."; exit 1

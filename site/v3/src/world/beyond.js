@@ -63,7 +63,7 @@ export function* growing(meadow) {
   for (const z of [64.5, 68.5]) for (const side of [-1, 1]) tree(road(z) + side * 5.6, z, 0.8, 0.22)
   for (let a = 0; a < 26; a++) {
     const turn = a * 2.4, x = -47 + (24 + 3 * roll()) * sin(turn), z = 88 + (19.5 + 3 * roll()) * cos(turn)
-    if (shore(x, z) > 1 && street(x, z) > 1 && x < -24.5) stone(x, z, 0.2 + roll() * 0.5)
+    if (shore(x, z) > 1 && street(x, z) > 1 && x < -24.5) { const r = 0.2 + roll() * 0.5; if (housed(x, z) > r + 0.6) stone(x, z, r); else { roll(); roll() } }
   }
   // Reeds and bushes on the far shore.
   for (let a = 0; a < 40; a++) {

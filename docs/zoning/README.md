@@ -4,13 +4,32 @@
 
 27 plots, all free: 16 for homes, 7 for businesses and entertainment, 4 for community headquarters of teams, validators or DAOs. Together 17,000 m², 0.17 % of the planet. **Everything else stays public, and nobody may build there.**
 
-This is data only. Nothing in the game shows a plot, asks for it or stops anybody yet, and there is no rent, price, payment, token or Studio in it.
+The game sells and lets these plots for play tokens, in the land office Home Turf in the village and at the plots themselves. There is no real money in it, and nobody can build on a plot yet: that comes with the Studio.
 
 | Where | Homes | Businesses | Community | What it is like |
 | --- | --- | --- | --- | --- |
 | Village | 3 | | | the last free level corners of the village, 16 × 16 m, up to 6 m high like the houses there |
 | East Gate | 8 | 4 | 2 | where the east road leaves the hills, before the beach |
 | West Gate | 5 | 3 | 2 | where the west road leaves the hills, before the rope bridge |
+
+## The four kinds of land
+
+Every piece of land is one of these, and the referee can say at any moment which:
+
+| | Land | Where a program finds it |
+| --- | --- | --- |
+| A | belongs to everybody, never for sale or rent | everything in no plot of `sunvale.json`; `spot()` in `v3/src/landmap.js` tells which plot a point is in, if any |
+| B | offered by the game | kind `B` in the book |
+| C | offered by a player, to buy, to rent or both | kind `C` |
+| D | owned or rented by a player and not offered | kind `D` |
+
+- **`sunvale.json` is the ground:** where a plot lies, how high one may build, its price from the game. `v3/src/world/plots.js` is made from it, for the page and the referee.
+- **The book** (`Book` in `v3/src/game/land.js`) is what happens on it: who owns, who rents until when, who offers for how much, everybody's tokens, and the last 500 deals. Rules and book are one file without any drawing or network in it, so the same rules run in tests, on the page and in the referee.
+- **Only the referee writes** (`v3/server/land.js`). A page asks, the answer is the book as that player may see it. `/health` counts the plots of each kind.
+
+Rules: everybody starts with 1000 tokens. A plot costs what its zone and size say, or that much for a day. One rents for 1 to 30 days; the owner cannot sell it over the head of whoever rents it. What a player sells or lets, the player is paid for. When the days are over the plot goes back by itself.
+
+**A trial, and what that means:** whoever has no wallet yet is known by a secret their browser keeps, so another browser is another person with another 1000 tokens. The referee keeps the book in memory and carries it over when it is updated; until it is given a folder to write in, a crash or a restart of the computer forgets the deals since the last update.
 
 ## How the land was chosen
 
@@ -25,13 +44,13 @@ This is data only. Nothing in the game shows a plot, asks for it or stops anybod
 - `sunvale.json`: the registry, the only source of truth: rules, zones, plots, protected areas.
 - `sunvale.svg`: the map, drawn from the registry. Never edit it by hand.
 - `registry.mjs`: reads a registry: `problems()` finds what is wrong, `mayEdit()` answers whether a member may build in a box.
-- `build.mjs`: surveys the plots, checks the registry, draws the map.
+- `build.mjs`: surveys the plots, checks the registry, draws the map, writes `v3/src/world/plots.js`.
 
 After a change, or when the ground of the game changes, at the top of the repository (after `npm ci` in `v3/`):
 
 ```
 node docs/zoning/build.mjs
-cd v3 && node --test tests/zoning.test.js
+cd v3 && node --test tests/zoning.test.js tests/land.test.js
 ```
 
 ## Rules
@@ -44,7 +63,7 @@ cd v3 && node --test tests/zoning.test.js
 
 ## Owners and members
 
-All plots are `available`, with `ownership: null` and no `permissions`. When one is given to somebody:
+In this file all plots are `available`, with `ownership: null` and no `permissions`: who has a plot now is in the book. For a plot that is given away for good, by a commit:
 
 ```json
 "status": "held",
@@ -58,7 +77,5 @@ The Studio should ask `mayEdit(registry, member, { min: [x, y, z], max: [x, y, z
 
 ## Not decided
 
-- Prices, length of rent, how many plots one owner may have, and who gives plots out.
-- Where owners are stored later. This file is public and changes by commit, which suits few changes, not daily ones.
+- How many plots one owner may have.
 - How a building may look, and how much it may weigh: it must still fit the speed rules in [AGENTS.md](../../AGENTS.md).
-- Whether the game shows borders and signs at the plots.

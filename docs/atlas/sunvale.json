@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "88f099933e46a3869ddcff72acad5329587f31c5",
+  "sourceCommit": "05fa727378826f20145d9da4e2d95b359acb19c0",
   "planetId": "sunvale",
   "coordinateSystem": {
     "units": "metres",
@@ -2193,7 +2193,7 @@
       [28,33,"dry","valley",15.31,32.55,25,25,true,[],"public_only"],
       [29,33,"dry","valley",5.38,28.16,25,25,true,[],"protected_screen"],
       [30,33,"mixed","valley",-1.46,23.31,21,25,true,["village-water-2"],"protected_screen"],
-      [31,33,"mixed","valley",-2.83,3.1,19,25,true,["house-school","house-diner","village-square","village-water-2"],"protected_screen"],
+      [31,33,"mixed","valley",-2.83,3.1,19,25,true,["house-school","house-diner","house-office","village-square","village-water-2"],"protected_screen"],
       [32,33,"dry","valley",-0.6,5.4,25,25,true,["house-hospital","house-grocer","house-cafe","house-tailor","house-parkour","village-square"],"protected_screen"],
       [33,33,"dry","valley",-1.28,11.38,25,25,true,["house-parkour","house-paintball"],"protected_screen"],
       [34,33,"dry","valley",1.67,16.14,25,25,true,[],"protected_screen"],
@@ -2257,7 +2257,7 @@
       [28,34,"dry","valley",5.29,21.56,25,25,true,[],"public_only"],
       [29,34,"dry","valley",3.03,20.7,25,25,true,[],"protected_screen"],
       [30,34,"dry","valley",0.77,8.82,25,25,true,["house-hangar","village-water-2"],"protected_screen"],
-      [31,34,"mixed","valley",0.82,1,24,25,true,["house-club","house-cabaret","house-fire","house-dodgeball","house-hangar","village-square","village-water-2","exit-1"],"protected_screen"],
+      [31,34,"mixed","valley",0.82,1,24,25,true,["house-club","house-cabaret","house-fire","house-dodgeball","house-office","house-hangar","village-square","village-water-2","exit-1"],"protected_screen"],
       [32,34,"dry","valley",1,1,25,25,true,["house-cinema","house-gym","house-library","house-cafe","house-tailor","house-parkour","house-cottage","house-garage","village-square","exit-1"],"protected_screen"],
       [33,34,"dry","valley",1,17.2,25,25,true,["house-parkour","house-paintball","house-garage","house-karting","exit-0"],"protected_screen"],
       [34,34,"dry","valley",2.66,13.26,25,25,true,[],"protected_screen"],
@@ -4920,9 +4920,9 @@
       [-45,85,"water","sea",-2.84,-1.5,0,25,true,["village-water-2"],"protected_screen"],
       [-40,85,"water","sea",-1.96,-0.33,0,25,true,["village-water-2"],"protected_screen"],
       [-35,85,"water","sea",-0.77,0.49,0,25,true,["village-water-2"],"protected_screen"],
-      [-30,85,"mixed","valley",0.2,0.76,6,25,true,["village-water-2"],"protected_screen"],
-      [-25,85,"dry","valley",0.63,0.94,25,25,true,["house-school","village-water-2"],"protected_screen"],
-      [-20,85,"dry","valley",0.87,1,25,25,true,["house-school","house-diner","village-water-2"],"protected_screen"],
+      [-30,85,"mixed","valley",0.2,0.76,6,25,true,["house-office","village-water-2"],"protected_screen"],
+      [-25,85,"dry","valley",0.63,0.94,25,25,true,["house-school","house-office","village-water-2"],"protected_screen"],
+      [-20,85,"dry","valley",0.87,1,25,25,true,["house-school","house-diner","house-office","village-water-2"],"protected_screen"],
       [-15,85,"dry","valley",1,1,25,25,false,["house-school","house-diner","village-water-2"],"protected_screen"],
       [-10,85,"dry","valley",1,1,25,25,false,["house-school","house-diner"],"protected_screen"],
       [-5,85,"dry","valley",1,1,25,25,true,["house-school","house-diner"],"protected_screen"],
@@ -4980,9 +4980,9 @@
       [-45,90,"water","sea",-2.11,-0.29,0,25,true,["village-water-2"],"protected_screen"],
       [-40,90,"water","sea",-1.02,0.45,0,25,true,["village-water-2"],"protected_screen"],
       [-35,90,"water","sea",0.05,0.83,0,25,true,["village-water-2"],"protected_screen"],
-      [-30,90,"mixed","valley",0.66,0.92,19,25,true,["village-water-2"],"protected_screen"],
-      [-25,90,"dry","valley",0.83,1,25,25,true,["village-water-2"],"protected_screen"],
-      [-20,90,"dry","valley",0.99,1,25,25,false,["house-diner","village-water-2"],"protected_screen"],
+      [-30,90,"mixed","valley",0.66,0.92,19,25,true,["house-office","village-water-2"],"protected_screen"],
+      [-25,90,"dry","valley",0.83,1,25,25,true,["house-office","village-water-2"],"protected_screen"],
+      [-20,90,"dry","valley",0.99,1,25,25,false,["house-diner","house-office","village-water-2"],"protected_screen"],
       [-15,90,"dry","valley",1,1,25,25,false,["house-diner","village-water-2"],"protected_screen"],
       [-10,90,"dry","valley",1,1,25,25,false,["house-diner"],"protected_screen"],
       [-5,90,"dry","valley",1,1,25,25,true,["house-diner"],"protected_screen"],
@@ -5040,9 +5040,9 @@
       [-45,95,"water","sea",-0.69,0.55,0,25,true,["village-water-2"],"protected_screen"],
       [-40,95,"water","sea",0.06,0.83,0,25,true,["village-water-2"],"protected_screen"],
       [-35,95,"mixed","valley",0.64,0.95,6,25,true,["village-water-2"],"protected_screen"],
-      [-30,95,"dry","valley",0.88,0.99,25,25,true,["village-water-2"],"protected_screen"],
-      [-25,95,"dry","valley",0.96,1,25,25,true,["village-water-2"],"protected_screen"],
-      [-20,95,"dry","valley",1,1,25,25,false,["house-diner","village-water-2"],"protected_screen"],
+      [-30,95,"dry","valley",0.88,0.99,25,25,true,["house-office","village-water-2"],"protected_screen"],
+      [-25,95,"dry","valley",0.96,1,25,25,true,["house-office","village-water-2"],"protected_screen"],
+      [-20,95,"dry","valley",1,1,25,25,false,["house-diner","house-office","village-water-2"],"protected_screen"],
       [-15,95,"dry","valley",1,1,25,25,false,["house-diner","village-square","village-water-2"],"protected_screen"],
       [-10,95,"dry","valley",1,1,25,25,true,["house-diner","village-square"],"protected_screen"],
       [-5,95,"dry","valley",1,1,25,25,true,["house-diner","village-square"],"protected_screen"],
@@ -5100,9 +5100,9 @@
       [-45,100,"mixed","valley",0.45,0.91,5,25,true,["village-water-2"],"protected_screen"],
       [-40,100,"mixed","valley",0.71,0.97,10,25,true,["village-water-2"],"protected_screen"],
       [-35,100,"mixed","valley",0.9,1,22,25,true,["village-water-2"],"protected_screen"],
-      [-30,100,"dry","valley",0.97,1,25,25,true,["village-water-2"],"protected_screen"],
-      [-25,100,"dry","valley",1,1,25,25,true,["village-water-2"],"protected_screen"],
-      [-20,100,"dry","valley",1,1,25,25,true,["village-water-2"],"protected_screen"],
+      [-30,100,"dry","valley",0.97,1,25,25,true,["house-office","village-water-2"],"protected_screen"],
+      [-25,100,"dry","valley",1,1,25,25,true,["house-office","village-water-2"],"protected_screen"],
+      [-20,100,"dry","valley",1,1,25,25,true,["house-office","village-water-2"],"protected_screen"],
       [-15,100,"dry","valley",1,1,25,25,true,["village-square","village-water-2"],"protected_screen"],
       [-10,100,"dry","valley",1,1,25,25,true,["village-square"],"protected_screen"],
       [-5,100,"dry","valley",1,1,25,25,true,["village-square"],"protected_screen"],
@@ -6891,6 +6891,27 @@
       "more": {
         "footprint": "actual plan rectangle",
         "frontTurn": 2
+      },
+      "public": true
+    },
+    {
+      "id": "house-office",
+      "name": "Home Turf",
+      "kind": "village_building",
+      "position": [
+        -23.5,
+        0.9983868896961212,
+        100.6
+      ],
+      "boundsXZ": [
+        -28,
+        91.6,
+        -19,
+        100.6
+      ],
+      "more": {
+        "footprint": "actual plan rectangle",
+        "frontTurn": 0
       },
       "public": true
     },

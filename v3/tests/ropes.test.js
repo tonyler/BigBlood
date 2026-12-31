@@ -1,7 +1,7 @@
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { Blocks } from '../src/world/blocks.js'
-import { DT, Lines, valley } from './lines.js'
+import { DT, Lines, rope, valley } from './lines.js'
 
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
 let clock = 1.8e12
@@ -10,7 +10,7 @@ const setup = how => { const net = new Lines(how); let was = 0; clock = 1.8e12; 
 
 // Ropes that dogs hold and seats, with a referee: whole pages on slow lines, and pages that cheat.
 const { hypot, abs, PI } = Math
-const TREE = [31.7, 79.84], EDGE = [-74, 160, 0], ROPES = [3233, 3135], BOULDER = [55.3, 55.6]
+const TREE = [31.7, 79.84], EDGE = [-74, 160, 0], ROPES = [rope(61.1, 101.9), rope(47.6, 120.8)], BOULDER = [55.3, 55.6]
 const lag = (ms, shake = 0) => () => (ms / 2 + (Math.random() * 2 - 1) * shake / 2) / 1000
 const two = (ms, shake, names = ['Rex', 'Ada']) => {
   const net = setup({ late: lag(ms, shake) }), pages = names.map(n => net.page(n))

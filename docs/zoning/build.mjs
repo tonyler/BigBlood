@@ -1,5 +1,5 @@
 // Surveys every plot of a planet on the game's real ground, writes that into the registry, checks the
-// registry and draws the map from it. Plots, rules and protected areas are not changed. From the top of the repository, after `npm ci` in v3/:
+// registry and draws the map from it. Plots, prices, rules and protected areas are not changed. From the top of the repository, after `npm ci` in v3/:
 //   node docs/zoning/build.mjs
 import '../../v3/server/quiet.js'
 import { createHash } from 'node:crypto'
@@ -32,6 +32,12 @@ export function text(registry) {
   const flat = s => s.replace(/\s*\n\s*/g, ' ').replace(/([[{]) /g, '$1').replace(/ ([\]}])/g, '$1')
   const [head, tail] = JSON.stringify(registry, null, 2).replace(/\[[^[\]{}]*\]/g, flat).replace(/\[(?:\s*\[[^[\]{}]*\],?)+\s*\]/g, flat).split('\n  "protected": ')
   return `${head}\n  "protected": ${tail.replace(/\{[^{}]*\}/g, flat)}\n`
+}
+
+// What the game itself needs of it, as a file of the game: src/world/plots.js.
+export function forGame(registry) {
+  const rows = registry.plots.filter(p => p.status !== 'retired').map(p => `  ${JSON.stringify({ id: p.id, name: p.name, zone: p.zone, at: rect(p), gate: p.access.route.at(-1), floor: p.heightDatumY, high: p.maxBuildingHeight, buy: p.price.buy, day: p.price.day }).replace(/"(\w+)":/g, '$1: ').replace(/,(?=\w+: )/g, ', ').replaceAll('"', "'").replace(/^\{|\}$/g, b => b === '{' ? '{ ' : ' }')}`)
+  return `// Written by docs/zoning/build.mjs from docs/zoning/sunvale.json; change it there. Every plot of land that can\n// have an owner: where it lies (x0, z0, x1, z1), its gate, how high one may build above its floor, and what the\n// game asks for it, to keep or for a day, in tokens. All other land belongs to everybody and is never for sale.\nexport const PLOTS = [\n${rows.join(',\n')}\n]\n`
 }
 
 // ---- The map ---------------------------------------------------------------------------
@@ -114,7 +120,7 @@ function draw(registry) {
 <style>text{fill:#111}.head{font-size:34px;font-weight:700}.title{font-size:21px;font-weight:700}.small{font-size:13px}.line{font-size:17px}.id{font-size:18px;font-weight:700;text-anchor:middle}.fact{font-size:11px;text-anchor:middle}.name{font-size:12px;font-style:italic;font-weight:700;text-anchor:middle;stroke:#fff;stroke-width:3.5px;paint-order:stroke}.house{font-size:9.4px;fill:#fff;text-anchor:middle}.far{font-size:12px;font-weight:700;text-anchor:middle;stroke:#fff;stroke-width:3px;paint-order:stroke}.key{font-size:17px;font-weight:700;fill:#c2006b;text-anchor:middle;stroke:#fff;stroke-width:4px;paint-order:stroke}</style>
 <defs>${pattern('green', 2.4, 'M0 2.4L2.4 0', '#4f9a62', 0.32, '#d3ebd2')}${pattern('wide', 40, 'M0 40L40 0', '#4f9a62', 6, '#d3ebd2')}${pattern('residential', 3, 'M0 0', '#000', 0)}${pattern('commercial', 3, 'M0 1.5H3', '#ffb3a1', 0.7)}${pattern('community', 4, 'M2 0V4M0 2H4', '#b9d3ff', 0.6)}</defs>
 <rect width="${wide}" height="${high}" fill="#fff"/><text class="head" x="40" y="54">Sunvale: plots for rent or to own, and public land</text>`
-  g += `<text class="line" x="40" y="86">${plots.length} plots, all free. An ID is written in two lines: sunvale- and r-001 make sunvale-r-001. Metres; x runs east, z runs south, north is up. Drawn from sunvale.json by build.mjs. Data only: the game does not show or enforce plots yet.</text>`
+  g += `<text class="line" x="40" y="86">${plots.length} plots, all for sale at first. An ID is written in two lines: sunvale- and r-001 make sunvale-r-001. Metres; x runs east, z runs south, north is up. Drawn from sunvale.json by build.mjs. Who owns what is not here: that is in the book of the land office.</text>`
   g += PARTS.map(p => part(p, registry)).join('\n') + planet(registry, [855, 865], 760)
   // The legend.
   let y = 1310
@@ -139,6 +145,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const p of registry.plots) p.survey = survey(p, registry)
   const wrong = problems(registry, id)
   if (wrong.length) { console.error(wrong.join('\n')); process.exitCode = 1; continue }
-  writeFileSync(file(name), text(registry)); writeFileSync(file(map), draw(registry))
+  writeFileSync(file(name), text(registry)); if (id === 'sunvale') writeFileSync(file('../../v3/src/world/plots.js'), forGame(registry)); writeFileSync(file(map), draw(registry))
   console.log(`${id}: ${registry.plots.length} plots, ${registry.protected.length} protected areas, no conflicts`)
 }

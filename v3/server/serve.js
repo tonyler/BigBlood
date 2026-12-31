@@ -3,17 +3,20 @@ import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { RULES } from './judge.js'
 import { CLOSES, LIMITS, rooms } from './rooms.js'
+import { Office } from './land.js'
 
 // The referee on a wire: node server/serve.js. It listens on this computer only, unless HOST says otherwise.
 export { CLOSES, LIMITS }
 const { max, min } = Math
 // The one door to all valleys: who may come in, and into which. `crews`: processes with valleys, this one or others (crews.js).
 // `pages`: the addresses a game may come from. None given: only from this computer.
-export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES.most, hand = null, crews }) {
+export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES.most, hand = null, crews, office }) {
   const homes = new Map(), knocks = new Map(), numbers = crews.flatMap(c => c.numbers).sort((a, b) => a - b), crewOf = n => crews.find(c => c.numbers.includes(n))
   const http = createServer((q, a) => {
+    // The whole book, for this computer only: update.sh carries it over. A web server in front says for whom it asks.
+    if (q.url === '/land' && !q.headers['x-real-ip'] && !q.headers['x-forwarded-for'] && office) { a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(office.text()); return }
     if (q.url !== '/health') { if (hand) hand(q, a); else a.writeHead(404).end(); return }
-    a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: crews.every(c => c.up !== false), players: numbers.map(n => crewOf(n).size(n)), most, busy: Math.round(max(...crews.map(c => c.busy())) * 100), cores: crews.length }))
+    a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: crews.every(c => c.up !== false), players: numbers.map(n => crewOf(n).size(n)), most, busy: Math.round(max(...crews.map(c => c.busy())) * 100), cores: crews.length, ...office && { land: office.counts() } }))
   })
   const local = origin => { try { return ['localhost', '127.0.0.1'].includes(new URL(origin).hostname) } catch { return false } }
   // Behind a web server on this computer everybody seems to come from here; that server says who it is.
@@ -49,13 +52,15 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
   return new Promise((yes, no) => { http.once('error', no); http.listen(port, host, () => yes({ port: http.address().port, close: () => { clearInterval(forgets); return new Promise(r => http.close(r)) } })) })
 }
 // Both in one process.
-export async function serve({ slow, valley, log, most, ...more } = {}) {
-  const crew = rooms({ slow, valley, log, most }), at = await door({ most, ...more, crews: [crew] }).catch(e => { crew.close(); throw e })
-  return { port: at.port, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }
+export async function serve({ slow, valley, log, most, office = new Office({ log }), ...more } = {}) {
+  const crew = rooms({ slow, valley, log, most, office: (m, name, answers) => answers(office.hears(m, name)) }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e })
+  return { port: at.port, office, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // As many processes as the server gives it cores; with one, all is done here.
   const { HOST: host, PORT, PAGES, MOST, CORES } = process.env, log = (...a) => console.log(new Date().toISOString(), ...a), cores = max(1, min(8, +CORES || availableParallelism())), most = MOST ? +MOST : undefined
-  const how = { host, port: PORT ? +PORT : undefined, most, pages: PAGES?.split(',') ?? [] }, s = cores > 1 ? await door({ ...how, crews: await (await import('./crews.js')).crews(cores, { most, log }) }) : await serve({ ...how, log })
+  const office = new Office({ folder: process.env.STATE_DIRECTORY || null, seed: process.env.SEED || 'land.json', log })
+  const how = { office, host, port: PORT ? +PORT : undefined, most, pages: PAGES?.split(',') ?? [] }, s = cores > 1 ? await door({ ...how, crews: await (await import('./crews.js')).crews(cores, { most, log, office }) }) : await serve({ ...how, log })
+  for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); process.exit(0) })
   console.log(`The referee listens on port ${s.port}, on ${cores} ${cores > 1 ? 'cores' : 'core'}`)
 }

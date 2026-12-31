@@ -58,6 +58,7 @@ import { Refereed } from './game/refereed.js'
 import { aloft } from './world/arenas.js'
 import { Round } from './game/round.js'
 import { Games, Score, SHOPS, Track } from './games.js'
+import { Land } from './land.js'
 import { event as kicked } from './graphics/karts.js'
 import { burst } from './graphics/splats.js'
 import { Fighting } from './fighting.js'
@@ -126,7 +127,7 @@ view.dress(closet.look)
 for (const _ of warm()) await breath()
 watch.outside = closet.behind
 function dressing(on) {
-  if (!inside || on === watch.dressing || on && (arcade.away || games.open || walker.ride || walker.tumble || walker.dive || walker.slip)) return
+  if (!inside || on === watch.dressing || on && (arcade.away || sheet() || walker.ride || walker.tumble || walker.dive || walker.slip)) return
   if (on) menu.open && pause(false)
   letGo()
   if (on) { watch.open(walker); document.exitPointerLock?.() } else watch.dressing = false
@@ -145,11 +146,15 @@ company.door = left => { heart.until = heart.time + left }
 const arcade = company.arcade = new (company.boss ? Refereed : Arcade)({ company, walker, games: { parkour, race: racing, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
 const score = new Score($('#count'), $('#ranks')), track = new Track($('#track')), fighting = new Fighting($('#fight')), flash = $('#flash')
 const stages = new Stages(arcade.games)
-const games = new Games($('#arcade'), {
-  arcade, stages,
+// A sheet of paper over the valley: the shop of a mini game, or the land office.
+const over = {
   open() { letGo(); if (menu.open) menu.show(false); document.body.classList.add('paused'); document.exitPointerLock?.() },
   close() { document.body.classList.remove('paused'); catchMouse() }
-})
+}
+const games = new Games($('#arcade'), { arcade, stages, ...over })
+const land = new Land($('#land'), { send: m => company.net.raw(JSON.stringify(m)), up: () => company.boss && company.net.up, trunks: () => records, heard: done => play(done === 'offer' ? 'stow' : 'beep', { gain: 1.4, rate: 1.3 }), ...over })
+company.land = m => land.hears(m)
+const sheet = () => games.open ? games : land.open ? land : null
 for (const g of [paintball, dodgeball]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
 // A white blink between two places.
 const blink = () => { flash.style.animation = 'none'; void flash.offsetWidth; flash.style.animation = '' ; flash.hidden = false }
@@ -166,7 +171,7 @@ function playGames(t, dt) {
     if (what === 'calls' && !(arcade.away && arcade.together)) { const who = company.get(about[0])?.name || 'Somebody'; const { title, shop } = SHOPS[about[1]]; chat.firstChild.textContent = title; chat.lastChild.textContent = `${who} is waiting on “${about[2].name}”. Join in at the ${shop}.`; spoken = t + 7000; play('beep', { gain: 1.2, rate: 1.3 }) }
   }
   if (ending && t > ending) { ending = 0; if (arcade.phase === 'done' && !menu.open) games.show('result') }
-  games.update()
+  games.update(); land.update()
   const { game } = arcade
   score.ranks((arcade.together || game?.rivals) && ['count', 'play', 'done'].includes(arcade.phase) && !games.open ? arcade.ranks() : NONE, !!(game?.karts || game?.inside), game?.inside ? game.show : null)
   if (game?.inside) game.fire = playing() && down('fire', 'use', 'KeyF') > 0
@@ -270,7 +275,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)')
 // refuses for a second: ask once more then.
 function catchMouse() {
   if (!fine || device.by !== 'keys') return
-  const ask = () => { if (inside && !menu.open && !games.open && !watch.dressing && !document.pointerLockElement) return canvas.requestPointerLock?.() }
+  const ask = () => { if (inside && !menu.open && !sheet() && !watch.dressing && !document.pointerLockElement) return canvas.requestPointerLock?.() }
   Promise.resolve(ask()).catch(() => setTimeout(() => Promise.resolve(ask()).catch(() => {}), 1350))
 }
 // The menu lies over the valley, which goes on.
@@ -280,7 +285,7 @@ const menu = new Menu($('#menu'), {
   change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size) }
 })
 function pause(on) {
-  if (!inside || on === menu.open || on && (watch.dressing || games.open)) return
+  if (!inside || on === menu.open || on && (watch.dressing || sheet())) return
   letGo()
   menu.strange = pad.strange
   menu.show(on)
@@ -302,11 +307,11 @@ let strode = 0, freed = -1e9
 const typing = a => !inside || a.target?.matches?.('input[type=text]')
 
 const turnView = () => { if (arcade.game?.inside) return; if (walker.ride?.car || arcade.game === parkour) watch.outside = !watch.outside; else closet.view.click() }
-const playing = () => inside && !menu.open && !games.open && !watch.dressing
+const playing = () => inside && !menu.open && !sheet() && !watch.dressing
 onkeydown = a => {
   if (typing(a)) return
   if (a.code) device.use('keys')
-  if (games.open) { games.key(a); return }
+  if (sheet()) { sheet().key(a); return }
   if (a.code === 'Escape' && !a.repeat && !watch.dressing) { if (performance.now() - freed > 250) pause(!menu.open); return }
   if (menu.open) return
   // A button that was clicked must not take the space bar for itself.
@@ -344,7 +349,7 @@ function letGo() { keys.clear(); pointers.clear(); walker.jump = false; dx = dy 
 onblur = letGo
 document.onvisibilitychange = () => { if (document.hidden) press.calm = true; else company.net.wakes?.() }
 // Escape gives the mouse back, and that is when a player wants the menu.
-document.onpointerlockchange = () => { if (!document.pointerLockElement) { freed = performance.now(); press.calm = true; if (inside && !watch.dressing && !games.open && device.by !== 'touch') pause(true) } }
+document.onpointerlockchange = () => { if (!document.pointerLockElement) { freed = performance.now(); press.calm = true; if (inside && !watch.dressing && !sheet() && device.by !== 'touch') pause(true) } }
 
 // The thumb on a button looks around as well, so jumping or aiming needs no third hand.
 const thumbs = new Map()
@@ -399,7 +404,7 @@ onmouseup = a => { if (a.button === 2) keys.delete('right'); if (a.button === 0)
 // The wheel steps through the backpack. A trackpad sends many small steps: count them together.
 let rolled = 0
 onwheel = a => {
-  if (watch.dressing || games.open || !hand.slots) return
+  if (watch.dressing || sheet() || !hand.slots) return
   if (rolled * a.deltaY < 0) rolled = 0
   rolled += a.deltaMode ? a.deltaY * 40 : a.deltaY
   if (Math.abs(rolled) >= 60) { press.turn = Math.sign(rolled); rolled = 0 }
@@ -409,7 +414,7 @@ canvas.oncontextmenu = a => a.preventDefault()
 addEventListener('pointerdown', a => { if (a.isTrusted) device.use(a.pointerType === 'mouse' ? 'keys' : 'touch') }, true)
 canvas.onpointerdown = a => {
   if (menu.open) { pause(false); return }
-  if (games.open) { games.hide(); return }
+  if (sheet()) { sheet().hide(); return }
   if (a.isTrusted && !document.pointerLockElement) canvas.setPointerCapture(a.pointerId)
   if (a.pointerType === 'mouse' && !watch.dressing) catchMouse()
   const [px, py] = page.at(a)
@@ -486,7 +491,7 @@ function meet(t) {
   else if (spot === LENT) { if (pair.take()) play('creak') }
   else if (spot?.vine) { spots.grab(walker, spot.vine); company.asks(); play('creak') }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
-  else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else if (spot.use.word === 'Read') { const [who, what] = ages.read(spot.use.does); tell(who, what, t) } else games.show('shop', spot.use.does); return }
+  else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else if (spot.use.word === 'Read') { const [who, what] = ages.read(spot.use.does); tell(who, what, t) } else if (spot.use.does.startsWith('land')) land.show(spot.use.does.slice(5)); else games.show('shop', spot.use.does); return }
   else if (spot?.folk) {
     const line = spots.line(spot.folk), time = tell(spot.folk.name, line, t)
     view.folk.speak(spot.folk, Math.min(time - 0.8, line.length * 0.05))
@@ -606,7 +611,7 @@ const KEYS = {
 }
 const shown = {}, NONE = [], E = word => [['interact', word]]
 function guide(t) {
-  if (device.by === 'touch' || !inside || menu.open || games.open || watch.dressing) return NONE
+  if (device.by === 'touch' || !inside || menu.open || sheet() || watch.dressing) return NONE
   if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly) return [['take', 'Click to look around']]
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
   if (walker.slip) return NONE
@@ -720,8 +725,8 @@ function controller(dt, t) {
   if (pad.busy) { device.use('pad', pad.family); if (hit.size) { wake(); begun() } }
   if (page.waits) return
   if (!inside) { if (pad.step) stepTo([$('#name')], pad.step); if (hit.has('menu') || hit.has('a') && !pressed()) $('#name').requestSubmit(); return }
-  if (hit.has('menu')) { if (games.open) games.hide(); else if (watch.dressing) dressing(false); else pause(!menu.open); return }
-  if (games.open) { if (pad.step) stepTo([$('#arcade')], pad.step); if (hit.has('a')) pressed(); if (hit.has('b')) games.hide(); return }
+  if (hit.has('menu')) { if (sheet()) sheet().hide(); else if (watch.dressing) dressing(false); else pause(!menu.open); return }
+  if (sheet()) { if (pad.step) stepTo([sheet().root], pad.step); if (hit.has('a')) pressed(); if (hit.has('b')) sheet().hide(); return }
   if (menu.open || watch.dressing) {
     const tabs = [...(menu.open ? menu : closet).tabs.children], k = hit.has('rb') - hit.has('lb')
     if (k) { const at = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true'); const next = tabs[(at + k + tabs.length) % tabs.length]; next.click(); next.focus() }
@@ -855,7 +860,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, heart, ages, course, parkour, racing, paintball, dodgeball, arcade, games, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, heart, ages, course, parkour, racing, paintball, dodgeball, arcade, games, land, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

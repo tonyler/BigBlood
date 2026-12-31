@@ -42,7 +42,7 @@ export const RULES = {
   throws: 9.5,                         // metres a second, the hardest throw
   lands: 0.5,                          // metres a thing may come down from where it does here; 60 honest throws: 0.17 at most
   strikes: 20,                         // nonsense until the door closes
-  words: { thing: [120, 20], game: [40, 10] }, // how many at once, and how many more in a second; what is over that is not passed on
+  words: { thing: [120, 20], game: [40, 10], land: [12, 1.5] }, // how many at once, and how many more in a second; what is over that is not passed on
   dresses: 1,                          // seconds between two looks that others are told
   // What is not worked out here, but watched: metres a second, how much of a jump may be in it, for how long, and how far from where it began.
   free: { away: [0, 0, 1e9, 3] },
@@ -67,6 +67,7 @@ export class Judge {
     this.movers = new Float32Array(0); this.stirs()
     this.games = new Games(this); this.races = new Races(this)
     this.tight = () => false           // is there too much to do already for one more round? The server knows
+    this.office = null                 // (question, name, answers): the land office, at the door (land.js)
     this.notes = []                    // what was refused, for whoever looks after the place
   }
   note(p, what, ...more) { p.refused[what] = (p.refused[what] ?? 0) + 1; this.notes.push([+this.clock().toFixed(2), p.id, what, ...more]); if (this.notes.length > 5000) this.notes.splice(0, 1000) }
@@ -153,7 +154,10 @@ export class Judge {
     } else if (m.t === 'mic') return this.voices.mic(p, m.on, now)
     else if (m.t === 'voice') return this.voices.says(p, m, now)
     else if (m.t === 'say') return this.says(p, m, now)
-    else if (m.t === 'echo') this.games.echoes(p, m.n, now)
+    else if (m.t === 'land') {
+      // The office may sit in another process, so its answer comes when it comes.
+      if (this.spares(p, 'land', now)) this.office?.(m, p.name, answer => this.tell(id, { t: 'land', n: m.n, ...answer })); else { this.note(p, 'too many words'); this.tell(id, { t: 'land', n: m.n, no: 'busy' }) }
+    } else if (m.t === 'echo') this.games.echoes(p, m.n, now)
     else if (m.t === 'ping' && Number.isFinite(m.at)) this.tell(id, { t: 'pong', at: m.at, now })
     else return this.strikes(p, 'nonsense')
     return true

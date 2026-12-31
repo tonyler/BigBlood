@@ -26,7 +26,7 @@ export class Company {
       status, come: id => this.come(id), gone: id => this.gone(id), sound: (id, stream) => { const f = this.get(id); if (f) { f.stream = stream; f.voice?.stop(); f.voice = null } },
       hello: (id, { name, look }) => Object.assign(this.get(id) ?? {}, { name, look }), heard: (kind, id, data) => this.heard(kind, id, data)
     }
-    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
+    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), land: m => this.land?.(m), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
     this.boss = this.fleet.sure = !!referee
     this.caller = referee ? new Caller(walker, data => this.net.raw(data), { why: () => this.why(), release: () => this.release(), grips: (w, now) => this.ropes.grips(w, now), game: () => this.arcade?.judged ?? null, plays: kept => this.arcade?.plays(kept) }) : null
     this.ropes = referee ? new Ropes(walker, hand, data => this.net.raw(data), () => this.net.id, id => this.get(id)) : null

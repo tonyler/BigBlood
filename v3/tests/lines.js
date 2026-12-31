@@ -8,6 +8,7 @@ import { Dodgeball } from '../src/game/dodgeball.js'
 import { told } from '../src/game/fights.js'
 import { Paintball } from '../src/game/paintball.js'
 import { Parkour } from '../src/game/parkour.js'
+import { KINDS } from '../src/game/kinds.js'
 import { Race } from '../src/game/race.js'
 import { Heart } from '../src/game/heart.js'
 import { HELD, Hand, LOOSE, REST, laid, stock } from '../src/game/items.js'
@@ -24,6 +25,11 @@ import { ground } from '../src/world/terrain.js'
 // test turns. Everything is the game's own, only the line between is played.
 export const valley = Object.assign(world(), { ground }), DT = 1 / 60
 const EPOCH = 1.8e9
+// The number of the rope that lies nearest to a place: numbers change whenever the village gets something new.
+export const rope = (x, z) => {
+  const all = [...stock(), ...laid(valley.town.wares)], far = o => Math.hypot(o.at.x - x, o.at.z - z)
+  return all.reduce((best, o, i) => KINDS[o.kind].line && far(o) < far(all[best] ?? { at: { x: 1e6, z: 0 } }) ? i : best, -1)
+}
 export class Lines {
   // `late()`: seconds one way.
   constructor({ late = () => 0.05, most } = {}) {

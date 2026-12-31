@@ -24,15 +24,20 @@ import { SPARE, Thicket } from '../src/world/flora.js'
 import { Blocks } from '../src/world/blocks.js'
 import { Walker } from '../src/game/walker.js'
 import { HOMES, LINE } from '../src/game/rides.js'
+import { PLOTS } from '../src/world/plots.js'
+import { board } from '../src/world/stakes.js'
 
 const { hypot, atan2, max, min } = Math, folder = new URL('../../docs/zoning/', import.meta.url)
 const read = name => readFileSync(new URL(name, folder), 'utf8'), index = JSON.parse(read('planets.json')).planets
 const file = read(index.sunvale.registry), registry = JSON.parse(file), { plots, protected: areas, rules, planet } = registry
-const town = village(), round = planet.wrapMetres, last = a => a.at(-1)
+const town = village(), own = PLOTS.map(board), round = planet.wrapMetres, last = a => a.at(-1)
 const from = (b, area) => distance(b, area, round), point = (x, z) => [x, z, x, z]
 const quick = [...areas].sort((a, b) => !!a.line - !!b.line) // lines take longest to ask
 const covered = b => [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].every(([x, z]) => quick.some(a => from(point(x, z), a) <= 1e-9))
 const spoilt = change => { const r = structuredClone(registry); change(r); return problems(r) }
+
+// The boards of the plots themselves are no obstacle to them.
+{ const boards = town.solids.length; town.solids = town.solids.filter(s => !own.some(([x, z]) => hypot((s[0] + s[2]) / 2 - x, (s[1] + s[3]) / 2 - z) < 0.01)); assert.equal(boards - town.solids.length, PLOTS.length); const uses = town.uses.length; town.uses = town.uses.filter(u => !/^land:/.test(u.does)); assert.equal(uses - town.uses.length, PLOTS.length) }
 
 test('every planet has its own file, and nothing is wrong in it', () => {
   assert.deepEqual(Object.keys(index), ['sunvale'])

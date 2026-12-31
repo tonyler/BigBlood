@@ -16,15 +16,16 @@ export const LIMITS = { all: 60, rounds: 16, busy: 0.75, valleys: 4, own: 12, by
 // Why it closes a line: the page is older or newer than this; it went on too long with nonsense; no room.
 export const CLOSES = { old: 4001, rude: 1008, full: 1013 }
 // Some valleys and all who are in them, in one process. `numbers`: which ones; `most`: players in one valley.
+// `office`: whom to ask about land, see land.js.
 // `slow`: a page may ask for a slow line, `?lag=150&shake=40` in thousandths of a second; for tests only.
-export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS.valleys }, (_, n) => n), slow = false, valley = world(), log = () => {}, changed = () => {} } = {}) {
+export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS.valleys }, (_, n) => n), slow = false, valley = world(), log = () => {}, changed = () => {}, office = null } = {}) {
   const lines = new Map(), owns = new Map(), makes = () => Object.assign(new Judge(valley, (id, m) => {
     const line = lines.get(id)
     if (!line) return
     // Whoever cannot keep up hears less about others, and is let go when even that is too much.
     if (line.bufferedAmount > LIMITS.behind) { if (!(m instanceof Uint8Array)) line.terminate(); return }
     line.says(m instanceof Uint8Array ? m : JSON.stringify(m))
-  }, undefined, most), { tight: kind => tight(kind) }), judges = numbers.map(makes)
+  }, undefined, most), { tight: kind => tight(kind), office }), judges = numbers.map(makes)
   lays(valley)
   const piled = new Map(), sends = line => { piled.get(line)?.uncork(); piled.delete(line) }, parcels = setInterval(() => { for (const line of piled.keys()) sends(line) }, LIMITS.parcel)
   // How much there is to do. Everybody who plays already goes before whoever wants to come in.

@@ -180,6 +180,8 @@ const LOOKS = {
   reader: as('ginger', { glasses: 'round', neck: 'scarf', neckColour: 'plum', hair: 'tuft', hairColour: 'bark', top: 'hoodie', topColour: 'navy' }),
   barista: as('gold', { hair: 'bun', hairColour: 'bark', top: 'tee', topColour: 'bark', neck: 'bandana', neckColour: 'cream' }),
   tailor: as('blue', { glasses: 'round', beard: 'moustache', hairColour: 'ash', neck: 'scarf', neckColour: 'sun', top: 'vest', topColour: 'plum', bottom: 'trousers', bottomColour: 'navy' }),
+  clerk: as('cream', { glasses: 'round', beard: 'goatee', hairColour: 'bark', brows: 'bushy', neck: 'bandana', neckColour: 'coral', top: 'vest', topColour: 'leaf', bottom: 'trousers', bottomColour: 'bark' }),
+  buyer: as('pink', { hat: 'straw', cheeks: 'blush', neck: 'scarf', neckColour: 'sun', top: 'stripes', topColour: 'sky', bottom: 'shorts', bottomColour: 'navy' }),
   granny: as('silver', { glasses: 'round', hair: 'bun', hairColour: 'ash', neck: 'scarf', neckColour: 'rose', bottom: 'skirt', bottomColour: 'plum', weight: 0.6, brows: 'soft' }),
   mechanic: as('choco', { hat: 'cap', hatColour: 'navy', top: 'tee', topColour: 'navy', bottom: 'trousers', bottomColour: 'navy', shoes: 'boots', shoesColour: 'ink' }),
   pilot: as('gold', { glasses: 'shades', neck: 'scarf', neckColour: 'cream', top: 'hoodie', topColour: 'bark', bottom: 'trousers', bottomColour: 'bark', shoes: 'boots', shoesColour: 'bark', hat: 'cap', hatColour: 'bark' }),
@@ -565,6 +567,54 @@ const BUILD = {
       k.song('cafe', 0, -6)
     }
   },
+  // Where land changes hands: the panel is land.js, the plots are in plots.js.
+  office: {
+    wall: 'plaster f2dfae', base: 'slabs b0a48c', inner: 'paper eef0d6 0', dado: 'planks 7f9a7c', trim: 'fff6e0', floor: 'planks b98a55', over: 'wood', beams: ['beams', 'planks 8a6238'], drapes: 'cloth 5f8a68',
+    front: [door(0, 1.4, 1.75, { leaf: 'planks 37523f' }), pane(-2.8, 2, 0.62, 1.95, { bars: 1, box: true }), pane(2.8, 2, 0.62, 1.95, { bars: 1 })], left: [pane(1.9, 1.5, 0.62, 1.95, { shut: 'planks 37523f' })], right: [pane(1.9, 1.5, 0.62, 1.95, { shut: 'planks 37523f' })],
+    top(k, h) { gable(k, h.w, h.d, 2.9, 2.5, 'tiles 4f7a68', 'plaster f2dfae', 'fff6e0', { over: 0.5, attic: 'back' }) },
+    out(k) {
+      k.box(0, 2.2, 0.07, 3.2, 0.46, 0.08, 'planks 37523f').sign(0, 2.43, 0.12, 3.0, 0.4, 'Home Turf', { paper: '#37523f', ink: '#fff3d0', font: 'script' })
+      // A plot to look at, as large as a table: stakes, a rope, a flag, and a house for somebody small.
+      k.within(2.85, -0.05, 1.1, 0, k => {
+        k.box(0, 0, 0, 2.3, 0.09, 1.2, 'planks 9a6a42').box(0, 0.05, 0, 2.16, 0.07, 1.06, 'leaf 7fae5a').solid(-1.15, -0.6, 1.15, 0.6, 0, 0.42)
+        for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(a * 1.02, 0.08, b * 0.47, 0.07, 0.38, 0.07, 'fff6e0', { bevel: 0.012 }).ball(a * 1.02, 0.48, b * 0.47, 0.045, 'd9483f', { sides: 8 })
+        for (const b of [-1, 1]) for (const a of [-1, 1]) k.bar([a * 1.02, 0.38, b * 0.47], [0, 0.3, b * 0.47], 0.013, 'cloth f6c945', 5)
+        for (const a of [-1, 1]) k.bar([a * 1.02, 0.38, -0.47], [a * 1.02, 0.33, 0], 0.013, 'cloth f6c945', 5).bar([a * 1.02, 0.33, 0], [a * 1.02, 0.38, 0.47], 0.013, 'cloth f6c945', 5)
+        k.within(0.42, 0.12, -0.08, -14, k => {
+          k.box(0, 0, 0, 0.5, 0.3, 0.44, 'planks c7584a').board([[-0.25, 0.3], [0.25, 0.3], [0, 0.52]], -0.2, 0.2, 'planks c7584a'); for (const s of [-1, 1]) k.box(s * 0.15, 0.37, 0, 0.42, 0.035, 0.56, 'tiles 4f7a68', { roll: -s * 41 })
+          k.box(0, 0.02, 0.222, 0.2, 0.15, 0.012, INK, { bevel: 0 }).drum(0, 0.17, 0.216, 0.1, 0.012, INK, { tip: 90, sides: 14, bevel: 0 }).box(0, 0.32, 0.215, 0.2, 0.06, 0.016, 'fff6e0')
+        })
+        k.bar([-0.72, 0.1, -0.2], [-0.72, 0.92, -0.2], 0.018, 'fff6e0', 7).ball(-0.72, 0.94, -0.2, 0.03, 'metal e2b85a', { sides: 8 }).board([[-0.71, 0.9], [-0.36, 0.79], [-0.71, 0.68]], -0.208, -0.192, 'cloth d9483f')
+        k.bar([-0.3, 0.1, 0.24], [-0.3, 0.2, 0.24], 0.02, OAK, 6).ball(-0.3, 0.27, 0.24, 0.11, 'leaf 4f8a45', { sides: 9 }); for (let i = 0; i < 7; i++) k.ball(-0.8 + i * 0.1 % 0.4, 0.14, 0.1 + i * 0.07 % 0.3, 0.032, ['f6c945', 'ffffff', 'f3a0c0'][i % 3], { sides: 6 })
+      })
+    },
+    fill(k) {
+      // The land on a table, small: hills, water, ways, houses, and a flag wherever a plot is.
+      rug(k, 0, -3.35, 3.5, 2.7, 'cloth 5f8a68'); table(k, 0, -3.35, 0, { w: 2.5, d: 1.6, h: 0.36, colour: 'grain 8a5a34' })
+      k.within(0, 0.365, -3.35, 0, k => {
+        const wood = 'grain 8a5a34', low = 0.035
+        k.box(0, 0, 0, 2.36, low, 1.46, 'leaf 8fbf68', { bevel: 0 }); for (const s of [-1, 1]) k.box(s * 1.2, 0, 0, 0.05, 0.055, 1.56, wood).box(0, 0, s * 0.75, 2.44, 0.055, 0.05, wood)
+        k.lathe(-0.62, low, -0.42, [[0.36, 0], [0.26, 0.07], [0.11, 0.2], [0, 0.27]], '8a8f86', { sides: 9 }).lathe(-0.62, low, -0.42, [[0.118, 0.195], [0.07, 0.235], [0, 0.285]], 'ffffff', { sides: 9 }).lathe(-0.98, low, -0.3, [[0.24, 0], [0.16, 0.1], [0, 0.18]], 'leaf 6f9f52', { sides: 9 })
+        k.drum(0.62, low, 0.36, 0.25, 0.006, 'wet 6fc0d8', { sides: 18, bevel: 0 }).box(0.9, low, -0.2, 0.5, 0.006, 1.0, 'wet 6fc0d8', { bevel: 0 }).box(0.62, low, -0.2, 0.08, 0.004, 1.0, 'f0dca0', { bevel: 0 })
+        k.box(-0.1, low, 0.1, 0.07, 0.004, 1.2, 'e6d2a8', { bevel: 0 }).box(-0.28, low, 0.14, 1.68, 0.005, 0.06, 'e6d2a8', { bevel: 0 }).drum(-0.1, low, 0.14, 0.09, 0.007, 'e6d2a8', { sides: 14, bevel: 0 }).drum(-0.1, low, 0.14, 0.03, 0.04, 'slabs c8bfae', { sides: 10 })
+        for (const [x, z, c] of [[-0.25, 0, 'c86a4a'], [0.06, 0, '7a5f8a'], [-0.25, 0.3, '4f7a68'], [0.06, 0.3, 'c9a050'], [-0.42, 0.02, 'c7584a'], [0.24, 0.02, '4f8fa8'], [-0.25, 0.5, 'd8707f'], [0.06, 0.5, 'c86a4a']]) k.box(x, low, z, 0.11, 0.07, 0.1, 'fff3da', { bevel: 0.006 }).board([[x - 0.07, low + 0.07], [x + 0.07, low + 0.07], [x, low + 0.13]], z - 0.06, z + 0.06, c)
+        for (const [x, z] of [[-1.05, 0.55], [-0.95, 0.44], [-0.86, 0.6], [-1.06, 0.3], [0.3, -0.5], [0.4, -0.38], [0.24, -0.34], [-0.1, -0.6], [0.95, 0.5], [0.3, 0.6]]) k.bar([x, low, z], [x, low + 0.05, z], 0.01, OAK, 5).ball(x, low + 0.085, z, 0.048, 'leaf 4f8a45', { sides: 7 })
+        for (const [x, z, c] of [[-0.62, 0.38, 'd9483f'], [-0.8, 0.02, 'd9483f'], [-0.5, 0.58, 'f6c945'], [0.4, 0.05, 'd9483f'], [0.42, -0.16, '3f7fbf'], [0.12, -0.2, 'd9483f']]) k.box(x, low, z, 0.15, 0.007, 0.13, 'f3e2b8', { bevel: 0 }).bar([x, low, z], [x, low + 0.2, z], 0.006, 'fff6e0', 5).board([[x, low + 0.2], [x + 0.09, low + 0.17], [x, low + 0.14]], z - 0.004, z + 0.004, c)
+      })
+      k.use('See the plots', 'land', 0, 0, -3.35, 2.1)
+      for (const s of [-1, 1]) stool(k, s * 1.75, -3.35, 0, { colour: OAK, pad: 'cloth c7584a' })
+      // The counter, and behind it a key for every plot.
+      counter(k, 0, -6.35, 0, { w: 4.4, colour: 'planks 37523f', till: 1.5 }); k.use('See the plots', 'land', 0, 0, -5.9, 1.2)
+      k.ware('Book', -0.5, 0.56, -6.3, { tip: 90, turn: 84, hue: 'c7584a' }); k.ware('Book', -0.5, 0.601, -6.3, { tip: 90, turn: 98, hue: '3f7a86' }); k.ware('Pencil', 0.1, 0.56, -6.25, { tip: 90, turn: 30 }); k.box(0.42, 0.56, -6.32, 0.34, 0.006, 0.24, 'fffaf0', { turn: 8, bevel: 0 }).drum(-1.1, 0.56, -6.3, 0.05, 0.03, OAK).lathe(-1.1, 0.59, -6.3, [[0.03, 0], [0.018, 0.05], [0.032, 0.1], [0, 0.12]], OAK, { sides: 10 })
+      picture(k, -1.75, 1.72, -8.74, 1.5, 1.95, '', { draw: 'lots', frame: 'metal e2b85a' })
+      k.box(1.35, 1.02, -8.735, 3.5, 1.42, 0.04, 'grain 8a5a34').box(1.35, 1.08, -8.71, 3.36, 1.3, 0.02, 'cloth 4f7a58').sign(1.35, 2.27, -8.698, 1.5, 0.17, 'A KEY FOR EVERY PLOT', { paper: '#fff3d0', ink: '#37523f' })
+      for (let i = 0; i < 27; i++) { const x = -0.13 + (i % 9) * 0.37, y = 2.02 - (i / 9 | 0) * 0.34; k.ball(x, y, -8.69, 0.02, 'metal e2b85a', { sides: 7 }); if (i % 7 === 4) continue; k.lathe(x, y - 0.05, -8.685, [[0.028, 0], [0.045, 0], [0.045, 0.012], [0.028, 0.012]], 'metal e2b85a', { tip: 90, sides: 10 }).box(x, y - 0.2, -8.679, 0.018, 0.11, 0.012, 'metal e2b85a').box(x + 0.022, y - 0.2, -8.679, 0.03, 0.03, 0.012, 'metal e2b85a').box(x - 0.055, y - 0.16, -8.683, 0.05, 0.08, 0.008, ['d9483f', 'f6c945', '3f7fbf'][i / 9 | 0], { roll: -12 }) }
+      for (const [x, z] of [[-1.3, -3.35], [1.3, -3.35], [0, -6.2]]) pendant(k, x, z, { colour: '37523f' }); for (const x of [-3.7, 3.7]) plant(k, x, -0.8, 0, { h: 0.9 })
+      sofa(k, 3.72, -3.3, -90, { w: 1.7, colour: 'cloth 5f8a68', cushions: 'cloth e6b23a' })
+      k.dog(-0.1, -7.1, 0, { name: 'Mr. Deeds', look: LOOKS.clerk, doing: { loop: 'talk', nod: 0.4 }, lines: ['A plot is a very good boy. It stays.', 'Buy it and it is yours. Rent it and it is yours until the days run out.', 'In the old times one just lifted a leg at every corner. Now there are papers.', 'Everybody starts with 1000 tokens. Look at the table: the flags are the plots.', 'Tired of yours? Let it, or sell it. Your price, not mine.'] })
+      k.dog(3.68, -3.02, -90, { name: 'Acre', look: LOOKS.buyer, doing: { sit: 1, nod: 0.5 }, lines: ['I only want a small garden. And a hole. And a garden around the hole.', 'Village plots are near the diner. That is all I need to know.'] }, 0.3)
+    }
+  },
   tailor: {
     wall: 'plaster 9fb4cf', base: 'slabs 8a93a8', inner: 'paper f0e4ec 0', dado: 'planks a88fae', trim: 'fff8ec', floor: 'planks c49a78', beams: ['boxes', 'fff8ec'], drapes: 'cloth b08fd0',
     front: [door(0, 1.4, 1.75, { leaf: 'planks 8a5fb0' }), pane(-2.8, 2.3, 0.3, 2.05, { bars: 1 }), pane(2.8, 2.3, 0.3, 2.05, { bars: 1 })], left: [pane(0.5, 1.6)], right: [pane(0.5, 1.6)],
@@ -943,12 +993,12 @@ function streets(k) {
   for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(s * 61, 1, STRIP.z - 3.6 + i * 1.44, 3.4, 0.006, 0.6, 'f4efe2', { bevel: 0 }); for (let x = -60; x <= 60; x += 12) k.drum(x, 1, STRIP.z + s * 5.4, 0.07, 0.14, `lamp ${s > 0 ? 'bfe8ff' : 'ffe0a0'}`, { sides: 8 }) }
   post(k, 3.9, 1, 68.2, [['VILLAGE', 0, 106], ['MOUNTAIN', 0, -60], ['LAKE', LAKE.x, LAKE.z], ['AIRFIELD', 0, STRIP.z]])
   // By the fountain: where the games are.
-  post(k, 3.9, 1, 97.0, [['DODGEBALL', -25.6, 107], ['PARKOUR', 53.5, 104], ['KARTS', 61.5, 108], ['PAINTBALL', 65.5, 104]])
+  post(k, 3.9, 1, 97.0, [['DODGEBALL', -25.6, 107], ['LAND OFFICE', -23.5, 104], ['PARKOUR', 53.5, 104], ['KARTS', 61.5, 108], ['PAINTBALL', 65.5, 104]])
   // The ways out: to the sea, into the desert, into the jungle.
   post(k, 63.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
   post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])
   post(k, -28.4, 1, 108.6, [['JUNGLE', -300, 132], ['VILLAGE', 0, 106]])
-  k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'Want to play? Dodgeball is west of the fountain, in the red brick hall. The other games are east.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at a jetty. South, pyramids.', 'West, a camp in the trees and an old temple. Follow the posts.', 'Caves? Never saw a sign for one. But in some places the ground breathes. Go and look what it breathes out of.'] }, 1)
+  k.dog(-4.4, 116.5, 200, { name: 'Sunny', look: LOOKS.walkerby, doing: { wave: 1 }, lines: ['New here? Every door in the village is open.', 'Want to play? Dodgeball is west of the fountain, in the red brick hall. The other games are east.', 'Want a garden of your own? Ask at Home Turf, west of the fountain, across from the dodgeball.', 'The club is the purple one. You will hear it.', 'East is the sea, with boats at a jetty. South, pyramids.', 'West, a camp in the trees and an old temple. Follow the posts.', 'Caves? Never saw a sign for one. But in some places the ground breathes. Go and look what it breathes out of.'] }, 1)
   // Where the way to the king begins, see ages.js.
   k.dog(-4.4, 97.4, 28, { name: 'Old Murmur', look: LOOKS.teller, doing: { loop: 'talk', nod: 1 }, lines: ['Psst. You look like somebody who finishes things.', 'There was a king once, with paws like you. He lies under the highest mountain, far in the north, behind Howlhorn.', 'Nobody gets up there alone. Take a friend and a rope. When one falls, both begin again.', 'At the very top is a hole. Not any hole. THAT one.', 'And take a lighter. It is darker in there than in my pockets.', 'What the king wants? His own things back. He forgot nothing in his life, from the first year to the last.', 'My knees, you know. Otherwise I would have gone myself. Long ago.'] }, 1)
 }

@@ -25,7 +25,8 @@
     "roadFromCentreMetres": 8,
     "landmarkMetres": 25,
     "waterMetres": 20,
-    "betweenPlotsMetres": 4
+    "betweenPlotsMetres": 4,
+    "price": "In tokens: what the game asks for a plot while it still belongs to it, and what a day of rent costs. Set by hand; docs/zoning/build.mjs does not change it."
   },
   "zones": {
     "residential": {
@@ -52,6 +53,7 @@
     {
       "id": "sunvale-r-001",
       "planetId": "sunvale",
+      "name": "Village 1",
       "zone": "residential",
       "district": "village",
       "boundary": {
@@ -67,6 +69,10 @@
       "lowestY": -0.05,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 380,
+        "day": 8
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -85,6 +91,7 @@
     {
       "id": "sunvale-r-002",
       "planetId": "sunvale",
+      "name": "Village 2",
       "zone": "residential",
       "district": "village",
       "boundary": {
@@ -100,6 +107,10 @@
       "lowestY": -0.07,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 380,
+        "day": 8
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -118,6 +129,7 @@
     {
       "id": "sunvale-r-003",
       "planetId": "sunvale",
+      "name": "Village 3",
       "zone": "residential",
       "district": "village",
       "boundary": {
@@ -133,6 +145,10 @@
       "lowestY": 0,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 380,
+        "day": 8
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -151,6 +167,7 @@
     {
       "id": "sunvale-r-004",
       "planetId": "sunvale",
+      "name": "East Gate 1",
       "zone": "residential",
       "district": "east-gate",
       "boundary": {
@@ -166,6 +183,10 @@
       "lowestY": 2.39,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 200,
+        "day": 4
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -184,6 +205,7 @@
     {
       "id": "sunvale-r-005",
       "planetId": "sunvale",
+      "name": "East Gate 2",
       "zone": "residential",
       "district": "east-gate",
       "boundary": {
@@ -199,6 +221,10 @@
       "lowestY": 2.25,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -217,6 +243,7 @@
     {
       "id": "sunvale-r-006",
       "planetId": "sunvale",
+      "name": "East Gate 3",
       "zone": "residential",
       "district": "east-gate",
       "boundary": {
@@ -232,6 +259,10 @@
       "lowestY": 2.33,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -250,6 +281,7 @@
     {
       "id": "sunvale-r-007",
       "planetId": "sunvale",
+      "name": "East Gate 4",
       "zone": "residential",
       "district": "east-gate",
       "boundary": {
@@ -265,6 +297,10 @@
       "lowestY": 2.51,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -283,6 +319,7 @@
     {
       "id": "sunvale-r-008",
       "planetId": "sunvale",
+      "name": "East Gate 5",
       "zone": "residential",
       "district": "east-gate",
       "boundary": {
@@ -298,6 +335,10 @@
       "lowestY": 1.39,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -316,6 +357,7 @@
     {
       "id": "sunvale-r-009",
       "planetId": "sunvale",
+      "name": "East Gate 6",
       "zone": "residential",
       "district": "east-gate",
       "boundary": {
@@ -331,6 +373,10 @@
       "lowestY": 0.5,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 260,
+        "day": 5
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -349,6 +395,7 @@
     {
       "id": "sunvale-r-010",
       "planetId": "sunvale",
+      "name": "East Gate 7",
       "zone": "residential",
       "district": "east-gate",
       "boundary": {
@@ -364,6 +411,10 @@
       "lowestY": 1.12,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -382,6 +433,7 @@
     {
       "id": "sunvale-r-011",
       "planetId": "sunvale",
+      "name": "East Gate 8",
       "zone": "residential",
       "district": "east-gate",
       "boundary": {
@@ -397,6 +449,10 @@
       "lowestY": -0.03,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 260,
+        "day": 5
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -415,6 +471,7 @@
     {
       "id": "sunvale-r-012",
       "planetId": "sunvale",
+      "name": "West Gate 1",
       "zone": "residential",
       "district": "west-gate",
       "boundary": {
@@ -430,6 +487,10 @@
       "lowestY": 4.73,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -448,6 +509,7 @@
     {
       "id": "sunvale-r-013",
       "planetId": "sunvale",
+      "name": "West Gate 2",
       "zone": "residential",
       "district": "west-gate",
       "boundary": {
@@ -463,6 +525,10 @@
       "lowestY": 2.95,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -481,6 +547,7 @@
     {
       "id": "sunvale-r-014",
       "planetId": "sunvale",
+      "name": "West Gate 3",
       "zone": "residential",
       "district": "west-gate",
       "boundary": {
@@ -496,6 +563,10 @@
       "lowestY": 7.38,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -514,6 +585,7 @@
     {
       "id": "sunvale-r-015",
       "planetId": "sunvale",
+      "name": "West Gate 4",
       "zone": "residential",
       "district": "west-gate",
       "boundary": {
@@ -529,6 +601,10 @@
       "lowestY": 8.84,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -547,6 +623,7 @@
     {
       "id": "sunvale-r-016",
       "planetId": "sunvale",
+      "name": "West Gate 5",
       "zone": "residential",
       "district": "west-gate",
       "boundary": {
@@ -562,6 +639,10 @@
       "lowestY": 10.16,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 320,
+        "day": 6
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -580,6 +661,7 @@
     {
       "id": "sunvale-c-001",
       "planetId": "sunvale",
+      "name": "East Gate 9",
       "zone": "commercial",
       "district": "east-gate",
       "boundary": {
@@ -595,6 +677,10 @@
       "lowestY": 2.4,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 580,
+        "day": 12
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -613,6 +699,7 @@
     {
       "id": "sunvale-c-002",
       "planetId": "sunvale",
+      "name": "East Gate 10",
       "zone": "commercial",
       "district": "east-gate",
       "boundary": {
@@ -628,6 +715,10 @@
       "lowestY": 1.48,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 580,
+        "day": 12
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -646,6 +737,7 @@
     {
       "id": "sunvale-c-003",
       "planetId": "sunvale",
+      "name": "East Gate 11",
       "zone": "commercial",
       "district": "east-gate",
       "boundary": {
@@ -661,6 +753,10 @@
       "lowestY": 1.34,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 530,
+        "day": 11
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -679,6 +775,7 @@
     {
       "id": "sunvale-c-004",
       "planetId": "sunvale",
+      "name": "East Gate 12",
       "zone": "commercial",
       "district": "east-gate",
       "boundary": {
@@ -694,6 +791,10 @@
       "lowestY": 0.57,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 400,
+        "day": 8
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -712,6 +813,7 @@
     {
       "id": "sunvale-c-005",
       "planetId": "sunvale",
+      "name": "West Gate 6",
       "zone": "commercial",
       "district": "west-gate",
       "boundary": {
@@ -727,6 +829,10 @@
       "lowestY": 1.2,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 580,
+        "day": 12
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -745,6 +851,7 @@
     {
       "id": "sunvale-c-006",
       "planetId": "sunvale",
+      "name": "West Gate 7",
       "zone": "commercial",
       "district": "west-gate",
       "boundary": {
@@ -760,6 +867,10 @@
       "lowestY": 3.54,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 580,
+        "day": 12
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -778,6 +889,7 @@
     {
       "id": "sunvale-c-007",
       "planetId": "sunvale",
+      "name": "West Gate 8",
       "zone": "commercial",
       "district": "west-gate",
       "boundary": {
@@ -793,6 +905,10 @@
       "lowestY": 6.41,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 580,
+        "day": 12
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -811,6 +927,7 @@
     {
       "id": "sunvale-h-001",
       "planetId": "sunvale",
+      "name": "East Gate 13",
       "zone": "community",
       "district": "east-gate",
       "boundary": {
@@ -826,6 +943,10 @@
       "lowestY": 1.51,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 1150,
+        "day": 23
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -844,6 +965,7 @@
     {
       "id": "sunvale-h-002",
       "planetId": "sunvale",
+      "name": "East Gate 14",
       "zone": "community",
       "district": "east-gate",
       "boundary": {
@@ -859,6 +981,10 @@
       "lowestY": 0.25,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 970,
+        "day": 19
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -877,6 +1003,7 @@
     {
       "id": "sunvale-h-003",
       "planetId": "sunvale",
+      "name": "West Gate 9",
       "zone": "community",
       "district": "west-gate",
       "boundary": {
@@ -892,6 +1019,10 @@
       "lowestY": 1.2,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 840,
+        "day": 17
+      },
       "ownership": null,
       "permissions": [],
       "access": {
@@ -910,6 +1041,7 @@
     {
       "id": "sunvale-h-004",
       "planetId": "sunvale",
+      "name": "West Gate 10",
       "zone": "community",
       "district": "west-gate",
       "boundary": {
@@ -925,6 +1057,10 @@
       "lowestY": 9.15,
       "status": "available",
       "tenureAllowed": ["rent", "own"],
+      "price": {
+        "buy": 800,
+        "day": 16
+      },
       "ownership": null,
       "permissions": [],
       "access": {
