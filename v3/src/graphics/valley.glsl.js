@@ -1175,6 +1175,23 @@ ${brush}
 ${shadow}
 ${frosty}
 ${outland}
+// Where the n-th joint is: none quite where a ruler would put it.
+float joint(float n,float salt){return n+.42*(hash(vec2(n,salt))-.5);}
+// Stones laid in rows, no two of one size: where in its stone p is and how far from its edge, in metres,
+// and a number of the stone's own. In a ring p is the angle and the way from the middle.
+vec4 laid(vec2 p,vec2 size,bool ring){
+ float v=p.y/size.y,row=floor(v),a=joint(row,5.),b=joint(row+1.,5.);
+ if(v<a){row-=1.;b=a;a=joint(row,5.);}else if(v>b){row+=1.;a=b;b=joint(row+1.,5.);}
+ float wide=size.x*(.86+.3*hash(vec2(row,2.))),x=p.x/wide+9.*hash(vec2(row,7.)),many=0.;
+ if(ring){many=max(5.,floor(6.28319*(row+.5)*size.y/wide));x=mod((p.x/6.28319+hash(vec2(row,7.)))*many,many);wide=6.28319*p.y/many;}
+ float n=floor(x),salt=row+11.,l=joint(n,salt),r=ring&&n+1.>=many?many+joint(0.,salt):joint(n+1.,salt);
+ if(x<l){n-=1.;r=l;l=ring&&n<0.?joint(many-1.,salt)-many:joint(n,salt);}
+ else if(x>r){n+=1.;l=r;r=ring&&n>=many?many+joint(1.,salt):joint(n+1.,salt);}
+ if(ring)n=mod(n,many);
+ vec2 o=vec2((x-.5*(l+r))*wide,(v-.5*(a+b))*size.y),q=vec2(.5*(r-l)*wide,.5*(b-a)*size.y)-abs(o);
+ float turn=min(.075,.35*size.y),gap=q.x<turn&&q.y<turn?turn-length(turn-q):min(q.x,q.y);
+ return vec4(o,gap,hash(vec2(n,row)));
+}
 void main(){
  if(mirrored&&world.y<waterY)discard;
  vec2 p=world.xz;
@@ -1213,24 +1230,47 @@ void main(){
   c*=mix(vec3(.62,.66,.70),vec3(1),smoothstep(.30,.62,world.y+.1*soil));
  }
  float road=made.r-.5,side=made.g-.5,rough=.035*(grass-.45);
- if(made.g>.3||made.r>.3){
-  // Flagstones, laid in shifted rows.
-  vec2 t=p*vec2(1.25,1.7);t.x+=.5*mod(floor(t.y),2.);
-  vec2 e=abs(fract(t)-.5);
-  float stoneTone=hash(floor(t)+3.),seam=smoothstep(.43,.475,max(e.x,e.y))*(1.-smoothstep(18.,40.,d));
-  vec3 flags=mix(vec3(.72,.655,.60),vec3(.90,.81,.70),stoneTone)*(.66+.66*soil);
-  flags=mix(flags,vec3(.42,.38,.36),.75*seam);
+ // What the eye can still tell apart, in metres.
+ float px=max(fwidth(p.x),fwidth(p.y)),near=1.-smoothstep(.02,.075,px);
+ if(side>-.03){
+  // Flagstones of all sizes, some broken in two, some cracked; moss grows between them.
+  vec4 s=laid(p,vec2(.92,.60),false);
+  float own=s.w,cut=1.;
+  if(own>.72){cut=abs(s.x+(own-.86)*.5+.10*s.y)-.012;own=fract(own*17.+step(0.,s.x)*.4);}
+  float gap=min(s.z,cut)-.016*soil,joint=1.-smoothstep(.006,.022+px,gap);
+  vec3 flags=mix(vec3(.72,.655,.60),vec3(.90,.81,.70),own)*(.66+.66*soil);
+  flags*=mix(vec3(1),vec3(1.03,.96,.93),step(.6,fract(own*7.)));
+  flags*=1.+near*.09*(smoothstep(.09,.03,gap)*clamp(dot(s.xy,vec2(5.,-3.)),-1.,1.));
+  vec3 between=mix(vec3(.42,.38,.36),vec3(.40,.43,.25),smoothstep(.40,.62,broad.r));
+  flags=mix(flags,between,.82*joint*(1.-smoothstep(.04,.14,px)));
   c=mix(c,flags*(.84+.24*light),smoothstep(-.012,.012,side+rough));
-  // Cobbles set in fans; the airstrip is one smooth grey band.
-  vec2 g=p*vec2(4.6,5.4);g.x+=.35*sin(g.y*.45);g.x+=.5*mod(floor(g.y),2.);
-  vec2 o=fract(g)-.5;
-  float close=1.-smoothstep(5.,19.,d),cobble=hash(floor(g)),dome=1.-smoothstep(.30,.50,max(length(o),max(abs(o.x),abs(o.y))*1.08));
-  vec3 paveTone=mix(vec3(.40,.385,.44),vec3(.62,.575,.575),.5*cobble+.5*soil);
-  vec3 street=mix(paveTone*.92,paveTone*mix(vec3(.66,.64,.70),vec3(1.04),dome),close);
+ }
+ if(road>-.02){
+  // Cobbles in bowed rows across the street, and in rings around the fountain; the airstrip is one smooth grey band.
+  float deep=6.*road,ring=distance(p,vec2(0,106)),wheel=0.,length_;
+  vec2 along=vec2(1,0),across=vec2(0,1);
+  bool round_=ring<8.7,side_=!round_&&abs(p.y-106.)<2.7;
+  vec2 q=vec2(p.x,p.y+.055*p.x*p.x);
+  if(round_){across=(p-vec2(0,106))/ring;along=vec2(-across.y,across.x);q=vec2(atan(across.y,across.x),ring);length_=q.x*8.6;}
+  else if(side_){along=vec2(0,1);across=vec2(1,0);q=vec2(p.y-106.,p.x+.055*(p.y-106.)*(p.y-106.));length_=p.x;}
+  else length_=p.y<67.?p.x:p.y;
+  if(!round_)wheel=1.-smoothstep(.12,.42,abs(abs(abs(q.x)-1.35)-.72)+.25*(soil-.5));
+  vec4 s=laid(q,vec2(.235,.185),round_);
+  // The gutter: long stones along the kerb.
+  float gutter=step(deep,.66)*step(p.y,150.);
+  if(gutter>.5){float x=length_/.46,n=floor(x);s=vec4(0,0,min(min(x-n,n+1.-x)*.46,min(deep-.25,.66-deep)),hash(vec2(n,41.)));}
+  float dome=smoothstep(.004,.034+px,s.z-.010*soil),sunny=dot(along*s.x+across*s.y,vec2(8.,-4.));
+  vec3 tone=mix(vec3(.43,.41,.47),vec3(.64,.595,.60),s.w);
+  tone=mix(tone,vec3(.66,.575,.52),.75*step(.86,fract(s.w*13.)));
+  tone=mix(vec3(.535,.50,.535),tone,1.-smoothstep(.06,.22,px))*(.74+.52*soil)*(1.+.10*wheel);
+  vec3 between=mix(vec3(.30,.275,.32),vec3(.34,.38,.22),smoothstep(.42,.60,broad.r)*(1.-smoothstep(.5,1.5,deep)));
+  vec3 street=mix(tone*.90,mix(between,tone*(1.+.17*clamp(sunny,-1.,1.)*(1.-gutter)),dome),near);
+  street*=1.-.14*gutter;
   vec3 tar=mix(vec3(.33,.325,.38),vec3(.44,.43,.47),soil);
   street=mix(street,tar,step(150.,p.y));
-  float kerb=smoothstep(.0,.012,road)*(1.-smoothstep(.030,.042,road));
-  street=mix(street,vec3(.80,.755,.70)*(.7+.5*soil),kerb*step(p.y,153.));
+  // The kerb, stone by stone.
+  float kerb=smoothstep(.0,.012,road)*(1.-smoothstep(.030,.042,road)),butt=abs(fract(length_/1.15)-.5)*1.15;
+  street=mix(street,vec3(.80,.755,.70)*(.7+.5*soil)*(.93+.12*hash(vec2(floor(length_/1.15),9.)))*(1.-.45*near*smoothstep(.555,.568,butt)),kerb*step(p.y,153.));
   c=mix(c,street*(.82+.28*light),smoothstep(-.008,.008,road));
  }
  float high=p.y<0.?smoothstep(58.,70.,-p.y):0.;

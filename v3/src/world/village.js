@@ -2,7 +2,7 @@ import { Matrix4 } from 'three'
 import { HOUSES, CROSS, STRIP } from './plan.js'
 import { Kit, finish, sheet } from './kit.js'
 import { DARK, HUES, OAK, PALE, STEEL, WHITE, bed, bench, bone, chair, counter, flowers, mug, pendant, picture, plant, plate, ring, rug, shelf, sofa, stool, strip, table } from './furniture.js'
-import { FLAT, GOLD, INK, barrel, basket, bike, bottled, brackets, bulbs, bunting, cart, casing, ceiling, chimney, column, cooler, cornice, crown, curtains, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, lantern, lintel, locker, logs, notice, paw, pegs, porch, post, quoins, radiator, ropes, sack, sconce, shade, shutter, sink, skylight, stairs, tank, tiled, truss, vane, vent, wainscot, wheelchair } from './craft.js'
+import { FLAT, GOLD, INK, barrel, basket, bike, bottled, brackets, bulbs, bunting, cart, casing, ceiling, chimney, closed, column, cooler, cornice, crown, curtains, dormer, drawers, extinguisher, grandfather, hanging, ivy, ladder, lantern, lintel, locker, logs, notice, paw, pegs, porch, post, quoins, radiator, ropes, sack, sconce, shade, shutter, sink, skylight, stairs, tank, tiled, truss, vane, vent, wainscot, wheelchair } from './craft.js'
 import { DETAILS } from './details.js'
 import { LAKE, road } from './terrain.js'
 import { OASIS } from './lands.js'
@@ -23,6 +23,17 @@ const { PI, sin, cos, abs } = Math
 const door = (x = 0, w = 1.5, high = 1.75, more) => ({ x, w, low: 0, high, door: true, ...more })
 const pane = (x, w = 1.5, low = 0.62, high = 2.0, more) => ({ x, w, low, high, ...more })
 // One wall along x, looking to +z, its outer face at z = 0. `h` tall, cut open by `holes`.
+// Where a wall has a long stretch without a window or a door.
+function blanks(length, holes) {
+  const list = []
+  let from = -length / 2 + 0.3
+  for (const c of [...[...holes].sort((a, b) => a.x - b.x), { x: length / 2 - 0.3, w: 0 }]) {
+    const to = c.x - c.w / 2, many = Math.floor((to - from) / 3.1)
+    for (let i = 0; i < many; i++) list.push({ x: from + (i + 0.5) * (to - from) / many, w: 1.3 })
+    from = c.x + c.w / 2
+  }
+  return list
+}
 function wall(shell, inside, blind, length, h, holes, { out, base, inner, dado, trim, sash = trim, deep = 0.5, over = 'stone', drapes, crest = true, lamp, frames = trim, moulds = trim }) {
   const cuts = [...holes].sort((a, b) => a.x - b.x), half = T / 2
   const slab = (x0, x1, low, high) => {
@@ -63,6 +74,9 @@ function wall(shell, inside, blind, length, h, holes, { out, base, inner, dado, 
       for (let i = 1, n = c.bars ?? Math.max(1, Math.round(c.w / 0.75) - 1); i <= n; i++) k.box(c.x - c.w / 2 + c.w * i / (n + 1), y, -half, 0.035, tall, 0.05, sash, { bevel: 0.006 })
       k.box(c.x, y + tall * 0.6, -half, c.w, 0.035, 0.05, sash, { bevel: 0.006 })
     }
+    // The sash: a second, thinner frame that holds the panes.
+    for (const s of [-1, 1]) shell.box(c.x + s * (c.w / 2 - 0.055), y, -half, 0.05, tall - 0.04, 0.09, sash, FLAT)
+    for (const v of [y + 0.02, c.high - 0.09]) shell.box(c.x, v, -half, c.w - 0.08, 0.05, 0.09, sash, FLAT)
     if (c.shut) for (const s of [-1, 1]) shutter(shell, c.x + s * (c.w / 2 + 0.27), y - 0.02, tall + 0.04, c.shut)
     if (c.box) flowers(shell, c.x, y - 0.13, 0.14, c.w * 0.9)
     if (c.awning) awning(shell, c.x, c.high + 0.42, 0, c.w + 0.5, 0.75, c.awning)
@@ -106,13 +120,18 @@ function gable(k, w, d, y, rise, colour, fill, trim, { over = 0.4, across = fals
     k.roof(-d / 2 - over, d / 2 + over, -0.05, [[-w / 2 - over, low + t], [0, rise + t], [w / 2 + over, low + t]])
   })
 }
+// Where two pipes can come down a wall of length d without crossing a window.
+function spouts(d, holes = []) {
+  const free = t => holes.every(c => abs(-d * t - c.z) > c.w / 2 + 0.3)
+  return [[0.28, 0.2, 0.36, 0.12, 0.44, 0.06], [0.72, 0.8, 0.64, 0.88, 0.56, 0.94]].map(list => -d * (list.find(free) ?? list[0]))
+}
 function flatRoof(k, w, d, y, colour, trim, high = 0.4) {
   k.box(0, y, -d / 2, w + 0.3, 0.16, d + 0.3, trim).box(0, y + 0.14, -d / 2, w + 0.02, 0.06, d + 0.02, 'slabs b9b0a0', { bevel: 0 })
   for (const [x, z, a, b] of [[0, 0.02, w + 0.14, 0.2], [0, -d - 0.02, w + 0.14, 0.2], [-w / 2, -d / 2, 0.2, d - 0.1], [w / 2, -d / 2, 0.2, d - 0.1]]) k.box(x, y + 0.14, z, a, high, b, colour, { solid: true }).box(x, y + 0.14 + high, z, a + 0.08, 0.06, b + 0.08, trim)
   k.solid(-w / 2, -d, w / 2, 0, y, y + 0.2)
   // Posts on the corners and along the edge, and spouts for the rain.
   for (const a of [-1, 1]) for (const b of [0, -d]) k.box(a * (w / 2 - 0.02), y + 0.14, b + (b ? -0.02 : 0.02), 0.34, high + 0.12, 0.34, colour).box(a * (w / 2 - 0.02), y + 0.26 + high, b + (b ? -0.02 : 0.02), 0.42, 0.07, 0.42, trim)
-  for (const s of [-1, 1]) for (const t of [0.28, 0.72]) { const x = s * (w / 2 + 0.12), z = -d * t; k.box(x, y + 0.02, z, 0.24, 0.12, 0.18, STEEL).bar([x + s * 0.03, y + 0.04, z], [x + s * 0.03, 0.12, z], 0.04, STEEL, 7).bar([x + s * 0.03, 0.14, z], [x + s * 0.14, -0.02, z], 0.042, STEEL, 7); for (let h = 0.6; h < y - 0.2; h += 0.85) k.box(x - s * 0.02, h, z, 0.16, 0.03, 0.1, STEEL, { bevel: 0.004 }) }
+  for (const s of [-1, 1]) for (const z of spouts(d, k.holes?.[s])) { const x = s * (w / 2 + 0.12); k.box(x, y + 0.02, z, 0.24, 0.12, 0.18, STEEL).bar([x + s * 0.03, y + 0.04, z], [x + s * 0.03, 0.12, z], 0.04, STEEL, 7).bar([x + s * 0.03, 0.14, z], [x + s * 0.14, -0.02, z], 0.042, STEEL, 7); for (let h = 0.6; h < y - 0.2; h += 0.85) k.box(x - s * 0.02, h, z, 0.16, 0.03, 0.1, STEEL, { bevel: 0.004 }) }
 }
 // A wall inside: from one point to another along x or z, seen from both sides.
 function part(k, x0, z0, x1, z1, h, holes, colour, trim, dado) {
@@ -200,7 +219,7 @@ const S = { // furniture that several rooms want
 }
 const BUILD = {
   school: {
-    wall: 'plaster f2dca6', base: 'brick b5583f', inner: 'plaster f6ecd2', dado: 'planks b98a55', trim: 'fbf3e0', floor: 'planks c99a62', height: 2.9,
+    closed: 'grain 3f7a86', wall: 'plaster f2dca6', base: 'brick b5583f', inner: 'plaster f6ecd2', dado: 'planks b98a55', trim: 'fbf3e0', floor: 'planks c99a62', height: 2.9,
     front: [door(0, 1.7, 1.85, { pair: 'planks 3f7a86' }), pane(-4.1, 2.2, 0.62, 2.05), pane(4.1, 2.2, 0.62, 2.05)], left: [pane(3.6, 2.2), pane(-2.2, 2.8)], right: [pane(-3.2, 1.6), pane(2.4, 2.4)], back: [pane(4.2, 1.8)],
     beams: ['grid', 'fbf6ea'], drapes: 'cloth 6fa8b0',
     top(k, h) {
@@ -253,7 +272,7 @@ const BUILD = {
     }
   },
   diner: {
-    wall: 'metal e9e4da', base: 'checks d9483f 4', inner: 'plaster fff0dc', dado: 'd9483f', trim: 'metal d5dbe0', floor: 'checks f7f3ea 2.5',
+    closed: 'grain c8483f', wall: 'metal e9e4da', base: 'checks d9483f 4', inner: 'plaster fff0dc', dado: 'd9483f', trim: 'metal d5dbe0', floor: 'checks f7f3ea 2.5',
     front: [door(0, 1.5, 1.75, { leaf: 'd9483f' }), pane(-3.2, 2.6, 0.62, 1.95), pane(3.2, 2.6, 0.62, 1.95)], left: [pane(1.6, 3.2)], right: [pane(1.6, 3.2)], over: 'metal', corner: 'round', drapes: 'cloth d9483f', moulds: 'metal d5dbe0',
     top(k, h) {
       flatRoof(k, h.w, h.d, 2.9, 'd9483f', 'metal e8ecef', 0.3)
@@ -286,7 +305,7 @@ const BUILD = {
     }
   },
   club: {
-    wall: 'plaster 4a3a6a', base: '2c2440', inner: 'paper 3a2f58 1', trim: '2c2440', moulds: '5a4690', ceiling: 'paper 241c3a 4', floor: 'slabs 3a3450', indoor: 0.4, height: 3.1, over: 'metal',
+    closed: 'grain 5a4690', wall: 'plaster 4a3a6a', base: '2c2440', inner: 'paper 3a2f58 1', trim: '2c2440', moulds: '5a4690', ceiling: 'paper 241c3a 4', floor: 'slabs 3a3450', indoor: 0.4, height: 3.1, over: 'metal',
     front: [door(0, 1.7, 1.85), pane(-4, 1.6, 1.3, 1.9), pane(4, 1.6, 1.3, 1.9)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.2, 'plaster 4a3a6a', '2c2440', 0.6)
@@ -324,7 +343,7 @@ const BUILD = {
     }
   },
   cabaret: {
-    wall: 'plaster 8a2f48', base: 'grain 4a2030', inner: 'paper 7a2c44 1', dado: 'planks 4f2430', trim: 'metal e2b85a', ceiling: 'plaster 5a2438', beams: ['boxes', 'planks 4f2430'], drapes: 'cloth b2304a', floor: 'planks 7a4a35', indoor: 0.62, height: 3.1,
+    closed: 'grain 5a2438', wall: 'plaster 8a2f48', base: 'grain 4a2030', inner: 'paper 7a2c44 1', dado: 'planks 4f2430', trim: 'metal e2b85a', ceiling: 'plaster 5a2438', beams: ['boxes', 'planks 4f2430'], drapes: 'cloth b2304a', floor: 'planks 7a4a35', indoor: 0.62, height: 3.1,
     front: [door(0, 1.7, 1.85, { pair: 'planks 5a2434' }), pane(-3.9, 1.5, 0.8, 2.0), pane(3.9, 1.5, 0.8, 2.0)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.2, 'plaster 8a2f48', 'metal e2b85a', 0.45)
@@ -363,7 +382,7 @@ const BUILD = {
     }
   },
   fire: {
-    wall: 'brick b8462f', base: 'slabs b9b0a0', inner: 'plaster f0e4d0', trim: 'fbf3e0', floor: 'slabs a8a29a', height: 2.9, over: 'brick',
+    closed: 'grain f0e4cc', wall: 'brick b8462f', base: 'slabs b9b0a0', inner: 'plaster f0e4d0', trim: 'fbf3e0', floor: 'slabs a8a29a', height: 2.9, over: 'brick',
     front: [door(-1.1, 4.0, 2.35), pane(3.2, 1.3, 0.62, 1.9)], right: [pane(0, 1.6)], left: [pane(-1.5, 1.6)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.0, 'brick b8462f', 'fbf3e0', 0.45)
@@ -397,7 +416,7 @@ const BUILD = {
     }
   },
   hospital: {
-    wall: 'plaster f4f3ec', base: 'slabs a8c4c8', inner: 'plaster eef4f0', dado: '9fcfc8', trim: 'ffffff', floor: 'checks dfeeea 2', height: 2.9, beams: ['grid', 'ffffff'], drapes: 'cloth 9fcfc8',
+    closed: 'grain 7fb5b0', wall: 'plaster f4f3ec', base: 'slabs a8c4c8', inner: 'plaster eef4f0', dado: '9fcfc8', trim: 'ffffff', floor: 'checks dfeeea 2', height: 2.9, beams: ['grid', 'ffffff'], drapes: 'cloth 9fcfc8',
     front: [door(0, 1.8, 1.85), pane(-4.5, 2.4), pane(4.5, 2.4)], left: [pane(-3.2, 2.4), pane(1.6, 2.2)], right: [pane(-2.2, 2.4), pane(3.2, 2.4)], back: [pane(-4.4, 2), pane(4.4, 2)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.0, 'plaster f4f3ec', '9fcfc8', 0.4)
@@ -427,7 +446,7 @@ const BUILD = {
     }
   },
   grocer: {
-    wall: 'planks 7fae7a', base: 'slabs b9b0a0', inner: 'plaster fbf0d6', trim: 'fbf3e0', floor: 'planks d2a870', over: 'wood', beams: ['beams', 'planks b98a55'],
+    closed: 'grain e8dcc0', wall: 'planks 7fae7a', base: 'slabs b9b0a0', inner: 'plaster fbf0d6', trim: 'fbf3e0', floor: 'planks d2a870', over: 'wood', beams: ['beams', 'planks b98a55'],
     front: [door(0, 1.5, 1.75, { leaf: 'planks 3f7a4a' }), pane(-3, 2.4, 0.62, 1.95, { awning: ['cloth e8f0dc', 'cloth 4f9a57'] }), pane(3, 2.4, 0.62, 1.95, { awning: ['cloth e8f0dc', 'cloth 4f9a57'] })], left: [pane(2.6, 1.6)], right: [pane(2.6, 1.6)],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles 6a7f5a', 'planks 7fae7a', 'fbf3e0') },
     out(k) {
@@ -449,7 +468,7 @@ const BUILD = {
     }
   },
   cinema: {
-    wall: 'plaster 3f4f7a', base: '2a3050', inner: 'paper 5a3a4a 0', dado: 'planks 4a2a38', trim: 'metal e2b85a', ceiling: 'paper 26223c 4', drapes: 'cloth 9a2a3c', floor: 'cloth 8a3040', indoor: 0.6, height: 3.2,
+    closed: 'grain 2c3658', wall: 'plaster 3f4f7a', base: '2a3050', inner: 'paper 5a3a4a 0', dado: 'planks 4a2a38', trim: 'metal e2b85a', ceiling: 'paper 26223c 4', drapes: 'cloth 9a2a3c', floor: 'cloth 8a3040', indoor: 0.6, height: 3.2,
     front: [door(0, 2.0, 1.85), pane(-4.1, 1.6, 0.7, 1.9), pane(4.1, 1.6, 0.7, 1.9)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.3, 'plaster 3f4f7a', 'metal e2b85a', 0.6)
@@ -490,7 +509,7 @@ const BUILD = {
     }
   },
   gym: {
-    wall: 'brick c98a5a', base: 'slabs 8a8a90', inner: 'plaster e8eef0', dado: 'e6b23a', trim: '3a4650', floor: 'slabs 5f6a72', height: 2.9, over: 'brick',
+    closed: 'grain 3a4650', wall: 'brick c98a5a', base: 'slabs 8a8a90', inner: 'plaster e8eef0', dado: 'e6b23a', trim: '3a4650', floor: 'slabs 5f6a72', height: 2.9, over: 'brick',
     front: [door(0, 1.6, 1.8, { leaf: 'e6b23a' }), pane(-3, 2.6, 0.5, 2.1), pane(3, 2.6, 0.5, 2.1)], left: [pane(2, 2)], right: [pane(2, 2)],
     top(k, h) { flatRoof(k, h.w, h.d, 3.0, 'brick c98a5a', '3a4650', 0.4); k.solid(-1.4, -0.75, 1.4, -0.25, 3.1, 4.55); k.bar([-1.1, 4.1, -0.5], [1.1, 4.1, -0.5], 0.07, STEEL); for (const s of [-1, 1]) k.drum(s * 1.1 - 0.12, 4.1, -0.5, 0.52, 0.24, '3a4650', { roll: -90, sides: 20 }).drum(s * 1.36 - 0.1, 4.1, -0.5, 0.36, 0.2, 'e6b23a', { roll: -90, sides: 20 }); for (const s of [-1, 1]) k.bar([s * 0.5, 3.1, -0.5], [s * 0.5, 4.1, -0.5], 0.04, STEEL) },
     out(k) { k.box(0, 2.3, 0.06, 4.6, 0.55, 0.08, '3a4650').sign(0, 2.575, 0.11, 4.4, 0.46, 'ZOOMIES GYM', { as: 'steel', font: 'block', paper: '#3a4650', ink: '#ffd84a' }) },
@@ -514,7 +533,7 @@ const BUILD = {
     }
   },
   library: {
-    wall: 'brick a8674a', base: 'slabs c8bfae', inner: 'paper dfe0c0 0', dado: 'planks 7a4f33', trim: 'f4ead2', moulds: 'planks 6a4228', floor: 'planks 9a6a42', height: 3.1, over: 'brick', beams: ['boxes', 'planks 7a4f33'], drapes: 'cloth 4f7a5a',
+    closed: 'grain 5a3a28', wall: 'brick a8674a', base: 'slabs c8bfae', inner: 'paper dfe0c0 0', dado: 'planks 7a4f33', trim: 'f4ead2', moulds: 'planks 6a4228', floor: 'planks 9a6a42', height: 3.1, over: 'brick', beams: ['boxes', 'planks 7a4f33'], drapes: 'cloth 4f7a5a',
     front: [door(0, 1.6, 1.85, { pair: 'planks 5a3a28' }), pane(-3.2, 1.3, 0.7, 2.3), pane(3.2, 1.3, 0.7, 2.3)], left: [pane(2.6, 1.3, 0.7, 2.3)], right: [pane(2.6, 1.3, 0.7, 2.3)],
     top(k, h) { gable(k, h.w, h.d, 3.2, 1.9, 'tiles 5a6a78', 'plaster f4ead2', 'f4ead2') },
     out(k) {
@@ -542,7 +561,7 @@ const BUILD = {
     }
   },
   cafe: {
-    wall: 'plaster e8b89a', base: 'slabs c8a890', inner: 'paper fbe6d4 2', dado: 'planks c78f62', trim: 'fff6e6', floor: 'planks d8b080', over: 'wood', beams: ['beams', 'planks a8703f'], drapes: 'cloth fff3e0',
+    closed: 'grain 5a8a86', wall: 'plaster e8b89a', base: 'slabs c8a890', inner: 'paper fbe6d4 2', dado: 'planks c78f62', trim: 'fff6e6', floor: 'planks d8b080', over: 'wood', beams: ['beams', 'planks a8703f'], drapes: 'cloth fff3e0',
     front: [door(0, 1.4, 1.75, { leaf: 'planks 5a8a86' }), pane(-2.8, 2, 0.62, 1.95, { awning: ['cloth fff3e0', 'cloth d8707f'] }), pane(2.8, 2, 0.62, 1.95, { awning: ['cloth fff3e0', 'cloth d8707f'] })], left: [pane(0, 1.7, 0.62, 1.95, { box: true })], right: [pane(0, 1.7, 0.62, 1.95, { box: true })],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.0, 'tiles c86a4a', 'plaster e8b89a', 'fff6e6', { across: true }); k.solid(2.68, -6.72, 3.32, -6.08, 3.6, 5.5); k.box(3, 4.0, -6.4, 0.6, 1.4, 0.6, 'brick b5583f').box(3, 5.4, -6.4, 0.7, 0.1, 0.7, 'slabs c8bfae'); k.smoke(3, 5.55, -6.4) },
     out(k) {
@@ -569,7 +588,7 @@ const BUILD = {
   },
   // Where land changes hands: the panel is land.js, the plots are in plots.js.
   office: {
-    wall: 'plaster f2dfae', base: 'slabs b0a48c', inner: 'paper eef0d6 0', dado: 'planks 7f9a7c', trim: 'fff6e0', floor: 'planks b98a55', over: 'wood', beams: ['beams', 'planks 8a6238'], drapes: 'cloth 5f8a68',
+    closed: 'grain 37523f', wall: 'plaster f2dfae', base: 'slabs b0a48c', inner: 'paper eef0d6 0', dado: 'planks 7f9a7c', trim: 'fff6e0', floor: 'planks b98a55', over: 'wood', beams: ['beams', 'planks 8a6238'], drapes: 'cloth 5f8a68',
     front: [door(0, 1.4, 1.75, { leaf: 'planks 37523f' }), pane(-2.8, 2, 0.62, 1.95, { bars: 1, box: true }), pane(2.8, 2, 0.62, 1.95, { bars: 1 })], left: [pane(1.9, 1.5, 0.62, 1.95, { shut: 'planks 37523f' })], right: [pane(1.9, 1.5, 0.62, 1.95, { shut: 'planks 37523f' })],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.5, 'tiles 4f7a68', 'plaster f2dfae', 'fff6e0', { over: 0.5, attic: 'back' }) },
     out(k) {
@@ -616,7 +635,7 @@ const BUILD = {
     }
   },
   tailor: {
-    wall: 'plaster 9fb4cf', base: 'slabs 8a93a8', inner: 'paper f0e4ec 0', dado: 'planks a88fae', trim: 'fff8ec', floor: 'planks c49a78', beams: ['boxes', 'fff8ec'], drapes: 'cloth b08fd0',
+    closed: 'grain 8a5fb0', wall: 'plaster 9fb4cf', base: 'slabs 8a93a8', inner: 'paper f0e4ec 0', dado: 'planks a88fae', trim: 'fff8ec', floor: 'planks c49a78', beams: ['boxes', 'fff8ec'], drapes: 'cloth b08fd0',
     front: [door(0, 1.4, 1.75, { leaf: 'planks 8a5fb0' }), pane(-2.8, 2.3, 0.3, 2.05, { bars: 1 }), pane(2.8, 2.3, 0.3, 2.05, { bars: 1 })], left: [pane(0.5, 1.6)], right: [pane(0.5, 1.6)],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.1, 'tiles 7a5f8a', 'plaster 9fb4cf', 'fff8ec', { across: true }) },
     out(k) { k.box(0, 2.18, 0.06, 3.2, 0.42, 0.08, 'planks 8a5fb0').sign(0, 2.39, 0.11, 3.0, 0.36, 'Fur & Thread', { as: 'cloth', font: 'diner', paper: '#8a5fb0', ink: '#fff3d8' }); k.bar([1.4, 2.0, 0], [1.4, 2.0, 0.7], 0.02, DARK).drum(1.4, 1.5, 0.5, 0.13, 0.36, 'cloth d9483f', { sides: 12 }).drum(1.4, 1.46, 0.5, 0.17, 0.05, OAK, { sides: 12 }).drum(1.4, 1.85, 0.5, 0.17, 0.05, OAK, { sides: 12 }) },
@@ -638,7 +657,7 @@ const BUILD = {
   },
   // The first shop with a game in it: maps to leap through, see game/arcade.js.
   parkour: {
-    wall: 'plaster f08a5a', base: 'slabs 5a4a6a', inner: 'paper fff0dc 0', dado: 'planks 3f7a86', trim: 'fff6e4', floor: 'planks d0a070', ceiling: 'plaster fdf2e0', height: 3.2, corner: 'round', crest: false, lamp: false,
+    closed: 'grain 3f7a86', wall: 'plaster f08a5a', base: 'slabs 5a4a6a', inner: 'paper fff0dc 0', dado: 'planks 3f7a86', trim: 'fff6e4', floor: 'planks d0a070', ceiling: 'plaster fdf2e0', height: 3.2, corner: 'round', crest: false, lamp: false,
     front: [door(0, 1.8, 1.9, { pair: '3f7a86' }), pane(-3, 2.2, 0.5, 2.05, { bars: 1 }), pane(3, 2.2, 0.5, 2.05, { bars: 1 })], left: [pane(1.6, 1.4)], right: [pane(1.6, 1.4)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.3, 'plaster f08a5a', 'fff6e4', 0.4)
@@ -695,7 +714,7 @@ const BUILD = {
   },
   // The kart shop, see game/race.js.
   karting: {
-    wall: 'plaster f6ecd8', base: 'slabs 3a3a44', inner: 'plaster f2e6d0', dado: 'planks c23c34', trim: '2e2e38', floor: 'slabs 9a9aa2', ceiling: 'plaster fdf6e8', height: 3.3, corner: 'plain', crest: false, lamp: false,
+    closed: 'grain c23c34', wall: 'plaster f6ecd8', base: 'slabs 3a3a44', inner: 'plaster f2e6d0', dado: 'planks c23c34', trim: '2e2e38', floor: 'slabs 9a9aa2', ceiling: 'plaster fdf6e8', height: 3.3, corner: 'plain', crest: false, lamp: false,
     front: [door(-1.2, 1.9, 1.95, { pair: 'c23c34' }), pane(2.6, 3.9, 0.35, 2.15, { bars: 3 }), pane(-4.1, 1.5, 0.6, 2.05, { bars: 1 })], left: [pane(1.4, 1.5)], right: [pane(1.4, 1.5)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.4, 'plaster f6ecd8', 'c23c34', 0.4)
@@ -749,7 +768,7 @@ const BUILD = {
   },
   // The paintball shop, see game/paintball.js. It was white, once.
   paintball: {
-    wall: 'plaster fbf6ec', base: 'slabs 3a3a44', inner: 'plaster fbf6ec', dado: 'planks 3a5a4a', trim: '2f4a3c', floor: 'slabs a8a49a', ceiling: 'plaster fbf6ec', height: 3.3, corner: 'plain', crest: false, lamp: false,
+    closed: 'grain 2f8fe0', wall: 'plaster fbf6ec', base: 'slabs 3a3a44', inner: 'plaster fbf6ec', dado: 'planks 3a5a4a', trim: '2f4a3c', floor: 'slabs a8a49a', ceiling: 'plaster fbf6ec', height: 3.3, corner: 'plain', crest: false, lamp: false,
     front: [door(-1.5, 1.9, 1.95, { pair: '2f8fe0' }), pane(2.3, 3.4, 0.45, 2.05, { bars: 2 }), pane(-4, 1.2, 0.6, 2.05, { bars: 1 })], left: [pane(1.4, 1.5)], right: [pane(1.4, 1.5)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.4, 'plaster fbf6ec', '2f4a3c', 0.4)
@@ -812,7 +831,7 @@ const BUILD = {
   },
   // The dodgeball hall, see game/dodgeball.js.
   dodgeball: {
-    wall: 'brick c8705a', base: 'slabs 4a4a58', inner: 'plaster f6ecd8', dado: 'planks 3a5f9a', trim: 'fff6e4', floor: 'planks d8a462', ceiling: 'plaster fdf6e8', height: 3.3, corner: 'plain', crest: false, lamp: false,
+    closed: 'grain 3a5f9a', wall: 'brick c8705a', base: 'slabs 4a4a58', inner: 'plaster f6ecd8', dado: 'planks 3a5f9a', trim: 'fff6e4', floor: 'planks d8a462', ceiling: 'plaster fdf6e8', height: 3.3, corner: 'plain', crest: false, lamp: false,
     front: [door(1.3, 1.9, 1.95, { pair: '3a5f9a' }), pane(3.7, 1.5, 0.6, 2.05, { bars: 1 })], left: [pane(1.4, 1.5)], right: [pane(1.4, 1.5)],
     top(k, h) {
       flatRoof(k, h.w, h.d, 3.4, 'brick c8705a', 'fff6e4', 0.4)
@@ -881,7 +900,7 @@ const BUILD = {
     }
   },
   cottage: {
-    wall: 'plaster f3e8cc', base: 'slabs a89c88', inner: 'paper f8ebcc 2', dado: 'planks a8784a', trim: 'grain 7a4a2c', floor: 'planks a8743f', over: 'wood', corner: 'plain', crest: false, beams: ['beams', 'grain 7a4a2c'], drapes: 'cloth e8a0a8',
+    closed: 'grain 4f8a5a', wall: 'plaster f3e8cc', base: 'slabs a89c88', inner: 'paper f8ebcc 2', dado: 'planks a8784a', trim: 'grain 7a4a2c', floor: 'planks a8743f', over: 'wood', corner: 'plain', crest: false, beams: ['beams', 'grain 7a4a2c'], drapes: 'cloth e8a0a8',
     front: [door(0.9, 1.3, 1.7, { leaf: 'planks 4f8a5a' }), pane(-2.4, 1.6, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })], left: [pane(-2.2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' }), pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], right: [pane(2, 1.3, 0.62, 1.8, { shut: 'planks 4f8a5a' })], back: [pane(-2, 1.5, 0.62, 1.8, { shut: 'planks 4f8a5a', box: true })],
     top(k, h) { gable(k, h.w, h.d, 2.9, 2.9, 'tiles c9a050', 'plaster f3e8cc', 'grain 7a4a2c', { over: 0.55, attic: 'back' }); k.solid(2.68, -4.92, 3.52, -4.08, 3.0, 5.8); k.box(3.1, 2.4, -4.5, 0.8, 3.3, 0.8, 'brick a8674a').box(3.1, 5.7, -4.5, 0.92, 0.1, 0.92, 'slabs c8bfae').drum(3.1, 5.8, -4.5, 0.15, 0.25, 'c8683f'); k.smoke(3.1, 6.1, -4.5); k.box(0, 3.7, 0.02, 0.8, 0.8, 0.06, 'grain 7a4a2c').box(0, 3.76, 0.04, 0.66, 0.66, 0.05, 'glass 5b6f86') },
     out(k) {
@@ -907,7 +926,7 @@ const BUILD = {
     }
   },
   garage: {
-    wall: 'brick 9a5a44', base: 'slabs 8a8a90', inner: 'plaster d8d4c8', trim: '4a5a68', floor: 'slabs 8f8d8a', height: 3.3, over: 'brick', crest: false,
+    closed: 'grain 4a5a68', wall: 'brick 9a5a44', base: 'slabs 8a8a90', inner: 'plaster d8d4c8', trim: '4a5a68', floor: 'slabs 8f8d8a', height: 3.3, over: 'brick', crest: false,
     front: [door(-0.9, 5.6, 2.75), pane(3.7, 1.4, 0.7, 1.9)], right: [pane(0, 2)],
     top(k, h) { flatRoof(k, h.w, h.d, 3.4, 'brick 9a5a44', '4a5a68', 0.4); k.solid(-0.62, -0.55, 0.62, -0.25, 3.68, 4.92); k.within(0, 4.3, -0.4, 0, k => { k.lathe(0, 0, 0, [[0.42, -0.14], [0.62, -0.1], [0.66, 0], [0.62, 0.1], [0.42, 0.14], [0.38, 0]], '2b2830', { tip: 90, sides: 22 }).lathe(0, 0, 0, [[0, -0.05], [0.4, -0.06], [0.4, 0.06], [0, 0.05]], STEEL, { tip: 90, sides: 14 }) }) },
     out(k) {
@@ -1022,10 +1041,18 @@ export function* building() {
     // The three pictures of a house move together.
     const kits = [shell, inside, blind], home = new Matrix4().makeRotationY(h.turn * PI / 2).setPosition(h.x, FLOOR, h.z)
     const paints = { out: b.wall, base: b.base, inner: b.inner, dado: b.dado, trim: b.trim, over: b.over, drapes: b.drapes, crest: b.crest, lamp: b.lamp, frames: b.frames, moulds: b.moulds }
+    // Outside walls of plaster show their years: how high they are and where they stand, for the paint.
+    if (b.wall.startsWith('plaster')) paints.out += ` ${high + 0.1} ${FLOOR}`
+    shell.holes = {}
     for (const [name, x, z, turn, length] of [['front', 0, 0, 0, h.w], ['back', 0, -h.d, 180, h.w], ['left', -h.w / 2, -h.d / 2, -90, h.d - 2 * T], ['right', h.w / 2, -h.d / 2, 90, h.d - 2 * T]]) {
       const side = home.clone().multiply(new Matrix4().makeRotationY(turn * PI / 180).setPosition(x, 0, z))
       for (const k of kits) k.matrix = side.clone()
       wall(shell, inside, blind, length, high + 0.1, b[name] ?? [], paints)
+      if (name === 'front') continue
+      // Where nobody can look in there are shutters, and they are closed.
+      const shut = b.closed ? blanks(length, b[name] ?? []) : []
+      for (const c of shut) closed(shell, c.x, 0.72, c.w, 1.15, b.closed, b.over ?? 'stone', b.frames ?? b.trim, b.wall)
+      if (x) shell.holes[Math.sign(x)] = [...b[name] ?? [], ...shut].map(c => ({ z: -h.d / 2 - Math.sign(x) * c.x, w: c.w }))
     }
     for (const k of kits) k.matrix = home.clone()
     for (const [x, z] of [[-1, 0], [1, 0], [-1, -1], [1, -1]]) {

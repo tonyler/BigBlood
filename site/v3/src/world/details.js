@@ -23,7 +23,8 @@ const timber = (k, w, posts, fields, colour) => {
   for (const y of [2.22, 2.74]) k.box(0, y, 0.02, w, 0.13, 0.08, colour)
   for (const x of posts) k.box(x, 0.34, 0.02, 0.13, 2.4, 0.07, colour)
   for (let x = -w / 2 + 0.5; x < w / 2 - 0.3; x += 0.62) k.box(x, 2.34, 0.015, 0.09, 0.41, 0.06, colour, { roll: (Math.round(x * 10) % 2 ? 1 : -1) * 8 })
-  for (const [a, b] of fields) for (const s of [-1, 1]) { const [p, q] = s < 0 ? [a, b] : [b, a]; k.box((p + q) / 2, 0.42, 0.012, 0.1, 1.76, 0.05, colour, { roll: s * 22 }) }
+  // Two braces lean on every free field, from the foot of one post to the head of the next.
+  for (const [a, b] of fields) for (const s of [-1, 1]) { const [p, q] = s < 0 ? [a, b] : [b, a], x = s * 0.07; k.board(s < 0 ? [[p + x + 0.07, 0.42], [p - x + 0.07, 0.42], [q - 0.07 - x, 2.23], [q - 0.07 + x, 2.23]] : [[p - 0.07 - x, 0.42], [p - 0.07 + x, 0.42], [q + 0.07 + x, 2.23], [q + 0.07 - x, 2.23]], 0, s < 0 ? 0.034 : 0.046, colour) }
 }
 
 export const DETAILS = {

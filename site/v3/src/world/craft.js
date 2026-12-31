@@ -30,6 +30,19 @@ export function shutter(k, x, y, h, colour) {
   for (let i = 0, n = floor((h - 0.16) / 0.085); i < n; i++) k.box(x, y + 0.09 + i * 0.085, 0.062, 0.28, 0.055, 0.012, shade(colour, 1.12), { ...FLAT, tip: 24 })
   for (const t of [0.18, 0.8]) k.box(x, y + h * t, 0.082, 0.3, 0.025, 0.012, INK, FLAT)
 }
+// A window that is shut for the day: two leaves of boards on a stone sill, each with its laths and iron.
+export function closed(k, x, y, w, h, colour, over, trim, wall) {
+  k.box(x, y, 0.004, w, h + 0.02, 0.02, INK, FLAT)
+  k.box(x, y - 0.05, 0.03, w + 0.24, 0.07, 0.16, trim); brackets(k, x, y, w, trim); lintel(k, x, y + h + 0.03, w, over, trim, wall)
+  for (const s of [-1, 1]) k.box(x + s * (w / 2 + 0.03), y, 0.02, 0.07, h + 0.03, 0.1, trim)
+  for (const s of [-1, 1]) {
+    const a = x + s * w / 4, b = w / 2 - 0.02, end = x + s * w / 2, low = 0.14 * h, high = 0.76 * h
+    for (let i = 0; i < 3; i++) k.box(a + (i - 1) * b / 3, y + 0.02, 0.02, b / 3 - 0.008, h - 0.02, 0.05, shade(colour, [1, 0.94, 1.05][(i + (s > 0)) % 3]), { bevel: 0.006 })
+    for (const t of [low, high]) k.box(a, y + t, 0.055, b - 0.04, 0.09, 0.025, shade(colour, 1.14), FLAT).box(end - s * 0.13, y + t + 0.03, 0.072, 0.26, 0.03, 0.012, INK, FLAT)
+    k.board([[end - s * 0.05, y + low + 0.09], [end - s * 0.16, y + low + 0.09], [x + s * 0.05, y + high], [x + s * 0.16, y + high]].sort((p, q) => p[1] - q[1] || p[0] - q[0]).reduce((l, p, i, m) => i < 2 ? [...l, p] : i === 2 ? [...l, m[3], m[2]] : l, []), 0.05, 0.066, shade(colour, 1.14))
+  }
+  k.box(x, y + h * 0.5, 0.055, 0.2, 0.035, 0.03, INK, FLAT)
+}
 // What frames a door, the step before it and a lamp beside it.
 export function porch(k, { x, w, high }, trim, { lamp = true, step = 'slabs c8bfae' } = {}) {
   for (const s of [-1, 1]) k.box(x + s * (w / 2 + 0.11), -0.05, 0.04, 0.15, high + 0.05, 0.09, trim).box(x + s * (w / 2 + 0.11), -0.05, 0.055, 0.2, 0.22, 0.12, trim).box(x + s * (w / 2 + 0.11), high - 0.1, 0.055, 0.19, 0.06, 0.12, trim).box(x + s * (w / 2 + 0.11), 0.32, 0.09, 0.07, high - 0.62, 0.012, trim, { bevel: 0.005 })

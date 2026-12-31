@@ -98,6 +98,11 @@ float seam(float d,float w,float px){return (1.-smoothstep(w,w+px*1.5,d))*min(1.
 float split(float v,float px){return seam(abs(v-.5)/max(.35,fwidth(v)/px),.007,px);}
 // Where a joint between two stones of a row is, instead of at a whole number.
 float joint(float n,float row){return n+.44*(hash(vec2(n+.5,row*3.+1.))-.5);}
+// A wall of bricks, each burnt a little differently.
+vec3 bricked(vec2 p,vec3 base,float px){
+ float row=floor(p.y/.105),x=p.x/.26+.5*mod(row,2.),u=fract(x)*.26,w=fract(p.y/.105)*.105,each=hash(vec2(floor(x),row));
+ return mix(base*(.86+.26*each),vec3(.80,.74,.66),seam(min(min(u,.26-u),min(w,.105-w)),.006,px)*.75);
+}
 float disc(vec2 p,float r,float px){return 1.-smoothstep(r-px,r+px,length(p));}
 #ifdef ARENA
 ${heaven}
@@ -196,9 +201,7 @@ void main(){
    base=mix(base,vec3(.98,.80,.46),smoothstep(s+px,s-px,r)*calm*.9);
   }
  }else if(is(BRICK)){
-  float row=floor(p.y/.105),x=p.x/.26+.5*mod(row,2.),u=fract(x)*.26,w=fract(p.y/.105)*.105,each=hash(vec2(floor(x),row));
-  base*=.86+.26*each;
-  base=mix(base,vec3(.80,.74,.66),seam(min(min(u,.26-u),min(w,.105-w)),.006,px)*.75);
+  base=bricked(p,base,px);
  }else if(is(TILES)){
   float row=floor(p.y/.26),x=p.x/.24+.5*mod(row,2.),u=fract(x)-.5,w=fract(p.y/.26),lip=w-.30+.30*sqrt(max(0.,1.-u*u*3.6));
   base*=.84+.28*hash(vec2(floor(x),row));
@@ -253,6 +256,19 @@ void main(){
   base=mix(base,bare,smoothstep(.008,.03,px/(far+1.)));
  }else if(is(PLASTER)){
   base*=1.+.12*(paint(p*1.3)-.5)+.07*(paint(p*vec2(5.,9.))-.5)*fine;
+  // Outside, at.x high and with its foot at at.y, it has seen some years.
+  if(at.x>0.&&!level){
+   float h=p.y-at.y,blot=paint(p*.8+7.),run=paint(vec2(p.x*4.3,p.y*.3));
+   // Rain runs down from the eaves, mud splashes up at the foot.
+   base*=1.-.15*smoothstep(1.3,0.,at.x-h)*smoothstep(.45,.75,run);
+   base*=mix(vec3(1),vec3(.80,.76,.70),smoothstep(.75,.35,h-.7*(blot-.4)));
+   // Here and there it has come off and shows the bricks: a pale edge, and the shade of its own thickness.
+   float gone=volume(vec3(p*.62,rest.x*.1+rest.z*.13))+.10*(paint(p*3.1)-.5)+.05*smoothstep(1.4,.4,h)-.755,sharp=px*.5+.002;
+   vec3 bricks=mix(bricked(p,mix(vec3(.72,.42,.33),base,.30),px),base,.12);
+   base*=1.+.12*smoothstep(-.022,-.012,gone)*fine;
+   base=mix(base,bricks*(1.-.35*smoothstep(.03,.0,gone)),smoothstep(-sharp,sharp,gone));
+   base*=1.-.22*step(gone,0.)*(1.-smoothstep(.0006+px*.4,.0035+px*1.2,abs(volume(rest*.75+.10*volume(rest*8.))-.5)))*smoothstep(.42,.60,blot)*fine;
+  }
  }else if(is(CLOTH)){
   base*=.95+.10*fine*(paint(p*vec2(60.,140.))*.5+paint(p.yx*vec2(60.,140.))*.5);
  }else if(is(LEAF)){
