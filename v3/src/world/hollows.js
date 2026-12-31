@@ -241,10 +241,10 @@ function nook(k) {
 }
 
 // ---- The mouths: up there it is day, and everybody forgets to take a light -------------------------
-function entrance([x, z, u, w, side], name, about) {
+function entrance([x, z, u, w, side, off = -side, back = 0], name, about) {   // the box of lighters: so far to the other side, and so far back
   const s = [-w, u], turn = atan2(-u, -w) * 180 / PI
   return k => {
-    const [a, b] = [x + s[0] * side, z + s[1] * side], [c, d] = [x - s[0] * side, z - s[1] * side], y = ground(a, b), q = ground(c, d)
+    const [a, b] = [x + s[0] * side, z + s[1] * side], [c, d] = [x + s[0] * off - u * back, z + s[1] * off - w * back], y = ground(a, b), q = ground(c, d)
     k.within(a, y, b, turn, k => {
       for (const p of [-1.4, 1.4]) k.bar([p, -0.6, 0], [p, 2.5, 0], 0.09, 'grain 6b4229').ball(p, 2.55, 0, 0.13, 'c99a5c', { sides: 8 })
       k.box(0, 1.15, 0.06, 3.1, 1.2, 0.07, 'planks 9a6a40').sign(0, 1.75, 0.1, 2.96, 1.06, `${name}\n${about}`, { as: 'burnt', font: 'cave', paper: '#9a6a40', ink: '#fff0c8' })
@@ -255,7 +255,7 @@ function entrance([x, z, u, w, side], name, about) {
 }
 const GATES = [
   ['road down', [20, 374, -1, 0, 8.6], 'UNDERPAW', 'the town below. bring a light'],
-  ['runway down', [121, 558, -0.763, -0.646, 13.6], 'THE BIG ECHO', 'planes: wings level, hat off'],
+  ['runway down', [121, 558, -0.763, -0.646, 13.6, 8.5, 11], 'THE BIG ECHO', 'planes: wings level, hat off'],
   ['steps down', [260, 406, -0.18, -0.984, 6.6], 'SHROOMWOOD', 'dark first, then pretty']
 ]
 export const HALLS = [

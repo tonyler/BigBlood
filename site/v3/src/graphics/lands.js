@@ -96,7 +96,7 @@ class Book {
 export function made(x, z, high, out, k, step = 0) {
   const { sand, jungle } = soil(x, z, high), { woods, autumn } = thick(x, z)
   out[k] = 255 * sand; out[k + 1] = 255 * jungle; out[k + 2] = 127 * woods * (1 + autumn)
-  const trod = min(way(x, z)[0], step && step < 5 && (woods > 0.3 || jungle > 0.6) ? track(x, z) + 0.7 : 99)
+  const road = way(x, z), trod = min(road[4], road[7], step && step < 5 && (woods > 0.3 || jungle > 0.6) ? track(x, z) + 0.7 : 99)
   out[k + 3] = step ? 255 * clamp(0.5 - (trod - max(1.7, 0.55 * step)) / max(12, 3 * step), 0, 1) : 0
 }
 

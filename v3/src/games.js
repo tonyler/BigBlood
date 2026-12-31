@@ -3,6 +3,7 @@ import { layOut } from './world/parkour.js'
 import * as roads from './world/race.js'
 import { nth } from './game/race.js'
 import * as fields from './world/fields.js'
+import { country } from './racemap.js'
 import { THEMES, seeded } from './world/arenas.js'
 import { stepTo } from './menu.js'
 
@@ -15,7 +16,7 @@ const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'
 // `shop`: how the village calls it; `one` and `all`: the words for what one picks there.
 export const SHOPS = {
   parkour: { title: 'Leap & Bounds', what: 'Parkour against the clock', shop: 'parkour shop', one: 'map', going: 'still running', fell: n => n ? `Fell ${times(n)}.` : 'No falls.' },
-  race: { title: 'Zoomies Karting', what: 'Kart races over three laps', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Left the track ${times(n)}.` : 'Never left the track.' },
+  race: { title: 'Zoomies Karting', what: 'Kart races across the country, and round the tracks', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Left the track ${times(n)}.` : 'Never left the track.' },
   paint: { title: 'Splat Happens', what: 'Paintball for two and a half minutes, most hits win', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' },
   dodge: { title: 'Duck & Cover', what: 'Dodgeball for two minutes, most hits win', shop: 'dodgeball hall', one: 'court', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' }
 }
@@ -31,6 +32,7 @@ const mix = (hex, k) => '#' + [0, 2, 4].map(i => Math.round(Math.max(0, Math.min
 const drawn = new Map()
 export function picture(map, wide = 384, high = 216) {
   if (drawn.has(map)) return drawn.get(map)
+  if (map.wild) { const canvas = el('canvas'); drawn.set(map, canvas); country(map, canvas, wide, high); return canvas }
   if (map.laps) return course(map, wide, high)
   if (map.field) return field(map, wide, high)
   const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { decks, flags } = layOut(map), rnd = seeded(map.key)

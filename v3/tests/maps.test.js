@@ -17,7 +17,7 @@ test('there are two dozen maps and eight big ones, each with a name, a theme and
   const all = [...MAPS, ...TRACKS, ...PAINT, ...DODGE]
   assert.equal(new Set(all.map(m => (m.place ?? m.at) + '')).size, all.length)
   assert.ok(new Set(MAPS.map(m => m.theme)).size >= 12)
-  for (const m of [...MAPS, ...TRACKS, ...PAINT]) assert.ok(THEMES[m.theme], m.key)
+  for (const m of [...MAPS, ...TRACKS, ...PAINT]) assert.ok(m.wild || THEMES[m.theme], m.key)
 })
 
 // What may touch: a platform and the one after it, also where the way parts and comes together again.

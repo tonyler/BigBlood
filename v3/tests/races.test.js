@@ -37,7 +37,7 @@ const agree = (net, page, text = page.name) => {
 }
 const until = (net, seconds, over, play) => { for (let n = 0; n < seconds && !over(); n++) net.run(1, play) }
 
-for (const [name, late, keys] of [['80 ms', line(80, 10), [0, 5]], ['150 ms, uneven', line(150, 30), [2]], ['150 ms, uneven, one packet in twenty lost', line(150, 30, 0.05), [0]]]) test(`a race against the village goes the same way on both sides, ${name} away`, () => {
+for (const [name, late, keys] of [['80 ms', line(80, 10), [0, 5]], ['150 ms, uneven', line(150, 30), [2]], ['150 ms, uneven, one packet in twenty lost', line(150, 30, 0.05), [3]]]) test(`a race against the village goes the same way on both sides, ${name} away`, () => {
   for (const n of keys) {
     const m = MAPS[n], [net, a] = setup(late, 'Rex')
     a.arcade.play('race', m); net.run(1)

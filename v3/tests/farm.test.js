@@ -16,7 +16,7 @@ test('every field lies in the farmland, on dry land, off the ways and off its ne
     for (let u = a; u <= c; u += 2) for (let w = b; w <= d; w += 2) {
       const [x, z] = placed(u, w)
       assert.ok(ground(x, z) > 0.6, `field ${f} is wet at ${x} ${z}`)
-      assert.ok(way(x, z)[0] > 1, `a way through field ${f} at ${x} ${z}`)
+      assert.ok(way(x, z)[4] > 1, `a way through field ${f} at ${x} ${z}`)
     }
     for (const [g, [p, q, r, s]] of FIELDS.entries()) if (g > f) assert.ok(c + 2 <= p || r + 2 <= a || d + 2 <= q || s + 2 <= b, `fields ${f} and ${g} touch`)
   }

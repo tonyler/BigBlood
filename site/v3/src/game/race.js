@@ -1,5 +1,5 @@
-import { LAPS, MAPS, grid, layOut, place } from '../world/race.js'
-import { THEMES } from '../world/arenas.js'
+import { MAPS, grid, layOut, place } from '../world/race.js'
+import { HIGH, THEMES } from '../world/arenas.js'
 import { tidy } from '../character/looks.js'
 import { Quaternion } from '../../vendor/three.core.js'
 import { Reel } from './friends.js'
@@ -8,7 +8,7 @@ import { near } from './ride.js'
 import { BEHIND, Trail } from './trail.js'
 import { TICK } from './walker.js'
 
-// The race: everybody in a kart on the same track, three laps. Alone one drives against five
+// The race: everybody in a kart on the same road, two or three laps. Alone one drives against five
 // dogs of the village; together, against each other. What arcade.js asks of a game is here.
 // With a referee it goes tick by tick on both sides, see `does` in steps.js and server/races.js.
 const { sin, cos, hypot, min, max, abs, sign, floor } = Math
@@ -59,9 +59,9 @@ export class Race {
     this.steps = true; this.wish = null; this.trails = new Map(); this.blind = false; this.ran = 0; this.touched = 0
   }
   get falls() { return this.kart.falls }
-  get far() { return this.stage ? min(1, max(0, this.kart.s) / (LAPS * this.stage.way.long)) : 0 }
-  line(time, place) { return `Lap ${this.lap}/${LAPS} · ${time}` + (place ? ` · ${nth(place)}` : '') }
-  get lap() { return min(LAPS, 1 + this.kart.lap) }
+  get far() { return this.stage ? min(1, max(0, this.kart.s) / (this.map.laps * this.stage.way.long)) : 0 }
+  line(time, place) { return `Lap ${this.lap}/${this.map.laps} · ${time}` + (place ? ` · ${nth(place)}` : '') }
+  get lap() { return min(this.map.laps, 1 + this.kart.lap) }
   goal(map, n) { return map.par * MEDALS[min(3, n) - 1] }
   least(map) { return map.par * 0.6 }
   get(map) {
@@ -80,7 +80,16 @@ export class Race {
     this.map = this.stage = null; this.running = false; this.racers = []; this.guests.clear(); this.trails.clear(); this.rides.guest = null; this.phase = ''
     walker.arena = false; walker.g = 12; walker.ride = null
   }
-  fresh(kart) { kart.enter(this.stage.way, this.map.ice, THEMES[this.map.theme].g); return kart }
+  fresh(kart) { kart.enter(this.stage.way, this.map.ice, THEMES[this.map.theme]?.g ?? 12); return kart }
+  // A race through open country counts HIGH metres above the land it goes over, see world/wild.js. While somebody looks at it
+  // or listens to it, all who take part are down where that land lies; afterwards each is exactly where it was.
+  lowly(walker, friends, does) {
+    if (!this.stage?.way.wild) return does()
+    const were = [], down = (o, ...what) => { for (const k of what) if (typeof o[k] === 'number') { were.push([o, k, o[k]]); o[k] -= HIGH } }
+    down(walker, 'foot', 'eye'); for (const f of [...friends, ...this.racers]) down(f, 'foot')
+    for (const k of this.karts()) down(k, 'y')
+    try { return does() } finally { for (const [o, k, v] of were) o[k] = v }
+  }
   // On the grid: friends in the order the arcade gives, the dogs of the village in front of a single player.
   ready(walker, i = 0) {
     const { way } = this.stage, { kart } = this
@@ -135,7 +144,7 @@ export class Race {
     if (wish) { this.wish = null; stage.way.t = t - dt; if (!this.blind) this.truly(); kart.update(dt, wish); this.ran += dt } else this.others(dt)
     // Nobody saves time by a clock that runs slowly: so many ticks are so much time.
     const took = wish ? max(t - this.since, this.ran) : t - this.since
-    const { way } = stage, all = LAPS * way.long, karts = [kart]
+    const { way } = stage, { laps } = this.map, all = laps * way.long, karts = [kart]
     for (const r of this.racers) {
       const k = r.kart, gap = kart.s - k.s
       // Whoever is far ahead takes it easier, whoever is behind hurries, so the race stays a race.
@@ -157,7 +166,7 @@ export class Race {
     if (!this.running) return
     this.time = took
     const lap = kart.lap
-    if (lap > this.flag && lap < LAPS) { this.flag = lap; this.events.push([lap === LAPS - 1 ? 'last' : 'lap', kart.x, kart.y, kart.z, lap + 1]) }
+    if (lap > this.flag && lap < laps) { this.flag = lap; this.events.push([lap === laps - 1 ? 'last' : 'lap', kart.x, kart.y, kart.z, lap + 1]) }
     if (kart.s >= all) {
       this.running = false; this.events.push(['finish', kart.x, kart.y, kart.z, 0])
       kart.pilot = this.homewards(); kart.pace = 0.6
@@ -208,7 +217,7 @@ export class Race {
     }
   }
   // Who is how far, for the list on the screen: the dogs of the village only.
-  rivals() { return this.racers.map(r => ({ name: r.name, far: min(1, max(0, r.kart.s) / (LAPS * this.stage.way.long)), time: r.time, done: r.done, mine: false, coat: r.kart.coat })) }
+  rivals() { return this.racers.map(r => ({ name: r.name, far: min(1, max(0, r.kart.s) / (this.map.laps * this.stage.way.long)), time: r.time, done: r.done, mine: false, coat: r.kart.coat })) }
   // Every kart there is to draw.
   *karts() { yield this.kart; for (const r of this.racers) yield r.kart; for (const k of this.guests.values()) if (k.live) yield k }
 
@@ -229,8 +238,8 @@ export class Race {
   rolls(k) { k.u = hypot(k.vx, k.vz); k.whirl = k.u / TOP * 9; k.gas = 1; k.drift = k.slide ? 5 : 0; k.pose() }
   heard(id, a) {
     if (!this.stage || !Array.isArray(a) || a.length !== 13 || !a.every(Number.isFinite)) return
-    const [mx, , mz] = this.stage.way.middle
-    if (abs(a[1] - mx) > 140 || abs(a[3] - mz) > 140 || abs(a[2] - 1000) > 60 || a.slice(8, 10).some(v => abs(v) > 60)) return
+    const { middle: [mx, , mz], size: [w, d], wild } = this.stage.way
+    if (abs(a[1] - mx) > w / 2 + 40 || abs(a[3] - mz) > d / 2 + 40 || abs(a[2] - 1000) > (wild ? 200 : 60) || a.slice(8, 10).some(v => abs(v) > 60)) return
     this.guest(id).reel.add({ t: a[0], a: a.slice(1) })
   }
   // Friends' karts, between the last two things heard of them.

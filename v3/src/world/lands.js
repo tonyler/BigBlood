@@ -1,12 +1,13 @@
 import { PLOTS } from './plots.js'
 import { perlin2 } from './noise.js'
 import { CAMP, RIM, ROAD, SUMMIT, TRACK, horn } from './mountain.js'
+import { CLIFFS, COURSES, laid } from './courses.js'
 
 // The land has the shape of a paw. Its pad carries the valley with the village, the woods over the caves
 // and a small desert at its heel; its four toes are lands of their own behind narrow straits: jungle, mountains,
 // the red woods, and the warm coast. Whoever flies high enough finds out whose world this is. All of it is a
 // formula, so nothing is loaded and everybody walks on the same ground.
-const { abs, hypot, max, min, sin, sqrt } = Math
+const { abs, floor, hypot, max, min, sin, sqrt } = Math
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v
 export const smooth = t => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x) }
 
@@ -215,6 +216,22 @@ const wood = (x, z) => 9 + 11 * perlin2(81, x * 0.0048, z * 0.0048) + 5 * perlin
 
 const groves = (x, z) => 9 + 9 * perlin2(91, x * 0.0052, z * 0.0052) + 3.6 * perlin2(92, x * 0.016, z * 0.016) + 0.7 * perlin2(93, x * 0.06, z * 0.06)
 
+// Where a course falls off the land: it climbs up to an edge and breaks off there, and to both sides that evens out.
+// How much higher that makes it at a place. Straight across the road the edge is straight, beside it it wavers.
+const FALLS = CLIFFS.map(c => ({ ...c, far: hypot(max(c.reach, c.fall), c.wide) + 6 }))
+function cliffs(x, z) {
+  let up = 0
+  for (let k = 0; k < FALLS.length; k++) {
+    const c = FALLS[k], dx = x - c.x, dz = z - c.z
+    if (abs(dx) > c.far || abs(dz) > c.far) continue
+    const v = abs(dz * c.f[0] - dx * c.f[1]), aside = 1 - smooth((v - c.wide * 0.4) / (c.wide * 0.6))
+    if (!aside) continue
+    const u = dx * c.f[0] + dz * c.f[1] + 5 * perlin2(121, x * 0.07, z * 0.07) * smooth((v - 6) / 8)
+    up = max(up, c.high * aside * (u < 0 ? 1 - smooth(-u / c.reach) : u < c.fall ? (1 - u / c.fall) : 0))
+  }
+  return up
+}
+
 // The height of the land out there, without the ways.
 export function wild(x, z) {
   const far = inland(x, z)
@@ -247,6 +264,7 @@ export function wild(x, z) {
         if (d > RIM - 9 && d < RIM + 30) cone += (CAMP[3] - cone) * (1 - smooth((hypot(x - CAMP[0], z - CAMP[1]) - CAMP[2]) / 9))
         land += (cone - land) * smooth((foot + 50 - d) / 60) * smooth((hypot(x - HILLS[2][0], z - HILLS[2][1]) - HILLS[2][2] - 4) / 36)
       }
+      land += cliffs(x, z)
       // A flat beach first, then the land.
       h = min(far * 0.055, 2.2)
       h += (max(2.2, land) - h) * smooth((far - flat) / rise)
@@ -278,14 +296,69 @@ export function wild(x, z) {
 }
 
 for (const way of WAYS) for (const p of way) p[2] ??= wild(p[0], p[1])
-const around = WAYS.map(way => box(way, 40))
-// The nearest way out of the valley: how far it is, how high it runs there, and over how many metres its sides go over into the land.
+
+// All ways, piece by piece, and for every square of 64 m which of them come nearer to it than NEAR: a place asks only those.
+// A piece is six numbers: x, z, how far to its end along x and z, how high it is there and how much higher at its end.
+const SQUARE = 64, NEAR = 42, squares = new Map()
+const square = (i, j) => i * 4096 + j
+function lay(line) {
+  const l = { side: line.side ?? 30, half: line.half ?? 3, course: !!line.course }
+  for (let k = 1; k < line.length; k++) {
+    const [ax, az, ay] = line[k - 1], [bx, bz, by] = line[k]
+    for (let i = floor((min(ax, bx) - NEAR) / SQUARE); i <= floor((max(ax, bx) + NEAR) / SQUARE); i++)
+      for (let j = floor((min(az, bz) - NEAR) / SQUARE); j <= floor((max(az, bz) + NEAR) / SQUARE); j++) {
+        const key = square(i, j)
+        if (!squares.has(key)) squares.set(key, [])
+        const here = squares.get(key)
+        if (here.at(-1)?.line !== l) here.push({ line: l, all: [] })
+        here.at(-1).all.push(ax, az, bx - ax, bz - az, ay, by - ay)
+      }
+  }
+}
+for (const line of WAYS) lay(line)
+// The nearest way: how far it is, how high it runs there, over how many metres its sides go over into the land, and half as
+// wide as what the first metres of it are level. Beyond NEAR metres it does not count. Then the same three of the nearest course,
+// which lies on top of all the others: how far, how high, over how many metres. A course is wider than a way, and is as far as
+// if it were just as wide. The first number is the nearer one of the two: that is all most of them ask for.
+// The eighth is for the paint alone, and like the sixth beside the course: on it, it goes down evenly to -3 along the middle,
+// and rounded there, for the land is painted from corner to corner and those lie two metres apart.
 // The answer is always the same list, filled anew: read it before you ask again.
-const road = [1e9, 0, 30, 3]
+const road = [1e9, 0, 30, 3, 1e9, 1e9, 0, 1e9]
 export function way(x, z) {
-  road[0] = 1e9; road[1] = 0; road[2] = 30; road[3] = 3
-  for (let k = 0; k < WAYS.length; k++) if (inside(around[k], x, z)) { const d = along(WAYS[k], x, z); if (d < road[0]) { road[0] = d; road[1] = level; road[2] = WAYS[k].side ?? 30; road[3] = WAYS[k].half ?? 3 } }
+  road[0] = road[4] = road[5] = road[7] = 1e9; road[1] = road[6] = 0; road[2] = 30; road[3] = 3
+  const some = squares.get(square(floor(x / SQUARE), floor(z / SQUARE)))
+  if (!some) return road
+  let near = 1e9
+  for (let k = 0; k < some.length; k++) {
+    const { all, line } = some[k]
+    let best = 1e18, high = 0
+    for (let q = 0; q < all.length; q += 6) {
+      const u = all[q + 2], w = all[q + 3], dx = x - all[q], dz = z - all[q + 1]
+      let t = (dx * u + dz * w) / (u * u + w * w)
+      t = t > 0 ? t < 1 ? t : 1 : 0
+      const a = dx - u * t, b = dz - w * t, d = a * a + b * b
+      if (d < best) { best = d; high = all[q + 4] + all[q + 5] * t }
+    }
+    if (line.course) { const r = line.half, d = sqrt(best) - r + 3; if (d < near) { near = d; road[7] = d < 3 ? 6 * (sqrt(best + 1.44) - 1.2) / (sqrt(r * r + 1.44) - 1.2) - 3 : d; road[5] = max(0, d); road[6] = high } }
+    else { const d = sqrt(best); if (d < road[4]) { road[4] = d; road[1] = high; road[2] = line.side; road[3] = line.half } }
+  }
+  road[0] = min(road[4], road[5])
   return road
+}
+// Whether a place is free of all ways, with `room` metres round it. Beside a course nothing solid stands so near that somebody
+// who comes off it runs into it.
+const ASIDE = 7
+export function offway(x, z, room) { const r = way(x, z); return r[4] > 2.2 + room && r[5] > ASIDE + room }
+// The land with the ways in it, where it is `high` without them. Right beside a course the older ways no longer count.
+const BANK = 10
+export function carried(x, z, high) {
+  const r = way(x, z)
+  if (r[4] < r[2] + 4) high += (r[1] - high) * (1 - smooth((r[4] - r[3]) / r[2]))
+  return r[5] < BANK + 4 ? high + (r[6] - high) * (1 - smooth((r[5] - 3) / BANK)) : high
+}
+// The courses come last, for they lie as high as the land they go over with the ways that are in it.
+for (const c of COURSES) {
+  lay(Object.assign(laid(c, (x, z) => carried(x, z, wild(x, z))), { half: c.half, course: true }))
 }
 // Where snow lies: on whatever is higher than SNOWLINE, and round Howlhorn and its contest, because the dogs up
 // there carry it down in buckets and will not hear a word against it. x, z, how far it is all white, how far at most.

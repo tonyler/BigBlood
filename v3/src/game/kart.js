@@ -1,4 +1,4 @@
-import { clamp } from '../world/terrain.js'
+import { clamp, smooth } from '../world/terrain.js'
 import { EDGE, find, place, turns } from '../world/race.js'
 import { Ride, near } from './ride.js'
 
@@ -11,6 +11,7 @@ export const TOP = 24, PUSH = 1.32, SLIDES = [0.75, 1.55, 2.6], PUSHES = [0, 0.7
 export const WIDE = 0.62, REACH = 0.8                         // half its width, and how near two karts come
 const HOP = 0.3, HIGH = 0.3, TRICK = [0.5, 0.7]            // seconds and metres of a hop; how soon after take-off, and the push it earns
 const PULL = 15, BACK = 7, G = 15, TURN = [2.35, 1.5]
+const LOOSE = 0.3, SOFT = 1.5, GRASS = 0.4                  // open country: this far over the ground it flies; how gently one is kept near the road; what the grass takes of the speed
 const OTHER = {}
 // All that decides its next tick, besides the road under it.
 const KEPT = ['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz', 'spin', 'pitch', 'roll', 'wheel', 'wish', 'gas', 'whirl', 'drift', 'slip', 's', 'u', 'up', 'ground', 'slide', 'charge', 'push', 'dizzy', 'twirl', 'stun', 'hop', 'trick', 'asked', 'level', 'falls', 'warm', 'held', 'pace', 'sink', 'scrape']
@@ -37,6 +38,7 @@ export class Kart extends Ride {
     const p = place(this.way, s, q)
     Object.assign(this, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, s, vx: 0, vz: 0, vy: 0, u: 0, up: 0, spin: 0, slide: 0, charge: 0, push: 0, dizzy: 0, twirl: 0, drift: 0, slip: 0, wish: 0, wheel: 0, ground: true, sink: 0 })
     this.fork = null; find(this.way, this.x, this.z, s, this.at)
+    if (this.way.wild) this.y = this.at.y
     this.rests(1)
     this.pose()
   }
@@ -46,6 +48,8 @@ export class Kart extends Ride {
   get speed() { return this.u }
   get lap() { return floor(max(0, this.s) / this.way.long) }
   pose() { const { yaw } = this; this.yaw = yaw + (this.twirl ?? 0); super.pose(); this.yaw = yaw }
+  // How much of it is beside the road, 0 to 1: only in open country can one be there.
+  get grassy() { const { at, way } = this; return way.wild ? smooth((abs(at.q) - at.half + 0.2) / 1.4) : 0 }
   // How high a hop has it over the road: for the eye only, the wheels hold as before.
   get lifts() { const t = 1 - this.hop / HOP; return this.hop > 0 ? HIGH * 4 * t * (1 - t) : 0 }
   spot(x, y, z) { const at = super.spot(x, y, z); at[1] += this.lifts; return at }
@@ -55,7 +59,7 @@ export class Kart extends Ride {
   // Leans the way the road does, all of it at once or little by little.
   rests(k) {
     const { at, yaw } = this, fx = sin(yaw), fz = -cos(yaw), c = fx * at.fx + fz * at.fz, s = at.fx * fz - at.fz * fx
-    const pitch = this.ground ? at.slope * c - at.lean * s : clamp(this.vy * 0.035, -0.35, 0.3), roll = this.ground ? at.lean * c + at.slope * s : 0
+    const pitch = this.ground ? clamp(at.slope * c - at.lean * s, -0.9, 0.9) : clamp(this.vy * 0.035, -0.35, 0.3), roll = this.ground ? at.lean * c + at.slope * s : 0
     this.pitch += (pitch - this.pitch) * k
     this.roll += (roll + clamp(this.spin * this.u * 0.0022, -0.07, 0.07) - this.roll) * k
   }
@@ -115,7 +119,7 @@ export class Kart extends Ride {
     w *= exp(-h * hold)
     u += sign(u) * (was - hypot(u, w)) * (dizzy ? 0 : this.slide ? 0.93 : 0.82)
     // ---- The engine.
-    const top = TOP * this.pace * (this.push > 0 ? PUSH : 1), grade = this.ground ? at.slope * (fx * at.fx + fz * at.fz) : 0
+    const top = TOP * this.pace * (this.push > 0 ? PUSH : 1) * (1 - GRASS * this.grassy), grade = this.ground ? clamp(at.slope * (fx * at.fx + fz * at.fz), -1, 1) : 0
     if (gas > 0 || this.push > 0) { if (u < top) u = min(top, u + (this.push > 0 ? 34 : PULL * gas * (1 - 0.62 * max(0, u / top))) * firm * h * (0.6 + 0.4 * ice)); else u = max(top, u - 7 * h) }
     else if (gas < 0) u = u > 0.4 ? u - 24 * firm * h * (0.5 + 0.5 * ice) : max(-BACK, u - 9 * h)
     else u -= sign(u) * min(abs(u), 4.5 * h * firm)
@@ -124,6 +128,13 @@ export class Kart extends Ride {
     this.x += this.vx * h; this.z += this.vz * h
     this.u = u; this.gas = gas; this.slip = abs(w) / 8; this.drift = abs(w); this.whirl += (max(abs(u) / TOP * 9, gas > 0 ? 3 : 0) - this.whirl) * (1 - exp(-h * 6))
     // ---- The road.
+    if (way.wild) this.country(h, way, at); else if (!this.track(h, way, at)) return
+    this.rests(1 - exp(-h * (this.ground ? 15 : 4)))
+    // ---- What lies on the road.
+    if (this.ground) { const along = ((this.s % way.long) + way.long) % way.long; for (const b of way.boosts) if (b.fork !== this.fork) continue; else if (b.fork ? abs((this.s % way.long - b.fork.s0) / (b.fork.s1 - b.fork.s0) * b.fork.long - b.s * way.step) < b.long / 2 && abs(at.q - b.q) < b.half + 0.3 && u > 0 : abs(near((along - b.s * way.step) / way.long * 2 * PI)) < b.long / 2 / way.long * 2 * PI && abs(at.q - b.q) < b.half + 0.3 && u > 0) this.boost(1.05, 'pad') }
+  }
+  // Between its rails, or over the edge. False when it fell too deep and was put back.
+  track(h, way, at) {
     const slope = at.gap ? this.sink : at.slope * (this.vx * at.fx + this.vz * at.fz)
     this.follows(way, at)
     this.s = at.s
@@ -157,11 +168,37 @@ export class Kart extends Ride {
         this.ground = true; this.y = at.y; this.vy = 0
         if (this.up > 0.25) { this.happen('land', clamp(hard / 14, 0.15, 1)); this.dip = min(1, hard / 12) }
         if (this.trick) { this.trick = 0; this.twirl = near(this.twirl); this.boost(TRICK[1], 'push') }
-      } else if (this.y < at.y - 5.5) { this.again(); return }
+      } else if (this.y < at.y - 5.5) { this.again(); return false }
     }
-    this.rests(1 - exp(-h * (this.ground ? 15 : 4)))
-    // ---- What lies on the road.
-    if (this.ground) { const along = ((this.s % way.long) + way.long) % way.long; for (const b of way.boosts) if (b.fork !== this.fork) continue; else if (b.fork ? abs((this.s % way.long - b.fork.s0) / (b.fork.s1 - b.fork.s0) * b.fork.long - b.s * way.step) < b.long / 2 && abs(at.q - b.q) < b.half + 0.3 && u > 0 : abs(near((along - b.s * way.step) / way.long * 2 * PI)) < b.long / 2 / way.long * 2 * PI && abs(at.q - b.q) < b.half + 0.3 && u > 0) this.boost(1.05, 'pad') }
+    return true
+  }
+  // Over open land: it holds to the ground as long as its own weight keeps it there, and flies where that falls away faster.
+  // Beside the road it goes on through the grass, up to where nothing is kept clear for it.
+  country(h, way, at) {
+    const x = this.x - this.vx * h, z = this.z - this.vz * h, moved = hypot(this.vx, this.vz) * h
+    find(way, this.x, this.z, this.s, at)
+    // Nobody drives up a wall.
+    if (at.y - this.y > (this.ground ? 0.35 : 1.5) + moved * 1.3) {
+      if (abs(this.u) > 4) this.happen('crash', min(1, abs(this.u) / 14))
+      this.x = x; this.z = z; this.vx *= -0.2; this.vz *= -0.2; this.slide = this.charge = 0
+      find(way, x, z, this.s, at)
+    }
+    const side = sign(at.q), rx = -at.fz * side, rz = at.fx * side, over = abs(at.q) - at.half - way.verge + WIDE, out = this.vx * rx + this.vz * rz
+    if (over > -SOFT && out > 0) { const less = out * (1 - exp(-h * 9 * (1 + over / SOFT))); this.vx -= rx * less; this.vz -= rz * less }
+    if (over > 0) { this.x -= rx * over; this.z -= rz * over; find(way, this.x, this.z, this.s, at) }
+    this.s = at.s
+    const climbs = at.slope * (this.vx * at.fx + this.vz * at.fz) - at.lean * (this.vz * at.fx - this.vx * at.fz)
+    this.vy -= this.g * h
+    this.y += this.vy * h
+    if (!this.ground) this.up += h
+    if (this.y > at.y) { if (this.ground && this.y > at.y + LOOSE) { this.ground = false; this.up = 0; this.happen('leap', 0.5) } return }
+    if (!this.ground) {
+      const hard = max(0, climbs - this.vy), left = 1 - min(0.25, max(0, hard - 8) * 0.012)
+      this.ground = true; this.vx *= left; this.vz *= left
+      if (this.up > 0.25) { this.happen('land', clamp(hard / 14, 0.15, 1)); this.dip = min(1, hard / 12) }
+      if (this.trick) { this.trick = 0; this.twirl = near(this.twirl); this.boost(TRICK[1], 'push') }
+    }
+    this.y = at.y; this.vy = climbs
   }
   // On the road or on one of its forks: over the edge between them it changes from one to the other.
   follows(way, at) {
@@ -217,7 +254,7 @@ export function driver({ lane = 0, skill = 1, way, forks = null }) {
     const inside = clamp(bend * 34, -1, 1) * limit * 0.62, spread = (f ? min(1, 0.35 * p.half / 4) : 1) * lane * (1 - 0.55 * min(1, abs(bend) * 14)), q = past(way, here, u, clamp(inside + spread, -limit, limit), limit), to = look(ahead, q)
     const yaw = Math.atan2(to.x - kart.x, -(to.z - kart.z)), off = near(yaw - kart.yaw), fast = sharp * (kart.ice ? 0.93 : 1)
     it.slides = abs(bend) > 0.052 && u > 15 && skill > 0.5 && sign(off) === sign(bend) ? min(1, it.slides + h * 4) : max(0, it.slides - h * 5)
-    return { gas: u > fast + 2.5 ? -1 : u > fast + 0.6 ? 0 : 1, steer: clamp(off * 2.6 - kart.spin * 0.2, -1, 1) || 0.001, brake: it.slides > 0.6 && at.rail ? 1 : 0 }
+    return { gas: u > fast + 2.5 ? -1 : u > fast + 0.6 ? 0 : 1, steer: clamp(off * 2.6 - kart.spin * 0.2, -1, 1) || 0.001, brake: it.slides > 0.6 && (at.rail || way.wild && kart.ground) ? 1 : 0 }
   }
   it.slides = 0
   return it

@@ -2,6 +2,8 @@ import { CatmullRomCurve3, Vector3 } from '../../vendor/three.core.js'
 import { Kit } from './kit.js'
 import { THEMES, placeOf, seeded } from './arenas.js'
 import { ARCHES, STAND, crossing, stand } from './raceway.js'
+import { WILD, drive, under } from './wild.js'
+import { wayside } from './wayside.js'
 
 // The tracks of the kart shop. Each is a closed line through a few points, high above the lands
 // like the maps of parkour, and the same line serves everybody: the drawing, the wheels, the
@@ -74,12 +76,15 @@ export const MAPS = [
 ]
 MAPS.forEach((m, i) => { m.at = placeOf(i < 12 ? FIRST + i : 38 + i); m.laps = LAPS })
 MAPS.sort((a, b) => a.stars - b.stars)                       // each keeps its place
+// Before them all, those that go through open country.
+MAPS.unshift(...WILD)
 
 // ---- The line -------------------------------------------------------------------
 const STEP = 1.5, SOFT = 5.5, TIGHT = 11.5
 const known = new Map()
 export function layOut(map) {
   if (known.has(map)) return known.get(map)
+  if (map.wild) { const way = drive(map); known.set(map, way); return way }
   const [ox, oy, oz] = map.at, { points, wide } = map, n = points.length
   // Drawn through the points in fine steps, then rounded off: no turn is so sharp that a kart cannot take it.
   const curve = new CatmullRomCurve3(points.map(([x, z, y = 0]) => new Vector3(ox + x, oy + y, oz + z)), true, 'centripetal'), fine = 1200
@@ -197,7 +202,8 @@ export function find(way, x, z, from, out = {}, reach = 5, fork = null) {
   let a = list[(i % many + many) % many], t = ((x - a.x) * a.fx + (z - a.z) * a.fz) / step
   if (t < 0) { i--; a = list[(i % many + many) % many]; t = ((x - a.x) * a.fx + (z - a.z) * a.fz) / step }
   t = max(0, min(1, t))
-  return tells(out, x, z, a, list[((i + 1) % many + many) % many], t, step, (i + t) * step, best)
+  tells(out, x, z, a, list[((i + 1) % many + many) % many], t, step, (i + t) * step, best)
+  return way.wild ? under(out, x, z) : out
 }
 function seek(way, x, z, from, out, reach, fork) {
   const { list } = fork, n = list.length, [near, base] = along(way, from, fork), at = round(near)
@@ -269,6 +275,7 @@ export const LOOKS = {
   clock: { road: 'metal 8c6a42', kerb: ['f0dcb0', '5a3a24'], rail: ['metal c8923a', 'metal 7a5a34'], line: 'f0dcb0', side: '5a3a24', push: 'neon 6affe0' }
 }
 export function build(map) {
+  if (map.wild) return wayside(map, layOut(map), seeded('race' + map.key))
   const way = layOut(map), k = new Kit(), { list, many, step } = way, L = LOOKS[map.theme], T = THEMES[map.theme], C = T.hits, rnd = seeded('race' + map.key)
   // A corner of the road: `q` to the right of the middle, `up` above it.
   const at = (s, q, up) => [s.x - s.fz * q, s.top - s.lean * q + up + (s.lift ?? 0), s.z + s.fx * q]

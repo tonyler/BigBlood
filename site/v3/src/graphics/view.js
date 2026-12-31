@@ -18,6 +18,7 @@ import { Lures } from './lures.js'
 import { Hiding } from './cover.js'
 import { Machines } from './machines.js'
 import { Arena } from './arena.js'
+import { Rally } from './rally.js'
 import { smoke } from './karts.js'
 import { HALF, ground, pool, shore, smooth } from '../world/terrain.js'
 import { DOMES } from '../world/air.js'
@@ -170,7 +171,7 @@ export class View {
         this.guests = new Guests(this.live, this.valley)
         this.rivals = new Guests(this.live, this.valley)      // who drives against the player, see game/race.js
       },
-      () => { this.machines = rides && new Machines(this.valley, this.built.signs, rides) },
+      () => { this.machines = rides && new Machines(this.valley, this.built.signs, rides); this.rally = this.built && new Rally(this.valley, this.built) },
       () => {
         this.chutes = this.built && new Chutes(this.valley, this.built.signs, this.live)
         this.bouncy = course && new Bouncy(this.valley, this.built.signs, course)
@@ -300,7 +301,10 @@ export class View {
   // `game`: what is played high above the lands, if anything is.
   draw(walker, paws, clock, dt, watch, doing, game = null) {
     const { renderer, camera } = this
-    if (game?.stage) this.arena.enter(game.map, game.stage); else this.arena.leave()
+    // Some races run through the lands themselves: then the valley stays, with everything of the race in it.
+    const wild = !!game?.stage?.way?.wild
+    if (game?.stage && !wild) this.arena.enter(game.map, game.stage); else this.arena.leave()
+    if (wild) this.rally.enter(game.map, game.stage); else this.rally?.leave()
     const away = !!this.arena.stage
     if (this.rest?.length && dt) this.later()
     if (this.pace) { this.pace.frame(dt); this.ease = this.pace.ease; this.valley.far = this.quality.plants * this.pace.far }
@@ -337,7 +341,7 @@ export class View {
     if (!away) this.folk?.update(dt, camera, walker, pen, camera.projectionMatrix.elements[5] / LENS)
     this.guests.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
     this.rivals.keep(game?.racers ?? NOBODY); this.rivals.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
-    if (away && game.karts) smoke(this.traces, [...game.karts()], camera.position, dt)
+    if ((away || wild) && game.karts) smoke(this.traces, [...game.karts()], camera.position, dt)
     this.chutes?.update([walker, ...this.guests.list.keys()], dt, watch.shown ? 0 : 1)
     const others = [...!away && this.folk?.busy || [], ...this.guests.busy, ...this.rivals.busy]
     if (watch.shown) {
@@ -347,7 +351,7 @@ export class View {
     }
     p.flame.value = lamp.strength
     this.shine(walker, others, away)
-    this.traces.dog('me', walker, dt); if (!away) this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
+    this.traces.dog('me', walker, dt); if (wild) { this.machines?.hides(this.traces); this.rally.update(game, camera, clock, dt, this.traces) } else if (!away) this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
     if (away) {
       me.show(watch.shown)

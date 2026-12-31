@@ -86,8 +86,12 @@ if (maze.m % 2 === 0) maze.cut[(maze.n - 1 - (maze.n % 2 ? 1 : 2)) * maze.m + ma
 // A paw in the wheat, as big as a house. Nobody knows who made it: a pad and four toes [u, w, how wide, how deep].
 const PAW = [[0, 5, 9.4, 7.2], [-12.6, -3.4, 3.9, 5.6], [-4.8, -9.6, 4, 6], [4.8, -9.6, 4, 6], [12.6, -3.4, 3.9, 5.6]]
 const mid = [0, 1].map(k => (FIELDS[PRINT][k] + FIELDS[PRINT][k + 2]) / 2)
+// How far a place is from where a course goes through the crops, in metres; what stands there is mown.
+const MOWN = 3.8
+export const uncut = (x, z) => way(x, z)[5] - MOWN
 // How far inside a place is of where nothing stands, though the field goes on: above 0 it is trodden down.
 export function trodden(f, u, w) {
+  if (uncut(...placed(u, w)) < 0) return 1
   if (f === MAZE) {
     const i = floor((u - FIELDS[f][0]) / BEDS[f].wide), j = floor((w - FIELDS[f][1]) / BEDS[f].deep)
     return i >= 0 && j >= 0 && i < maze.n && j < maze.m && maze.cut[i * maze.m + j] ? 1 : -1
@@ -112,8 +116,8 @@ export function fences(f) {
     const n = round((abs(u1 - u0) + abs(w1 - w0)) / LENGTH), at = k => placed(u0 + (u1 - u0) * k / n, w0 + (w1 - w0) * k / n)
     for (let k = 0; k < n; k++) {
       if (abs(k + 0.5 - n / 2) < 1.2) continue
-      const [x, z] = at(k), [p, q] = at(k + 1), near = way((x + p) / 2, (z + q) / 2)[0]
-      if (near < 8.5 && near > 2.3) all.push([x, z, p, q])
+      const [x, z] = at(k), [p, q] = at(k + 1), near = way((x + p) / 2, (z + q) / 2)
+      if (near[0] < 8.5 && near[4] > 2.3 && near[5] > 7) all.push([x, z, p, q])
     }
   }
   return all

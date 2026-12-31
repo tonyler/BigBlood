@@ -57,7 +57,7 @@ import { Dodgeball } from './game/dodgeball.js'
 import { told } from './game/fights.js'
 import { Arcade } from './game/arcade.js'
 import { Refereed } from './game/refereed.js'
-import { aloft } from './world/arenas.js'
+import { HIGH, aloft } from './world/arenas.js'
 import { Round } from './game/round.js'
 import { Games, Score, SHOPS, Track } from './games.js'
 import { Land } from './land.js'
@@ -196,8 +196,10 @@ function playGames(t, dt) {
   fighting.show(game?.inside && !games.open && !menu.open ? game : null, arcade.phase, page.wide, page.high)
   track.show(games.open || menu.open || !game?.karts ? null : game)
   if (racing.wrong > 0.8) { racing.wrong = -1.2; score.tell('Wrong way!', true); play('beep', { gain: 1.4, rate: 0.7 }) }
-  if (game === racing) for (const k of game.karts()) kart(k)
-  for (const [what, x, y, z, n] of [...parkour.events.splice(0), ...racing.events.splice(0), ...paintball.events.splice(0), ...dodgeball.events.splice(0)]) {
+  // What happens in a race through open country is seen and heard down there.
+  const lowered = ([what, x, y, z, n]) => [what, x, y - HIGH, z, n]
+  if (game === racing) racing.lowly(walker, company.friends, () => { for (const k of game.karts()) kart(k) })
+  for (const [what, x, y, z, n] of [...parkour.events.splice(0), ...racing.events.splice(0).map(racing.stage?.way.wild ? lowered : e => e), ...paintball.events.splice(0), ...dodgeball.events.splice(0)]) {
     if (game?.inside) fights(what, x, y, z, n)
     if (what === 'lap' || what === 'last') { score.tell(what === 'last' ? 'Last lap!' : `Lap ${n}`, true); play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130) }
     if (what === 'flag') { play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130); party(x, y + 0.6, z, 6) }
@@ -867,9 +869,11 @@ function frame(t) {
   const grip = arcade.game?.hand ?? hand
   paws.items = arcade.game?.hand ? grip.items : items
   paws.update(walker, grip, aspect, dt, { calm: calm.matches, edge: shown ? page.left(box) / page.wide * 2 - 1 : 1 })
-  listen(dt)
-  watch.update(walker, dt, paws.zoom > 1.01)
-  watch.jolt(walker, paws, dt, calm.matches)
+  racing.lowly(walker, company.friends, () => {
+    listen(dt)
+    watch.update(walker, dt, paws.zoom > 1.01)
+    watch.jolt(walker, paws, dt, calm.matches)
+  })
   studio?.update(watch, dt, calm.matches)
   neighbours.update(watch, t / 1000)
   company.mic.hear()
@@ -878,8 +882,10 @@ function frame(t) {
   bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.()); howl(walker, walker.now)
   happenings(); race(t)
   if (!arcade.away) smoke(dt)
-  view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...!inside && { wave: 1 }, gaze } }, arcade.game)
-  if (inside) { lobby.people(company.friends, company.net); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) }
+  racing.lowly(walker, company.friends, () => {
+    view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...!inside && { wave: 1 }, gaze } }, arcade.game)
+    if (inside) { lobby.people(company.friends, company.net); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) }
+  })
   words(t)
   // Too much for this device, or too little: the next visit starts as this one teaches.
   if (could && inside && t > taught) {

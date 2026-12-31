@@ -743,7 +743,7 @@ const BUILD = {
       k.within(-h.w / 2 + 0.24, 0, -4.6, 90, k => { for (const [i, c] of ['f78fb3', 'ff9a5a', '9ae8e4'].entries()) k.box((i - 1) * 1.15, 1.35, 0.03, 1.06, 0.72, 0.06, INK, { bevel: 0.03 }).sign((i - 1) * 1.15, 1.71, 0.07, 0.96, 0.62, ['SUGAR RUSH\nHOUR', 'BEDROOM\nGRAND PRIX', 'COLD\nSTART'][i], { as: 'lamp', font: 'speed', paper: '#' + c, ink: '#2e1e1a', glow: true }) })
       sofa(k, -4.55, -2.3, 90, { w: 1.6, colour: `cloth ${red}`, cushions: 'cloth ffd84a' }); plant(k, -4.8, -0.75, 0)
       for (const [x, z] of [[-1.2, -3.5], [2.7, -1.9], [1.95, -6.65]]) pendant(k, x, z, { from: 3.3, colour: red })
-      k.dog(-3.3, -7.85, 0, { name: 'Lugnut', look: LOOKS.mechanic, doing: { loop: 'talk' }, lines: ['Twelve tracks, three laps each. Pick one at the table!', 'Hold the slide through a bend, then let go. The sparks tell you how big the push gets.', 'Step on it in the last second of the countdown. Not before. Definitely not before.', 'Alone you drive against my regulars. They have never apologised to anybody.'] })
+      k.dog(-3.3, -7.85, 0, { name: 'Lugnut', look: LOOKS.mechanic, doing: { loop: 'talk' }, lines: ['Sixteen tracks, and four roads out into the country. Pick one at the table!', 'Hold the slide through a bend, then let go. The sparks tell you how big the push gets.', 'Step on it in the last second of the countdown. Not before. Definitely not before.', 'Alone you drive against my regulars. They have never apologised to anybody.'] })
       k.dog(-0.1, -5.3, -150, { name: 'Pit Stop', look: LOOKS.guest, doing: { loop: 'talk' }, lines: ['I can change four tyres in nine seconds. Putting them back on takes longer.'] })
     }
   },

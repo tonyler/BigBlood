@@ -1,5 +1,5 @@
 { "levels": {
-  "pocket": { "objects": 60, "lists": 185, "gathering": [165, 900], "places": {
+  "pocket": { "objects": 60, "lists": 185, "gathering": [165, 900], "races": [130, 520], "places": {
     "village": [180, 1090],
     "square": [145, 1160],
     "jungle": [60, 340],
@@ -12,7 +12,7 @@
     "over the valley": [100, 380],
     "village from afar": [205, 760]
   } },
-  "phone": { "objects": 60, "lists": 185, "gathering": [170, 970], "places": {
+  "phone": { "objects": 60, "lists": 185, "gathering": [170, 970], "races": [140, 580], "places": {
     "village": [195, 1210],
     "square": [155, 1360],
     "jungle": [70, 430],

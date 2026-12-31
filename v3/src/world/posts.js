@@ -9,7 +9,7 @@ const POSTS = [
   [408.5, 109.4, [['BOATS', 436, 112], ['VILLAGE', 260, 112]]],
   [-524.5, -14.6, [['TEMPLE', -634, -20], ['TREE CAMP', SITES[4][0], SITES[4][1]], ['VILLAGE', -300, 132]]],
   // Before the pyramids: left to the farm.
-  [47.6, 436.2, [['BARLEYBARK', 74, 441], ['PYRAMIDS', 40, 500], ['VILLAGE', 17, 326]]],
+  [54, 429.6, [['BARLEYBARK', 74, 441], ['PYRAMIDS', 40, 500], ['VILLAGE', 17, 326]]],
   // Where the ways to the hamlets branch off.
   [17.4, 326.6, [['PYRAMIDS', 40, 440], ['VILLAGE', 6, 262]]],
   [326.6, 104.6, [['SALTPAW', 340, 40], ['BARKWOOD', 340, 40], ['BEACH', 398, 110], ['VILLAGE', 262, 122]]],

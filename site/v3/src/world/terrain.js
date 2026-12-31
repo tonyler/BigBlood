@@ -1,7 +1,7 @@
 import { perlin2 } from './noise.js'
 import { level } from './air.js'
 import { below, bottom, mere } from './under.js'
-import { SEA, SNOWLINE, SPOTS, clamp, cold, inland, lands, smooth, way, wild, wrap } from './lands.js'
+import { SEA, SNOWLINE, SPOTS, carried, clamp, cold, inland, lands, smooth, way, wild, wrap } from './lands.js'
 
 // The land: a 400 m square of metre cells. The meadow in the middle is the first Sunvale's;
 // north of it a trail climbs the first mountain, south of it lies the village. What lies beyond
@@ -86,8 +86,7 @@ export function hill(x, z) {
   if (edge > 150 && Math.hypot(x, z) < 345) high = Math.max(high, 1.5 - 30 * (1 - smooth((edge - 150) / 40)))
   // What stands in these hills stands level: what lies further out is made so in lands.js.
   if (far > 0 && far < 1) for (const [a, b, r, h] of RIM) { const d = Math.hypot(x - a, z - b); if (d < r + 24) high += (h - high) * (1 - smooth((d - r) / 24)) }
-  const road = way(x, z), near = road[0], side = road[2]
-  return near < side + 4 ? high + (road[1] - high) * (1 - smooth((near - road[3]) / side)) : high
+  return carried(x, z, high)
 }
 
 // Heights at the metre corners, worked out once and shared by the mesh and the feet.

@@ -1,4 +1,5 @@
 import { Matrix4, Vector3 } from 'three'
+import { terra } from '../world/plan.js'
 import { Kit } from '../world/kit.js'
 import { geometry } from './built.js'
 import { both, paw } from './truck.js'
@@ -123,9 +124,11 @@ export function smoke(traces, karts, eye, dt) {
     }
   }
 }
+// Out in the open it is what lies there that flies up.
+const SOFT = { snow: 'snow', sand: 'sand', earth: 'dust', grass: 'dust', rock: 'dust' }
 export function event(traces, k, [name, x, y, z, hard]) {
   if (name === 'crash' || name === 'bump') traces.spray([0.98, 0.86, 0.5], x, y, z, floor(4 + hard * 8), 2 + hard * 2, { size: 0.02, floor: y - 0.5 })
-  if (name === 'land') traces.cloud('pale', x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.7, size: 0.2, rise: 0.8, life: 0.6 })
+  if (name === 'land') traces.cloud(y < 850 && SOFT[terra(x, z, y - 0.5)] || 'pale', x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.7, size: 0.2, rise: 0.8, life: 0.6 })
   if (name === 'back') traces.cloud('pale', x, y, z, 9, { wide: 0.5, size: 0.28, rise: 0.8, life: 0.7 })
   // A new step of the drift: a ring of sparks off both hind wheels.
   if (name === 'spark') for (const s of [-1, 1]) traces.spray(SPARK[Math.round(hard * 3)], ...k.spot(s * 0.5, 0.08, 0.72), 9, 3.4, { v: [k.vx * 0.8, 0.6, k.vz * 0.8], size: 0.032, wide: 0.1 })

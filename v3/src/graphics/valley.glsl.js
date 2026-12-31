@@ -229,8 +229,11 @@ vec3 outland(vec3 w,vec3 soft,vec4 lay,vec4 fine,vec4 broad,float d){
  }
  float white=frosted(w,soft.y,rag),trod=smoothstep(.44,.56,lay.a+.10*(soil-.5));
  if(white>0.)c=mix(c,snowy(w,soft,trod,d),white*smoothstep(.56,.66,soft.y+.16*rag));
- // The ways out: trodden earth, or a firm track in the sand.
- if(trod>0.)c=mix(c,mix(vec3(.90,.725,.50),vec3(.93,.76,.55),sandy)*(.44+1.02*soil)*(.80+.34*light)*(1.-.10*(1.-smoothstep(.03,.07,abs(lay.a-.60)))),trod*(1.-white));
+ // The ways out: trodden earth, or a firm track in the sand. A course is wider: wheels wore two ruts in it, and between them grows what grows beside it.
+ float ruts=smoothstep(.06,.015,abs(lay.a-.765+.03*(drift-.5)));
+ // Nothing is trodden where the ground breaks off.
+ trod*=smoothstep(.60,.80,soft.y)*(1.-.62*smoothstep(.79,.86,lay.a+.16*(grass-.45)));
+ if(trod>0.)c=mix(c,mix(vec3(.90,.725,.50),vec3(.93,.76,.55),sandy)*(.44+1.02*soil)*(.80+.34*light)*(1.-.10*(1.-smoothstep(.03,.07,abs(lay.a-.60))))*(1.-.24*ruts),trod*(1.-white));
  return c;
 }
 `

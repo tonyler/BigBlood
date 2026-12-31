@@ -167,7 +167,7 @@ const blurVert = `uniform vec3 eye;${rounded}out vec2 at;void main(){at=position
 const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z, r.y) < 1 ? pool(x, z, r.y) : -99)
 
 // The shadows of all of them, one mesh: every ride has its own net of corners in it, and only those in sight are drawn.
-class Shades {
+export class Shades {
   constructor(most) {
     const g = new BufferGeometry(), add = (name, size) => { const a = new BufferAttribute(new Float32Array(most * CORNERS * size), size); g.setAttribute(name, a); return a }
     this.at = add('position', 3); this.how = add('how', 2)
@@ -184,6 +184,15 @@ class Shades {
     if (abs(array[at] - weight) < 0.002 && array[at + 1] === square) return
     for (let i = 0; i < CORNERS; i++) { array[at + i * 2] = weight; array[at + i * 2 + 1] = square }
     this.sends(this.how, n)
+  }
+  // The one with this number, `w` and `l` metres each way from where `r` is: it lies on the ground, or on the water.
+  lay(n, r, w, l, below) {
+    const s = sin(r.yaw), c = cos(r.yaw)
+    for (let i = 0; i < CORNERS; i++) {
+      const a = (i % (NET + 1) / NET * 2 - 1) * w, b = (floor(i / (NET + 1)) / NET * 2 - 1) * l, x = r.x + a * c - b * s, z = r.z + a * s + b * c
+      this.at.setXYZ(n * CORNERS + i, x, below(r, x, z) + 0.03, z)
+    }
+    this.sends(this.at, n)
   }
   sends(a, n) { a.addUpdateRange(n * CORNERS * a.itemSize, CORNERS * a.itemSize); a.needsUpdate = true }
   shows(list) {
@@ -221,6 +230,23 @@ function fused(all) {
     return { position: p, normal: n, tint, look, index }
   })
   return joined(lists)
+}
+// How a wheel presses into the ground, and what it throws up; `r` is what rolls there. The karts of a race do the same, see rally.js.
+export function tread(traces, what, x, z, r, hard, long = 0.2) {
+  traces.mark(1, x, z, hypot(r.vx, r.vz) > 0.5 ? atan2(r.vx, -r.vz) : r.yaw, 0.13, long, hard ? 0.5 : what === 'grass' ? 0.42 + 0.4 * min(1, r.slip + (r.drift ?? 0) * 0.2) : what === 'snow' ? 0.85 : 0.5, null, 0, r.y)
+}
+export function flings(traces, what, x, y, z, r, s, c, hard, drift) {
+  const back = r.slip > 0.1 ? 2.5 + 3 * r.slip : abs(r.speed) * 0.12, way = r.gas < 0 ? 1 : -1, side = (random() - 0.5) * 1.6 + (r.drift > 1 ? 0.6 : 0), v = [way * s * back + c * side + r.vx * 0.3, 1.2 + random() * (0.6 + back * 0.6), -way * c * back + s * side + r.vz * 0.3]
+  const fast = r.slip > 0.25 || drift > 0.3 || abs(r.speed) > 7
+  if (!fast && random() < 0.7) return
+  if (what === 'water') traces.spray('water', x, pool(x, z, y), z, 2, 1.5 + abs(r.speed) * 0.25, { v: [r.vx * 0.4, 0.6, r.vz * 0.4], size: 0.035, floor: pool(x, z, y) - 0.05 })
+  else if (what === 'snow') traces.cloud('snow', x, y, z, 1, { v, wide: 0.12, size: 0.16, rise: 0.8, life: 0.9 })
+  else if (hard) { if (r.slip > 0.4 || drift > 0.5) traces.cloud('pale', x, y, z, 1, { v: [v[0] * 0.2, 0.3, v[2] * 0.2], wide: 0.1, size: 0.16, rise: 0.5, life: 0.9 }) }
+  else {
+    const soil = what === 'sand' ? 'sand' : what === 'grass' && random() < 0.45 ? 'grass' : 'mud'
+    traces.add(CLOD, soil, x + (random() - 0.5) * 0.2, y + 0.06, z + (random() - 0.5) * 0.2, { v: [v[0], v[1] * 1.25, v[2]], size: 0.02 + 0.035 * random(), life: 1.1, pull: -9.8, drag: 0.2, floor: y - 0.15 })
+    if (random() < 0.3) traces.cloud(what === 'sand' ? 'sand' : 'dust', x, y, z, 1, { v: [v[0] * 0.25, 0.4, v[2] * 0.25], wide: 0.12, size: 0.15, rise: 0.5, life: 0.9 })
+  }
 }
 export class Machines {
   constructor(valley, signs, rides) {
@@ -323,7 +349,18 @@ export class Machines {
     // Nothing that grows shows inside a roofed car. There is one such room at a time: the nearest.
     cabs.value = roofed ? 1 : 0
     if (roofed) cab.value.copy(roofed.matrixWorld).invert()
+    this.tramples(traces)
+  }
+  // Blades fly from whatever was just driven over.
+  tramples(traces) {
     for (const [x, y, z] of this.valley.crushed.splice(0)) traces.spray('grass', x, y + 0.25, z, 3, 1.6, { v: [0, 0.8, 0], kind: CLOD, size: 0.035, wide: 0.25, floor: y })
+  }
+  // Out of the way, while a race goes through where they stand.
+  hides(traces) {
+    this.tramples(traces)
+    for (const { body } of this.sets) body.visible = false
+    this.shades.shows([]); this.valley.uniforms.cabs.value = 0
+    for (const p of Object.values(this.panes)) { p.many = 0; p.sends() }
   }
   // Whether it stands there the way it was left, with nothing about it that could move.
   rests({ ride: r, turn, loose, ajar }) {
@@ -369,14 +406,9 @@ export class Machines {
   }
   // The shadow stays on the ground, or on the water, and grows pale when the plane climbs.
   lay(set, w, l) {
-    const { ride: r } = set, { at, sends } = this.shades, s = sin(r.yaw), c = cos(r.yaw), key = r.x + r.z * 3 + r.yaw * 7 + w
+    const { ride: r } = set, key = r.x + r.z * 3 + r.yaw * 7 + w
     if (set.laid === key) return
-    set.laid = key
-    for (let i = 0; i < CORNERS; i++) {
-      const a = (i % (NET + 1) / NET * 2 - 1) * w, b = (floor(i / (NET + 1)) / NET * 2 - 1) * l, x = r.x + a * c - b * s, z = r.z + a * s + b * c
-      at.setXYZ(set.n * CORNERS + i, x, below(r, x, z) + 0.03, z)
-    }
-    sends(at, set.n)
+    set.laid = key; this.shades.lay(set.n, r, w, l, below)
   }
   car(set, dt, traces) {
     const { ride: r, wheels, helm, doors, brakes, backs, loose } = set, { droop, bump, wheels: axles } = r.make
@@ -405,8 +437,8 @@ export class Machines {
       if (r.sag[i] <= -droop + 0.01) continue
       const hard = what === 'road' || what === 'paving' || what === 'rock'
       // Tyres press into soft ground, and paint the road when they slide.
-      if (press && (!hard || r.slip > 0.4 || drift > 0.4) && what !== 'water' && abs(y - ground(x, z, y)) < 0.3) this.mark(traces, what, x, z, r, hard)
-      for (let j = 0; j < n; j++) if (i > 1 || random() < 0.35) this.throw(traces, what, x, y, z, r, s, c, hard, drift)
+      if (press && (!hard || r.slip > 0.4 || drift > 0.4) && what !== 'water' && abs(y - ground(x, z, y)) < 0.3) tread(traces, what, x, z, r, hard)
+      for (let j = 0; j < n; j++) if (i > 1 || random() < 0.35) flings(traces, what, x, y, z, r, s, c, hard, drift)
     }
   }
   // Foam where the bow cuts, a wake behind, and spray to the outside of every turn.
@@ -456,22 +488,6 @@ export class Machines {
       q.a = max(-0.6, min(0.6, q.a + q.va * h)); q.b = max(-0.6, min(0.6, q.b + q.vb * h))
       const hung = q.pull === 60 ? -1 : 1
       q.m.rotation.set(q.a * hung, 0, q.b * hung)
-    }
-  }
-  mark(traces, what, x, z, r, hard) {
-    traces.mark(1, x, z, hypot(r.vx, r.vz) > 0.5 ? atan2(r.vx, -r.vz) : r.yaw, 0.13, 0.2, hard ? 0.5 : what === 'grass' ? 0.42 + 0.4 * min(1, r.slip + (r.drift ?? 0) * 0.2) : what === 'snow' ? 0.85 : 0.5, null, 0, r.y)
-  }
-  throw(traces, what, x, y, z, r, s, c, hard, drift) {
-    const back = r.slip > 0.1 ? 2.5 + 3 * r.slip : abs(r.speed) * 0.12, way = r.gas < 0 ? 1 : -1, side = (random() - 0.5) * 1.6 + (r.drift > 1 ? 0.6 : 0), v = [way * s * back + c * side + r.vx * 0.3, 1.2 + random() * (0.6 + back * 0.6), -way * c * back + s * side + r.vz * 0.3]
-    const fast = r.slip > 0.25 || drift > 0.3 || abs(r.speed) > 7
-    if (!fast && random() < 0.7) return
-    if (what === 'water') traces.spray('water', x, pool(x, z, y), z, 2, 1.5 + abs(r.speed) * 0.25, { v: [r.vx * 0.4, 0.6, r.vz * 0.4], size: 0.035, floor: pool(x, z, y) - 0.05 })
-    else if (what === 'snow') traces.cloud('snow', x, y, z, 1, { v, wide: 0.12, size: 0.16, rise: 0.8, life: 0.9 })
-    else if (hard) { if (r.slip > 0.4 || drift > 0.5) traces.cloud('pale', x, y, z, 1, { v: [v[0] * 0.2, 0.3, v[2] * 0.2], wide: 0.1, size: 0.16, rise: 0.5, life: 0.9 }) }
-    else {
-      const soil = what === 'sand' ? 'sand' : what === 'grass' && random() < 0.45 ? 'grass' : 'mud'
-      traces.add(CLOD, soil, x + (random() - 0.5) * 0.2, y + 0.06, z + (random() - 0.5) * 0.2, { v: [v[0], v[1] * 1.25, v[2]], size: 0.02 + 0.035 * random(), life: 1.1, pull: -9.8, drag: 0.2, floor: y - 0.15 })
-      if (random() < 0.3) traces.cloud(what === 'sand' ? 'sand' : 'dust', x, y, z, 1, { v: [v[0] * 0.25, 0.4, v[2] * 0.25], wide: 0.12, size: 0.15, rise: 0.5, life: 0.9 })
     }
   }
   plane(set, dt, traces, clock) {

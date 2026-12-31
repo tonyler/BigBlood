@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LAPS, MAPS, build, find, layOut, place } from '../src/world/race.js'
+import { LAPS, MAPS as ALL, build, find, layOut, place } from '../src/world/race.js'
 import { sheet } from '../src/world/kit.js'
 import { THEMES } from '../src/world/arenas.js'
 import { Kart, PUSH, TOP, driver } from '../src/game/kart.js'
@@ -8,6 +8,7 @@ import { CREW, Race, medal } from '../src/game/race.js'
 import { Walker } from '../src/game/walker.js'
 
 const { hypot, abs, min } = Math
+const MAPS = ALL.filter(m => !m.wild)                       // those through open country are in wild.test.js
 const ground = { height: () => 0, slope: () => [0, 0] }
 const fresh = (map, way = layOut(map)) => { const k = new Kart(); k.enter(way, map.ice, THEMES[map.theme].g); return k }
 const drive = (k, seconds, input) => { const out = []; for (let i = 0; i < seconds * 60; i++) { k.update(1 / 60, typeof input === 'function' ? input(k) : input); out.push(...k.events.splice(0)) } return out }
