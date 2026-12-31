@@ -29,7 +29,7 @@ export class Spots {
     if (!walker.swimming) {
       for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: f.keeper ? 'Ask' : 'Talk', title: f.name, help: f.keeper ? `ask for a ${f.keeper}` : 'talk' }))
       for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: u.word.toLowerCase() }))
-      for (const all of [this.seats, this.more.values()]) for (const q of all) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
+      for (const all of [this.seats, this.more.values()]) for (const q of all) if (q.panel === undefined) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
       for (const v of this.vines) if (y > v.floor - 1 && y < v.ceiling + 0.6) offer([v.at[0], y, v.at[1]], 1.6, 0.3, 0.7, () => ({ vine: v, word: 'Climb', title: '', help: 'climb' }))
       if (this.near?.chair && this.taken(this.near.chair)) this.near = null
     }
@@ -43,12 +43,15 @@ export class Spots {
   }
   // The next thing this dog has to say.
   line(f) { return f.lines[f.turn++ % f.lines.length] }
-  // Taking a seat takes a moment; the eyes come along.
+  // Taking a seat takes a moment; the eyes come along. From one seat to another it gets up where it had been standing.
   sit(walker, chair) {
-    walker.ride = { seat: 1, chair, yaw: chair.yaw, back: [walker.x, walker.foot, walker.z], since: 0, from: [walker.x, walker.foot, walker.z, walker.yaw] }
+    const back = walker.ride?.back ?? [walker.x, walker.foot, walker.z]
+    walker.ride = { seat: 1, chair, yaw: chair.yaw, back, since: 0, from: [walker.x, walker.foot, walker.z, walker.yaw] }
     walker.jerk = chair.at[1] + 0.65 - walker.eye
     walker.go[0] = walker.go[1] = walker.rise = 0
   }
+  // Without the way there: for whoever goes up on a stage.
+  there(walker) { const { ride } = walker; [walker.x, walker.foot, walker.z] = ride.chair.at; walker.yaw = ride.yaw; walker.jerk = 0; ride.since = 1 }
   rise(walker) {
     const [x, foot, z] = walker.ride.back, eye = walker.eye
     walker.ride = null

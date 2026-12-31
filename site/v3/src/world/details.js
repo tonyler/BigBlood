@@ -85,6 +85,20 @@ export const DETAILS = {
       left(k, h, -1.2, k => pegs(k, 0, 1.4, 0, 4)); extinguisher(k, 5.6, 0.75, -0.6)
     }
   },
+  townhall: {
+    top(k) { vane(k, 0, 6.45, -1.2) },
+    out(k) { for (const s of [-1, 1]) k.box(s * 4.4, -0.05, 0.42, 2.0, 0.34, 0.5, 'slabs b0a898', { solid: true }).box(s * 4.4, 0.28, 0.42, 1.8, 0.03, 0.34, '5b4335', FLAT) },
+    fill(k, h, S) {
+      S.clock(k, 0, 2.75, -0.2)
+      for (const [n, side] of [left, right].entries()) {
+        for (const z of [-4.2, -6.9, -9.6]) side(k, h, z, k => sconce(k, 0, 1.7, 0))
+        // Cloth on the walls swallows the echo.
+        for (const z of [-5.55, -8.25]) side(k, h, z, k => k.box(0, 0.95, 0.03, 1.7, 1.65, 0.06, 'cloth 4a6298', { bevel: 0.03 }).box(0, 0.88, 0.04, 1.8, 0.06, 0.08, GOLD))
+        side(k, h, -2.5, k => n ? pegs(k, 0, 1.45, 0, 5) : picture(k, 0, 1.6, 0, 1.3, 1.0, 'HOW TO HOWL\n1. Sit down\n2. Raise a paw\n3. Wait for your turn\n4. Awooo!', { paper: '#fbf3dc', ink: '#34466e', size: 0.13 }))
+      }
+      extinguisher(k, 6.3, 0.75, -0.6)
+    }
+  },
   fire: {
     top(k) { skylight(k, -1.6, 3.2, -3, 2, 1.2); cooler(k, -2.6, 3.2, -6.6); vent(k, 0.6, 3.2, -7.6, 0.5) },
     out(k) {

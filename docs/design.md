@@ -35,7 +35,7 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 
 Valley, village, sea and islands, woods, jungle, farmland, desert with pyramids, high mountains, caves with cities, sunken cities
 and a village in the sky; cars, planes, boats; things to carry, throw and eat; ropes and climbing; parkour, kart races,
-paintball and dodgeball; names, looks and voices nearby. In detail: [`v3/README.md`](../v3/README.md).
+paintball and dodgeball; names, looks and voices nearby; the Town Howl, a hall with a stage for talks. In detail: [`v3/README.md`](../v3/README.md).
 
 **Land.** 27 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
 offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, with 1000 play

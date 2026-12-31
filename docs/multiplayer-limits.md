@@ -2,7 +2,8 @@
 
 **In the live game a server is the referee** (owner decision, 30 December 2026). A page can only ask;
 what is true is worked out on the server and told to everybody. All that players tell each other goes
-through it too. Only sound goes from browser to browser, and only between dogs that stand close together.
+through it too. Only voices go from browser to browser, and only between dogs that stand close together; a talk in the
+Town Howl goes through the server as well.
 When the referee cannot be reached one plays on alone, and the page tries again by itself.
 
 ## The referee (`v3/server/`)
@@ -21,7 +22,8 @@ own dog at once and does the last steps again after a correction.
 | Paintball and dodgeball: every ball, hit, refill and point, the clock, the dogs of the village | the referee, tick by tick | `fights.js` |
 | Parkour: start, flags and time | the referee, tick by tick | `games.js` |
 | Ropes, chairs, doors in the mountain | the referee | `ropes.js`, `seats.js`, `judge.js` |
-| Who may hear whom | the referee; the sound itself never goes through it | `voices.js` |
+| Who may hear whom outside | the referee; that sound itself never goes through it | `voices.js` |
+| The talks in the Town Howl: host, stage, raised paws, who may speak | the referee; the sound goes through it, or the right to speak would be no more than a wish | `stage.js` |
 | Looks, names, how a dog holds its paws and head, dust and sounds | the page; it changes nothing that counts, and only known looks are passed on | |
 
 | Other files | What they do |
@@ -39,6 +41,10 @@ own dog at once and does the last steps again after a correction.
 | `tests/crews` | two processes behind one door |
 | `check/crowd.mjs` | the crash test: as many script players as wanted, who walk, drive, fight, race, cheat and lose their line, and two real pages among them |
 | `check/friends.mjs` | what 9, 19 or 39 other players close by cost the page |
+| `src/howl.js`, `src/talk.js` | the Town Howl on the page: what one may do there, and the panel with it |
+| `src/audio/packets.js`, `flow.js`, `thread.js`, `hall.js` | the sound of a talk: made small, brought into step again, played on the audio thread |
+| `tests/stage`, `howl` | a talk with honest players and with cheats; the sound on bad lines |
+| `check/voices.mjs`, `check/hall.mjs` | real sound between real pages of Chrome: outside, and in the Town Howl |
 | `check/together.mjs` | two real Chrome pages and a referee; cheats from the browser's console |
 
 **Page and referee must be the very same version** (`SPEAKS`, `STAMP`): a page that is older reads that it
@@ -48,6 +54,19 @@ should reload. So every change of the game goes to the server as well: `npm run 
 **Rules for changes:** what moves a dog, a ride or a ball happens inside the shared ticks, with nothing
 from `Math.random`, the clock or the picture. Otherwise both sides end up in different places and the
 tests say so. Whatever is new and counts is decided at the referee first.
+
+## A talk in the Town Howl
+
+Everybody in the hall hears whoever may speak, all of them equally loud, and nobody outside does; the voices for those
+close by are silent in there. Whoever goes up first while the stage is free is the host. The host lets those with a
+raised paw speak from their seat (three at a time) or asks them up (six armchairs), hands the talk on, or ends it. A host
+who is gone for 25 seconds leaves it to whoever has been up there longest; after ten minutes without a word the stage is
+free again. As many as fit into a valley can listen (40).
+
+One voice is 24000 samples a second, four bits each: 12 KB a second to everybody in the hall, and nothing while nobody
+says anything. Measured on the shared server with 40 in the hall (31 December 2026): one voice 0.5 MB a second in all and no
+load that could be told from the rest, nine at once 4.2 MB a second and 3 % of a core more. Between two pages on one
+computer a word is heard 0.12 to 0.13 seconds after it was said; the way to the server comes on top.
 
 ## What was measured (30 December 2026)
 

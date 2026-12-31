@@ -67,7 +67,7 @@ export class Lobby {
       let show = !hidden && f.here && !!f.look && d < FAR && d > 0.3 && houseAt(f.x, f.z, f.foot)?.key === home
       if (show) {
         // Not through walls. Looking that up now and then is enough.
-        if ((f.peek = (f.peek ?? 0) - dt) <= 0) { f.peek = 0.3; f.behind = d > 1.2 && !f.car && room(walls, eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, d - 0.6) < d - 0.9 }
+        if ((f.peek = (f.peek ?? 0) - dt) <= 0) { f.peek = 0.3; f.behind = d > 1.2 && !f.car && !f.hall && room(walls, eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, d - 0.6) < d - 0.9 }
         show = !f.behind
       }
       if (show) {
@@ -78,7 +78,7 @@ export class Lobby {
           tag.style.transform = `translate(${((p.x + 1) / 2 * page.wide).toFixed(1)}px,${((1 - p.y) / 2 * page.high).toFixed(1)}px) translate(-50%,-100%) scale(${size.toFixed(2)})`
           tag.style.opacity = Math.min(1, (FAR - d) / 8).toFixed(2)
           if (tag.textContent !== f.name) tag.textContent = f.name
-          tag.classList.toggle('talks', f.talk > 0.06); tag.classList.toggle('sleeps', !f.wake)
+          tag.classList.toggle('talks', f.talk > 0.06); tag.classList.toggle('sleeps', !f.wake); tag.classList.toggle('asks', !!f.paw)
         }
       }
       tag.hidden = !show

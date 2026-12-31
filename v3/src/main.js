@@ -37,6 +37,7 @@ import { Bag } from './bag.js'
 import { Company } from './company.js'
 import { referee } from './referee.js'
 import { Lobby } from './lobby.js'
+import { Talk } from './talk.js'
 import { WRITES, page } from './sideways.js'
 import { Stick } from './stick.js'
 import { Low, Pad } from './pad.js'
@@ -257,6 +258,15 @@ async function speak(on) {
   if (fresh) net.speak(mic.stream)
   lobby.microphone(mic.on)
 }
+// The talks in the Town Howl. On the stage, and wherever one listens, the mouse is free for the names and buttons.
+const { hall } = company, seated = () => hall.panel || hall.below && !!hall.now.host
+const talk = new Talk($('#talk'), hall, goesUp)
+function goesUp() {
+  const no = hall.bars()
+  if (no) { tell('Herald', no, performance.now()); return }
+  blink(); hall.goes(); play('stow', { gain: 0.5 })
+  if (document.pointerLockElement) document.exitPointerLock()
+}
 function enter(name, talk = false) {
   if (inside) return
   inside = true
@@ -344,7 +354,7 @@ onkeydown = a => {
   if (watch.dressing) return
   if (a.code === 'Space' && a.target === document.body) a.preventDefault()
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
-    const wish = { KeyE: 'interact', KeyQ: 'drop', KeyF: 'use', KeyB: 'unpack', KeyG: 'dance' }[a.code], slot = /^(?:Digit|Numpad)([1-9])$/.exec(a.code)
+    const wish = { KeyE: 'interact', KeyQ: 'drop', KeyF: 'use', KeyB: 'unpack', KeyG: 'dance', KeyT: 'paw' }[a.code], slot = /^(?:Digit|Numpad)([1-9])$/.exec(a.code)
     if (wish) press[wish] = true
     if (slot) press.slot = slot[1] - 1
     if (a.code === 'Space') walker.jump = true
@@ -369,7 +379,7 @@ function letGo() { keys.clear(); pointers.clear(); walker.jump = false; dx = dy 
 onblur = letGo
 document.onvisibilitychange = () => { if (document.hidden) press.calm = true; else company.net.wakes?.() }
 // Escape gives the mouse back, and that is when a player wants the menu.
-document.onpointerlockchange = () => { if (!document.pointerLockElement) { freed = performance.now(); press.calm = true; if (inside && !watch.dressing && !sheet() && device.by !== 'touch') pause(true) } }
+document.onpointerlockchange = () => { if (!document.pointerLockElement) { freed = performance.now(); press.calm = true; if (inside && !watch.dressing && !sheet() && !seated() && device.by !== 'touch') pause(true) } }
 
 // The thumb on a button looks around as well, so jumping or aiming needs no third hand.
 const thumbs = new Map()
@@ -501,17 +511,18 @@ function meet(t) {
   spots.look(walker)
   if (arcade.away) deeds()
   if (press.interact && course.fallen && !hand.near && !hand.charging) { if (course.back(walker)) company.asks(); press.interact = false; return }
+  if (press.paw) hall.key()
   if (press.dance) dancing = !dancing && walker.grounded && !walker.ride
   if (!press.interact) return
   const spot = met()
   if (walker.climb && !hand.held?.line?.out) { if (walker.climb.pace === 1.5) company.asks(); walker.climb = null; press.interact = false; return }
   if (walker.ride?.car && arcade.away) { press.interact = false; return }
-  if (walker.ride?.car) { rides.leave(walker); stick.lock(false) } else if (walker.ride?.chair) spots.rise(walker)
+  if (walker.ride?.car) { rides.leave(walker); stick.lock(false) } else if (walker.ride?.chair) { if (hall.below && hall.asked) goesUp(); else spots.rise(walker) }
   else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) { watch.outside = true; stick.lock(false) } }
   else if (spot === LENT) { if (pair.take()) play('creak') }
   else if (spot?.vine) { spots.grab(walker, spot.vine); company.asks(); play('creak') }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
-  else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else if (spot.use.word === 'Read') { const [who, what] = ages.read(spot.use.does); tell(who, what, t) } else if (spot.use.does.startsWith('land')) land.show(spot.use.does.slice(5)); else games.show('shop', spot.use.does); return }
+  else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does === 'stage') goesUp(); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else if (spot.use.word === 'Read') { const [who, what] = ages.read(spot.use.does); tell(who, what, t) } else if (spot.use.does.startsWith('land')) land.show(spot.use.does.slice(5)); else games.show('shop', spot.use.does); return }
   else if (spot?.folk?.keeper) fetches(spot.folk)
   else if (spot?.folk) speaks(spot.folk, spots.line(spot.folk), t)
   else return
@@ -623,7 +634,7 @@ function noise(cue) {
 // What the first touch button does now: its word and the wish behind it.
 function action() {
   const { held, near, charging, fits } = hand, line = held?.line?.out && held.line, spot = met()
-  if (walker.ride && !arcade.away) return [walker.ride.car ? 'Get out' : 'Get up', 'interact']
+  if (walker.ride && !arcade.away) return [walker.ride.car ? 'Get out' : hall.below && hall.asked ? 'Go up' : 'Get up', 'interact']
   if (walker.climb && !line) return ['Let go', 'interact']
   if (arcade.away) return spot ? [spot.word, 'interact'] : arcade.phase === 'wait' ? ['Start', 'interact'] : ['Restart', 'drop']
   if (course.fallen && !near && !charging) return ['To flag', 'interact']
@@ -649,7 +660,7 @@ const KEYS = {
 const shown = {}, NONE = [], E = word => [['interact', word]]
 function guide(t) {
   if (device.by === 'touch' || !inside || menu.open || sheet() || watch.dressing) return NONE
-  if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly) return [['take', 'Click to look around']]
+  if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly && !seated()) return [['take', 'Click to look around']]
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
   if (walker.slip) return NONE
   if (ride?.car && !ride.seat && !ride.way && !(arcade.away && (arcade.phase !== 'play' && arcade.phase !== 'count' || t > (shown.kart ??= t + 11000)))) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family !== 'plane' && family !== 'kart' ? family === 'car' ? KEYS.wheel : KEYS.boat.with(1, KEYS.wheel[1]) : KEYS[family] : NONE }
@@ -660,6 +671,7 @@ function guide(t) {
     if (arcade.game.inside) return t < (shown.fight ??= t + 14000) ? [...arcade.game === dodgeball ? [['shoot', dodgeball.me.ball ? 'hold to throw' : 'catch a throw']] : [['shoot', 'shoot'], ['load', 'reload']], ['sprint', 'run'], ['menu', 'leave']] : NONE
     return t < (shown['game' + arcade.together] ??= t + 12000) ? [...arcade.together ? [] : [['drop', 'start again']], ['menu', 'maps, leave']] : NONE
   }
+  if (seated()) return [...hall.asked && hall.below ? E('go up to the stage') : [], ...hall.does ? [['paw', hall.does]] : [], ...hall.speaks ? [['voice', company.mic.on ? 'microphone off' : 'microphone on']] : [], ...hall.asked && hall.below ? [] : E(hall.panel ? 'leave the stage' : 'get up')]
   if (ride || walker.tumble || walker.climb || charging) return NONE
   return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.hang ? E('pull the rope up') : hand.held?.line?.climbable(walker) ? E('climb') : hand.edge ? [['use', 'let the rope down']] : NONE
 }
@@ -797,7 +809,7 @@ function controller(dt, t) {
   if (freed.has('rt')) press.up = true
   if (hit.has('lt')) press.use = true
   if (held.has('lt')) does.add('use')
-  if (hit.has('y')) press.dance = true
+  if (hit.has('y')) press[seated() ? 'paw' : 'dance'] = true
   if (hit.has('down')) press.drop = true
   if (hit.has('left')) press.unpack = true
   if (hit.has('right')) dressing(true)
@@ -876,15 +888,17 @@ function frame(t) {
   })
   studio?.update(watch, dt, calm.matches)
   neighbours.update(watch, t / 1000)
-  company.mic.hear()
+  company.mic.hear(); hall.update()
+  // In the hall a mouth moves only when the others hear it.
+  if (hall.inside && !hall.speaks) company.mic.loud = 0
   acting.talk = company.mic.loud
   const doing = company.after(dt, { ...acting.read(walker, grip, dt), dance: dancing ? 1 : 0, calm: calm.matches, touch: heart.touch })
   bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.()); howl(walker, walker.now)
   happenings(); race(t)
   if (!arcade.away) smoke(dt)
   racing.lowly(walker, company.friends, () => {
-    view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...!inside && { wave: 1 }, gaze } }, arcade.game)
-    if (inside) { lobby.people(company.friends, company.net); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) }
+    view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...(!inside || hall.raised) && { wave: 1 }, gaze } }, arcade.game)
+    if (inside) { lobby.people(company.friends, company.net); talk.draw(); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) }
   })
   words(t)
   // Too much for this device, or too little: the next visit starts as this one teaches.

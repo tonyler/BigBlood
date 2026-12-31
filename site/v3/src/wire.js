@@ -3,6 +3,7 @@ import { DOGS, SPEAKS } from './game/steps.js'
 import { STAMP } from './game/stamp.js'
 import { tidy } from './character/looks.js'
 import { Voices } from './voices.js'
+import { SOUND } from './audio/packets.js'
 
 // Playing with a referee (server/): one line to one server, and all that players tell each other goes
 // over it. For the game it is used like the net in net.js. While the line is down one plays on alone,
@@ -80,7 +81,7 @@ export class Wire {
       this.lag = this.lag ? this.lag + (lag - this.lag) * 0.3 : lag
       // The quickest answer tells the time best. A clock is only moved when it is worth it.
       if (lag < this.best - 0.005) { this.best = lag; const ahead = m.now - (m.at + now) / 2; if (Math.abs(ahead - this.ahead) > 0.004) this.ahead = ahead }
-    } else on[{ fix: 'fix', truth: 'truth', rope: 'rope', door: 'door', over: 'over', fight: 'fight', tight: 'tight', land: 'land', built: 'built', ride: 'ride' }[m.t]]?.(m)
+    } else on[{ fix: 'fix', truth: 'truth', rope: 'rope', door: 'door', over: 'over', fight: 'fight', tight: 'tight', land: 'land', built: 'built', ride: 'ride', stage: 'stage' }[m.t]]?.(m)
   }
   meets({ id, no, name, look }) {
     if (this.friends.has(id)) return
@@ -88,6 +89,7 @@ export class Wire {
     this.on.come(id); this.on.hello(id, { name: plain(name), look: tidy(look) })
   }
   sees(bytes) {
+    if (bytes[0] === SOUND) { this.on.speaks(this.names.get(bytes[1]), bytes); return }
     const id = this.names.get(bytes[1]) ?? (bytes[1] >= DOGS ? 'crew' + (bytes[1] - DOGS) : JUDGE), kind = bytes[0] === BYTES.go ? 'go' : bytes[0] === KART ? 'kart' : 'ride'
     this.on.heard(kind, id, kind === 'go' ? thick(bytes.subarray(4)) : kind === 'kart' ? bytes : bytes.subarray(4))
   }

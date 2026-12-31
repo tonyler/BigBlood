@@ -25,6 +25,7 @@ export const HOUSES = [
   { key: 'paintball', name: 'Splat Happens', x: 65.5, z: 100.6, w: 10, d: 9, turn: 0 },
   { key: 'dodgeball', name: 'Duck & Cover', x: -25.6, z: 111.4, w: 10, d: 9, turn: 2 },
   { key: 'office', name: 'Home Turf', x: -23.5, z: 100.6, w: 9, d: 9, turn: 0 },
+  { key: 'townhall', name: 'Town Howl', x: -33.5, z: 103.4, w: 14, d: 16, turn: 1 },
   { key: 'cottage', name: 'Cottage', x: 34, z: 111.4, w: 9, d: 9, turn: 2 },
   { key: 'garage', name: 'Garage', x: 49, z: 111.4, w: 10, d: 10, turn: 2 },
   { key: 'karting', name: 'Zoomies Karting', x: 61.5, z: 111.4, w: 11, d: 9, turn: 2 },
@@ -44,7 +45,7 @@ export const housed = (x, z) => boxes.reduce((n, b) => min(n, rect(x, z, ...b)),
 // Whoever stands on a roof, `y` high, is not in the house.
 export const houseAt = (x, z, y = 0) => { const h = HOUSES[boxes.findIndex(b => rect(x, z, ...b) < 0)]; return h && y < (h.key === 'hangar' ? 5 : 3.6) ? h : null }
 // The light in a house, red green blue, for whoever and whatever is in it. The last number is 0 outdoors.
-const MOOD = { club: [0.62, 0.50, 0.92, 1], cabaret: [0.92, 0.72, 0.70, 1], cinema: [0.62, 0.58, 0.82, 1] }, DAY = [1, 0.975, 0.94, 1], TOMB = [0.82, 0.68, 0.70, 1], OUT = [1, 1, 1, 0]
+const MOOD = { club: [0.62, 0.50, 0.92, 1], cabaret: [0.92, 0.72, 0.70, 1], cinema: [0.62, 0.58, 0.82, 1], townhall: [0.86, 0.80, 0.86, 1] }, DAY = [1, 0.975, 0.94, 1], TOMB = [0.82, 0.68, 0.70, 1], OUT = [1, 1, 1, 0]
 export const mood = (x, z, y) => { const h = houseAt(x, z, y); return h ? MOOD[h.key] ?? DAY : vault(x, z, y) || y !== undefined && below(x, z, y) ? TOMB : OUT }
 
 export const STRIP = { x: 0, z: 161, half: 64, wide: 5 }
@@ -52,7 +53,7 @@ export const CROSS = { x: 0, z: 106, r: 8.6, island: 2.7 }   // the round square
 // Metres to the nearest street, negative on it.
 export function street(x, z) {
   if (z < 56) return 9
-  const main = max(abs(x - road(z)) - 3.1, 66 - z, z - 158), cross = rect(x, z, -25, 103.4, 62, 108.6)
+  const main = max(abs(x - road(z)) - 3.1, 66 - z, z - 158), cross = rect(x, z, -32.4, 103.4, 62, 108.6)
   const ring = hypot(x - CROSS.x, z - CROSS.z) - CROSS.r
   return min(main, cross, ring, runway(x, z), rect(x, z, -47.5, 151.8, -32.5, 157), rect(x, z, 45.6, 108, 52.4, 111.4))
 }

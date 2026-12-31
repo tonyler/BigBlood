@@ -125,7 +125,7 @@ export class Friend {
   constructor(id) {
     this.id = id; this.name = ''; this.look = null
     this.reel = new Reel()
-    this.ride = null; this.radio = false; this.here = false
+    this.ride = null; this.radio = this.hall = this.paw = false; this.here = false
     this.lean = new Quaternion(); this.fall = { turn: new Quaternion(), at: [0, 0, 0], limbs: [], limp: 0, head: 0, kind: 0 }; this.tumble = this.dive = null; this.oofs = 0; this.oof = 0
     this.seat = { lean: null, yaw: 0, car: null, seat: 0 }
     Object.assign(this, { x: 0, foot: 0, z: 0, yaw: 0, lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, swimming: false, sliding: false, crouching: false })
@@ -161,7 +161,7 @@ export class Friend {
     this.doing = {
       yaw: sits ? this.seat.yaw : n.yaw, nod: n.nod, look: n.look, gaze: [0, 0], pace: n.pace < 0.05 ? 0 : n.pace, way: n.way, low: n.low, wet: n.wet, aloft: !!n.aloft, high: n.high, rise: n.rise,
       climb: n.climb, rope: [n.ropeX, n.ropeZ], lean: [n.leanX, n.leanZ], span: n.span, top: n.top, up: n.up, held: n.held, hue: n.hue, on: !!n.on, bites: n.bites, charge: n.charge, out: n.cord > 0, hauled: 0, line: n.cord ? this.line : null,
-      act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: WEAR[n.pack], talk: n.talk, listen: 0, hear: [0, 0], wave: 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
+      act: ACTS[n.act], acts: n.acts, goal: [n.goalX, n.goalY, n.goalZ], pack: WEAR[n.pack], talk: n.talk, listen: 0, hear: [0, 0], wave: this.paw ? 1 : 0, dance: n.dance, calm: !!n.calm, loop: '', hop: 0,
       swim: n.swim, under: n.under, slide: n.slide, tip: n.tip, sit: sits || half ? 1 : 0, wheel: car && sits && n.seat === 0 ? -(car.wheel ?? 0) : null, cab: car && (sits || half) && n.seat < car.cab ? 1 : 0, astride: car && sits && car.astride ? 1 : 0, bars: car && sits ? car.make?.bars : null, spot: sits, apart: true
     }
     if (this.tumble) Object.assign(this.doing, limply(this.tumble), { acts: n.acts, pace: 0, high: 0, swim: 0, slide: 0, climb: 0 })

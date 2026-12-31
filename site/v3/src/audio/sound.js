@@ -63,7 +63,9 @@ const mix = {}, previous = {}, events = [], talkers = new Map()
 // Where the walker is and faces, updated every frame.
 const ear = {x: 0, z: 0, yaw: 0}
 try { muted = localStorage.getItem(KEY) === '1' } catch {}
-let hushed = false
+let hushed = false, mouth = false
+// Somebody can be heard, or this player speaks to the hall.
+const busy = () => talkers.size > 0 || mouth
 const away = () => document.hidden || hushed
 const live = () => ctx && !muted && !away() && ctx.state === 'running'
 
@@ -83,7 +85,7 @@ async function load(name) {
 }
 function start() {
   // Muting or tabbing away silences the game, never the people talking.
-  if ((muted || away()) && !talkers.size) return
+  if ((muted || away()) && !busy()) return
   if (!ctx) {
     const Audio = window.AudioContext || window.webkitAudioContext
     if (!Audio) return
@@ -199,7 +201,7 @@ export const wake = () => start()
 // Game volume now; sleep the audio engine when there is nothing to hear.
 function settle() {
   if (game) game.gain.value = muted || away() ? 0 : 1
-  if ((muted || away()) && !talkers.size) ctx?.suspend().catch(() => {})
+  if ((muted || away()) && !busy()) ctx?.suspend().catch(() => {})
   else start()
 }
 // The game waits, for instance while a phone is held upright.
@@ -241,7 +243,7 @@ function follow() {
   for (const t of talkers.values()) {
     const where = t.position && at(...t.position)
     // Over the radio somebody is close wherever they are.
-    const near = Math.max(where ? voiceGain(where.distance) : 0, t.radio ? .75 : 0)
+    const near = t.clear ? 1 : Math.max(where ? voiceGain(where.distance) : 0, t.radio ? .75 : 0)
     t.gain.gain.setTargetAtTime(near * t.volume, now, .08)
     t.pan.pan.setTargetAtTime(where ? Math.max(-1, Math.min(1, where.pan)) : 0, now, .08)
     t.meter.getFloatTimeDomainData(t.data)
@@ -256,18 +258,14 @@ function follow() {
   tune.gain.setTargetAtTime(duck ? .4 : 1, now, duck ? .08 : .8)
 }
 
-// Add one remote player. Call .at(x, z) as they move and .stop() when they leave.
-export function voice(id, stream) {
+// `make(ctx)` gives where the sound comes from, and what is to be done when it is over.
+function talker(id, make, more) {
   talkers.get(id)?.stop()
-  const entry = {volume: 1, position: null, speaking: false, radio: false}
+  const entry = {volume: 1, position: null, speaking: false, radio: false, ...more}
   talkers.set(id, entry)
   start()
   if (!ctx) { talkers.delete(id); return null }
-  // Chrome only feeds a remote stream to Web Audio while an element plays it.
-  const keep = new window.Audio()
-  keep.muted = true; keep.srcObject = stream
-  keep.play()?.catch(() => {})
-  const source = ctx.createMediaStreamSource(stream)
+  const [source, ends] = make(ctx)
   entry.meter = ctx.createAnalyser(); entry.meter.fftSize = 1024
   entry.data = new Float32Array(1024)
   entry.gain = ctx.createGain(); entry.gain.gain.value = 0
@@ -279,7 +277,7 @@ export function voice(id, stream) {
   entry.stop = () => {
     if (talkers.get(id) !== entry) return
     talkers.delete(id)
-    source.disconnect(); entry.pan.disconnect(); keep.srcObject = null
+    source.disconnect(); entry.pan.disconnect(); ends()
     if (!talkers.size) {
       clearInterval(ticker); ticker = undefined; heardAt = -1
       tune.gain.value = 1
@@ -287,6 +285,22 @@ export function voice(id, stream) {
     }
   }
   return entry
+}
+// Add one remote player. Call .at(x, z) as they move and .stop() when they leave.
+export const voice = (id, stream) => talker(id, ctx => {
+  // Chrome only feeds a remote stream to Web Audio while an element plays it.
+  const keep = new window.Audio()
+  keep.muted = true; keep.srcObject = stream
+  keep.play()?.catch(() => {})
+  return [ctx.createMediaStreamSource(stream), () => { keep.srcObject = null }]
+})
+// Somebody on the stage of the Town Howl, see hall.js: as near as can be, wherever one sits.
+export const herald = (id, make) => talker('stage ' + id, make, {clear: true})
+// This player speaks there: the engine runs for that too, however silent the game is.
+export function speaks(on) {
+  mouth = on
+  if (on) start(); else settle()
+  return ctx
 }
 
 // Another player's paw step, jump, landing or item sound, from where they are.

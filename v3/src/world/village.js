@@ -214,8 +214,17 @@ const LOOKS = {
   granny: as('silver', { glasses: 'round', hair: 'bun', hairColour: 'ash', neck: 'scarf', neckColour: 'rose', bottom: 'skirt', bottomColour: 'plum', weight: 0.6, brows: 'soft' }),
   mechanic: as('choco', { hat: 'cap', hatColour: 'navy', top: 'tee', topColour: 'navy', bottom: 'trousers', bottomColour: 'navy', shoes: 'boots', shoesColour: 'ink' }),
   pilot: as('gold', { glasses: 'shades', neck: 'scarf', neckColour: 'cream', top: 'hoodie', topColour: 'bark', bottom: 'trousers', bottomColour: 'bark', shoes: 'boots', shoesColour: 'bark', hat: 'cap', hatColour: 'bark' }),
+  crier: as('cream', { hat: 'crown', hatColour: 'sun', top: 'vest', topColour: 'navy', neck: 'scarf', neckColour: 'coral', bottom: 'trousers', bottomColour: 'navy', beard: 'moustache', hairColour: 'bark' }),
   walkerby: as('pink', { hat: 'straw', neck: 'tag', bottom: 'shorts', bottomColour: 'sky' })
 }
+
+// A dog that sings to the moon, cut from a board: its paws stand at y, and it is about as high as `size`.
+const howler = (k, x, y, z, size, colour = '1c2744') => k.within(x, y, z, 0, k => {
+  for (const line of [
+    [[-0.3, 0], [0.2, 0], [0.17, 0.42], [0.02, 0.62], [-0.16, 0.42], [-0.3, 0.16]], [[0.08, 0], [0.27, 0], [0.22, 0.44], [0.08, 0.44]], [[-0.06, 0.5], [0.17, 0.38], [0.21, 0.76], [0.03, 0.84]],
+    [[0.03, 0.74], [0.18, 0.64], [0.44, 0.94], [0.4, 1.02], [0.12, 0.9]], [[-0.13, 0.78], [0.05, 0.7], [0.11, 0.86]], [[-0.26, 0], [-0.26, 0.12], [-0.52, 0.24], [-0.56, 0.18], [-0.42, 0.04]]
+  ]) k.board(line, 0, 0.03, colour)
+}, { size })
 
 // ---- The houses ------------------------------------------------------------------------
 // What differs from house to house: walls, holes, roof (`top`), light (`indoor`: 1 bright, less is
@@ -389,6 +398,71 @@ const BUILD = {
       k.dog(-4.3, -1.6, 0, { name: 'Madame Fluff', look: LOOKS.usher, doing: { loop: 'talk' }, lines: ['Good evening! Any table you like, darling.', 'You may dance on the stage. Everyone does.'] })
       k.dog(0.72, -7.15, 152, { name: 'Baron', look: LOOKS.bar, doing: { sit: 1 }, lines: ['Shh. This is the good part.'] }, 0.28)
       k.song('cabaret', 3.5, -10.4)
+    }
+  },
+  // Where the whole valley talks: rows of seats below, a stage nobody walks onto, see stage.js. It stands in the lake with its back.
+  townhall: {
+    closed: 'grain 34466e', wall: 'plaster ecd9b4', base: 'slabs b0a898', inner: 'paper 3c5080 1', dado: 'planks 8a5a38', trim: 'fbf0d8', ceiling: 'plaster 2c3a5e', beams: ['boxes', 'planks 7a4e30'], drapes: 'cloth d99a3a', floor: 'planks b5834f', indoor: 0.7, height: 3.6,
+    front: [door(0, 2.0, 1.95, { pair: 'planks 34466e' }), pane(-4.4, 1.7, 0.7, 2.1), pane(4.4, 1.7, 0.7, 2.1)],
+    top(k, h) {
+      gable(k, h.w, h.d, 3.7, 2.7, 'tiles 3f5284', 'plaster ecd9b4', 'fbf0d8', { over: 0.5, attic: 'back' })
+      k.lathe(0, 4.95, 0.02, [[0.95, 0], [0.95, 0.06], [0.86, 0.09], [0, 0.09]], GOLD, { tip: 90, sides: 36 }).lathe(0, 4.95, 0.1, [[0.84, 0], [0.8, 0.02], [0, 0.03]], 'glow fff0b8', { tip: 90, sides: 36 }); howler(k, -0.05, 4.38, 0.15, 1.05)
+    },
+    out(k, h) {
+      // Below the water line it stands on stone.
+      k.box(0, -3.4, -h.d / 2, h.w + 0.4, 3.3, h.d + 0.4, 'slabs b0a898', { solid: true })
+      k.box(0, 2.62, 0.1, 6.6, 0.86, 0.14, 'planks 2b3a5c').sign(0, 3.05, 0.175, 6.3, 0.7, 'TOWN HOWL', { as: 'brass', font: 'slab', paper: '#2b3a5c', ink: '#ffe2a0', glow: true })
+      k.box(0, 2.28, 0.62, 3.6, 0.14, 1.3, 'fbf0d8').box(0, 2.42, 0.62, 3.75, 0.06, 1.42, GOLD).solid(-1.85, 0, 1.85, 1.3, 2.28, 2.48)
+      for (const s of [-1, 1]) { column(k, s * 1.55, -0.05, 1.05, 2.33, 0.12, 'plaster fbf0d8', GOLD).solid(s * 1.55 - 0.14, 0.91, s * 1.55 + 0.14, 1.19, 0, 2.28); lantern(k, s * 1.35, 1.5, 0) }
+      k.within(3.0, 0, 1.3, -14, k => board(k, 'ON STAGE\nTONIGHT:\nyou?'))
+    },
+    fill(k, h, inner, trim) {
+      const curtain = k.spot(-6.0, 0, -11.55), seats = 'cloth d99a3a', sofa = 'cloth c7584a', wood = 'planks 7a4e30', blue = 'cloth 2f4478'
+      // The stage: six armchairs in a bow, a microphone for each, and the moon.
+      k.box(0, 0, -13.88, 10.5, 0.5, 3.72, 'planks a8703f', { solid: true }).box(0, 0.06, -12.0, 10.5, 0.36, 0.05, wood).box(0, 0.44, -11.99, 10.5, 0.06, 0.1, GOLD)
+      for (let i = 0; i < 30; i++) k.drum(-5.1 + i * 0.352, 0.5, -15.6, 0.19, 3.1, blue, { sides: 8, bevel: 0 })
+      k.lathe(0, 2.35, -15.36, [[1.12, 0], [1.12, 0.05], [1.04, 0.07], [0, 0.07]], GOLD, { tip: 90, sides: 40 }).lathe(0, 2.35, -15.28, [[1.03, 0], [1, 0.02], [0, 0.03]], 'glow fff0b8', { tip: 90, sides: 40 }); howler(k, -0.06, 1.62, -15.23, 1.3)
+      for (const [x, y] of [[-3.9, 2.9], [-3.1, 2.2], [-2.2, 3.05], [-1.7, 1.75], [1.8, 2.95], [2.5, 2.1], [3.3, 2.85], [4.2, 2.3]]) k.ball(x, y, -15.38, 0.045, `neon ffe9b0 ${(x * 3 + 20).toFixed(1)}`, { sides: 8 })
+      for (const [i, x] of [-3.75, -2.25, -0.75, 0.75, 2.25, 3.75].entries()) k.within(x, 0.5, -14.35 + x * x * 0.035, x * -5, k => {
+        k.box(0, 0.05, 0, 0.74, 0.19, 0.6, sofa, { bevel: 0.05 }).box(0, 0.16, -0.27, 0.78, 0.62, 0.16, sofa, { bevel: 0.07, tip: -6 }).box(0, 0.22, 0.04, 0.5, 0.07, 0.46, 'cloth e0826f', { bevel: 0.03 }).solid(-0.38, -0.34, 0.38, 0.3, 0, 0.28)
+        for (const s of [-1, 1]) k.box(s * 0.35, 0.08, 0.02, 0.13, 0.36, 0.58, sofa, { bevel: 0.05 }).box(s * 0.28, 0, 0.2, 0.05, 0.06, 0.05, DARK).box(s * 0.28, 0, -0.2, 0.05, 0.06, 0.05, DARK)
+        k.seat(0, 0.29, 0.03, 0, { panel: i, from: curtain })
+        k.lathe(0.3, 0, 0.62, [[0, 0], [0.13, 0], [0.13, 0.015], [0.02, 0.03]], INK, { sides: 14 }).bar([0.3, 0.02, 0.62], [0.3, 0.74, 0.62], 0.009, STEEL, 6).bar([0.3, 0.74, 0.62], [0.13, 0.8, 0.46], 0.008, STEEL, 6).ball(0.1, 0.81, 0.44, 0.036, INK, { sides: 9 })
+      })
+      for (const x of [-3, 0, 3]) { table(k, x, -13.62 + abs(x) * 0.05, 0, { round: true, w: 0.42, h: 0.34, colour: DARK, y: 0.5 }) }
+      for (let i = 0; i < 15; i++) k.ball(-4.9 + i * 0.7, 0.52, -12.13, 0.05, 'glow ffe6b0', { sides: 8 })
+      // Its frame reaches from wall to wall. The way up is behind the curtain on the left, and over the edge there is none.
+      for (const s of [-1, 1]) {
+        part(k, s < 0 ? -6.76 : 5.25, -12, s < 0 ? -5.25 : 6.76, -12, 3.6, [door(0, 1.0, 1.9)], inner, trim, 'planks 8a5a38')
+        for (let i = 0; i < 4; i++) k.drum(s * 6.005 - 0.38 + i * 0.253, 0, -12.02 - (i % 2) * 0.04, 0.14, 1.86, blue, { sides: 9, bevel: 0 })
+        k.solid(s * 6.005 - 0.5, -12.1, s * 6.005 + 0.5, -11.98, 0, 1.9)
+        for (let i = 0; i < 5; i++) k.drum(s * (4.98 - i * 0.27), 0.5, -12.42 - (i % 2) * 0.05, 0.15, 3.1, blue, { top: 0.13, sides: 9, bevel: 0 })
+      }
+      k.box(0, 3.1, -12.2, 10.5, 0.5, 0.1, wood).box(0, 3.08, -12.15, 10.5, 0.05, 0.16, GOLD); paw(k, 0, 3.33, -12.13, 0.36, GOLD)
+      k.solid(-5.25, -12.06, 5.25, -11.96, 0.5, 3.6)
+      for (const x of [-3, -1, 1, 3]) k.within(x, 3.3, -11.2, 0, k => k.drum(0, -0.1, 0, 0.11, 0.26, INK, { sides: 12 }).drum(0, -0.115, 0, 0.09, 0.02, 'glow fff0cc', { sides: 12 }), { tip: 38 })
+      k.use('Go on stage', 'stage', -6.0, 0, -11.55, 1.0)
+      k.within(-6.0, 2.2, -11.9, 0, k => k.box(0, -0.13, 0.0, 0.98, 0.26, 0.05, INK).sign(0, 0, 0.03, 0.9, 0.2, 'STAGE', { as: 'lamp', paper: '#c7584a', ink: '#fff3d0', glow: true }))
+      // Four rows, each a step higher than the one before it, and steps in the middle.
+      for (let r = 0; r < 4; r++) {
+        const y = r * 0.16, z = -9.95 + r * 1.25
+        if (r) k.box(0, 0, z, 10.1, y, 1.25, 'planks 9a6a40', { bevel: 0.01, solid: true })
+        k.box(0, y, z, 1.3, 0.012, 1.25, 'cloth b8483a', FLAT)
+        for (const s of [-1, 1]) for (let i = 0; i < 5; i++) k.within(s * (1.12 + i * 0.86), y, z, 180, k => {
+          k.box(0, 0.06, 0, 0.6, 0.2, 0.48, seats, { bevel: 0.04 }).box(0, 0.16, -0.24, 0.6, 0.54, 0.1, seats, { bevel: 0.045 }).box(0, 0.12, -0.3, 0.52, 0.5, 0.03, wood)
+          for (const a of [-1, 1]) k.box(a * 0.36, 0, 0, 0.06, 0.4, 0.46, wood).box(a * 0.36, 0.4, 0.01, 0.1, 0.035, 0.5, DARK)
+          k.solid(-0.3, -0.32, 0.3, 0.22, 0, 0.26).seat(0, 0.27, 0.02)
+        })
+      }
+      for (const [z, y] of [[-5.35, 0.32], [-4.9, 0.16]]) k.box(0, 0, z, 1.5, y, 0.45, 'planks 9a6a40', { solid: true, bevel: 0.01 }).box(0, y, z, 1.3, 0.012, 0.45, 'cloth b8483a', FLAT)
+      for (const s of [-1, 1]) k.box(s * 2.95, 0, -5.52, 4.2, 0.94, 0.1, wood, { solid: true }).box(s * 2.95, 0.94, -5.52, 4.3, 0.05, 0.16, GOLD)
+      k.box(0, 0, -10.95, 1.3, 0.012, 0.75, 'cloth b8483a', FLAT).box(0, 0, -2.45, 1.3, 0.012, 4.4, 'cloth b8483a', FLAT)
+      // The way in: who greets, what is on, and something to drink before it begins.
+      counter(k, -4.5, -2.6, 0, { w: 2.2, colour: 'planks 34466e', top: 'grain e8c890' }); k.dog(-4.5, -3.3, 0, { name: 'Herald', look: LOOKS.crier, doing: { wave: 1 }, lines: ['Welcome to the Town Howl! Sit down and you hear everybody.', 'Something to say? Take a seat and raise your paw. The host calls you.', 'Want to host? The curtain on the left of the stage. If nobody is up there, it is yours.'] })
+      k.ware('Book', -3.75, 0.56, -2.55, { tip: 90, hue: 'c7584a' })
+      table(k, 4.9, -2.7, 0, { w: 1.7, d: 0.6, cloth: 'cloth f2e6d2', colour: DARK }); for (const [i, x] of [4.3, 4.55, 4.8].entries()) mug(k, x, 0.5, -2.6 - i % 2 * 0.12, ['34466e', 'c7584a', 'd99a3a'][i]); for (const x of [5.2, 5.5]) plate(k, x, 0.5, -2.68)
+      bench(k, 6.35, -1.2, -90); plant(k, -6.3, -0.7, 0, { h: 1.1 }); plant(k, -6.35, -4.9, 0, { h: 1.1 }); plant(k, 6.35, -4.9, 0, { h: 1.1 })
+      for (const s of [-1, 1]) pendant(k, s * 3.4, -2.6, { from: 3.5, h: 0.8, colour: GOLD, r: 0.24 })
     }
   },
   fire: {
@@ -1013,7 +1087,7 @@ function streets(k) {
   for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(s * 61, 1, STRIP.z - 3.6 + i * 1.44, 3.4, 0.006, 0.6, 'f4efe2', { bevel: 0 }); for (let x = -60; x <= 60; x += 12) k.drum(x, 1, STRIP.z + s * 5.4, 0.07, 0.14, `lamp ${s > 0 ? 'bfe8ff' : 'ffe0a0'}`, { sides: 8 }) }
   post(k, 3.9, 1, 68.2, [['VILLAGE', 0, 106], ['MOUNTAIN', 0, -60], ['LAKE', LAKE.x, LAKE.z], ['AIRFIELD', 0, STRIP.z]])
   // By the fountain: where the games are.
-  post(k, 3.9, 1, 97.0, [['DODGEBALL', -25.6, 107], ['LAND OFFICE', -23.5, 104], ['PARKOUR', 53.5, 104], ['KARTS', 61.5, 108], ['PAINTBALL', 65.5, 104]])
+  post(k, 3.9, 1, 97.0, [['TOWN HOWL', -33.5, 103.4], ['DODGEBALL', -25.6, 107], ['LAND OFFICE', -23.5, 104], ['PARKOUR', 53.5, 104], ['KARTS', 61.5, 108], ['PAINTBALL', 65.5, 104]])
   // The ways out: to the sea, into the desert, into the jungle.
   post(k, 63.6, 1, 102.4, [['BEACH', 260, 112], ['PYRAMIDS', 20, 170], ['JUNGLE', -30, 108], ['AIRFIELD', 0, STRIP.z]])
   post(k, 16.2, 1, 166.4, [['PYRAMIDS', 30, 560], ['OASIS', OASIS.x, OASIS.z], ['VILLAGE', 0, 106]])

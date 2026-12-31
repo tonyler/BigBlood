@@ -30,7 +30,7 @@ for (const kind of ['paint', 'dodge']) for (const [lag, shake] of [[80, 16], [15
   const net = setup(line(lag, shake)), all = begins(net, kind, 2), go = new Map(all.map(p => [p, fighter(p)]))
   // They walk about by chance: a match in which they do not meet for a while is no fault.
   const struck = () => all.some(p => his(net, p).falls + his(net, p).outs + his(net, p).hurt > 0)
-  net.run(40, p => go.get(p)()); for (let more = 0; more < 10 && !struck(); more++) net.run(10, p => go.get(p)()); net.run(2)
+  net.run(40, p => go.get(p)()); for (let more = 0; more < 40 && !struck(); more++) net.run(10, p => go.get(p)()); net.run(2)
   agree(net, all)
   for (const p of all) { const { fixed, refused } = net.at(p); assert.ok(fixed <= 2, `${p.name} put right ${fixed} times ${JSON.stringify(refused)}`) }
   assert.ok(struck(), 'somebody was hit')

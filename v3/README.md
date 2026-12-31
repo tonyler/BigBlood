@@ -35,7 +35,7 @@ Edit `v3/`, run the build, and commit both.
 | Leaves, needles, ferns, grass, bark, stone, earth and moss | new in v3, drawn by code when the page starts, no downloaded art |
 | Crowns, bushes, trunks, boulders, tufts, flowers | new shapes in the original places and sizes |
 | Mountain, lake, swimming, sliding, falling snow and footprints | new in v3 |
-| Village with 15 houses to walk into, its dogs, seats and music | new in v3, drawn and played by code |
+| Village with 16 houses to walk into, its dogs, seats and music | new in v3, drawn and played by code |
 | Steel truck and biplane | new in v3, drawn by code, engine sounds too |
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
@@ -123,6 +123,9 @@ In the land office, also in the village, plots are bought, rented and offered. `
 
 In the village are the houses for the small games: parkour (24 maps), kart racing (four roads through the country, 16 tracks), paintball (8 fields) and
 dodgeball (6 courts), alone or together.
+
+The Town Howl is the hall for talks: a stage with six armchairs, 42 seats below it. Whoever goes up first is the host; the others
+raise a paw to speak. Everybody in the hall hears whoever speaks equally loud, and nobody outside does.
 
 Two cities lie at the bottom of the bay, east of the beach. One has a tower that still looks out of the water, and a temple in a
 great bubble where it is dry. Columns of bubbles give breath back, and some rooms kept their air.

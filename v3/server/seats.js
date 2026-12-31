@@ -13,16 +13,19 @@ export class Seats {
   sits(p, i, now) {
     const { judge } = this, { w } = p, seat = Number.isInteger(i) ? p.spots.seats[i] : typeof i === 'string' ? judge.world.estate?.seats.get(i) : null
     if (p.seat?.i === i) return true
+    const taken = () => [...judge.players.values()].some(o => o !== p && o.seat?.i === i) ? 'taken' : ''
     const no = !seat ? 'no seat' : w.tumble || w.dive || w.climb || w.vault || w.slip || w.swimming || p.ride || p.game ? 'busy'
+      : seat.from ? judge.stage.bars(p, seat) || taken()
       : hypot(seat.at[0] - w.x, seat.at[2] - w.z) > SEATS.far || abs(seat.at[1] - w.foot) > SEATS.tall ? 'too far'
-        : [...judge.players.values()].some(o => o !== p && o.seat?.i === i) ? 'taken' : ''
+        : taken()
     if (no) { judge.note(p, 'sit: ' + no); return false }
     const s = state(w); s.n[3] = 0; s.go = [0, 0]; put(w, { ...s, slip: null })
     p.seat = { i, yaw: seat.yaw, since: now }
     Object.assign(p.place, { x: seat.at[0], foot: seat.at[1], z: seat.at[2] })
+    judge.stage.moved(p, now)
     return true
   }
-  rises(p) { if (!p.seat) return; p.seat = null; Object.assign(p.place, { x: p.w.x, foot: p.w.foot, z: p.w.z }) }
+  rises(p) { if (!p.seat) return; p.seat = null; Object.assign(p.place, { x: p.w.x, foot: p.w.foot, z: p.w.z }); this.judge.stage.moved(p, this.judge.clock()) }
   shows(p, a, now) {
     if (!p.seat) { a[AT.chair] = 0; return }
     const { place, seat } = p, gap = hypot(a[AT.x] - place.x, a[AT.foot] - place.foot, a[AT.z] - place.z)
