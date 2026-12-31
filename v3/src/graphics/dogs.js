@@ -13,6 +13,7 @@ import { mood } from '../world/plan.js'
 
 // Huahuas in the valley. One mesh wears everything; bones bend it and the coat, its
 // markings and the face are painted here, so a new colour costs nothing.
+const FINE = 2048                   // steps to one in `info`, see `short`
 const vert = /* glsl */`
 in vec3 rest;
 in vec4 info,carry,share;
@@ -29,7 +30,7 @@ out vec3 still,placed,facing;
 out vec4 mark;
 flat out float gloom;
 void main(){
- still=rest;mark=info;
+ still=rest;mark=info/${FINE}.;
  mat4 m=stand*(bones[int(carry.x)]*share.x+bones[int(carry.y)]*share.y+bones[int(carry.z)]*share.z+bones[int(carry.w)]*share.w);
  placed=(m*vec4(position,1)).xyz;
  facing=normalize(mat3(m)*normal);
@@ -50,7 +51,7 @@ void main(){
   gl_Position.xy+=d/max(length(d),.0001)*hull*(1.+.18*sin(rest.x*17.+rest.y*23.))*2./viewport*gl_Position.w;
   gl_Position.z+=.0004*gl_Position.w;
   // Eyes lie flat on the face: their line only shows where they stand out against the open.
-  if(int(info.x+.5)==${1}){vec4 back=projectionMatrix*(viewMatrix*vec4(p,1)-vec4(0,0,.05,0));gl_Position.z=back.z/back.w*gl_Position.w;}
+  if(int(mark.x+.5)==${1}){vec4 back=projectionMatrix*(viewMatrix*vec4(p,1)-vec4(0,0,.05,0));gl_Position.z=back.z/back.w*gl_Position.w;}
  }
 }`
 const n = v => '(' + v.toFixed(5) + ')'
@@ -221,10 +222,26 @@ const X = new Vector3(1, 0, 0), lean = new Quaternion(), spin = new Quaternion()
 // as the usual lens shows it. Every other frame is enough for those far away, or even fewer.
 const CELLS = [0, 0.018, 0.045], UPTO = [9, 26, Infinity]
 export const rest = d => d < 14 ? 1 : d < 40 ? 2 : d < 90 ? 3 : 5
+// A body is thousands of points, and dozens of bodies are about: its numbers are kept as short as nobody can see.
+// What the bones share adds up to exactly one, or a dog far from the middle of the valley would tremble.
+export const short = d => {
+  const n = d.position.length / 3, normal = new Int16Array(n * 4), info = new Int16Array(n * 4), share = new Uint16Array(n * 4)
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < 3; k++) normal[i * 4 + k] = Math.round(d.normal[i * 3 + k] * 32767)
+    let left = 65535, most = 0
+    for (let k = 0; k < 4; k++) {
+      const j = i * 4 + k
+      info[j] = Math.round(d.info[j] * FINE); left -= share[j] = Math.round(d.share[j] * 65535)
+      if (d.share[j] > d.share[i * 4 + most]) most = k
+    }
+    share[i * 4 + most] += left
+  }
+  return { position: [d.position, 3], rest: [d.rest, 3], normal: [normal, 4, true], info: [info, 4], carry: [d.bones, 4], share: [share, 4, true], index: n < 65536 ? new Uint16Array(d.index) : d.index }
+}
 const sized = d => {
-  const g = new BufferGeometry()
-  for (const [name, from, size] of [['position', d.position, 3], ['rest', d.rest, 3], ['normal', d.normal, 3], ['info', d.info, 4], ['carry', d.bones, 4], ['share', d.share, 4]]) g.setAttribute(name, new BufferAttribute(from, size))
-  g.setIndex(new BufferAttribute(d.index, 1))
+  const g = new BufferGeometry(), { index, ...lists } = short(d)
+  for (const name in lists) g.setAttribute(name, new BufferAttribute(...lists[name]))
+  g.setIndex(new BufferAttribute(index, 1))
   g.computeBoundingSphere()
   // The graphics chip has it from then on; the page keeps no second copy.
   for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(function () { this.array = null })

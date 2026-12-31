@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CHOICES, LOGO, POTS, TABS, colours, surprise, tidy } from '../src/character/looks.js'
 import { dress, shapeless } from '../src/character/wardrobe.js'
+import { short } from '../src/graphics/dogs.js'
 import { BONES } from '../src/character/huahua.js'
 import { Body, Doing, MOVES } from '../src/character/moves.js'
 import { Vector3 } from 'three'
@@ -130,4 +131,15 @@ test('no pattern of the coat is worked out only at some places, that draws a dot
   const coat = text.slice(text.indexOf('if(kind==${0})'), text.indexOf('else if(kind==${1})')), asks = [...coat.matchAll(/\bif\(([^)]*)\)/g)].slice(1).map(m => m[1])
   assert.ok(asks.length > 6)
   for (const ask of asks) assert.match(ask, /^(patched|spots|blaze|belly|socks|cheeks==\d|mouth==\d|open>\.02)$/, `'if (${ask})' depends on the place`)
+})
+test('BUDGET: the short numbers of a body say the same as the long ones, in two thirds of the room', () => {
+  const d = dress(LOGO, 0.018), s = short(d), n = d.position.length / 3
+  let off = 0, bent = 0
+  for (let i = 0; i < n * 4; i++) off = Math.max(off, Math.abs(s.info[0][i] / 2048 - d.info[i]), Math.abs(s.share[0][i] / 65535 - d.share[i]) * 8)
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) bent = Math.max(bent, Math.abs(s.normal[0][i * 4 + k] / 32767 - d.normal[i * 3 + k]))
+  assert.ok(off < 0.0004 && bent < 0.0001, `${off}, ${bent}`)
+  for (let i = 0; i < n; i++) assert.equal(s.share[0].slice(i * 4, i * 4 + 4).reduce((a, b) => a + b), 65535, 'a dog far from the middle of the valley would tremble')
+  assert.deepEqual([...s.index], [...d.index])
+  const bytes = [s.position, s.rest, s.normal, s.info, s.carry, s.share].reduce((b, [l]) => b + l.byteLength, s.index.byteLength), was = Object.entries(d).reduce((b, [k, l]) => b + (['position', 'rest', 'normal', 'info', 'bones', 'share', 'index'].includes(k) ? l.byteLength : 0), 0)
+  assert.ok(bytes < was * 0.7, `${bytes} of ${was}`)
 })

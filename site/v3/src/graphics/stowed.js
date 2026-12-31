@@ -4,13 +4,13 @@
 // has looked at for a while leaves the chip as well.
 //
 // THE RULE: whoever adds something big to the world gives it to `keep`. See tests/stowed.test.js.
-const NAMES = ['position', 'normal', 'tint', 'look'], IDLE = 40, now = () => performance.now() / 1000
+const NAMES = ['position', 'normal', 'tint', 'look'], IDLE = 40, SOON = 2, FRAMES = 20, now = () => performance.now() / 1000
 const parts = g => [...NAMES.map(k => [k, g.attributes[k]]), ['index', g.index]]
 
 export class Stowed {
   // `worker` does the pressing, see stower.js; without one everything stays as it is.
   constructor(worker = null) {
-    this.worker = worker; this.all = new Map(); this.asked = new Map(); this.count = 0; this.next = 0; this.failed = !worker
+    this.worker = worker; this.all = new Map(); this.asked = new Map(); this.count = 0; this.next = 0; this.frame = 0; this.failed = !worker
     if (worker) {
       this.awake = worker.awake
       // It says that it is there before anything is entrusted to it.
@@ -23,7 +23,7 @@ export class Stowed {
   // `lists`: it has them. `up`: the chip has them. `pressed`: here they lie small.
   keep(g, { off = false, stays = false } = {}) {
     if (!this.worker || this.all.has(g) || g.attributes.position.count < 500) return g
-    const o = { g, stays, lists: true, up: false, pressed: null, busy: false, used: 0, sent: 0, size: parts(g).reduce((s, [, a]) => s + a.array.byteLength, 0) }
+    const o = { g, stays, lists: true, up: false, pressed: null, busy: false, used: 0, frame: 0, sent: 0, size: parts(g).reduce((s, [, a]) => s + a.array.byteLength, 0) }
     this.all.set(g, o)
     for (const [, a] of parts(g)) a.onUpload(() => { if (++o.sent === 5) { o.sent = 0; o.up = true; if (o.lists) this.let(o) } })
     if (off) this.let(o)
@@ -53,23 +53,28 @@ export class Stowed {
   ready(g) {
     const o = this.all.get(g)
     if (!o) return true
-    o.used = now()
+    o.used = now(); o.frame = this.frame
     if (o.up || o.lists) return true
     if (o.pressed && !o.busy) {
       o.busy = true
-      this.ask(true, o.pressed, lists => { for (const [k, a] of parts(g)) a.array = lists[k]; o.lists = true; o.busy = false; o.used = now() })
+      this.ask(true, o.pressed, lists => { for (const [k, a] of parts(g)) a.array = lists[k]; o.lists = true; o.busy = false; o.used = now(); o.frame = this.frame })
     }
     return false
   }
-  // Once in a while: puts away what nobody asked for lately.
+  // Asked every frame, does something once in a while: puts away what nobody asked for lately.
   tidy() {
+    this.frame++
     if (this.failed) return
     const t = now()
     this.next ||= t + 3
     if (t < this.next) return
     this.next = t + 0.25
     for (const o of this.all.values()) {
-      if (t - o.used < IDLE && o.used || o.busy) continue
+      if (o.busy || o.used && t - o.used < SOON) continue
+      // Unfolded for somebody who then ran on: `ready` was not asked since, so its lists only lie about.
+      // Counted in frames as well: where one takes seconds, it would go before it was ever drawn.
+      if (o.lists && o.pressed && !o.up && this.frame - o.frame > FRAMES) { this.let(o); continue }
+      if (o.used && t - o.used < IDLE) continue
       if (o.lists) { this.let(o); return }
       if (o.up && o.pressed && !o.stays) { o.up = false; o.sent = 0; o.g.dispose(); return }
     }

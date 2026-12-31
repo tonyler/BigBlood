@@ -51,6 +51,23 @@ test('what nobody looks at leaves the chip, what is seen from everywhere stays',
   for (let i = 0; i < 9; i++) { stowed.next = 0.001; stowed.tidy() }
   assert.deepEqual([gone.length, gone[0] === g, stowed.here(g), stowed.here(h)], [1, true, false, true])
 })
+test('what was unfolded for somebody who ran on is let go of at once, what is still asked for is not', async () => {
+  const stowed = new Stowed(new Thread()), list = Array.from({ length: 6 }, big), at = g => stowed.all.get(g)
+  await until(() => stowed.awake)
+  for (const g of list) stowed.keep(g, { off: true })
+  await until(() => list.every(g => at(g).pressed))
+  for (const g of list) stowed.ready(g)
+  await until(() => list.every(g => at(g).lists))
+  for (const g of list) at(g).used -= 3
+  stowed.next = 0.001; stowed.tidy()
+  assert.ok(list.every(g => at(g).lists), 'where a frame takes seconds it is not taken away before it is drawn')
+  for (let i = 0; i < 25; i++) { stowed.next = 1e9; stowed.tidy() }
+  stowed.ready(list[0]); stowed.next = 0.001; stowed.tidy()
+  assert.deepEqual(list.map(g => at(g).lists), [true, false, false, false, false, false])
+  assert.equal(stowed.ready(list[1]), false)
+  await until(() => at(list[1]).lists)
+  assert.ok(stowed.ready(list[1]) && list[1].index.array.length === 900, 'and it comes again when somebody does')
+})
 test('without a second thread, or before it has answered, shapes stay as they are', async () => {
   const none = new Stowed(), g = big(), dumb = new Stowed({ postMessage() { throw Error('too early') } })
   none.keep(g, { off: true }); drawn(g); none.tidy()
