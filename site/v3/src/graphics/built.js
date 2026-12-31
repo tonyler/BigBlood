@@ -378,7 +378,7 @@ export const painted = (valley, signs, own = none(), moves = false, sky = null, 
 })
 
 // From how far away a house still hides something worth the trouble.
-const HIDES = 220
+export const HIDES = 220
 // The lights of the dark houses, in the house's own square: x, y, z, how far they reach, their colour.
 const LAMPS = {
   club: [[-2.2, 2.5, -3.4, 5.2, [0.69, 0.42, 1]], [2.8, 2.5, -3.4, 5.2, [0.35, 0.85, 1]], [-2.2, 2.5, -9.2, 5.4, [1, 0.31, 0.63]], [2.8, 2.5, -9.2, 5.4, [0.42, 1, 0.6]]],
@@ -392,7 +392,7 @@ export class Built {
     const canvas = draw(village.signs, village.used)
     this.signs = once(new CanvasTexture(canvas))
     this.signs.minFilter = LinearMipmapLinearFilter; this.signs.magFilter = LinearFilter; this.signs.anisotropy = valley.quality.sharp; this.signs.flipY = false
-    const paint = this.paint = painted(valley, this.signs), solid = painted(valley, this.signs, none(), false, null, true), cast = this.cast = new ShaderMaterial({
+    const paint = this.paint = painted(valley, this.signs), solid = this.solid = painted(valley, this.signs, none(), false, null, true), cast = this.cast = new ShaderMaterial({
       glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false
     })
     // Everybody starts in the village: what is indoors or far away is put away at once, see stowed.js.

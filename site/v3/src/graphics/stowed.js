@@ -61,6 +61,8 @@ export class Stowed {
     }
     return false
   }
+  // It is gone for good: here and on the chip.
+  forget(g) { const o = this.all.get(g); if (o) o.then = null; this.all.delete(g); g.dispose() }
   // Asked every frame, does something once in a while: puts away what nobody asked for lately.
   tidy() {
     this.frame++

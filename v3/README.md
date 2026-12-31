@@ -39,7 +39,8 @@ Edit `v3/`, run the build, and commit both.
 | Steel truck and biplane | new in v3, drawn by code, engine sounds too |
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
-| Playing together, up to 10, with names and nearby voices | new in v3; Trystero (MIT) finds the others |
+| Playing together, with names and nearby voices | new in v3; own referee in `server/`, Trystero (MIT) for the voices |
+| Land to buy, rent and build on, a Keplr wallet, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
 | Phones and tablets: sideways only; where the screen will not turn, a tap turns the page | new in v3 |
 | Woods and jungle with many kinds of trees and low plants, four hamlets, dark caves with a city, two sunken cities, a village in the sky | new in v3, all drawn by code |
 | Snow with drifts, wind marks, ice and trodden trails; ragged borders between grass, earth, rock and snow | new in v3 |
@@ -55,6 +56,7 @@ Edit `v3/`, run the build, and commit both.
 - `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `greenery.js` whole trees and plants of the woods and the jungle, `skytown.js` what moves in the sky village, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` cars, boats and plane, `boats.js` the drawings of the boats, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` lettering, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/menu.js`: the menu and its settings; `src/glyphs.js`: the drawings on the touch buttons
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
+- `src/land.js`: the sheet of the land office, `src/wallet.js` Keplr; `src/studio.js`: the Studio, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
 - `src/net.js`: the connection and the microphone; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
@@ -115,6 +117,9 @@ halls, a mine and hidden crawls. Under one hill in the jungle is an old shrine, 
 and a slide. From outside those two are hills like the others, with trees and grass. `src/world/under.js` has the
 floor, the ceiling and the rock of all of them; feet, wheels and wings all read it, so whatever fits may drive or fly in.
 A plane wedged between stones works itself free after a moment.
+
+In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` buys one on the real test network,
+`node check/studio.mjs` builds on one.
 
 In the village are the houses for the small games: parkour (24 maps), kart racing (12 tracks), paintball (8 fields) and
 dodgeball (6 courts), alone or together.

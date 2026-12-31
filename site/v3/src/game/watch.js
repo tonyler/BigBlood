@@ -66,7 +66,8 @@ export class Watch {
   }
   // Seen from outside at all, so the dog is drawn instead of its paws. With its back to a wall
   // there is no room behind it, and one looks out of its own eyes.
-  get shown() { return this.out > 0.35 && this.tight < 0.6 || this.front > 0.35 }
+  // `over`: how far the studio (studio.js) has taken the view up over a plot.
+  get shown() { return this.over > 0.1 || this.out > 0.35 && this.tight < 0.6 || this.front > 0.35 }
   // From a place that is surely free towards another, as far as nothing is in between.
   toward(a, b) {
     const d = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])

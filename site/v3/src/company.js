@@ -26,7 +26,7 @@ export class Company {
       status, come: id => this.come(id), gone: id => this.gone(id), sound: (id, stream) => { const f = this.get(id); if (f) { f.stream = stream; f.voice?.stop(); f.voice = null } },
       hello: (id, { name, look }) => Object.assign(this.get(id) ?? {}, { name, look }), heard: (kind, id, data) => this.heard(kind, id, data)
     }
-    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), land: m => this.land?.(m), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
+    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), land: m => this.land?.(m), built: m => this.built?.(m.of), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
     this.boss = this.fleet.sure = !!referee
     this.caller = referee ? new Caller(walker, data => this.net.raw(data), { why: () => this.why(), release: () => this.release(), grips: (w, now) => this.ropes.grips(w, now), game: () => this.arcade?.judged ?? null, plays: kept => this.arcade?.plays(kept) }) : null
     this.ropes = referee ? new Ropes(walker, hand, data => this.net.raw(data), () => this.net.id, id => this.get(id)) : null
@@ -45,7 +45,7 @@ export class Company {
   why() {
     const { ride } = this.walker
     if (this.arcade?.away && !this.arcade.judged) return { why: 'away' }
-    if (ride?.chair) return { why: 'sit', i: this.spots.seats.indexOf(ride.chair) }
+    if (ride?.chair) return { why: 'sit', i: ride.chair.key ?? this.spots.seats.indexOf(ride.chair) }
     return null
   }
   release() {
@@ -53,9 +53,9 @@ export class Company {
     if (ride?.car?.who[ride.seat] === 'me') ride.car.who[ride.seat] = null
     this.walker.ride = null; this.rides.knocked = 0
   }
-  begins({ state, yaw, era, things, door, ropes, g = null }) {
+  begins({ state, yaw, era, things, door, ropes, g = null, built = {} }) {
     const { walker, shared, arcade } = this
-    this.self()
+    this.self(); this.built?.(built)
     // In a mini game that the referee judges it goes on where that has it; in another one it goes back there when the game is over.
     arcade?.plays(g)
     if (arcade?.away && !arcade.judged) arcade.home = [state.n[0], state.n[1], state.n[2], yaw]

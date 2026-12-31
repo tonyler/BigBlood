@@ -37,19 +37,17 @@ Valley, village, sea and islands, woods, jungle, farmland, desert with pyramids,
 and a village in the sky; cars, planes, boats; things to carry, throw and eat; ropes and climbing; parkour, kart races,
 paintball and dodgeball; names, looks and voices nearby. In detail: [`v3/README.md`](../v3/README.md).
 
+**Land.** 27 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
+offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, with 1000 play
+tokens for everybody, or with test HUAHUA of the Chihuahua **test** network and a Keplr wallet. In the [Studio](studio.md) owners
+build whatever they like by telling Claude, with their own key: free shapes, not a fixed kit of walls and roofs (owner).
+
 ## What comes next
 
 Each one is shipped alone.
 
-1. **A register of all land** a program can work with: public for ever; offered by the game; offered by players;
-   owned and not offered; rented. Starts from [the plots](zoning/README.md).
-2. **Land office** in the village: buy, rent, offer. Simple and safe. First with 1000 play tokens and buying from the game
-   only, then the same on the Chihuahua **test** network. Limits per player are open.
-3. **Studio:** players build on their land by telling an AI what they want, with their own key. Free shapes of
-   their own, not a fixed kit of walls and roofs (owner); still sent as data, never as code, and checked by the server for
-   size, place, weight and content. See [the idea](community-mcp.md). Building, changing and tearing down cost tokens, more for what is bigger and more
-   complicated. When a rent ends the building is packed away for whoever built it, and the next one starts as he likes.
-4. **Still more players.** 40 fit in a valley and about 50 on each core of the server: see [what limits them](multiplayer-limits.md).
+1. **Still more players.** 40 fit in a valley and about 50 on each core of the server: see [what limits them](multiplayer-limits.md).
+2. **Limits per player** for land, and what tokens can be earned with. Both are open.
 
 Ideas for later, none of them assigned: a car for two where one steers and one works the pedals, standing on each
 other's shoulders, a flashlight, a stage and karaoke, text chat, red-rock canyons, an enchanted wood, venues run by players.

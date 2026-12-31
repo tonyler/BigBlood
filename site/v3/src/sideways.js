@@ -5,6 +5,8 @@
 const upright = matchMedia('(pointer:coarse) and (orientation:portrait)')
 let laid = false
 
+// Where one writes, and a keyboard may lie over the page.
+export const WRITES = 'textarea,input:not([type=range]):not([type=checkbox])'
 export const page = {
   get upright() { return upright.matches },
   get laid() { return laid && upright.matches },
@@ -19,6 +21,6 @@ export const page = {
   turned(tell) { upright.addEventListener('change', tell) }
 }
 // Safari leaves the page pushed aside after a turn or the keyboard.
-const home = () => { if (!document.activeElement?.matches?.('input[type=text]') && (scrollX || scrollY)) scrollTo(0, 0) }
+const home = () => { if (!document.activeElement?.matches?.(WRITES) && (scrollX || scrollY)) scrollTo(0, 0) }
 addEventListener('resize', home)
 addEventListener('focusout', () => setTimeout(home, 60))

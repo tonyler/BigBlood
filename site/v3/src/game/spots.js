@@ -10,6 +10,7 @@ export class Spots {
     // A seat somebody sits on is taken.
     this.seats = seats.filter(s => !folk.some(f => hypot(f.at[0] - s.at[0], f.at[2] - s.at[2]) < 0.4 && abs(f.at[1] - s.at[1]) < 0.6))
     this.folk = folk.map(f => ({ ...f, turn: 0 })); this.uses = uses
+    this.more = new Map()            // seats of what players have built, by name; see estate.js
     this.rides = []                  // cars and planes, see rides.js
     this.taken = () => false         // whether a friend sits there
     this.near = null
@@ -28,7 +29,7 @@ export class Spots {
     if (!walker.swimming) {
       for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: 'Talk', title: f.name, help: 'talk' }))
       for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: u.word.toLowerCase() }))
-      for (const q of this.seats) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
+      for (const all of [this.seats, this.more.values()]) for (const q of all) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
       for (const v of this.vines) if (y > v.floor - 1 && y < v.ceiling + 0.6) offer([v.at[0], y, v.at[1]], 1.6, 0.3, 0.7, () => ({ vine: v, word: 'Climb', title: '', help: 'climb' }))
       if (this.near?.chair && this.taken(this.near.chair)) this.near = null
     }

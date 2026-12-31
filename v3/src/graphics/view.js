@@ -5,6 +5,7 @@ import { Icons } from './icons.js'
 import { Dog } from './dogs.js'
 import { Traces } from './traces.js'
 import { Built } from './built.js'
+import { Works } from './works.js'
 import { Folk } from './folk.js'
 import { Guests, lie } from './guests.js'
 import { Chutes } from './chute.js'
@@ -162,7 +163,7 @@ export class View {
         this.traces = new Traces(this.valley, this.live)
         this.arena = new Arena(this.valley, this.live)
       },
-      () => { this.built = village && new Built(this.valley, village, stowing) },
+      () => { this.built = village && new Built(this.valley, village, stowing); this.works = village && new Works(this.valley, this.built) },
       () => {
         this.under = village && new Under(this.valley, this.built.paint, village.glows ?? [])
         this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
@@ -359,7 +360,7 @@ export class View {
     if (walker.slip) { this.built?.update(ABOVE.copy(camera.position).setY(camera.position.y + 7), clock); this.under?.update(camera.position, 4 * this.quality.prep); p.sunk.value = p.deep.value = p.dim.value = 0; this.burrows.update(camera.position, dt); this.print(this.burrows.slide(walker.slip, camera.aspect), this.burrows.lens); return }
     this.burrows?.update(camera.position, dt); this.gale?.update(camera.position, dt, walker.now); this.doorway?.update(camera.position, dt, this.heart, this.ages)
     this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60, dt && this.quality.haze ? camera.position.y - ground(camera.position.x, camera.position.z) : 0); this.valley.deep = !!this.under?.deep
-    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt)
+    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt); this.works?.update(camera.position, this.valley.deep)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)
     me.show(true); me.disc.visible = false
@@ -372,7 +373,7 @@ export class View {
     me.show(watch.shown)
     const { globe } = this.valley
     if (globe.k) this.valley.settle()
-    const back = globe.k ? globe.look(this.valley.scene, this.valley.inView, 2.4 / Math.min(1, camera.aspect)) : this.hiding.look(camera, this.valley, this.built, this.machines, this.folk, this.guests, this.skyward)
+    const back = globe.k ? globe.look(this.valley.scene, this.valley.inView, 2.4 / Math.min(1, camera.aspect)) : this.hiding.look(camera, this.valley, this.built, this.works, this.machines, this.folk, this.guests, this.skyward)
     this.print(this.valley.scene)
     back()
   }

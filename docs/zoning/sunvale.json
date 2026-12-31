@@ -197,7 +197,7 @@
         "lowestGroundY": 3.39,
         "highestGroundY": 4.63,
         "maxSlope": 0.18,
-        "trees": 1,
+        "trees": 0,
         "walkToRoadMetres": 11,
         "roadDistanceMetres": 1.27
       }
@@ -273,7 +273,7 @@
         "lowestGroundY": 3.34,
         "highestGroundY": 5.24,
         "maxSlope": 0.15,
-        "trees": 1,
+        "trees": 0,
         "walkToRoadMetres": 10,
         "roadDistanceMetres": 2
       }
@@ -349,7 +349,7 @@
         "lowestGroundY": 2.4,
         "highestGroundY": 3.35,
         "maxSlope": 0.06,
-        "trees": 3,
+        "trees": 0,
         "walkToRoadMetres": 11.5,
         "roadDistanceMetres": 2.89
       }
@@ -387,7 +387,7 @@
         "lowestGroundY": 1.51,
         "highestGroundY": 2.29,
         "maxSlope": 0.07,
-        "trees": 1,
+        "trees": 0,
         "walkToRoadMetres": 46.5,
         "roadDistanceMetres": 28.22
       }
@@ -463,7 +463,7 @@
         "lowestGroundY": 0.98,
         "highestGroundY": 1.95,
         "maxSlope": 0.06,
-        "trees": 4,
+        "trees": 0,
         "walkToRoadMetres": 55,
         "roadDistanceMetres": 28
       }
@@ -501,7 +501,7 @@
         "lowestGroundY": 5.73,
         "highestGroundY": 7.99,
         "maxSlope": 0.17,
-        "trees": 7,
+        "trees": 0,
         "walkToRoadMetres": 30.46,
         "roadDistanceMetres": 12.1
       }
@@ -539,7 +539,7 @@
         "lowestGroundY": 3.96,
         "highestGroundY": 6.08,
         "maxSlope": 0.18,
-        "trees": 5,
+        "trees": 0,
         "walkToRoadMetres": 67.5,
         "roadDistanceMetres": 38.74
       }
@@ -577,7 +577,7 @@
         "lowestGroundY": 8.38,
         "highestGroundY": 10.54,
         "maxSlope": 0.19,
-        "trees": 5,
+        "trees": 0,
         "walkToRoadMetres": 16.6,
         "roadDistanceMetres": 5.03
       }
@@ -615,7 +615,7 @@
         "lowestGroundY": 9.84,
         "highestGroundY": 12.82,
         "maxSlope": 0.17,
-        "trees": 4,
+        "trees": 0,
         "walkToRoadMetres": 12.4,
         "roadDistanceMetres": 1
       }
@@ -653,7 +653,7 @@
         "lowestGroundY": 11.17,
         "highestGroundY": 13.51,
         "maxSlope": 0.19,
-        "trees": 1,
+        "trees": 0,
         "walkToRoadMetres": 20.44,
         "roadDistanceMetres": 5.42
       }
@@ -729,7 +729,7 @@
         "lowestGroundY": 2.49,
         "highestGroundY": 3.36,
         "maxSlope": 0.04,
-        "trees": 1,
+        "trees": 0,
         "walkToRoadMetres": 11.4,
         "roadDistanceMetres": 2.63
       }
@@ -767,7 +767,7 @@
         "lowestGroundY": 2.34,
         "highestGroundY": 3.45,
         "maxSlope": 0.2,
-        "trees": 1,
+        "trees": 0,
         "walkToRoadMetres": 12,
         "roadDistanceMetres": 3.27
       }
@@ -843,7 +843,7 @@
         "lowestGroundY": 2.2,
         "highestGroundY": 3.65,
         "maxSlope": 0.15,
-        "trees": 4,
+        "trees": 0,
         "walkToRoadMetres": 14.5,
         "roadDistanceMetres": 2.92
       }
@@ -881,7 +881,7 @@
         "lowestGroundY": 4.54,
         "highestGroundY": 8.23,
         "maxSlope": 0.18,
-        "trees": 5,
+        "trees": 0,
         "walkToRoadMetres": 12,
         "roadDistanceMetres": 0.05
       }
@@ -919,7 +919,7 @@
         "lowestGroundY": 7.42,
         "highestGroundY": 9.51,
         "maxSlope": 0.17,
-        "trees": 6,
+        "trees": 0,
         "walkToRoadMetres": 10,
         "roadDistanceMetres": 0.43
       }
@@ -957,7 +957,7 @@
         "lowestGroundY": 2.52,
         "highestGroundY": 3.98,
         "maxSlope": 0.05,
-        "trees": 3,
+        "trees": 0,
         "walkToRoadMetres": 43,
         "roadDistanceMetres": 33.46
       }
@@ -995,7 +995,7 @@
         "lowestGroundY": 1.26,
         "highestGroundY": 3.33,
         "maxSlope": 0.07,
-        "trees": 12,
+        "trees": 0,
         "walkToRoadMetres": 10,
         "roadDistanceMetres": 2
       }
@@ -1033,7 +1033,7 @@
         "lowestGroundY": 2.2,
         "highestGroundY": 2.83,
         "maxSlope": 0.16,
-        "trees": 4,
+        "trees": 0,
         "walkToRoadMetres": 67.4,
         "roadDistanceMetres": 31.29
       }
@@ -1071,7 +1071,7 @@
         "lowestGroundY": 10.16,
         "highestGroundY": 12.36,
         "maxSlope": 0.19,
-        "trees": 11,
+        "trees": 0,
         "walkToRoadMetres": 73.62,
         "roadDistanceMetres": 33.95
       }

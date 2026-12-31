@@ -12,7 +12,7 @@ import { under } from './cover.js'
 // is one drawing. The page keeps no copy of them.
 const { abs, floor, hypot, max, min } = Math
 export const FAR = 1500                // there everything has turned into haze
-const FINE = 50, ROOT = 800, CELLS = 25, SIDE = CELLS + 1, RING = SIDE + 2, NEAR = 430, MANY = 330, OVER = 700
+const FINE = 50, ROOT = 800, CELLS = 25, SIDE = CELLS + 1, RING = SIDE + 2, NEAR = 430, MANY = 330, OVER = 700, LEAP = 60
 const SKIRT = 4 * SIDE
 
 // Every tile has the same triangles, with a hem hanging down all around that hides the gaps.
@@ -163,7 +163,7 @@ export class Lands {
     this.roots = new Map()
     this.index = triangles(); this.books = [this.book()]
     this.wish = []; this.tiles = new Set()
-    this.work = null; this.frame = 0
+    this.work = null; this.frame = this.hurry = 0
     this.near = true                     // whether the valley shows its own fine land
   }
   // As soon as there is a graphics chip.
@@ -180,6 +180,9 @@ export class Lands {
   // Chooses the tiles for this frame. `near` is told which quarters of the valley are close by.
   update(x, y, z, seen, haze = null) {
     this.frame++
+    // Somewhere else all at once, behind a white blink: most of what is around there is made before that clears.
+    if (hypot(x - this.x, z - this.z) > LEAP) this.hurry = 12
+    this.x = x; this.z = z
     for (const t of this.shown ?? []) { t.body.visible = false; if (t.sea) t.sea.visible = false }
     const shown = this.shown = []
     this.late = Infinity                 // how near there is no land at all yet, for check/race.mjs
@@ -248,6 +251,7 @@ export class Lands {
   get busy() { return this.wish.length }
   // Builds for so many milliseconds.
   make(ms) {
+    if (this.hurry) { this.hurry--; ms = max(ms, 40) }
     const until = performance.now() + ms
     while (performance.now() < until) {
       if (!this.work) {

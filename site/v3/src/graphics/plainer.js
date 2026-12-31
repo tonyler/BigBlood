@@ -35,7 +35,7 @@ export class Plainer {
     this.stowed = new Stowed()        // who keeps the shapes, see built.js
     if (on && typeof document === 'object' && typeof Worker === 'function') try {
       this.worker = new Worker(new URL('./planer.js', import.meta.url), { type: 'module' })
-      this.worker.onmessage = ({ data: [n, out] }) => { const [g, step] = this.asked.get(n); this.asked.delete(n); this.made.get(g)[step] = put(g, out) }
+      this.worker.onmessage = ({ data: [n, out] }) => { const [g, step] = this.asked.get(n) ?? [], made = this.made.get(g); this.asked.delete(n); if (made) made[step] = put(g, out) }
       this.worker.onerror = () => { this.worker = null; this.on = false }
     } catch { this.on = false }
   }
@@ -58,11 +58,19 @@ export class Plainer {
     if (mesh.geometry !== fits && this.stowed.ready(fits)) mesh.geometry = fits
     mesh.whole = !!blind && !!made && mesh.geometry === made[STEPS.length]
   }
+  // The mesh goes for good, and all shapes made for it.
+  forget(mesh) {
+    const g = this.full.get(mesh) ?? mesh.geometry
+    for (const made of this.made.get(g)?.slice(1) ?? []) made?.dispose()
+    this.made.delete(g); this.full.delete(mesh)
+    for (const [n, [h]] of this.asked) if (h === g) this.asked.delete(n)
+    return g
+  }
   make(g, step, too) {
     if (this.asked.size > 3) return           // a few at a time
     for (const [h, k] of this.asked.values()) if (h === g && k === step) return
     const [, cell] = STEPS[step - 1]
-    if (!this.worker) { this.both(g, too, lists => { this.made.get(g)[step] = put(g, plain(lists, cell, WRITTEN)) }); return }
+    if (!this.worker) { this.both(g, too, lists => { const made = this.made.get(g); if (made) made[step] = put(g, plain(lists, cell, WRITTEN)) }); return }
     const n = ++this.count
     this.asked.set(n, [g, step])
     this.both(g, too, (lists, own) => this.worker.postMessage([n, lists, cell, WRITTEN], own ? Object.values(lists).map(l => l.buffer) : []))

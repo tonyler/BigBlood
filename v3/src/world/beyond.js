@@ -1,5 +1,5 @@
 import { clamp, ground, pathway, road, shore, slope, snow } from './terrain.js'
-import { way } from './lands.js'
+import { claimed, way } from './lands.js'
 import { KIND, barriers, limbs } from './plants.js'
 import { finish } from './kit.js'
 import { earth, housed, paving, runway, street } from './plan.js'
@@ -32,9 +32,11 @@ export function* growing(meadow) {
   let seed = 4211
   const roll = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 }
   const tree = (x, z, s, t, near = true) => {
-    const y = ground(x, z)
+    const y = ground(x, z), before = more.length
     place(x, y + 1.4 * s, z, 0.33 * s, 2.35 * s, 0.33 * s, KIND.trunk, t)
     limbs(place, roll, x, y, z, s, t, false, near)
+    // Building land stays clear. The dice are thrown all the same, so everything else grows where it did.
+    if (claimed(x, z, 2.5)) { more.length = before; return }
     shade.push([x, z, 1.2 * s, 200], [x - 2.65 * s, z + 1.5 * s, 3.6 * s, 120])
   }
   const stone = (x, z, r) => place(x, ground(x, z) + 0.1 * r, z, 1.1 * r, r * (0.6 + 0.7 * roll()), r, KIND.rock, roll())
@@ -69,10 +71,12 @@ export function* growing(meadow) {
   for (let a = 0; a < 40; a++) {
     const x = -72 + roll() * 144, z = 62 + roll() * 108, r = 0.4 + roll() * 0.4
     if (shore(x, z) < 1.3 || street(x, z) < 2.9 || housed(x, z) < 1.4 || runway(x, z) < 7 || abs(x - road(z)) < 3 || way(x, z)[0] < 3) continue
+    const before = more.length
     for (let f = 0; f < 4; f++) {
       const angle = a + f * 2.4, span = f ? r * 0.6 : 0, u = x + span * sin(angle), w = z + span * cos(angle), size = r * (f ? 0.6 : 0.8)
       place(u, ground(u, w) + size * 0.6, w, size, size * 0.87, size * 0.94, KIND.shrub, 0.3 + 0.3 * roll())
     }
+    if (claimed(x, z, 1)) more.length = before
   }
 
   // Grass, in cells like the meadow's own.

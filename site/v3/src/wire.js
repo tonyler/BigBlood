@@ -80,7 +80,7 @@ export class Wire {
       this.lag = this.lag ? this.lag + (lag - this.lag) * 0.3 : lag
       // The quickest answer tells the time best. A clock is only moved when it is worth it.
       if (lag < this.best - 0.005) { this.best = lag; const ahead = m.now - (m.at + now) / 2; if (Math.abs(ahead - this.ahead) > 0.004) this.ahead = ahead }
-    } else on[{ fix: 'fix', truth: 'truth', rope: 'rope', door: 'door', over: 'over', fight: 'fight', tight: 'tight', land: 'land' }[m.t]]?.(m)
+    } else on[{ fix: 'fix', truth: 'truth', rope: 'rope', door: 'door', over: 'over', fight: 'fight', tight: 'tight', land: 'land', built: 'built' }[m.t]]?.(m)
   }
   meets({ id, no, name, look }) {
     if (this.friends.has(id)) return

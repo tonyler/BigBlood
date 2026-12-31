@@ -22,7 +22,8 @@ if (process.env.CREW) {
     const keys = {}; for (const n of [...numbers, ...r.owns.keys()]) { const j = r.owns.get(n) ?? r.judges[numbers.indexOf(n)]; for (const p of j.players.values()) keys[p.key] = n; for (const k of j.naps.keys()) keys[k] = n }
     says({ is: { rooms: numbers.map(n => r.room(n)), sizes: numbers.map(n => r.size(n)), keys, owns: [...r.owns.keys()], busy: r.busy(), crowded: r.crowded() } })
   }
-  process.on('message', ({ n, q, head, token, land }, socket) => {
+  process.on('message', ({ n, q, head, token, land, stands }, socket) => {
+    if (stands) { r.stands(stands); return }
     if (land) { asked.get(land.n)?.(land.answer); asked.delete(land.n); return }
     if (!token) return
     if (!socket) { says({ gone: token }); return }
@@ -44,7 +45,7 @@ class Crew {
         if (m.log) log(...m.log)
         if (m.gone) { this.gones.get(m.gone)?.(); this.gones.delete(m.gone) }
         if (m.land && office) Promise.resolve(office.hears(m.land.m, m.land.name)).then(answer => { if (p.connected) p.send({ land: { n: m.land.n, answer } }, () => {}) }, e => log('trouble', 'land: ' + e.message))
-        if (m.is) { this.is = m.is; this.up = true; yes(this) }
+        if (m.is) { if (!this.up) { this.sent = {}; this.up = true; this.stands() } this.is = m.is; yes(this) }
       })
       p.on('error', e => log('trouble', e.message))
       // Its players lost their lines and dial again; until it is back they find room in the other valleys.
@@ -54,6 +55,8 @@ class Crew {
       })
     })
   }
+  // Tells it what stands on the land; it only gets what is new to it.
+  stands() { const { office } = this.how; if (!office || !this.up) return; const stands = office.news(this.sent); if (this.process.connected) this.process.send({ stands }, () => {}) }
   get owns() { return new Set(this.is.owns) }
   room(n) { return this.is.rooms[this.numbers.indexOf(n)] ?? 0 }
   size(n) { return this.is.sizes[this.numbers.indexOf(n)] ?? 0 }

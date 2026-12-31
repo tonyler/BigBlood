@@ -30,7 +30,7 @@ A change that breaks one of these does not go live. `npm test` and `npm run chec
 - [docs/design.md](docs/design.md): what the game is, its look, what comes next.
 - [docs/multiplayer-limits.md](docs/multiplayer-limits.md): the referee in `v3/server/`, which decides everything that counts. **Read it before changing anything that moves, hits, scores or is carried**: page and referee must be the same version, so a change also goes to the server (`v3/server/update.sh`).
 - [docs/zoning/README.md](docs/zoning/README.md): land plots and protected places. Whoever builds something new in the world runs `tests/zoning.test.js`.
-- [docs/community-mcp.md](docs/community-mcp.md): building with AI, the idea.
+- [docs/studio.md](docs/studio.md): what players build on their plots. It comes as data and only through `v3/src/game/works.js`, never as code.
 - [docs/phone-test.md](docs/phone-test.md): the round to play on real Android phones, and its results.
 
 For every change: read the code and tests it touches, keep the speed rules, make a focused edit, run the tests and a real browser, and write down what was measured and what was not.

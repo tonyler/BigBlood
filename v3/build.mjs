@@ -1,5 +1,7 @@
 // Copies the game and its one library into site/v3, and its page to the site root, which GitHub Pages serves as is.
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import { renew } from './scripts/stamp.mjs'
 await renew()
 const here = new URL('./', import.meta.url), out = new URL('../site/v3/', here), three = new URL('./node_modules/three/', here)
@@ -16,6 +18,15 @@ for (const part of ['core', 'nostr']) await cp(from(`@trystero-p2p/${part}/dist/
 await cp(from('@trystero-p2p/core/LICENSE'), new URL('LICENSE', net))
 await cp(from('@noble/secp256k1/index.js'), new URL('secp256k1.js', net))
 await cp(from('@noble/secp256k1/LICENSE'), new URL('LICENSE-secp256k1', net))
+// What talks to Claude for whoever builds with it (src/builder.js), loaded with the first wish: many small files, laid together
+// as one, and beside it the licences of all that is in it.
+const { metafile: { inputs } } = await build({ stdin: { contents: "export { default } from '@anthropic-ai/sdk'", resolveDir: fileURLToPath(here) }, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', minify: true, metafile: true, logLevel: 'warning', legalComments: 'none', absWorkingDir: fileURLToPath(here), outfile: fileURLToPath(new URL('vendor/anthropic.js', out)) })
+const used = [...new Set(Object.keys(inputs).map(f => /^node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(f)?.[1]).filter(Boolean))].sort(), papers = []
+for (const name of used) {
+  const file = (await readdir(from(name + '/'))).find(f => /^licen[cs]e/i.test(f)), { version, license } = JSON.parse(await readFile(from(name + '/package.json'), 'utf8'))
+  papers.push(`${name} ${version} (${license})\n\n${file ? (await readFile(from(`${name}/${file}`), 'utf8')).trim() : 'Its package holds no text of the licence.'}\n`)
+}
+await writeFile(new URL('vendor/LICENSE-anthropic', out), papers.join('\n' + '-'.repeat(80) + '\n\n'))
 // Workers know no import map, so the library is named by its place; its small half where that is enough.
 const words = text => text.split(',').map(w => w.trim().split(/\s+as\s+/).at(-1)).filter(Boolean)
 const core = new Set(words(/export \{([^}]*)\};?\s*$/.exec(await readFile(new URL('vendor/three.core.js', out), 'utf8'))[1]))

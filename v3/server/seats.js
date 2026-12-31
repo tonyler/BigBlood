@@ -11,7 +11,7 @@ export class Seats {
   constructor(judge) { this.judge = judge }
   // False when the page should be put right.
   sits(p, i, now) {
-    const { judge } = this, { w } = p, seat = Number.isInteger(i) ? p.spots.seats[i] : null
+    const { judge } = this, { w } = p, seat = Number.isInteger(i) ? p.spots.seats[i] : typeof i === 'string' ? judge.world.estate?.seats.get(i) : null
     if (p.seat?.i === i) return true
     const no = !seat ? 'no seat' : w.tumble || w.dive || w.climb || w.vault || w.slip || w.swimming || p.free || p.ride || p.game ? 'busy'
       : hypot(seat.at[0] - w.x, seat.at[2] - w.z) > SEATS.far || abs(seat.at[1] - w.foot) > SEATS.tall ? 'too far'

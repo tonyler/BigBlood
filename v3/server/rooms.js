@@ -7,6 +7,7 @@ import { STAMP } from '../src/game/stamp.js'
 import { Judge, RULES } from './judge.js'
 import { lays } from './races.js'
 import { world } from './world.js'
+import { Estate, plans } from '../src/game/estate.js'
 
 const { max, min } = Math
 // `parcel`: thousandths of a second pictures wait for each other. `home`: lines from one address at once; `knocks`: how many it may open in a row, and `again` seconds for each more.
@@ -27,6 +28,19 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
     line.says(m instanceof Uint8Array ? m : JSON.stringify(m))
   }, undefined, most), { tight: kind => tight(kind), office }), judges = numbers.map(makes)
   lays(valley)
+  // What players have built stands in all valleys alike. One plot after the other, so that no game waits long for it.
+  const estate = valley.estate = new Estate(valley.walls.blocks)
+  let built = {}, busy = Promise.resolve()
+  const stands = ({ of, plots }) => busy = busy.then(async () => {
+    for (const [id, works] of Object.entries(plots)) try {
+      const was = (estate.of(id) ?? '').split(' ')
+      if (works.length) estate.puts(id, of[id], await plans(id, works)); else estate.clears(id)
+      for (const j of every()) j.site(id, works.filter(w => !was.includes(w.work + '.' + w.v)))
+      await new Promise(setImmediate)
+    } catch (e) { log('trouble', `what stands on ${id}: ${e.message}`) }
+    built = of
+    for (const j of every()) j.all({ t: 'built', of })
+  })
   const piled = new Map(), sends = line => { piled.get(line)?.uncork(); piled.delete(line) }, parcels = setInterval(() => { for (const line of piled.keys()) sends(line) }, LIMITS.parcel)
   // How much there is to do. Everybody who plays already goes before whoever wants to come in.
   const every = () => [...judges, ...owns.values()], load = { is: 0, last: performance.eventLoopUtilization() }
@@ -57,7 +71,7 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
       })
       let id = null, left = LIMITS.messages, at = Date.now(), heard = at, back = true
       // Its line has to be known before the judge says the first word.
-      const tell = judge.tell; judge.tell = (to, m) => { if (id === null && m.t === 'you') { id = to; m = { ...m, valley: typeof n === 'string' ? 1 : n + 1, most }; const old = lines.get(to); lines.set(to, line); old?.terminate() } tell(to, m) }
+      const tell = judge.tell; judge.tell = (to, m) => { if (id === null && m.t === 'you') { id = to; m = { ...m, valley: typeof n === 'string' ? 1 : n + 1, most, built }; const old = lines.get(to); lines.set(to, line); old?.terminate() } tell(to, m) }
       let p = null
       try { p = judge.join(ask.get('name') ?? '', key) } catch (e) { log('trouble', e.stack) } finally { judge.tell = tell }
       if (!p) { closes(CLOSES.full); return }
@@ -88,7 +102,7 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
   }
   const beat = setInterval(() => { for (const [word, j] of owns) if (!j.players.size && !j.naps.size) owns.delete(word); for (const j of [...judges, ...owns.values()]) if (j.players.size || j.naps.size) { try { j.step() } catch (e) { log('trouble', e.stack) } } else j.last = null }, 50)
   return {
-    numbers, judges, owns, enters, crowded, busy: () => load.is,
+    numbers, judges, owns, enters, stands, crowded, busy: () => load.is,
     // Places for somebody new. Whoever lost the line a moment ago finds its own still free.
     room: n => { const j = judgeOf(n); return j ? most - j.players.size - j.naps.size : most }, size: n => judgeOf(n)?.players.size ?? 0,
     knows: key => key ? [...owns.keys(), ...numbers].find(n => judgeOf(n).knows(key)) ?? null : null,

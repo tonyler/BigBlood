@@ -254,7 +254,7 @@ test('a line that breaks at the wheel: it is out, the ride is left to all, and i
 })
 
 test('whoever holds a rope may ride, a friend climbs it meanwhile, and driving off ends it', () => {
-  const net = setup(line(80)), a = net.page('Rex'), b = net.page('Ada'), tree = [31.7, 79.84], rope = ropeAt(61.1, 101.9), { at } = a.items[rope]; net.run(1)
+  const net = setup(line(80)), a = net.page('Rex'), b = net.page('Ada'), tree = [37.96, 175.55], rope = ropeAt(61.1, 101.9), { at } = a.items[rope]; net.run(1)
   net.put([a, at.x + 0.6, at.z + 0.6]); assert.ok(a.hold(rope)); net.run(0.8); net.put([a, tree[0] + 4, tree[1]], [b, tree[0], tree[1] + 1.2])
   a.walker.yaw = -EAST; a.walker.pitch = 0.18; a.press = { down: true }; net.run(0.6); a.press = { up: true }; net.run(2); assert.ok(net.at(a).cord?.known, 'caught')
   net.parks(TRUCK, tree[0] + 6, tree[1], EAST); net.clean(a, b)

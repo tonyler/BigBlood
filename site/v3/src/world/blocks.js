@@ -19,14 +19,14 @@ export class Blocks {
     for (const b of boxes) this.add(b)
   }
   // `reach`: how far it moves about its place, along x and z. Its numbers may then change.
-  add(b, [rx, rz] = [0, 0]) {
+  add(b, reach) {
     // Every box is listed in each cell it comes near, so one look-up is enough.
-    for (let i = Math.floor((b[0] - 1 - rx) / CELL); i <= Math.floor((b[2] + 1 + rx) / CELL); i++) for (let j = Math.floor((b[1] - 1 - rz) / CELL); j <= Math.floor((b[3] + 1 + rz) / CELL); j++) {
-      const k = i * 1000 + j
-      if (!this.cells.has(k)) this.cells.set(k, [])
-      this.rocks.delete(k)
-      this.cells.get(k).push(b)
-    }
+    for (const k of this.keys(b, reach)) { if (!this.cells.has(k)) this.cells.set(k, []); this.rocks.delete(k); this.cells.get(k).push(b) }
+  }
+  // Takes one away again that never moved.
+  drop(b) { for (const k of this.keys(b)) { const all = this.cells.get(k), n = all?.indexOf(b) ?? -1; if (n >= 0) { all.splice(n, 1); this.rocks.delete(k) } } }
+  *keys(b, [rx, rz] = [0, 0]) {
+    for (let i = Math.floor((b[0] - 1 - rx) / CELL); i <= Math.floor((b[2] + 1 + rx) / CELL); i++) for (let j = Math.floor((b[1] - 1 - rz) / CELL); j <= Math.floor((b[3] + 1 + rz) / CELL); j++) yield i * 1000 + j
   }
   near(x, z) {
     const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = i * 1000 + j, own = this.cells.get(k) ?? this.none

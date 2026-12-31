@@ -1,0 +1,47 @@
+# The Studio: what players build on their land
+
+Whoever owns a plot, or has it for rent, opens the Studio at the land office or on the map, says what it shall be, how
+large and where, and Claude builds it before their eyes, with **their own key**. What stands there can be changed the
+same way, packed away, put up again or thrown away. Everybody in the world sees it a moment later, without a new page.
+
+## How it is made safe
+
+- **Data, never a program.** A work is a list of pieces in numbers: `box`, `drum`, `ball`, `lathe`, `bar`, `board`, `stairs`,
+  `seat` and `group`, painted with the paints of the valley. [`v3/src/game/works.js`](../v3/src/game/works.js) is the
+  only reader. Shapes are free; no address, no text of code, no model file and no shader gets in.
+- **The referee reads it again.** Pages are not believed: the office (`v3/server/land.js`) checks whose land it is, that
+  the work stays on it, its number of pieces, walls and triangles, that no other work or neighbour is in the way, and the price.
+  Pages and referee make the same walls from the same list.
+- **The key stays in the browser.** The page speaks with Anthropic itself (`v3/src/builder.js`). The referee never sees the key,
+  and it is only remembered if the player ticks the box for it.
+- **How it should look and what is never built** is told to Claude together with the wish (`RULES` in `builder.js`). The page
+  does not show those words, but they are not a secret: anyone can read them in their own browser. They cannot
+  stop somebody who sends a list by hand, so the referee can be told to put a work away:
+  `curl -X POST http://127.0.0.1:8090/land/away/w12`, on the server only.
+
+## What it costs, in play tokens
+
+| | |
+| --- | --- |
+| Something new | 10, and what its pieces cost: more for what is bigger and more detailed |
+| A change | 5, the new pieces, and a quarter of what is taken away |
+| Building over something | like on empty land |
+| Packing away | nothing |
+| Putting it up again | 5 and a quarter of what it is worth |
+| Throwing it away | 5 and a quarter of what it is worth |
+
+When a rent ends, the building is packed away for whoever built it. The next one starts on empty land.
+
+## Limits
+
+Six works on a plot, 24 for one owner, and per work 1500 pieces and 450 walls (`MOST`, `STAND`, `HAVE`). How many
+triangles a plot may show follows its size, at most 36,000. A plot far away shows plainer shapes, and one out of reach is
+taken down again (`src/graphics/works.js`), so that the speed budgets hold with every street built up.
+
+`node check/studio.mjs` in `v3/` plays all of it with a real referee and two real pages. Somebody who only knows the examples
+answers in Claude's place, so nothing is billed.
+
+## Not there yet
+
+- Building from outside the game, with one's own AI agent (MCP). It would send the same lists to the same office.
+- A list of what players find wrong, and somebody who looks at it.

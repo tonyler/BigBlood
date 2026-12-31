@@ -8,21 +8,22 @@ import { RATE, letter } from './game/chain.js'
 // The book is kept by the referee (server/land.js); this only asks and shows the answer. A price is only
 // ever paid when the book still says the same as the screen.
 const { ceil, max, min } = Math
-const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
-const button = (text, act, className = '', key = text) => { const b = el('button', className, text); b.onclick = act; b.dataset.key = key; return b }
+export const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
+export const button = (text, act, className = '', key = text) => { const b = el('button', className, text); b.onclick = act; b.dataset.key = key; return b }
 const days = n => n === 1 ? '1 day' : n + ' days'
-const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>'
+export const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>'
 const paw = '<svg class="token" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 12.3q4.3 2.9 2.3 5-2.3 1-4.6 0-2-2.1 2.3-5zM7.3 11.2h.1M10.3 8.3h.1M13.7 8.3h.1M16.7 11.2h.1"/></svg>'
 const huahua = n => (n * RATE).toLocaleString('en-GB') + ' HUAHUA'
-const costs = (n, after = '') => { const s = el('span', 'costs'); s.innerHTML = paw; s.append(n.toLocaleString('en-GB') + after); return s }
+export const costs = (n, after = '') => { const s = el('span', 'costs'); s.innerHTML = paw; s.append(n.toLocaleString('en-GB') + after); return s }
 const USES = { residential: 'For a home and its garden', commercial: 'For a shop, a café or a stage', community: 'For a hall, a team or a garden for everybody' }
 // Colours on the map: what is on offer, what somebody has, and what is one's own.
 const PAINT = { B: '#f6c927', C: '#f0905a', D: '#8d8494', mine: '#5fb457' }
 const TABS = { 'All plots': () => true, 'For sale': s => s.kind !== 'D' && s.sale !== null && !s.mine, 'To rent': s => s.kind !== 'D' && s.rent !== null && !s.mine, 'Yours': s => s.mine || s.here }
 const EMPTY = { 'For sale': 'Nothing is for sale at the moment.', 'To rent': 'Nothing is to rent at the moment.', 'Yours': 'No land yet. Pick a plot you like, and it can be yours in a minute.' }
-const NO = {
+export const NO = {
   nonsense: 'That did not work. Try it once more.', yours: 'It is yours already.', let: 'Somebody rents it at the moment.', gone: 'It is not on offer any more.', changed: 'The price has just changed. Have another look.',
   poor: 'You do not have enough tokens for that.', long: `Nobody can rent for more than ${LONGEST} days ahead.`, 'not yours': 'It is not yours.', held: 'Somebody is paying for it at this moment. Look again in three minutes.', late: 'It came too late, somebody was faster. You have the sum in play tokens now.',
+  'no room': 'There is no room for it there: it goes over the rope, or too high.', full: 'Six things stand there already. Pack one of them away first.', many: 'You have built as much as anybody may. Throw something away first.', 'too much': 'That is more than this plot can hold. Make it simpler.', faulty: 'The office could not read some of its pieces.',
   unpaid: 'The network has not seen the payment yet. The office keeps looking.', wrong: 'That payment does not fit.', 'no order': 'The office knows nothing of that payment.', away: 'The test network does not answer. Try again in a moment.', 'not sent': 'The network did not take the payment. Nothing was paid.',
   'tokens only': 'Its owner has no wallet, so it costs play tokens.', 'no wallet': 'Sign in with your wallet first.', 'not signed': 'The office could not read the signature. Try it once more.', refused: 'You said no in the wallet. Nothing happened.', wallet: 'The wallet did not answer. Open it and try again.',
   'no keplr': 'There is no Keplr in this browser.', 'other wallet': 'The wallet shows another account now. Sign in again with that one.', 'no coins': 'Not enough test HUAHUA in the wallet for that.', 'no gift': 'The network gives nothing right now. Try again later.', busy: 'One thing after the other, please. Try again in a moment.', quiet: 'The office does not answer. Try again in a moment.'
@@ -39,8 +40,8 @@ const secret = () => {
 
 export class Land {
   // `send(m)` asks the referee, `up()` tells whether there is one; `trunks()`: the trees of the valley, for the maps.
-  constructor(root, { send, up, trunks, open, close, heard = () => {} }) {
-    Object.assign(this, { root, send, up, trunks, told: open, closed: close, heard })
+  constructor(root, { send, up, trunks, open, close, builds = null, heard = () => {} }) {
+    Object.assign(this, { root, send, up, trunks, told: open, closed: close, builds, heard })
     this.open = false; this.tab = 'All plots'; this.plot = PLOTS[0]; this.book = null; this.words = null; this.n = 0; this.waits = null; this.last = -1e9
     this.maps = new Map(); this.todo = []; this.sure = ''; this.days = 7; this.offer = null
     this.answers = new Map(); this.account = false; this.coins = false; this.busy = ''; this.has = null; this.keplr = null
@@ -53,7 +54,8 @@ export class Land {
     this.root.querySelector('.card[aria-pressed=true]')?.focus({ preventScroll: true })
     this.root.querySelector('.card[aria-pressed=true]')?.scrollIntoView({ block: 'center' })
   }
-  hide() { if (!this.open) return; this.open = false; this.root.hidden = true; document.activeElement?.blur?.(); this.closed() }
+  // `on`: another sheet comes in its place.
+  hide(on) { if (!this.open) return; this.open = false; this.root.hidden = true; document.activeElement?.blur?.(); if (!on) this.closed() }
   key(a) {
     if (a.code === 'Escape') { a.preventDefault(); this.hide(); return }
     const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[a.code]
@@ -86,9 +88,15 @@ export class Land {
   wants(what, seconds = 8) {
     return new Promise((yes, no) => {
       if (!this.up()) { no(Error('quiet')); return }
-      const n = ++this.n, late = setTimeout(() => { this.answers.delete(n); no(Error('quiet')) }, seconds * 1000)
-      this.answers.set(n, m => { clearTimeout(late); m.no ? no(Error(m.no)) : yes(m) })
-      this.send({ t: 'land', n, key: this.secret ??= secret(), ...what })
+      let n, again = 0
+      const late = setTimeout(() => { this.answers.delete(n); clearTimeout(again); no(Error('quiet')) }, seconds * 1000)
+      // Whoever asks a lot at once is told to wait a little: that much the page does by itself.
+      const asks = tries => {
+        n = ++this.n
+        this.answers.set(n, m => { if (m.no === 'busy' && tries) { again = setTimeout(asks, 1500, tries - 1); return } clearTimeout(late); m.no ? no(Error(m.no)) : yes(m) })
+        this.send({ t: 'land', n, key: this.secret ??= secret(), ...what })
+      }
+      asks(4)
     })
   }
   // One thing after the other: says what it waits for, then how it went.
@@ -231,6 +239,7 @@ export class Land {
     box.append(this.map(p), el('h2', '', p.name), facts, el('p', 'held', held))
     const go = el('div', 'deal')
     if (this.up()) {
+      if (this.builds && (s.mine ? s.guest === undefined : s.here)) go.append(button('Build on it', () => this.builds(p.id), 'lead', 'build'))
       if (s.mine) this.offers(go, s)
       else {
         if (this.payable(s) && (s.kind !== 'D' || s.here)) {
@@ -287,7 +296,7 @@ export class Land {
       go.append(row)
     }
     const same = o.sale === s.sale && o.rent === s.rent, none = o.sale === null && o.rent === null
-    const b = button(same ? none ? 'Not on offer' : 'On offer' : none ? 'Take it off the market' : 'Put it on offer', () => { if (!this.waits) this.asks({ do: 'offer', plot: p.id, sale: o.sale, rent: o.rent }) }, 'lead', 'offer')
+    const b = button(same ? none ? 'Not on offer' : 'On offer' : none ? 'Take it off the market' : 'Put it on offer', () => { if (!this.waits) this.asks({ do: 'offer', plot: p.id, sale: o.sale, rent: o.rent }) }, '', 'offer')
     b.disabled = same || !!this.waits
     go.append(b)
   }

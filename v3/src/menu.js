@@ -110,7 +110,7 @@ export class Menu {
 // ---- Menus with a controller -------------------------------------------------------------
 // The stick or the cross goes to the nearest button that way; on a slider, left and right move it.
 export function stepTo(roots, [x, y]) {
-  const all = roots.flatMap(r => [...r.querySelectorAll('button,input')]).filter(e => !e.disabled && e.getClientRects().length), at = document.activeElement
+  const all = roots.flatMap(r => [...r.querySelectorAll('button,input,textarea,summary,a')]).filter(e => !e.disabled && e.getClientRects().length), at = document.activeElement
   if (!all.length) return
   if (!all.includes(at)) { all[0].focus(); return }
   if (x && at.type === 'range') { x > 0 ? at.stepUp(2) : at.stepDown(2); at.dispatchEvent(new Event('input', { bubbles: true })); return }
@@ -132,6 +132,6 @@ export function nearest(from, boxes, x, y) {
 }
 export function press() {
   const at = document.activeElement
-  if (at?.matches?.('button,input:not([type=range]):not([type=text])')) { at.click(); return true }
+  if (at?.matches?.('button,input[type=checkbox],summary,a')) { at.click(); return true }
   return false
 }

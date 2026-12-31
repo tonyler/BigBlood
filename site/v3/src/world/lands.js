@@ -1,3 +1,4 @@
+import { PLOTS } from './plots.js'
 import { perlin2 } from './noise.js'
 import { CAMP, RIM, ROAD, SUMMIT, TRACK, horn } from './mountain.js'
 
@@ -291,3 +292,8 @@ export function way(x, z) {
 // The owner's word: nowhere else. valley.glsl.js paints by the same numbers.
 export const SNOWLINE = 78, WHITE = [-302, -688, 74, 100]
 export const cold = (x, z) => 1 - smooth((hypot(x - WHITE[0], z - WHITE[1]) - WHITE[2]) / (WHITE[3] - WHITE[2]))
+// Is a place on building land or on the last metres of the way to its gate, or nearer to it than `room` metres?
+// Nothing grows there but grass.
+const LANE = 18
+const LANES = PLOTS.flatMap(({ at: [a, b, c, d], gate: [x, z] }) => [[a, b, c, d], x === a ? [a - LANE, z - 1, a, z + 1] : x === c ? [c, z - 1, c + LANE, z + 1] : z === b ? [x - 1, b - LANE, x + 1, b] : [x - 1, d, x + 1, d + LANE]])
+export const claimed = (x, z, room = 0) => LANES.some(([a, b, c, d]) => x > a - room && x < c + room && z > b - room && z < d + room)

@@ -70,6 +70,7 @@
 <link rel="modulepreload" href="./v3/src/game/round.js">
 <link rel="modulepreload" href="./v3/src/games.js">
 <link rel="modulepreload" href="./v3/src/land.js">
+<link rel="modulepreload" href="./v3/src/neighbours.js">
 <link rel="modulepreload" href="./v3/src/graphics/karts.js">
 <link rel="modulepreload" href="./v3/src/graphics/splats.js">
 <link rel="modulepreload" href="./v3/src/fighting.js">
@@ -96,6 +97,7 @@
 <link rel="modulepreload" href="./v3/src/graphics/dogs.js">
 <link rel="modulepreload" href="./v3/src/graphics/traces.js">
 <link rel="modulepreload" href="./v3/src/graphics/built.js">
+<link rel="modulepreload" href="./v3/src/graphics/works.js">
 <link rel="modulepreload" href="./v3/src/graphics/folk.js">
 <link rel="modulepreload" href="./v3/src/graphics/guests.js">
 <link rel="modulepreload" href="./v3/src/graphics/chute.js">
@@ -140,6 +142,8 @@
 <link rel="modulepreload" href="./v3/src/world/plots.js">
 <link rel="modulepreload" href="./v3/src/landmap.js">
 <link rel="modulepreload" href="./v3/src/game/chain.js">
+<link rel="modulepreload" href="./v3/src/game/estate.js">
+<link rel="modulepreload" href="./v3/src/world/mason.js">
 <link rel="modulepreload" href="./v3/src/graphics/truck.js">
 <link rel="modulepreload" href="./v3/src/graphics/paint.js">
 <link rel="modulepreload" href="./v3/src/world/hollows.js">
@@ -162,6 +166,7 @@
 <link rel="modulepreload" href="./v3/src/graphics/woods.js">
 <link rel="modulepreload" href="./v3/src/graphics/comic.js">
 <link rel="modulepreload" href="./v3/src/graphics/signs.js">
+<link rel="modulepreload" href="./v3/src/world/masonry.js">
 <link rel="modulepreload" href="./v3/src/world/skyland.js">
 <link rel="modulepreload" href="./v3/src/graphics/plain.js">
 <link rel="modulepreload" href="./v3/src/graphics/buggy.js">
@@ -188,6 +193,7 @@
 <link rel="modulepreload" href="./v3/src/older.js">
 <link rel="modulepreload" href="./v3/src/game/stamp.js">
 <link rel="modulepreload" href="./v3/src/voices.js">
+<link rel="modulepreload" href="./v3/src/game/works.js">
 <link rel="modulepreload" href="./v3/src/world/caves.js">
 <link rel="modulepreload" href="./v3/src/world/sealife.js">
 <link rel="modulepreload" href="./v3/src/world/mouths.js">
@@ -249,17 +255,17 @@ button,.key,strong,h1,h2,h3{font-variant-numeric:lining-nums!important}
 @media(hover:hover){:is(#gear,#dog,#mic):hover{background:#2b4a43}}
 #gear svg,#dog svg{display:block;width:100%;height:100%}
 /* What all menus share. */
-:is(#name,#menu,#arcade,#land,#closet){box-sizing:border-box;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 12px 32px #10201c66}
-:is(#name,#menu,#arcade,#land,#closet,#moves) button{box-sizing:border-box;min-height:40px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:#fffaf0;color:var(--ink);font:700 16px/1.1 var(--text);touch-action:manipulation;cursor:pointer;transition:background .12s}
-@media(hover:hover){:is(#name,#menu,#arcade,#land,#closet,#moves) button:hover{background:var(--shade)}}
-:is(#name,#menu,#arcade,#land,#closet,#moves) button:active{background:#e3d2ab}
-:is(#closet,#moves,#arcade,#land) [aria-pressed=true],:is(#closet,#moves,#arcade,#land) button[aria-pressed=true]:hover{background:var(--sun)}
-:is(#name,#menu,#arcade,#land,#closet) button.lead{background:var(--leaf);color:#fffaf0}
-@media(hover:hover){:is(#name,#menu,#arcade,#land,#closet) button.lead:hover{background:#2f653d}}
-:is(#name,#menu,#arcade,#land,#closet,#moves) :focus-visible,.by-pad :is(#menu,#closet,#moves,#name,#arcade,#land) :focus{outline:3px solid #2f78b8;outline-offset:2px}
-:is(#name,#menu,#arcade,#land,#closet) :is(h1,h2,h3){margin:0;font-family:var(--head);font-weight:800;line-height:1.1}
+:is(#name,#menu,#arcade,#land,#closet,#studio .panel){box-sizing:border-box;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 12px 32px #10201c66}
+:is(#name,#menu,#arcade,#land,#closet,#moves,#studio) button{box-sizing:border-box;min-height:40px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:#fffaf0;color:var(--ink);font:700 16px/1.1 var(--text);touch-action:manipulation;cursor:pointer;transition:background .12s}
+@media(hover:hover){:is(#name,#menu,#arcade,#land,#closet,#moves,#studio) button:hover{background:var(--shade)}}
+:is(#name,#menu,#arcade,#land,#closet,#moves,#studio) button:active{background:#e3d2ab}
+:is(#closet,#moves,#arcade,#land,#studio) [aria-pressed=true],:is(#closet,#moves,#arcade,#land,#studio) button[aria-pressed=true]:hover{background:var(--sun)}
+:is(#name,#menu,#arcade,#land,#closet,#studio .panel) button.lead{background:var(--leaf);color:#fffaf0}
+@media(hover:hover){:is(#name,#menu,#arcade,#land,#closet,#studio .panel) button.lead:hover{background:#2f653d}}
+:is(#name,#menu,#arcade,#land,#closet,#moves,#studio) :focus-visible,.by-pad :is(#menu,#closet,#moves,#name,#arcade,#land,#studio) :focus{outline:3px solid #2f78b8;outline-offset:2px}
+:is(#name,#menu,#arcade,#land,#closet,#studio .panel) :is(h1,h2,h3){margin:0;font-family:var(--head);font-weight:800;line-height:1.1}
 /* Leaves of a menu: words, and a line under the open one. */
-:is(#name,#menu,#arcade,#land,#closet) .tabs{display:flex;gap:20px}
+:is(#name,#menu,#arcade,#land,#closet,#studio .panel) .tabs{display:flex;gap:20px}
 :is(#menu,#arcade,#land,#closet) .tabs button{min-height:38px;padding:0 1px;border:0;border-radius:0;background:none;color:var(--soft);white-space:nowrap}
 :is(#menu,#arcade,#land,#closet) .tabs button:hover{background:none;color:var(--ink)}
 :is(#menu,#arcade,#land,#closet) .tabs :is([aria-selected=true],[aria-pressed=true]){background:none!important;color:var(--ink);box-shadow:inset 0 -3px var(--sun)}
@@ -381,9 +387,36 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 #land .with{display:grid;grid-template-columns:1fr 1fr}#land .with button{min-height:36px;padding:0 6px;font-size:15px}#land .with button:first-child{border-radius:8px 0 0 8px}#land .with button:last-child{border-left:0;border-radius:0 8px 8px 0}
 #land .get{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:46px;border:1.5px solid var(--ink);border-radius:8px;background:var(--leaf);color:#fffaf0;font-weight:700;text-decoration:none}#land .said.wait{color:var(--soft)}
 #land button:disabled{opacity:.5;cursor:default}
+/* The studio (src/studio.js): the land on the left, which one can turn and drag, the plan on the right. */
+#studio{position:fixed;inset:0;z-index:3;--sign:#8a4a2c;--letters:#fff3d0}
+#studio .stage{position:absolute;inset:0;touch-action:none;cursor:grab}#studio .stage:active{cursor:grabbing}
+#studio .panel{position:absolute;top:0;bottom:0;right:0;width:min(calc(47*var(--w)),420px);display:flex;flex-direction:column;overflow:hidden;border-width:0 0 0 2px;border-radius:0}
+#studio header{display:flex;align-items:center;gap:10px;padding:8px max(10px,var(--sr)) 8px 18px;background:var(--sign);border-bottom:2px solid var(--ink);box-shadow:inset 0 3px #ffc93a;color:var(--letters)}
+#studio .name{flex:1;min-width:0;line-height:1.1}#studio .name strong{display:block;font:800 25px/1.1 var(--head)}#studio .name span{font-size:15px;opacity:.85}
+#studio .purse{padding:4px 12px 4px 7px;border:1.5px solid #0004;border-radius:20px;background:#0003;font-weight:700;font-size:17px}
+#studio .costs{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+#studio header .close{width:40px;padding:9px;border:0;background:none;color:var(--letters)}#studio header .close:hover{background:#0003}#studio .close svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#studio .body{flex:1;min-height:0;padding:14px max(16px,var(--sr)) 16px 18px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;display:flex;flex-direction:column;gap:11px}
+#studio p{margin:0;line-height:1.35}#studio h3{font-size:18px}#studio .soft{color:var(--soft);font-size:15px}
+#studio .work{display:grid;gap:2px;padding:9px 12px 11px;border:1.5px solid var(--ink);border-radius:8px;background:#fffaf0}#studio .work.now{box-shadow:inset 0 3px var(--sun)}#studio .work strong{font:800 18px/1.15 var(--head)}
+#studio .acts,#studio .chips{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding-top:6px}#studio .acts button,#studio .chips button{min-height:36px;padding:0 12px;font-size:15px}
+#studio button{display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:pan-y}#studio button.sure:not(.lead){background:#a33a24;color:#fffaf0}#studio button:disabled{opacity:.5;cursor:default}#studio .costs svg{color:var(--ink)}#studio fieldset:disabled :is(textarea,input){opacity:.6}
+#studio .back{align-self:flex-start;min-height:30px;margin:-4px 0 -3px;padding:0;border:0;background:none;color:var(--soft);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#studio fieldset{display:flex;flex-direction:column;gap:16px;min-width:0;margin:0;padding:0;border:0}#studio .part{display:grid;gap:7px;min-width:0}
+#studio :is(textarea,input:not([type=checkbox])){box-sizing:border-box;width:100%;min-height:40px;margin:0;padding:8px 11px;border:1.5px solid var(--ink);border-radius:8px;background:#fffdf7;color:var(--ink);font:500 17px/1.3 var(--text)}
+#studio textarea{display:block;resize:none;scrollbar-width:thin}#studio ::placeholder{color:#8d7a6b;opacity:1}
+#studio .numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;align-items:end}#studio .number>span:first-child{display:block;padding-bottom:3px;font-size:15px}
+#studio .count{display:grid;grid-template-columns:28px 1fr 28px}#studio .count button{padding:0;font-size:19px}#studio .count button:first-child{border-radius:8px 0 0 8px;border-right:0}#studio .count button:last-child{border-radius:0 8px 8px 0;border-left:0}
+#studio .count input{border-radius:0;padding:0 2px;text-align:center;font-weight:700;font-variant-numeric:lining-nums tabular-nums;appearance:textfield}#studio .count input::-webkit-inner-spin-button{appearance:none;margin:0}
+#studio details{display:grid}#studio details[open]>:not(summary){margin-top:8px}#studio summary{cursor:pointer;border-radius:4px}#studio summary h3{display:inline}
+#studio .line{display:flex;justify-content:space-between;align-items:center;gap:12px}#studio .check{display:flex;align-items:center;gap:8px;cursor:pointer}#studio .check input{width:18px;height:18px;margin:0;accent-color:var(--leaf)}#studio a{color:#2f653d;font-weight:700}
+#studio .with{display:grid;grid-template-columns:1fr 1fr}#studio .with button{flex-direction:column;gap:1px;min-height:46px;padding:0 6px}#studio .with small{font-weight:500;font-size:14px;color:var(--soft)}#studio .with [aria-pressed=true] small{color:inherit}#studio .with button:first-child{border-radius:8px 0 0 8px}#studio .with button:last-child{border-left:0;border-radius:0 8px 8px 0}
+#studio .foot{display:grid;gap:9px;padding:11px max(16px,var(--sr)) max(13px,var(--sb)) 18px;border-top:1px solid var(--line);background:#f1e4c680}#studio .foot button{min-height:46px}#studio .two{display:grid;grid-template-columns:auto 1fr;gap:8px}
+#studio .much{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font-weight:700;font-variant-numeric:lining-nums tabular-nums}#studio .much i{box-sizing:border-box;height:11px;border:1.5px solid var(--ink);border-radius:6px;background:#fffdf7;overflow:hidden}#studio .much u{display:block;height:100%;background:var(--sun)}#studio .much .over u{background:#c8503c}
+#studio .said{font-weight:700;color:#a33a24}#studio .said.good{color:#2f653d}#studio .said.wait{color:var(--soft)}
 @keyframes rise{0%{opacity:0;margin-top:16px}}
 @media(prefers-reduced-motion:reduce){#arcade.result{animation:none}}
-@media(max-height:560px){:is(#arcade,#land) header{padding:5px 8px 5px 16px}:is(#arcade,#land) .name strong{font-size:22px}:is(#arcade,#land) .name span{display:none}:is(#arcade,#land) .cards{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;padding:12px}:is(#arcade,#land) .title{padding-top:5px;font-size:15px}:is(#arcade,#land) .detail{padding:12px 14px;gap:8px}:is(#arcade,#land) .detail>canvas{display:none}:is(#arcade,#land) h2{font-size:22px}:is(#arcade,#land) p{line-height:1.25}#arcade .goals{padding:5px 0;font-size:15px}#arcade .goal svg{width:16px}#arcade.result{width:min(calc(92*var(--w)),620px)}#arcade .done{padding:14px 20px;gap:5px}#arcade .done h2{font-size:25px}#arcade .done .on{margin-top:-4px}#arcade .big{font-size:38px}#arcade .big .coin{width:34px;height:34px}#arcade .done .go{grid-template-columns:repeat(4,auto)}#arcade .done .go button{min-height:42px;font-size:15px}#land .deal>button,#land .row>button.lead{min-height:40px}#land .facts li{padding:2px 0}#land .deal{gap:6px}}
+@media(max-height:560px){:is(#arcade,#land) header{padding:5px 8px 5px 16px}:is(#arcade,#land) .name strong{font-size:22px}:is(#arcade,#land) .name span{display:none}:is(#arcade,#land) .cards{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;padding:12px}:is(#arcade,#land) .title{padding-top:5px;font-size:15px}:is(#arcade,#land) .detail{padding:12px 14px;gap:8px}:is(#arcade,#land) .detail>canvas{display:none}:is(#arcade,#land) h2{font-size:22px}:is(#arcade,#land) p{line-height:1.25}#arcade .goals{padding:5px 0;font-size:15px}#arcade .goal svg{width:16px}#arcade.result{width:min(calc(92*var(--w)),620px)}#arcade .done{padding:14px 20px;gap:5px}#arcade .done h2{font-size:25px}#arcade .done .on{margin-top:-4px}#arcade .big{font-size:38px}#arcade .big .coin{width:34px;height:34px}#arcade .done .go{grid-template-columns:repeat(4,auto)}#arcade .done .go button{min-height:42px;font-size:15px}#land .deal>button,#land .row>button.lead{min-height:40px}#land .facts li{padding:2px 0}#land .deal{gap:6px}#studio header{padding-top:5px;padding-bottom:5px}#studio .name strong{font-size:21px}#studio .body{padding-top:9px;gap:8px}#studio fieldset{gap:12px}#studio .foot{gap:6px;padding-top:7px;padding-bottom:max(8px,var(--sb))}#studio .foot button{min-height:40px}}
 /* Over a mini game: three, two, one, and who is how far. */
 #count{position:fixed;z-index:2;top:30%;left:0;right:0;text-align:center;font:800 min(calc(34*var(--h)),190px)/1 var(--head);font-variant-numeric:lining-nums;color:var(--sun);-webkit-text-stroke:min(calc(2*var(--h)),11px) #2e1e1a;paint-order:stroke fill;pointer-events:none;animation:count .9s cubic-bezier(.2,1.6,.4,1) both}#count.last{color:#7be08a}
 @keyframes count{0%{transform:scale(2.2);opacity:0}30%{transform:scale(1);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
@@ -451,11 +484,11 @@ body.dressing>#crowd,body.dressing>#mic{display:none}
 #turn p{margin:0;padding:12px 20px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);font-weight:700}
 #turn svg{width:150px;height:150px}
 #turn svg g{transform-origin:60px 60px;animation:turn 2.6s ease-in-out infinite}
-body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#count,#ranks,#track,#fight,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
+body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#studio,#count,#ranks,#track,#fight,#closet,#moves,#bag,#name,#crowd,#tags,#chat){display:none!important}
 /* The phone will not turn: the page does. Its top is the right edge of the screen. */
 .laid{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--w:1dvh;--h:1vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
 .laid #turn{display:none}
-.laid :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul,#menu .body,#arcade .cards,#arcade .card,#arcade canvas,#arcade .detail,#land .cards,#land .card,#land canvas,#land .detail){touch-action:pan-x pan-y}
+.laid :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul,#menu .body,#arcade .cards,#arcade .card,#arcade canvas,#arcade .detail,#land .cards,#land .card,#land canvas,#land .detail,#studio .body,#studio button){touch-action:pan-x pan-y}
 /* The keyboard comes up over the page's right half: the form moves once and stays, or the button would run from the finger. */
 .laid #name.typed{right:auto;left:max(5%,var(--sl))}
 }
@@ -482,6 +515,7 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#count,#ran
 <section id="menu" aria-label="Controls and settings" hidden></section>
 <section id="arcade" aria-label="Mini games" hidden></section>
 <section id="land" aria-label="Land office" hidden></section>
+<section id="studio" aria-label="The Studio: build on your land" hidden></section>
 <div id="count" role="status" hidden></div>
 <canvas id="track" aria-hidden="true" hidden></canvas>
 <ol id="ranks" aria-label="Who is how far" hidden></ol>
@@ -498,7 +532,7 @@ if(old)fail()
 onunhandledrejection=fail
 onerror=fail
 </script>
-<script type="importmap">{"imports":{"@trystero-p2p/core":"./v3/vendor/trystero/core/index.mjs","@trystero-p2p/nostr":"./v3/vendor/trystero/nostr/index.mjs","@noble/secp256k1":"./v3/vendor/trystero/secp256k1.js"}}</script>
+<script type="importmap">{"imports":{"@anthropic-ai/sdk":"./v3/vendor/anthropic.js","@trystero-p2p/core":"./v3/vendor/trystero/core/index.mjs","@trystero-p2p/nostr":"./v3/vendor/trystero/nostr/index.mjs","@noble/secp256k1":"./v3/vendor/trystero/secp256k1.js"}}</script>
 <script type="module" src="./v3/src/main.js"></script>
 </body>
 </html>

@@ -24,6 +24,8 @@ import { over } from '../src/game/round.js'
 import { ground } from '../src/world/terrain.js'
 import { Games } from './games.js'
 import { Races } from './races.js'
+import { plot } from '../src/game/land.js'
+import { lot, stands } from '../src/game/works.js'
 
 // The referee of one valley. A page sends what its player presses, sixty small wishes a second; the
 // dog is moved here, by the game's own rules, and what comes out is the truth for everybody. A page that
@@ -289,6 +291,20 @@ export class Judge {
     if (w.climb) { w.climb = null; return }
     spots.look(w)
     if (spots.near?.vine) spots.grab(w, spots.near.vine)
+  }
+  // Where something new stands on a plot everybody steps out to the gate, so nobody is ever walled in.
+  // Who sat on what is gone now stands there.
+  site(id, works) {
+    const p = plot(id), l = lot(p), s = [0, 1, 0, -1][l.quarter], c = [1, 0, -1, 0][l.quarter], spots = works.map(w => { const { x, z, quarter } = stands(p, w), [wide, , deep] = w.size; return [x, z, (quarter % 2 ? deep : wide) / 2 + 0.4, (quarter % 2 ? wide : deep) / 2 + 0.4] })
+    let n = 0
+    for (const o of this.players.values()) {
+      if (o.game) continue
+      const { place } = o, lost = typeof o.seat?.i === 'string' && !this.world.estate?.seats.has(o.seat.i), inside = place.foot < p.floor + p.high + 3 && spots.some(([x, z, a, b]) => abs(place.x - x) < a && abs(place.z - z) < b)
+      if (!inside && !lost) continue
+      if (inside) { const side = ((n++ % 5) - 2) * 0.7, x = p.gate[0] + 1.4 * s + side * c, z = p.gate[1] + 1.4 * c - side * s; Object.assign(place, { x, z, foot: ground(x, z) }) }
+      this.stays(o); this.fix(o, '', 0, true)
+      Object.assign(place, { x: o.w.x, foot: o.w.foot, z: o.w.z })
+    }
   }
   // `force`: also what it does besides walking is over, its seat for instance.
   // `drop`: nor what it did after that. `why` nothing: not wrong, but put somewhere, as at the start of a mini game.

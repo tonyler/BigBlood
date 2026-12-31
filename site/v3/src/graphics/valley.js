@@ -185,6 +185,7 @@ export class Valley {
     this.plainer = new Plainer(this.light)
     this.ahead = 0; this.was = null                       // see `moving`
     this.shades = []                                      // what throws the shadows of what is built, see built.js
+    this.mown = []                                        // the plots near by that somebody has built on, see works.js
     this.solids = []                                      // [mesh, its paint, its paint in the mirror], see built.js
     this.springs = new Float32Array(records.length / 2)
     this.flat = new Float32Array(records.length / 8)     // 1 under a car, then it gets up again
@@ -484,6 +485,7 @@ export class Valley {
       const grass = kind === KIND.grass, low = grass || kind === KIND.corn
       const end = grass ? v[at + 3] * reach * 1.12 : kind === KIND.limb || (kind >= KIND.pad && kind !== KIND.shrub) ? 44 : kind === KIND.rock ? this.pebbled(v[at + 3], far, zoom) : far
       if (d >= end * end) continue
+      if (supple && this.mown.length && this.floored(v[at], v[at + 2])) continue
       const pad = (grass ? 1.2 : 4) * scale
       if (!inView(x, v[at + 1] - ey, z, pad) && !(mirrored && !low && inView(x, wet - v[at + 1], z, pad))) continue
       const lean = supple ? clamp(4 - d * 0.25, 0, 1) : 0
@@ -601,7 +603,7 @@ export class Valley {
         if (d >= end * end || !tilled && thin && d > 400 && (at >> 3) % 3 === 0 || !inView(x, v[at + 1] - ey, z, 2 * scale)) continue
         // Every bed of a field counts, or it would have holes; its plants give way one by one.
         if (tilled) { this.bed(v, at, d / (zoom * zoom), clamp((end - sqrt(d)) / 9, 0.05, 1), ex, ey, ez, feet, inView, scale); continue }
-        if (feet && between(v, at, feet, ex, ez, 0.75 * v[at + 3])) continue
+        if (feet && between(v, at, feet, ex, ez, 0.75 * v[at + 3]) || this.mown.length && this.floored(v[at], v[at + 2])) continue
         this.plant(d / (zoom * zoom), v, at, 0, 0, 1, clamp((end - Math.sqrt(d)) / 9, 0.05, 1))
       }
     }
@@ -617,13 +619,16 @@ export class Valley {
         const x = v[at] - ex, z = v[at + 2] - ez, d = x * x + z * z, end = v[at + 3] * this.quality.grass * 1.12, tint = v[at + 7]
         if (d >= end * end || !inView(x, v[at + 1] - ey, z, 1.2 * scale)) continue
         // Seen from behind the dog, nothing stands between.
-        if (feet && between(v, at, feet, ex, ez, 0.95)) continue
+        if (feet && between(v, at, feet, ex, ez, 0.95) || this.mown.length && this.floored(v[at], v[at + 2])) continue
         this.tufts.add(v, at, 0, 0)
         if (d < this.quality.blades ** 2) this.blades.add(v, at, 0, 0)
         if (d < 961 && tint * 53 % 1 > 0.965) this.flowers.add(v, at, 0, 0)
       }
     }
   }
+
+  // Whether a player's floor lies there: nothing low grows through it.
+  floored(x, z) { for (const h of this.mown) if (h.on(x, z)) return true; return false }
 
   // A car presses plants flat and pushes aside what stands next to it. Grass gets up soon, corn hardly.
   press(at, kind, dt) {

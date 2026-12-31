@@ -35,7 +35,7 @@ import { Bag } from './bag.js'
 import { Company } from './company.js'
 import { referee } from './referee.js'
 import { Lobby } from './lobby.js'
-import { page } from './sideways.js'
+import { WRITES, page } from './sideways.js'
 import { Stick } from './stick.js'
 import { Low, Pad } from './pad.js'
 import { DRAWS, glyph, thing } from './glyphs.js'
@@ -59,6 +59,7 @@ import { aloft } from './world/arenas.js'
 import { Round } from './game/round.js'
 import { Games, Score, SHOPS, Track } from './games.js'
 import { Land } from './land.js'
+import { Neighbours } from './neighbours.js'
 import { event as kicked } from './graphics/karts.js'
 import { burst } from './graphics/splats.js'
 import { Fighting } from './fighting.js'
@@ -152,9 +153,21 @@ const over = {
   close() { document.body.classList.remove('paused'); catchMouse() }
 }
 const games = new Games($('#arcade'), { arcade, stages, ...over })
-const land = new Land($('#land'), { send: m => company.net.raw(JSON.stringify(m)), up: () => company.boss && company.net.up, trunks: () => records, heard: done => play(done === 'offer' ? 'stow' : 'beep', { gain: 1.4, rate: 1.3 }), ...over })
+const land = new Land($('#land'), { send: m => company.net.raw(JSON.stringify(m)), up: () => company.boss && company.net.up, trunks: () => records, heard: done => play(done === 'offer' ? 'stow' : 'beep', { gain: 1.4, rate: 1.3 }), builds, ...over })
 company.land = m => land.hears(m)
-const sheet = () => games.open ? games : land.open ? land : null
+// What players have built, see neighbours.js.
+const neighbours = new Neighbours({ blocks: walls.blocks, spots, asks: id => land.wants({ do: 'works', plot: id }, 20), works: () => view.works, haze: QUALITY[grade].haze })
+company.built = of => neighbours.hears(of)
+// The studio (studio.js), which only comes with the first who builds.
+let studio = null
+async function builds(id) {
+  try {
+    const { Studio } = await import('./studio.js')
+    studio ??= window.sunvale.studio = new Studio($('#studio'), { land, neighbours, works: () => view.works, camera: () => view.camera, page, blink, ...over })
+    land.hide(true); studio.show(id, watch)
+  } catch { land.words = ['The studio is closed at the moment. Try again in a minute.', false]; land.draw() }
+}
+const sheet = () => games.open ? games : land.open ? land : studio?.open ? studio : null
 for (const g of [paintball, dodgeball]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
 // A white blink between two places.
 const blink = () => { flash.style.animation = 'none'; void flash.offsetWidth; flash.style.animation = '' ; flash.hidden = false }
@@ -304,7 +317,7 @@ let began = false
 function begun() { if (began || !inside || page.waits) return; began = true; setTimeout(() => { aside.style.opacity = 0 }, 5000) }
 addEventListener('pointerdown', begun); addEventListener('keydown', begun)
 let strode = 0, freed = -1e9
-const typing = a => !inside || a.target?.matches?.('input[type=text]')
+const typing = a => !inside || a.target?.matches?.(WRITES)
 
 const turnView = () => { if (arcade.game?.inside) return; if (walker.ride?.car || arcade.game === parkour) watch.outside = !watch.outside; else closet.view.click() }
 const playing = () => inside && !menu.open && !sheet() && !watch.dressing
@@ -835,6 +848,8 @@ function frame(t) {
   listen(dt)
   watch.update(walker, dt, paws.zoom > 1.01)
   watch.jolt(walker, paws, dt, calm.matches)
+  studio?.update(watch, dt, calm.matches)
+  neighbours.update(watch, t / 1000)
   company.mic.hear()
   acting.talk = company.mic.loud
   const doing = company.after(dt, { ...acting.read(walker, grip, dt), dance: dancing ? 1 : 0, calm: calm.matches, touch: heart.touch })
@@ -860,7 +875,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, heart, ages, course, parkour, racing, paintball, dodgeball, arcade, games, land, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, heart, ages, course, parkour, racing, paintball, dodgeball, arcade, games, land, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

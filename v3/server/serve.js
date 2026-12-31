@@ -15,7 +15,13 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
   const homes = new Map(), knocks = new Map(), numbers = crews.flatMap(c => c.numbers).sort((a, b) => a - b), crewOf = n => crews.find(c => c.numbers.includes(n))
   const http = createServer((q, a) => {
     // The whole book, for this computer only: update.sh carries it over. A web server in front says for whom it asks.
-    if (q.url === '/land' && !q.headers['x-real-ip'] && !q.headers['x-forwarded-for'] && office) { a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(office.text()); return }
+    // For whoever looks after this computer only: the whole book, and taking away what should not stand there:
+    // curl -X POST http://127.0.0.1:8090/land/away/w12
+    if (/^\/land(\/|$)/.test(q.url) && !q.headers['x-real-ip'] && !q.headers['x-forwarded-for'] && !q.headers.origin && office) {
+      const away = q.method === 'POST' && /^\/land\/away\/(w\d{1,15})$/.exec(q.url)?.[1]
+      if (away ? !office.away(away) : q.url !== '/land') { a.writeHead(404).end(); return }
+      a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(away ? '{"away":true}\n' : office.text()); return
+    }
     if (q.url !== '/health') { if (hand) hand(q, a); else a.writeHead(404).end(); return }
     a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: crews.every(c => c.up !== false), players: numbers.map(n => crewOf(n).size(n)), most, busy: Math.round(max(...crews.map(c => c.busy())) * 100), cores: crews.length, ...office && { land: office.counts() } }))
   })
@@ -54,7 +60,9 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
 }
 // Both in one process.
 export async function serve({ slow, valley, log, most, office = new Office({ log }), ...more } = {}) {
-  const crew = rooms({ slow, valley, log, most, office: (m, name, answers) => { Promise.resolve(office.hears(m, name)).then(answers, e => log?.('trouble', 'land: ' + e.message)) } }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e })
+  const crew = rooms({ slow, valley, log, most, office: (m, name, answers) => { Promise.resolve(office.hears(m, name)).then(answers, e => log?.('trouble', 'land: ' + e.message)) } }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e }), sent = {}
+  office.stands = () => crew.stands(office.news(sent))
+  await office.stands()
   return { port: at.port, office, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
@@ -63,7 +71,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // CHAIN: where the Chihuahua test network answers, as seen from here. It may come and go; without it land costs play tokens.
   const chain = new Chain(process.env.CHAIN || null, { log }), office = new Office({ folder: process.env.STATE_DIRECTORY || null, seed: process.env.SEED || 'land.json', chain, log })
   chain.looks(); if (chain.url) setInterval(() => chain.looks(), 60000).unref()
-  const how = { office, host, port: PORT ? +PORT : undefined, most, pages: PAGES?.split(',') ?? [] }, s = cores > 1 ? await door({ ...how, crews: await (await import('./crews.js')).crews(cores, { most, log, office }) }) : await serve({ ...how, log })
+  const all = cores > 1 && await (await import('./crews.js')).crews(cores, { most, log, office })
+  if (all) office.stands = () => { for (const c of all) c.stands() }
+  const how = { office, host, port: PORT ? +PORT : undefined, most, pages: PAGES?.split(',') ?? [] }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log })
   for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); process.exit(0) })
   console.log(`The referee listens on port ${s.port}, on ${cores} ${cores > 1 ? 'cores' : 'core'}`)
 }

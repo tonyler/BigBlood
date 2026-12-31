@@ -1,0 +1,78 @@
+// node check/studio.mjs: one player buys a plot and builds on it in a real Chrome, another one stands before it and sees it go up.
+// In place of Claude somebody answers who only knows the examples (src/world/samples.js); nothing is billed. Not part of npm test.
+// PICTURES=folder: what it looks like at every step.
+process.env.FLAGS = '--host-resolver-rules= --disable-background-timer-throttling --disable-renderer-backgrounding'
+const { writeFileSync } = await import('node:fs'), { createServer } = await import('node:http'), { hand } = await import('../server/copy.js'), { serve } = await import('../server/serve.js'), { Office } = await import('../server/land.js'), { SAMPLES } = await import('../src/world/samples.js'), { PLOTS } = await import('../src/world/plots.js'), { page, end, within } = await import('./chrome.mjs')
+within(45)
+const office = new Office(), wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms))
+const say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a), must = (ok, what) => { say(ok ? 'fine:  ' : 'BROKEN:', what); if (!ok) wrong.push(what) }
+const HEADS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, asked = []
+const claude = createServer(async (q, r) => {
+  if (q.method === 'OPTIONS') { r.writeHead(204, HEADS).end(); return }
+  let body = ''; for await (const c of q) body += c
+  const m = JSON.parse(body), last = m.messages.at(-1).content; asked.push({ key: q.headers.authorization, text: last })
+  if (/wrong/.test(q.headers.authorization)) { r.writeHead(401, { ...HEADS, 'content-type': 'application/json' }).end('{"type":"error","error":{"type":"authentication_error","message":"no"}}'); return }
+  r.writeHead(200, { ...HEADS, 'content-type': 'text/event-stream' })
+  const e = (type, more) => r.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...more })}\n\n`), lines = /flag/.test(last) ? [{ do: 'bar', from: [0, 5.6, 0], to: [0, 5.78, 0], r: 0.04, paint: 'metal 8a8f96' }, { do: 'ball', at: [0, 4.7, 4], r: 0.12, paint: 'metal f3bf2b' }] : [{ do: 'title', text: 'Red cottage' }, ...SAMPLES[0].list]
+  e('message_start', { message: { id: 'm', type: 'message', role: 'assistant', model: m.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 900, output_tokens: 1 } } }); await wait(1500)
+  e('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })
+  for (const p of lines) { e('content_block_delta', { index: 0, delta: { type: 'text_delta', text: JSON.stringify(p) + '\n' } }); await wait(60) }
+  e('content_block_stop', { index: 0 }); e('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 6000 } }); e('message_stop', {}); r.end()
+})
+await new Promise(y => claude.listen(0, '127.0.0.1', y))
+const plot = PLOTS.find(p => p.name === 'East Gate 3'), [x0, z0, x1, z1] = plot.at, middle = [(x0 + x1) / 2, (z0 + z1) / 2]
+let first
+try {
+  const place = await serve({ port: 0, most: 4, slow: true, hand, office })
+  const comes = async (name, wide, high) => {
+    const p = await page('low', '', `http://127.0.0.1:${place.port}/`)
+    await p.until('return!!window.sunvale', 330, 'the page'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true }); await p.ask('Emulation.setDeviceMetricsOverride', { width: wide, height: high, deviceScaleFactor: 1, mobile: false })
+    await p.run(`window.s=sunvale;await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='${name}';f.requestSubmit();await __step(3);blind(true);let t=performance.now();setInterval(()=>{const n=performance.now();if(window.still||n-t<40)return;__now(Math.min(100,n-t));t=n},8)
+      window.press=(k,at='#studio')=>{const b=[...document.querySelectorAll(at+' [data-key]')].find(b=>b.dataset.key===k);if(!b||b.disabled)throw Error('no button '+k);b.click()};window.said=()=>document.querySelector('#studio .said')?.textContent??''
+      window.writes=(q,v)=>{const i=document.querySelector('#studio '+q);i.value=v;i.oninput?.();i.onchange?.()}`)
+    await p.until('return s.company.net.up', 120, 'the referee'); say(name, 'is in')
+    p.shot = async what => { if (!process.env.PICTURES) return; await p.run('window.still=true;blind(false);s.view.valley.sunAt=null;await __step(1)'); const { data } = await p.ask('Page.captureScreenshot', { format: 'png' }); await p.run('blind(true);window.still=false'); writeFileSync(`${process.env.PICTURES}/${name}-${what}.png`, Buffer.from(data, 'base64')) }
+    return p
+  }
+  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.still=true'), comes('Bo', 640, 360)); await a.run('window.still=false')
+  await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.book', 120, 'the book'); await a.run("press('buy','#land')"); await a.run("press('buy','#land')")
+  await a.until("return !!document.querySelector('#land [data-key=build]')", 90, 'the button').catch(async e => { throw Error(e.message + ' It says: ' + await a.run("return document.querySelector('#land').innerText")) }); must(true, 'the plot is bought'); await a.run("press('build','#land')")
+  await a.until('return s.studio?.open&&!!s.studio.standing&&s.studio.k===1', 120, 'the studio'); await a.shot('1-home')
+  await a.run(`s.studio.base='http://127.0.0.1:${claude.address().port}';press('new');s.studio.draft.size=[8.4,5.8,8.4];s.studio.changed();press('ask')`); must(/Say first/.test(await a.run('return said()')), 'it asks what it shall be')
+  await a.run("writes('textarea','A cottage with a red roof');press('ask')"); must(/need a key/.test(await a.run('return said()')), 'it asks for the key')
+  await a.run("writes('input[type=password]','wrong');press('ask')"); await a.until("return/does not know this key/.test(said())", 120, 'the wrong key'); must(true, 'a wrong key is named')
+  await a.run("writes('input[type=password]','sk-test');press('ask')"); await a.until('return s.studio.job?.n>12||/There it is/.test(said())', 120, 'the first pieces'); await a.shot('2-grows')
+  await a.until("return/There it is/.test(said())", 120, 'all pieces'); must((await a.run('return s.studio.draft.list.length')) === SAMPLES[0].list.length, 'all of its pieces are there'); must(asked.at(-1).key === 'Bearer sk-test' && asked.at(-1).text.includes('red roof'), 'with the player’s own key')
+  must((await b.run('return Object.keys(s.neighbours.of).length')) === 0, 'nobody else sees the plan')
+  // A hand on the house pulls it, a hand beside it turns the view.
+  await a.ask('Page.bringToFront'); await a.run("window.hand=[];for(const t of ['down','move','up','cancel'])s.studio.stage.addEventListener('pointer'+t,e=>hand.push(t+' '+e.clientX+' '+e.clientY+(s.studio.hands.get(e.pointerId)?.takes?' holds':'')))")
+  const mouse = (type, x, y) => a.ask('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 })
+  const drags = async (from, to) => { await mouse('mousePressed', ...from); for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8); await wait(40) } await mouse('mouseReleased', ...to) }
+  const centre = await a.run('return [(innerWidth-s.studio.panel.offsetWidth)/2,innerHeight*0.55]'), sees = () => a.run('return [...s.studio.draft.at,s.studio.view.turn]')
+  const was = await sees(); await drags(centre, [centre[0] + 90, centre[1] - 30]); const moved = await sees(); must(Math.hypot(moved[0] - was[0], moved[1] - was[1]) > 1 && moved[2] === was[2], `dragged from ${was.slice(0, 2)} to ${moved.slice(0, 2)}`); if (moved[0] === was[0]) say(await a.run('return JSON.stringify([hand,!!s.studio.job,s.studio.busy,s.studio.hands.size,s.studio.k])'))
+  await drags([40, 600], [160, 600]); const turned = await sees(); must(turned[2] !== moved[2] && turned[0] === moved[0], 'the view turns, the house stays'); await a.shot('3-moved')
+  await a.run("press('build')"); must(/^Yes, for/.test(await a.run("return document.querySelector('#studio [data-key=build]').textContent")), 'it asks once more')
+  const before = await a.run('return s.land.tokens'); let t = Date.now(); await a.run("press('build')"); await a.until("return/stands/.test(said())", 120, 'built'); const price = before - await a.run('return s.land.tokens')
+  must(price === 113, `it cost ${price} tokens`); must(office.counts().works === 1, 'the office has it')
+  await b.until(`return !!s.neighbours.of['${plot.id}']`, 120, 'told'); must(true, `the other one was told within ${((Date.now() - t) / 1000).toFixed(1)} s`)
+  must(await a.run(`return s.view.works.all.has('${plot.id}')`), 'and it never left the picture')
+  await a.shot('4-built')
+  // Bo walks there, without a new page: it is drawn, and its walls hold.
+  const seen = `s.neighbours.estate.plots.has('${plot.id}')`; if (!await b.run('return ' + seen)) await b.until('return ' + seen, 120, 'put up for the other one')
+  must(await b.run(`return s.view.works.all.has('${plot.id}')&&s.walker.walls.blocks.near(${middle[0]},${middle[1]}).length>0`), 'it stands for the other one, walls too')
+  // A change, a nail in the wall for it, and into the store.
+  const [work] = Object.keys(office.book.works)
+  await a.run(`press('change ${work}')`); await a.until('return !!s.studio.draft?.old', 120, 'the change'); await a.run("writes('textarea','Put a little flag on it');press('ask')"); await a.until("return/There it is/.test(said())", 120, 'the change by Claude'); must(asked.at(-1).text.includes('flag'), 'Claude changes what is there')
+  const less = await a.run('return s.studio.draft.price'); must(less > 0 && less < 40, `the change costs ${less}`); await a.run("press('build')"); await a.run("press('build')"); await a.until("return/^Done/.test(said())", 120, 'changed')
+  await b.until(`return s.neighbours.estate.of('${plot.id}')===${JSON.stringify(office.book.built()[plot.id])}`, 120, 'the change arrives'); must(true, 'the other one has the change too'); await a.shot('5-changed')
+  // Out of the studio, and in at the door.
+  await a.run("press('close')"); await a.until('return !s.studio.open&&s.studio.k===0', 120, 'out'); must(await a.run("return !document.body.classList.contains('paused')&&s.watch.over===0"), 'back in the valley ' + await a.run("return document.body.className+' '+s.watch.over"))
+  await a.run(`s.land.show('${plot.id}');press('build','#land')`); await a.until('return s.studio.open&&s.studio.k===1&&!!s.studio.standing', 120, 'in again'); await a.run(`press('pack ${work}')`); await a.until("return/packed away/.test(said())", 120, 'packed')
+  await b.until(`return !${seen}&&!s.view.works.all.has('${plot.id}')`, 120, 'gone'); must(true, 'packed away it is gone for everybody'); await a.shot('6-packed')
+  await a.run(`press('up ${work}')`); await a.until('return !!s.studio.draft', 120, 'the store'); await a.run("press('build')"); await a.run("press('build')"); await a.until("return/stands/.test(said())", 120, 'up again'); await b.until('return ' + seen, 120, 'up for the other one'); must(true, 'and up again')
+  // Who comes new sees it at once.
+  await b.close(); const c = await comes('Cy', 640, 360); await c.until('return s.view.works.all.size===1', 120, 'the late one'); must(true, 'whoever comes later sees it')
+  for (const p of [a, c]) must(!p.errors.length, 'errors: ' + (p.errors.slice(0, 3).join(' | ') || 'none'))
+  must(!b.errors.length, 'errors: ' + (b.errors.slice(0, 3).join(' | ') || 'none'))
+} catch (e) { must(false, e.stack); if (first) say(await first.run("return JSON.stringify([s.studio.panel.innerText,s.studio.busy,s.land.up(),s.land.book?.works,s.studio.standing?.map(w=>w.work),s.studio.of,s.neighbours.of])").catch(String)) }
+claude.close(); await end(wrong.length ? 1 : 0)
