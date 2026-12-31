@@ -36,6 +36,12 @@ test('stairs lead to the top of the great pyramid', () => {
   assert.equal(go(w, ONE, [[-3, 0]]), ''); assert.ok(Math.abs(w.foot - ONE[3] - 25) < 0.1)
 })
 
+test('the smooth coat of the small pyramid can be walked up, on all four sides', () => {
+  for (const [x, z] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    const w = stand(THREE, x * 8.3, z * 8.3, 10); w.helps = false
+    assert.equal(go(w, THREE, [[x * 1.9, z * 1.9]], 20), ''); assert.ok(Math.abs(w.foot - THREE[3] - 15) < 0.35, 'on top, ' + (w.foot - THREE[3]).toFixed(1))
+  }
+})
 test('every pyramid can be climbed tier by tier', () => {
   for (const [site, z, high, to] of [[ONE, 36, 25, 3.4], [TWO, 22.5, 12, 3.4], [THREE, 19, 15, 1.8]]) {
     const w = stand(site, 7, z, 0)

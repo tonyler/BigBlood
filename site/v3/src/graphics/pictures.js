@@ -3,7 +3,7 @@ import { face, lay, write } from './letters.js'
 import { bone, head, star } from './doodles.js'
 import { POSTERS } from './posters.js'
 
-const { PI, min, sin, cos } = Math
+const { PI, max, min, sin, cos } = Math
 
 // Letters as large as fit into w by h around x, y.
 const fit = (g, text, x, y, w, h, font) => write(g, lay(g, text, font, x, y, w, h))
@@ -78,6 +78,15 @@ export const PICTURES = {
       (x, y, r) => { for (let k = -1; k < 2; k++) g.fillRect(x + k * r * 0.35 - r * 0.07, y - r * 0.5, r * 0.14, r) },
       (x, y, r) => { g.beginPath(); g.arc(x, y - r * 0.3, r * 0.27, 0, 7); g.stroke(); g.fillRect(x - r * 0.06, y, r * 0.12, r * 0.65); g.fillRect(x - r * 0.4, y + r * 0.12, r * 0.8, r * 0.12) }
     ]
+    // Cut into the stone itself, one below the other: dark where it is deep, light on its lower edge.
+    if (what.startsWith('carved')) {
+      g.fillStyle = '#' + what.slice(7); g.fillRect(0, 0, w, h)
+      const n = max(1, Math.round(h / w)), r = min(w, h / n) * 0.54
+      g.lineWidth = r * 0.13; g.lineCap = g.lineJoin = 'round'
+      for (const [colour, off] of [['rgba(255,240,205,.75)', 0.05], ['#94703f', 0]]) { g.strokeStyle = colour; g.strokeRect(r * (0.1 + off), r * (0.1 + off), w - r * 0.2, h - r * 0.2) }
+      for (const [colour, off] of [['rgba(255,240,205,.75)', 0.05], ['#7a5532', 0]]) for (let i = 0; i < n; i++) { g.fillStyle = g.strokeStyle = colour; small[i * 5 % small.length](w / 2 + off * r, (i + 0.5) * h / n + off * r, r) }
+      return
+    }
     // A dog from the side, upright, paws ahead: the way one drew them then.
     const dog = (x, y, r, kilt, holds) => {
       g.fillStyle = INK

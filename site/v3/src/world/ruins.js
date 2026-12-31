@@ -1,9 +1,9 @@
 import { Kit, finish } from './kit.js'
 import { SITES } from './lands.js'
 import { land } from './terrain.js'
-import { flight, mound } from './mounds.js'
+import { casing, flight, mound } from './mounds.js'
 import { trampoline } from './course.js'
-import { GOLD, PALE, SAND, TORCH, WARM, crown, fallen, gate, heap, jar, needle, torch, watcher } from './relics.js'
+import { GOLD, PALE, SAND, TORCH, WARM, crown, fallen, gate, heap, jar, needle, rubble, torch, watcher } from './relics.js'
 import { HARBOUR } from './harbour.js'
 import { JUNGLE } from './jungle.js'
 import { HAMLETS } from './hamlets.js'
@@ -30,12 +30,13 @@ const GREAT = { half: 33, step: 1.2, tiers: 25 }
 const HALL = [[-1.1, -31, 1.1, -6, 3, 5], [-6, -6, 6, 6, 3, 11], [-1.1, 6, 1.1, 24, 9, 11]]
 function great(shell, inside, blind) {
   const { half, step, tiers } = GREAT, top = half - step * (tiers - 1)
-  mound(shell, inside, { ...GREAT, rooms: HALL, stone: SAND, walls: WARM, floor: PALE })
+  mound(shell, inside, { ...GREAT, rooms: HALL, loose: 0.3, stone: SAND, walls: WARM, floor: PALE })
   // Up to the door, and on the west side all the way to the top.
   shell.within(0, 0, -(half - 2 * step) - 7.5, 0, k => flight(k, 3, 3, 7.5, 'blocks e6c48c 1.5 .25'))
   shell.within(-(half + step), 0, 0, 90, k => flight(k, 2.6, tiers, half + step - top, 'blocks e6c48c 1.3 .25'))
   gate(shell, -(half - 3 * step), 3, 2.2, 2); shell.within(0, 0, 0, 180, k => gate(k, -(half - 9 * step), 9, 2.2, 2))
   blind.box(0, 3, -(half - 3 * step) + 0.7, 2.2, 2, 0.05, '2c2030', { bevel: 0 }).box(0, 9, half - 9 * step - 0.7, 2.2, 2, 0.05, '2c2030', { bevel: 0 })
+  rubble(shell, half, 90)
   crown(shell, tiers, 1.25, 2.6)
   for (const [x, z] of [[-3.1, -3.1], [3.1, -3.1], [3.1, 3.1]]) shell.ware(PARACHUTE, x, tiers + 0.14, z)
   shell.ware(BINOCULARS, -3.1, tiers + 0.05, 3.1)
@@ -98,8 +99,9 @@ const box = (i, j, a, b) => [spot(Math.min(i, a)) - WIDE / 2, spot(Math.min(j, b
 export const MAZE = [[-WIDE / 2, -19, WIDE / 2, spot(0), 2, 4], ...PATHS.map(l => box(...l)), [-3, -3, 3, 3, 2, 5], [-WIDE / 2, 2, WIDE / 2, spot(5) + WIDE / 2, 2, 4], [-1.3, -1.3, 1.3, 1.3, 5, 12]]
 function labyrinth(shell, inside, blind) {
   const { half, step, tiers } = FLAT
-  mound(shell, inside, { ...FLAT, rooms: MAZE, stone: 'blocks d8a868 1.6 1', walls: 'blocks c89a60 1.2 .5', floor: PALE })
+  mound(shell, inside, { ...FLAT, rooms: MAZE, loose: 0.3, stone: 'blocks d8a868 1.6 1', walls: 'blocks c89a60 1.2 .5', floor: PALE })
   shell.within(0, 0, -(half - step) - 5, 0, k => flight(k, 2.6, 2, 5, 'blocks e6c48c 1.3 .25'))
+  rubble(shell, half, 60)
   gate(shell, -(half - 2 * step), 2, WIDE, 2)
   blind.box(0, 2, -(half - 2 * step) + 0.7, WIDE, 2, 0.05, '2c2030', { bevel: 0 }).box(0, tiers - 0.3, 0, 2.6, 0.05, 2.6, '2c2030', { bevel: 0 })
   for (const s of [-1, 1]) { needle(shell, s * 3.2, -28, 5); for (const [a, b] of [[s * 1.55, 0], [0, s * 1.55]]) shell.box(a, tiers, b, a ? 0.4 : 3.5, 0.22, a ? 2.7 : 0.4, 'e6c48c', { bevel: 0.04, solid: true }) }
@@ -117,7 +119,8 @@ function labyrinth(shell, inside, blind) {
 // ---- The small one, whose tip is still whole -----------------------------------------------
 const SMALL = { half: 17, step: 1.05, tiers: 15 }
 function small(shell) {
-  mound(shell, null, { ...SMALL, stone: 'blocks e8c488 1.5 1' })
+  mound(shell, null, { ...SMALL, loose: 0.3, stone: 'blocks e8c488 1.5 1' })
+  casing(shell, SMALL, 9, 'f6e8c8'); rubble(shell, SMALL.half, 40)
   crown(shell, SMALL.tiers, 1.05, 2)
   shell.ware(PARACHUTE, 1.8, SMALL.tiers + 0.14, 0).ware(CORN, -1.8, SMALL.tiers + 0.07, 0)
   fallen(shell, [[-20, 3, 1.1], [6, -20, 0.8], [19.4, -8, 1]])
@@ -141,6 +144,7 @@ function buried(k) {
   let n = 0
   for (let i = 0; i < index.length; i += 3) if (!(under(index[i]) && under(index[i + 1]) && under(index[i + 2]))) for (let j = 0; j < 3; j++) index[n++] = index[i + j]
   index.length = n
+  k.squeeze()
 }
 // `kit` makes an empty kit for the pictures; walls, wares and signs go where it says.
 // One place after the other: after each, whoever asked may do something else first.

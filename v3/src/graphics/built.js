@@ -94,6 +94,10 @@ ${shadow}
 #define is(k) (abs(kind-k)<.5)
 // A thin line that stays calm far away.
 float seam(float d,float w,float px){return (1.-smoothstep(w,w+px*1.5,d))*min(1.,2.*w/px);}
+// A crack runs where the noise v is one half, equally thin wherever it goes.
+float split(float v,float px){return seam(abs(v-.5)/max(.35,fwidth(v)/px),.007,px);}
+// Where a joint between two stones of a row is, instead of at a whole number.
+float joint(float n,float row){return n+.44*(hash(vec2(n+.5,row*3.+1.))-.5);}
 float disc(vec2 p,float r,float px){return 1.-smoothstep(r-px,r+px,length(p));}
 #ifdef ARENA
 ${heaven}
@@ -221,15 +225,32 @@ void main(){
   base*=.90+.18*hash(vec2(floor(x),row));
   base=mix(base,base*.62,seam(min(min(u,.72-u),min(w,.5-w)),.006,px));
  }else if(is(BLOCKS)){
-  // Great stones, laid long ago: at.x long and at.y high, worn at their edges.
+  // Great stones, laid long ago: at.x long and at.y high, worn at their edges, and no two alike: their
+  // joints wander, and some are two flat ones. With at.x below 0 it is one stone by itself.
+  bool alone=at.x<0.;vec3 bare=base;
   vec2 size=max(at,vec2(.2));
-  float row=floor(p.y/size.y+.002),x=p.x/size.x+.5*mod(row,2.)+.35*hash(vec2(row,7.)),u=fract(x)*size.x,w=fract(p.y/size.y+.002)*size.y;
-  float each=hash(vec2(floor(x),row)),worn=.045*volume(rest*3.7)*fine;
+  float row=floor(p.y/size.y+.002),x=p.x/size.x+.5*mod(row,2.)+.35*hash(vec2(row,7.)),n=floor(x),a=joint(n,row),b=joint(n+1.,row);
+  if(x<a){n-=1.;b=a;a=joint(n,row);}else if(x>b){n+=1.;a=b;b=joint(n+1.,row);}
+  float each=alone?-at.x:hash(vec2(n,row)),high=size.y,w=fract(p.y/size.y+.002)*high;
+  if(size.y>.6&&each>.80){float cut=high*(.36+1.4*(each-.80));if(w<cut)high=cut;else{w-=cut;high-=cut;each-=.55;}}
   base*=.84+.22*each+.16*(paint(p*.55)-.5);
+  base*=mix(vec3(1.),vec3(1.05,.97,.90),fract(each*7.3)*.8);
   base*=1.+.16*(paint(p*vec2(3.,8.)+each*9.)-.5)*fine;
-  float gap=max(0.,min(min(u,size.x-u),min(w,size.y-w))-worn);
-  base=mix(base,base*.50,seam(gap,.012,px)*.85);
-  base*=1.+.10*seam(abs(gap-.05),.02,px)*fine;
+  if(!alone){
+   vec2 edge=min(vec2((x-a)*size.x,w),vec2((b-x)*size.x,high-w));
+   float round_=min(.16,.3*high)*(.4+fract(each*5.7)),worn=.03*volume(rest*3.7)*fine;
+   float gap=max(0.,(edge.x<round_&&edge.y<round_?round_-length(round_-edge):min(edge.x,edge.y))-worn);
+   base=mix(base,base*.50,seam(gap,.012,px)*.85);
+   base*=1.+.10*seam(abs(gap-.05),.02,px)*fine;
+  }
+  // Wind and sand: paler at the upper edge, dark where the shade stays.
+  if(!level)base*=1.+.13*(smoothstep(.35,.05,high-w)-smoothstep(.30,.04,w))*step(.4,size.y);
+  // Some are cracked.
+  base*=1.-.30*step(.80,fract(each*3.1))*split(volume(rest*1.15+.12*volume(rest*9.)+each*5.),px)*fine;
+  // From close by: pits in the stone, but no blots before one's nose.
+  base*=1.-(.13*smoothstep(.70,.80,volume(rest*vec3(26.,44.,26.)))+.10*(volume(rest*vec3(7.,38.,7.))-.5))*smoothstep(.4,1.6,far)*(1.-smoothstep(2.,8.,far));
+  // Round a worn edge the way along it turns, and stones drawn there would only flicker.
+  base=mix(base,bare,smoothstep(.008,.03,px/(far+1.)));
  }else if(is(PLASTER)){
   base*=1.+.12*(paint(p*1.3)-.5)+.07*(paint(p*vec2(5.,9.))-.5)*fine;
  }else if(is(CLOTH)){

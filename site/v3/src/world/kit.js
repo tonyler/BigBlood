@@ -44,6 +44,19 @@ export class Kit {
     if (Array.isArray(this.index)) this.index = new (this.corners < 65536 ? Uint16Array : Uint32Array)(this.index)
     return this
   }
+  // Corners that no triangle asks for any more are let go of, before it is built.
+  squeeze() {
+    const used = new Uint8Array(this.corners), to = new Uint32Array(this.corners), marks = this.signs.filter(m => m.kit === this)
+    for (const i of this.index) used[i] = 1
+    for (const m of marks) used.fill(1, m.at, m.at + 4)
+    let n = 0
+    for (let i = 0; i < used.length; i++) if (used[i]) {
+      if (n < i) for (const [list, size] of [[this.places, 3], [this.ways, 3], [this.tints, 4], [this.looks, 3]]) list.copyWithin(n * size, i * size, (i + 1) * size)
+      to[i] = n++
+    }
+    this.corners = n; for (const m of marks) m.at = to[m.at]
+    for (let i = 0; i < this.index.length; i++) this.index[i] = to[this.index[i]]
+  }
   take() {
     const { places: position, ways: normal, tints: tint, looks: look, index } = this.fit()
     this.places = this.ways = this.tints = this.looks = null
@@ -89,6 +102,19 @@ export class Kit {
     const p = paint(colour), [ux, uy, uz] = b.map((v, i) => v - a[i]), [vx, vy, vz] = d.map((v, i) => v - a[i])
     const q = [a, b, c, d].map(([x, y, z]) => this.corner(x, y, z, uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx, p))
     this.index.push(q[0], q[1], q[2], q[0], q[2], q[3])
+    return this
+  }
+  // A slab that looks along z, with worn edges: `line` goes round it anticlockwise as [x, y], and its first side, on the
+  // ground, is never seen. `front` says for every x how far out it stands, and it reaches back to `back`.
+  slab(line, front, back, worn, colour) {
+    const p = paint(colour), n = line.length, away = line.map(([x, y], i) => { const [u, v] = line[(i + 1) % n], l = hypot(u - x, v - y); return [(v - y) / l, (x - u) / l] }), first = this.corners
+    line.forEach(([x, y], i) => { const [a, b] = away[(i + n - 1) % n], [c, d] = away[i], t = worn / (1 + a * c + b * d), low = i < 2 ? 0 : b + d; this.corner(x - (a + c) * t, y - low * t, front(x), 0, 0, 1, p) })
+    for (let i = 1; i + 1 < n; i++) this.index.push(first, first + i, first + i + 1)
+    for (let i = 1; i < n; i++) {
+      const [a, b] = away[i], j = (i + 1) % n, o = this.corners
+      for (const [x, y] of [line[i], line[j]]) for (const z of [front(x) - worn, back]) this.corner(x, y, z, a, b, 0, p)
+      this.index.push(first + i, o, o + 2, first + i, o + 2, first + j, o, o + 1, o + 3, o, o + 3, o + 2)
+    }
     return this
   }
   // Something to bump into and stand on, from low to top. With a rise it is a flight of stairs: `top` is then where x0 or z0 is.
@@ -168,7 +194,14 @@ export class Kit {
       line.forEach(([r, h], i) => { const a = slope(max(0, i - 1)), b = slope(min(i, line.length - 2)), n = [a[0] + b[0], a[1] + b[1]]; for (let k = 0; k <= sides; k++) { const s = sin(k / sides * 2 * PI), c = cos(k / sides * 2 * PI); this.corner(x + r * s, y + h, z + r * c * flat, n[0] * s, n[1], n[0] * c, p) } })
       for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < sides; k++) { const o = first + i * row + k; if (line[i][0] > 1e-6) this.index.push(o, o + 1, o + row); if (line[i + 1][0] > 1e-6) this.index.push(o + row, o + 1, o + row + 1) }
     } else for (let i = 0; i + 1 < line.length; i++) {
-      const own = slope(i), first = this.corners
+      const own = slope(i), first = this.corners, [r0, h0] = line[i], [r1, h1] = line[i + 1]
+      // A flat lid is a fan round one corner in its middle.
+      if (h0 === h1 && min(r0, r1) < 1e-6) {
+        this.corner(x, y + h0, z, 0, own[1], 0, p)
+        for (let k = 0; k < sides; k++) this.corner(x + max(r0, r1) * sin(k / sides * 2 * PI), y + h0, z + max(r0, r1) * cos(k / sides * 2 * PI) * flat, 0, own[1], 0, p)
+        for (let k = 0; k < sides; k++) { const a = first + 1 + k, b = first + 1 + (k + 1) % sides; r0 < r1 ? this.index.push(a, first, b) : this.index.push(a, b, first) }
+        continue
+      }
       for (let k = 0; k <= sides; k++) {
         const s = sin(k / sides * 2 * PI), c = cos(k / sides * 2 * PI)
         for (const [[r, h], n] of [[line[i], own], [line[i + 1], own]]) this.corner(x + r * s, y + h, z + r * c * flat, n[0] * s, n[1], n[0] * c, p)
@@ -242,6 +275,7 @@ export class Kit {
 export class Plan extends Kit {
   corner() { return 0 }
   face() { return this }
+  slab() { return this }
   board() { return this }
   bar() { return this }
   sign() { return this }
