@@ -31,7 +31,7 @@ test('a payment is written down as the network wants it', () => {
   const doc = chain.sendDoc({ from: ANN.at, to: chain.HOUSE_WALLET, amount: chain.coins(380), memo: chain.memo('a<b'), gas: 134400, fee: 67200000, number: '18204943060953645028', sequence: 300 })
   assert.equal(chain.coins(1000), '10000000000000')
   assert.match(new TextDecoder().decode(chain.amino(doc)), /^\{"account_number":"18204943060953645028","chain_id":"woofnet-6","fee":\{"amount":\[\{"amount":"67200000","denom":"uhuahua"\}\],"gas":"134400"\},"memo":"Sunvale land a\\u003cb","msgs"/)
-  const raw = chain.sealed(doc, chain.bytes(ANN.key), new Uint8Array(64)), text = new TextDecoder('latin1').decode(raw)
+  const raw = chain.sealed(doc, chain.bytes(ANN.key), new Uint8Array(64)), text = Buffer.from(raw).toString('latin1')
   for (const word of ['/cosmos.bank.v1beta1.MsgSend', ANN.at, chain.HOUSE_WALLET, 'Sunvale land a<b', '/cosmos.crypto.secp256k1.PubKey']) assert.ok(text.includes(word), word)
   assert.ok(text.includes(String.fromCharCode(0x18, 0xac, 0x02)), 'its place in the row'); assert.ok(text.includes(String.fromCharCode(0x10, 0x80, 0x9a, 0x08)), 'the gas')
 })
