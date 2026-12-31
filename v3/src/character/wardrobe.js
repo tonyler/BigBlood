@@ -265,7 +265,7 @@ function covers(name) {
 }
 
 // Each piece is made once and kept: corners of 10 numbers, their triangles and their bones.
-const made = new Map()
+const made = new Map(), slim = (e, n) => new (n < 65536 ? Uint16Array : Uint32Array)(e)
 // A thread of its own that sews ahead, see tailor.js, and what it was asked for and has not brought yet.
 let tailor = null
 const asked = new Set()
@@ -290,7 +290,7 @@ function piece(part, name, hat) {
   if (part === 'hair') sew(mesh, lid ? (x, y, z) => cut(draw(x, y, z), y - lid - 0.012) : draw, [-0.36, 0.42, -0.34, 0.36, 1.30, 0.26], 'hair', { paint: STRANDS, cell: 0.0125 })
   else draw(mesh)
   const n = mesh.corners, ride = RIDES[part]
-  const out = { n, v: new Float32Array(mesh.v), e: new Uint32Array(mesh.e), bones: new Uint8Array(n * 4), share: new Float32Array(n * 4) }
+  const out = { n, v: new Float32Array(mesh.v), e: slim(mesh.e, n), bones: new Uint8Array(n * 4), share: new Float32Array(n * 4) }
   for (let i = 0; i < n; i++) {
     const o = i * 10, x = mesh.v[o], y = mesh.v[o + 1], z = mesh.v[o + 2], c = ride ? [[BONE[ride], 1]] : part === 'body' ? carriers(x, y, z) : worn(part, name, x, y, z, mesh.v[o + 6], i < mesh.loose)
     c.forEach(([b, w], k) => { out.bones[i * 4 + k] = b; out.share[i * 4 + k] = w })
@@ -324,7 +324,7 @@ function plainer(part, name, hat, cell) {
     out.bones.set(bones.subarray(i * 4, i * 4 + 4), k * 4); out.share.set(full.share.subarray(i * 4, i * 4 + 4), k * 4)
   })
   for (let c = 0; c < full.e.length; c += 3) { const a = seat[full.e[c]], b = seat[full.e[c + 1]], d = seat[full.e[c + 2]]; if (a !== b && b !== d && a !== d) out.e.push(a, b, d) }
-  out.e = new Uint32Array(out.e)
+  out.e = slim(out.e, out.n)
   thinned.set(key, out)
   return out
 }

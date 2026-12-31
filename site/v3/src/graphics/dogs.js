@@ -339,6 +339,11 @@ export class Dog {
     for (const level of [...levels.some(Boolean) ? [] : [2], best, soon]) while (!levels[level] && performance.now() < until) this.make(level)
     // The finest is large: it goes once the dog is well out of reach.
     if (levels[0] && (d > 60 * close || least === 2) && levels[2]) { levels[0].dispose(); levels[0] = null }
+    // What was made ahead of time for somebody who then walked on was never drawn, so its lists still lie in the page:
+    // it goes sooner, though not at the very border, where it would be made again at once.
+    const idle = fits(d / 2.2)
+    for (let level = 0; level < idle; level++) if (levels[level]?.index.array && this.skin.geometry !== levels[level]) levels[level] = null
+    if (this.making?.level < idle) this.making = null
     const use = levels[best] ? best : [0, 1, 2].filter(k => levels[k]).sort((a, b) => Math.abs(a - best) - Math.abs(b - best))[0]
     if (use !== undefined && this.skin.geometry !== levels[use]) this.put(use)
   }

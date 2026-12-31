@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CHOICES, LOGO, POTS, TABS, colours, surprise, tidy } from '../src/character/looks.js'
 import { dress, shapeless } from '../src/character/wardrobe.js'
-import { short } from '../src/graphics/dogs.js'
+import { Dog, short } from '../src/graphics/dogs.js'
 import { BONES } from '../src/character/huahua.js'
 import { Body, Doing, MOVES } from '../src/character/moves.js'
-import { Vector3 } from 'three'
+import { Scene, Vector3 } from 'three'
 import { Watch, room } from '../src/game/watch.js'
 import { ground } from '../src/world/terrain.js'
 
@@ -152,4 +152,16 @@ test('BUDGET: the short numbers of a body say the same as the long ones, in two 
   assert.deepEqual([...s.index], [...d.index])
   const bytes = [s.position, s.rest, s.normal, s.info, s.carry, s.share].reduce((b, [l]) => b + l.byteLength, s.index.byteLength), was = Object.entries(d).reduce((b, [k, l]) => b + (['position', 'rest', 'normal', 'info', 'bones', 'share', 'index'].includes(k) ? l.byteLength : 0), 0)
   assert.ok(bytes < was * 0.7, `${bytes} of ${was}`)
+})
+
+test('a shape made ahead for a dog nobody then looked at does not lie about', () => {
+  const dog = new Dog(new Scene(), { uniforms: {} }), near = 9, some = () => dog.levels.map(l => !!l).join()
+  dog.wear(LOGO, '', true)
+  const all = d => { for (let i = 0; i < 3; i++) dog.sharpen(d, Infinity) }, looked = g => { for (const a of [...Object.values(g.attributes), g.index]) a.onUploadCallback() }
+  all(near * 1.4); assert.equal(some(), 'true,true,true', 'the finest is made before one is there')
+  looked(dog.levels[1])
+  all(near * 1.9); assert.equal(some(), 'true,true,true', 'a step back changes nothing')
+  all(near * 2.4); assert.equal(some(), 'false,true,true', 'whoever walks on leaves nothing behind')
+  all(near * 6.5); assert.equal(some(), 'false,true,true', 'what the chip has stays there')
+  dog.clear()
 })
