@@ -32,8 +32,10 @@ try {
     const wrong = path.filter(([x, y, z]) => x > west + 0.06 && x < east - 0.06 && z > north + 0.06 && z < south - 0.06 && y < HIGH - 0.06).length
     return { n: bends.length, wrong, where: `${bends.length} bends ${bends.map(b => b.map(v => v.toFixed(1)).join()).join(' | ')}, ${wrong} of ${path.length} places in the hedge`, top: Math.max(0, ...bends.map(b => b[1])) }
   }
-  const i = rope(61.1, 101.9), { at } = judge.items?.[i] ?? { at: { x: 61.1, z: 101.9 } }
-  a.puts(at.x + 0.6, at.z + 0.6); await wait(800); await a.run('await tap("KeyE")'); must(await until(() => a.run('return !!line()')), 'Rex has a rope')
+  const i = rope(61.1, 101.9), { at } = judge.item(i)
+  a.puts(at.x + 0.6, at.z + 0.6); await wait(800)
+  for (const up of [-0.3, -0.5, -0.7, -0.9]) if (!await a.run('return !!s.hand.near')) { await a.run(`looks(${at.x},${at.z},${up})`); await wait(300) }
+  await a.run('await tap("KeyE")'); must(await until(() => a.run('return !!line()')), 'Rex has a rope')
   const throws = async (x, z, up, t) => { await a.run(`looks(${x},${z},${up});button('#throw','pointerdown')`); await wait(t); await a.run("button('#throw','pointerup')"); await wait(1800) }
   // Past the corner, then round it.
   a.puts(east + 0.7, south + 2.2); await wait(600); await throws(east + 0.7, north - 6, 0.05, 350)
