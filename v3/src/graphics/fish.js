@@ -101,7 +101,7 @@ export class Fish {
       if (!tip || tip.distanceTo(eye) > SEES) continue
       if (line && bobs.count < LINES) {
         // Far away the float is drawn larger: whoever fishes has to see it tremble.
-        const [x, y, z] = fishing.floats(id, tip), far = hypot(x - tip.x, z - tip.z), big = min(3, max(1, eye.distanceTo(d.set(x, y, z)) / 5)), tight = line.k === 'fight' ? 0 : line.k === 'bite' ? 0.02 : 0.07
+        const [x, y, z] = fishing.floats(id, tip), far = hypot(x - tip.x, z - tip.z), big = min(4, max(1, eye.distanceTo(d.set(x, y, z)) / 3.5)), tight = line.k === 'fight' ? 0 : line.k === 'bite' ? 0.02 : 0.07
         bobs.setMatrixAt(bobs.count++, place.compose(d.set(x, y, z), q.setFromEuler(e.set(0, 0, line.k === 'fight' ? 0.5 * sin(fishing.time * 9) : 0.12 * sin(fishing.time * 1.7 + x))), size.setScalar(big)))
         this.draws(tip, { x, y: y + 0.16 * big, z }, max(0, min(tight * far, (tip.y - y) * 0.4)), eye)
       }
