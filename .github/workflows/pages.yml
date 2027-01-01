@@ -42,9 +42,6 @@ jobs:
             echo "::error::site/ is not what v3/ builds. Run 'npm run build' in v3/ and commit site/."
             exit 1
           fi
-      # A real Chrome plays it and compares what it costs with check/budget.json: see the speed rules in AGENTS.md.
-      - run: npm run check
-        timeout-minutes: 22
       - id: pack
         run: echo "name=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -52,8 +49,29 @@ jobs:
         with:
           path: site
           name: ${{ steps.pack.outputs.name }}
+  # A real Chrome plays the committed site and compares what it costs with check/budget.json: see the speed
+  # rules in AGENTS.md. One computer for each quality, all at the same time; tests/rules.test.js knows if one is missing.
+  budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        quality: [pocket, phone]
+    defaults:
+      run:
+        working-directory: v3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm run check ${{ matrix.quality }}
+        timeout-minutes: 22
   publish:
-    needs: check
+    needs: [check, budget]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
