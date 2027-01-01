@@ -1,6 +1,6 @@
 // node check/live.mjs [address]: the published game, two whole pages in a real Chrome, in a valley of their own on the live referee.
 // They meet, one walks, the other one sees it, and a jump from the console is put back. Not part of npm test.
-process.env.FLAGS = '--host-resolver-rules= ' + (process.env.FLAGS ?? '')
+process.env.FLAGS = '--host-resolver-rules= --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows ' + (process.env.FLAGS ?? '')
 const {page,end,within}=await import('./chrome.mjs'); within(8)
 const t0=Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms)),say=(...a)=>console.log(((Date.now()-t0)/1000).toFixed(0)+'s',...a)
 let bad=0;const must=(ok,w)=>{say(ok?'fine:  ':'BROKEN:',w);if(!ok)bad++}

@@ -27,8 +27,10 @@ try {
   must(await until(async () => await a.run('return s.company.friends.length===1') && await b.run('return s.company.friends.length===1')) !== null, 'they are together')
   for (const p of [a, b]) if (!p.dog()) say(p.name, 'is away:', await p.run('const n=s.company.net;return[n.state,n.tries,n.line?.readyState,n.friends?.size].join()'))
   await part('walk', async () => {
+    // On the road, where nothing stands in the way.
+    puts(a, -2, 76, 1.2); await wait(1500)
     const f = await a.run('return frames'), from = a.dog().walked, was = a.dog().fixed; await wait(3000); say('pictures a second:', ((await a.run('return frames') - f) / 3).toFixed(1))
-    await a.run('w.yaw+=1;key("KeyW")'); await wait(4000); await a.run('await tap("Space")'); await wait(2000); await a.run('key("KeyW",false)'); await wait(1500)
+    await a.run('w.yaw=Math.PI;key("KeyW")'); await wait(4000); await a.run('await tap("Space")'); await wait(2000); await a.run('key("KeyW",false)'); await wait(1500)
     const went = a.dog().walked - from; must(went > 6, `it walked ${went.toFixed(1)} m at the referee`); must(await apart(a) < 0.1, `page and referee are ${(await apart(a)).toFixed(3)} m apart`)
     must(a.dog().fixed === was, `put right ${a.dog().fixed - was} times`)
     const [x, z] = await b.run('const f=s.company.friends[0];return[f.x,f.z]'); must(Math.hypot(x - a.dog().w.x, z - a.dog().w.z) < 0.3, 'the other page sees it there')
@@ -107,7 +109,7 @@ try {
     await names(w, other); must(await until(() => m.vote === other.id) !== null, 'a button names a dog'); await wait(400); await names(w, t); must(await until(() => m.vote === t.id) !== null, 'and the vote can be changed')
     for (const p of [a, b]) if (p !== w) await names(p, p.dog() === t ? other : t); if (c === t) says({ do: 'vote', n: 0 }); else says({ do: 'vote', n: t.id })
     must(await until(() => on(w, "q.phase==='end'&&q.now.over.why==='named'")) !== null, 'the thief is caught'); judge.leave(c.id)
-    for (const p of [a, b]) { await p.run("[...document.querySelectorAll('#case .foot button')].find(b=>b.textContent==='Leave')?.click()"); must(await until(() => on(p, '!q.in&&!q.things.length&&document.querySelector("#case").hidden')) !== null, `${p.name} leaves, and nothing of it is left`) }
+    for (const p of [a, b]) { await until(() => p.run("const b=[...document.querySelectorAll('#case .foot button')].find(b=>b.textContent==='Leave');b?.click();return !!b")); must(await until(() => on(p, '!q.in&&!q.things.length&&document.querySelector("#case").hidden')) !== null, `${p.name} leaves, and nothing of it is left`) }
   })
   for (const [kind, what] of [['race', 'kart'], ['sled', 'sled']]) await part(kind, async () => {
     await starts(kind); const k = a.dog().game.plays.kart, from = k.s; await press(a, 'KeyW', true); await wait(4000); must(k.speed > 3, `the ${what} goes ${k.speed.toFixed(1)} m/s at the referee`)
