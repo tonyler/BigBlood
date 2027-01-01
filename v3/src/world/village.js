@@ -316,7 +316,7 @@ const BUILD = {
       for (const s of [-1, 1]) k.box(s * 2.95, 0, -5.52, 4.2, 0.94, 0.1, wood, { solid: true }).box(s * 2.95, 0.94, -5.52, 4.3, 0.05, 0.16, GOLD)
       k.box(0, 0, -10.95, 1.3, 0.012, 0.75, 'cloth b8483a', FLAT).box(0, 0, -2.45, 1.3, 0.012, 4.4, 'cloth b8483a', FLAT)
       // The way in: who greets, what is on, and something to drink before it begins.
-      counter(k, -4.5, -2.6, 0, { w: 2.2, colour: 'planks 34466e', top: 'grain e8c890' }); k.dog(-4.5, -3.3, 0, { name: 'Herald', look: LOOKS.crier, doing: { wave: 1 }, lines: ['Welcome to the Town Howl! Sit down and you hear everybody.', 'Something to say? Take a seat and raise your paw. The host calls you.', 'Want to host? The curtain on the left of the stage. If nobody is up there, it is yours.'] })
+      counter(k, -4.5, -2.6, 0, { w: 2.2, colour: 'planks 34466e', top: 'grain e8c890' }); k.dog(-4.5, -3.3, 0, { name: 'Herald', look: LOOKS.crier, doing: { wave: 1 }, lines: ['Welcome to the Town Howl! Sit down and you hear everybody.', 'Something to say? Take a seat and raise your paw. The host calls you.', 'Nobody on the stage? Then sit down and start a quiz. Ten questions, and the quickest nose wins.', 'Want to host? The curtain on the left of the stage. If nobody is up there, it is yours.'] })
       k.ware('Book', -3.75, 0.56, -2.55, { tip: 90, hue: 'c7584a' })
       table(k, 4.9, -2.7, 0, { w: 1.7, d: 0.6, cloth: 'cloth f2e6d2', colour: DARK }); for (const [i, x] of [4.3, 4.55, 4.8].entries()) mug(k, x, 0.5, -2.6 - i % 2 * 0.12, ['34466e', 'c7584a', 'd99a3a'][i]); for (const x of [5.2, 5.5]) plate(k, x, 0.5, -2.68)
       bench(k, 6.35, -1.2, -90); plant(k, -6.3, -0.7, 0, { h: 1.1 }); plant(k, -6.35, -4.9, 0, { h: 1.1 }); plant(k, 6.35, -4.9, 0, { h: 1.1 })

@@ -15,6 +15,7 @@ import { Burrows } from './burrows.js'
 import { Doorway } from './heart.js'
 import { Gale } from './gale.js'
 import { Lures } from './lures.js'
+import { Board } from './board.js'
 import { Decoys } from './decoys.js'
 import { Hiding } from './cover.js'
 import { Machines } from './machines.js'
@@ -180,6 +181,7 @@ export class View {
         this.skyward = course && new Skyward(this.valley, this.built.signs, course)
         this.lures = village?.uses && new Lures(this.valley, this.built.signs, village.uses)
         this.decoys = village && new Decoys(this.valley, this.built.signs, this.built.houses)
+        this.board = village && new Board(this.valley, this.built.houses)
         this.burrows = village && new Burrows(this.valley, this.built.signs)
         this.gale = village && new Gale(this.valley)
         this.doorway = village && new Doorway(this.valley, this.built.signs)
@@ -371,7 +373,7 @@ export class View {
     if (walker.slip) { this.built?.update(ABOVE.copy(camera.position).setY(camera.position.y + 7), clock); this.under?.update(camera.position, 4 * this.quality.prep); p.sunk.value = p.deep.value = p.dim.value = 0; this.burrows.update(camera.position, dt); this.print(this.burrows.slide(walker.slip, camera.aspect), this.burrows.lens); return }
     this.burrows?.update(camera.position, dt); this.gale?.update(camera.position, dt, walker.now); this.doorway?.update(camera.position, dt, this.heart, this.ages)
     this.under?.update(camera.position, dt ? 4 * this.quality.prep : 60, dt && this.quality.haze ? camera.position.y - ground(camera.position.x, camera.position.z) : 0); this.valley.deep = !!this.under?.deep
-    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt); this.decoys?.update(this.sniff, walker, camera, watch.shown); this.works?.update(camera.position, this.valley.deep)
+    this.built?.update(camera.position, clock, this.under?.under, this.valley.deep, this.under?.peek); this.bouncy?.update(camera.position, dt); this.skyward?.update(camera.position); this.lures?.update(camera.position, dt); this.decoys?.update(this.sniff, walker, camera, watch.shown); this.board?.update(this.quiz); this.works?.update(camera.position, this.valley.deep)
     this.built?.closer.update(renderer, camera, this.height, dt)
     // The pond shows the walker, whoever's eyes the picture is taken from.
     this.hide(true)

@@ -26,6 +26,7 @@ own dog at once and does the last steps again after a correction.
 | Ropes, chairs, doors in the mountain | the referee | `ropes.js`, `seats.js`, `judge.js` |
 | Who may hear whom outside | the referee; that sound itself never goes through it | `voices.js` |
 | The talks in the Town Howl: host, stage, raised paws, who may speak | the referee; the sound goes through it, or the right to speak would be no more than a wish | `stage.js` |
+| Quiz Night: the questions, the time, who answered what, the points | the referee; what is right is told only when the time is up, and only to the hall | `quiz.js`, `questions.js` |
 | Looks, names, how a dog holds its paws and head, dust and sounds | the page; it changes nothing that counts, and only known looks are passed on | |
 
 | Other files | What they do |
@@ -46,6 +47,7 @@ own dog at once and does the last steps again after a correction.
 | `src/howl.js`, `src/talk.js` | the Town Howl on the page: what one may do there, and the panel with it |
 | `src/audio/packets.js`, `flow.js`, `thread.js`, `hall.js` | the sound of a talk: made small, brought into step again, played on the audio thread |
 | `tests/stage`, `howl` | a talk with honest players and with cheats; the sound on bad lines |
+| `tests/quiz` | a quiz alone, with a host, on a broken line, and with cheats |
 | `check/voices.mjs`, `check/hall.mjs` | real sound between real pages of Chrome: outside, and in the Town Howl |
 | `check/together.mjs` | two real Chrome pages and a referee; cheats from the browser's console |
 

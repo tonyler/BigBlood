@@ -1,5 +1,6 @@
 import { houseAt } from './world/plan.js'
 import { Voicebox } from './audio/hall.js'
+import { Quiz } from './quiz.js'
 
 // The Town Howl from this player's side: who hosts, who is on the stage, who has a paw up, and what this player may
 // do about it. The referee decides all of it (server/stage.js); this only asks, listens and shows.
@@ -9,11 +10,11 @@ const WAIT = 1500                       // milliseconds until a wish without an 
 
 export class Howl {
   constructor(company, box = new Voicebox(bytes => company.net.raw(bytes))) {
-    Object.assign(this, { company, box, now: FREE, inside: false, wished: '', until: 0 })
+    Object.assign(this, { company, box, now: FREE, inside: false, wished: '', until: 0 }); this.quiz = new Quiz(this)
     this.chairs = company.spots.seats.filter(s => s.panel !== undefined).sort((a, b) => a.panel - b.panel)
   }
   // With a new line to the referee nothing is known until it says so.
-  begins() { this.now = FREE; this.wished = ''; this.box.keeps([]); this.sounds() }
+  begins() { this.quiz.begins(); this.now = FREE; this.wished = ''; this.box.keeps([]); this.sounds() }
   hears(m) { this.now = m; this.wished = ''; this.sounds() }
   get id() { return this.company.net.id }
   get open() { return this.company.boss && this.company.net.up }
@@ -51,12 +52,13 @@ export class Howl {
     const { now } = this
     if (this.hosts && this.panel) { if (now.word.length) this.wants('take', now.word[0]); else if (now.hands.length) this.wants('give', now.hands[0]) }
     else if (this.below && now.host) this.wants(this.raised || this.worded ? 'down' : 'hand')
+    else if (this.below && this.quiz.free) this.quiz.wants('start')
   }
   // What that key would do now, in words.
   get does() {
     const { now } = this
     if (this.hosts && this.panel) return now.word.length ? `thank ${this.name(now.word[0])}` : now.hands.length ? `let ${this.name(now.hands[0])} speak` : ''
-    return this.below && now.host ? this.worded ? 'I am done' : this.raised ? 'paw down' : 'raise a paw' : ''
+    return this.below && now.host ? this.worded ? 'I am done' : this.raised ? 'paw down' : 'raise a paw' : this.below && this.quiz.free ? 'start a quiz' : ''
   }
   // A packet of somebody's voice.
   packet(id, bytes) { const f = this.company.get(id); if (this.inside && f) this.box.hears(id, bytes, f.muted ? 0 : 1) }

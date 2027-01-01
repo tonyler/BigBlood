@@ -138,6 +138,11 @@ and the post office with the clock tower, all with stairs to rooms on a second f
 The Town Howl is the hall for talks: a stage with six armchairs, 42 seats below it. It is lit like a theatre: the rows are dark, four spots light the stage (`src/graphics/beams.js`, `mood` in `src/world/plan.js` for the dogs). Whoever goes up first is the host; the others
 raise a paw to speak. Everybody in the hall hears whoever speaks equally loud, and nobody outside does.
 
+Quiz Night is played there as well: ten questions on a board over the stage, four answers each, and whoever sits below answers
+with 1 to 4, the cross of a controller or the buttons. Right and quick gives most. The host of the talk starts it and may hurry it along; with nobody
+on the stage any dog in the seats starts one, also alone. The referee keeps what is right until the time is up (`server/quiz.js`, the questions
+in `server/questions.js`); the page's side is `src/quiz.js`, the panel `src/talk.js` and the board `src/graphics/board.js`.
+
 Two cities lie at the bottom of the bay, east of the beach. One has a tower that still looks out of the water, and a temple in a
 great bubble where it is dry. Columns of bubbles give breath back, and some rooms kept their air.
 

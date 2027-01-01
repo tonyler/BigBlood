@@ -111,6 +111,7 @@
 <link rel="modulepreload" href="./v3/src/graphics/heart.js">
 <link rel="modulepreload" href="./v3/src/graphics/gale.js">
 <link rel="modulepreload" href="./v3/src/graphics/lures.js">
+<link rel="modulepreload" href="./v3/src/graphics/board.js">
 <link rel="modulepreload" href="./v3/src/graphics/decoys.js">
 <link rel="modulepreload" href="./v3/src/graphics/cover.js">
 <link rel="modulepreload" href="./v3/src/graphics/machines.js">
@@ -221,6 +222,7 @@
 <link rel="modulepreload" href="./v3/src/voices.js">
 <link rel="modulepreload" href="./v3/src/audio/packets.js">
 <link rel="modulepreload" href="./v3/src/audio/hall.js">
+<link rel="modulepreload" href="./v3/src/quiz.js">
 <link rel="modulepreload" href="./v3/src/world/wild.js">
 <link rel="modulepreload" href="./v3/src/world/wayside.js">
 <link rel="modulepreload" href="./v3/src/game/works.js">
@@ -495,6 +497,9 @@ body.paused #fight{display:none}.by-touch #fight .gear{bottom:auto;left:50%;tran
 #talk span{flex:1 1 84px;min-width:0;overflow-wrap:anywhere}#talk .talks{color:#9fe08a}#talk .note{color:#ffe1a3}
 #talk button{min-height:28px;padding:0 9px;border:1px solid #fff6df8c;border-radius:6px;background:none;color:inherit;font:700 14px/1.1 var(--text);white-space:nowrap;touch-action:manipulation;cursor:pointer;transition:background .12s}#talk button:hover{background:#2b4a43}#talk button.lead{border-color:var(--leaf);background:var(--leaf)}
 #talk .foot{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:10px}#talk .foot p{flex:1 0 100%}#talk .foot button{flex:1;min-height:38px;font-size:15.5px}
+#talk .asked{margin:4px 0 7px;font-weight:700;font-size:17px;line-height:1.25}#talk .time{height:5px;margin:7px 0;border-radius:3px;background:#fff6df29;overflow:hidden}#talk .time i{display:block;height:100%;background:var(--sun);transform-origin:left}
+#talk .answers{display:grid;gap:5px;margin:0 0 6px}#talk .answers button{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 9px;font-size:15.5px;text-align:left;white-space:normal}#talk .answers span{flex:1}#talk .answers kbd{min-width:20px;border-radius:5px;background:#fff6df29;font:700 13.5px/20px var(--text);text-align:center}
+#talk .answers :disabled{color:inherit;opacity:.72;cursor:default;background:none}#talk .answers .mine{opacity:1;border-color:var(--sun)}#talk .answers .right{opacity:1;background:var(--leaf)}
 .by-touch #talk{font-size:14.5px;padding:7px 11px 9px}.by-touch #talk button{min-height:34px}
 /* The left thumb walks where the names would be: there they show to whoever sits, and then there is nowhere to walk. */.by-touch #talk:not(.seated) :is(h3,ul,details){display:none}.by-touch:has(#talk.seated:not([hidden])) #stick{display:none}
 /* Who talks, whom one does not hear, who is away. */

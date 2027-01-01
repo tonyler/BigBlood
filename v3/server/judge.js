@@ -10,6 +10,7 @@ import { Course } from '../src/game/course.js'
 import { Cords } from './ropes.js'
 import { Seats } from './seats.js'
 import { Voices } from './voices.js'
+import { QUIZ, Quiz } from './quiz.js'
 import { STAGE, Stage } from './stage.js'
 import { Hide } from './hide.js'
 import { SOUND } from '../src/audio/packets.js'
@@ -49,7 +50,7 @@ export const RULES = {
   throws: 9.5,                         // metres a second, the hardest throw
   lands: 0.5,                          // metres a thing may come down from where it does here; 60 honest throws: 0.17 at most
   strikes: 20,                         // nonsense until the door closes
-  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], stage: STAGE.words, hide: [12, 4] }, // how many at once, and how many more in a second; what is over that is not done
+  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], stage: STAGE.words, hide: [12, 4], quiz: QUIZ.words }, // how many at once, and how many more in a second; what is over that is not done
   dresses: 1,                          // seconds between two looks that others are told
   sees: 60,                            // metres; who is farther away than this is told less often
   nap: 60, short: 10                   // seconds a place is kept for whoever lost the line; for one who had only just come it is as long as it was here
@@ -67,7 +68,7 @@ export class Judge {
     this.flying = new Set()
     this.fleet = new Rides(world.walls); this.road = new Drivers(this); this.rides = this.road.list
     this.heart = new Heart(null); this.ages = new Ages(null); this.ages.look = () => this.basins(); this.told = 0
-    this.cords = new Cords(this); this.seats = new Seats(this); this.voices = new Voices(this); this.stage = new Stage(this); this.hide = new Hide(this)
+    this.cords = new Cords(this); this.seats = new Seats(this); this.voices = new Voices(this); this.stage = new Stage(this); this.hide = new Hide(this); this.quiz = new Quiz(this)
     this.plates = [0, 0]                // until when each is held to be pressed
     this.movers = new Float32Array(0); this.stirs()
     this.games = new Games(this); this.races = new Races(this)
@@ -115,7 +116,7 @@ export class Judge {
     this.out(p)
     if (p.cord) this.cords.drops(p, this.clock())
     this.voices.leaves(p)
-    this.players.delete(id); this.stage.leaves(p); this.hide.leaves(p)
+    this.players.delete(id); this.stage.leaves(p); this.hide.leaves(p); this.quiz.leaves(p)
     this.all({ t: 'gone', id })
     // Who comes and goes only to keep places for nobody does not keep them for long.
     const now = this.clock()
@@ -164,6 +165,7 @@ export class Judge {
     else if (m.t === 'voice') return this.voices.says(p, m, now)
     else if (m.t === 'stage') return this.stage.asks(p, m, now)
     else if (m.t === 'hide') return this.hide.asks(p, m, now)
+    else if (m.t === 'quiz') return this.quiz.asks(p, m, now)
     else if (m.t === 'say') return this.says(p, m, now)
     else if (m.t === 'land') {
       // The office may sit in another process, so its answer comes when it comes.
@@ -220,7 +222,7 @@ export class Judge {
     for (const p of this.players.values()) { this.catches(p, now); this.shows(p, now); this.dresses(p, now) }
     this.road.step(dt, now)
     this.games.step(now)
-    this.cords.step(now, dt); this.stage.step(now); this.hide.step(now); this.voices.step(now)
+    this.cords.step(now, dt); this.stage.step(now); this.hide.step(now); this.quiz.step(now); this.voices.step(now)
     this.fall(dt)
     if (this.naps.size) this.wake(now)
   }

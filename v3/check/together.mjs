@@ -70,6 +70,21 @@ try {
     must(Math.hypot(r.x - cx, r.z - cz) < 8 && await until(async () => await off(a) < 0.5, 9000) !== null, 'a car that jumps 300 metres from the console is back')
     await taps(a, 'KeyE'); must(await until(() => !a.dog().w.ride, 9000) !== null, 'it gets out')
   })
+  await part('quiz', async () => {
+    const { seats } = a.dog().spots, rows = seats.filter(s => s.panel === undefined && s.at[0] < -33.5 && s.at[0] > -49.5 && Math.abs(s.at[2] - 103.4) < 7), { quiz } = judge, on = (p, what) => p.run(`const q=s.company.hall.quiz;return ${what}`), points = p => quiz.score.get(p.dog().id)?.all ?? 0
+    for (const [p, i] of [[a, 0], [b, rows.length - 1]]) { const { at, yaw } = rows[i]; puts(p, at[0] + Math.sin(yaw) * 0.4, at[2] - Math.cos(yaw) * 0.4, at[1]); await wait(1500); await p.run(`w.yaw=${yaw + Math.PI};w.pitch=0`); await wait(1000); await taps(p, 'KeyE'); must(await until(() => judge.stage.below(p.dog())) !== null, `${p.name} sits in the rows`) }
+    must(!await on(a, 's.view.board.map'), 'no board before there is a quiz'); await wait(700); await taps(a, 'KeyT')
+    must(await until(() => on(b, 'q.on&&!!s.view.board.map&&s.view.board.mesh.visible')) !== null, 'one key, and the other page sees the board')
+    must(await until(() => on(b, 'q.asks')) !== null && await until(() => on(a, 'q.asks')) !== null, 'both are asked')
+    must(await on(b, 'q.now.right===undefined&&q.now.votes===undefined'), 'the page does not know what is right'); const { right } = quiz.now, slot = i => `Digit${i + 1}`
+    await taps(a, slot(right)); await b.run(`document.querySelectorAll('#talk .answers button')[${(right + 1) % 4}].click()`)
+    must(await until(() => on(b, "q.now.phase==='show'")) !== null, 'all have answered: nobody waits any longer')
+    must(points(a) > 500 && points(b) === 0 && await on(b, 'q.now.right') === right, `right with a key: ${points(a)} points, wrong with a button: ${points(b)}`)
+    await on(b, "q.says({do:'end'}),1"); await on(b, "q.says({do:'pick',n:1,a:" + right + "}),1"); await wait(1200); must(quiz.phase && points(b) === 0, 'who did not start it cannot end it, and nobody answers afterwards')
+    await a.run("[...document.querySelectorAll('#talk .foot button')].find(b=>b.textContent==='Go on')?.click()"); must(await until(() => quiz.n === 2, 4000) !== null, 'who started it goes on')
+    await on(a, "q.wants('end'),1"); must(await until(() => on(b, '!q.on&&!s.view.board.map&&!s.view.board.mesh.visible')) !== null, 'over: the board is gone')
+    for (const p of [a, b]) { await taps(p, 'KeyE'); must(await until(() => !p.dog().w.ride, 9000) !== null, `${p.name} gets up`) }
+  })
   for (const [kind, what] of [['race', 'kart'], ['sled', 'sled']]) await part(kind, async () => {
     await starts(kind); const k = a.dog().game.plays.kart, from = k.s; await press(a, 'KeyW', true); await wait(4000); must(k.speed > 3, `the ${what} goes ${k.speed.toFixed(1)} m/s at the referee`)
     await a.run('const g=s.arcade.game;g.kart.s+=400;g.time=1;g.lap=9'); await wait(2500); await press(a, 'KeyW', false)

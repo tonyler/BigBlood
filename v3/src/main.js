@@ -151,7 +151,7 @@ function dressing(on) {
 // The valley waits behind a name: whoever gives one, any one, is in. ?valley=word is a
 // valley of one's own, for whoever knows the word.
 const company = new Company({ walker, hand, items, rides, spots, course, guests: view.guests, room, status() {}, referee: judge, floorAt: f => surface(f) ?? (Math.abs(f.z) < 54 ? 'grass' : 'dirt') })
-view.sniff = company.sniff
+view.sniff = company.sniff; view.quiz = company.hall.quiz
 company.door = left => { heart.until = heart.time + left }
 // ---- Mini games ------------------------------------------------------------------------
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
@@ -267,7 +267,9 @@ async function speak(on) {
   lobby.microphone(mic.on)
 }
 // The talks in the Town Howl. On the stage, and wherever one listens, the mouse is free for the names and buttons.
-const { hall } = company, seated = () => hall.panel || hall.below && !!hall.now.host
+const { hall } = company, seated = () => hall.panel || hall.below && (!!hall.now.host || hall.quiz.on)
+// From a seat the key for the paw starts a quiz as well, while nobody is on the stage.
+const pawed = () => seated() || hall.below && !company.sniff.calls
 const talk = new Talk($('#talk'), hall, goesUp)
 function goesUp() {
   const no = hall.bars()
@@ -364,7 +366,7 @@ onkeydown = a => {
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
     const wish = { KeyE: 'interact', KeyQ: 'drop', KeyF: 'use', KeyB: 'unpack', KeyG: 'dance', KeyT: 'paw' }[a.code], slot = /^(?:Digit|Numpad)([1-9])$/.exec(a.code)
     if (wish) press[wish] = true
-    if (slot) press.slot = slot[1] - 1
+    if (slot && !hall.quiz.picks(slot[1] - 1)) press.slot = slot[1] - 1
     if (a.code === 'Space') walker.jump = true
     // R keeps going forward by itself; W or S takes over again.
     if (a.code === 'KeyR') { if (arcade.game?.reload) arcade.game.reload(); else stick.lock(!stick.locked) }
@@ -519,7 +521,7 @@ function meet(t) {
   spots.look(walker)
   if (arcade.away) deeds()
   if (press.interact && course.fallen && !hand.near && !hand.charging) { if (course.back(walker)) company.asks(); press.interact = false; return }
-  if (press.paw) { if (seated()) hall.key(); else company.sniff.key() }
+  if (press.paw) { if (pawed()) hall.key(); else company.sniff.key() }
   // One who is a chair turns round with the key that uses things; one who sniffs, sniffs with it.
   if (press.interact && company.sniff.uses()) { press.interact = false; return }
   if (press.dance && !company.sniff.hides) dancing = !dancing && walker.grounded && !walker.ride
@@ -622,6 +624,17 @@ function sniffing(t) {
   blind.hidden = !sniff.blind; watch.small = sniff.hides
   if (sniff.blind) say(blind.children[1], Math.ceil(sniff.left))
 }
+// What one hears of a quiz in the Town Howl.
+function asking() {
+  for (const what of hall.quiz.events.splice(0)) {
+    if (what === 'wait') { play('yap', { gain: 1.1, rate: 1.2 }); if (hall.below && document.pointerLockElement) document.exitPointerLock() }
+    if (what === 'ask') play('beep', { gain: 1.4, rate: 1.3 })
+    if (what === 'picked') play('pop', { gain: 1.1, rate: 1.2 })
+    if (what === 'right') play('cheer', { gain: 0.7 })
+    if (what === 'wrong') play('creak')
+    if (what === 'end') play('cheer', { gain: 1.2 })
+  }
+}
 function happenings() {
   for (const [what, x, z] of [...heart.events.splice(0), ...ages.events.splice(0)]) for (const [name, gain, rate, late = 0] of HEART[what]) setTimeout(() => playAt(name, x, z, gain, rate), late)
   for (const r of rides.list) for (const e of r.events.splice(0)) {
@@ -719,7 +732,7 @@ function guide(t) {
     if (arcade.game.inside) return t < (shown.fight ??= t + 14000) ? [...arcade.game === dodgeball ? [['shoot', dodgeball.me.ball ? 'hold to throw' : 'catch a throw']] : [['shoot', 'shoot'], ['load', 'reload']], ['sprint', 'run'], ['menu', 'leave']] : NONE
     return t < (shown['game' + arcade.together] ??= t + 12000) ? [...arcade.together ? [] : [['drop', 'start again']], ['menu', 'maps, leave']] : NONE
   }
-  if (seated()) return [...hall.asked && hall.below ? E('go up to the stage') : [], ...hall.does ? [['paw', hall.does]] : [], ...hall.speaks ? [['voice', company.mic.on ? 'microphone off' : 'microphone on']] : [], ...hall.asked && hall.below ? [] : E(hall.panel ? 'leave the stage' : 'get up')]
+  if (pawed()) return [...hall.quiz.asks ? [['answer', 'answer']] : [], ...hall.asked && hall.below ? E('go up to the stage') : [], ...hall.does ? [['paw', hall.does]] : [], ...hall.speaks ? [['voice', company.mic.on ? 'microphone off' : 'microphone on']] : [], ...hall.asked && hall.below ? [] : E(hall.panel ? 'leave the stage' : 'get up')]
   if (ride || walker.tumble || walker.climb || charging) return NONE
   if (company.sniff.hides || company.sniff.near() || !spot && !near && company.sniff.calls) return company.sniff.does
   return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.hang ? E('pull the rope up') : hand.held?.line?.climbable(walker) ? E('climb') : hand.edge ? [['use', 'let the rope down']] : NONE
@@ -815,6 +828,7 @@ let calmly = 0
 // What the controller asks for, in the same words as keys and touch buttons. On foot the
 // triggers use and throw; in a ride they are brake and gas.
 pad.does = new Set()
+const CROSS = ['up', 'right', 'down', 'left']
 function controller(dt, t) {
   pad.read(dt)
   const { hit, held, freed, does } = pad, { ride } = walker, car = ride?.car
@@ -840,6 +854,9 @@ function controller(dt, t) {
   if (held.has('a')) does.add('up')
   if (hit.has('x')) press.interact = true
   if (hit.has('view') || hit.has('rs')) turnView()
+  // While a question is open the cross answers it, clockwise from above.
+  const picked = CROSS.findIndex(b => hit.has(b))
+  if (picked >= 0 && hall.quiz.picks(picked)) for (const b of CROSS) hit.delete(b)
   if (hit.has('up')) speak(!company.mic.on)
   if (Math.abs(pad.ahead) > 0.5) stick.lock(false)
   if (car) {
@@ -858,7 +875,7 @@ function controller(dt, t) {
   if (freed.has('rt')) press.up = true
   if (hit.has('lt')) press.use = true
   if (held.has('lt')) does.add('use')
-  if (hit.has('y')) press[seated() || company.sniff.calls ? 'paw' : 'dance'] = true
+  if (hit.has('y')) press[pawed() || company.sniff.calls ? 'paw' : 'dance'] = true
   if (hit.has('down')) press.drop = true
   if (hit.has('left')) press.unpack = true
   if (hit.has('right')) dressing(true)
@@ -943,7 +960,7 @@ function frame(t) {
   acting.talk = company.mic.loud
   const doing = company.after(dt, { ...acting.read(walker, grip, dt), dance: dancing ? 1 : 0, calm: calm.matches, touch: heart.touch })
   bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.(), arcade.away && arcade.game.snow !== undefined ? arcade.game.kart.s - arcade.game.snow : null); howl(walker, walker.now)
-  happenings(); sniffing(t); race(t)
+  happenings(); sniffing(t); asking(); race(t)
   if (!arcade.away) smoke(dt)
   racing.lowly(walker, company.friends, () => {
     view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...(!inside || hall.raised) && { wave: 1 }, gaze } }, arcade.game)
