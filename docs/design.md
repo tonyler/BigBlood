@@ -30,6 +30,8 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 - **The start menu is like a console's** (owner, 1 January 2027): resume, a wallet with what one owns, teleport to the village, options, help,
   FAQ on a page of its own, exit to the title. No dressing there: looks change only in the styling shop, Fur & Thread, where most
   things stay free and a few will be paid for or limited. Who connects a wallet will keep looks and the last place; nobody needs one to play.
+- **On a phone only the controls and the menu button stay on screen** (owner, 1 January 2027). Who is here and the voice chat are in the menu. What
+  a game, a talk or a backpack needs shows while it is needed, a microphone while it is on, the list of players when the connection fails.
 - Round puffy paws with cream toes and no claws; hidden while one walks with empty hands. Less motion for whoever asks for it.
 
 ![The valley](v3/valley.jpg)

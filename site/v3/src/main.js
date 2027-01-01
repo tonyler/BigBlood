@@ -343,6 +343,7 @@ const menu = new Menu($('#menu'), {
   close: () => pause(false), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
   // To the title. The page says goodbye, see onpagehide, and begins anew: nothing of this visit is left over.
   exit: () => location.reload(),
+  people: lobby.roll, voice: { on: () => company.mic.on, failed: () => !!lobby.failed, set: speak },
   ways: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : company.pie.in ? [['Leave Who Ate the Pie?', () => { pause(false); company.pie.wants('leave') }]] : [['Teleport to the village', () => { pause(false); company.rescue({ ...START, foot: ground(START.x, START.z) }) }]],
   change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size); company.net.voices?.allow(set.near) }
 })

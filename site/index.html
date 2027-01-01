@@ -364,7 +364,7 @@ body.dressing>nav,body.dressing>#stick,body.dressing>aside,body.dressing>#gear,b
 body.naming>nav,body.naming>#stick,body.naming>aside,body.naming>#gear,body.naming>#bag,body.naming>#hud{display:none!important}
 /* The menu: controls on the left, what can be set on the right (src/menu.js). */
 #menu{position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(calc(94*var(--w)),360px);max-height:calc(94*var(--h));display:flex;flex-direction:column;overflow:hidden}
-#menu[data-sheet=options]{width:min(calc(94*var(--w)),460px)}
+#menu:is([data-sheet=options],[data-sheet=people]){width:min(calc(94*var(--w)),460px)}
 #menu[data-sheet=help]{width:min(calc(94*var(--w)),1000px)}
 #menu header{display:flex;flex:none;gap:20px;align-items:center;min-height:58px;box-sizing:border-box;padding:0 20px 0 12px;border-bottom:1px solid var(--line)}
 #menu header h2{font-size:26px}
@@ -392,6 +392,14 @@ body.naming>nav,body.naming>#stick,body.naming>aside,body.naming>#gear,body.nami
 #menu .range output{color:var(--soft);font-variant-numeric:lining-nums tabular-nums}
 #menu .range input{grid-column:1/-1;width:100%}
 #menu .check{min-height:40px;border-top:1px solid var(--line)}
+#menu .own>.check:first-child{border-top:0}
+#menu .roll{margin:0;padding:0;list-style:none}
+#menu .roll li{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#menu .roll li:has(button){padding:0}
+#menu .roll button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:44px;padding:0;border:0;border-radius:4px;background:none;text-align:left}
+#menu .roll small{flex:none;font-size:15px;font-weight:500;color:var(--soft)}
+#menu .roll .talks span{color:var(--leaf)}#menu .roll .hushed span{text-decoration:line-through}#menu .roll .sleeps span{opacity:.6}
+#menu .roll .note{color:var(--soft)}
 body.paused>nav,body.paused>#stick,body.paused>aside,body.paused>#bag,body.paused>#hud,body.paused>#gear,body.paused>#mic,body.paused>#crowd,body.paused>#talk,body.paused>#case{display:none!important}
 body.away>:is(aside,#bag){display:none!important}
 @media(max-height:480px),(max-width:480px) and (pointer:coarse) and (orientation:portrait){#menu[data-sheet=""]{width:min(calc(94*var(--w)),520px)}#menu header{min-height:44px}#menu[data-sheet=""] h2{font-size:25px}#menu header button{min-height:34px}#menu .list{grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 14px}#menu .list :is(.lead,:last-child:nth-child(even)){grid-column:1/-1}#menu .list>*{min-height:42px}#menu .deeds,#menu .own{padding:12px 18px}}
@@ -512,6 +520,10 @@ body.paused #cup{display:none}.by-touch #cup .board b{font-size:22px;min-width:3
 #crowd ul{list-style:none;margin:6px 0 2px;padding:0;max-height:calc(46*var(--h));overflow-y:auto}
 #crowd li{padding:4px 0;border-top:1px solid #fff6df29;overflow-wrap:anywhere}
 #crowd .note{color:#ffe1a3}
+#crowd small{display:none}
+/* A phone keeps to the controls and the menu (owner). The list shows when something is wrong, the microphone while it is on. */
+.by-touch :is(#crowd:not(.odd),#mic:not([aria-pressed=true])){display:none}
+@media(pointer:coarse){#crowd:not(.odd),#mic:not([aria-pressed=true]){display:none}}
 #crowd button{padding:0;border:0;border-radius:4px;background:none;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 #crowd [aria-pressed=true]{opacity:.65}
 /* The talk in the Town Howl, under the list of who is here. */

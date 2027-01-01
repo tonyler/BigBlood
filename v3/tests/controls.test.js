@@ -120,3 +120,11 @@ test('looks change before the mirror only, and the menu leads to the questions a
   const page = read('../site/faq.html')
   assert.ok(read('src/menu.js').includes("'./faq.html'") && page.includes('"./v3/fonts/') && !page.includes('"./fonts/') && !/<script|https?:/.test(page))
 })
+
+test('a phone shows the controls and the menu button, and the menu has the players and the voice', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), page = read('index.html'), main = read('src/main.js')
+  // Gone from a touch screen, unless the connection fails or the microphone is on.
+  for (const by of ['.by-touch :is(', '(pointer:coarse){']) assert.match(page.split('\n').filter(l => l.includes(by + '#crowd')).join(), /#crowd:not\(\.odd\),#mic:not\(\[aria-pressed=true\]\)\)?\{display:none\}/)
+  assert.match(read('src/menu.js'), /people: 'Players and voice'/)
+  assert.match(main, /people: lobby\.roll, voice: \{/)
+})

@@ -33,13 +33,13 @@ const THUMBS = [
 ]
 
 // The sheets behind the first one.
-const SHEETS = { options: 'Options', help: 'Help' }
+const SHEETS = { people: 'Players and voice', options: 'Options', help: 'Help' }
 
 // What the start button opens: a short list as on a console, and behind it the settings and every control.
 export class Menu {
-  // `ways`: what else can be done right now, as [words, deed]; `exit` leads back to the title.
-  constructor(root, { close, change, view, behind, sound, silent, exit, ways = () => [] }) {
-    Object.assign(this, { root, close, change, view, behind, sound, silent, exit, ways })
+  // `ways`: what else can be done right now, as [words, deed]; `people` the list of who is here, `voice` the microphone; `exit` leads back to the title.
+  constructor(root, { close, change, view, behind, sound, silent, exit, people, voice, ways = () => [] }) {
+    Object.assign(this, { root, close, change, view, behind, sound, silent, exit, people, voice, ways })
     this.set = sane(read()); this.tab = device.by; this.open = false; this.sheet = ''
     const head = el('header'), back = this.back = el('button', '', 'Back'), tabs = this.tabs = el('div', 'tabs')
     this.title = el('h2')
@@ -82,7 +82,7 @@ export class Menu {
     this.title.textContent = SHEETS[sheet] ?? 'Sunvale'
     this.back.hidden = !sheet; this.tabs.hidden = sheet !== 'help'
     for (const b of this.tabs.children) b.setAttribute('aria-selected', b.dataset.by === this.tab)
-    this.body.replaceChildren(sheet === 'help' ? this.deeds() : sheet ? this.own() : this.list())
+    this.body.replaceChildren(sheet === 'help' ? this.deeds() : sheet === 'people' ? this.here() : sheet ? this.own() : this.list())
   }
   list() {
     const list = el('div', 'list'), put = (text, act, name = '') => { const b = el('button', name, text); b.onclick = act; list.append(b); return b }
@@ -113,6 +113,21 @@ export class Menu {
     }
     return list
   }
+  check(own, text, on, set) {
+    const l = el('label', 'check'), i = el('input')
+    i.type = 'checkbox'; i.checked = on; i.onchange = () => set(i.checked)
+    l.append(el('span', '', text), i); own.append(l)
+    return i
+  }
+  // Who is in the valley, and whether they can hear this player.
+  here() {
+    const own = el('div', 'own'), said = el('p', 'fine'), { voice } = this
+    const tell = () => { box.checked = voice.on(); said.textContent = voice.failed() ? 'The browser gave no microphone. Allow it in the settings of the browser, then try again.' : box.checked ? 'Players near you can hear you.' : 'Nobody can hear you.' }
+    const box = this.check(own, 'Voice chat', voice.on(), on => voice.set(on).then(tell))
+    own.append(said, el('h3', '', 'In this valley'), this.people)
+    tell()
+    return own
+  }
   // The settings, of whatever one plays with right now.
   own() {
     const { tab, set } = this, own = el('div', 'own')
@@ -122,11 +137,7 @@ export class Menu {
       i.oninput = () => { this.save(k, +i.value); tell() }
       tell(); l.append(el('span', '', text), o, i); own.append(l)
     }
-    const check = (text, on, set) => {
-      const l = el('label', 'check'), i = el('input')
-      i.type = 'checkbox'; i.checked = on; i.onchange = () => set(i.checked)
-      l.append(el('span', '', text), i); own.append(l)
-    }
+    const check = (...a) => this.check(own, ...a)
     own.append(el('h3', '', 'Controls'))
     slide(tab, { keys: 'Mouse speed', touch: 'Looking speed', pad: 'Looking speed' }[tab])
     if (tab === 'touch') slide('size', 'Button size')

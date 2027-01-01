@@ -27,13 +27,14 @@ export class Lobby {
       enter(this.input.value, this.talk.checked)
     }
     this.micro.onclick = () => { mic(); this.micro.blur() }
-    this.sum = this.crowd.querySelector('summary'); this.list = this.crowd.querySelector('ul')
+    this.sum = this.crowd.querySelector('summary'); this.list = this.crowd.querySelector('ul'); this.roll = el('ul', 'roll')
     this.crowd.open = matchMedia('(pointer:fine)').matches
     this.state = 'looking'; this.shown = ''; this.name = ''
     this.marks = new Map()              // friend -> its name in the valley
   }
   close(name) { this.name = name; this.form.hidden = true; this.crowd.hidden = this.micro.hidden = false }
   microphone(on, failed = false) {
+    this.failed = failed
     this.micro.setAttribute('aria-pressed', on)
     this.micro.title = failed ? 'The browser gave no microphone' : on ? 'Your voice is on (N)' : 'Your voice is off (N)'
     this.micro.setAttribute('aria-label', this.micro.title)
@@ -47,14 +48,26 @@ export class Lobby {
     if (key === this.shown) return
     this.shown = key
     this.sum.textContent = here + (here === 1 ? ' player here' : ' players here') + (net.valley > 1 ? ' · valley ' + net.valley : '') + ({ offline: ' · no connection', old: ' · reload the page', apart: ' · cannot meet' }[net.state] ?? '')
-    this.list.replaceChildren(el('li', '', this.name + ' (you)'), ...friends.map(f => {
-      const li = el('li'), b = el('button', [f.muted ? 'hushed' : f.talk > 0.06 ? 'talks' : '', f.name && f.wake === false ? 'sleeps' : ''].join(' '), f.name || 'Somebody')
+    // A phone shows the list in the menu only, unless something is wrong.
+    this.crowd.classList.toggle('odd', ['offline', 'old', 'full', 'apart'].includes(net.state))
+    for (const ul of [this.list, this.roll]) this.fill(ul, friends, note)
+  }
+  // A line for everybody. Those who stay keep theirs, so that a finger on a name still hits it while that dog talks.
+  fill(ul, friends, note) {
+    const old = new Map([...ul.children].map(li => [li.dataset.id, li])), keep = (id, make = li => li) => { const li = old.get(id) ?? make(el('li')); li.dataset.id = id; return li }
+    const me = keep('me'), rows = friends.map(f => {
+      const li = keep('f' + f.id, li => { const b = el('button'); b.append(el('span'), el('small')); li.append(b); return li }), b = li.firstChild
+      b.className = [f.muted ? 'hushed' : f.talk > 0.06 ? 'talks' : '', f.name && f.wake === false ? 'sleeps' : ''].join(' ')
+      b.firstChild.textContent = f.name || 'Somebody'; b.lastChild.textContent = f.muted ? 'Muted' : 'Mute'
       b.title = f.muted ? 'Hear this player again' : 'Do not hear this player'
       b.setAttribute('aria-pressed', !!f.muted)
-      b.onclick = () => { f.muted = !f.muted; b.blur() }
-      li.append(b)
+      b.onclick = () => { f.muted = !f.muted; if (ul === this.list) b.blur() }
       return li
-    }), ...note ? [el('li', 'note', note)] : [])
+    }), last = note ? [keep('note', li => { li.className = 'note'; return li })] : []
+    me.textContent = this.name + ' (you)'; if (note) last[0].textContent = note
+    const now = [me, ...rows, ...last]
+    for (const li of old.values()) if (!now.includes(li)) li.remove()
+    now.forEach((li, n) => { if (ul.children[n] !== li) ul.insertBefore(li, ul.children[n] ?? null) })
   }
   // Names float above the heads of whoever can be seen.
   above(friends, camera, walls, dt, hidden) {
