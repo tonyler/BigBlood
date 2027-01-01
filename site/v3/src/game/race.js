@@ -159,7 +159,7 @@ export class Race {
       // Whoever is far ahead takes it easier, whoever is behind hurries, so the race stays a race.
       k.pace = r.done ? 0.6 : r.pace * (1 + (this.racing ? max(-0.05, min(0.05, gap / 1100)) : 0))
       k.update(dt)
-      if (this.racing && !r.done && k.s >= all) { r.done = true; r.time = took + this.lost(k) }
+      if (this.racing && !r.done && k.s >= all) { r.done = true; r.time = this.sum(took, k) }
       karts.push(k)
     }
     this.swing(t, karts)
@@ -173,7 +173,7 @@ export class Race {
     // Facing the wrong way for a while: somebody should say so.
     this.wrong = this.running && kart.u > 3 && cos(kart.yaw) * -kart.at.fz + sin(kart.yaw) * kart.at.fx < -0.4 ? this.wrong + dt : 0
     if (!this.running) return
-    this.time = took + this.lost(kart)
+    this.time = this.sum(took, kart)
     const lap = kart.lap
     if (lap > this.flag && lap < laps) { this.flag = lap; this.events.push([lap === laps - 1 ? 'last' : 'lap', kart.x, kart.y, kart.z, lap + 1]) }
     if (kart.s >= all) {
@@ -182,7 +182,8 @@ export class Race {
       return this.time
     }
   }
-  // Seconds that count on top of those on the clock.
+  // What counts in the end: the seconds on the clock, and those that come on top of them.
+  sum(took, kart) { return took + this.lost(kart) }
   lost(kart) { return 0 }
   homewards() { return driver({ way: this.stage.way, lane: 0, skill: 0.4 }) }
 

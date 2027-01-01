@@ -425,9 +425,9 @@ export class Valley {
       const w = x * fx + y * fy + z * fz + pad, a = x * rx + y * ry + z * rz, b = x * ux + y * uy + z * uz
       return a < w && -a < w && b < w && -b < w
     }
-    // The nearest pond in view gets a reflection that fades with distance.
+    // The nearest pond in view gets a reflection that fades with distance. Whoever carries the post is over the roofs: from there it would be the whole village once more.
     u.reflectivity.value = 0
-    if (this.quality.mirror) for (const p of PONDS) {
+    if (this.quality.mirror && !this.aloft) for (const p of PONDS) {
       const k = p.k ?? 1, x = p.x - ex, z = p.z - ez, d = Math.max(0, Math.hypot(x, z) - 7 * (k - 1)) ** 2
       if (d < 729 && ey > p.y && inView(x, p.y - ey, z, 21.6 * k / narrow)) { u.reflectivity.value = clamp((729 - d) / 245, 0, 1); u.waterY.value = p.y }
     }

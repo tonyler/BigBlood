@@ -28,6 +28,7 @@ export const GLYPHS = {
   ride: both(DOG),
   fly: both('<path d="M24 5q4 5 3.5 13L43 27v5l-15.5-4-1 9 5 4v3L24 42l-7.5 2v-3l5-4-1-9L5 32v-5l15.5-9Q20 10 24 5z"/>'),
   out: line('M26 8H10v32h16M20 24h20M32 15l9 9-9 9'),
+  parcel: both('<path d="M10 17 24 11l14 6v17l-14 7-14-7z"/><path d="M10 17l14 7 14-7M24 24v17M17 14l14 7v6"/>'),
   flag: both('<path d="M13 42V7M13 8h23l-6 8 6 8H13"/>'),
   dance: both('<path d="M18 36V11l19-4v25M18 18l19-4"/><circle cx="13.5" cy="36" r="4.5"/><circle cx="32.5" cy="32" r="4.5"/>'),
   stop: both('<path d="M14 14h20v20H14z"/>'),
@@ -62,7 +63,7 @@ export const DRAWS = {
   'Let down': 'put', 'Pull up': 'pull',
   'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Bite': 'bite', 'Take back': 'again', 'Put in': 'put', 'Press': 'press', 'Read': 'read', 'See the plots': 'plot', 'See this plot': 'plot',
   'Eat': 'eat', 'Look': 'look', 'Aim': 'splat', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',
-  'Pick a map': 'flag', 'Pick a track': 'flag', 'Pick a run': 'flag', 'Pick an arena': 'flag', 'Pick a court': 'flag', 'Pick a pitch': 'flag', 'Shoot': 'splat', 'Reload': 'load', 'Restart': 'again', 'Start': 'start', 'Play': 'start', 'Sniff': 'look', 'Work': 'press', 'Bark': 'talk', 'Vote': 'press', 'Nobody': 'stop', 'Accuse': 'talk', 'Turn': 'again'
+  'Pick a map': 'flag', 'Pick a track': 'flag', 'Pick a run': 'flag', 'Pick an arena': 'flag', 'Pick a court': 'flag', 'Pick a pitch': 'flag', 'Pick a round': 'flag', 'Shoot': 'splat', 'Reload': 'load', 'Restart': 'again', 'Start': 'start', 'Play': 'start', 'Sniff': 'look', 'Work': 'press', 'Bark': 'talk', 'Vote': 'press', 'Nobody': 'stop', 'Accuse': 'talk', 'Turn': 'again'
 }
 const BADGES = {
   take: '<path d="M9 14V7M5.5 10.5 9 7l3.5 3.5"/>', drop: '<path d="M9 5v7M5.5 8.5 9 12l3.5-3.5"/>', throw: '<path d="M4 13q3-7 9-7M9.5 3.5 13 6l-2.5 3.5"/>'

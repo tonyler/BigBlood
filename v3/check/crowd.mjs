@@ -12,8 +12,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 const { PI, ceil, floor, max, min, random, round } = Math, [, self, part] = process.argv
 // How many of a hundred do what.
-export const MIX = { walk: 38, drive: 14, race: 7, sled: 3, paint: 10, dodge: 6, fetch: 6, parkour: 8, quits: 6, cheat: 2 }
-const PORT = 18099, GAMES = ['race', 'sled', 'paint', 'dodge', 'fetch', 'parkour'], pick = l => l[floor(random() * l.length)]
+export const MIX = { walk: 35, drive: 14, race: 7, sled: 3, mail: 3, paint: 10, dodge: 6, fetch: 6, parkour: 8, quits: 6, cheat: 2 }
+const PORT = 18099, GAMES = ['race', 'sled', 'mail', 'paint', 'dodge', 'fetch', 'parkour'], pick = l => l[floor(random() * l.length)]
 const high = (l, q) => l.length ? l.sort((a, b) => a - b)[min(l.length - 1, floor(l.length * q))] : 0
 
 if (part === 'referee') await referee(); else if (part === 'crew') await crew(); else if (part === 'players') await players(); else if (part === 'pages') await pages(); else await tests()
@@ -41,11 +41,11 @@ async function referee() {
 }
 async function crew() { await import('../server/crews.js').then(({ here }) => gauge(here.judges, m => process.send(m.to ? m : { rows: m }), {})) }
 async function gauge(judges, send, log) {
-  const { MAPS } = await import('../src/world/race.js'), { SLOPES } = await import('../src/world/slopes.js'), { DODGE } = await import('../src/world/courts.js'), { PITCHES } = await import('../src/world/pitches.js'), { PAINT } = await import('../src/world/fields.js'), { Parkour } = await import('../src/game/parkour.js'), { Part } = await import('../server/fights.js')
+  const { MAPS } = await import('../src/world/race.js'), { SLOPES } = await import('../src/world/slopes.js'), { RUNS } = await import('../src/world/mailruns.js'), { DODGE } = await import('../src/world/courts.js'), { PITCHES } = await import('../src/world/pitches.js'), { PAINT } = await import('../src/world/fields.js'), { Parkour } = await import('../src/game/parkour.js'), { Part } = await import('../server/fights.js')
   // Nor what is in its paws.
   const { astray } = Part.prototype; Part.prototype.astray = function () { return !this.p.name.startsWith('Lean') && astray.call(this) }
   let said = 0, bytes = 0, steps = []
-  const late = monitorEventLoopDelay({ resolution: 5 }), kinds = { race: MAPS, sled: SLOPES, paint: PAINT, dodge: DODGE, fetch: PITCHES }
+  const late = monitorEventLoopDelay({ resolution: 5 }), kinds = { race: MAPS, sled: SLOPES, mail: RUNS, paint: PAINT, dodge: DODGE, fetch: PITCHES }
   for (const j of judges) {
     const { tell, fix, step } = j
     j.tell = (id, m) => { said++; bytes += m instanceof Uint8Array ? m.length : 0; tell(id, m) }
@@ -124,7 +124,7 @@ async function players() {
         for (let k = 0; k < 3; k++) {
           this.yaw = ((this.yaw + this.turns / 60) % (2 * PI) + 2 * PI) % (2 * PI)
           let keys = this.keys, { side, ahead } = this
-          if (this.does === 'drive') { keys = ASK.rides | (this.keys & ASK.run); side = this.turns / 1.5; ahead = 1 } else if (this.does === 'race' || this.does === 'sled' || this.does === 'fetch') { side = this.turns / 1.5; ahead = 1 } else { if (random() < 0.02) keys |= ASK.jump; if (this.does === 'paint' || this.does === 'dodge') keys = keys & 3 | (random() < 0.3 ? ASK.fire : 0) | (random() < 0.01 ? ASK.load : 0) }
+          if (this.does === 'drive') { keys = ASK.rides | (this.keys & ASK.run); side = this.turns / 1.5; ahead = 1 } else if (this.does === 'race' || this.does === 'sled' || this.does === 'mail' || this.does === 'fetch') { if (this.does === 'mail' && random() < 0.02) keys |= ASK.up; side = this.turns / 1.5; ahead = 1 } else { if (random() < 0.02) keys |= ASK.jump; if (this.does === 'paint' || this.does === 'dodge') keys = keys & 3 | (random() < 0.3 ? ASK.fire : 0) | (random() < 0.01 ? ASK.load : 0) }
           s.push({ side: max(-1, min(1, side)), forward: ahead, yaw: this.yaw, pitch: 0, does: keys })
         }
         this.step(s); this.sent += 3; left -= 3

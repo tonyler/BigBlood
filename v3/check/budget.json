@@ -1,5 +1,5 @@
 { "levels": {
-  "pocket": { "objects": 60, "lists": 185, "gathering": [165, 900], "races": [130, 520], "slopes": [75, 460], "pitches": [60, 450], "places": {
+  "pocket": { "objects": 60, "lists": 185, "gathering": [165, 900], "races": [130, 520], "slopes": [75, 460], "pitches": [60, 450], "rounds": [180, 1175], "places": {
     "village": [180, 1090],
     "square": [145, 1160],
     "market": [165, 1175],
@@ -13,7 +13,7 @@
     "over the valley": [100, 380],
     "village from afar": [205, 760]
   } },
-  "phone": { "objects": 60, "lists": 185, "gathering": [170, 970], "races": [140, 580], "slopes": [80, 490], "pitches": [60, 450], "places": {
+  "phone": { "objects": 60, "lists": 185, "gathering": [170, 970], "races": [140, 580], "slopes": [80, 490], "pitches": [60, 450], "rounds": [200, 1370], "places": {
     "village": [195, 1210],
     "square": [155, 1360],
     "market": [180, 1370],

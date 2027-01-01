@@ -221,7 +221,7 @@ for (const [ms, shake] of [[80, 0], [150, 30]]) {
     a.ahead = b.ahead = 1
     net.run(5, () => assert.ok(far(a, b) < 9.4, `${far(a, b)} m`))
     assert.ok(net.at(a).cord.to, 'still in its teeth'); assert.ok(far(a, b) > 5.5, `${far(a, b)} m`)
-    a.ahead = b.ahead = 0; net.run(0.6); const was = far(a, b), here = [a.walker.x, a.walker.z]
+    a.ahead = b.ahead = 0; net.run(1); const was = far(a, b), here = [a.walker.x, a.walker.z]
     for (let k = 0; k < 90; k++) { a.press = { using: true }; net.run(DT) }
     assert.ok(far(a, b) < was - 1.5, `${was} then ${far(a, b)}: drawn along`); assert.ok(hypot(a.walker.x - here[0], a.walker.z - here[1]) < 0.1)
     net.run(0.6); assert.ok(key(a).end.at.distanceTo(b.company.friends[0].line.end.at) < 0.4, 'both see the same end')

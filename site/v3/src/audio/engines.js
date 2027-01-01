@@ -62,19 +62,22 @@ export function engines(rides, walker, dt, karts = [], snow = null) {
   // The karts of a race share a few sets of tones, the player's own first.
   let n = 0
   for (const k of karts) {
-    const { distance, pan } = d.at(k.x, k.z), own = walker.ride?.car === k, near = own ? INSIDE : 0.7 * max(0, 1 - distance / VOICES.kart.far) ** 2, name = 'kart' + n++
+    const { distance, pan } = d.at(k.x, k.z), own = walker.ride?.car === k, near = own ? INSIDE : 0.7 * max(0, 1 - distance / VOICES.kart.far) ** 2, name = (k.mail ? 'mail' : 'kart') + n++
     let s = sets.get(name)
-    if (!s || s.ctx !== d.ctx) sets.set(name, s = build(d, 'kart'))
+    if (!s || s.ctx !== d.ctx) sets.set(name, s = build(d, k.mail ? 'plane' : 'kart'))
     const now = d.ctx.currentTime, to = (p, v, t = 0.06) => p.setTargetAtTime(v, now, t), base = 40 + 16 * max(0, k.gas) + k.whirl % 5 * 9 + k.whirl * 3 + (k.push > 0 ? 14 : 0)
     to(s.volume.gain, near * QUIET, 0.12); to(s.side.pan, own ? 0 : max(-1, min(1, pan)))
-    for (const [o, times] of s.tones) to(o.frequency, base * times)
+    for (const [o, times] of s.tones) to(o.frequency, (k.mail ? 26 + k.blades * 62 : base) * times)
+    // A plane hums by its propeller, whatever one asks of it.
+    if (k.mail) { to(s.hum.gain, 0.08 + 0.1 * k.blades); to(s.soft.frequency, 560); to(s.wind.gain, own ? min(0.12, abs(k.u) * 0.007) : 0); to(s.air.frequency, 380 + k.u * 38); continue }
     // A sled has no engine: only its runners hiss, higher on ice, and in the air it is the wind alone.
     if (k.sled) { to(s.hum.gain, 0); to(s.wind.gain, min(0.2, abs(k.u) * (k.ground ? 0.0085 : 0.004)) * (own ? 1 : 0.7)); to(s.air.frequency, 380 + abs(k.u) * 34 + 900 * (k.at.ice ?? 0)) }
     else { to(s.hum.gain, 0.05 + 0.08 * abs(k.gas)); to(s.wind.gain, own ? min(0.12, abs(k.u) * 0.0045) : 0); to(s.air.frequency, 600 + abs(k.u) * 30) }
     s.skid -= dt
     if (k.slide && k.ground !== false && s.skid <= 0) { s.skid = 0.36; playAt(k.sled ? 'whoosh' : 'skid', k.x, k.z, own ? 0.22 : 0.1) }
   }
-  for (; sets.has('kart' + n); n++) sets.get('kart' + n).volume.gain.setTargetAtTime(0, d.ctx.currentTime, 0.1)
+  const mail = !!karts[0]?.mail
+  for (const kind of ['kart', 'mail']) for (let i = (kind === 'mail') === mail ? n : 0; sets.has(kind + i); i++) sets.get(kind + i).volume.gain.setTargetAtTime(0, d.ctx.currentTime, 0.1)
   for (const r of rides.list) {
     if (r.away && !sets.has(r)) continue
     const { distance, pan } = d.at(r.x, r.z), { far } = VOICES[r.kind], inside = walker.ride?.car === r, near = inside ? INSIDE : max(0, 1 - Math.hypot(distance, r.y - walker.foot) / far) ** 2

@@ -58,6 +58,11 @@ try {
   await p.run(`await s.stages.want('fetch',s.fetch.maps[0]);s.arcade.play('fetch',s.fetch.maps[0]);await __step(40)`); await shot('fetch'); await fits('fetch')
   const wheels = await p.run(`const m=s.fetch.maps.find(m=>m.buggies);if(!m)return'';await s.stages.want('fetch',m);s.arcade.play('fetch',m);await __step(60);return m.name`)
   if (wheels) { await shot('fetch-wheels'); await fits(`fetch on wheels, ${wheels}`) }
+  // A mail plane: the thumb climbs and turns, and the big button lets go of a parcel.
+  await p.run(`const m=s.mailing.maps[0];await s.stages.want('mail',m);s.arcade.play('mail',m);for(let i=0;i<60&&!(s.mailing.kart.h>2);i++)await __step(15)`); await fits('mail')
+  must(await p.run(`return seen('#jump')&&!seen('#brake')&&!seen('#gas')&&!seen('#use')&&!$('#jump').classList.contains('waits')`), 'a mail plane: one big button, and no pedals')
+  const fly = () => p.run('const k=s.mailing.kart;return[k.high,k.off,k.load]'), f0 = await fly(); await touch('touchStart', [...left, 2]); await touch('touchMove', [left[0] + 40, left[1] - 50, 2]); await step(30); const f1 = await fly(); must(f1[0] > f0[0] + 1 && f1[1] > 0.1, `the left thumb climbs and turns: ${f0.map(v => v.toFixed(1))} to ${f1.map(v => v.toFixed(1))}`); await touch('touchEnd')
+  await touch('touchStart', [...await at('#jump'), 1]); await step(3); await shot('mail'); await touch('touchEnd'); const f2 = await fly(); must(f2[2] === f0[2] - 1, 'one touch, one parcel')
   // A phone held upright lies on its side, and everything works there too.
   await p.run(`s.arcade.leave?.();await __step(20);s.walker.ride=null`); await size(390, 844); await step(5)
   await sits('buggy'); await shot('upright'); const g = await at('#gas'); await touch('touchStart', [...g, 1]); await touch('touchMove', [g[0] + 90, g[1], 1]); await step(2); await touch('touchEnd'); await step(5); must(await p.run('return s.stick.locked'), 'upright phone: the lock is up from the gas there as well')

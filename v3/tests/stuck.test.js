@@ -77,7 +77,7 @@ test('a line that breaks ends what only the referee can go on with, and the keys
   net.put([a, 26, 82]); sniff.asks(); net.run(0.4); sniff.key(); net.run(HIDE.soon + HIDE.hide + 0.6); assert.ok(sniff.in)
   net.down(a); assert.ok(!sniff.in && !sniff.things.size); hall.quiz.now = { ...hall.quiz.now, phase: 'ask' }; net.up(a); net.down(a); assert.equal(hall.quiz.now.phase, '')
 }))
-for (const kind of ['parkour', 'race', 'sled', 'paint', 'dodge', 'fetch']) test(`${kind}: who leaves while the line is down has left`, timed(async net => {
+for (const kind of ['parkour', 'race', 'sled', 'mail', 'paint', 'dodge', 'fetch']) test(`${kind}: who leaves while the line is down has left`, timed(async net => {
   const a = net.page('Rex'); net.run(0.5); shop(net, a, kind); const from = [a.walker.x, a.walker.z]
   a.arcade.play(kind, a[kind].maps[0]); net.run(4.5); assert.ok(net.at(a).game); net.down(a); a.arcade.leave(); net.run(0.3); assert.ok(!a.arcade.away)
   net.up(a); net.run(0.5); assert.ok(!a.arcade.away, 'still out'); assert.ok(!net.at(a).game); assert.ok(hypot(a.walker.x - from[0], a.walker.z - from[1]) < 1, 'where it was')

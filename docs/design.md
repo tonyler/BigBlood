@@ -47,7 +47,7 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 
 Valley, village, sea and islands, woods, jungle, farmland, desert with pyramids, high mountains, caves with cities, sunken cities
 and a village in the sky; cars, planes, boats; things to carry, throw and eat; ropes and climbing; parkour, kart races,
-sled runs with an avalanche behind, paintball and dodgeball, the Fetch Cup; Hide & Sniff and Who Ate the Pie? in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner), or for a quiz that a player wrote, chosen beforehand (owner), with its questions and who is ahead on a board over that stage. In detail: [`v3/README.md`](../v3/README.md).
+sled runs with an avalanche behind, paintball and dodgeball, the Fetch Cup, Air Mail; Hide & Sniff and Who Ate the Pie? in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner), or for a quiz that a player wrote, chosen beforehand (owner), with its questions and who is ahead on a board over that stage. In detail: [`v3/README.md`](../v3/README.md).
 
 **The village is a small town** (owner: "more like a central town"). Its middle is the fountain; from there Paw Lane and High Street
 lead to a market square under an oak. Houses at the fountain and in the new streets have two floors: in five of them the rooms upstairs
@@ -64,6 +64,11 @@ walls of ploughed snow, spruces and rocks, with jumps, a frozen stream, short cu
 bottom. The sleds have no engine. The hill pulls them, the paws push along when it is slow, and braking and leaning do the rest. The
 snow behind keeps its own time: whoever is quick never meets it, whoever is slow is carried along by it and loses two seconds.
 Being buried is a joke, never the end of the run, and never a way to win.
+
+**Air Mail** starts at the Sunvale Post on the market: one round in a small plane, low over the village, the fields or the coast, for one
+to six. The plane keeps to its round by itself; one steers it aside, up and down, and lets go of a parcel at the right moment. Points
+count, not seconds: the nearer a parcel lands to where somebody waits, the more, and stamps in the air give a few on top. There are two
+parcels to spare. Low is easy to aim and hard to fly; wind carries a parcel off. Nobody can crash: near houses and trees the plane is held up.
 
 **Land.** 26 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
 offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, with 1000 play

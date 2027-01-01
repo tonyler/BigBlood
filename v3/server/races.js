@@ -1,7 +1,9 @@
+import { Mail } from '../src/game/mail.js'
 import { Race } from '../src/game/race.js'
 import { Slide } from '../src/game/sled.js'
 import { does, state } from '../src/game/steps.js'
 import { Trail, mark, wrap } from '../src/game/trail.js'
+import { RUNS } from '../src/world/mailruns.js'
 import { MAPS } from '../src/world/race.js'
 import { SLOPES } from '../src/world/slopes.js'
 
@@ -15,7 +17,7 @@ export const RACES = {
   bumped: 1.2, gap: 0.25, long: 1        // just after it touched somebody: metres, seconds between two corrections, and for how long
 }
 
-// A player's own running of a race, on tracks that are there for all. Nobody looks on, so nothing is posed. The sleds are a race too.
+// A player's own running of a race, on tracks that are there for all. Nobody looks on, so nothing is posed. The sleds and the mail planes are a race too.
 export function raced(world, Kind = Race) {
   const race = new Kind({ guest: null, guests: null, place(w) { [w.x, w.foot, w.z] = w.ride.car.spot(...w.ride.car.seats[0]) } })
   race.built = world.tracks ??= new Map(); race.blind = true
@@ -23,7 +25,7 @@ export function raced(world, Kind = Race) {
 }
 // To lay out a track takes a tenth of a second. So it is done one after the other, before anybody asks.
 export function lays(world, pause = 200) {
-  const race = raced(world), slide = raced(world, Slide), left = [...MAPS, ...SLOPES], next = () => { const map = left.shift(); (map.downhill ? slide : race).get(map); if (left.length) wait() }, wait = () => { const t = setTimeout(next, pause); t.unref?.() }
+  const race = raced(world), slide = raced(world, Slide), mail = raced(world, Mail), left = [...MAPS, ...SLOPES, ...RUNS], next = () => { const map = left.shift(); (map.downhill ? slide : map.mail ? mail : race).get(map); if (left.length) wait() }, wait = () => { const t = setTimeout(next, pause); t.unref?.() }
   wait()
 }
 
@@ -71,9 +73,18 @@ export class Races {
   // Which one it is by its time; whoever came in before but was slower is told that its place is another one.
   places(p) {
     const { game } = p, { plays: g } = game
+    if (g.live) return this.points(p)
     if (!game.together) return 1 + g.racers.filter(r => r.done && r.time < g.over).length
     const round = this.judge.games.with(game).filter(o => o.game.round === game.round), all = round.filter(o => o.game.phase === 'done').sort((a, b) => a.game.plays.over - b.game.plays.over)
     all.forEach((o, i) => { if (o !== p) this.judge.tell(o.id, { t: 'over', q: o.asked, time: o.game.plays.over, place: i + 1 }) })
     return round.length > 1 ? 1 + all.indexOf(p) : 0
+  }
+  // Where the most points win: also those still on their way count with what they have by now.
+  points(p) {
+    const { game } = p, { plays: g } = game, has = ({ game: { plays } }) => plays.over ?? plays.time
+    if (!game.together) return 1 + g.rivals().filter(r => r.time > g.over).length
+    const round = this.judge.games.with(game).filter(o => o.game.round === game.round), place = o => 1 + round.filter(q => has(q) > has(o)).length
+    for (const o of round) if (o !== p && o.game.phase === 'done') this.judge.tell(o.id, { t: 'over', q: o.asked, time: o.game.plays.over, place: place(o) })
+    return round.length > 1 ? place(p) : 0
   }
 }

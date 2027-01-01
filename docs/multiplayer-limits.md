@@ -20,6 +20,7 @@ own dog at once and does the last steps again after a correction.
 | Vehicles, boats and planes: the way they go, who sits where, who is run over | the referee, tick by tick | `drivers.js` |
 | Kart races: start, laps, time, place, the dogs of the village | the referee, tick by tick | `races.js` |
 | Avalanche Run: the same, and when the snow has caught whom | the referee, tick by tick; where the snow is follows from the start alone | `races.js`, `src/game/sled.js` |
+| Air Mail: the same, and where every parcel lands and what it is worth | the referee, tick by tick. Friends' parcels are only drawn, from the moment their plane let go | `races.js`, `src/game/mail.js` |
 | Paintball and dodgeball: every ball, hit, refill and point, the clock, the dogs of the village | the referee, tick by tick | `fights.js` |
 | Fetch Cup: the ball, every kick and push, goals, the clock, the buggies, the dogs of the village | the referee. Each page works the ball out from its own ticks at once; the referee uses the same ticks a moment later, and what differs is smoothed away | `server/fetch.js`, `src/game/own.js`, `match.js`, `tennis.js` |
 | Parkour: start, flags and time | the referee, tick by tick | `games.js` |
@@ -41,7 +42,7 @@ own dog at once and does the last steps again after a correction.
 | `server/update.sh` | puts this version on the server, with the libraries it was tested with and the book of land of the running one; it counts as up when `/health` names this version, else the version before comes back. Played through by `tests/update.test.js` |
 | `server/nginx.conf` | the way from the internet, for the web server in front of it |
 | `src/wire.js`, `src/referee.js` | the page's side of the wire, and where the referee is |
-| `tests/judge`, `games`, `races`, `sleds`, `fights`, `drive`, `ropes`, `voices` | honest players on good and bad lines, and the cheats |
+| `tests/judge`, `games`, `races`, `sleds`, `mail`, `fights`, `drive`, `ropes`, `voices` | honest players on good and bad lines, and the cheats |
 | `tests/wire`, `serve` | whole pages and a referee together, on slow and broken lines |
 | `tests/crews` | two processes behind one door |
 | `check/crowd.mjs` | the crash test: as many script players as wanted, who walk, drive, fight, race, cheat and lose their line, and two real pages among them |

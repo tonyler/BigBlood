@@ -8,6 +8,7 @@ import { geometry, none, painted, shaped } from './built.js'
 import { draw } from './signs.js'
 import { Shades, flings, tread } from './machines.js'
 import { Karts } from './karts.js'
+import { Post } from './mailplanes.js'
 import { once } from './textures.js'
 
 // A race through open country (world/wild.js) has no place of its own: it runs through the lands themselves, and here is what
@@ -37,20 +38,21 @@ export class Rally {
     this.runs = Array.from({ length: 5 }, () => add(piece()))
     this.casts = Array.from({ length: 2 }, () => { const m = new Mesh(piece(), built.cast); m.matrixAutoUpdate = m.frustumCulled = m.visible = false; valley.casting.add(m); valley.shades.push(m); return m })
     this.crowd = way.stands.length ? [0, 1].map(half => { const k = new Kit(); for (const [i, s] of way.stands.entries()) k.within(s.x - way.middle[0], s.y, s.z - way.middle[2], s.turn, k => crowd(k, half, map.key + i)); return add(geometry(k)) }) : []
-    this.karts = new Karts(g => add(g, built.solid))
+    this.karts = new Karts(g => add(g, built.solid), valley); this.post = map.mail ? new Post(g => add(g, built.solid)) : null
     this.soft = new Shades(MOST); this.shapes.add(this.soft.mesh.geometry); this.group.add(this.soft.mesh)
     this.wheels = new WeakMap(); this.heavy = []
-    valley.scene.add(this.group); valley.lowly.push(this.group); valley.sunAt = null
+    valley.scene.add(this.group); valley.lowly.push(this.group); valley.sunAt = null; valley.aloft = !!map.mail
   }
   leave() {
     if (!this.stage) return
     const { valley } = this, off = (list, o) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1) }
-    valley.scene.remove(this.group); off(valley.lowly, this.group)
+    valley.scene.remove(this.group); off(valley.lowly, this.group); valley.aloft = false
     for (const m of this.casts) { valley.casting.remove(m); off(valley.shades, m) }
     for (const o of this.heavy) off(valley.heavy, o)
     for (const g of this.shapes) g.dispose()
     for (const o of [this.paint, this.signs, this.none, this.soft.mesh.material]) o.dispose()
-    this.stage = this.karts = this.group = this.soft = null; this.runs = this.casts = this.crowd = this.heavy = []; valley.sunAt = null
+    this.karts.leave()
+    this.stage = this.karts = this.post = this.group = this.soft = null; this.runs = this.casts = this.crowd = this.heavy = []; valley.sunAt = null
   }
   update(game, camera, t, dt, traces) {
     const { valley, patches } = this, { position: eye } = camera, { way } = this.stage, far = valley.haze.reach?.(eye.y) ?? 400
@@ -60,11 +62,12 @@ export class Rally {
     shows(this.casts, ([, , x, , z, r]) => hypot(x - eye.x, z - eye.z) - r < valley.quality.reach * 1.5)
     this.crowd.forEach((m, i) => { m.matrix.makeTranslation(way.middle[0], 0.26 * max(0, sin(t * 5.2 + i * PI)) ** 0.7, way.middle[2]) })
     const karts = [...game.karts()].slice(0, MOST)
-    this.karts.update(karts, dt, eye)
+    this.karts.update(karts, dt, eye); this.post?.update(game, eye, t)
     // Their shadows lie on the ground, and grow pale over a cliff. What grows gives way to them, as it does to every car.
     karts.forEach((k, n) => {
       const high = max(0, k.y - land(k.x, k.z)), h = this.heavy[n] ??= valley.heavy[valley.heavy.push({ half: HALF, long: LONG }) - 1]
-      Object.assign(h, { x: k.x, y: k.y, z: k.z, yaw: k.yaw })
+      Object.assign(h, { x: k.mail && high > 1 ? 1e6 : k.x, y: k.y, z: k.z, yaw: k.yaw })
+      if (k.mail) { this.soft.lay(n, k, 2.4 * (1 + high * 0.02), 2.1 * (1 + high * 0.02), below); this.soft.tone(n, 0.42 / (1 + high * 0.05), 0); return }
       this.soft.lay(n, k, HALF * 1.28 * (1 + high * 0.02), LONG * 1.155 * (1 + high * 0.02), below); this.soft.tone(n, 0.62 / (1 + high * 0.3), 1)
       const away = hypot(k.x - eye.x, k.z - eye.z)
       if (dt && away < 70) this.rolls(k, dt, traces, away < 30)

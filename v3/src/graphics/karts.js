@@ -5,6 +5,7 @@ import { geometry } from './built.js'
 import { both, paw } from './truck.js'
 import { SLIDES } from '../game/kart.js'
 import { BAR, plough, reins, sledge } from './sleds.js'
+import { build, flies } from './mailplanes.js'
 
 // The karts of the race shop: a tray, a round nose, a seat between two fat pods, the engine behind
 // the driver's back. Built looking along z like the cars, then turned round.
@@ -79,17 +80,21 @@ const FAR = 45                                               // metres from wher
 const m = new Matrix4(), base = new Matrix4(), spinning = new Matrix4(), one = new Vector3(1, 1, 1), at = new Vector3()
 export class Karts {
   // `add(geometry)` puts a shape on the stage, see graphics/arena.js.
-  constructor(add) { this.add = add; this.sets = new Map(); this.shapes = new Map() }
+  constructor(add, valley) { this.add = add; this.valley = valley; this.clock = 0; this.sets = new Map(); this.shapes = new Map() }
   shape(key, draw) { if (!this.shapes.has(key)) this.shapes.set(key, made(draw)); return this.shapes.get(key) }
   build(kart) {
     if (kart.sled) return this.sleigh(kart)
+    if (kart.mail) return build(this, kart)
     // Its shadow is one shape for the whole kart, and so is the kart itself from far away. The hind wheels only roll, so they are one too.
     const { add } = this, whole = this.shape(kart.coat + ' whole', parked(kart.coat)), near = this.shape(kart.coat, body(kart.coat))
     return { near, whole, body: add(near, true, whole), front: [-1, 1].map(s => [s, add(this.shape('front', tyre(FRONT[1], 0.17)), false)]), rear: add(this.shape('rear', k => both(s => k.within(s * REAR[0], 0, 0, 0, tyre(REAR[1], 0.22)))), false), hold: add(this.shape('hold', hold), false), roll: 0 }
   }
   // A sled has no wheels: one shape near and far, and the bar in the paws.
   sleigh(kart) { const whole = this.shape(kart.coat, sledge(kart.coat)); return { near: whole, whole, body: this.add(whole, true), front: [], rear: null, hold: this.add(this.shape('hold', reins), false), roll: 0 } }
+  // What only belongs to this one stage, and not to its shapes.
+  leave() { for (const s of this.sets.values()) s.blur?.material.dispose() }
   update(karts, dt, eye) {
+    this.clock += dt
     for (const s of this.sets.values()) s.seen = false
     for (const k of karts) {
       let set = this.sets.get(k)
@@ -105,6 +110,7 @@ export class Karts {
       k.dip = (k.dip ?? 0) * Math.exp(-dt * 9)
       const shake = 0.004 * sin(k.x * 7 + set.roll * 9) * min(1, abs(k.u) / 9) - 0.05 * k.dip
       base.compose(at.set(k.x, k.y + (k.lifts ?? 0), k.z), k.turn, one)
+      if (k.mail) { flies(set, k, base, Math.hypot(k.x - eye.x, k.y - eye.y, k.z - eye.z), dt, this.clock); continue }
       const far = Math.hypot(k.x - eye.x, k.z - eye.z) > FAR, put = (mesh, x, y, z) => { mesh.visible = true; if (mesh.shade) mesh.shade.visible = true; mesh.matrix.copy(base).multiply(m.setPosition(x, y, z)) }
       m.identity(); put(set.body, 0, shake, 0); set.body.geometry = far ? set.whole : set.near
       if (far) { for (const w of loose(set)) w.visible = false; continue }
@@ -120,7 +126,7 @@ export class Karts {
 const SPARK = [null, [0.45, 0.8, 1], [1, 0.72, 0.2], [0.95, 0.45, 0.95]], due = new WeakMap()
 export function smoke(traces, karts, eye, dt) {
   for (const k of karts) {
-    if (Math.hypot(k.x - eye.x, k.z - eye.z) > 55) continue
+    if (k.mail || Math.hypot(k.x - eye.x, k.z - eye.z) > 55) continue
     let n = (due.get(k) ?? 0) + dt * 30
     const times = min(3, floor(n)); due.set(k, n - floor(n))
     for (let i = 0; i < times; i++) {
@@ -136,6 +142,9 @@ export function smoke(traces, karts, eye, dt) {
 const SOFT = { snow: 'snow', sand: 'sand', earth: 'dust', grass: 'dust', rock: 'dust' }
 export function event(traces, k, [name, x, y, z, hard]) {
   const pale = k.sled ? 'snow' : 'pale'
+  // The post: a stamp one flew through, and a parcel that came down, with paper in the air where somebody waited for it.
+  if (name === 'stamp') traces.spray([1, 0.92, 0.45], x, y, z, 12, 3, { v: [k.vx * 0.8, 0.5, k.vz * 0.8], size: 0.04, wide: 0.5 })
+  if (name === 'parcel') { traces.cloud(SOFT[terra(x, z, y)] ?? 'pale', x, y + 0.1, z, 9, { wide: 0.7, size: 0.3, rise: 1, life: 0.7 }); if (hard) for (const c of [[1, 0.86, 0.3], [0.9, 0.3, 0.25], [0.3, 0.6, 0.95]]) traces.spray(c, x, y + 0.3, z, floor(4 + hard * 10), 4 + hard * 3, { size: 0.06, wide: 0.5, floor: y }) }
   if (name === 'crash' || name === 'bump') traces.spray([0.98, 0.86, 0.5], x, y, z, floor(4 + hard * 8), 2 + hard * 2, { size: 0.02, floor: y - 0.5 })
   if (name === 'land') traces.cloud(y < 850 && SOFT[terra(x, z, y - 0.5)] || pale, x, y - 0.5, z, floor(4 + hard * 7), { wide: 0.7, size: 0.2, rise: 0.8, life: 0.6 })
   if (name === 'back') traces.cloud(pale, x, y, z, 9, { wide: 0.5, size: 0.28, rise: 0.8, life: 0.7 })

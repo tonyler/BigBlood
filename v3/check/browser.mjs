@@ -49,6 +49,12 @@ try {
       say(`  ${name}: ${seen.map(([calls, triangles]) => `${calls} calls, ${Math.round(triangles / 1000)} thousand triangles`).join('; ')} (at most ${c} and ${k})`)
       for (const [calls, triangles, laid] of seen) { must(laid, `${level}, ${name}: the run is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`) }
     }
+    // The rounds of Air Mail at four places each: over the strip, over the roofs, and where somebody waits.
+    for (const [i, name] of (await p.run(`return s.mailing.maps.map(m=>m.name)`)).entries()) {
+      const [c, k] = most.rounds, seen = await p.run(`const g=s.mailing,m=g.maps[${i}];await s.stages.want('mail',m);s.arcade.play('mail',m);await __step(4);const r=[],put=(k,at,q)=>{k.sit(at,q);k.h=k.high=6;k.blades=.95;k.goes(0);k.pose()};for(const part of [0,.2,.45,.7]){await calmed(()=>{if(!part)return;const at=g.all*part;put(g.kart,at,0);g.racers.forEach((o,n)=>put(o.kart,at+9+n*6,n%2?4:-4))});r.push([...await cost(),!!s.view.rally.stage])}s.arcade.leave();await __step(3);return r`)
+      say(`  ${name}: ${seen.map(([calls, triangles]) => `${calls} calls, ${Math.round(triangles / 1000)} thousand triangles`).join('; ')} (at most ${c} and ${k})`)
+      for (const [calls, triangles, laid] of seen) { must(laid, `${level}, ${name}: the round is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`) }
+    }
     // The pitches of the Fetch Cup at the kick-off: both teams, the ball, the far goal and everything round it.
     for (const [i, name] of (await p.run(`return s.fetch.maps.map(m=>m.name)`)).entries()) {
       const [c, k] = most.pitches, [calls, triangles, laid] = await p.run(`const m=s.fetch.maps[${i}];await s.stages.want('fetch',m);s.arcade.play('fetch',m);await __step(4);await calmed(()=>{});const r=[...await cost(),!!s.view.arena.stage];s.arcade.leave();await __step(3);return r`)
@@ -63,7 +69,7 @@ try {
       await p.run(`s.rides.list.filter(r=>r.spare).forEach(r=>r.vanish());await go(3,105,0)`)
     }
     // Every mini game opens, and everything is given back afterwards.
-    const tour = `blind(true);for(const [kind,g] of Object.entries(s.arcade.games))for(const m of new Set([g.maps[0],g.maps.find(m=>!m.wild)])){s.arcade.play(kind,m);await __step(4);if(!s.view[m.wild?'rally':'arena'].stage)throw Error(kind+' does not open');s.arcade.leave();await __step(3)}await go(3,105,0);`
+    const tour = `blind(true);for(const [kind,g] of Object.entries(s.arcade.games))for(const m of new Set([g.maps[0],g.maps.find(m=>!m.wild)??g.maps[0]])){s.arcade.play(kind,m);await __step(4);if(!s.view[m.wild?'rally':'arena'].stage)throw Error(kind+' does not open');s.arcade.leave();await __step(3)}await go(3,105,0);`
     await p.run(tour); const first = await p.run('return s.report()')
     await p.run(tour + tour); const then = await p.run('return{...s.report(),made:__paints}')
     must(then.geometries <= first.geometries + 6 && then.textures <= first.textures, `${level}: in and out of the mini games leaves ${then.geometries - first.geometries} shapes and ${then.textures - first.textures} pictures behind`)
