@@ -41,12 +41,12 @@ export class Rally {
     this.karts = new Karts(g => add(g, built.solid), valley); this.post = map.mail ? new Post(g => add(g, built.solid)) : null
     this.soft = new Shades(MOST); this.shapes.add(this.soft.mesh.geometry); this.group.add(this.soft.mesh)
     this.wheels = new WeakMap(); this.heavy = []
-    valley.scene.add(this.group); valley.lowly.push(this.group); valley.sunAt = null
+    valley.scene.add(this.group); valley.lowly.push(this.group); valley.sunAt = null; valley.aloft = !!map.mail
   }
   leave() {
     if (!this.stage) return
     const { valley } = this, off = (list, o) => { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1) }
-    valley.scene.remove(this.group); off(valley.lowly, this.group)
+    valley.scene.remove(this.group); off(valley.lowly, this.group); valley.aloft = false
     for (const m of this.casts) { valley.casting.remove(m); off(valley.shades, m) }
     for (const o of this.heavy) off(valley.heavy, o)
     for (const g of this.shapes) g.dispose()
