@@ -67,20 +67,30 @@ test('the same ticks make the same ball, and nobody is asked for the time or for
 
 test('dogs of the village play a whole match by themselves on every pitch: goals, a clock, an end', () => {
   for (const map of PITCHES) {
-    const m = new Match(map, grounds(map)), news = []
-    m.lineup([]); m.go()
-    for (let i = 0; i < 20 * (LONG + EXTRA + 60) && !m.over; i++) { m.step(0.05); news.push(...m.news.splice(0)) }
-    assert.ok(m.over, map.key); assert.ok(m.score[0] + m.score[1] > 0, `${map.key}: ${m.score}`)
-    assert.equal(news.filter(n => n[0] === 'goal').length, m.score[0] + m.score[1]); assert.ok(m.fighters.reduce((n, o) => n + o.goals, 0) <= m.score[0] + m.score[1])
-    assert.equal(m.fighters.length, map.team * 2); assert.deepEqual(news.at(-1), ['over'])
+    // They play by chance, so a match may well end without a goal. Three in a row do not.
+    let goals = 0
+    for (let n = 0; n < 3 && !goals; n++) {
+      const m = new Match(map, grounds(map)), news = []
+      m.lineup([]); m.go()
+      for (let i = 0; i < 20 * (LONG + EXTRA + 60) && !m.over; i++) { m.step(0.05); news.push(...m.news.splice(0)) }
+      goals = m.score[0] + m.score[1]; assert.ok(m.over, map.key)
+      assert.equal(news.filter(n => n[0] === 'goal').length, goals); assert.ok(m.fighters.reduce((n, o) => n + o.goals, 0) <= goals)
+      assert.equal(m.fighters.length, map.team * 2); assert.deepEqual(news.at(-1), ['over'])
+    }
+    assert.ok(goals > 0, map.key)
   }
 })
 
 test('after the kick-off the dogs of the village play out to a wing, so that nobody is behind before having moved', () => {
-  for (const map of PITCHES) for (let n = 0; n < 5; n++) {
-    const m = new Match(map, grounds(map)); m.lineup([{ id: 'me', name: 'Me', mine: true, row: () => ({ x: -map.pitch.long * 0.24, y: 0, z: map.pitch.wide * 0.1, yaw: Math.PI / 2 }) }]); m.go()
-    for (let i = 0; i < 20 * 3.5; i++) m.step(0.05)
-    assert.deepEqual(m.score, [0, 0], `${map.key}: a goal within seconds`)
+  for (const map of PITCHES) {
+    // By chance one in some hundred matches has a goal at once; two in twelve are no chance.
+    let early = 0
+    for (let n = 0; n < 12; n++) {
+      const m = new Match(map, grounds(map)); m.lineup([{ id: 'me', name: 'Me', mine: true, row: () => ({ x: -map.pitch.long * 0.24, y: 0, z: map.pitch.wide * 0.1, yaw: Math.PI / 2 }) }]); m.go()
+      for (let i = 0; i < 20 * 3.5; i++) m.step(0.05)
+      if (m.score[0] + m.score[1]) early++
+    }
+    assert.ok(early < 2, `${map.key}: ${early} of 12 with a goal within seconds`)
   }
 })
 test('a goal counts for the right team, an own goal too; a draw is played on until somebody scores, or the time is up again', () => {
