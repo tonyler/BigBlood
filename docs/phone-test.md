@@ -28,7 +28,7 @@ standing and walking at each place for 20 seconds: it covers the last 600 frames
 
 ## The round (about 25 minutes)
 
-1. Open https://tonyler.github.io/BigBlood/ fresh. Note the seconds until the name card, and whether it
+1. Open https://tonyler.github.io/BigBlood/ fresh. Note the seconds until the title, and whether it
    stands still. Give a name and go in.
 2. Places, by console `sunvale.stand(x, z)`: the square `3, 105`; dense jungle `-760, -120`; caves
    `-430, -800`; pyramids `60, 690`. Then fly the plane up to the sky village and look down at the valley.
