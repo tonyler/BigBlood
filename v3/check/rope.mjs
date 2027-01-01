@@ -39,12 +39,12 @@ try {
   await a.run('await tap("KeyE")'); must(await until(() => a.run('return !!line()')), `Rex has a rope, ${JSON.stringify(near)}`)
   const throws = async (x, z, up, t) => { await a.run(`looks(${x},${z},${up});button('#throw','pointerdown')`); await wait(t); await a.run("button('#throw','pointerup')"); await wait(1800) }
   // Past the corner, then round it.
-  a.puts(east + 0.7, south + 2.2); await wait(600); await throws(east + 0.7, north - 6, 0.05, 350)
+  a.puts(east + 0.7, south + 2.2); await wait(600); await throws(east + 0.7, north - 6, 0.12, 900)
   must(await a.run('return line().out&&!line().hook'), 'the rope lies there'); say('its end:', await a.run('const e=line().end.at;return[e.x.toFixed(2),e.y.toFixed(2),e.z.toFixed(2)].join()'), (await inside(a)).where); await a.shot('1-thrown')
-  await a.run('looks(40,w.z);key("KeyW")'); await wait(900); await a.run('key("KeyW",false)'); await wait(700)
+  await a.run('looks(40,w.z);key("KeyW")'); await until(() => a.run(`return w.x<${west + 0.9}`), 6000); await a.run('key("KeyW",false)'); await wait(700)
   const c = await inside(a); must(c.n > 0 && !c.wrong, `it goes round the corner: ${c.where}`); await a.run(`looks(${east},${north},-0.25)`); await wait(300); await a.shot('2-corner')
   const e = await a.run('const e=line().end.at;return[e.x,e.z]'); b.puts(e[0] + 0.7, e[1] - 0.5); await wait(900)
-  await b.run(`looks(${east},${south},-0.2)`); await wait(300); const d = await inside(b, 's.company.friends[0].line', 's.company.friends[0]'); must(d.n > 0 && !d.wrong, `Ada sees it the same way: ${d.where}`); say('the button says:', await b.run("return document.querySelector('#act').textContent.trim()")); await b.run("s.device.use('touch')"); await wait(300); await b.shot('3-end'); await b.run("s.device.use('keys')")
+  await b.run(`looks(${east},${south},-0.2)`); await wait(300); const d = await inside(b, 's.company.friends[0].line', 's.company.friends[0]'); must(d.n > 0 && !d.wrong, `Ada sees it the same way: ${d.where}`); say('the button says:', await b.run("return document.querySelector('#act').getAttribute('aria-label')")); await b.run("s.device.use('touch')"); await wait(300); await b.shot('3-end'); await b.run("s.device.use('keys')")
   must(await b.run('return !!s.company.ropes.near'), 'Ada can take the end'); await b.run('await tap("KeyE")')
   must(await until(() => a.dog().cord?.to === b.dog().id), 'the referee has Ada at the other end'); await wait(600)
   must(await a.run('return !!line().to') && await b.run('return !!s.company.ropes.bitten'), 'both pages know'); await b.shot('4-bitten'); await a.shot('4-bitten')
@@ -58,7 +58,7 @@ try {
   await a.run('await tap("KeyE")'); await wait(900)
   // Over the hedge.
   if (await a.run('return !!line()?.out')) { await a.run('key("KeyF")'); await until(() => a.run('return !line().out')); await a.run('key("KeyF",false)') }
-  a.puts((west + east) / 2, south + 1.6); await wait(700); await throws((west + east) / 2, north - 6, 0.5, 450)
+  a.puts((west + east) / 2, south + 1.6); await wait(700); await throws((west + east) / 2, north - 6, 0.5, 900)
   const over = await a.run('const e=line().end.at;return[e.x,e.y,e.z]'), o = await inside(a); must(over[2] < north && o.n > 0 && o.top > HIGH && !o.wrong, `over the hedge it lies on top: ${o.where}, its end at ${over.map(v => v.toFixed(1))}`)
   await a.run('w.yaw+=0.35;w.pitch=-0.1'); await wait(300); await a.shot('6-over'); b.puts(east + 1.5, north - 2.5); await wait(700); await b.run(`looks(${(west + east) / 2},${north},-0.1)`); await wait(300); await b.shot('6-over')
   must(!a.errors.length && !b.errors.length, `no errors ${[...a.errors, ...b.errors].slice(0, 2)}`)
