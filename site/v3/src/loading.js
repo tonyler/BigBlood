@@ -1,4 +1,4 @@
-// The card one sees while the valley is made: a Huahua, a bar and a word about what is going on.
+// The loading screen, for whoever wants to play before the valley stands (first.js): a Huahua, a bar and a word about what is going on.
 // Everything is made on the page's own thread, piece by piece; before each piece the browser gets a
 // moment to show how far it is. What moves on the card it moves by itself, also while the page works.
 const now = () => performance.now(), body = globalThis.document?.body
@@ -19,15 +19,15 @@ export async function piecemeal(work, a, b, what) {
     if (now() - rest > 30) { await loading(a + (b - a) * value, what); rest = now() }
   }
 }
-// Takes the card away once a few pictures came one after the other without a hitch, or soon anyway.
-// `drawn` tells how many there are, `waits` whether the page waits to be turned and draws no more.
-export function arrive(drawn, waits, soon = 2500) {
+// Takes the card, or the still picture of the title, away once a few pictures came one after the other without a hitch,
+// or soon anyway. `drawn` tells how many there are.
+export function arrive(drawn, soon = 2500) {
   const start = now()
   let last = start, smooth = 0, seen = 0
   const look = () => {
     const t = now(), n = drawn()
     if (n > seen) { smooth = t - last < 60 ? smooth + 1 : 0; last = t; seen = n }
-    if (n >= 2 && (waits() || smooth >= 6 || t - start > soon)) { loading(1, 'Welcome'); body.classList.remove('loading'); return }
+    if (n >= 2 && (smooth >= 6 || t - start > soon)) { loading(1, 'Welcome'); body.classList.remove('making', 'loading'); return }
     requestAnimationFrame(look)
   }
   look()

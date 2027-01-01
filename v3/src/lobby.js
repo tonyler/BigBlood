@@ -1,30 +1,16 @@
-import { plain } from './game/friends.js'
 import { houseAt } from './world/plan.js'
 import { page } from './sideways.js'
 import { room } from './game/watch.js'
 
-// What tells players apart: the screen that asks for a name, the list of who is here, and the
-// name above every head. Names come from strangers, so they are only ever set as plain text.
+// What tells players apart: the list of who is here, and the name above every head. Names come from strangers, so they are only ever set as plain text.
 const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
-const recall = key => { try { return localStorage.getItem(key) } catch { return null } }
-const save = (key, value) => { try { localStorage.setItem(key, value) } catch { /* private windows may refuse */ } }
 const FAR = 38
 
 export class Lobby {
-  // `enter(name, talk)` starts the game, `mic()` switches the microphone.
-  constructor({ enter, mic }) {
+  // `mic()` switches the microphone.
+  constructor({ mic }) {
     const $ = id => document.querySelector(id)
     Object.assign(this, { form: $('#name'), crowd: $('#crowd'), micro: $('#mic'), tags: $('#tags') })
-    this.input = this.form.querySelector('input[type=text]'); this.talk = this.form.querySelector('input[type=checkbox]')
-    this.input.value = recall('sunvale.name') ?? ''
-    this.talk.checked = recall('sunvale.talk') === '1'
-    this.form.onsubmit = a => {
-      a.preventDefault()
-      this.input.blur()
-      if (this.input.value.trim()) save('sunvale.name', plain(this.input.value))
-      save('sunvale.talk', this.talk.checked ? '1' : '0')
-      enter(this.input.value, this.talk.checked)
-    }
     this.micro.onclick = () => { mic(); this.micro.blur() }
     this.sum = this.crowd.querySelector('summary'); this.list = this.crowd.querySelector('ul'); this.roll = el('ul', 'roll')
     this.crowd.open = matchMedia('(pointer:fine)').matches

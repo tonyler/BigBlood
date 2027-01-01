@@ -39,13 +39,15 @@ for (const file of files) {
   if (done !== code) await writeFile(at, done)
   needs.set(at.href, [...done.matchAll(/^\s*(?:import|export)\b[^'"(]*?from '(\.[^']+)'|^import '(\.[^']+)'/gm)].map(m => new URL(m[1] ?? m[2], at).href))
 }
-// Everything the first picture needs is fetched at once, not one after the other as it is found.
-const all = new Set([new URL('src/main.js', out).href, new URL('vendor/three.module.js', out).href, new URL('vendor/three.core.js', out).href])
+// Everything the first picture needs is fetched at once, not one after the other as it is found; the title before all.
+const all = new Set([new URL('src/first.js', out).href, new URL('src/main.js', out).href, new URL('vendor/three.module.js', out).href, new URL('vendor/three.core.js', out).href])
+for (const more of needs.get([...all][0])) all.add(more)
 for (const file of all) for (const more of needs.get(file) ?? []) all.add(more)
 const ahead = [...all].map(file => `<link rel="modulepreload" href="./v3/${file.slice(out.href.length)}">`).join('\n')
 // One address plays the game. The one it had before leads there.
 const page = await readFile(new URL('index.html', here), 'utf8')
 await writeFile(new URL('../index.html', out), page.replace(/"\.\/(src|vendor|fonts)\//g, '"./v3/$1/').replace('</title>', () => `</title>\n${ahead}`))
+await cp(new URL('title.webp', here), new URL('../title.webp', out))
 // What there is to know about the game, a page of its own beside it.
 await writeFile(new URL('../faq.html', out), (await readFile(new URL('faq.html', here), 'utf8')).replaceAll('"./fonts/', '"./v3/fonts/'))
 await writeFile(new URL('index.html', out), `<!doctype html>
