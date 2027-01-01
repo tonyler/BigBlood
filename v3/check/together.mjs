@@ -117,7 +117,7 @@ try {
     must(k.s - from < 160 && a.dog().game?.phase === 'play', 'laps from the console do not count'); await end_(kind)
   })
   await part('mail', async () => {
-    await starts('mail'); const g = a.dog().game.plays, k = g.kart, full = k.load; await wait(4500); must(k.h > 2, `the plane flies ${k.h.toFixed(1)} m high at the referee`)
+    await starts('mail'); const g = a.dog().game.plays, k = g.kart, full = k.load; for (let n = 0; n < 6; n++) { await wait(1000); console.log(n, k.s.toFixed(1), k.h.toFixed(1), k.held, k.u.toFixed(1), await a.run('const g=s.arcade.game,k=g.kart;return [s.arcade.phase,k.s.toFixed(1),k.h.toFixed(1),k.held,k.u.toFixed(1),g.racing,g.running,document.hidden]')) } must(k.h > 2, `the plane flies ${k.h.toFixed(1)} m high at the referee`)
     await press(a, 'Space', true); await wait(300); await press(a, 'Space', false); await wait(3500); must(k.load === full - 1 && k.laid.length === 1, `one parcel is let go and lands at the referee: ${full - k.load}, ${k.laid.length}`)
     must(await until(async () => await a.run('return s.arcade.game.kart.laid.length') === 1, 3000) !== null, 'and on the page')
     await a.run('const k=s.arcade.game.kart;k.got=900;k.load=99;k.served=0;s.arcade.game.time=900'); await wait(2500); must(k.got < 300 && k.load < full && await a.run('return s.arcade.game.kart.got') < 300, 'points and parcels from the console do not count'); await end_('mail')
