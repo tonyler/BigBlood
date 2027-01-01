@@ -66,10 +66,10 @@ const mix = {}, previous = {}, events = [], talkers = new Map()
 // Where the walker is and faces, updated every frame.
 const ear = {x: 0, z: 0, yaw: 0}
 try { muted = localStorage.getItem(KEY) === '1' } catch {}
-let hushed = false, mouth = false
+let mouth = false
 // Somebody can be heard, or this player speaks to the hall.
 const busy = () => talkers.size > 0 || mouth
-const away = () => document.hidden || hushed
+const away = () => document.hidden
 const live = () => ctx && !muted && !away() && ctx.state === 'running'
 
 async function load(name) {
@@ -206,12 +206,6 @@ function settle() {
   if (game) game.gain.value = muted || away() ? 0 : 1
   if ((muted || away()) && !busy()) ctx?.suspend().catch(() => {})
   else start()
-}
-// The game waits, for instance while a phone is held upright.
-export function hush(value) {
-  if (hushed === value) return
-  hushed = value
-  settle()
 }
 export function mute(value = !muted) {
   muted = value

@@ -15,7 +15,7 @@ import { Signwriter } from './graphics/signwriter.js'
 import { Speed } from './graphics/speed.js'
 import { guard } from './graphics/lost.js'
 import { QUALITY, fell, grade as graded, learn, machine, recall } from './graphics/quality.js'
-import { hear, hush, mute, play, playAt, silent, sink, vault, wake } from './audio/sound.js'
+import { hear, mute, play, playAt, silent, sink, vault, wake } from './audio/sound.js'
 import { START, houseAt, terra } from './world/plan.js'
 import { building } from './world/village.js'
 import { mapped } from './world/mapped.js'
@@ -30,6 +30,7 @@ import { Rides } from './game/rides.js'
 import { answer } from './game/keepers.js'
 import { Watch } from './game/watch.js'
 import { Title } from './title.js'
+import { first } from './first.js'
 import { Doing } from './character/moves.js'
 import { hire, sewn, warm } from './character/wardrobe.js'
 import { tidy } from './character/looks.js'
@@ -278,7 +279,7 @@ function deeds() {
   if (press.drop && (phase === 'done' || !together && phase === 'play' && !arcade.game.inside)) arcade.again()
 }
 const waits = () => { const n = arcade.mates().map(f => f.name || 'Somebody'), { soon } = arcade; return !n.length ? 'Waiting for others to join…' : `${n.length > 2 ? n.length + ' others are' : n.join(' and ') + (n.length > 1 ? ' are' : ' is')} here` + (soon === null ? '' : ` · starts in ${soon}`) }
-const lobby = new Lobby({ enter, mic: () => speak(!company.mic.on) })
+const lobby = new Lobby({ mic: () => speak(!company.mic.on) })
 async function speak(on) {
   const { mic, net } = company, fresh = on && !mic.stream
   if (on) { if (!await mic.start()) { lobby.microphone(false, true); return } } else mic.toggle(false)
@@ -365,8 +366,8 @@ function pause(on) {
 }
 $('#gear').onclick = () => pause(true)
 // The same sheets lie over the title, each by itself.
-const front = sheet => { menu.strange = pad.strange; menu.show(!!sheet, sheet); document.body.classList.toggle('paused', !!sheet); if (!sheet) title.back() }
-const title = new Title($('#name'), { walker, goes: front })
+const front = sheet => { menu.strange = pad.strange; menu.show(!!sheet, sheet); document.body.classList.toggle('paused', !!sheet); if (!sheet) first.back() }
+const title = new Title(walker)
 // How to begin, until the player has.
 const aside = $('aside')
 const FIRST = { keys: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], pad: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
@@ -375,7 +376,7 @@ device.told.push(hint)
 hint()
 // It leaves a while after the first touch of anything.
 let began = false
-function begun() { if (began || !inside || page.waits) return; began = true; setTimeout(() => { aside.style.opacity = 0 }, 5000) }
+function begun() { if (began || !inside) return; began = true; setTimeout(() => { aside.style.opacity = 0 }, 5000) }
 addEventListener('pointerdown', begun); addEventListener('keydown', begun)
 let strode = 0, freed = -1e9
 const typing = a => !inside || a.target?.matches?.(WRITES)
@@ -383,7 +384,7 @@ const typing = a => !inside || a.target?.matches?.(WRITES)
 const turnView = () => { if (arcade.game?.inside || company.sniff.hides) return; if (walker.ride?.car || arcade.game === parkour) watch.outside = !watch.outside; else closet.view.click() }
 const playing = () => inside && !menu.open && !sheet() && !watch.dressing
 onkeydown = a => {
-  if (!inside) { if (!menu.open) title.key(a); else if (a.code === 'Escape') { if (!menu.steps()) front('') } else menu.key(a); return }
+  if (!inside) { if (!menu.open) first.key(a); else if (a.code === 'Escape') { if (!menu.steps()) front('') } else menu.key(a); return }
   if (typing(a)) return
   if (a.code) device.use('keys')
   if (sheet()) { sheet().key(a); return }
@@ -519,23 +520,8 @@ canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = a =>
   pointers.delete(a.pointerId)
 }
 // ---- Sideways only on phones and tablets --------------------------------------
-// Held upright, the page shows how to turn and the valley waits, unseen and silent.
-const turned = () => { letGo(); hush(page.waits) }
-page.turned(turned)
-turned()
-// Where a page may, it fills the screen and keeps it sideways. iPhones do not allow that, nor
-// do browsers inside other apps: there a tap lays the page itself on its side.
-const canTurn = !!(document.fullscreenEnabled && screen.orientation?.lock)
-let asked = false
-const lay = () => { page.lay(); turned() }
-const sideways = () => {
-  asked = true
-  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => { if (page.waits) lay() })
-}
-$('#turn').onclick = canTurn ? sideways : lay
-if (canTurn && !fine) {
-  canvas.addEventListener('pointerup', a => { if (a.pointerType === 'touch' && !asked) sideways() })
-}
+page.turned(letGo)
+canvas.addEventListener('pointerup', a => { if (a.pointerType === 'touch') page.fills() })
 
 // ---- Seats, dogs to talk to, mirrors ------------------------------------------------
 // They share the key with things to pick up; a thing in reach comes first.
@@ -905,11 +891,10 @@ function controller(dt, t) {
   does.clear()
   if (!pad.one) { pad.dash = false; return }
   if (pad.busy) { device.use('pad', pad.family); if (hit.size) { wake(); begun() } }
-  if (page.waits) return
   if (!inside) {
     if (pad.step) stepTo([menu.open ? $('#menu') : $('#name')], pad.step)
-    if (hit.has('a') && !pressed() || hit.has('menu') && !menu.open) title.play.click()
-    if (hit.has('b')) menu.open ? front('') : title.asks(false)
+    if (hit.has('a') && !pressed() || hit.has('menu') && !menu.open) first.play.click()
+    if (hit.has('b')) menu.open ? front('') : first.asks(false)
     return
   }
   if (hit.has('menu')) { if (sheet()) sheet().hide(); else if (watch.dressing) dressing(false); else pause(!menu.open); return }
@@ -959,8 +944,7 @@ let last = 0, drawn = 0, tumbled = false, learned = notes, taught = 0, entered =
 function frame(t) {
   // The next one first: trouble in one frame must not stop the valley.
   requestAnimationFrame(frame)
-  // Two pictures are drawn behind the page that says to turn, so the valley is ready after it.
-  if (page.waits && drawn > 1 || !(page.wide > 0 && page.high > 0)) { last = 0; return }
+  if (!(page.wide > 0 && page.high > 0)) { last = 0; return }
   drawn++
   if (!inside) entered = t
   const dt = last ? (t - last) / 1000 : 0
@@ -1065,5 +1049,6 @@ window.sunvale = {
   }
 }
 if (!spent) document.body.classList.remove('failed')
+first.stands({ enters: enter, goes: front })
 // The first pictures are drawn behind the card, until they come smoothly.
-arrive(() => drawn, () => page.waits)
+arrive(() => drawn)
