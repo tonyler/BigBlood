@@ -2,6 +2,7 @@ import { DARK, OAK, PALE, STEEL, bed, bench, bone, chair, counter, flowers, mug,
 import { FLAT, GOLD, INK, barrel, bottled, bulbs, bunting, chimney, dormer, drawers, grandfather, hanging, ivy, ladder, lantern, locker, logs, notice, paw, pegs, post, radiator, sack, vane } from './craft.js'
 import { banister, door, flight, flatRoof, gable, pane, part } from './walls.js'
 import { GREEN } from './plan.js'
+import { ground } from './terrain.js'
 import { RADIO } from '../game/kinds.js'
 import { tidy } from '../character/looks.js'
 
@@ -305,6 +306,8 @@ export const QUARTER = {
       k.box(-1.6, 2.02, 0.06, 2.9, 0.42, 0.08, 'planks e0a13c').sign(-1.6, 2.23, 0.11, 2.75, 0.36, 'GONE FISHING', { as: 'burnt', font: 'farm', paper: '#e0a13c', ink: '#4a2c14' })
       // The sign says so, the fish over the door knows better.
       k.within(1.2, 2.3, 0.1, 0, k => { k.ball(0, 0, 0, 0.3, 'metal 7fa8b0', { sides: 14, flat: 0.25, tall: 0.45 }).board([[0.26, 0], [0.5, -0.15], [0.44, 0], [0.5, 0.15]], -0.02, 0.02, 'metal 7fa8b0').ball(-0.18, 0.04, 0.06, 0.025, INK, { sides: 7 }) })
+      // The path falls away to the lake: what stands outside has a slab of stone under it.
+      k.box(-1.9, -0.6, 0.6, 1.5, 0.55, 0.62, 'slabs 9a948c').box(2.6, -0.5, 0.45, 0.72, 0.5, 0.72, 'slabs 9a948c')
       bench(k, -1.9, 0.6, 0, { y: -0.05 }); barrel(k, 2.6, 0.45, 0, { lid: false, h: 0.6 }); for (const [x, c] of [[2.5, 'd9483f'], [2.62, '3f7fbf'], [2.72, 'e6b23a']]) rod(k, x, 0.42, c, 4)
       ;[['3f7a86', 0], ['d9483f', 1], ['e6b23a', 2]].forEach(([c, i]) => k.lathe(-3.55, 1.5 - i * 0.42, 0.06, [[0, 0], [0.09, 0.06], [0.1, 0.18], [0.05, 0.26], [0, 0.27]], c, { sides: 10 }).bar([-3.55, 1.76 - i * 0.42, 0.06], [-3.55, 1.9 - i * 0.42, 0.06], 0.006, PALE, 4))
     },
@@ -359,7 +362,7 @@ export function quarter(k) {
   })
   post(k, 25.4, Y, 102.4, [['MARKET', 49, 80], ['THE WET NOSE', 26, 71], ['SLIPPERY SLOPE', 32, 79], ['POST', 60, 76], ['TOWN HOWL', -33.5, 103.4]])
   post(k, 45.4, Y, 79.2, [['BAKERY', 38.5, 71], ['FETCH CLUB', 50.5, 71], ['POST', 61, 76], ['PARKOUR', 50, 104]])
-  post(k, -3.8, Y, 67.4, [['GONE FISHING', -30, 72]])
+  post(k, -3.8, ground(-3.8, 67.4), 67.4, [['GONE FISHING', -30, 72]])
   // The jetty at the lake: planks on piles, a boat hook, and somewhere to sit.
   k.within(PIER[0], 0, PIER[1], 0, k => {
     for (let i = 0; i < 27; i++) k.box(0.02 * (i % 3 - 1), 0.86, i * 0.42, 1.9, 0.07, 0.38, 'planks a8845c', { bevel: 0.008 })

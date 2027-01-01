@@ -112,7 +112,7 @@ function rails(k, o, line) {
 function minecart(k, x, y, z, turn, load) {
   k.within(x, y, z, turn, k => {
     k.box(0, 0.32, 0, 0.86, 0.1, 1.3, '4a4650').box(0, 0.42, 0, 0.92, 0.6, 1.36, 'metal 8a6a58', { bevel: 0.05 }).box(0, 1.0, 0, 1.0, 0.07, 1.44, 'metal 5f5560'); k.solid(-0.5, -0.7, 0.5, 0.7, 0, 1.05)
-    for (const a of [-1, 1]) for (const b of [-1, 1]) k.lathe(a * 0.36, 0.23, b * 0.42, [[0, -0.05], [0.16, -0.05], [0.16, 0.05], [0, 0.05]], '3b3640', { sides: 12, tip: 0, turn: 0 })
+    for (const a of [-1, 1]) for (const b of [-1, 1]) k.lathe(a * 0.36, 0.29, b * 0.42, [[0, -0.05], [0.16, -0.05], [0.16, 0.05], [0, 0.05]], '3b3640', { sides: 12, tip: 90, turn: 90 })
     if (load) for (let i = 0; i < 9; i++) k.ball(0.26 * sin(i * 2.4), 1.05 + 0.05 * (i % 3), 0.42 * cos(i * 1.9), 0.19, load === 'gold' ? (i % 2 ? GOLD : 'metal f2bc3c') : ['6a6472', '7d7684'][i % 2], { sides: 7, flat: true })
   })
 }
@@ -148,7 +148,7 @@ function vein(k) {
   // Gold runs through the wall like fat through ham.
   for (let i = 0; i < 26; i++) { const a = i / 26 * 2 * PI, y = 0.5 + 1.9 * (0.5 + 0.5 * sin(i * 1.3)); let d = 1; while (d < 12 && W(d * sin(a), d * cos(a)) > 0.35) d += 0.1; if (W(d * sin(a), d * cos(a)) < -0.2 || hypot(d * sin(a), d * cos(a)) > 7.6) continue; boulder(k, d * sin(a), y, d * cos(a), 0.3 + 0.18 * (i % 3), () => [246, 190, 66], i, { solid: false }) }
   for (const [x, z, r] of [[-4, 2, 0.9], [3.4, 3, 0.7]]) { boulder(k, x, F(x, z) + 0.2, z, r, () => [246, 190, 66], x); heap(k, x + 1, F(x + 1, z), z, 0.5, x) }
-  minecart(k, 3.6, F(3.6, -2), -2, 30, 'gold'); lamppost(k, -3, F(-3, -2.4), -2.4, { reach: 10, h: 1.8 })
+  minecart(k, 3.6, F(3.6, -2) - 0.13, -2, 30, 'gold'); lamppost(k, -3, F(-3, -2.4), -2.4, { reach: 10, h: 1.8 })
   board(k, 0.4, F(0.4, 4), 4, 180, 'THE VEIN\nplease leave some', { w: 1.4 }); k.ware('Hammer', -2.2, F(-2.2, 1), 1)
 }
 

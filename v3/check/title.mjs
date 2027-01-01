@@ -8,6 +8,7 @@ const home = `http://127.0.0.1:${s.address().port}/`; let bad = 0; const t0 = Da
 const must = (ok, what) => { console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s ${ok ? 'fine  ' : 'BROKEN'} ${what}`); if (!ok) bad++ }
 const does = async (kind, sizes, named) => {
   const p = await page(kind, '', home), touch = kind === 'pocket' || kind === 'phone'
+  if (!named) { await p.run('localStorage.clear()'); await p.ask('Page.reload') } // Nobody has been here yet.
   const shot = async n => { await p.run('await __step(3)'); const { data } = await p.ask('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); writeFileSync(`${OUT}/${kind}-${n}.jpg`, Buffer.from(data, 'base64')) }
   const size = ([width, height]) => p.ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: touch ? 2 : 1, mobile: touch })
   await size(sizes[0]); await new Promise(y => setTimeout(y, 1200)); const l = await p.ask('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); writeFileSync(`${OUT}/${kind}-load.jpg`, Buffer.from(l.data, 'base64'))

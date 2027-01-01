@@ -7,7 +7,7 @@ import { STAND } from './raceway.js'
 // What stands beside the races through open country (wild.js) while one is on: a start of logs and cloth, boards of wood where the
 // road turns, something soft to run into, flags where the ground breaks off, and benches for those who came to watch.
 // It stands where the land lies, not HIGH above it, and only beyond where anybody can drive: nobody runs through any of it.
-const { sign, abs, atan2, floor, hypot, max, min, round, PI } = Math
+const { sign, abs, atan2, cos, sin, floor, hypot, max, min, round, PI } = Math
 const BEYOND = 0.95                                            // metres from where one can still drive to what stands beside it
 export const POST = 'grain 6b4229', PLANK = 'planks b98a55', DARK = '3a2418', CREAM = 'fff3dc'
 // Of each kind of country: its cloth, how its names are written, what lies in heaps at its bends, and what the board before a drop says.
@@ -33,6 +33,8 @@ export const HEAPS = {
   }
 }
 export const turnOf = s => atan2(-s.fx, -s.fz) * 180 / PI
+// Where a point of something that stands at `s`, turned by `turn` degrees, is in the world.
+export const turned = ({ x, z }, turn, a, b) => { const s = sin(turn * PI / 180), c = cos(turn * PI / 180); return [x + a * c + b * s, z - a * s + b * c] }
 const beside = (s, q) => [s.x - s.fz * q, s.z + s.fx * q]
 // Whether something `r` metres wide may stand there: clear of the whole of the road, not only of the part beside it.
 const clear = (way, x, z, r) => way.list.every(s => hypot(s.x - x, s.z - z) > s.half + way.verge + r)
@@ -46,8 +48,10 @@ export function benches(way) {
     for (let off = 0; off < reach; off += 3) for (const back of off ? [off, -off] : [0]) for (const o of sides) {
       const s = at(from + back / step), q = o * (s.half + verge + 1.4), [x, z] = beside(s, q), turn = atan2(-o * -s.fz, -o * s.fx) * 180 / PI, bx = -o * -s.fz, bz = -o * s.fx
       const corners = [-1, 0, 1].flatMap(a => [0, 1].map(b => [x + bz * a * STAND.long / 2 - bx * b * STAND.deep, z - bx * a * STAND.long / 2 - bz * b * STAND.deep])), [y, fall] = rough(corners)
+      // Every one of its posts reaches the ground.
+      const low = min(...[0, 1, 2, 3].flatMap(i => [-0.45, 0, 1.1, 2.2, 2.7].map(b => { const a = (i - 1.5) * STAND.long / 3; return land(x + bz * a - bx * b, z - bx * a - bz * b) })))
       if (fall > 1.6 || corners.some(([a, b]) => !clear(way, a, b, 0.6)) || got.some(g => hypot(g.x - x, g.z - z) < STAND.long + 1)) continue
-      return got.push({ x, y: y + 0.05, z, turn, down: fall + 0.4 })
+      return got.push({ x, y: y + 0.05, z, turn, down: max(fall, y - low) + 0.45 })
     }
   }
   seek(8 / step, 40, [1]); seek(8 / step, 40, [-1])
@@ -81,11 +85,10 @@ const flag = (k, x, z, cloth, turn) => k.within(x, land(x, z), z, turn, k => {
 })
 
 // The gate at the start: two times three trunks, a cloth with a name and five lamps that count. `feet`: how high the ground lies left and right.
-export function gate(k, { w, feet, top, cloth, font, name }) {
-  ;[-1, 1].forEach((o, i) => {
-    // Three trunks lean together, tied with rope.
-    const y = feet[i]
-    for (const [a, b] of [[0, 0.75], [0.62, -0.45], [-0.62, -0.45]]) k.bar([o * w + a, y - 0.4, b], [o * w + a * 0.12, top + 0.5, b * 0.12], 0.16, POST, 9)
+export function gate(k, { w, foot, top, cloth, font, name }) {
+  ;[-1, 1].forEach(o => {
+    // Three trunks lean together, tied with rope. Each goes down to its own ground.
+    for (const [a, b] of [[0, 0.75], [0.62, -0.45], [-0.62, -0.45]]) k.bar([o * w + a, foot(o * w + a, b) - 0.4, b], [o * w + a * 0.12, top + 0.5, b * 0.12], 0.16, POST, 9)
     for (const h of [0, 0.09, 0.18]) k.lathe(o * w, top - 0.55 + h, 0, [[0.3, 0], [0.36, 0.04], [0.3, 0.09]], 'cloth d8b878', { sides: 12 })
     // Its own colours fly from the top.
     k.bar([o * w, top, 0], [o * w, top + 1.7, 0], 0.035, POST, 6).board([[0.04, top + 0.95], [1, top + 1.25], [0.04, top + 1.62]], -0.01, 0.01, 'cloth ' + cloth)
@@ -110,7 +113,7 @@ export function wayside(map, way, rnd) {
   const k = new Kit(), { list, many, step, verge, edges } = way, L = LOOKS[map.theme], C = L.cloth, at = i => list[(round(i) % many + many) % many], side = s => s.half + verge + BEYOND
   // ---- The start ----
   const s0 = list[0], w = side(s0), ends = [-1, 1].map(o => beside(s0, o * w)), feet = ends.map(([x, z]) => land(x, z)), top = max(...feet, land(s0.x, s0.z)) + 5.1
-  k.within(s0.x, 0, s0.z, turnOf(s0), k => gate(k, { w, feet, top, cloth: C, font: L.font, name: map.name }))
+  k.within(s0.x, 0, s0.z, turnOf(s0), k => gate(k, { w, foot: (a, b) => land(...turned(s0, turnOf(s0), a, b)), top, cloth: C, font: L.font, name: map.name }))
   for (const o of [-1, 1]) for (const d of [-2.4, 2.4]) { const s = at(d / step), [x, z] = beside(s, o * (w + 0.3)); if (clear(way, x, z, 0.4)) k.within(x, land(x, z), z, turnOf(s) + 90, k => HEAPS[L.heap](k, rnd)) }
   // The line and the places, in chalk on whatever the ground is there.
   const chalk = (s, d, q0, q1, long, colour = 'f7f1e2') => { const p = (a, q) => { const x = s.x + s.fx * a - s.fz * q, z = s.z + s.fz * a + s.fx * q; return [x, land(x, z) + 0.03, z] }; k.face(p(d, q0), p(d, q1), p(d + long, q1), p(d + long, q0), colour) }
@@ -133,7 +136,9 @@ export function wayside(map, way, rnd) {
     if (b < 1 / 34 || i % 4 || min(i, many - i) * step < 12) return
     const [x, z] = beside(s, o * side(s)), y = land(x, z), n = i / 4
     if (!clear(way, x, z, 0.7) || abs(y - s.y + HIGH) > 2.5) return
-    if (n % 2 || b < 1 / 24) { if (n % 2) k.within(x, y - 0.04, z, turnOf(s) + 90 + rnd() * 10 - 5, k => HEAPS[L.heap](k, rnd)); return }
+    // A heap only lies where it is about level.
+    const rim = [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].map(([a, b]) => land(x + a, z + b))
+    if (n % 2 || b < 1 / 24) { if (n % 2 && max(...rim) - min(...rim) < 0.7) k.within(x, y - 0.04, z, turnOf(s) + 90 + rnd() * 10 - 5, k => HEAPS[L.heap](k, rnd)); return }
     // It looks at those who come, and its arrows show the way out.
     k.within(x, y, z, atan2(o * s.fz - s.fx * 0.7, -o * s.fx - s.fz * 0.7) * 180 / PI, k => arrows(k, o, C, rnd))
   })
@@ -143,15 +148,15 @@ export function wayside(map, way, rnd) {
     for (const o of [-1, 1]) { const [x, z] = beside(s, o * side(s)); if (clear(way, x, z, 0.2)) flag(k, x, z, C, turnOf(s) + (o < 0 ? 180 : 0)) }
     if (fall < 6) continue
     // Word of it, in time.
-    for (const o of [1, -1]) {
-      const s = at(e - 52 / step), [x, z] = beside(s, o * (side(s) + 0.6))
-      if (!clear(way, x, z, 1.2)) continue
-      k.within(x, land(x, z), z, turnOf(s) + 180 + (o > 0 ? 18 : -18), k => {
-        for (const q of [-1, 1]) k.bar([q, -0.5, -0.09], [q, 2.3, -0.09], 0.075, POST, 7)
-        k.box(0, 1.02, 0, 2.7, 1.16, 0.08, PLANK, { bevel: 0.03 }).sign(0, 1.6, 0.05, 2.5, 1.02, L.drop, { as: 'burnt', font: L.font, paper: '#b98a55', ink: '#3a2418' })
-      })
-      break
-    }
+    // Where both of its posts find level ground.
+    const spots = [52, 48, 56, 44, 60, 40, 64, 36].flatMap(d => [1, -1].map(o => {
+      const s = at(e - d / step), [x, z] = beside(s, o * (side(s) + 0.6)), turn = turnOf(s) + 180 + (o > 0 ? 18 : -18), feet = [-1.3, -1, 1, 1.3].map(q => land(...turned({ x, z }, turn, q, -0.09)))
+      return { x, z, turn, feet, y: max(...feet), steep: max(...feet) - min(...feet), free: clear(way, x, z, 1.2) }
+    })).filter(p => p.free), spot = spots.find(p => p.steep < 0.4) ?? spots.sort((a, b) => a.steep - b.steep)[0]
+    if (spot) k.within(spot.x, spot.y, spot.z, spot.turn, k => {
+      for (const q of [-1, 1]) k.bar([q, spot.feet[q < 0 ? 1 : 2] - spot.y - 0.5, -0.09], [q, 2.3, -0.09], 0.075, POST, 7)
+      k.box(0, 1.02, 0, 2.7, 1.16, 0.08, PLANK, { bevel: 0.03 }).sign(0, 1.6, 0.05, 2.5, 1.02, L.drop, { as: 'burnt', font: L.font, paper: '#b98a55', ink: '#3a2418' })
+    })
   }
   for (const { x, y, z, turn, down } of way.stands) k.within(x, y, z, turn, k => bench(k, C, down))
   return k

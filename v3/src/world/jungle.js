@@ -42,12 +42,13 @@ export function planks(k, [ax, az, ay], [bx, bz, by], wide, sag, { rails = true 
 }
 
 // ---- The bridge over the river -----------------------------------------------------------------
+// `y`: as high as its lower bank wants it. The other bank is higher, and there it ends over the ground too.
 export const BRIDGE = { x: -581, z: -20, half: 44, y: 4.6 }
 function bridge(shell) {
-  const { x, z, half, y } = BRIDGE
-  planks(shell, [half, 0, y], [-half, 0, y], 2, 2.3)
+  const { x, z, half } = BRIDGE, over = s => Math.max(BRIDGE.y, ground(x + s * (half + 1), z) + 0.4)
+  planks(shell, [half, 0, over(1)], [-half, 0, over(-1)], 2, 2.3)
   for (const s of [-1, 1]) {
-    const foot = ground(x + s * (half + 4.6), z), low = ground(x + s * half, z)
+    const y = over(s), foot = ground(x + s * (half + 4.6), z), low = ground(x + s * half, z)
     // A landing of stone, stairs up to it, and two posts with a dog's head each that hold the ropes.
     shell.box(s * (half + 1), low - 2, 0, 2.4, y - low + 2, 3.6, MOSSY, { bevel: 0.08, solid: true })
     shell.within(s * (half + 5.4), foot - 0.1, 0, -s * 90, k => flight(k, 2.4, y - foot + 0.1, 3.2, 'blocks 98a48a 1.2 .25', { cheek: 0 }))

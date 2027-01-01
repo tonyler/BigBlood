@@ -121,7 +121,7 @@ floor, the ceiling and the rock of all of them; feet, wheels and wings all read 
 A plane wedged between stones works itself free after a moment.
 
 In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` buys one on the real test network,
-`node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title. `node check/live.mjs` has two players meet in the published game.
+`node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title. `node check/live.mjs` has two players meet in the published game. `node check/look.mjs` takes pictures of places in the valley.
 
 In the village are the houses for the small games: parkour (32 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and
 dodgeball (6 courts), alone or together.

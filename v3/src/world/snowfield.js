@@ -2,7 +2,7 @@ import { Kit, paint } from './kit.js'
 import { seeded } from './arenas.js'
 import { bulbs, shade } from './craft.js'
 import { CREST, SKIRT, VERGE, descend, ground, level, lie, lumps, stream } from './slopes.js'
-import { DARK, HEAPS, PLANK, POST, arrows, bench, gate, turnOf } from './wayside.js'
+import { DARK, HEAPS, PLANK, POST, arrows, bench, gate, turnOf, turned } from './wayside.js'
 
 // The mountains of Avalanche Run, drawn. The land is one sheet of snow from the peak behind the gate to the village at the end, fine
 // where one rides and coarse where nobody gets; its heights are those of slopes.js, so the runners lie on what one sees. On it stand
@@ -296,7 +296,7 @@ export function build(map, way = descend(map)) {
   // ---- The start and the goal ----
   for (const [s, name] of [[at(s0), map.name], [at(goal), 'Finish']]) {
     const w = s.half + VERGE + 0.9, feet = [-1, 1].map(o => { const [x, z] = beside(s, o * w); take(x, z, 2); return bare(x, z, 0) }), top = max(...feet, s.y) + 5.1
-    k.within(s.x, 0, s.z, turnOf(s), k => gate(k, { w, feet, top, cloth: C, font: 'slab', name }))
+    k.within(s.x, 0, s.z, turnOf(s), k => gate(k, { w, foot: (a, b) => bare(...turned(s, turnOf(s), a, b), 0), top, cloth: C, font: 'slab', name }))
     for (let r = 0; r < 3; r++) for (let n = 0; n < 16; n++) { const p = (d, q) => { const x = s.x + s.fx * d - s.fz * q, z = s.z + s.fz * d + s.fx * q; return [x, ground(way, x, z, g).y + 0.045, z] }, d = r * 0.5 - 0.75, q0 = (n / 8 - 1) * s.half * 0.94, q1 = ((n + 1) / 8 - 1) * s.half * 0.94; k.face(p(d, q0), p(d, q1), p(d + 0.5, q1), p(d + 0.5, q0), 'plaster ' + ((n + r) % 2 ? C : 'fdf8ee')) }
   }
   // Lamps on strings through the village, from post to post.
