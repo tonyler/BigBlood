@@ -268,7 +268,7 @@ Everybody types a name, any name, and walks in. Up to 40 share one valley; whoev
 | Binoculars | two paws | F looks closer, F again lowers them |
 | Radio | one paw | hold F to talk to whoever else has one; needs the microphone and "Voices of dogs nearby" |
 | Lighter | one paw | F lights it; it lights what you point at |
-| Rope | one paw, two when thrown | throw one end at a tree or a tall boulder; E climbs, W and S go up and down; hold F to pull it back. At an edge F lets it down for friends below, E pulls it up again |
+| Rope | one paw, two when thrown | throw one end at a tree or a tall boulder; E climbs, W and S go up and down; hold F to pull it back. It goes round corners and over walls. A friend takes the loose end between its teeth with E; then neither gets farther than it is long, and F pulls the friend along. At an edge F lets it down for friends below, E pulls it up again |
 | Backpack | worn on the back | E puts it on; B, or its button in the bar, takes it off with everything inside |
 | Parachute | worn on the back, instead of the backpack | E puts it on, B takes it off, Space in the air opens it |
 | Anything small in a village | one paw | look at it, throw it, set it down |
@@ -338,6 +338,7 @@ For a quiz or a task, `about(item)` in `src/game/kinds.js` gives the name and th
 - When the referee cannot be reached, the game goes on alone and tries again by itself.
 - There is no moderation beyond silencing somebody for yourself.
 - A player whose browser crashes stands asleep for a while before leaving.
+- A cord cannot go through things (`game/bend.js`): it keeps a bend at each edge it went round, at most seven, and loses it when the straight line is free. Who has the other end is the referee's word (`ties()` in `server/ropes.js`); `node check/rope.mjs` tries it with two real pages.
 - Two dogs are more than one (`game/pair.js`): friends see each other's ropes, a rope that caught on something or was let down over an edge can be climbed by everybody, and whoever holds it can also let go. A friend that stands still is a step: from its head one gets up about 2.8 metres, alone about 2.
 - The Top of the Top needs two dogs (`world/mountain.js` the numbers, `world/horn.js` what stands there, `tests/mountain.test.js` the proof). A road leads to a camp at 84 metres, where ropes lie. Above it the ground is `sheer`: whoever leaves the way slides all the way down, and cannot jump there. Four walls of 2.4 metres cross the way: one dog stands on the other and lets a rope down. All clocks share the gusts (`gust`); one keeps standing by crouching (C) or next to a friend. The wind over the top (`gale`) blows planes, divers and parachutes off, so there is no way in from above; nothing invisible stops anybody.
 - The door in its heart needs two as well: both plates pressed within about a second (`world/heart.js`, `game/heart.js`, `graphics/heart.js`, `tests/heart.test.js`). The referee decides it from who stands on them.
