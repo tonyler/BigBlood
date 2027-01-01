@@ -332,8 +332,11 @@ export class Judge {
     for (const o of naps) if (!o.game && shut(o.w)) { Object.assign(o.place, gate()); this.stays(o) }
     for (const o of this.players.values()) {
       if (o.game) continue
-      const { place } = o, lost = typeof o.seat?.i === 'string' && !this.world.estate?.seats.has(o.seat.i), inside = shut(place)
+      const lost = typeof o.seat?.i === 'string' && !this.world.estate?.seats.has(o.seat.i), inside = shut(o.place)
       if (!inside && !lost) continue
+      // Whoever drives gets out first, that puts it beside the car.
+      this.out(o)
+      const { place } = o
       if (inside) Object.assign(place, gate())
       this.stays(o); this.fix(o, '', 0, true)
       Object.assign(place, { x: o.w.x, foot: o.w.foot, z: o.w.z })
@@ -344,8 +347,8 @@ export class Judge {
     if (p.game || this.hide.of(p) || this.pie.of(p) || !this.spares(p, 'home', now)) { this.note(p, 'home: not now'); return true }
     if (p.cord) this.cords.drops(p, now)
     const { start } = this.world, turn = randomBytes(2).readUInt16LE() / 65536 * 6.28, x = start.x + Math.cos(turn), z = start.z + Math.sin(turn)
-    Object.assign(p.place, { x, z, foot: ground(x, z, start.foot) }); p.w.tumble = p.w.dive = null
-    this.out(p); this.stays(p); p.run.fallen = false; this.fix(p, '', 0, true)
+    this.out(p); Object.assign(p.place, { x, z, foot: ground(x, z, start.foot) }); p.w.tumble = p.w.dive = null
+    this.stays(p); p.run.fallen = false; this.fix(p, '', 0, true)
     return true
   }
   // `force`: also what it does besides walking is over, its seat for instance.
@@ -500,6 +503,8 @@ export class Judge {
   }
   // Where it says it is only stands when that is so, and it sits only where it has a seat.
   places(p, a, now) {
+    // Once around the world is the same place, but the others want it on this side.
+    a[AT.x] = nearest(a[AT.x], p.place.x); a[AT.z] = nearest(a[AT.z], p.place.z)
     const { w } = p, at = { x: a[AT.x], foot: a[AT.foot], z: a[AT.z] }, limp = w.tumble || w.dive || a[AT.down] || a[AT.sky]
     if (p.seat && !p.queue.length) this.seats.shows(p, a, now)
     else if (p.ride) { if (this.gap(at, p.place) > 9) this.stands(a, p.place) } else if (this.gap(at, p.place) > (limp ? 3 : 0.35 + this.ahead(p))) this.stands(a, p.place)

@@ -26,6 +26,16 @@ test('who says it stands elsewhere is put back, and nobody else sees it there', 
   assert.ok(net.at(a).refused.place >= 1); assert.ok(gap(net.at(a).w, was) < 3); assert.ok(gap(a.walker, was) < 3, 'its own page is back as well')
   assert.ok(far < 3, `others saw it ${far.toFixed(1)} m away`)
 })
+test('once around the world is the same place, and the others see it on their side', () => {
+  const net = setup(), a = net.page('A'), b = net.page('Bb'), seen = []; net.run(1)
+  const p = net.at(a), { tell } = net.judge, f = new Float32Array(Object.keys(AT).length); net.pages.splice(0, 1)
+  net.judge.tell = (id, m) => { if (id === b.net.id && m[0] === 2 && m[1] === p.no) seen.push(thick(m.subarray(4))); tell(id, m) }
+  for (const [x, z] of [[0, 0], [3200, 0], [0, -3200]]) {
+    Object.assign(f, { [AT.t]: net.now, [AT.x]: p.place.x + x, [AT.foot]: p.place.foot, [AT.z]: p.place.z + z }); p.seen = -10
+    net.judge.hear(p.id, new Uint8Array([2, 0, 0, 0, ...new Uint8Array(f.buffer)])); net.run(0.2)
+  }
+  assert.equal(seen.length, 3); for (const s of seen) assert.ok(Math.hypot(s[AT.x] - p.place.x, s[AT.z] - p.place.z) < 0.5, `${s[AT.x]} ${s[AT.z]}`)
+})
 test('nobody lives faster than time, and there is no wish for flying', () => {
   const net = setup(), a = net.page('A'), b = net.page('Bb'), c = net.page('Ccc'); net.run(1)
   net.put([a, 40, 150], [b, 44, 150], [c, 48, 150])
