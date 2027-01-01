@@ -200,9 +200,11 @@ export const told = Base => class extends Base {
     b?.forEach((v, n) => {
       const ball = this.balls[n]
       if (!ball || this.stale(ball)) return
+      // One that was taken out of these paws lies where the referee has it, or they would only take it again.
+      const lost = ball.doubt && !ball.doubt.was
       // On its way it is a little further there than here.
       ball.doubt = null
-      if (!ball.by && v[8] == null && !v[7] && !ball.still && hypot(ball.x - v[0], ball.y - v[1], ball.z - v[2]) < 1.5) return
+      if (!lost && !ball.by && v[8] == null && !v[7] && !ball.still && hypot(ball.x - v[0], ball.y - v[1], ball.z - v[2]) < 1.5) return
       if (ball.by && v[8] === ball.by.id || ball.by?.mine && v[8] === this.my) return
       this.lies(ball, v)
     })

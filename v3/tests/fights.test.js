@@ -76,6 +76,18 @@ test('paint: balls, speed and points that a page gives itself do not count', () 
   assert.ok(o.outs < 50); assert.equal(me.outs, o.outs, 'and its own screen is put right')
 })
 
+test('dodge: a page that took a rolling ball it could not reach is put right once, and has the ball where it is', () => {
+  const net = setup(line(150)), [a] = begins(net, 'dodge', 2), g = a.arcade.game, r = round(net, a), w = a.walker, d = net.at(a), was = d.fixed
+  for (const o of r.fighters) o.safe = 1e12
+  const [mine, his_] = [g.balls[0], r.balls[0]]
+  net.run(1)
+  // There it rolls by, a little too far away; on the page it is in the paws.
+  Object.assign(his_, { x: w.x + 1.35, y: w.foot + 0.13, z: w.z, vx: 0, vy: 0, vz: 0.3, by: null, hot: false, still: false, idle: 0, past: [] }); g.takesBall(g.me, mine)
+  net.run(3, () => { if (!his_.by) Object.assign(his_, { still: false, vx: 0, vz: 0.3 * Math.sign(d.w.z - his_.z || 1) }) })
+  assert.equal(d.fixed - was, 1, 'put right once'); assert.equal(g.me.ball, null)
+  assert.ok(Math.hypot(mine.x - his_.x, mine.z - his_.z) < 0.5, `the ball lies ${Math.hypot(mine.x - his_.x, mine.z - his_.z).toFixed(2)} m from where it is`)
+})
+
 test('dodge: a ball that is far away cannot be called into the paws', () => {
   const net = setup(line(80)), [a] = begins(net, 'dodge', 2), o = his(net, a), r = round(net, a), g = a.arcade.game
   const far = r.balls.filter(b => !b.by && Math.hypot(b.x - a.walker.x, b.z - a.walker.z) > 5)
