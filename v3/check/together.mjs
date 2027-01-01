@@ -27,8 +27,10 @@ try {
   must(await until(async () => await a.run('return s.company.friends.length===1') && await b.run('return s.company.friends.length===1')) !== null, 'they are together')
   for (const p of [a, b]) if (!p.dog()) say(p.name, 'is away:', await p.run('const n=s.company.net;return[n.state,n.tries,n.line?.readyState,n.friends?.size].join()'))
   await part('walk', async () => {
+    // On the road, where nothing stands in the way.
+    puts(a, -2, 76, 1.2); await wait(1500)
     const f = await a.run('return frames'), from = a.dog().walked, was = a.dog().fixed; await wait(3000); say('pictures a second:', ((await a.run('return frames') - f) / 3).toFixed(1))
-    await a.run('w.yaw+=1;key("KeyW")'); await wait(4000); await a.run('await tap("Space")'); await wait(2000); await a.run('key("KeyW",false)'); await wait(1500)
+    await a.run('w.yaw=Math.PI;key("KeyW")'); await wait(4000); await a.run('await tap("Space")'); await wait(2000); await a.run('key("KeyW",false)'); await wait(1500)
     const went = a.dog().walked - from; must(went > 6, `it walked ${went.toFixed(1)} m at the referee`); must(await apart(a) < 0.1, `page and referee are ${(await apart(a)).toFixed(3)} m apart`)
     must(a.dog().fixed === was, `put right ${a.dog().fixed - was} times`)
     const [x, z] = await b.run('const f=s.company.friends[0];return[f.x,f.z]'); must(Math.hypot(x - a.dog().w.x, z - a.dog().w.z) < 0.3, 'the other page sees it there')
