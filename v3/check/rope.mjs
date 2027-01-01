@@ -35,7 +35,8 @@ try {
   const i = rope(61.1, 101.9), { at } = judge.item(i)
   a.puts(at.x + 0.6, at.z + 0.6); await wait(800)
   for (const up of [-0.3, -0.5, -0.7, -0.9]) if (!await a.run('return !!s.hand.near')) { await a.run(`looks(${at.x},${at.z},${up})`); await wait(300) }
-  await a.run('await tap("KeyE")'); must(await until(() => a.run('return !!line()')), 'Rex has a rope')
+  const near = await a.run(`const o=s.items[${i}];return[s.hand.near?.kind,o?.kind,o?.state,o&&[o.at.x,o.at.y,o.at.z].map(v=>+v.toFixed(2)),[w.x,w.foot,w.z].map(v=>+v.toFixed(2)),s.hand.held?.kind]`)
+  await a.run('await tap("KeyE")'); must(await until(() => a.run('return !!line()')), `Rex has a rope, ${JSON.stringify(near)}`)
   const throws = async (x, z, up, t) => { await a.run(`looks(${x},${z},${up});button('#throw','pointerdown')`); await wait(t); await a.run("button('#throw','pointerup')"); await wait(1800) }
   // Past the corner, then round it.
   a.puts(east + 0.7, south + 2.2); await wait(600); await throws(east + 0.7, north - 6, 0.05, 350)
