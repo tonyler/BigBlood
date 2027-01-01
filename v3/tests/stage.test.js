@@ -78,11 +78,26 @@ test('a paw goes up, the host lets it speak and thanks it, all with one key', ()
 test('asked up from a seat, onto a chair at once, and back to where one stood', () => {
   const [net, a, b] = setup('Rex', 'Ada')
   curtain(net, a); goes(net, a); sits(net, b, 12); const { back } = b.walker.ride
-  assert.match(goes(net, b), /has the stage/); assert.ok(!hall(b).panel)
+  assert.match(goes(net, b), /has the stage/); assert.ok(!hall(b).panel); assert.ok(hall(a).invites && !hall(b).invites)
   wants(net, a, 'up', b); assert.ok(hall(b).asked); assert.equal(goes(net, b), ''); assert.ok(hall(b).panel && hall(b).speaks); assert.equal(hall(a).now.up.filter(Boolean).length, 2)
   assert.equal(net.at(b).fixed, 0)
   wants(net, a, 'off', b); assert.equal(b.walker.ride, null); assert.ok(Math.hypot(b.walker.x - back[0], b.walker.z - back[2]) < 0.3); assert.ok(!hall(b).speaks && !hall(b).asked)
   assert.equal(net.at(b).strikes, 0)
+})
+test('everybody on the stage may invite anybody in the hall, seated or not, and whoever is invited may say no', () => {
+  const [net, a, b, c, d] = setup('Rex', 'Ada', 'Bo', 'Cy')
+  curtain(net, a); goes(net, a); sits(net, b, 2); wants(net, a, 'up', b); goes(net, b); assert.ok(hall(b).invites && !hall(b).hosts)
+  // Somebody who stands at the door, and somebody who is not in the hall at all.
+  const at = chairs(c)[41].at; net.put([c, at[0], at[2], at[1]], [d, 0, 120]); net.run(0.5); assert.ok(hall(c).inside && !hall(c).chair)
+  wants(net, b, 'up', c); wants(net, b, 'up', d); assert.ok(hall(c).asked && !hall(d).asked); assert.equal(hall(c).does, 'no thanks')
+  hall(c).key(); net.run(0.3); assert.ok(!hall(c).asked); net.run(2)
+  wants(net, b, 'up', c); assert.equal(goes(net, c), ''); assert.ok(hall(c).panel && hall(c).speaks); assert.equal(net.at(c).fixed, 0)
+  // One may take an invitation back, but the rest stays with the host.
+  sits(net, d, 7); wants(net, c, 'up', d); wants(net, b, 'take', d); assert.ok(!hall(d).asked)
+  hall(d).key(); net.run(0.3); for (const deed of ['give', 'take', 'off', 'host', 'end']) ask(net, b, { do: deed, id: deed === 'off' ? c.net.id : d.net.id }); net.run(0.3)
+  assert.deepEqual(hall(a).now.hands, [d.net.id]); assert.ok(hall(a).hosts && hall(c).panel && !hall(d).speaks)
+  // Who goes down again is asked no more.
+  c.company.spots.rise(c.walker); net.run(0.5); assert.ok(!hall(c).asked); assert.match(hall(c).bars(), /has the stage/)
 })
 test('the host hands the talk on, and it ends when the last one leaves or the host says so', () => {
   const [net, a, b, c] = setup('Rex', 'Ada', 'Bo')
@@ -119,7 +134,7 @@ test('cheats: no word without the right to it, no way onto the stage past the ho
   curtain(net, a); goes(net, a); sits(net, b, 5); sits(net, c, 6)
   says(net, b, 5); assert.equal(a.heard.length + c.heard.length, 0); assert.equal(net.at(b).refused['stage: not its turn'], 5)
   for (const deed of ['give', 'up', 'host', 'end', 'take', 'off']) ask(net, b, { do: deed, id: b.net.id }); net.run(0.3)
-  assert.equal(net.at(b).refused['stage: not the host'], 6); assert.ok(hall(b).now.host === a.net.id && !hall(b).asked)
+  assert.equal(net.at(b).refused['stage: not the host'], 6, 'from a seat nobody invites anybody either'); assert.ok(hall(b).now.host === a.net.id && !hall(b).asked)
   // Onto a chair up there without being asked.
   hall(b).goes(); net.run(1); assert.ok(!hall(b).panel); assert.equal(hall(a).now.up.filter(Boolean).length, 1)
   // From far away the stage is out of reach even when it is free.

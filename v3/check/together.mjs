@@ -73,15 +73,20 @@ try {
   await part('quiz', async () => {
     const { seats } = a.dog().spots, rows = seats.filter(s => s.panel === undefined && s.at[0] < -33.5 && s.at[0] > -49.5 && Math.abs(s.at[2] - 103.4) < 7), { quiz } = judge, on = (p, what) => p.run(`const q=s.company.hall.quiz;return ${what}`), points = p => quiz.score.get(p.dog().id)?.all ?? 0
     for (const [p, i] of [[a, 0], [b, rows.length - 1]]) { const { at, yaw } = rows[i]; puts(p, at[0] + Math.sin(yaw) * 0.4, at[2] - Math.cos(yaw) * 0.4, at[1]); await wait(1500); await p.run(`w.yaw=${yaw + Math.PI};w.pitch=0`); await wait(1000); await taps(p, 'KeyE'); must(await until(() => judge.stage.below(p.dog())) !== null, `${p.name} sits in the rows`) }
-    must(!await on(a, 's.view.board.map'), 'no board before there is a quiz'); await wait(700); await taps(a, 'KeyT')
-    must(await until(() => on(b, 'q.on&&!!s.view.board.map&&s.view.board.mesh.visible')) !== null, 'one key, and the other page sees the board')
-    must(await until(() => on(b, 'q.asks')) !== null && await until(() => on(a, 'q.asks')) !== null, 'both are asked')
-    must(await on(b, 'q.now.right===undefined&&q.now.votes===undefined'), 'the page does not know what is right'); const { right } = quiz.now, slot = i => `Digit${i + 1}`
-    await taps(a, slot(right)); await b.run(`document.querySelectorAll('#talk .answers button')[${(right + 1) % 4}].click()`)
+    must(!await on(a, 's.view.board.map'), 'no board before there is a quiz')
+    await a.run(`localStorage.setItem('sunvale.quizzes',JSON.stringify([{title:'About trees',time:30,list:[0,1,2].map(i=>({q:'Which tree '+i+'?',a:['Oak','Elm','Ash','Fir'],right:i}))}]))`); await wait(700); await taps(a, 'KeyT')
+    must(await until(() => a.run("return !document.querySelector('#plan').hidden")) !== null, 'one key opens the choice'); await a.run("const hit=t=>[...document.querySelectorAll('#plan button')].find(b=>b.textContent.startsWith(t)).click();hit('Quiz');hit('Play it')")
+    must(await until(() => on(b, "q.now.phase==='open'&&!!s.view.board.map&&s.view.board.mesh.visible")) !== null, 'the other page sees it on the board'); await wait(3000); must(quiz.phase === 'open', 'and it waits for its host')
+    await on(b, "q.says({do:'start'}),1"); await wait(1000); must(quiz.phase === 'open', 'nobody else can start it'); await taps(a, 'KeyT'); must(await until(() => quiz.phase !== 'open') !== null, 'the same key starts it')
+    must(await until(() => on(b, 'q.asks')) !== null, 'the other dog is asked'); must(!await on(a, 'q.asks'), 'who wrote it is not'); const { right } = quiz.now, slot = i => `Digit${i + 1}`
+    must(await on(b, 'q.now.right===undefined&&q.now.votes===undefined'), 'the page does not know what is right')
+    await taps(a, slot(right)); await wait(800); must(quiz.phase === 'ask' && !quiz.score.has(a.dog().id), 'the key of its maker answers nothing'); await taps(b, slot(right))
     must(await until(() => on(b, "q.now.phase==='show'")) !== null, 'all have answered: nobody waits any longer')
-    must(points(a) > 500 && points(b) === 0 && await on(b, 'q.now.right') === right, `right with a key: ${points(a)} points, wrong with a button: ${points(b)}`)
-    await on(b, "q.says({do:'end'}),1"); await on(b, "q.says({do:'pick',n:1,a:" + right + "}),1"); await wait(1200); must(quiz.phase && points(b) === 0, 'who did not start it cannot end it, and nobody answers afterwards')
-    await a.run("[...document.querySelectorAll('#talk .foot button')].find(b=>b.textContent==='Go on')?.click()"); must(await until(() => quiz.n === 2, 4000) !== null, 'who started it goes on')
+    const had = points(b); must(had > 500 && await on(b, 'q.now.right') === right, `right with a key: ${had} points`)
+    await on(b, "q.says({do:'end'}),1"); await on(b, "q.says({do:'pick',n:1,a:" + right + "}),1"); await wait(1200); must(quiz.phase && points(b) === had, 'who does not host it cannot end it, and nobody answers afterwards')
+    await a.run("[...document.querySelectorAll('#talk .foot button')].find(b=>b.textContent==='Next question')?.click()"); must(await until(() => quiz.n === 2, 4000) !== null, 'its host goes on')
+    must(await until(() => on(b, 'q.asks&&q.now.n===2')) !== null, 'the second question'); await until(() => b.run("return document.querySelectorAll('#talk .answers button:enabled').length===4")); await b.run(`document.querySelectorAll('#talk .answers button')[${(quiz.now.right + 1) % 4}].click()`)
+    must(await until(() => on(b, "q.now.phase==='show'&&q.now.n===2")) !== null && points(b) === had, 'wrong with a button: no points')
     await on(a, "q.wants('end'),1"); must(await until(() => on(b, '!q.on&&!s.view.board.map&&!s.view.board.mesh.visible')) !== null, 'over: the board is gone')
     for (const p of [a, b]) { await taps(p, 'KeyE'); must(await until(() => !p.dog().w.ride, 9000) !== null, `${p.name} gets up`) }
   })
@@ -98,7 +103,7 @@ try {
     must(await until(() => m.jobs[0].done, PIE.work * 1000 + 6000) !== null, 'a job is done with one key'); must(await until(() => on(w, 'q.open.length===q.now.me.jobs.length-1')) !== null, 'and crossed out on the page')
     longer(); pie.calm = 0; for (const p of [a, b]) await on(p, 'q.calm=0,1'); at(w, r.at[0], r.at[2] + 1.9); await wait(1500); await on(w, "q.wants('call'),1"); must(await until(() => on(a, 'q.votes')) !== null && await until(() => on(b, 'q.votes')) !== null, 'the bell of the baker: all may vote'); longer()
     must(await apart(a) < 0.5 && await apart(b) < 0.5, 'and stand in the ring, on the page as at the referee')
-    const names = (p, who) => p.run(`[...document.querySelectorAll('#case .answers button')][s.company.pie.others.indexOf('${who.id}')].click()`), other = [a.dog(), b.dog(), c].find(o => o !== t && o !== w.dog())
+    const names = async (p, who) => { await until(() => p.run("return !!document.querySelector('#case .answers button:enabled')")); await p.run(`s.company.pie.said=-1;[...document.querySelectorAll('#case .answers button')][s.company.pie.others.indexOf('${who.id}')].click()`) }, other = [a.dog(), b.dog(), c].find(o => o !== t && o !== w.dog())
     await names(w, other); must(await until(() => m.vote === other.id) !== null, 'a button names a dog'); await wait(400); await names(w, t); must(await until(() => m.vote === t.id) !== null, 'and the vote can be changed')
     for (const p of [a, b]) if (p !== w) await names(p, p.dog() === t ? other : t); if (c === t) says({ do: 'vote', n: 0 }); else says({ do: 'vote', n: t.id })
     must(await until(() => on(w, "q.phase==='end'&&q.now.over.why==='named'")) !== null, 'the thief is caught'); judge.leave(c.id)
