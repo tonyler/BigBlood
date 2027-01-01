@@ -264,7 +264,7 @@ export class Judge {
     if (!game) w.carried()
     // A parachute opens for whoever has one, and only a friend who is there can be held on to.
     if (s.does & ASK.chute && !this.wears(p, 'chute')) s.does &= ~ASK.chute
-    if (s.does & ASK.held && !this.others(p, 3.4)) s.does &= ~ASK.held
+    if (s.does & ASK.held && !this.others(p, 3.4) && !this.cords.tied(p)) s.does &= ~ASK.held
     if (!w.tumble) does(w, s, !game && s.does & ASK.rope ? () => this.cords.grips(p, s.now) : null, game)
     if (game) this.games.after(p, now); else { this.round(w); this.road.walked(p, s, now) }
     if (p.cord) this.cords.flies(p)
@@ -505,9 +505,10 @@ export class Judge {
   places(p, a, now) {
     // Once around the world is the same place, but the others want it on this side.
     a[AT.x] = nearest(a[AT.x], p.place.x); a[AT.z] = nearest(a[AT.z], p.place.z)
-    const { w } = p, at = { x: a[AT.x], foot: a[AT.foot], z: a[AT.z] }, limp = w.tumble || w.dive || a[AT.down] || a[AT.sky]
+    // Measured as the others will see it: numbers too large for that are no place on any side.
+    const { w } = p, off = hypot(a[AT.x] - p.place.x, a[AT.foot] - p.place.foot, a[AT.z] - p.place.z), limp = w.tumble || w.dive || a[AT.down] || a[AT.sky]
     if (p.seat && !p.queue.length) this.seats.shows(p, a, now)
-    else if (p.ride) { if (this.gap(at, p.place) > 9) this.stands(a, p.place) } else if (this.gap(at, p.place) > (limp ? 3 : 0.35 + this.ahead(p))) this.stands(a, p.place)
+    else if (p.ride) { if (off > 9) this.stands(a, p.place) } else if (off > (limp ? 3 : 0.35 + this.ahead(p))) this.stands(a, p.place)
     a[AT.car] = p.ride ? p.ride.i + 1 : 0; a[AT.seat] = p.ride ? p.ride.seat : 0
     if (!p.seat) a[AT.chair] = 0
     this.cords.shows(p, a)

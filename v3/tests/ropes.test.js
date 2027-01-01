@@ -198,3 +198,53 @@ test('a seat far away, none at all, and walking about while it sits', () => {
   a.walker.x += 10; net.run(0.6); const f = c.company.friends[0]
   assert.ok(hypot(f.x - s.at[0], f.z - s.at[2]) < 0.06, `${f.x} ${s.at}`)
 })
+
+// The other end: a friend takes it between its teeth.
+const far = (a, b) => hypot(a.walker.x - b.walker.x, a.walker.z - b.walker.z)
+function tied(ms, shake, names) {
+  const [net, a, b, ...more] = two(ms, shake, names)
+  fetch(net, a); const { x, z } = a.walker
+  a.walker.yaw = Math.PI; net.run(0.1); a.walker.pitch = 0.1; throws(net, a, 0.3); net.run(1.6)
+  const { at } = key(a).end
+  assert.ok(key(a).out && !key(a).hook, 'it lies there')
+  net.put([b, at.x + 0.5, at.z + 0.4]); net.run(0.4)
+  assert.ok(b.company.ropes.near === b.company.friends.find(f => f.id === a.net.id), 'its end is in reach')
+  assert.ok(b.company.ropes.takes()); net.run(0.5)
+  assert.equal(net.at(a).cord.to, b.net.id); assert.ok(key(a).to, 'its holder knows'); assert.ok(b.company.ropes.bitten)
+  return [net, a, b, ...more]
+}
+for (const [ms, shake] of [[80, 0], [150, 30]]) {
+  test(`${ms} ms: a friend has the other end: neither gets farther than it is long, and one pulls the other along`, () => {
+    const [net, a, b] = tied(ms, shake)
+    // Away from each other, both at once.
+    a.walker.yaw = Math.atan2(a.walker.x - b.walker.x, b.walker.z - a.walker.z); b.walker.yaw = a.walker.yaw + PI
+    a.ahead = b.ahead = 1
+    net.run(5, () => assert.ok(far(a, b) < 9.4, `${far(a, b)} m`))
+    assert.ok(net.at(a).cord.to, 'still in its teeth'); assert.ok(far(a, b) > 5.5, `${far(a, b)} m`)
+    a.ahead = b.ahead = 0; net.run(0.6); const was = far(a, b), here = [a.walker.x, a.walker.z]
+    for (let k = 0; k < 90; k++) { a.press = { using: true }; net.run(DT) }
+    assert.ok(far(a, b) < was - 1.5, `${was} then ${far(a, b)}: drawn along`); assert.ok(hypot(a.walker.x - here[0], a.walker.z - here[1]) < 0.1)
+    net.run(0.6); assert.ok(key(a).end.at.distanceTo(b.company.friends[0].line.end.at) < 0.4, 'both see the same end')
+    b.company.ropes.frees(); net.run(0.5)
+    assert.equal(net.at(a).cord.to, null); assert.equal(key(a).to, null); calm(net, a, b)
+  })
+}
+test('it is taken back, or whoever has it leaves: then nobody is tied', () => {
+  const [net, a, b] = tied(80, 0)
+  const c = net.page('Ivy'); net.run(1)
+  assert.equal(c.company.ropes.ties.get(a.net.id)?.to, b.net.id, 'whoever comes later knows, too')
+  a.press = { interact: true }; net.run(0.5)
+  assert.equal(key(a).out, false); assert.equal(b.company.ropes.bitten, null); assert.equal(c.company.ropes.ties.size, 0)
+  calm(net, a, b)
+  const [two2, d, e] = tied(80, 0); two2.judge.leave(e.net.id, false); two2.run(0.5)
+  assert.equal(two2.at(d).cord.to, null); assert.equal(key(d).to, null)
+})
+test('the end of a rope is not taken from afar, and only once', () => {
+  const [net, a, b] = two(80, 0); fetch(net, a); a.walker.pitch = 0.1; throws(net, a, 0.3); net.run(1.5)
+  net.put([b, a.walker.x + 20, a.walker.z]); b.company.ropes.says({ does: 'take', by: a.net.id }); net.run(0.4)
+  assert.equal(net.at(a).cord.to ?? null, null)
+  for (const by of [null, 7, 'x', b.net.id]) b.company.ropes.says({ does: 'take', by }); b.company.ropes.says({ does: 'free', by: a.net.id, c: 1 }); net.run(0.4)
+  const [n2, d] = tied(80, 0), f = n2.page('Ivy'); n2.run(0.5)
+  const { at } = key(d).end; n2.put([f, at.x - 0.5, at.z + 0.5]); f.company.ropes.says({ does: 'take', by: d.net.id }); n2.run(0.4)
+  assert.notEqual(n2.at(d).cord.to, f.net.id)
+})

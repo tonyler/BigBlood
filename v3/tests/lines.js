@@ -86,7 +86,8 @@ export class Lines {
       run.update(company.now(), walker, DT)
       if (arcade.game?.inside || arcade.game?.match) arcade.game.fire = !!page.fire
       arcade.update(DT); if (arcade.frozen) walker.jump = false
-      walker.update(DT, arcade.frozen ? 0 : page.side, arcade.frozen ? 0 : page.ahead, 0, 0); company.settle([], DT); if (!arcade.away) page.round.update(company.friends)
+      let { side, ahead } = page; if (!arcade.away) { company.ropes.ends(company.friends); [side, ahead] = company.ropes.leads(walker, side, ahead) }
+      walker.update(DT, arcade.frozen ? 0 : side, arcade.frozen ? 0 : ahead, 0, 0); company.settle([], DT); if (!arcade.away) page.round.update(company.friends)
       hand.update(walker, 1, DT, page.press); page.press = {}
       company.after(DT, { ...acting.read(walker, hand, DT), touch: heart.touch })
     }

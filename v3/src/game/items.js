@@ -392,6 +392,8 @@ export class Hand {
       if (press.interact || press.use || walker.climb || walker.tumble || walker.dive || walker.ride) { line.coil(); o.on = false; this.signal(CUE.store) }
       return
     }
+    // A friend has the other end: then the key takes the rope out of its teeth.
+    if (press.interact && line.to) { line.coil(); o.on = false; this.signal(CUE.store); return }
     if (press.interact) {
       if (walker.climb) walker.climb = null
       else if ((walker.climb = line.climbable(walker))) this.signal(CUE.climb)
@@ -404,7 +406,7 @@ export class Hand {
   reel(line, walker) {
     const { end } = line, { held } = this
     flight(line, this.walls, walker.foot, cue => this.signal(cue))
-    const back = line.tick(held.at, walker.climb)
+    const back = line.tick(held.at, walker.climb, this.walls, vec(walker.x, held.at.y, walker.z))
     if (line.hook && line.strain > 0.55) { line.loosen(held.at); end.state = LOOSE; line.hauled = Math.max(line.hauled, 0.01); this.signal(CUE.loose) }
     if (back) { line.coil(); held.on = false; this.signal(CUE.store) }
   }

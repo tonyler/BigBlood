@@ -522,9 +522,9 @@ canvas.addEventListener('pointerup', a => { if (a.pointerType === 'touch') page.
 // They share the key with things to pick up; a thing in reach comes first.
 const chat = $('#chat')
 let dancing = false, spoken = 0
-const pair = new Pair(walker), LENT = { word: 'Climb', title: '', help: 'climb' }
+const pair = new Pair(walker), LENT = { word: 'Climb', title: '', help: 'climb' }, ENDS = { word: 'Bite', title: '', help: 'take the end of the rope' }, LETS = { word: 'Let go', title: '', help: 'let go of the rope' }
 const place = () => { const all = arcade.ranks(); return all.length > 1 ? 1 + all.findIndex(r => r.mine) : 0 }
-const met = () => hand.near || hand.charging || hand.fits === 1 || hand.held?.line?.out ? null : pair.near ? LENT : spots.near
+const met = () => hand.near || hand.charging || hand.fits === 1 || hand.held?.line?.out ? null : pair.near ? LENT : company.ropes?.near ? ENDS : spots.near ?? (company.ropes?.bitten ? LETS : null)
 const stage = () => ['club', 'cabaret'].includes(houseAt(walker.x, walker.z, walker.foot)?.key) && walker.grounded && !walker.ride
 // Shows what somebody says, or what is written somewhere, and for how long.
 function tell(who, what, t) {
@@ -548,6 +548,8 @@ function meet(t) {
   if (walker.ride?.car) { rides.leave(walker); stick.lock(false) } else if (walker.ride?.chair) spots.rise(walker)
   else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) { watch.outside = true; stick.lock(false) } }
   else if (spot === LENT) { if (pair.take()) play('creak') }
+  else if (spot === ENDS) { if (company.ropes.takes()) play('creak') }
+  else if (spot === LETS) company.ropes.frees()
   else if (spot?.vine) { spots.grab(walker, spot.vine); company.asks(); play('creak') }
   else if (spot?.chair) { spots.sit(walker, spot.chair); play('stow', { gain: 0.5 }) }
   else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does === 'stage') curtain(); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else if (spot.use.word === 'Read') { const [who, what] = ages.read(spot.use.does); tell(who, what, t) } else if (spot.use.does.startsWith('land')) land.show(spot.use.does.slice(5)); else games.show('shop', spot.use.does); return }
@@ -745,6 +747,7 @@ function action() {
   if (company.pie.calls) return [company.pie.word, 'paw']
   if (!held) return near ? ['Pick up', 'interact'] : [dancing ? 'Stop' : 'Dance', 'dance']
   if (line?.hang) return ['Pull up', 'interact']
+  if (line?.to) return ['Take back', 'interact']
   if (line) return walker.climb ? ['Let go', 'interact'] : line.climbable(walker) ? ['Climb', 'interact'] : ['Drop', 'drop']
   return fits && !charging ? ['Put in', 'interact'] : ['Drop', 'drop']
 }
@@ -782,7 +785,7 @@ function guide(t) {
   if (company.sniff.hides || company.sniff.near() || !spot && !near && company.sniff.calls) return company.sniff.does
   if (company.pie.near || !spot && !near && company.pie.calls) return company.pie.does
   if (company.pie.busy || company.pie.in && company.pie.phase === 'talk') return NONE
-  return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.hang ? E('pull the rope up') : hand.held?.line?.climbable(walker) ? E('climb') : hand.edge ? [['use', 'let the rope down']] : NONE
+  return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.to ? [['use', 'pull'], ...E('take the rope back')] : hand.held?.line?.hang ? E('pull the rope up') : hand.held?.line?.climbable(walker) ? E('climb') : hand.edge ? [['use', 'let the rope down']] : NONE
 }
 function words(t) {
   const { held, near, cue, charging, charge } = hand
@@ -988,10 +991,11 @@ function frame(t) {
       if (stick.held) { flies = true; tilt(tips * 0.8 + 0.02) } else if (flies) tilt(0.02)
     }
   }
-  const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
+  let side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
   walker.now = arcade.away && !arcade.judged ? 0 : company.now(); company.before(dt); pair.before(arcade.away ? [] : company.friends)
+  if (company.ropes && !arcade.away) { company.ropes.ends(company.friends); [side, ahead] = company.ropes.leads(walker, side, ahead) }
   if (!arcade.away) thicket.update(walker.x, walker.z)
   spots.update(walker, dt)
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying || gas && back ? 1 : 0, free: device.by !== 'keys', boost: walker.sprint || own?.tank !== undefined && playing() && down('fire') > 0 ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })

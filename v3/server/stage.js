@@ -20,7 +20,8 @@ const DEEDS = ['hand', 'down', 'no', 'give', 'take', 'up', 'off', 'host', 'end']
 export class Stage {
   constructor(judge) { this.judge = judge; this.beat = 0; this.told = ''; this.clear() }
   clear() { this.host = null; this.asked = new Set(); this.hands = []; this.word = []; this.up = new Map(); this.gone = this.heard = 0 }
-  inside(p) { return !p.ride && !p.game && houseAt(p.place.x, p.place.z, p.place.foot)?.key === 'townhall' }
+  // Who hides is nowhere, for the hall as well.
+  inside(p) { return !p.ride && !p.game && !this.judge.hide.veils(p) && houseAt(p.place.x, p.place.z, p.place.foot)?.key === 'townhall' }
   chair(p) { return p.seat && Number.isInteger(p.seat.i) ? p.spots.seats[p.seat.i].panel : undefined }
   below(p) { return !!p?.seat && this.inside(p) && this.chair(p) === undefined }
   speaks(p) { return this.inside(p) && (this.up.has(p.id) || this.word.includes(p.id)) }
@@ -50,7 +51,7 @@ export class Stage {
     const { judge } = this, { do: deed, id } = m, host = !!this.host && p.id === this.host, up = host || !!this.host && this.up.has(p.id)
     if (!DEEDS.includes(deed) || !(id === undefined || typeof id === 'string' && id.length <= 40)) return judge.strikes(p, 'nonsense')
     if (!judge.spares(p, 'stage', now)) { judge.note(p, 'too many words'); return true }
-    const o = judge.players.get(id), here = !!o && o !== p && this.inside(o) && !judge.hide.veils(o)
+    const o = judge.players.get(id), here = !!o && o !== p && this.inside(o)
     if (deed === 'hand') { if (this.host && this.below(p) && !this.hands.includes(p.id) && !this.word.includes(p.id)) this.hands.push(p.id) }
     else if (deed === 'down') { this.lowers(p.id); this.word = this.word.filter(o => o !== p.id) }
     else if (deed === 'no') this.asked.delete(p.id)
