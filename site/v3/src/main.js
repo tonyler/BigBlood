@@ -29,6 +29,7 @@ import { howl } from './audio/gale.js'
 import { Rides } from './game/rides.js'
 import { answer } from './game/keepers.js'
 import { Watch } from './game/watch.js'
+import { Title } from './title.js'
 import { Doing } from './character/moves.js'
 import { hire, sewn, warm } from './character/wardrobe.js'
 import { tidy } from './character/looks.js'
@@ -308,7 +309,7 @@ function goesUp() {
 function enter(name, talk = false) {
   if (inside) return
   inside = true
-  watch.dressing = false
+  title.leaves(); watch.over = 0; blink()
   document.body.classList.remove('naming')
   lobby.close(plain(name))
   // Not all on one spot.
@@ -319,7 +320,6 @@ function enter(name, talk = false) {
   catchMouse()
   hint()
 }
-watch.open(walker); watch.front = 1
 // Who closes the page says goodbye; who comes back to it is in again.
 onpagehide = () => { if (inside) company.net.leave() }
 onpageshow = a => { if (a.persisted && inside) company.net.open(company.net.card) }
@@ -348,7 +348,7 @@ function catchMouse() {
 }
 // The menu lies over the valley, which goes on.
 const menu = new Menu($('#menu'), {
-  close: () => pause(false), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
+  close: () => inside ? pause(false) : front(''), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
   // To the title. The page says goodbye, see onpagehide, and begins anew: nothing of this visit is left over.
   exit: () => location.reload(),
   people: lobby.roll, voice: { on: () => company.mic.on, failed: () => !!lobby.failed, set: speak },
@@ -364,10 +364,13 @@ function pause(on) {
   if (on) document.exitPointerLock?.(); else { document.activeElement?.blur?.(); catchMouse() }
 }
 $('#gear').onclick = () => pause(true)
+// The same sheets lie over the title, each by itself.
+const front = sheet => { menu.strange = pad.strange; menu.show(!!sheet, sheet); document.body.classList.toggle('paused', !!sheet); if (!sheet) title.back() }
+const title = new Title($('#name'), { walker, goes: front })
 // How to begin, until the player has.
 const aside = $('aside')
 const FIRST = { keys: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], pad: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
-const hint = () => { line(aside, FIRST[device.by]); if (!inside) line($('#ready'), device.by === 'pad' ? [['jump', 'Enter the valley']] : []) }
+const hint = () => { line(aside, FIRST[device.by]); if (!inside) line($('#ready'), device.by === 'pad' ? [['jump', 'Choose']] : []) }
 device.told.push(hint)
 hint()
 // It leaves a while after the first touch of anything.
@@ -375,17 +378,17 @@ let began = false
 function begun() { if (began || !inside || page.waits) return; began = true; setTimeout(() => { aside.style.opacity = 0 }, 5000) }
 addEventListener('pointerdown', begun); addEventListener('keydown', begun)
 let strode = 0, freed = -1e9
-const WAY = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 const typing = a => !inside || a.target?.matches?.(WRITES)
 
 const turnView = () => { if (arcade.game?.inside || company.sniff.hides) return; if (walker.ride?.car || arcade.game === parkour) watch.outside = !watch.outside; else closet.view.click() }
 const playing = () => inside && !menu.open && !sheet() && !watch.dressing
 onkeydown = a => {
+  if (!inside) { if (!menu.open) title.key(a); else if (a.code === 'Escape') { if (!menu.steps()) front('') } else menu.key(a); return }
   if (typing(a)) return
   if (a.code) device.use('keys')
   if (sheet()) { sheet().key(a); return }
   if (a.code === 'Escape' && !a.repeat && !watch.dressing) { if (performance.now() - freed > 250 && !menu.steps()) pause(!menu.open); return }
-  if (menu.open) { const way = WAY[a.code]; if (way && !(way[0] && a.target?.type === 'range')) { a.preventDefault(); stepTo([$('#menu')], way) } return }
+  if (menu.open) { menu.key(a); return }
   // A button that was clicked must not take the space bar for itself.
   if (!watch.dressing && a.target?.matches?.('button,summary')) { a.target.blur(); if (a.code === 'Space' || a.code === 'Enter') a.preventDefault() }
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
@@ -903,7 +906,12 @@ function controller(dt, t) {
   if (!pad.one) { pad.dash = false; return }
   if (pad.busy) { device.use('pad', pad.family); if (hit.size) { wake(); begun() } }
   if (page.waits) return
-  if (!inside) { if (pad.step) stepTo([$('#name')], pad.step); if (hit.has('menu') || hit.has('a') && !pressed()) $('#name').requestSubmit(); return }
+  if (!inside) {
+    if (pad.step) stepTo([menu.open ? $('#menu') : $('#name')], pad.step)
+    if (hit.has('a') && !pressed() || hit.has('menu') && !menu.open) title.play.click()
+    if (hit.has('b')) menu.open ? front('') : title.asks(false)
+    return
+  }
   if (hit.has('menu')) { if (sheet()) sheet().hide(); else if (watch.dressing) dressing(false); else pause(!menu.open); return }
   if (sheet()) { if (pad.step) stepTo([sheet().root], pad.step); if (hit.has('a')) pressed(); if (hit.has('b')) sheet().hide(); return }
   if (menu.open || watch.dressing) {
@@ -1018,7 +1026,7 @@ function frame(t) {
     watch.update(walker, dt, paws.zoom > 1.01)
     watch.jolt(walker, paws, dt, calm.matches)
   })
-  studio?.update(watch, dt, calm.matches)
+  studio?.update(watch, dt, calm.matches); title.update(watch, dt, calm.matches)
   neighbours.update(watch, t / 1000)
   company.mic.hear(); hall.update()
   // In the hall a mouth moves only when the others hear it.
@@ -1029,7 +1037,7 @@ function frame(t) {
   happenings(); sniffing(t); baking(t); asking(); race(t)
   if (!arcade.away) smoke(dt)
   racing.lowly(walker, company.friends, () => {
-    view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...(!inside || hall.raised) && { wave: 1 }, gaze } }, arcade.game)
+    view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...!inside && { wave: 1 }, ...watch.dressing && { nod: 0, ...closet.doing, ...hall.raised && { wave: 1 }, gaze } }, arcade.game)
     if (inside) { lobby.people(company.friends, company.net); talk.draw(); plan.update(); cases.draw(view.camera, watch.dressing || arcade.away); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) }
   })
   words(t)
