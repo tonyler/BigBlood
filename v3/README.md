@@ -8,13 +8,13 @@ The original Blood game is kept at https://tonyler.github.io/BigBlood/v1/.
 
 ```sh
 cd v3
-npm install      # Three.js, and Trystero for playing together
+npm install      # Three.js, and what else the game and its referee need
 npm test         # compares the port with the original walk.wasm
 npm run build    # copies the game and what it needs into ../site/v3, and the page to ../site/index.html
 npm run dev      # serves ../site; open http://localhost:8000/
 ```
 
-There is no bundler. `build.mjs` copies files, and GitHub Pages serves `site/` as it is.
+The game is not bundled: `build.mjs` copies its files, names the place of Three.js in them and lists what to load first. Only Claude's library is laid together as one file (esbuild). GitHub Pages serves `site/` as it is.
 Edit `v3/`, run the build, and commit both.
 
 ## What came over, what is new
@@ -23,7 +23,7 @@ Edit `v3/`, run the build, and commit both.
 | --- | --- |
 | Recorded sounds, sound code, credits | reused as they were |
 | Page and on-screen texts | reused, small edits |
-| Controller, menu with every control and its settings, drawings on the touch buttons | new in v3, own code |
+| Controller, menu with the main controls and its settings, drawings on the touch buttons | new in v3, own code |
 | Paint recipes for water, sky, mountains, paws, items, ink lines | reused, extended |
 | Valley shape, planting seed, sizes, speeds, throw strength, sockets | same numbers, rewritten from Blood in JavaScript |
 | Walking, jumping, wading, collisions, plant springs, rock and corn | same rules, rewritten from Blood in JavaScript |
@@ -39,7 +39,7 @@ Edit `v3/`, run the build, and commit both.
 | Steel truck and biplane | new in v3, drawn by code, engine sounds too |
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
-| Playing together, with names and nearby voices | new in v3; own referee in `server/`, Trystero (MIT) for the voices |
+| Playing together, with names and nearby voices | new in v3; own referee in `server/`, voices straight between browsers; Trystero (MIT) only for copies without a referee |
 | Land to buy, rent and build on, a Keplr wallet, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
 | Phones and tablets: sideways only; where the screen will not turn, a tap turns the page | new in v3 |
 | Woods and jungle with many kinds of trees and low plants, four hamlets, dark caves with a city, two sunken cities, a village in the sky | new in v3, all drawn by code |
@@ -59,7 +59,7 @@ Edit `v3/`, run the build, and commit both.
 - `src/world/plan.js` says where houses and streets are, `village.js` how the houses around the fountain are made, `quarter.js` those around the market, `upstairs.js` the flats above the older ones, `walls.js` walls, doors, windows, roofs, stairs
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
 - `src/land.js`: the sheet of the land office, `src/wallet.js` Keplr; `src/studio.js`: the Studio, `src/sketch.js` its small pictures, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
-- `src/net.js`: the connection and the microphone; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
+- `src/wire.js`: the line to the referee, `src/voices.js` the voices between browsers; `src/net.js`: the microphone, and the connection of copies without a referee; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
 
@@ -121,21 +121,21 @@ floor, the ceiling and the rock of all of them; feet, wheels and wings all read 
 A plane wedged between stones works itself free after a moment.
 
 In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` buys one on the real test network,
-`node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title.
+`node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title. `node check/live.mjs` has two players meet in the published game.
 
-In the village are the houses for the small games: parkour (24 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and
+In the village are the houses for the small games: parkour (32 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and
 dodgeball (6 courts), alone or together.
 
-The Fetch Cup starts at The Fetch Club on the market: football with one big tennis ball, two teams, three minutes, then a golden
-goal. Three pitches are played on paws (three a side), three in buggies with a bottle of gas (two a side); up to eight can play, and
-dogs of the village take every free place. The ball and all it runs into is `src/game/tennis.js`, the buggy `src/game/buggy.js`, the
+The Fetch Cup starts at The Fetch Club on the market: football with one big tennis ball, two teams, three minutes, and when it is
+even one more, in which the first goal wins. Three pitches are played on paws (three a side), three in buggies with a bottle of gas (two a side); with more players the teams
+grow, and dogs of the village take every free place. The ball and all it runs into is `src/game/tennis.js`, the buggy `src/game/buggy.js`, the
 match with its dogs `src/game/match.js`, a player's own ticks and the picture of it all in a few bytes `src/game/own.js`, the page
 `src/game/fetch.js`, the referee `server/fetch.js`, the pitches `src/world/pitches.js`, and what one sees of it
 `src/graphics/tennis.js` and `src/cup.js`.
 
 Hide & Sniff is played in the streets themselves, for up to 20 dogs at once; Bramble at The Wet Nose starts it. Half of the dogs
 turn into a chair, a stool, a barrel, a crate, a plant, a sack of flour or a tin of beans and hide, the others wait blindfolded in the inn and then
-sniff them out; after that they change sides. With too few hiders dogs of the village join in. The rules are in
+sniff them out; after that they change sides. With too few hiders dogs of the village join in, and whoever plays alone sniffs, for one round. The rules are in
 `src/game/hideaway.js`, the referee in `server/hide.js`, the page in `src/hide.js` and the things in `src/graphics/decoys.js`.
 
 Who Ate the Pie? is played in the village too, for up to 12 dogs; Rusk in the bakery starts it. One dog is secretly the thief. The
@@ -168,15 +168,15 @@ misses a jump lands softly.
 | --- | --- | --- | --- |
 | W A S D | walk, swim | gas, brake and reverse, steer | W power, S less, A and D turn |
 | W twice | run | | |
-| R | keep going until W or S | keep driving until W or S | keep the power until W or S |
+| R | keep going until R, W or S; in paintball reload | keep driving until R, W or S | keep the power until R, W or S |
 | Mouse | look | steers when no key does | steer up, down and sideways |
 | Space | jump, again in the air to dive or open the parachute; swim up | handbrake, for slides | |
 | Shift | sprint | | boost |
 | C | crouch: held, or a tap to stay down; dive; slide on snow | | |
 | E | pick up, sit, talk, get in | get out, also at speed | get out, also in the air |
-| F | use the item | horn | horn |
+| F | use the item | horn | |
 | G, V, N, M | dance, view, voice, sound | view, voice, sound | view, voice, sound |
-| Esc | menu: resume, teleport to the village, options, help, FAQ, exit | the same | the same |
+| Esc | menu: resume, teleport to the village (in a game: leave it), options, help, FAQ, exit | the same | the same |
 
 A click takes the mouse, Esc gives it back and opens the menu. The valley goes on behind it, since others may be in it.
 
@@ -194,7 +194,7 @@ A click takes the mouse, Esc gives it back and opens the menu. The valley goes o
 | View, Menu | view, menu | the same | the same |
 
 Any controller the browser calls `standard` works: plug it in or pair it, and press a button. The screen then shows the
-letters of its maker (Xbox, PlayStation, Switch). Menus, wardrobe and the name screen can be used with it, except typing a name.
+signs of its maker (PlayStation, Switch; for all others those of Xbox). Menus, wardrobe and the name screen can be used with it, except typing a name.
 
 On a touch screen the left thumb walks and steers. Pushed past the ring the dog runs; pushed up to the lock and let go,
 it keeps running, driving or flying, and the right thumb steers by looking. A new touch on the left side ends it. The
@@ -212,7 +212,7 @@ slows, A and D drift. It goes limp only when it hits the ground, with a splat.
 ### The parachute
 
 It goes on the back like the backpack, with E, and there is room for one of the two: putting one on takes the other
-off, with everything in it. Space, or the jump button, which shows a parachute then, opens it anywhere more than two metres up: off a roof, a
+off, with everything in it. Space, or the jump button, which shows a parachute then, opens it anywhere in the valley more than two metres up, but not in the small games: off a roof, a
 trampoline, the mountain, or out of the plane. Then W is faster and sinks more, S brakes, A and D drift, the mouse turns.
 It lands on its feet and the canopy folds itself. Numbers are in `src/game/sky.js` (`WAYS.chute`), the canopy in
 `src/graphics/chute.js`.
@@ -240,7 +240,7 @@ A car is one block of numbers in `src/game/cars.js` (`MAKE`: weight, wheels, spr
 
 ## Playing together
 
-Everybody types a name, any name, and walks in. Up to 40 share one valley; whoever comes later gets the next one.
+Everybody types a name, any name, and walks in. Up to 40 share one valley; whoever comes later gets the next one, as long as the server has room.
 `?valley=word` in the address opens a valley of its own for whoever has the same address. There are no accounts and no passwords.
 
 - A server is the referee: it runs the same game and decides everything that counts, see [docs/multiplayer-limits.md](../docs/multiplayer-limits.md).
@@ -248,7 +248,7 @@ Everybody types a name, any name, and walks in. Up to 40 share one valley; whoev
 - Only voices go straight from browser to browser, over WebRTC.
 - The microphone stays off until the player asks for it. Voices fade with distance; the radio carries them further.
   A tap on a name in the list silences that player for you.
-- Players see names, looks and movements. Nothing is stored anywhere, but a direct connection lets players find out each other's internet address, and the name screen says so. "Voices of dogs nearby" in the menu's options switches those connections off; the Town Howl goes through the server and stays.
+- Players see names, looks and movements. The browser keeps the name, the looks, the settings and the best times. A referee with a folder of its own keeps the book of land, with the names in it, and where the rides stand. A direct connection lets players find out each other's internet address, and the name screen says so. "Voices of dogs nearby" in the menu's options switches those connections off; the Town Howl goes through the server and stays.
 - All that comes from others is checked and bounded in `friends.js` before the game uses it.
 
 ## Items and keys
@@ -258,28 +258,28 @@ Everybody types a name, any name, and walks in. Up to 40 share one valley; whoev
 | Rock | one paw | throw it, or put it on the stone pile |
 | Corn | one paw | eat it, throw it, or put it in the basket |
 | Binoculars | two paws | F looks closer, F again lowers them |
-| Radio | one paw | hold F to talk |
+| Radio | one paw | hold F to talk to whoever else has one; needs the microphone and "Voices of dogs nearby" |
 | Lighter | one paw | F lights it; it lights what you point at |
 | Rope | one paw, two when thrown | throw one end at a tree or a tall boulder; E climbs, W and S go up and down; hold F to pull it back. At an edge F lets it down for friends below, E pulls it up again |
 | Backpack | worn on the back | E puts it on; B, or its button in the bar, takes it off with everything inside |
 | Parachute | worn on the back, instead of the backpack | E puts it on, B takes it off, Space in the air opens it |
 | Anything small in a village | one paw | look at it, throw it, set it down |
 
-The last row is everything that stands on a shelf, a table or a counter: 44 kinds, such as books, fruit, cups, plates, tins, toys and tools, about 4000 pieces in all. None of them is decoration. Whatever stood on a plate or a pile comes down when it is taken, and friends see who has what.
+The last row is everything that stands on a shelf, a table or a counter: 44 kinds, such as books, fruit, cups, plates, tins, toys and tools, over 6000 pieces in all. None of them is decoration. Whatever stood on a plate or a pile comes down when it is taken, and friends see who has what.
 
-E picks up, holding the mouse button throws, Q drops. One of each waits along the old trail in the valley, and the stand beside the truck, where everybody starts, has what a trip needs.
+E picks up, holding the mouse button throws, Q drops. Along the old trail in the valley wait four rocks, four ears of corn and one each of the others above, and the stand beside the truck, where everybody starts, has what a trip needs.
 
 Without the backpack you carry one thing. With it you carry five, shown in a bar at the bottom of the screen: keys 1 to 5,
 the mouse wheel or a tap choose which one is in the paw. The bar paints its pictures from the items' own shapes, so a new
-item needs none. Nothing falls when you leave the page or open the menu.
+item needs none. Nothing falls when you open the menu. Whoever leaves the valley drops what is in the paws; when only the line breaks, it is kept for up to a minute.
 
 ## Your Huahua
 
-H, or the round dog button, opens the wardrobe: colour, hair, face, clothes and weight. Drag to turn the dog.
+The mirror in Fur & Thread, the styling shop in the village, opens the wardrobe (E, X on a controller, or its button): colour, hair, face, clothes and weight. Drag to turn the dog.
 V shows it from behind while you walk, and the pond mirrors it. The look is kept in the browser.
 In your own eyes the paws wear the coat's colour.
 
-Every choice is one line in `CHOICES` in `src/character/looks.js`; buttons, saving and "Surprise me" follow from it.
+Every choice is one line in `CHOICES` in `src/character/looks.js`; buttons, saving and "Random look" follow from it.
 A colour needs no more than that. A new shape, for example a hat called `fez`, also needs a drawing under the same
 word in `PIECES.hat` in `src/character/wardrobe.js`. `npm test` fails when one is missing.
 
@@ -335,9 +335,9 @@ For a quiz or a task, `about(item)` in `src/game/kinds.js` gives the name and th
 - The door in its heart needs two as well: both plates pressed within about a second (`world/heart.js`, `game/heart.js`, `graphics/heart.js`, `tests/heart.test.js`). The referee decides it from who stands on them.
 - The hall behind it holds a riddle (`world/ages.js`, `world/sculpt.js`, `game/ages.js`, `tests/ages.test.js`). Its solution is written nowhere in this repository, and must not be: `world/verse.js` is sealed, and what lies in the basins makes the key. A page's code is public, so somebody patient can still try all orders by machine.
 - The truck pulls up slopes of about 40 degrees, often up to 50; cliffs and mountain sides still stop it (`climbs` and `bite` in `cars.js`). Whoever sits in front lays the ears back under the roof. Plants under it are pressed flat (grass gets up again, corn hardly) and nothing that grows is drawn inside its walls. `ROOF` in `cars.js` is the line of the roof for the drawing, the ears and the plants alike.
-- Nobody gets lost for long: 58 burrows (`world/burrows.js`) lie all over the lands, plain holes that nothing points at but four birds circling above. Whoever steps in slides a few seconds through the dark (`Walker.slip`, `graphics/burrows.js`) and flies out near a ride, always at the same place. No spot on land is further than 200 m from a ride, a hamlet or a hole, see `tests/burrows.test.js`.
-- Everybody in a valley shares twenty-two rides (`HOMES` and `LINE` in `rides.js`; new ones go at the end of the list, friends name a ride by its place in it): six planes in six colours at the airfield, two trucks and a buggy in the village, a buggy at the airfield, a buggy in the desert and one on the beach, a truck behind the rope bridge, a buggy at each of the hamlets in the redwoods, on the cape, at Howlhorn and on the jungle river, a motorboat and two jet skis at the jetty on the beach, a jet ski on the lake and one on the river. The plane takes crashes: each one dents it, the third wrecks it, a very hard one counts double. A dented plane still flies, weaker; standing at the airfield mends it. A wreck stays where it lies until nobody has been near it for a while, then a new one waits at the airfield. A ride that is whole stays where it was left. On open land it goes after two days with nobody in it; on a plot somebody rents or owns the first six stay for good. Whoever finds none asks a dog (`game/keepers.js`): Ace at the airfield brings planes, Sprocket at the garage cars and buggies, Marlin at the jetty boats and jet skis. They have spare ones, at most 24 planes, 32 cars and 18 boats in one valley; when all are out, the one that stood empty longest on open land comes back. The referee keeps where everything stands on its disk (`rides-<n>.json`), so a new version of the game does not move a thing.
-- The drawn water is flat: boats rock and jump by numbers, there are no real waves. Nobody can swing on a hanging rope. Grass out there does not bend away from the feet as it does in the valley, and distant woods are painted on the ground.
+- Nobody gets lost for long: 58 burrows and two special ones (`world/burrows.js`) lie all over the lands, plain holes that nothing points at but four birds circling above. Whoever steps in slides a few seconds through the dark (`Walker.slip`, `graphics/burrows.js`) and flies out near a ride, always at the same place. No spot on land is further than 200 m from a ride, a hamlet or a hole, see `tests/burrows.test.js`.
+- Everybody in a valley shares twenty-three rides (`HOMES` and `LINE` in `rides.js`; new ones go at the end of the list, friends name a ride by its place in it): six planes in six colours at the airfield, two trucks and a buggy in the village, a buggy at the airfield, a buggy in the desert and one on the beach, a truck behind the rope bridge, a buggy at each of the hamlets in the redwoods, on the cape, at Howlhorn and on the jungle river, a motorboat and two jet skis at the jetty on the beach, a jet ski on the lake and one on the river. The plane takes crashes: each one dents it, the third wrecks it, a very hard one counts double. A dented plane still flies, weaker; standing at the airfield mends it. A wreck stays where it lies until nobody has been near it for a while, then a new one waits at the airfield. A ride that is whole stays where it was left. On open land it goes after two days with nobody in it; on a plot somebody rents or owns six stay for good, those used last. Whoever finds none asks a dog (`game/keepers.js`): Ace at the airfield brings planes, Sprocket at the garage cars and buggies, Marlin at the jetty boats and jet skis. They have spare ones beside these: 24 planes, 32 cars and 18 boats in each valley; when all are out, the one that stood empty longest comes back, if that was over ten minutes, nobody sees it and it is not one of the six on a plot. A referee with a folder for it writes down from time to time where everything stands (`rides-<n>.json`), so a new version of the game hardly moves a thing.
+- The drawn water is flat: boats rock and jump by numbers, there are no real waves. Nobody can swing on a hanging rope. Grass out there does not bend away from the feet as it does in the valley, and distant trees are drawn in a much simpler shape.
 - Night is not built. The lighter shows best in the shade and in the caves.
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.

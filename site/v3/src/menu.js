@@ -23,13 +23,13 @@ const TABS = { keys: 'Keyboard and mouse', pad: 'Controller', touch: 'Touch' }
 const DEEDS = [
   ['On foot', [['move', 'Walk, swim'], ['look', 'Look around'], ['sprint', 'Run', '', 'or tap W twice'], ['jump', 'Jump'], ['jump', 'In the air: dive, or open the parachute'], ['crouch', 'Crouch, slide on snow'], ['auto', 'Keep walking']]],
   ['Things', [['interact', 'Pick up, sit, talk, get in or out'], ['use', 'Use what you hold'], ['throw', 'Throw, harder when held'], ['drop', 'Put it down'], ['slots', 'Choose from the backpack'], ['unpack', 'Take off backpack or parachute']]],
-  ['At the wheel', [['turn', 'Steer'], ['gas', 'Drive, brake, reverse'], ['horn', 'Horn'], ['boost', 'Faster, in a plane or a buggy']]],
+  ['At the wheel', [['turn', 'Steer'], ['gas', 'Drive, brake, reverse'], ['horn', 'Horn, in a car or a boat'], ['boost', 'Faster, in a plane or a Fetch Cup buggy']]],
   ['You and others', [['view', 'See yourself, or through your own eyes'], ['dance', 'Dance'], ['voice', 'Voice chat'], ['paw', 'Raise a paw in the Town Howl'], ['sound', 'Game sound'], ['menu', 'This menu']]]
 ]
 const THUMBS = [
   ['On foot', [['ring', 'Left thumb walks. Further out is faster; up to the lock keeps running'], ['look', 'Right thumb looks around, also while it holds a button'], ['jump', 'Jump. In the air: dive, or open the parachute'], ['low', 'Crouch, or slide on snow. Tap to stay low'], ['use', 'Whatever is near: pick up, sit, talk, get in']]],
-  ['At the wheel', [['drive', 'Left thumb drives, right thumb steers'], ['boost', 'Faster, in a plane'], ['out', 'Get out']]],
-  ['In the games', [['slide', 'Karts drive by themselves: steer with the left thumb, hold to drift, let go for a push'], ['splat', 'Hold to shoot or throw, slide the thumb to aim']]]
+  ['At the wheel', [['drive', 'Left thumb drives, right thumb steers'], ['boost', 'Faster, in a plane or a Fetch Cup buggy'], ['out', 'Get out']]],
+  ['In the games', [['slide', 'Karts drive by themselves: steer with the left thumb, hold to drift, let go once it sparks for a push'], ['splat', 'Hold to shoot or throw, slide the thumb to aim']]]
 ]
 
 const WAY = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
@@ -103,7 +103,7 @@ export class Menu {
   }
   deeds() {
     const { tab } = this, list = el('div', tab === 'touch' ? 'deeds thumbs' : 'deeds')
-    if (tab === 'pad') list.append(el('p', 'fine', this.strange ? 'This browser does not know the buttons of your controller. Chrome and Edge do.' : 'Connect a controller by cable or Bluetooth, then press any button.'))
+    if (tab === 'pad') list.append(el('p', 'fine', this.strange ? 'This browser does not know the buttons of your controller. Connect it again, or try another browser.' : 'Connect a controller by cable or Bluetooth, then press any button.'))
     for (const [title, deeds] of tab === 'touch' ? THUMBS : DEEDS) {
       const part = el('div', 'part')
       part.append(el('h3', '', title))
@@ -126,7 +126,7 @@ export class Menu {
   // Who is in the valley, and whether they can hear this player.
   here() {
     const own = el('div', 'own'), said = el('p', 'fine'), { voice } = this
-    const tell = () => { box.checked = voice.on(); said.textContent = voice.failed() ? 'The browser gave no microphone. Allow it in the settings of the browser, then try again.' : box.checked ? 'Players near you can hear you.' : 'Nobody can hear you.' }
+    const tell = () => { box.checked = voice.on(); said.textContent = voice.failed() ? 'The browser gave no microphone. Allow it in the settings of the browser, then try again.' : !box.checked ? 'Nobody can hear you.' : this.set.near ? 'Players near you can hear you.' : 'Only the Town Howl can hear you: voices of dogs nearby are switched off in the options.' }
     const box = this.check(own, 'Voice chat', voice.on(), on => voice.set(on).then(tell))
     own.append(said, el('h3', '', 'In this valley'), this.people)
     tell()
