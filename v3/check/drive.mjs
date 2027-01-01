@@ -18,7 +18,9 @@ try {
     await p.run(`const w=s.walker,r=s.rides.list.find(r=>!r.spare&&r.kind==='${kind}'||!r.spare&&r.family==='${kind}');window.r=r;if(w.ride)w.ride.car.who[0]=null;w.ride=null;${put};w.x=r.x+1.6;w.z=r.z;w.foot=r.y;s.rides.board(w,r,0);w.ride.way=null;await __step(50)`)
     must(await p.run(`return s.walker.ride?.car===r&&seen('#gas')&&seen('#brake')&&!seen('#jump')&&!seen('#crouch')`), `${kind}: two pedals, and nothing to jump or crouch with`)
   }
-  await sits('truck', `Object.assign(r,{x:-2,z:76,yaw:Math.PI,y:s.view.valley?1.2:1.2,vx:0,vz:0,vy:0,spin:0,wheel:0});r.pose()`)
+  // The road again, standing still: nothing that came before may count.
+  const road = 'Object.assign(r,{x:-2,z:76,yaw:Math.PI,y:1.2,vx:0,vz:0,vy:0,spin:0,wheel:0});r.pose()'
+  await sits('truck', road)
   for (const [w, h] of [[568, 320], [844, 390], [932, 430], [740, 340]]) { await size(w, h); await step(4); await shot(`truck-${w}x${h}`); await fits(`${w}x${h}`) }
   const far = await p.run(`const d=(a,b)=>{const p=$(a).getBoundingClientRect(),q=$(b).getBoundingClientRect();return Math.hypot(Math.max(0,q.left-p.right,p.left-q.right),Math.max(0,q.top-p.bottom,p.top-q.bottom))};return['#gas','#brake','#use','#stick'].map(b=>Math.round(d('#act',b)))`)
   must(far.every(d => d > 50), `getting out is far from every thumb: ${far} px`)
@@ -31,14 +33,14 @@ try {
   // Rolled over to the brake, without letting go.
   await touch('touchMove', [...brake, 1], [...left, 2]); await step(2); must(await p.run(`return $('#brake').classList.contains('down')&&!$('#gas').classList.contains('down')`), 'the thumb rolls from the gas to the brake')
   await step(40); const w = await p.run('return r.speed'); must(w < -1, `it brakes, then goes backwards: ${w.toFixed(1)} m/s`)
-  await touch('touchEnd'); await step(30)
+  await touch('touchEnd'); await p.run(road); await step(10)
   // The lock: up from the gas and off.
-  await touch('touchStart', [...gas, 1]); await touch('touchMove', [gas[0], gas[1] - 90, 1]); await step(2); await shot('lock'); await touch('touchEnd'); await step(90)
-  must(await p.run(`return $('#gas').getAttribute('aria-pressed')==='true'&&r.speed>2`), 'slid up and let go, the gas stays on')
+  await touch('touchStart', [...gas, 1]); await touch('touchMove', [gas[0], gas[1] - 90, 1]); await step(2); await shot('lock'); await touch('touchEnd'); await step(60)
+  must(await p.run(`return $('#gas').getAttribute('aria-pressed')==='true'&&r.speed>2`), `slid up and let go, the gas stays on: ${(await p.run('return r.speed')).toFixed(1)} m/s`)
   await touch('touchStart', [...left, 2]); await touch('touchMove', [left[0] - 45, left[1], 2]); await step(5); must(await p.run('return s.stick.locked&&r.wheel<-.02'), 'steering leaves it on'); await touch('touchEnd')
   await touch('touchStart', [...brake, 1]); await step(3); must(await p.run('return !s.stick.locked'), 'the brake ends it'); await touch('touchEnd')
   // Looking round leaves the wheel alone.
-  await p.run('r.vx=r.vz=r.spin=0'); await touch('touchStart', [...gas, 1]); await step(20); const y0 = await p.run('return r.yaw'); await touch('touchStart', [...gas, 1], [480, 90, 3]); for (let i = 1; i < 8; i++) { await touch('touchMove', [...gas, 1], [480 + i * 12, 90, 3]); await step(2) }
+  await p.run(road); await step(10); await touch('touchStart', [...gas, 1]); await step(20); const y0 = await p.run('return r.yaw'); await touch('touchStart', [...gas, 1], [480, 90, 3]); for (let i = 1; i < 8; i++) { await touch('touchMove', [...gas, 1], [480 + i * 12, 90, 3]); await step(2) }
   const [y1, view] = await p.run('return[r.yaw,s.walker.yaw]'); must(Math.abs(y1 - y0) < 0.1 && Math.abs(view - y1) > 0.15, `looking round does not steer: view ${(view - y1).toFixed(2)}, car ${(y1 - y0).toFixed(3)}`); await touch('touchEnd')
   // A hundred hasty touches round the pedals never throw anybody out.
   let seed = 5; const any = () => (seed = seed * 16807 % 2147483647) / 2147483647
@@ -54,6 +56,8 @@ try {
   await shot('kart'); await fits('kart'); must(await p.run(`return seen('#brake')&&seen('#jump')&&!seen('#gas')&&document.body.classList.contains('karting')`), 'a kart: drift and brake')
   const k = () => p.run('return s.arcade.game.kart.u'), u = await k(); await touch('touchStart', [...await at('#brake'), 1]); await step(40); const n = await k(); must(n < u - 4, `it brakes: ${u.toFixed(1)} to ${n.toFixed(1)}`); await touch('touchEnd')
   await p.run(`await s.stages.want('fetch',s.fetch.maps[0]);s.arcade.play('fetch',s.fetch.maps[0]);await __step(40)`); await shot('fetch'); await fits('fetch')
+  const wheels = await p.run(`const m=s.fetch.maps.find(m=>m.buggies);if(!m)return'';await s.stages.want('fetch',m);s.arcade.play('fetch',m);await __step(60);return m.name`)
+  if (wheels) { await shot('fetch-wheels'); await fits(`fetch on wheels, ${wheels}`) }
   // A phone held upright lies on its side, and everything works there too.
   await p.run(`s.arcade.leave?.();await __step(20);s.walker.ride=null`); await size(390, 844); await step(5)
   await sits('buggy'); await shot('upright'); const g = await at('#gas'); await touch('touchStart', [...g, 1]); await touch('touchMove', [g[0] + 90, g[1], 1]); await step(2); await touch('touchEnd'); await step(5); must(await p.run('return s.stick.locked'), 'upright phone: the lock is up from the gas there as well')
