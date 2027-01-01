@@ -85,6 +85,25 @@ try {
     await on(a, "q.wants('end'),1"); must(await until(() => on(b, '!q.on&&!s.view.board.map&&!s.view.board.mesh.visible')) !== null, 'over: the board is gone')
     for (const p of [a, b]) { await taps(p, 'KeyE'); must(await until(() => !p.dog().w.ride, 9000) !== null, `${p.name} gets up`) }
   })
+  await part('pie', async () => {
+    const { JOBS, PIE } = await import('../src/game/bakery.js'), { floor } = await import('../src/game/hideaway.js'), { pie } = judge, { folk } = judge.world.town, on = (p, what) => p.run(`const q=s.company.pie;return ${what}`), at = (p, x, z) => puts(p, x, z, floor(judge.world.walls.blocks, x, z) ?? undefined)
+    const r = folk.find(f => f.name === 'Rusk'), c = judge.join('Cleo'), says = o => judge.hear(c.id, JSON.stringify({ t: 'pie', ...o }))
+    const longer = () => { pie.until = judge.clock() + 60 } // A slow computer needs longer than the game waits.
+    at(a, r.at[0], r.at[2] + 1.9); at(b, 47, 82); await wait(1500); await on(a, "q.wants('join'),1"); must(await until(() => on(b, 'q.invites')) !== null, 'one asks, and the other page is invited'); longer()
+    await taps(b, 'KeyT'); must(await until(() => !!pie.of(b.dog())) !== null, 'one key, and it plays along'); says({ do: 'join' }); await wait(500); longer(); await taps(a, 'KeyT')
+    must(await until(() => on(a, "q.phase==='jobs'")) !== null && pie.kind === 'town', 'three dogs: one of them is the thief'); const t = pie.thief.p
+    must((await Promise.all([a, b].map(p => on(p, 'q.guilty===true')))).every((knows, i) => knows === ([a, b][i].dog() === t)) && await Promise.all([a, b].filter(p => p.dog() !== t).map(p => p.run(`return !JSON.stringify(s.company.pie.now).includes('"guilty":true')`))).then(l => l.every(Boolean)), 'nobody but the thief is told who it is')
+    const w = [a, b].find(p => p.dog() !== t), m = pie.of(w.dog()), { n } = m.jobs[0], [x, z] = JOBS[n][0]
+    await on(w, `q.wants('work',${n}),1`); await wait(1500); must(!m.busy && !m.jobs[0].done, 'no work from afar'); at(w, x, z + 0.9); await wait(1500); await w.run('w.yaw=0'); await wait(500); await taps(w, 'KeyE')
+    must(await until(() => m.jobs[0].done, PIE.work * 1000 + 6000) !== null, 'a job is done with one key'); must(await until(() => on(w, 'q.open.length===q.now.me.jobs.length-1')) !== null, 'and crossed out on the page')
+    longer(); pie.calm = 0; for (const p of [a, b]) await on(p, 'q.calm=0,1'); at(w, r.at[0], r.at[2] + 1.9); await wait(1500); await on(w, "q.wants('call'),1"); must(await until(() => on(a, 'q.votes')) !== null && await until(() => on(b, 'q.votes')) !== null, 'the bell of the baker: all may vote'); longer()
+    must(await apart(a) < 0.5 && await apart(b) < 0.5, 'and stand in the ring, on the page as at the referee')
+    const names = (p, who) => p.run(`[...document.querySelectorAll('#case .answers button')][s.company.pie.others.indexOf('${who.id}')].click()`), other = [a.dog(), b.dog(), c].find(o => o !== t && o !== w.dog())
+    await names(w, other); must(await until(() => m.vote === other.id) !== null, 'a button names a dog'); await wait(400); await names(w, t); must(await until(() => m.vote === t.id) !== null, 'and the vote can be changed')
+    for (const p of [a, b]) if (p !== w) await names(p, p.dog() === t ? other : t); if (c === t) says({ do: 'vote', n: 0 }); else says({ do: 'vote', n: t.id })
+    must(await until(() => on(w, "q.phase==='end'&&q.now.over.why==='named'")) !== null, 'the thief is caught'); judge.leave(c.id)
+    for (const p of [a, b]) { await p.run("[...document.querySelectorAll('#case .foot button')].find(b=>b.textContent==='Leave')?.click()"); must(await until(() => on(p, '!q.in&&!q.things.length&&document.querySelector("#case").hidden')) !== null, `${p.name} leaves, and nothing of it is left`) }
+  })
   for (const [kind, what] of [['race', 'kart'], ['sled', 'sled']]) await part(kind, async () => {
     await starts(kind); const k = a.dog().game.plays.kart, from = k.s; await press(a, 'KeyW', true); await wait(4000); must(k.speed > 3, `the ${what} goes ${k.speed.toFixed(1)} m/s at the referee`)
     await a.run('const g=s.arcade.game;g.kart.s+=400;g.time=1;g.lap=9'); await wait(2500); await press(a, 'KeyW', false)

@@ -41,7 +41,7 @@ export class Hide {
   }
   joins(p, now) {
     const { judge } = this
-    if (p.game || p.ride || this.dogs.length >= HIDE.most) { judge.note(p, 'hide: not now'); return }
+    if (p.game || p.ride || judge.pie.of(p) || this.dogs.length >= HIDE.most) { judge.note(p, 'hide: not now'); return }
     // Whoever comes while the others hide or sniff, sniffs along.
     this.all.push({ p, id: p.id, side: 'sniff', first: 'sniff', points: 0, finds: 0, found: false, numb: 0, late: this.phase !== '' && this.phase !== 'wait' })
     if (!this.phase) { this.phase = 'wait'; this.until = now + HIDE.wait }

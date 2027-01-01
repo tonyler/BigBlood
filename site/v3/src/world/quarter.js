@@ -147,7 +147,7 @@ export const QUARTER = {
       k.within(0.2, 0, -8.6, 0, k => k.bar([0, 0.02, 0.14], [0, 1.9, 0], 0.018, OAK, 7).box(0, 1.6, 0.02, 0.3, 0.42, 0.02, PALE, { tip: -5 })); shelf(k, 1.8, -8.6, 0, { w: 2.2, h: 1.7, of: ['loaves', 'loaves', 'cakes'], rows: 4 }); sack(k, 2.9, -7.9, 0, { of: 'fbf3e0' }); sack(k, 2.5, -7.6, 40)
       table(k, -1.4, -6.4, 0, { w: 2.2, d: 0.8, colour: 'grain e8c890' }); k.ware('Bowl', -1.9, 0.485, -6.4, { hue: '4f7a8a', size: 1.7 }).ware('Loaf', -1.2, 0.485, -6.3, { turn: 30 }); for (const x of [-0.8, -0.6]) k.ball(x, 0.53, -6.5, 0.07, 'fbeed0', { sides: 10, flat: 1, tall: 0.6 })
       for (const x of [-2.4, 0.4]) pendant(k, x, -4.5, { colour: 'b8503c' }); pendant(k, -1.4, -6.5, { colour: '4f7a8a' }); left(k, h, -2.2, k => picture(k, 0, 1.75, 0, 1.0, 0.7, 'BREAD  2\nPIE  5\nLAST PIE  ?', { paper: '#33423f', ink: '#fff3dc', size: 0.13 }))
-      k.dog(-1.4, -5.45, 0, { name: 'Rusk', look: LOOKS.baker, doing: { loop: 'talk' }, lines: ['Fresh at five, gone by six.', 'I baked a pie yesterday. A whole pie. I turned around ONCE.', 'I name no names. But somebody in this town smells of cherries.'] })
+      k.dog(-1.4, -5.45, 0, { name: 'Rusk', hosts: 'Who Ate the Pie?', look: LOOKS.baker, doing: { loop: 'talk' }, lines: ['Fresh at five, gone by six.', 'I baked a pie yesterday. A whole pie. I turned around ONCE.', 'I name no names. But somebody in this town smells of cherries.', 'Who ate the pie? Ask me, and we find out together.'] })
       k.dog(0.3, -6.4, -90, { name: 'Crumpet', look: LOOKS.apprentice, doing: { loop: 'look' }, lines: ['I only guard the dough. Honest.'] })
     }
   },

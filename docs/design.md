@@ -35,7 +35,7 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 
 Valley, village, sea and islands, woods, jungle, farmland, desert with pyramids, high mountains, caves with cities, sunken cities
 and a village in the sky; cars, planes, boats; things to carry, throw and eat; ropes and climbing; parkour, kart races,
-sled runs with an avalanche behind, paintball and dodgeball; Hide & Sniff in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner), and Quiz Night on a board over that stage. In detail: [`v3/README.md`](../v3/README.md).
+sled runs with an avalanche behind, paintball and dodgeball; Hide & Sniff and Who Ate the Pie? in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner), and Quiz Night on a board over that stage. In detail: [`v3/README.md`](../v3/README.md).
 
 **The village is a small town** (owner: "more like a central town"). Its middle is the fountain; from there Paw Lane and High Street
 lead to a market square under an oak. Houses at the fountain and in the new streets have two floors: in five of them the rooms upstairs

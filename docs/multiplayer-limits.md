@@ -23,6 +23,7 @@ own dog at once and does the last steps again after a correction.
 | Paintball and dodgeball: every ball, hit, refill and point, the clock, the dogs of the village | the referee, tick by tick | `fights.js` |
 | Parkour: start, flags and time | the referee, tick by tick | `games.js` |
 | Hide & Sniff: the clock, the sides, who is which thing, what a nose reaches, points | the referee; whoever hides is told to nobody, see below | `hide.js` |
+| Who Ate the Pie?: the thief, the jobs, the pies, the votes, the clues, points | the referee; who it was is told to the thief alone, an eaten pie only to who stands before the plate, a vote only when all are counted | `pie.js`, `src/game/bakery.js` |
 | Ropes, chairs, doors in the mountain | the referee | `ropes.js`, `seats.js`, `judge.js` |
 | Who may hear whom outside | the referee; that sound itself never goes through it | `voices.js` |
 | The talks in the Town Howl: host, stage, raised paws, who may speak | the referee; the sound goes through it, or the right to speak would be no more than a wish | `stage.js` |
@@ -48,6 +49,7 @@ own dog at once and does the last steps again after a correction.
 | `src/audio/packets.js`, `flow.js`, `thread.js`, `hall.js` | the sound of a talk: made small, brought into step again, played on the audio thread |
 | `tests/stage`, `howl` | a talk with honest players and with cheats; the sound on bad lines |
 | `tests/quiz` | a quiz alone, with a host, on a broken line, and with cheats |
+| `tests/pie` | Who Ate the Pie? with three to five dogs, alone, and with cheats; what no page may know |
 | `check/voices.mjs`, `check/hall.mjs` | real sound between real pages of Chrome: outside, and in the Town Howl |
 | `check/together.mjs` | two real Chrome pages and a referee; cheats from the browser's console |
 

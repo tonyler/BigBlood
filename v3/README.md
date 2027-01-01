@@ -131,6 +131,12 @@ turn into a chair, a stool, a barrel, a crate, a plant, a sack of flour or a tin
 sniff them out; after that they change sides. With too few hiders dogs of the village join in. The rules are in
 `src/game/hideaway.js`, the referee in `server/hide.js`, the page in `src/hide.js` and the things in `src/graphics/decoys.js`.
 
+Who Ate the Pie? is played in the village too, for up to 12 dogs; Rusk in the bakery starts it. One dog is secretly the thief. The
+others do small jobs all over the village, marked by golden paws, while the thief pretends to and eats pies. Who finds an empty plate
+barks everybody together: they stand in a ring, argue and vote, and the vote may be changed until all have voted. With only one or
+two dogs somebody from the village did it: each job brings a clue, and then that dog has to be found and accused. The places and
+numbers are in `src/game/bakery.js`, the referee in `server/pie.js`, the page in `src/pie.js` and the panel in `src/case.js`.
+
 The village is a small town: a round square with the fountain, and east of it Paw Lane, High Street and a market square under a
 big oak, with stalls, lampposts, bunting and a poster column. Around it stand the inn, the bakery, the Fetch Club, the ski lodge
 and the post office with the clock tower, all with stairs to rooms on a second floor. The fishing cabin with its jetty is at the lake.

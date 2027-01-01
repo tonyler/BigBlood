@@ -54,7 +54,7 @@ export class Sniff {
   get named() { return NAMES[this.kind] ?? 'a thing' }
   get hidden() { return this.now.all.filter(([, , hides]) => hides).length }
   // Others look for someone to play with, and this dog could come at once.
-  get invites() { const { walker, arcade, boss, net } = this.company; return boss && net.up && this.phase === 'wait' && !this.in && !walker.ride && !arcade?.away && within(walker) }
+  get invites() { const { walker, arcade, boss, net, pie } = this.company; return boss && net.up && this.phase === 'wait' && !this.in && !pie.in && !walker.ride && !arcade?.away && within(walker) }
   // There is something to say yes to.
   get calls() { return this.invites || this.phase === 'wait' && this.in }
   // Nobody is told where that friend is, so it must not stand around where it was seen last.
