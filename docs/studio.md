@@ -4,6 +4,10 @@ Whoever owns a plot, or has it for rent, opens the Studio at the land office or 
 large and where, and Claude builds it before their eyes, with **their own key**. What stands there can be changed the
 same way, packed away, put up again or thrown away. Everybody in the world sees it a moment later, without a new page.
 
+The panel goes step by step: **Examples** or **Ask Claude**, then **Place it** (drag it, or the arrows) and **Change it**, and
+only then the tokens. Until then nobody else sees it. Every work is shown with a picture, which `v3/src/sketch.js` works out on the processor,
+one after another, so that the valley behind it does not lose the graphics chip. The key has a page of its own, which opens when Claude needs one.
+
 ## How it is made safe
 
 - **Data, never a program.** A work is a list of pieces in numbers: `box`, `drum`, `ball`, `lathe`, `bar`, `board`, `stairs`,
