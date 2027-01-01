@@ -27,14 +27,14 @@ try {
   const comes = async (name, wide, high) => {
     const p = await page('low', '', `http://127.0.0.1:${place.port}/`)
     await p.until('return!!window.sunvale', 330, 'the page'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true }); await p.ask('Emulation.setDeviceMetricsOverride', { width: wide, height: high, deviceScaleFactor: 1, mobile: false })
-    await p.run(`window.s=sunvale;await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='${name}';f.requestSubmit();await __step(3);blind(true);let t=performance.now();setInterval(()=>{const n=performance.now();if(window.still||n-t<40)return;__now(Math.min(100,n-t));t=n},8)
+    await p.run(`window.s=sunvale;await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='${name}';f.requestSubmit();await __step(3);blind(true);let t=performance.now();setInterval(()=>{const n=performance.now();if(window.stays||n-t<40)return;__now(Math.min(100,n-t));t=n},8)
       window.press=(k,at='#studio')=>{const b=[...document.querySelectorAll(at+' [data-key]')].find(b=>b.dataset.key===k);if(!b||b.disabled)throw Error('no button '+k);b.click()};window.said=()=>document.querySelector('#studio .said')?.textContent??''
       window.writes=(q,v)=>{const i=document.querySelector('#studio '+q);i.value=v;i.oninput?.();i.onchange?.()}`)
     await p.until('return s.company.net.up', 120, 'the referee'); say(name, 'is in')
-    p.shot = async what => { if (!process.env.PICTURES) return; await p.run('window.still=true;blind(false);s.view.valley.sunAt=null;await __step(1)'); const { data } = await p.ask('Page.captureScreenshot', { format: 'png' }); await p.run('blind(true);window.still=false'); writeFileSync(`${process.env.PICTURES}/${name}-${what}.png`, Buffer.from(data, 'base64')) }
+    p.shot = async what => { if (!process.env.PICTURES) return; await p.run('window.stays=true;blind(false);s.view.valley.sunAt=null;await __step(1)'); const { data } = await p.ask('Page.captureScreenshot', { format: 'png' }); await p.run('blind(true);window.stays=false'); writeFileSync(`${process.env.PICTURES}/${name}-${what}.png`, Buffer.from(data, 'base64')) }
     return p
   }
-  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.still=true'), comes('Bo', 640, 360)); other = b; await a.run('window.still=false')
+  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.stays=true'), comes('Bo', 640, 360)); other = b; await a.run('window.stays=false')
   await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.book', 120, 'the book'); await a.run("press('buy','#land')"); await a.run("press('buy','#land')")
   await a.until("return !!document.querySelector('#land [data-key=build]')", 90, 'the button').catch(async e => { throw Error(e.message + ' It says: ' + await a.run("return document.querySelector('#land').innerText")) }); must(true, 'the plot is bought'); await a.run("press('build','#land')")
   await a.until('return s.studio?.open&&!!s.studio.standing&&s.studio.k===1', 120, 'the studio'); await wait(1500); await a.shot('1-home')
@@ -75,5 +75,5 @@ try {
   for (const p of [a, c]) must(!p.errors.length, 'errors: ' + (p.errors.slice(0, 3).join(' | ') || 'none'))
   must(!b.errors.length, 'errors: ' + (b.errors.slice(0, 3).join(' | ') || 'none'))
 } catch (e) { must(false, e.stack); if (first) say(await first.run("return JSON.stringify([s.studio.panel.innerText,s.studio.busy,s.land.up(),s.land.book?.works,s.studio.standing?.map(w=>w.work),s.studio.of,s.neighbours.of])").catch(String))
-  if (other) say('The other one: ' + other.errors.join(' | ') + await other.run("return JSON.stringify({body:document.body.className,at:[s.walker.x,s.walker.z],eye:[s.watch.x,s.watch.z],of:s.neighbours.of,busy:s.neighbours.busy,next:s.neighbours.next,now:performance.now()/1000,still:window.still,near:s.neighbours.near})").catch(String)) }
+  if (other) say('The other one: ' + other.errors.join(' | ') + await other.run("return JSON.stringify({body:document.body.className,at:[s.walker.x,s.walker.z],eye:[s.watch.x,s.watch.z],of:s.neighbours.of,busy:s.neighbours.busy,next:s.neighbours.next,now:performance.now()/1000,still:window.stays,near:s.neighbours.near})").catch(String)) }
 claude.close(); await end(wrong.length ? 1 : 0)
