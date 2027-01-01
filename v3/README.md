@@ -126,6 +126,12 @@ In the land office, also in the village, plots are bought, rented and offered. `
 In the village are the houses for the small games: parkour (32 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and
 dodgeball (6 courts), alone or together.
 
+Air Mail starts at the Sunvale Post on the market: three rounds in a small plane over the land as it is, with parcels for whoever waits
+below. Where the rounds go and who waits is in `src/world/mailruns.js`; how high the houses and trees are along the way is measured by
+`node scripts/mailground.mjs` and kept in `src/world/mailground.js`, so after changes to the land or the village under a round it has to be run
+again (`--check` only compares; a test does that too). The plane, the parcels and the points are `src/game/mail.js`, and what one sees of them
+`src/graphics/mailplanes.js`. The referee plays it as it plays the races, in `server/races.js`.
+
 The Fetch Cup starts at The Fetch Club on the market: football with one big tennis ball, two teams, three minutes, and when it is
 even one more, in which the first goal wins. Three pitches are played on paws (three a side), three in buggies with a bottle of gas (two a side); with more players the teams
 grow, and dogs of the village take every free place. The ball and all it runs into is `src/game/tennis.js`, the buggy `src/game/buggy.js`, the

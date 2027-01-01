@@ -1,7 +1,7 @@
 import { HIGH } from '../world/arenas.js'
 import { DISC, MOST, ROOM, RUNS, lowest, rest, room, route, side, worth } from '../world/mailruns.js'
 import { place } from '../world/race.js'
-import { clamp } from '../world/terrain.js'
+import { clamp, smooth } from '../world/terrain.js'
 import { Kart } from './kart.js'
 import { Race } from './race.js'
 import { near } from './ride.js'
@@ -14,6 +14,7 @@ export const FAST = 15.5, FALLS = 12                           // metres in a se
 const PULL = 7, STOPS = 8, TURN = 0.62, UP = 9, FIRST = 5      // how fast it gets going and comes to a stand; how far it turns from the line; how fast it climbs; how high it goes by itself
 export const SPARE = 2, AIRBORNE = 3, PAUSE = 0.35             // parcels more than there are places; how many at once on their way down; seconds between two
 export const STAMP = 5, NEAR = [1.6, 2.9, 2.9]                 // points; how near one has to fly by: along, across, up
+const CLEAR = 6                                                // metres above oneself that are out of the picture
 const SPAN = 4.2, SITS = 0.15                                  // how near two planes come; how it leans back on its tail wheel
 const MORE = ['h', 'high', 'off', 'q', 'turns', 'load', 'got', 'hits', 'served', 'took', 'pause', 'blades']
 
@@ -168,6 +169,21 @@ export class Mail extends Race {
   crew(many) { super.crew(many); this.racers.forEach((r, n) => { r.kart.pilot = pilot({ way: this.stage.way, lane: n - 2, skill: SKILLS[n] - 0.006 * (this.map.stars - 1) }) }) }
   rivals() { return super.rivals().map((r, i) => ({ ...r, time: r.done ? r.time : this.racers[i].kart.got })) }
   homewards() { const it = () => ({ steer: 0, gas: 0, brake: 0 }); it.slides = MOST; return it }
+  // Whoever flies between one's own plane and the eye behind it would hide everything: in the picture, and only there, he makes way upwards.
+  lowly(walker, friends, does) {
+    return super.lowly(walker, friends, () => {
+      const { kart: me } = this, fx = sin(walker.yaw), fz = -cos(walker.yaw), were = []
+      const way = (k, who) => {
+        const dx = k.x - me.x, dz = k.z - me.z, back = -dx * fx - dz * fz
+        if (back < 0.5 || back > 15) return
+        const by = max(0, me.y + CLEAR - k.y) * smooth((back - 0.5) / 2.5) * (1 - smooth((back - 11) / 4)) * (1 - smooth((abs(dz * fx - dx * fz) - 4) / 3)) * (1 - smooth((me.y - k.y - 3) / 3))
+        for (const [o, what] of [[k, 'y'], [who, 'foot']]) if (typeof o?.[what] === 'number') { were.push([o, what, o[what]]); o[what] += by }
+      }
+      for (const r of this.racers) way(r.kart, r)
+      for (const [id, k] of this.guests) if (k.live) way(k, friends.find(f => f.id === id))
+      try { return does() } finally { for (const [o, what, v] of were) o[what] = v }
+    })
+  }
   // ---- Friends' parcels: only for the eye, from the moment their plane was seen to let go of one.
   rolls(k) {
     const t = this.t - BEHIND
