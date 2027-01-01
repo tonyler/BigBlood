@@ -1,6 +1,7 @@
 // The private test copy: node server/copy.js. The game as it is in site/, from this computer only, and
 // joined to a referee on the same port. The live game does not know of it: only this server puts the
 // line with the referee's address into the page. `?lag=150&shake=40` plays with a slow, uneven line.
+import { guarded } from '../scripts/guard.mjs'
 import { readFile } from 'node:fs/promises'
 import { extname, normalize } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -25,7 +26,7 @@ export async function hand(q, a) {
     if (path.includes('\0') || path.includes('..')) throw 0
     if (path.endsWith('/')) path += 'index.html'
     let data = await readFile(SITE + path)
-    if (path === '/index.html') data = String(data).replace('<script', () => `<script>(${page})()</script>\n<script`)
+    if (path === '/index.html') data = guarded(String(data).replace('<script', () => `<script>(${page})()</script>\n<script`))
     a.writeHead(200, { 'content-type': KINDS[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(data)
   } catch { a.writeHead(404).end('Not here') }
 }
