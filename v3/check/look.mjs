@@ -1,6 +1,6 @@
 // PICTURES=folder node check/look.mjs place=x,z[,from[,far[,high[,floor]]]] …: pictures of places in the valley, in a real Chrome.
 // `from`: where the camera stands, in degrees clockwise from north; `far`, `high`: metres from it and above it; `floor`:
-// how high it is there, where the ground does not say it. PLAY='race Howlhorn Drop': while that is played. Not part of npm test.
+// how high it is there, where the ground does not say it (also down in a cave). PLAY='race Howlhorn Drop': while that is played. Not part of npm test.
 import { writeFile } from 'node:fs/promises'
 import { page, end, within } from './chrome.mjs'
 import { ground } from '../src/world/terrain.js'
@@ -15,9 +15,9 @@ try {
   if (process.env.PLAY) { const [, kind, map] = /^(\w+) (.+)$/.exec(process.env.PLAY); await p.run(`const m=s.arcade.games['${kind}'].maps.find(m=>m.name==='${map}');s.arcade.play('${kind}',m);await __step(40)`) }
   for (const a of process.argv.slice(2)) {
     const [name, at] = a.split('='), [x, z, from = 180, far = 9, high = 3, floor = ground(x, z)] = at.split(',').map(Number), t = from * PI / 180
-    const ex = x + sin(t) * far, ez = z - cos(t) * far, eye = Math.max(floor + high, ground(ex, ez) + 0.5), back = far + 3, bx = x + sin(t) * back, bz = z - cos(t) * back
+    const ex = x + sin(t) * far, ez = z - cos(t) * far, over = floor < ground(x, z) - 6 ? () => floor : ground, eye = Math.max(floor + high, over(ex, ez) + 0.5), back = far + 3, bx = x + sin(t) * back, bz = z - cos(t) * back
     const seen = { x: ex, z: ez, eye, yaw: atan2(x - ex, ez - z), pitch: atan2(floor + 0.8 - eye, hypot(ex - x, ez - z)) }
-    await p.run(`blind(true);if(!${!!process.env.PLAY})Object.assign(s.walker,{x:${bx},z:${bz},foot:${Math.max(ground(bx, bz), floor)},rise:0});window.seen=${JSON.stringify(seen)};for(let i=0;i<40;i++)await __step(1);await new Promise(r=>setTimeout(r,400));await __step(20);blind(false);await __step(3)`)
+    await p.run(`blind(true);if(!${!!process.env.PLAY})Object.assign(s.walker,{x:${bx},z:${bz},foot:${Math.max(over(bx, bz), floor)},rise:0});window.seen=${JSON.stringify(seen)};for(let i=0;i<40;i++)await __step(1);await new Promise(r=>setTimeout(r,400));await __step(20);blind(false);await __step(3)`)
     const { data } = await p.ask('Page.captureScreenshot', { format: 'jpeg', quality: 85 }); await writeFile(`${folder}/${name}.jpg`, Buffer.from(data, 'base64')); console.log(name)
   }
   if (p.errors.length) console.log('errors:', p.errors.slice(0, 3))
