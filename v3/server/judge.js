@@ -264,7 +264,7 @@ export class Judge {
     if (!game) w.carried()
     // A parachute opens for whoever has one, and only a friend who is there can be held on to.
     if (s.does & ASK.chute && !this.wears(p, 'chute')) s.does &= ~ASK.chute
-    if (s.does & ASK.held && !this.others(p, 3.4)) s.does &= ~ASK.held
+    if (s.does & ASK.held && !this.others(p, 3.4) && !this.cords.tied(p)) s.does &= ~ASK.held
     if (!w.tumble) does(w, s, !game && s.does & ASK.rope ? () => this.cords.grips(p, s.now) : null, game)
     if (game) this.games.after(p, now); else { this.round(w); this.road.walked(p, s, now) }
     if (p.cord) this.cords.flies(p)

@@ -1,9 +1,11 @@
 import { Vector3 } from 'three'
 import { clamp, ground } from '../world/terrain.js'
 import { along } from './walker.js'
+import { bent, lies, long } from './bend.js'
 
 // The far end of a thrown rope: where it flies, what it catches on, and the cord between.
-// It hangs on trees and tall boulders. The player keeps the near end in both paws.
+// It hangs on trees and tall boulders, and goes round whatever else stands there, see bend.js. The player keeps the near
+// end in both paws; a friend may take the other one between its teeth, see ropes.js.
 export const LONGEST = 7.5
 const COUNT = 24, STAND = 0.44
 const vec = (x, y, z) => new Vector3(x, y, z)
@@ -22,10 +24,14 @@ export class Line {
     this.climb = null            // where it hangs tight under a climber
     this.casts = 0               // how often it was thrown or let down, and from where and how fast the last time
     this.sent = null
+    this.bends = []              // where it goes round an edge, from the paws to the end
+    this.to = null               // who has the other end: a function that says where it is now
+    this.walls = null            // what it cannot go through
   }
   cast(from, speed, loose) {
     this.out = true
-    this.hook = this.hang = null
+    this.hook = this.hang = this.to = null
+    this.bends.length = 0
     this.length = 0.8
     this.strain = this.hauled = 0
     this.casts++; this.sent = { at: from.toArray(), v: speed.toArray() }
@@ -33,7 +39,7 @@ export class Line {
     this.wave = 1
     this.climb = null
   }
-  coil() { this.out = this.pulling = false; this.hook = this.hang = null }
+  coil() { this.out = this.pulling = false; this.hook = this.hang = this.to = null; this.bends.length = 0 }
   // Down over the edge in front of the paws, for whoever stands below.
   lower(hang) {
     this.cast(vec(hang.x, hang.floor, hang.z), vec(0, 0, 0), 0)
@@ -86,8 +92,9 @@ export class Line {
     }
   }
 
-  // One 60 Hz step: `from` is where the paws hold it. Returns true once it is all back.
-  tick(from, climb) {
+  // One 60 Hz step: `from` is where the paws hold it, `root` the middle of whoever holds it, which is never in a wall.
+  // Returns true once it is all back.
+  tick(from, climb, walls = this.walls, root = from) {
     const { end } = this, step = 1 / 60
     if (this.hang) {
       // It hangs as long as the one who holds it stays at the edge.
@@ -100,9 +107,13 @@ export class Line {
       h.t = Math.min(1, h.t + step / 0.22)
       end.at.copy(h.from).lerp(this.anchor(), h.t)
       if (this.pulling) this.strain += step; else this.strain = 0
-      if (!climb && end.at.distanceTo(from) > LONGEST) this.strain = 1
     }
-    const d = end.at.distanceTo(from)
+    if (this.to) { end.at.copy(this.to()); end.speed.set(0, 0, 0); end.state = 0 }
+    this.walls = walls
+    if (climb || !walls) this.bends.length = 0; else bent(this.bends, root, end.at, walls)
+    const { bends } = this, d = long(from, bends, end.at)
+    if (this.hook && !climb && d > LONGEST) this.strain = 1
+    if (this.to) { this.length = d * 1.01 + 0.05; this.wave *= 0.88; this.climb = null; return false }
     if (this.pulling) this.hauled += step * (this.hook ? 0.35 : 1)
     if (this.hook) this.length = this.pulling ? d : d * 1.004 + 0.015
     else if (this.pulling) this.length = Math.max(0, Math.min(this.length, d * 1.015 + 0.03) - step)
@@ -110,19 +121,20 @@ export class Line {
     else this.length = clamp(d * 1.05 + 0.1, this.length, LONGEST)
     if (!this.hook && d > this.length) {
       // The end follows the pull and stays on the ground.
-      end.at.lerp(from, 1 - this.length / d)
-      const out = end.at.clone().sub(from).normalize(), speed = end.speed.dot(out)
+      const last = bends.at(-1) ?? from, far = end.at.distanceTo(last)
+      end.at.lerp(last, Math.min(1, (d - this.length) / (far || 1)))
+      const out = end.at.clone().sub(last).normalize(), speed = end.speed.dot(out)
       if (speed > 0) end.speed.addScaledVector(out, -speed)
       end.at.y = Math.max(end.at.y, ground(end.at.x, end.at.z, end.at.y) + end.radius)
     }
     this.climb = climb && !climb.mount ? climb : null
     if (end.state === 0 || this.hook) this.wave *= 0.88
-    return !this.hook && this.pulling && (this.length < 0.75 || end.at.distanceTo(from) < 0.7)
+    return !this.hook && this.pulling && (this.length < 0.75 || !bends.length && end.at.distanceTo(from) < 0.7)
   }
   // The cord as drawn: from the paws to its end, sagging by its slack and lying where it
   // meets the ground, with a turn round whatever holds it. Tight under a climber.
   path(from) {
-    const list = [], h = this.hook, { end, climb, hang } = this, d = end.at.distanceTo(from)
+    const list = [], h = this.hook, { end, climb, hang } = this
     if (hang) {
       const { x, z, nx, nz, top, floor } = hang, lip = vec(x - nx * 0.38, top + 0.03, z - nz * 0.38)
       for (let i = 0; i < 6; i++) { const p = from.clone().lerp(lip, i / 6); p.y -= 0.16 * Math.sin(i / 6 * Math.PI); list.push(p) }
@@ -130,19 +142,24 @@ export class Line {
       for (let i = 0; i <= 12; i++) list.push(vec(x, top - 0.14 + (floor + 0.03 - top + 0.14) * i / 12, z))
       return list
     }
-    const sag = Math.sqrt(0.375 * d * Math.max(0, this.length - d)), aside = vec(from.z - end.at.z, 0, end.at.x - from.x).normalize()
-    for (let i = 0; i <= COUNT; i++) {
-      const t = i / COUNT
-      if (climb) {
-        const { rope, floor } = climb, down = 1 - t
-        list.push(vec(rope.x + rope.lean.x * down, h.y + (floor + 0.02 - h.y) * down, rope.z + rope.lean.z * down))
-        continue
+    if (climb) {
+      const { rope, floor } = climb
+      for (let i = 0; i <= COUNT; i++) { const down = 1 - i / COUNT; list.push(vec(rope.x + rope.lean.x * down, h.y + (floor + 0.02 - h.y) * down, rope.z + rope.lean.z * down)) }
+    } else {
+      // From edge to edge, each piece with its share of what hangs loose.
+      const points = [from, ...this.bends, end.at], all = long(from, this.bends, end.at), loose = Math.max(0, this.length - all) / (all || 1)
+      for (let n = 1; n < points.length; n++) {
+        const a = points[n - 1], b = points[n], d = a.distanceTo(b), sag = d * Math.sqrt(0.375 * loose), many = points.length === 2 ? COUNT : Math.max(2, Math.round(COUNT * d / (all || 1)))
+        const aside = vec(a.z - b.z, 0, b.x - a.x).normalize(), least = Math.max(from.y, a.y, b.y)
+        for (let i = n > 1 ? 1 : 0; i <= many; i++) {
+          const t = i / many, p = a.clone().lerp(b, t), loop = 4 * t * (1 - t)
+          p.y -= sag * loop
+          p.addScaledVector(aside, 0.09 * this.wave * loop * Math.sin(t * 11 - end.clock * 16))
+          p.y = Math.max(p.y, Math.min(least, ground(p.x, p.z, from.y) + 0.014))
+          if (this.walls && !h) p.y = Math.max(p.y, lies(p.x, p.y, p.z, this.walls) + 0.014)
+          list.push(p)
+        }
       }
-      const p = from.clone().lerp(end.at, t), loop = 4 * t * (1 - t)
-      p.y -= sag * loop
-      p.addScaledVector(aside, 0.09 * this.wave * loop * Math.sin(t * 11 - end.clock * 16))
-      p.y = Math.max(p.y, Math.min(from.y, ground(p.x, p.z, from.y) + 0.014))
-      list.push(p)
     }
     if (!h || h.t < 1) return list
     if (h.tree) {
