@@ -32,8 +32,6 @@ const THUMBS = [
   ['In the games', [['slide', 'Karts drive by themselves: steer with the left thumb, hold to drift, let go for a push'], ['splat', 'Hold to shoot or throw, slide the thumb to aim']]]
 ]
 
-const WAY = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
-
 // The sheets behind the first one.
 const SHEETS = { people: 'Players and voice', options: 'Options', help: 'Help' }
 
@@ -45,7 +43,7 @@ export class Menu {
     this.set = sane(read()); this.tab = device.by; this.open = false; this.sheet = ''
     const head = el('header'), back = this.back = el('button', '', 'Back'), tabs = this.tabs = el('div', 'tabs')
     this.title = el('h2')
-    back.onclick = () => { if (!this.steps()) this.close() }
+    back.onclick = () => this.turn('')
     tabs.setAttribute('role', 'tablist')
     for (const [by, name] of Object.entries(TABS)) {
       const b = el('button', '', name)
@@ -59,12 +57,10 @@ export class Menu {
     device.told.push(() => { if (this.open && this.sheet) { this.tab = device.by; this.draw() } })
     change(this.set)
   }
-  // `first`: the sheet it opens with; over the title that is all there is.
-  show(on, first = '') {
-    this.open = on; this.root.hidden = !on; this.first = first
-    if (on) this.turn(first); else this.sheet = ''
+  show(on) {
+    this.open = on; this.root.hidden = !on
+    if (on) this.turn('')
   }
-  key(a) { const way = WAY[a.code]; if (way && !(way[0] && a.target?.type === 'range')) { a.preventDefault(); stepTo([this.root], way) } }
   // To one of the sheets, or back to the list, where the one it came from is chosen.
   turn(sheet) {
     const from = this.sheet
@@ -74,7 +70,7 @@ export class Menu {
     if (device.by !== 'touch') at.focus({ preventScroll: true })
   }
   // One step back: true while there was one.
-  steps() { if (this.sheet === this.first) return false; this.turn(''); return true }
+  steps() { if (!this.sheet) return false; this.turn(''); return true }
   save(k, v) {
     this.set[k] = v
     try { localStorage.setItem(KEY, JSON.stringify(this.set)) } catch { /* private windows may refuse */ }

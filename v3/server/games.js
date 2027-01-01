@@ -48,8 +48,9 @@ export class Games {
       if (p.ride || w.tumble || w.dive || w.climb) return 'busy'
       if (!judge.world.town.uses.some(u => u.does === kind && hypot(u.at[0] - w.x, u.at[2] - w.z) < NEAR && abs(u.at[1] - w.foot) < 3)) return 'not at its shop'
     }
-    // A round of its own costs the most. Whoever joins others, or plays on, costs next to nothing.
-    if (was?.kind !== kind && !(together && this.with({ kind, map }).length) && judge.tight(kind)) return 'no room'
+    // A round of its own costs the most. Whoever joins others, or plays on where nobody else is, costs next to nothing.
+    const on = was?.kind === kind && !(was.together && this.with(was).length > 1)
+    if (!on && !(together && this.with({ kind, map }).some(o => o !== p)) && judge.tight(kind)) return 'no room'
     judge.seats.rises(p)
     const at0 = was?.home ?? [w.x, w.foot, w.z, w.yaw], g = p.games[kind]
     was?.plays.leave(w)
