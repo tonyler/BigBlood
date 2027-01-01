@@ -372,12 +372,15 @@ const title = new Title(walker)
 // How to begin, until the player has.
 const aside = $('aside')
 const FIRST = { keys: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], pad: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
+// The first time in each kind of vehicle.
+const THUMBS = { car: [['', 'Left thumb steers'], ['', 'Right thumb: gas and brake']], kart: [['', 'Left thumb steers'], ['', 'Hold the big button in a bend, then let go']], plane: [['', 'Left thumb flies'], ['', 'Right thumb: power']] }
+let hinted = 0
 const hint = () => { line(aside, FIRST[device.by]); if (!inside) line($('#ready'), device.by === 'pad' ? [['jump', 'Choose']] : []) }
 device.told.push(hint)
 hint()
 // It leaves a while after the first touch of anything.
 let began = false
-function begun() { if (began || !inside) return; began = true; setTimeout(() => { aside.style.opacity = 0 }, 5000) }
+function begun() { if (began || !inside) return; began = true; hinted = setTimeout(() => { aside.style.opacity = 0 }, 5000) }
 addEventListener('pointerdown', begun); addEventListener('keydown', begun)
 let strode = 0, freed = -1e9
 const typing = a => !inside || a.target?.matches?.(WRITES)
@@ -821,6 +824,7 @@ function words(t) {
   const drives = !!car && walker.ride.seat === 0
   gasPedal.hidden = !drives || car.family === 'kart'; brakePedal.hidden = !drives
   if (!drives) pedals.off()
+  if (drives && device.by === 'touch' && !shown['thumbs' + car.family]) { shown['thumbs' + car.family] = true; line(aside, THUMBS[car.family] ?? THUMBS.car); aside.style.opacity = 1; clearTimeout(hinted); hinted = setTimeout(() => { aside.style.opacity = 0 }, 5000) }
   if (gasPedal.stays !== (drives && stick.locked)) { gasPedal.stays = drives && stick.locked; gasPedal.setAttribute('aria-pressed', gasPedal.stays) }
   boost.hidden = car?.family !== 'plane' && !tank || walker.ride.seat !== 0
   useButton.hidden = arcade.away ? (!horn || tank) && !fight && !kicks : horn ? false : !use || !!car || !!walker.climb || !!rope && (rope.hang || !rope.out && !hand.edge)

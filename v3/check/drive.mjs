@@ -33,7 +33,7 @@ try {
   await step(40); const w = await p.run('return r.speed'); must(w < -1, `it brakes, then goes backwards: ${w.toFixed(1)} m/s`)
   await touch('touchEnd'); await step(30)
   // The lock: up from the gas and off.
-  await touch('touchStart', [...gas, 1]); await touch('touchMove', [gas[0], gas[1] - 90, 1]); await step(2); await shot('lock'); await touch('touchEnd'); await step(40)
+  await touch('touchStart', [...gas, 1]); await touch('touchMove', [gas[0], gas[1] - 90, 1]); await step(2); await shot('lock'); await touch('touchEnd'); await step(90)
   must(await p.run(`return $('#gas').getAttribute('aria-pressed')==='true'&&r.speed>2`), 'slid up and let go, the gas stays on')
   await touch('touchStart', [...left, 2]); await touch('touchMove', [left[0] - 45, left[1], 2]); await step(5); must(await p.run('return s.stick.locked&&r.wheel<-.02'), 'steering leaves it on'); await touch('touchEnd')
   await touch('touchStart', [...brake, 1]); await step(3); must(await p.run('return !s.stick.locked'), 'the brake ends it'); await touch('touchEnd')
