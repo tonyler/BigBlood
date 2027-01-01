@@ -2,7 +2,7 @@
 // something to say, one thing to do and one to find. Their spots are SPOTS in lands.js; a list of
 // plans like the one in ruins.js. What shows from afar goes into the shell, all the rest into the inside.
 import { CLAWS, ISLANDS, ISLE, SPOTS } from './lands.js'
-import { hill } from './terrain.js'
+import { ground, hill } from './terrain.js'
 import { cottage, door, pane, ring } from './cottage.js'
 import { BLUE, GOLDEN, PINK, chest, mushroom } from './caves.js'
 import { DARK, OAK, STEEL, WHITE, bench, bone, counter, pendant, picture, plate, rug, shelf } from './furniture.js'
@@ -379,7 +379,7 @@ function night(shell, inside) {
   inside.dog(2.2, 0.3, 90, { name: 'Luna', look: tidy({ coat: 'blue', hat: 'beanie', hatColour: 'navy', neck: 'scarf', neckColour: 'sky', eyes: 'sleepy', cheeks: 'freckles' }), doing: { calm: true, nod: 1 }, lines: ['Under this tree it is always a quarter past midnight. It saves going to bed.', 'By day the moon sits up there. Somebody has to put it somewhere.', 'I water the lamps on Mondays.', 'If you hear a clock strike, that is only the clock. It is wrong.'] }, 9.46)
   // Leaves lie on the lake, one jump apart.
   for (let i = 0; i < 12; i++) { const z = 21 + i * 3.1, x = 1.4 * sin(i * 1.3); shell.within(x, -3.4, z, i * 70, k => k.lathe(0, 0.02, 0, [[0, 0], [1.25, 0], [1.4, 0.2], [1.25, 0.16], [0, 0.14]], ['leaf 4f9a5f', 'leaf 5fa86a'][i % 2], { sides: 11 })).solid(x - 1.15, z - 1.15, x + 1.15, z + 1.15, -3.6, -3.24); if (i % 4 === 2) shell.ball(x + 0.8, -3.1, z + 0.5, 0.28, 'f7a8c4', { sides: 7, tall: 0.8 }) }
-  arms(inside, ISLE, 5.6, 9, [['VERY SMALL', ...CRUMBS], ['BARKWOOD', 330, -690]])
+  arms(inside, ISLE, 5.6, 9, [['VERY SMALL', ...CRUMBS], ['BARKWOOD', 330, -690]], ground(ISLE[0] + 5.6, ISLE[1] + 9) - ISLE[3])
 }
 
 // ---- The Mirror Swamp --------------------------------------------------------------------

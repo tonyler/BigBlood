@@ -91,24 +91,30 @@ function tent(shell, x, z, turn, cloth, stripe) {
 }
 function camp(shell, inside) {
   inside.indoor = 0
-  tent(shell, -2.6, 3.2, 150, 'e8663c', 'f4e6d0'); tent(shell, 2.7, 3.4, 215, '3f8f9f', 'f4e6d0')
-  fire(inside, 0, 1.2); inside.glows.length = 0    // the caves alone work out lamps, see graphics/under.js
-  for (const [x, z, t] of [[-1.9, 0.6, 80], [1.8, 0.4, -70]]) inside.within(x, 0, z, t, k => k.box(0, 0, 0, 1.7, 0.36, 0.4, 'grain 7a5638', { bevel: 0.08, solid: true }).seat(0, 0.36, 0.05))
+  // The way comes in from the northeast and goes on to the southwest right through the middle, so nothing stands there:
+  // tents and fire on the side of the mountain, what one takes along on the other.
+  tent(shell, 5.8, 0.6, -73, 'e8663c', 'f4e6d0'); tent(shell, 2.4, 5.2, 190, '3f8f9f', 'f4e6d0')
+  fire(inside, 2.4, 1.65); inside.glows.length = 0    // the caves alone work out lamps, see graphics/under.js
+  for (const [x, z, t] of [[3.35, 0.35, -37], [1.4, 2.95, 143]]) inside.within(x, 0, z, t, k => k.box(0, 0, 0, 1.7, 0.36, 0.4, 'grain 7a5638', { bevel: 0.08, solid: true }).seat(0, 0.36, 0.05))
   // What one needs up there lies ready.
-  shell.box(4.5, 0, -0.6, 1.0, 0.62, 1.9, 'planks 9a6a42', { solid: true })
-  shell.ware(ROPE, 4.5, 0.67, -1.2).ware(ROPE, 4.5, 0.67, -0.6).ware(ROPE, 4.5, 0.67, 0.0).ware(LIGHTER, 4.25, 0.65, -0.9).ware(LIGHTER, 4.75, 0.65, -0.9).ware(LIGHTER, 4.25, 0.65, -0.3).ware(LIGHTER, 4.75, 0.65, -0.3)
-  shell.bar([-4.6, 0, -2.4], [-4.6, 5.4, -2.4], 0.07, WHITE, 7).solid(-4.68, -2.48, -4.52, -2.32, 0, 5.4).board([[-4.52, 4], [-2.5, 4.3], [-2.5, 5], [-4.52, 5.2]], -2.43, -2.37, 'cloth d9483f')
-  for (const s of [0, 1]) shell.within(-3.5, 4.63, -2.4, s * 180, k => bone(k, 0, 0, 0.05, 0.75, WHITE))
+  const X = -3.1, Z = -1.6
+  shell.box(X, 0, Z, 1.0, 0.62, 1.9, 'planks 9a6a42', { solid: true })
+  for (const d of [-0.6, 0, 0.6]) shell.ware(ROPE, X, 0.67, Z + d)
+  for (const [x, z] of [[-0.25, -0.3], [0.25, -0.3], [-0.25, 0.3], [0.25, 0.3]]) shell.ware(LIGHTER, X + x, 0.65, Z + z)
+  shell.within(-3.9, 0, -4.4, 0, k => {
+    k.bar([0, -0.2, 0], [0, 5.4, 0], 0.07, WHITE, 7).solid(-0.08, -0.08, 0.08, 0.08, 0, 5.4).board([[0.08, 4], [2.1, 4.3], [2.1, 5], [0.08, 5.2]], -0.03, 0.03, 'cloth d9483f')
+    for (const s of [0, 1]) k.within(1.1, 4.63, 0, s * 180, k => bone(k, 0, 0, 0.05, 0.75, WHITE))
+  })
   // Where the way up begins, a board that says it all.
   const [x, z] = [TRACK[4][0] - CAMP[0], TRACK[4][1] - CAMP[1]], l = hypot(x, z), u = x / l, v = z / l, turn = Math.atan2(-u, -v) * 180 / PI
-  inside.within(u * 4.6 + v * 3.1, 0, v * 4.6 - u * 3.1, turn, k => {
+  inside.within(u * 4.6 - v * 2.6, 0, v * 4.6 + u * 2.6, turn, k => {
     for (const s of [-1, 1]) k.box(s * 0.85, 0, 0, 0.1, 1.9, 0.1, OAK)
     k.box(0, 0.75, 0.05, 2.1, 1.15, 0.05, OAK).sign(0, 1.33, 0.085, 2, 1.05, 'THE TOP OF THE TOP\nNever alone. Bring a rope.\nIf it whistles, LIE LOW\nor hold on to each other', { as: 'burnt', font: 'cave', paper: '#7a4a2c', ink: '#ffe9b8' })
   })
-  inside.dog(-0.4, 3.4, 180, { name: 'Piton', look: tidy({ coat: 'cream', hat: 'beanie', hatColour: 'coral', neck: 'scarf', neckColour: 'sky', top: 'hoodie', topColour: 'sea', weight: 0.6 }), doing: { wave: 1 }, lines: [
+  inside.dog(0.4, 2.3, 143, { name: 'Piton', look: tidy({ coat: 'cream', hat: 'beanie', hatColour: 'coral', neck: 'scarf', neckColour: 'sky', top: 'hoodie', topColour: 'sea', weight: 0.6 }), doing: { wave: 1 }, lines: [
     'Up there it goes four times straight up. One stands on the other. Then a rope comes down.', 'Whoever gets up first turns round at the edge and lets the rope down. Whoever forgets that gets shouted at.',
     'First it whistles, then it blows. Lie low when it whistles, or stand close together.', 'I have been here alone since spring. It is a very nice camp.', 'Some come with a plane. One finds them further down.', 'If you slip, you will pass me. I will wave.'] })
-  arms(inside, CAMP, -4.4, 1, [['HOWLHORN', -330, -690], ['DOWN', -300, -676]])
+  arms(inside, CAMP, -1.0, -5.3, [['HOWLHORN', -330, -690], ['DOWN', -300, -676]])
 }
 // A row of teeth across the way right behind the camp: a dog walks through, a buggy does not.
 const GATE = 0.17, [GD, GY] = winding(GATE), GO = spot(GATE, GD)
@@ -116,7 +122,9 @@ function gate(shell) {
   const [a, b] = spot(GATE, GD + 1), u = a - GO[0], v = b - GO[1]
   for (let i = -3; i <= 3; i++) {
     const o = i * 2.3 + 0.25, x = u * o, z = v * o, tall = 2.2 + 0.7 * sin(i * 2.7) + (i < -1 ? 2 : 0)
-    shell.lathe(x, -1.6, z, [[0.95, 0], [0.74, 1.4], [0.6, 1.6 + tall * 0.5], [0.36, 1.6 + tall * 0.86], [0, 1.6 + tall]], 'rock 8b93a8', { sides: 6, turn: i * 47 }).lathe(x, tall * 0.8, z, [[0.45, 0], [0.3, tall * 0.13], [0, tall * 0.24]], 'eef4fb', { sides: 6, turn: i * 47 }).solid(x - 0.52, z - 0.52, x + 0.52, z + 0.52, -2, tall * 0.9)
+    // Each stands in the ground where it is, for beside the way that goes steeply up and down.
+    const foot = land(GO[0] + x, GO[1] + z) - GY, low = min(0, foot - 0.45), rock = [[0.95, low - 1.15], [0.74, low + 0.25], [0.6, foot + tall * 0.5], [0.36, foot + tall * 0.86], [0, foot + tall]]
+    shell.lathe(x, 0, z, rock, 'rock 8b93a8', { sides: 6, turn: i * 47 }).lathe(x, foot + tall * 0.8, z, [[0.45, 0], [0.3, tall * 0.13], [0, tall * 0.24]], 'eef4fb', { sides: 6, turn: i * 47 }).solid(x - 0.52, z - 0.52, x + 0.52, z + 0.52, low - 1.6, foot + tall * 0.9)
   }
 }
 

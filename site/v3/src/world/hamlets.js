@@ -354,16 +354,16 @@ function alps(shell, inside, blind) {
     k.within(0, 0, 0.75, 0, k => gable(k, 2, 1.5, 2.12, 0.8, { colour: ROOF.colour, trim: ROOF.trim, cap: { t: 0.14, colour: SNOW }, over: 0.25 }))
   })
   // A pen for goats. The goats have other plans.
-  shell.within(0, 0.18, 0, 0, k => {
+  shell.within(0, 0, 0, 0, k => {
     rail(k, 0, [[-9, 14.4], [-9, 10.6], [-7.1, 10.6]]); rail(k, 0, [[-5.3, 10.6], [-3, 10.6], [-3, 16.4], [-9, 16.4], [-9, 14.4]])
-    k.within(-5.3, 0, 10.6, 62, k => rail(k, 0, [[0, 0], [1.6, 0.01]])); k.box(-6, 0.1, 15.5, 2.2, 0.34, 0.6, 'planks 9a6238', { solid: true }).box(-6, 0.36, 15.5, 2, 0.12, 0.44, 'grain e2bc58'); k.box(-4, 0, 12, 0.9, 0.5, 0.9, 'blocks a9a4b2 .5 .3', { solid: true })
+    k.within(-5.3, 0, 10.6, 62, k => rail(k, 0, [[0, 0], [1.6, 0.01]])); k.box(-6, 0, 15.5, 2.2, 0.34, 0.6, 'planks 9a6238', { solid: true }).box(-6, 0.26, 15.5, 2, 0.12, 0.44, 'grain e2bc58'); k.box(-4, 0, 12, 0.9, 0.5, 0.9, 'blocks a9a4b2 .5 .3', { solid: true })
     k.box(-8, 0.02, 10.52, 1.3, 0.62, 0.05, 'planks c89a62').within(-8, 0.33, 10.48, 180, k => k.sign(0, 0, 0, 1.16, 0.48, 'GOATS\nback at five', { as: 'burnt', font: 'cave', paper: '#c89a62', ink: '#3a2418' }))
   })
   // Over the roofs, all the way round: bales up, the bridges of the bell, hay in between, posts of ice.
   bale(shell, -16.2, 0, -12, 90); bale(shell, -16.2, 0, -10.6, 90); bale(shell, -16.15, 0.78, -12.1, 90); bale(shell, -17.3, 0, -12.1, 90)
   planks(shell, [-10.9, -13.3, 5.8], [TOWER.x - 1.95, -13.3, TOWER.y], 1.1, 0.1); planks(shell, [TOWER.x + 1.95, -14, TOWER.y], [8.45, -14, 6.08], 1.1, 0.25)
   hay(shell, 15.2, -5.6, 1.6, 0.9, 8.8); hay(shell, -0.9, 13.6, 1.4, 0.85, 8.8); hay(shell, -10.6, 12.6, 1.4, 0.85, 8.8); hay(shell, -16.4, -3.2, 1.4, 0.85, 8.8)
-  bale(shell, -6, 0.1, 12.75); bale(shell, -6, 0.1, 13.65); bale(shell, -6, 0.88, 13.2)
+  bale(shell, -6, 0, 12.75); bale(shell, -6, 0, 13.65); bale(shell, -6, 0.78, 13.2)
   for (const [x, z, h] of [[13.2, 8.6, 2.5], [10.9, 10.6, 2.3], [8.7, 13, 2.2]]) shell.lathe(x, -0.3, z, [[0.95, 0], [0.72, 0.5], [0.66, h * 0.7], [0.8, h + 0.1], [0.72, h + 0.3], [0, h + 0.3]], 'a9d4ea', { sides: 7 }).drum(x, h - 0.04, z, 0.74, 0.05, SNOW, { sides: 11 }).solid(x - 0.6, z - 0.6, x + 0.6, z + 0.6, -0.3, h)
   snowdog(shell, 4.4, -5.4, -20); sled(shell, 3, 0.05, -3.2, 60, 'planks 4f8fc0')
   fire(shell, 6.2, 3); for (const [x, z, t] of [[6.2, 0.9, 0], [4.1, 3.2, 90], [6.4, 5.1, 180]]) shell.within(x, 0, z, t, k => { log(k, [-0.85, 0.2, 0], [0.85, 0.2, 0], 0.22); k.solid(-0.8, -0.18, 0.8, 0.18, 0, 0.4).seat(-0.35, 0.42, 0).seat(0.35, 0.42, 0) })
