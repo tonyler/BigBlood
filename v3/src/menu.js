@@ -28,7 +28,7 @@ const DEEDS = [
 ]
 const THUMBS = [
   ['On foot', [['ring', 'Left thumb walks. Further out is faster; up to the lock keeps running'], ['look', 'Right thumb looks around, also while it holds a button'], ['jump', 'Jump. In the air: dive, or open the parachute'], ['low', 'Crouch, or slide on snow. Tap to stay low'], ['use', 'Whatever is near: pick up, sit, talk, get in']]],
-  ['At the wheel', [['drive', 'Left thumb drives, right thumb steers'], ['boost', 'Faster, in a plane or a Fetch Cup buggy'], ['out', 'Get out']]],
+  ['At the wheel', [['turn', 'Left thumb steers. In a plane it also climbs and dives'], ['gas', 'Gas, under the right thumb. Slide up and let go: it stays on'], ['brake', 'Brake, then backwards. With the gas: the tail swings round'], ['boost', 'Faster, in a plane or a Fetch Cup buggy'], ['out', 'Get out: at the top, beside the menu button']]],
   ['In the games', [['slide', 'Karts drive by themselves: steer with the left thumb, hold to drift, let go once it sparks for a push'], ['splat', 'Hold to shoot or throw, slide the thumb to aim']]]
 ]
 

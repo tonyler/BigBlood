@@ -49,7 +49,7 @@ try {
     await p.run(`$('#name .who .lead').click()`); await new Promise(y => setTimeout(y, 200)); await look('load'); must(await p.run(`return !window.sunvale&&seen('#load')`), 'then comes the loading screen')
     await p.until('return!!window.sunvale', 120, 'loads'); await p.run('for(let i=0;i<90&&document.body.classList.contains("loading");i++)await __step(1);await __step(20)'); await new Promise(y => setTimeout(y, 700)); await look('in')
     must(await p.run(`return !document.body.classList.contains('naming')&&$('#name').hidden&&!seen('#load')&&sunvale.lobby.name==='Rex'&&$('#menu').hidden`), 'and the game begins by itself'); must(await p.run(`return seen('#gear')&&seen('#jump')`), 'its buttons are in sight')
-    for (const sheet of ['', 'options', 'help']) { await p.run(`if($('#menu').hidden)$('#gear').click();if('${sheet}')[...$('#menu').querySelectorAll('button')].find(b=>b.textContent.toLowerCase()==='${sheet}').click();await __step(3)`); await look('menu-' + sheet); must(await p.run(`return seen('#menu')&&seen('#menu header')`), `the menu ${sheet} lies on its side too`) }
+    for (const sheet of ['', 'options', 'help']) { await p.run(`if($('#menu').hidden)$('#gear').click();else if($('#menu').dataset.sheet)$('#menu header button').click();if('${sheet}')[...$('#menu').querySelectorAll('button')].find(b=>b.textContent.toLowerCase()==='${sheet}').click();await __step(3)`); await look('menu-' + sheet); must(await p.run(`return seen('#menu')&&seen('#menu header')`), `the menu ${sheet} lies on its side too`) }
     must(!p.errors.length, 'no errors ' + p.errors.join('|').slice(0, 300))
   }
   // Makes title.webp anew: the view of the title without the dog. ONLY=still.
