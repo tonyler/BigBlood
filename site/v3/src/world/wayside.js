@@ -136,7 +136,9 @@ export function wayside(map, way, rnd) {
     if (b < 1 / 34 || i % 4 || min(i, many - i) * step < 12) return
     const [x, z] = beside(s, o * side(s)), y = land(x, z), n = i / 4
     if (!clear(way, x, z, 0.7) || abs(y - s.y + HIGH) > 2.5) return
-    if (n % 2 || b < 1 / 24) { if (n % 2) k.within(x, y - 0.04, z, turnOf(s) + 90 + rnd() * 10 - 5, k => HEAPS[L.heap](k, rnd)); return }
+    // A heap only lies where it is about level.
+    const rim = [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].map(([a, b]) => land(x + a, z + b))
+    if (n % 2 || b < 1 / 24) { if (n % 2 && max(...rim) - min(...rim) < 0.7) k.within(x, y - 0.04, z, turnOf(s) + 90 + rnd() * 10 - 5, k => HEAPS[L.heap](k, rnd)); return }
     // It looks at those who come, and its arrows show the way out.
     k.within(x, y, z, atan2(o * s.fz - s.fx * 0.7, -o * s.fx - s.fz * 0.7) * 180 / PI, k => arrows(k, o, C, rnd))
   })
