@@ -21,7 +21,7 @@ const claude = createServer(async (q, r) => {
 })
 await new Promise(y => claude.listen(0, '127.0.0.1', y))
 const plot = PLOTS.find(p => p.name === 'East Gate 3'), [x0, z0, x1, z1] = plot.at, middle = [(x0 + x1) / 2, (z0 + z1) / 2]
-let first
+let first, other
 try {
   const place = await serve({ port: 0, most: 4, slow: true, hand, office })
   const comes = async (name, wide, high) => {
@@ -34,7 +34,7 @@ try {
     p.shot = async what => { if (!process.env.PICTURES) return; await p.run('window.still=true;blind(false);s.view.valley.sunAt=null;await __step(1)'); const { data } = await p.ask('Page.captureScreenshot', { format: 'png' }); await p.run('blind(true);window.still=false'); writeFileSync(`${process.env.PICTURES}/${name}-${what}.png`, Buffer.from(data, 'base64')) }
     return p
   }
-  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.still=true'), comes('Bo', 640, 360)); await a.run('window.still=false')
+  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.still=true'), comes('Bo', 640, 360)); other = b; await a.run('window.still=false')
   await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.book', 120, 'the book'); await a.run("press('buy','#land')"); await a.run("press('buy','#land')")
   await a.until("return !!document.querySelector('#land [data-key=build]')", 90, 'the button').catch(async e => { throw Error(e.message + ' It says: ' + await a.run("return document.querySelector('#land').innerText")) }); must(true, 'the plot is bought'); await a.run("press('build','#land')")
   await a.until('return s.studio?.open&&!!s.studio.standing&&s.studio.k===1', 120, 'the studio'); await wait(1500); await a.shot('1-home')
@@ -58,7 +58,7 @@ try {
   must(await a.run(`return s.view.works.all.has('${plot.id}')`), 'and it never left the picture')
   await a.shot('4-built')
   // Bo walks there, without a new page: it is drawn, and its walls hold.
-  const seen = `s.neighbours.estate.plots.has('${plot.id}')`; if (!await b.run('return ' + seen)) await b.until('return ' + seen, 120, 'put up for the other one')
+  const seen = `s.neighbours.estate.plots.has('${plot.id}')`; if (!await b.run('return ' + seen)) await b.until('return ' + seen, +(process.env.WAIT ?? 120), 'put up for the other one')
   must(await b.run(`return s.view.works.all.has('${plot.id}')&&s.walker.walls.blocks.near(${middle[0]},${middle[1]}).length>0`), 'it stands for the other one, walls too')
   // A change, a nail in the wall for it, and into the store.
   const [work] = Object.keys(office.book.works)
@@ -74,5 +74,6 @@ try {
   await b.close(); const c = await comes('Cy', 640, 360); await c.until('return s.view.works.all.size===1', 120, 'the late one'); must(true, 'whoever comes later sees it')
   for (const p of [a, c]) must(!p.errors.length, 'errors: ' + (p.errors.slice(0, 3).join(' | ') || 'none'))
   must(!b.errors.length, 'errors: ' + (b.errors.slice(0, 3).join(' | ') || 'none'))
-} catch (e) { must(false, e.stack); if (first) say(await first.run("return JSON.stringify([s.studio.panel.innerText,s.studio.busy,s.land.up(),s.land.book?.works,s.studio.standing?.map(w=>w.work),s.studio.of,s.neighbours.of])").catch(String)) }
+} catch (e) { must(false, e.stack); if (first) say(await first.run("return JSON.stringify([s.studio.panel.innerText,s.studio.busy,s.land.up(),s.land.book?.works,s.studio.standing?.map(w=>w.work),s.studio.of,s.neighbours.of])").catch(String))
+  if (other) say('The other one: ' + other.errors.join(' | ') + await other.run("return JSON.stringify({body:document.body.className,at:[s.walker.x,s.walker.z],eye:[s.watch.x,s.watch.z],of:s.neighbours.of,busy:s.neighbours.busy,next:s.neighbours.next,now:performance.now()/1000,still:window.still,near:s.neighbours.near})").catch(String)) }
 claude.close(); await end(wrong.length ? 1 : 0)
