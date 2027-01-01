@@ -358,9 +358,9 @@ body.dressing>nav,body.dressing>#stick,body.dressing>aside,body.dressing>#gear,b
 /* The title (src/title.js): the logo and what one can do, over the village itself. */
 #name{position:fixed;inset:0;z-index:3;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:calc(4*var(--h));padding:calc(3*var(--h)) 0 calc(4*var(--h)) max(calc(7*var(--w)),calc(var(--sl) + 18px));overflow-y:auto;background:linear-gradient(90deg,#10201cb8,#10201c70 34%,#10201c00 62%)}
 #name>*{flex:none;box-sizing:border-box;width:min(calc(44*var(--w)),calc(66*var(--h)),430px)}
-#name h1{position:relative}
+#name h1{position:relative;margin-bottom:calc(1.5*var(--h))}
 #name h1 svg{display:block;width:106%;margin-left:-3%;overflow:visible;filter:drop-shadow(0 6px 10px #10201c80)}
-#name .splash{position:absolute;right:-9%;bottom:-7%;max-width:88%;font:800 clamp(16px,calc(3.3*var(--h)),25px)/1 var(--text);color:#fff27a;text-shadow:0 2px 0 #2e1e1a,0 0 5px #2e1e1a,0 0 2px #2e1e1a;white-space:nowrap;transform-origin:100% 50%;transform:rotate(-6deg);animation:splash 1.1s ease-in-out infinite alternate}
+#name .splash{position:absolute;right:-9%;bottom:-4%;max-width:88%;font:800 clamp(16px,calc(3.3*var(--h)),25px)/1 var(--text);color:#fff27a;text-shadow:0 2px 0 #2e1e1a,0 0 5px #2e1e1a,0 0 2px #2e1e1a;white-space:nowrap;transform-origin:100% 50%;transform:rotate(-6deg);animation:splash 1.1s ease-in-out infinite alternate}
 @keyframes splash{to{transform:rotate(-6deg) scale(1.06)}}
 #name .first{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #name :is(.first>*,.foot button){box-sizing:border-box;min-height:52px;padding:0 16px 5px;border:2.5px solid var(--ink);border-radius:11px;background:#fffaf0;color:var(--ink);box-shadow:inset 0 -6px #2e1e1a24,0 4px #2e1e1a;font:700 20px/1.1 var(--text);text-decoration:none;display:flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}

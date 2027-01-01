@@ -309,7 +309,7 @@ function goesUp() {
 function enter(name, talk = false) {
   if (inside) return
   inside = true
-  title.leaves(); blink()
+  title.leaves(); watch.over = 0; blink()
   document.body.classList.remove('naming')
   lobby.close(plain(name))
   // Not all on one spot.
@@ -1037,7 +1037,7 @@ function frame(t) {
   happenings(); sniffing(t); baking(t); asking(); race(t)
   if (!arcade.away) smoke(dt)
   racing.lowly(walker, company.friends, () => {
-    view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...watch.dressing && { nod: 0, ...closet.doing, ...(!inside || hall.raised) && { wave: 1 }, gaze } }, arcade.game)
+    view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...!inside && { wave: 1 }, ...watch.dressing && { nod: 0, ...closet.doing, ...hall.raised && { wave: 1 }, gaze } }, arcade.game)
     if (inside) { lobby.people(company.friends, company.net); talk.draw(); plan.update(); cases.draw(view.camera, watch.dressing || arcade.away); lobby.above(arcade.game?.racers?.length ? [...company.friends, ...arcade.game.racers] : company.friends, view.camera, walls, dt, watch.dressing) }
   })
   words(t)
