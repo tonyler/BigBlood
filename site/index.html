@@ -501,7 +501,7 @@ body.away>:is(aside,#bag){display:none!important}
 #book{--sign:#2f6473;--letters:#fff3d0;width:min(calc(95*var(--w)),980px);height:min(calc(93*var(--h)),700px);display:flex;flex-direction:column;overflow:hidden}
 #book .many{font:800 19px/1 var(--head);white-space:nowrap}#book .cards{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px 12px}#book .cards h3{grid-column:1/-1;margin-top:4px}
 .fish{display:block;width:100%;aspect-ratio:1.6;overflow:visible}.fish .edge *{stroke:var(--ink);stroke-width:.035;stroke-linejoin:round}.fish .edge [fill=none]{stroke-width:.075}
-.fish.dark *{fill:#2e1e1a;stroke:#2e1e1a}.fish.dark [fill=none]{fill:none}.fish.dark{opacity:.16}
+.fish.dark g *{fill:#2e1e1a}.fish.dark .in *{stroke:none}.fish.dark g [fill=none]{fill:none;stroke:#2e1e1a}.fish.dark g{opacity:.3}.fish.dark .in{display:none}
 #book .card{min-height:0}#book .card .fish{box-sizing:border-box;padding:8px 10px;background:#cfe6e4;border-bottom:1.5px solid var(--ink);overflow:hidden}#book .card .foot{white-space:nowrap;gap:6px}
 #book .detail .fish{flex:none;box-sizing:border-box;padding:14px;background:#cfe6e4;border:1.5px solid var(--ink);border-radius:8px}#book .facts{margin:0;padding:0;list-style:none}#book .facts li{padding:5px 0;border-top:1px solid var(--line)}
 #catch{position:fixed;z-index:2;top:max(calc(5*var(--h)),var(--st));left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(calc(60*var(--w)),400px);display:flex;align-items:center;gap:14px;padding:10px 16px 10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);pointer-events:none;animation:rise .3s ease-out}

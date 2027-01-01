@@ -36,7 +36,8 @@ const fits = async (p, n) => must(!(await p.run(`const r=$('#book').getBoundingC
 try {
   const only = process.env.ONLY?.split(',') ?? ['phone', 'computer', 'fish'], some = Object.fromEntries(FISH.flatMap((f, i) => i % 3 ? [[i, [i, f.cm[1]]]] : []))
   const phone = async () => {
-    const p = await opens(true), mid = await p.run(`const r=$('#use').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]`)
+    const p = await opens(true); await p.ask('Page.bringToFront'); await p.ask('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 370, y: 60, id: 1 }] }); await p.ask('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.step(5)
+    const mid = await p.run(`const r=$('#use').getBoundingClientRect();if(!r.width)throw Error('no button');return[r.left+r.width/2,r.top+r.height/2]`)
     await plays(p, 'phone', on => p.ask('Input.dispatchTouchEvent', { type: on ? 'touchStart' : 'touchEnd', touchPoints: on ? [{ x: mid[0], y: mid[1], id: 1 }] : [] }))
     for (const [w, h] of [[568, 320], [844, 390], [932, 430], [390, 844], [740, 340]]) { await p.size(w, h); await p.step(4); if (w === 568) await p.shot('phone-568-caught'); await p.run(`f.book=${JSON.stringify(some)};s.book.show('They can hear you being in a hurry.');await __step(3)`); await p.shot(`book-${w}x${h}`); if (w > h) await fits(p, `${w}x${h}`); await p.run('s.book.hide();await __step(2)') }
     must(!p.errors.length, `no errors ${p.errors.slice(0, 2).join(' | ')}`); await p.close()
@@ -48,8 +49,9 @@ try {
     must(!p.errors.length, `no errors ${p.errors.slice(0, 2).join(' | ')}`)
     if (!only.includes('fish')) return
     // All of them, one after the other, seen from their side.
-    await p.size(480, 300); for (let i = 0; i < FISH.length; i++) { await p.run(`f.caught.set(f.id,{n:${i},cm:85,since:f.time-3.3});await __step(1)`); await p.shot(`fish-${String(i).padStart(2, '0')}`, 1) }
+    await p.run('key("KeyV");await __step(2);key("KeyV",false);s.walker.pitch=-0.1;await __step(20)'); await p.size(480, 300); for (let i = 0; i < FISH.length; i++) { await p.run(`f.caught.set(f.id,{n:${i},cm:85,since:f.time-3.3});await __step(1)`); await p.shot(`fish-${String(i).padStart(2, '0')}`, 1) }
   }
-  await Promise.all([only.includes('phone') && phone(), (only.includes('computer') || only.includes('fish')) && computer()])
+  if (only.includes('phone')) await phone()
+  if (only.includes('computer') || only.includes('fish')) await computer()
 } catch (e) { must(false, e.stack) }
 await end(bad ? 1 : 0)

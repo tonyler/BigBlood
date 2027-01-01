@@ -28,6 +28,11 @@ const GRIPS = {
     seat: [0.015, 0.066, 0.012], turn: [Math.PI / 2, -Math.PI / 2, 0]
   },
   Lighter: { use: { at: [0.17, 0.53, 0.30], toes: [-0.5, 0, 0.87], palm: [-0.87, 0, -0.5], curl: 1.15 } },
+  // Out to its side, so that whoever stands behind it sees the rod and the line.
+  'Fishing rod': {
+    hold: { at: [0.23, 0.42, 0.2], toes: [-0.22, -0.71, 0.66], palm: [-0.84, 0.49, 0.25], curl: 1.2 },
+    use: { at: [0.23, 0.47, 0.17], toes: [-0.23, -0.04, 0.97], palm: [-0.83, 0.53, -0.17], curl: 1.2 }
+  },
   Rope: { hold: { at: [0.215, 0.46, 0.17], toes: [-0.75, 0.15, 0.65], palm: [-0.65, 0, -0.75], curl: 1.1 } },
   // Out in front of the eyes, so that it points where the dog looks.
   'Paint marker': {
