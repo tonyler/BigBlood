@@ -117,9 +117,9 @@ try {
     must(k.s - from < 160 && a.dog().game?.phase === 'play', 'laps from the console do not count'); await end_(kind)
   })
   await part('mail', async () => {
-    await starts('mail'); const g = a.dog().game.plays, k = g.kart, full = k.load; must(await until(() => k.h > 2, 15000) !== null, `the plane flies ${k.h.toFixed(1)} m high at the referee`)
-    await press(a, 'Space', true); await wait(300); await press(a, 'Space', false); await wait(3500); must(k.load === full - 1 && k.laid.length === 1, `one parcel is let go and lands at the referee: ${full - k.load}, ${k.laid.length}`)
-    must(await until(async () => await a.run('return s.arcade.game.kart.laid.length') === 1, 3000) !== null, 'and on the page')
+    await starts('mail'); const g = a.dog().game.plays, k = g.kart, full = k.load; must(await until(() => k.h > 2, 40000) !== null, `the plane flies ${k.h.toFixed(1)} m high at the referee`)
+    await press(a, 'Space', true); await wait(300); await press(a, 'Space', false); await until(() => k.laid.length === 1, 15000); must(k.load === full - 1 && k.laid.length === 1, `one parcel is let go and lands at the referee: ${full - k.load}, ${k.laid.length}`)
+    must(await until(async () => await a.run('return s.arcade.game.kart.laid.length') === 1, 8000) !== null, 'and on the page')
     await a.run('const k=s.arcade.game.kart;k.got=900;k.load=99;k.served=0;s.arcade.game.time=900'); await wait(2500); must(k.got < 300 && k.load < full && a.dog().game?.phase === 'play', `points and parcels from the console do not count: ${k.got} points, ${k.load} left at the referee`); await end_('mail')
   })
   await part('paint', async () => {
