@@ -65,7 +65,7 @@ export class Menu {
   }
   draw() {
     const { tab, set } = this, list = el('div', tab === 'touch' ? 'deeds thumbs' : 'deeds'), own = el('div', 'own')
-    this.done.textContent = this.extra().length ? 'Back to the game' : 'Back to the valley'
+    this.done.textContent = this.extra().some(([, , out]) => !out) ? 'Back to the game' : 'Back to the valley'
     for (const b of this.tabs.children) b.setAttribute('aria-selected', b.dataset.by === tab)
     for (const [title, deeds] of tab === 'touch' ? THUMBS : DEEDS) {
       const part = el('div', 'part')

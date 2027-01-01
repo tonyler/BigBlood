@@ -109,6 +109,8 @@ test('through the gate of the castle to the king, and round on its walls', () =>
 test('at the end one comes in by the door, and up to the slot of the mailbox', () => {
   const w = start(END.slice(0, 2), -4.4, 1.5); assert.equal(go(w, at(END, [[-4.4, -2.6], [-4.4, 1.5]]), 8), '')
   const v = vine(END, 4.86, -2.4); assert.ok(v); const c = start(END, 4.3, -2.4); climb(c, v); assert.ok(c.foot > END[5] + 4.2, spot(c))
+  for (let n = 0; n < 120; n++) c.update(1 / 60, 0, 0)
+  assert.ok(c.foot > END[5] + 5.2, 'and it stays up there: ' + spot(c))
 })
 test('the last two metres of the highest mountain are a ladder', () => {
   const w = put(TOP[0] - 2.6, TOP[1] - 1.8); assert.equal(hops(w, TOP, [[-2.6, -3.25], [-2.6, -3.8]]), ''); assert.ok(w.foot > TOP[3] + 2, spot(w))

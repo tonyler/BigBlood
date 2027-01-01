@@ -1,5 +1,6 @@
 import { put, state } from '../src/game/steps.js'
 import { AT } from '../src/game/friends.js'
+import { open } from '../src/game/spots.js'
 
 // Who sits where. A dog on a chair, a bench or a sofa is exactly there for all, and gets up on the spot it sat down from.
 const { abs, hypot } = Math
@@ -17,7 +18,8 @@ export class Seats {
     const no = !seat ? 'no seat' : w.tumble || w.dive || w.climb || w.vault || w.slip || w.swimming || p.ride || p.game || judge.hide.veils(p) ? 'busy'
       : seat.from ? judge.stage.bars(p, seat) || taken()
       : hypot(seat.at[0] - w.x, seat.at[2] - w.z) > SEATS.far || abs(seat.at[1] - w.foot) > SEATS.tall ? 'too far'
-        : taken()
+        : !open(judge.world.walls.blocks, w, seat.at) ? 'a wall'
+          : taken()
     if (no) { judge.note(p, 'sit: ' + no); return false }
     const s = state(w); s.n[3] = 0; s.go = [0, 0]; put(w, { ...s, slip: null })
     p.seat = { i, yaw: seat.yaw, since: now }

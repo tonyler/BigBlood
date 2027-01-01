@@ -39,7 +39,7 @@ export class Wire {
   lost(line, code) {
     clearInterval(this.pings)
     this.line = null; this.id = ''
-    this.empty()
+    this.empty(); this.on.lost?.()
     if (!this.open_) return
     // Of two that do not fit the referee may be the older one: then it is made new in a moment.
     if (code === 4001) { this.say('old'); this.wait = setTimeout(() => this.dial(), 45000); return }

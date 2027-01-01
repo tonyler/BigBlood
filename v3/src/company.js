@@ -1,7 +1,7 @@
 import { Mic, Net } from './net.js'
 import { JUDGE, Wire } from './wire.js'
 import { Driving } from './game/drive.js'
-import { Caller, put } from './game/steps.js'
+import { Caller, put, state } from './game/steps.js'
 import { Ropes } from './game/ropes.js'
 import { Fleet, Friend, OFTEN, Shared, attend, picture, read } from './game/friends.js'
 import { nameOf } from './game/kinds.js'
@@ -29,7 +29,7 @@ export class Company {
       status, come: id => this.come(id), gone: id => this.gone(id), sound: (id, stream) => { const f = this.get(id); if (f) { f.stream = stream; f.voice?.stop(); f.voice = null } },
       hello: (id, { name, look }) => Object.assign(this.get(id) ?? {}, { name, look }), heard: (kind, id, data) => this.heard(kind, id, data)
     }
-    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), land: m => this.land?.(m), built: m => this.built?.(m.of), ride: m => this.keeper?.(m), hide: m => this.sniff.hears(m), props: m => this.sniff.props(m), sniffed: m => this.sniff.sniffed(m), sneeze: m => this.sniff.sneezes(m), pie: m => this.pie.hears(m), crumb: m => this.pie.crumb(m), stage: m => this.hall.hears(m), quiz: m => this.hall.quiz.hears(m), speaks: (id, bytes) => this.hall.packet(id, bytes), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
+    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), lost: () => this.alone(), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), land: m => this.land?.(m), built: m => this.built?.(m.of), ride: m => this.keeper?.(m), hide: m => this.sniff.hears(m), props: m => this.sniff.props(m), sniffed: m => this.sniff.sniffed(m), sneeze: m => this.sniff.sneezes(m), pie: m => this.pie.hears(m), crumb: m => this.pie.crumb(m), stage: m => this.hall.hears(m), quiz: m => this.hall.quiz.hears(m), speaks: (id, bytes) => this.hall.packet(id, bytes), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
     this.boss = this.fleet.sure = !!referee
     this.caller = referee ? new Caller(walker, data => this.net.raw(data), { sits: () => this.sits(), release: () => this.release(), grips: (w, now) => this.ropes.grips(w, now), game: () => this.arcade?.judged ?? null, plays: kept => this.arcade?.plays(kept) }) : null
     this.ropes = referee ? new Ropes(walker, hand, data => this.net.raw(data), () => this.net.id, id => this.get(id)) : null
@@ -68,6 +68,14 @@ export class Company {
     // What happened while nobody listened: it says yes or no.
     for (const m of shared.all()) if (!known.has(m.i) || m.h) this.net.send('thing', m)
     if (door > 0) this.door?.(door)
+    arcade?.parts?.()
+  }
+  // The line is gone: what only the referee knows about is over here, and the keys do what they always do.
+  alone() { this.sniff.begins(); this.pie.begins(); this.hall.quiz.begins() }
+  // Out of wherever it got stuck. The referee puts it there; without one it goes by itself.
+  rescue(start) {
+    if (this.boss && this.net.up) { this.net.raw('{"t":"home"}'); return }
+    this.release(); Object.assign(this.walker, start, { rise: 0, slip: null, climb: null, dive: null, drift: [0, 0], go: [0, 0] }); put(this.walker, state(this.walker))
   }
   truth(things) { for (const m of things) this.shared.told(JUDGE, m, true) }
 

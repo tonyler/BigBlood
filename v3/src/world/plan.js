@@ -9,6 +9,8 @@ const { abs, hypot, max, min } = Math
 // Each house: name, middle of its front, width, depth, and which way the front looks
 // (quarter turns: 0 south, 1 east, 2 north, 3 west). `tall` is how high one can stand and still
 // be inside, where it is more than one storey.
+// In front of the market: where everybody begins, and comes back to when stuck.
+export const START = { x: 53.4, z: 105, yaw: -1.62 }
 export const HOUSES = [
   { key: 'school', name: 'Sunvale School', x: -6.4, z: 77, w: 13, d: 12, turn: 1 },
   { key: 'diner', name: 'Bone Appétit', x: -6.4, z: 92, w: 11, d: 10, turn: 1 },

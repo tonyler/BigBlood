@@ -16,7 +16,7 @@ import { Speed } from './graphics/speed.js'
 import { guard } from './graphics/lost.js'
 import { QUALITY, fell, grade as graded, learn, machine, recall } from './graphics/quality.js'
 import { hear, hush, mute, play, playAt, silent, sink, vault, wake } from './audio/sound.js'
-import { houseAt, terra } from './world/plan.js'
+import { START, houseAt, terra } from './world/plan.js'
 import { building } from './world/village.js'
 import { mapped } from './world/mapped.js'
 import { Crowns } from './world/crowns.js'
@@ -98,7 +98,7 @@ const posts = town.folk.filter(f => !f.doing?.sit).map(({ at: [x, y, z] }) => [x
 walls.blocks = new Blocks([...town.solids, ...posts])
 walls.crowns = new Crowns(records)
 const thicket = new Thicket(walls)
-const spots = new Spots(town), rides = new Rides(walls)
+const spots = new Spots(town), rides = new Rides(walls); spots.blocks = walls.blocks
 spots.rides = rides.list
 items.push(...laid(town.wares))
 const room = (ask.get('valley') ?? '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 24)
@@ -118,7 +118,7 @@ guard(canvas, {
   giveUp() { spent = true; $('aside').textContent = 'This device ran out of graphics memory. Close other pages and apps, then load Sunvale again.'; document.body.classList.add('failed') }
 })
 // In town, beside the truck, with the street ahead.
-Object.assign(walker, { x: 53.4, z: 105, yaw: -1.62, pitch: -0.1, foot: ground(53.4, 105) })
+Object.assign(walker, { ...START, pitch: -0.1, foot: ground(START.x, START.z) })
 const view = new View(canvas, records, shade, QUALITY[grade], ask.has('quality'), await map, town, rides, course, stowing, writer)
 view.heart = heart; view.ages = ages
 town.board = await board
@@ -341,7 +341,7 @@ function catchMouse() {
 // The menu lies over the valley, which goes on.
 const menu = new Menu($('#menu'), {
   close: () => pause(false), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
-  extra: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : company.pie.in ? [['Leave Who Ate the Pie?', () => { pause(false); company.pie.wants('leave') }]] : [],
+  extra: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : company.pie.in ? [['Leave Who Ate the Pie?', () => { pause(false); company.pie.wants('leave') }]] : [['I am stuck, back to the market', () => { pause(false); company.rescue({ ...START, foot: ground(START.x, START.z) }) }, true]],
   change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size); company.net.voices?.allow(set.near) }
 })
 function pause(on) {

@@ -347,7 +347,7 @@ function office(shell, inside, blind) {
   shell.roof(-4.3, -0.5, 4.3, [[5, 4.4], [5.4, 5.35], [6.4, 5.78], [7.4, 5.35], [7.8, 4.4]])
   shell.box(6.4, 3.9, -0.5, 1.8, 0.2, 0.04, INK, { bevel: 0 }).box(6.4, 3.66, -0.42, 2.1, 0.14, 0.2, 'metal f2bc3c').sign(6.4, 2.7, -0.475, 2.1, 1.0, 'LETTERS TO\nNOBODY', { as: 'steel', paper: '#d9382c', ink: '#fff4dc' })
   shell.bar([7.9, 3.4, -2.6], [7.9, 6.1, -2.6], 0.07, WHITE, 6).box(7.9, 5.5, -2.15, 0.06, 0.65, 0.9, 'f2bc3c')
-  shell.vine(4.86, -2.4, 0, 4.4, 6.9, [-1, 0])
+  shell.vine(4.86, -2.4, 0, 5.5, 6.9, [-1, 0])
   shell.ware(PARACHUTE, 6.4, 5.92, -3.4).ware(BINOCULARS, 6.4, 5.83, -1.4)
   // The end of the world has a bench and a sign.
   bench(inside, 0, -10.6, 180); inside.box(1.9, 0, -10.8, 0.09, 1.7, 0.09, OAK).box(1.9, 1.14, -10.84, 1.4, 0.5, 0.05, OAK); for (const t of [0, 180]) inside.within(1.9, 1.39, -10.84, t, k => k.sign(0, 0, 0.03, 1.3, 0.42, 'NOTHING\n0 m', { as: 'burnt', font: 'cave', paper: '#7a4a2c', ink: '#ffe9b8' }))

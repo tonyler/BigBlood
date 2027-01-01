@@ -56,6 +56,7 @@ export class Lines {
     const walker = new Walker(walls), { town } = valley, items = stock(); items.push(...laid(town.wares))
     const hand = new Hand(items, walls), rides = new Rides(walls), spots = new Spots(town), trees = new Thicket(walls), acting = new Doing(), run = Object.assign(Object.create(valley.course), { events: [], t: 0 }), heart = new Heart(null), page = { name, walker, items, hand, rides, spots, heart, pads: {}, press: {}, run, side: 0, ahead: 0, door: null, states: [] }, pair = page.pair = new Pair(walker)
     Object.assign(walker, valley.start)
+    spots.blocks = walls.blocks
     const company = page.company = new Company({ walker, hand, items, rides, spots, course: run, guests: { keep() {}, list: new Map() }, status() {}, floorAt: () => 'grass', referee: { at: 'ws://here/valley/any' }, Line: this.Line(this) })
     page.parkour = new Parkour(walls, spots, valley.stages ??= new Map()); page.race = new Race(rides); page.sled = new Slide(rides)
     const fights = valley.fights ??= new Map()

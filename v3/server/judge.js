@@ -30,6 +30,7 @@ import { Games } from './games.js'
 import { Races } from './races.js'
 import { plot } from '../src/game/land.js'
 import { lot, stands } from '../src/game/works.js'
+import { penned } from './pen.js'
 import { KEEPERS, by } from '../src/game/keepers.js'
 
 // The referee of one valley. A page sends what its player presses, sixty small wishes a second; the
@@ -51,7 +52,7 @@ export const RULES = {
   throws: 9.5,                         // metres a second, the hardest throw
   lands: 0.5,                          // metres a thing may come down from where it does here; 60 honest throws: 0.17 at most
   strikes: 20,                         // nonsense until the door closes
-  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], stage: STAGE.words, hide: [12, 4], pie: [12, 4], quiz: QUIZ.words }, // how many at once, and how many more in a second; what is over that is not done
+  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], home: [2, 0.1], stage: STAGE.words, hide: [12, 4], pie: [12, 4], quiz: QUIZ.words }, // how many at once, and how many more in a second; what is over that is not done
   dresses: 1,                          // seconds between two looks that others are told
   sees: 60,                            // metres; who is farther away than this is told less often
   nap: 60, short: 10                   // seconds a place is kept for whoever lost the line; for one who had only just come it is as long as it was here
@@ -169,6 +170,7 @@ export class Judge {
     else if (m.t === 'pie') return this.pie.asks(p, m, now)
     else if (m.t === 'quiz') return this.quiz.asks(p, m, now)
     else if (m.t === 'say') return this.says(p, m, now)
+    else if (m.t === 'home') return this.rescues(p, now)
     else if (m.t === 'land') {
       // The office may sit in another process, so its answer comes when it comes.
       // One page has one key; another one over the same line is somebody trying keys out.
@@ -320,14 +322,31 @@ export class Judge {
   site(id, works) {
     const p = plot(id), l = lot(p), s = [0, 1, 0, -1][l.quarter], c = [1, 0, -1, 0][l.quarter], spots = works.map(w => { const { x, z, quarter } = stands(p, w), [wide, , deep] = w.size; return [x, z, (quarter % 2 ? deep : wide) / 2 + 0.4, (quarter % 2 ? wide : deep) / 2 + 0.4] })
     let n = 0
+    const [x0, z0, x1, z1] = p.at, { blocks } = this.world.walls
+    // In the middle of it, or with no way out any more.
+    const shut = at => at.foot < p.floor + p.high + 3 && at.x > x0 - 1 && at.x < x1 + 1 && at.z > z0 - 1 && at.z < z1 + 1 && spots.length > 0 && (spots.some(([x, z, a, b]) => abs(at.x - x) < a && abs(at.z - z) < b) || penned(blocks, at, p.at))
+    const gate = () => { const side = ((n++ % 5) - 2) * 0.7, x = p.gate[0] + 1.4 * s + side * c, z = p.gate[1] + 1.4 * c - side * s; return { x, z, foot: ground(x, z) } }
+    // Who is in a mini game comes back to where it was, and who only lost the line too: there has to be room.
+    const naps = [...this.naps.values()].map(nap => nap.p)
+    for (const { game } of [...this.players.values(), ...naps]) if (game) { const [x, foot, z, yaw] = game.home; if (shut({ x, foot, z })) { const at = gate(); game.home = [at.x, at.foot, at.z, yaw] } }
+    for (const o of naps) if (!o.game && shut(o.w)) { Object.assign(o.place, gate()); this.stays(o) }
     for (const o of this.players.values()) {
       if (o.game) continue
-      const { place } = o, lost = typeof o.seat?.i === 'string' && !this.world.estate?.seats.has(o.seat.i), inside = place.foot < p.floor + p.high + 3 && spots.some(([x, z, a, b]) => abs(place.x - x) < a && abs(place.z - z) < b)
+      const { place } = o, lost = typeof o.seat?.i === 'string' && !this.world.estate?.seats.has(o.seat.i), inside = shut(place)
       if (!inside && !lost) continue
-      if (inside) { const side = ((n++ % 5) - 2) * 0.7, x = p.gate[0] + 1.4 * s + side * c, z = p.gate[1] + 1.4 * c - side * s; Object.assign(place, { x, z, foot: ground(x, z) }) }
+      if (inside) Object.assign(place, gate())
       this.stays(o); this.fix(o, '', 0, true)
       Object.assign(place, { x: o.w.x, foot: o.w.foot, z: o.w.z })
     }
+  }
+  // Out of wherever it got stuck: to the market, where everybody begins. Not out of a round that others play too.
+  rescues(p, now) {
+    if (p.game || this.hide.of(p) || this.pie.of(p) || !this.spares(p, 'home', now)) { this.note(p, 'home: not now'); return true }
+    if (p.cord) this.cords.drops(p, now)
+    const { start } = this.world, turn = randomBytes(2).readUInt16LE() / 65536 * 6.28, x = start.x + Math.cos(turn), z = start.z + Math.sin(turn)
+    Object.assign(p.place, { x, z, foot: ground(x, z, start.foot) }); p.w.tumble = p.w.dive = null
+    this.out(p); this.stays(p); p.run.fallen = false; this.fix(p, '', 0, true)
+    return true
   }
   // `force`: also what it does besides walking is over, its seat for instance.
   // `drop`: nor what it did after that. `why` nothing: not wrong, but put somewhere, as at the start of a mini game.

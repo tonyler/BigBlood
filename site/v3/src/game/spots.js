@@ -1,8 +1,17 @@
 // What stands about to be used with the same key as things: seats, dogs to talk to, mirrors, hanging ropes,
 // and whatever has a door, such as a car.
 import { smooth } from '../world/terrain.js'
+import { clear } from './ways.js'
 
-const { hypot, sin, cos, abs, PI } = Math
+const { hypot, max, sin, cos, abs, PI } = Math
+// Nobody sits down through a wall. What is as low as a table or the back of a chair is in nobody's way.
+const LOW = 1.05
+export const open = (blocks, w, [x, y, z]) => {
+  const h = max(w.foot, y) + LOW, all = new Set([...blocks.near(w.x, w.z), ...blocks.near(x, z)])
+  // A seat may stand in something, such as the hood of a beach basket: that is no wall.
+  for (const b of all) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) all.delete(b)
+  return clear(all, [w.x, h, w.z], [x, h, z])
+}
 
 export class Spots {
   constructor({ seats = [], folk = [], uses = [], vines = [] } = {}) {
@@ -10,6 +19,7 @@ export class Spots {
     // A seat somebody sits on is taken.
     this.seats = seats.filter(s => !folk.some(f => hypot(f.at[0] - s.at[0], f.at[2] - s.at[2]) < 0.4 && abs(f.at[1] - s.at[1]) < 0.6))
     this.folk = folk.map(f => ({ ...f, turn: 0 })); this.uses = uses
+    this.blocks = null               // what one cannot reach through, see `open`
     this.more = new Map()            // seats of what players have built, by name; see estate.js
     this.rides = []                  // cars and planes, see rides.js
     this.taken = () => false         // whether a friend sits there
@@ -29,7 +39,7 @@ export class Spots {
     if (!walker.swimming) {
       for (const f of this.folk) offer(f.at, 1.7, 0.75, 0.6, () => ({ folk: f, word: f.keeper ? 'Ask' : f.hosts ? 'Play' : 'Talk', title: f.name, help: f.keeper ? `ask for a ${f.keeper}` : f.hosts ? `play ${f.hosts}` : 'talk' }))
       for (const u of this.uses) offer(u.at, u.reach + 0.3, 0.3, 0.8, () => ({ use: u, word: u.word, title: '', help: u.word.toLowerCase() }))
-      for (const all of [this.seats, this.more.values()]) for (const q of all) if (q.panel === undefined) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
+      for (const all of [this.seats, this.more.values()]) for (const q of all) if (q.panel === undefined && abs(q.at[0] - walker.x) < 1.2 && abs(q.at[2] - walker.z) < 1.2 && (!this.blocks || open(this.blocks, walker, q.at))) offer(q.at, 1.1, 0.45, 1, () => ({ chair: q, word: 'Sit', title: '', help: 'sit down' }), 0.85)
       for (const v of this.vines) if (y > v.floor - 1 && y < v.ceiling + 0.6) offer([v.at[0], y, v.at[1]], 1.6, 0.3, 0.7, () => ({ vine: v, word: 'Climb', title: '', help: 'climb' }))
       if (this.near?.chair && this.taken(this.near.chair)) this.near = null
     }

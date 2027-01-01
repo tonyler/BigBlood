@@ -18,13 +18,15 @@ export class Refereed extends Arcade {
     const { caller, net } = this.company
     if (!this.games[kind].steps) { if (this.judged) { this.leave(); this.events.length = 0 } super.play(kind, map, together); return }
     this.games[kind].seed = caller.asked + 1; this.games[kind].begins = 0; this.games[kind].over = null; this.games[kind].chance = this.chance(net.id)
-    caller.flush()
+    caller.flush(); if (this.up) this.left = false
     const at = real(this.walker), first = !this.game
     this.asks = true; super.play(kind, map, together); this.asks = false
     if (first) at.forEach((v, i) => { this.home[i] = v })
     this.ask('play', { kind, key: map.key, together, at: this.at })
   }
-  leave() { const { judged } = this; if (judged) this.company.caller.flush(); super.leave(); if (judged) this.ask('leave') }
+  leave() { const { judged } = this; if (judged) { this.company.caller.flush(); this.left = true } super.leave(); if (judged) this.ask('leave') }
+  // Back on the line. Whoever left while it was down has left, although the referee could not hear it.
+  parts() { const { left } = this; this.left = false; if (left && this.judged) this.leave() }
   again() {
     if (!this.judged) { super.again(); return }
     this.company.caller.flush()

@@ -12,8 +12,9 @@ export const LONG = 180, EXTRA = 60, CHEER = 2.8, DROP = 7    // seconds; and fr
 const EASY = 5                                                // seconds after a kick-off in which the dogs of the village only tap the ball, out to a wing
 export const POWER = 0.65, AGAIN = 0.3                        // seconds until a kick is as hard as can be, and until the next one
 const clamp = (v, lo, hi) => min(hi, max(lo, v))
-// Where a team stands at the start, as parts of its own half: [how far back, to which side].
-const SPOTS = [[0.24, 0.1], [0.42, -0.5], [0.5, 0.52], [0.84, 0]]
+// Where a team stands at the start, as parts of its own half: [how far back, to which side]. The first four are those of
+// a full team; the others are for whoever comes on top, and after them a row starts again a little further in.
+const SPOTS = [[0.24, 0.1], [0.42, -0.5], [0.5, 0.52], [0.84, 0], [0.64, -0.16], [0.3, 0.78], [0.28, -0.8], [0.66, 0.24]]
 export const TEAMS = [{ name: 'Blue', coat: '3f8fe0' }, { name: 'Orange', coat: 'f5813a' }]
 export const CREW = [
   { name: 'Nutmeg', look: { coat: 'ginger', marks: 'socks', hat: 'band', hatColour: 'sun' } },
@@ -28,7 +29,7 @@ export const CREW = [
 const SHIRT = ['sky', 'coral']
 // Which place on the pitch: world, and which way to look.
 export function spot(map, team, n) {
-  const { pitch, at } = map, [back, side] = SPOTS[n % SPOTS.length], s = team ? 1 : -1
+  const { pitch, at } = map, [far, side] = SPOTS[n % SPOTS.length], back = far - 0.09 * (Math.floor(n / SPOTS.length) % 3), s = team ? 1 : -1
   return [at[0] + s * back * pitch.long, at[1], at[2] - s * side * pitch.wide, s > 0 ? -PI / 2 : PI / 2]
 }
 

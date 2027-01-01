@@ -2,6 +2,7 @@ import './quiet.js'
 import { plant, SHADE } from '../src/world/plants.js'
 import { dig, ground } from '../src/world/terrain.js'
 import { grow } from '../src/world/beyond.js'
+import { START } from '../src/world/plan.js'
 import { village } from '../src/world/village.js'
 import { SPARE } from '../src/world/flora.js'
 import { Blocks } from '../src/world/blocks.js'
@@ -30,5 +31,5 @@ export function world() {
   // Rides sink into their springs in the first seconds. Every page sees that, so it is done here as well.
   const parked = new Rides(walls).list.filter(r => !r.spare).map(r => { for (let n = 0; n < 240; n++) r.update(1 / 60, {}); return r.pack() })
   // The doors in the mountain stand in the ground of all valleys; how far each is open is up to its judge.
-  return { walls, town, items, course, floats, parked, ages: new Ages(walls), heart: new Heart(walls), start: { x: 53.4, z: 105, foot: ground(53.4, 105), yaw: -1.62 } }
+  return { walls, town, items, course, floats, parked, ages: new Ages(walls), heart: new Heart(walls), start: { ...START, foot: ground(START.x, START.z) } }
 }
