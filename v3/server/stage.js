@@ -3,19 +3,19 @@ import { houseAt } from '../src/world/plan.js'
 
 // The Town Howl: a talk in front of everybody. Who is in the hall hears whoever may speak, all of them equally well,
 // and nobody else; how far away one sits is nothing there. Whoever goes up first while the stage is free is the host.
-// The others listen from their seats, raise a paw and wait until the host lets them speak or asks them up.
+// Everybody who is up there may invite anybody in the hall. The others listen from their seats, raise a paw and wait until
+// the host lets them speak. While a quiz is on (quiz.js) there is no talk, and only who hosts the quiz may go up.
 // The sound comes through here, not from browser to browser: only so the right to speak is more than a wish,
 // a speaker sends it once however many listen, and no page learns the address of another computer.
 const { min, max } = Math
 export const STAGE = {
-  far: 1.6,                            // metres from the curtain, where one goes up
   word: 3,                             // of those below may speak at the same time
   away: 25,                            // seconds the talk waits for a host who got up or lost the line
   still: 600,                          // seconds without a word from the stage, and somebody else may have it
   often: RATE / SAMPLES * 1.08, most: 14, // packets a second from one page, and how many at once after the line stood still
   words: [12, 4]                       // how many wishes at once, and how many more in a second
 }
-const DEEDS = ['hand', 'down', 'give', 'take', 'up', 'off', 'host', 'end']
+const DEEDS = ['hand', 'down', 'no', 'give', 'take', 'up', 'off', 'host', 'end']
 
 export class Stage {
   constructor(judge) { this.judge = judge; this.beat = 0; this.told = ''; this.clear() }
@@ -25,17 +25,18 @@ export class Stage {
   below(p) { return !!p?.seat && this.inside(p) && this.chair(p) === undefined }
   speaks(p) { return this.inside(p) && (this.up.has(p.id) || this.word.includes(p.id)) }
 
-  // Why this dog may not have that chair, or nothing. One goes up behind the curtain, or from one's seat when asked up.
-  bars(p, seat) {
-    if (this.host && this.host !== p.id && !this.asked.has(p.id)) return 'not asked up'
-    const [x, y, z] = seat.from
-    return Math.hypot(x - p.w.x, z - p.w.z) <= STAGE.far && Math.abs(y - p.w.foot) < 1 || this.asked.has(p.id) && this.below(p) ? '' : 'too far'
+  // Why this dog may not have that chair, or nothing. One goes up from anywhere in the hall.
+  bars(p) {
+    const { quiz } = this.judge
+    if (!this.inside(p)) return 'too far'
+    return quiz.phase ? quiz.by === p.id ? '' : 'a quiz is on' : !this.host || this.host === p.id || this.asked.has(p.id) ? '' : 'not asked up'
   }
   // Somebody took a chair or got up from one, wherever it stands.
   moved(p, now) {
-    if (this.chair(p) === undefined) { if (this.up.delete(p.id)) this.tells(); return }
+    if (this.chair(p) === undefined) { if (this.up.delete(p.id)) { this.asked.delete(p.id); this.tells() } return }
     if (this.up.has(p.id)) return
-    this.host ??= p.id; this.up.set(p.id, now); this.lowers(p.id); this.word = this.word.filter(id => id !== p.id); this.heard = now
+    if (!this.judge.quiz.phase) this.host ??= p.id
+    this.up.set(p.id, now); this.lowers(p.id); this.word = this.word.filter(id => id !== p.id); this.heard = now
     this.tells()
   }
   lowers(id) { this.hands = this.hands.filter(o => o !== id) }
@@ -44,19 +45,21 @@ export class Stage {
   brings(id) { const p = this.judge.players.get(id); this.asked.delete(id); if (p && this.up.has(id)) this.judge.fix(p, '', 0, true) }
   ends() { const all = [...this.up.keys()]; this.clear(); for (const id of all) { this.up.set(id, 0); this.brings(id) } this.clear() }
 
-  // What a player wants. Most of it only the host may.
+  // What a player wants. Whoever is up may invite; most of the rest only the host may.
   asks(p, m, now) {
-    const { judge } = this, { do: deed, id } = m, host = p.id === this.host
+    const { judge } = this, { do: deed, id } = m, host = !!this.host && p.id === this.host, up = host || !!this.host && this.up.has(p.id)
     if (!DEEDS.includes(deed) || !(id === undefined || typeof id === 'string' && id.length <= 40)) return judge.strikes(p, 'nonsense')
     if (!judge.spares(p, 'stage', now)) { judge.note(p, 'too many words'); return true }
     const o = judge.players.get(id), here = !!o && o !== p && this.inside(o)
     if (deed === 'hand') { if (this.host && this.below(p) && !this.hands.includes(p.id) && !this.word.includes(p.id)) this.hands.push(p.id) }
-    else if (deed === 'down') { this.lowers(p.id); this.word = this.word.filter(o => o !== p.id); if (!host) this.asked.delete(p.id) }
+    else if (deed === 'down') { this.lowers(p.id); this.word = this.word.filter(o => o !== p.id) }
+    else if (deed === 'no') this.asked.delete(p.id)
+    else if (deed === 'up' && up) { if (here && !this.up.has(id)) { this.lowers(id); this.asked.add(id) } }
+    else if (deed === 'take' && up && !host) this.asked.delete(id)
     else if (!host) { judge.note(p, 'stage: not the host'); return true }
     else if (deed === 'end') this.ends()
     else if (deed === 'give') { if (here && this.below(o) && !this.word.includes(id) && this.word.length < STAGE.word) { this.lowers(id); this.word.push(id) } }
     else if (deed === 'take') { this.lowers(id); this.word = this.word.filter(o => o !== id); this.asked.delete(id) }
-    else if (deed === 'up') { if (here && !this.up.has(id)) { this.lowers(id); this.asked.add(id) } }
     else if (deed === 'off') { if (o !== p) this.brings(id) }
     else if (deed === 'host' && here && this.up.has(id)) { this.asked.add(p.id); this.host = id }
     this.tells()
@@ -95,5 +98,5 @@ export class Stage {
     return { t: 'stage', host: this.host, up, asked: [...this.asked], word: this.word, hands: this.hands }
   }
   tells() { const m = this.state(), said = JSON.stringify(m); if (said !== this.told) { this.told = said; this.judge.all(m) } }
-  greets(p) { if (this.host) this.judge.tell(p.id, this.state()) }
+  greets(p) { if (this.host || this.up.size) this.judge.tell(p.id, this.state()) }
 }

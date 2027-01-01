@@ -1,5 +1,6 @@
-// The Town Howl on the screen: who hosts, who sits on the stage, who has a paw up. The host picks from it who
-// speaks and who comes up; everybody else raises a paw. During a quiz the question and its answers stand above all that. Names come from strangers and are only ever plain text.
+// The Town Howl on the screen. While nothing is on it offers the choice; during a talk it shows who is on the stage, who
+// has a paw up and who can be invited; during a quiz the question, its answers and who is ahead, and nothing else.
+// Names and quizzes come from strangers and are only ever plain text.
 import { device } from './prompts.js'
 
 const make = (tag, text = '', className = '') => { const e = document.createElement(tag); e.textContent = text; e.className = className; return e }
@@ -20,83 +21,86 @@ export class Talk {
   list(title, rows) { if (!rows.length) return []; const ul = make('ul'); ul.append(...rows); return [make('h3', title), ul] }
   // Built again only when something changed: a button must not go away under a finger.
   draw() {
-    const { hall, root } = this, { now, id, hosts, open } = hall
+    const { hall, root } = this, { now, id, open, quiz } = hall
     // The list of all players gives way to it at the door.
     if (hall.inside && root.hidden) document.querySelector('#crowd').open = false
     root.hidden = !hall.inside
     if (root.hidden) return
-    root.classList.toggle('seated', hall.panel || hall.below)
-    const below = hosts ? hall.company.friends.filter(f => f.hall && !now.up.includes(f.id) && !now.hands.includes(f.id) && !now.word.includes(f.id)).map(f => f.id) : []
-    const { quiz } = hall, { count, ...asked } = quiz.now
-    const key = JSON.stringify([asked, quiz.chosen, quiz.asks, quiz.free, quiz.leads, device.by, now, id, open, below, hall.listening, hall.below, hall.panel, hall.speaks, hall.company.mic.on, hall.company.friends.map(f => f.name)])
-    if (key !== this.shown) { this.shown = key; this.fill(below) }
+    root.classList.toggle('seated', hall.panel || hall.below); root.classList.toggle('quiz', open && quiz.on)
+    const others = hall.company.friends.filter(f => f.hall && ![...now.up, ...now.hands, ...now.word].includes(f.id)).map(f => f.id)
+    const { count, ...asked } = quiz.now
+    const key = JSON.stringify([asked, quiz.chosen, quiz.asks, quiz.leads, device.by, now, id, open, others, hall.listening, hall.below, hall.panel, hall.speaks, hall.company.mic.on, hall.company.friends.map(f => f.name)])
+    if (key !== this.shown) { this.shown = key; this.fill(others) }
     for (const [id, name] of this.names) name.classList.toggle('talks', hall.loud(id))
     // How many have answered and how long there still is change all the time; the buttons stay as they are.
     if (this.bar) { const share = `scaleX(${Math.min(1, quiz.left / quiz.whole).toFixed(3)})`; if (this.bar.style.transform !== share) this.bar.style.transform = share }
-    if (this.count) { const text = count === 1 ? '1 has answered' : `${count} have answered`; if (this.count.textContent !== text) this.count.textContent = text }
+    if (this.count) { const text = quiz.now.phase === 'ask' ? `${count} answered` : count === 1 ? '1 plays along' : `${count} play along`; if (this.count.textContent !== text) this.count.textContent = text }
   }
-  // The quiz: what is asked and what may be answered, then what was right, and who is ahead.
-  quiz() {
-    const { quiz } = this.hall, { now, chosen } = quiz, all = []
-    this.bar = this.count = null
-    if (!quiz.on) return all
+  fill(others) {
+    const { hall, root } = this, foot = make('div', '', 'foot')
+    this.names = []; this.bar = this.count = null
+    const all = !hall.open ? [make('h2', 'The stage is closed'), make('p', 'There is no connection right now.')] : hall.quiz.on ? this.quiz(foot) : hall.now.host ? this.stage(foot, others) : this.nothing(foot)
+    if (foot.firstChild) all.push(foot)
+    root.replaceChildren(...all)
+  }
+  nothing(foot) {
+    foot.append(this.button('Hold a talk or a quiz', () => this.hall.chooses(), 'lead'))
+    return [make('h2', 'The stage is free'), make('p', 'Talk to everybody in the hall, or ask them your own questions.')]
+  }
+  stage(foot, others) {
+    const { hall } = this, { now, hosts, invites } = hall, many = hall.listening, all = []
+    all.push(make('h2', hosts ? 'Your talk' : `${hall.name(now.host)} has the stage`), make('p', many === 1 ? '1 is listening' : `${many} are listening`))
+    if (hall.asked) { const box = make('div', '', 'foot'); box.append(make('p', 'You are invited onto the stage.', 'note'), this.button('Go up', this.goes, 'lead'), this.button('No thanks', () => hall.wants('no'))); all.push(box) }
+    all.push(...this.list('On the stage', now.up.filter(Boolean).map(id => { const li = this.row(id, ...hosts && id !== hall.id ? [['Make host', 'host'], ['Send down', 'off']] : []); if (id === now.host) li.firstChild.after(make('small', 'host')); return li })))
+    all.push(...this.list('Speaking from a seat', now.word.map(id => this.row(id, ...invites ? [this.invites(id)] : [], ...hosts ? [['Thank you', 'take']] : []))))
+    all.push(...this.list('Paws up', now.hands.map(id => this.row(id, ...hosts ? [['Let speak', 'give', 'lead']] : [], ...invites ? [this.invites(id)] : [], ...hosts ? [['Not now', 'take']] : []))))
+    if (invites) all.push(...others.length ? this.list('Invite onto the stage', others.map(id => this.row(id, this.invites(id)))) : [make('h3', 'Invite onto the stage'), make('p', now.hands.length + now.word.length ? 'Everybody else is up here.' : 'Nobody else is in the hall yet.')])
+    if (hall.speaks && !hall.company.mic.on) foot.append(make('p', 'Your microphone is off.', 'note'), this.button('Turn it on', () => hall.talks(), 'lead'))
+    if (hall.below && !hall.asked) foot.append(this.button(hall.worded ? 'I am done' : hall.raised ? 'Paw down' : 'Raise a paw', () => hall.key(), hall.worded || hall.raised ? '' : 'lead'))
+    else if (!hall.panel && !hosts && !hall.asked) foot.append(make('p', 'Sit down to raise a paw.'))
+    if (hosts) foot.append(this.button('End the talk', () => hall.wants('end')))
+    return all
+  }
+  invites(id) { return this.hall.now.asked.includes(id) ? ['Invited', 'take', 'on'] : ['Invite', 'up'] }
+  // What is asked and what may be answered, then what was right; and all the time who is ahead.
+  quiz(foot) {
+    const { hall } = this, { quiz } = hall, { now, chosen } = quiz, all = [], { me } = now, line = make('div', '', 'line')
+    const title = now.title, own = now.maker === hall.id, by = now.maker && !own ? ` by ${hall.name(now.maker)}` : '', note = text => make('p', text, 'note')
     const time = () => { const e = make('div', '', 'time'); this.bar = make('i'); e.append(this.bar); return e }
-    const best = (title, me) => {
-      const rows = (now.top ?? []).map(([id, n]) => { const li = this.row(id); li.append(make('b', String(n))); return li })
-      return [...this.list(title, rows), ...me && now.me ? [make('p', `You are ${place(now.me.place)} with ${points(now.me.all)}.`, 'note')] : []]
-    }
-    if (now.phase === 'wait') all.push(make('h2', 'Quiz Night'), make('p', `${now.of} questions. ${this.hall.below ? 'Be right, and be quick.' : 'Sit down to play along.'}`), time())
-    else if (now.phase === 'end') {
-      const [first] = now.top ?? []
-      all.push(make('h2', !first?.[1] ? 'That was the quiz' : first[0] === this.hall.id ? 'You win the quiz!' : `${this.hall.name(first[0])} wins the quiz!`), ...best('The best noses', true))
+    const sit = own ? 'You ask: read it out, and go on when you like.' : quiz.plays ? '' : 'Sit down to play along.'
+    this.count = make('p')
+    if (now.phase === 'open') {
+      line.append(make('h2', title), this.count)
+      all.push(line, make('p', `${now.of} questions${by}, ${now.time} seconds each.`), note(quiz.leads ? own ? 'Everybody in a seat is in. Start when you are ready.' : 'You play along. Start when everybody is there.' : sit || `You are in! ${hall.name(now.by)} will start it.`))
+    } else if (now.phase === 'ready') {
+      line.append(make('h2', 'Get ready!'), this.count); all.push(line, make('p', sit || 'Be right, and be quick.'), time())
+    } else if (now.phase === 'end') {
+      const [first] = now.top, best = now.top.filter(([, n]) => n === first[1]); this.count = null
+      line.append(make('h2', !first?.[1] ? 'That was the quiz' : best.length > 1 ? `${best.some(([id]) => id === hall.id) ? 'You share' : `${best.length} share`} the first place!` : first[0] === hall.id ? 'You win the quiz!' : `${hall.name(first[0])} wins the quiz!`)); all.push(line)
     } else {
       const over = now.phase === 'show', answers = make('div', '', 'answers')
-      all.push(make('h2', `Question ${now.n} of ${now.of}`), make('p', now.q, 'asked'), time())
+      if (over) { this.count = null; line.append(make('h2', `Question ${now.n} of ${now.of}`), note(chosen === null ? '' : chosen === now.right ? `Right! +${me?.gain ?? 0}` : 'Not this time')) } else line.append(make('h2', `Question ${now.n} of ${now.of}`), this.count)
       answers.append(...now.a.map((text, i) => {
         const b = this.button('', () => quiz.picks(i), [over && i === now.right ? 'right' : '', i === chosen ? 'mine' : ''].join(' ').trim())
         b.disabled = !quiz.asks
         b.append(make('kbd', device.by === 'pad' ? '▲▶▼◀'[i] : String(i + 1)), make('span', text), ...over ? [make('b', String(now.votes[i]))] : [])
         return b
       }))
-      all.push(answers)
-      if (!over) { this.count = make('p'); all.push(this.count); if (!this.hall.below && !this.hall.panel) all.push(make('p', 'Sit down to answer.', 'note')) }
-      else {
-        if (chosen !== null) all.push(make('p', chosen === now.right ? `Right! ${points(now.me?.gain ?? 0)}.` : 'Not this time.', 'note'))
-        all.push(...best('The best so far', true))
-      }
+      all.push(line, make('p', now.q, 'asked'), time(), answers)
+      if (sit && !over) all.push(note(sit))
+    }
+    if (now.top.length) {
+      const shown = now.top.map(([id, n], i) => { const li = this.row(id); li.prepend(make('b', `${1 + now.top.filter(([, k]) => k > n).length}.`)); li.append(make('b', String(n))); li.classList.toggle('you', id === hall.id); return li })
+      const parts = now.phase === 'open' ? this.list('In the quiz', now.top.map(([id]) => this.row(id))) : this.list(now.phase === 'end' ? 'The best noses' : 'Who is ahead', shown)
+      parts[1].className = 'best'; all.push(...parts)
+      // On a phone there is room for three.
+      if (me && now.phase !== 'open') all.push(Object.assign(make('p', `You are ${place(me.place)} with ${points(me.all)}.`, 'note'), { hidden: now.top.slice(0, device.by === 'touch' ? 3 : 5).some(([id]) => id === hall.id) }))
+    }
+    if (quiz.leads) {
+      if (quiz.step) foot.append(this.button(quiz.step[0].toUpperCase() + quiz.step.slice(1), () => quiz.goes(), 'lead'))
+      else foot.append(this.button('Another quiz', () => hall.chooses(true), 'lead'))
+      foot.append(this.button(now.phase === 'open' ? 'Call it off' : now.phase === 'end' ? 'Leave the stage' : 'End the quiz', () => quiz.wants('end')))
     }
     return all
-  }
-  fill(below) {
-    const { hall, root } = this, { now, hosts } = hall, many = hall.listening, up = now.up.filter(Boolean), { quiz } = hall, all = []
-    this.names = []
-    if (hall.open) all.push(...this.quiz())
-    if (!hall.open) all.push(make('h2', 'The stage is closed'), make('p', 'There is no connection right now.'))
-    else if (!now.host) { if (!quiz.on) all.push(make('h2', 'The stage is free'), make('p', `Go up through the blue curtain and the talk is yours. ${hall.below ? 'Or start a quiz right here.' : 'Or sit down and start a quiz.'}`)) }
-    // While a question is open the seats need to see nothing else.
-    else if (hosts || !quiz.on) {
-      all.push(make('h2', hosts ? 'Your talk' : `${hall.name(now.host)} is the host`), make('p', many === 1 ? '1 is listening' : `${many} are listening`))
-      all.push(...this.list('On the stage', up.map(id => this.row(id, ...hosts && id !== hall.id ? [['Make host', 'host'], ['Step down', 'off']] : []))))
-      all.push(...this.list('Speaking from a seat', now.word.map(id => this.row(id, ...hosts ? [['Come up', 'up'], ['Thank you', 'take']] : []))))
-      all.push(...this.list('Paws up', now.hands.map(id => this.row(id, ...hosts ? [['Speak', 'give', 'lead'], ['Come up', 'up'], ['Not now', 'take']] : []))))
-      if (below.length) {
-        const more = make('details'), ul = make('ul')
-        more.open = this.root.querySelector('details')?.open ?? false
-        ul.append(...below.map(id => this.row(id, now.asked.includes(id) ? ['Asked up', 'take'] : ['Come up', 'up'])))
-        more.append(make('summary', 'In the seats'), ul); all.push(more)
-      }
-    }
-    const foot = make('div', '', 'foot')
-    if (hall.open && now.host) {
-      if (hall.speaks && !hall.company.mic.on) foot.append(make('p', 'Your microphone is off.', 'note'))
-      if (hall.asked && !hosts) foot.append(make('p', 'You are asked up to the stage.', 'note'), ...hall.below ? [this.button('Go up', this.goes, 'lead')] : [])
-      if (hall.below) foot.append(this.button(hall.worded ? 'I am done' : hall.raised ? 'Paw down' : 'Raise a paw', () => hall.key(), hall.worded || hall.raised ? '' : 'lead'))
-      else if (!hall.panel && !hosts) foot.append(make('p', 'Sit down to raise a paw.'))
-      if (hosts) foot.append(this.button('End the talk', () => hall.wants('end')))
-    }
-    if (hall.open && quiz.free) foot.append(this.button(quiz.on ? 'Another quiz' : 'Start a quiz', () => quiz.wants('start'), hosts ? '' : 'lead'))
-    if (quiz.leads && quiz.now.phase !== 'end') foot.append(...quiz.now.phase === 'ask' ? [] : [this.button(quiz.now.phase === 'wait' ? 'Begin' : 'Go on', () => quiz.wants('next'), 'lead')], this.button('End the quiz', () => quiz.wants('end')))
-    if (foot.firstChild) all.push(foot)
-    root.replaceChildren(...all)
   }
 }

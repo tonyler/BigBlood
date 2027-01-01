@@ -1,99 +1,116 @@
-import { QUESTIONS } from './questions.js'
+import { QUIZZES, tidy, whole } from '../src/game/quizzes.js'
 
-// Quiz Night in the Town Howl: questions on the board over the stage, and whoever sits below answers from the seat. Who
-// hosts the talk starts it and may hurry it along; with nobody on the stage any dog in the rows starts one, and it
-// runs by itself. What is right and who chose what stays here until the time is up; only the hall hears of any of it.
+// Quiz Night in the Town Howl. A player brings a quiz of their own and opens it: all in the
+// hall see what it is and who plays. It starts when its host says so, never by itself. The questions are on the board
+// over the stage beside the list of who is ahead, and whoever sits below answers from the seat. What is right and who
+// chose what stays here until the time is up; only the hall hears of any of it. A talk and a quiz never go together.
 const { ceil, max, min, round, trunc } = Math
 export const QUIZ = {
-  many: 10,                            // questions in one quiz
-  wait: 6, ask: 20, show: 8, end: 25,  // seconds: to sit down, to answer, to look at what was right, to look at who won
+  open: 900, ready: 5, show: 8, end: 45, // seconds: waiting for its host to start, to get ready, to look at what was right, to look at who won
   hurry: 1,                            // seconds that are left once all have answered
   least: 500, fast: 500,               // points for what is right, and how many more for doing it at once
-  empty: 15,                           // seconds it goes on with nobody in the seats
+  empty: 15, away: 25,                 // seconds it goes on with nobody in the seats, and without its host in the hall
   best: 5,                             // of them are on the board
-  words: [8, 2]                        // how many wishes at once, and how many more in a second
+  words: [8, 2], writes: [70, 2]       // how many wishes at once and how many more in a second; the same for questions brought along
 }
-const DEEDS = ['start', 'pick', 'next', 'end'], OVER = { t: 'quiz', phase: '' }
+const DEEDS = ['open', 'add', 'start', 'pick', 'next', 'end'], OVER = { t: 'quiz', phase: '' }
 
 export class Quiz {
-  constructor(judge, some = Math.random) { Object.assign(this, { judge, some, beat: 0, deck: [], told: new Map() }); this.clear() }
-  clear() { Object.assign(this, { phase: '', until: 0, by: null, n: 0, now: null, picks: new Map(), score: new Map(), alone: 0 }) }
+  constructor(judge, some = Math.random) { Object.assign(this, { judge, some, beat: 0, told: new Map() }); this.clear() }
+  // `by`: who hosts it; `maker`: who wrote it and knows the answers.
+  clear() { Object.assign(this, { phase: '', until: 0, by: null, maker: null, title: '', time: 20, of: 0, list: [], n: 0, now: null, picks: new Map(), score: new Map(), alone: 0, gone: 0 }) }
+  // It is over, and its host comes down from the stage.
+  shuts() { this.clear(); this.stage.ends() }
   get stage() { return this.judge.stage }
   shuffled(list) { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = trunc(this.some() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } return l }
-  // Nothing comes again before all of them have been asked.
-  deals() {
-    if (!this.deck.length) this.deck = this.shuffled(QUESTIONS)
-    const [q, right, ...wrong] = this.deck.pop(), a = this.shuffled([right, ...wrong])
-    return { q, a, right: a.indexOf(right) }
-  }
-  get seated() { return [...this.judge.players.values()].filter(p => this.stage.below(p)) }
-  // The host of the talk; with a free stage whoever started it.
-  leads(p) { return this.stage.host ? p.id === this.stage.host : p.id === this.by }
+  // Whoever wrote the right answer first every time gives nothing away.
+  mixed({ q, a, right }) { const all = this.shuffled(a.map((t, i) => [t, i === right])); return { q, a: all.map(([t]) => t), right: all.findIndex(([, is]) => is) } }
+  // From a seat below; whoever leads it in place of its maker also from the stage. Who wrote it does not play.
+  plays(p) { const { stage } = this; return p.id !== this.maker && (stage.below(p) || p.id === this.by && stage.up.has(p.id)) }
+  get playing() { return [...this.judge.players.values()].filter(p => this.plays(p)) }
 
   // What a player wants.
   asks(p, m, now) {
     const { judge, stage } = this, { do: deed, n, a } = m
     if (!DEEDS.includes(deed) || deed === 'pick' && !(Number.isInteger(n) && Number.isInteger(a) && a >= 0 && a < 4)) return judge.strikes(p, 'nonsense')
-    if (!judge.spares(p, 'quiz', now)) { judge.note(p, 'too many words'); return true }
+    if (!judge.spares(p, deed === 'add' ? 'write' : 'quiz', now)) { judge.note(p, 'too many words'); return true }
+    const leads = p.id === this.by
     if (deed === 'pick') {
       // One answer for each question. One that comes too late, or from the aisle, does not count.
-      if (this.phase !== 'ask' || n !== this.n || now >= this.until || !stage.below(p) || this.picks.has(p.id)) return true
+      if (this.phase !== 'ask' || n !== this.n || now >= this.until || a >= this.now.a.length || !this.plays(p) || this.picks.has(p.id)) return true
       this.picks.set(p.id, { a, left: this.until - now })
-    } else if (deed === 'start') {
-      if (this.phase && this.phase !== 'end' || !(stage.host ? p.id === stage.host && stage.inside(p) : stage.below(p))) { judge.note(p, 'quiz: not now'); return true }
-      this.clear(); this.by = p.id; this.turns('wait', now)
-    } else if (!this.phase || !this.leads(p)) { judge.note(p, 'quiz: not the host'); return true }
-    else if (deed === 'end') this.clear()
-    else if (this.phase === 'wait' || this.phase === 'show') this.goes(now)
+    } else if (deed === 'open') {
+      const title = tidy(m.title, QUIZZES.title)
+      if (!(title && Number.isInteger(m.of) && m.of > 0 && m.of <= QUIZZES.many && QUIZZES.times.includes(m.time))) return judge.strikes(p, 'nonsense')
+      if (stage.host || this.phase && !(this.phase === 'end' && leads) || !stage.inside(p)) { judge.note(p, 'quiz: not now'); return true }
+      this.clear(); Object.assign(this, { title, time: m.time, of: m.of, by: p.id, maker: p.id })
+      this.turns('open', now)
+    } else if (!this.phase || !leads) { judge.note(p, 'quiz: not the host'); return true }
+    else if (deed === 'add') {
+      const one = whole(m)
+      if (!one) return judge.strikes(p, 'nonsense')
+      if (this.phase !== 'open' || n !== this.list.length || n >= this.of) { judge.note(p, 'quiz: not now'); return true }
+      this.list.push(one)
+    } else if (deed === 'end') this.shuts()
+    else if (deed === 'start') { if (this.phase === 'open' && this.list.length === this.of) this.turns('ready', now) }
+    // `n`: after which question, so that a key pressed twice does not pass one over.
+    else if (['ready', 'ask', 'show'].includes(this.phase) && (n === undefined || n === this.n)) this.goes(now)
     this.tells(now)
     return true
   }
-  turns(phase, now) { this.phase = phase; this.until = now + QUIZ[phase] }
+  turns(phase, now) { this.phase = phase; this.until = now + (phase === 'ask' ? this.time : QUIZ[phase]) }
   // On to what comes next.
   goes(now) {
     if (this.phase === 'ask') {
       for (const [id, k] of this.picks) {
         const s = this.score.get(id) ?? { all: 0 }
-        s.gain = k.a === this.now.right ? round((QUIZ.least + QUIZ.fast * max(0, min(1, k.left / QUIZ.ask))) / 10) * 10 : 0; s.n = this.n; s.all += s.gain
+        s.gain = k.a === this.now.right ? round((QUIZ.least + QUIZ.fast * max(0, min(1, k.left / this.time))) / 10) * 10 : 0; s.n = this.n; s.all += s.gain
         this.score.set(id, s)
       }
       this.turns('show', now)
-    } else if (this.phase === 'end') this.clear()
-    else if (this.n === QUIZ.many) this.turns('end', now)
+    } else if (this.phase === 'end' || this.phase === 'open') this.shuts()
+    else if (this.n === this.of) this.turns('end', now)
     else {
       // Who is gone for good is gone from the list as well.
       const { players, naps } = this.judge, kept = new Set([...players.keys(), ...[...naps.values()].map(k => k.p.id)])
       for (const id of this.score.keys()) if (!kept.has(id)) this.score.delete(id)
-      this.n++; this.now = this.deals(); this.picks = new Map(); this.turns('ask', now)
+      this.now = this.mixed(this.list[this.n++]); this.picks = new Map(); this.turns('ask', now)
     }
   }
   // Four times a second.
   step(now) {
     if (this.beat++ % 5 || !this.phase && !this.told.size) return
-    if (this.phase) {
-      const { seated } = this
-      if (seated.length || this.judge.players.has(this.stage.host) && this.stage.host === this.by) this.alone = 0; else this.alone ||= now
-      if (this.phase === 'ask' && seated.length && this.picks.size && seated.every(p => this.picks.has(p.id))) this.until = min(this.until, now + QUIZ.hurry)
-      if (this.alone && now - this.alone > QUIZ.empty) this.clear(); else if (now >= this.until) this.goes(now)
-    }
+    if (this.phase) this.looks(now)
     this.tells(now)
   }
-  // The best of those who are still here, and where everybody stands. Equal points, equal place.
+  looks(now) {
+    const { playing, phase } = this, host = this.judge.players.get(this.by), here = !!host && this.stage.inside(host)
+    if (here) this.gone = 0; else this.gone ||= now
+    // Without its host it does not start; one that runs goes to the first of those who play.
+    if (this.gone && now - this.gone > QUIZ.away) { if (phase === 'open') return this.shuts(); if (playing.length) { this.by = playing[0].id; this.gone = 0 } }
+    if (here || playing.length) this.alone = 0; else this.alone ||= now
+    if (phase === 'ask' && playing.length && playing.every(p => this.picks.has(p.id))) this.until = min(this.until, now + QUIZ.hurry)
+    if (phase !== 'open' && this.alone && now - this.alone > QUIZ.empty) this.shuts(); else if (now >= this.until) this.goes(now)
+  }
+  // The best of those who are still here, and where everybody stands. Equal points, equal place. Who sits down is on the
+  // list with nothing; points only change when the time is up, so the list gives nothing away before.
   ranks() {
-    const all = [...this.score].filter(([id]) => this.judge.players.has(id)).map(([id, s]) => [id, s.all]).sort((a, b) => b[1] - a[1])
-    return { top: all.slice(0, QUIZ.best), place: id => { const s = this.score.get(id); return s ? 1 + all.filter(([, k]) => k > s.all).length : 0 } }
+    const all = new Map(this.playing.map(p => [p.id, 0]))
+    for (const [id, s] of this.score) if (this.judge.players.has(id)) all.set(id, s.all)
+    const list = [...all].sort((a, b) => b[1] - a[1])
+    return { top: list.slice(0, QUIZ.best), many: this.playing.length, me: id => all.has(id) ? { all: all.get(id), place: 1 + list.filter(([, k]) => k > all.get(id)).length } : null }
   }
   state(p, ranks = this.ranks()) {
     if (!this.phase) return OVER
-    const { phase, n, now } = this, m = { t: 'quiz', phase, n, of: QUIZ.many, by: this.by }, s = this.score.get(p.id)
+    const { phase, n, now } = this, m = { t: 'quiz', phase, n, of: this.of, by: this.by, maker: this.maker, title: this.title, time: this.time, top: ranks.top, count: ranks.many }, me = ranks.me(p.id)
+    if (me) m.me = me
     if (phase === 'ask' || phase === 'show') Object.assign(m, { q: now.q, a: now.a, mine: this.picks.get(p.id)?.a ?? null, count: this.picks.size })
-    if (phase === 'show') { m.right = now.right; m.votes = [0, 1, 2, 3].map(a => [...this.picks.values()].filter(k => k.a === a).length) }
-    if (phase === 'show' || phase === 'end') { m.top = ranks.top; if (s) m.me = { all: s.all, gain: s.n === n ? s.gain : 0, place: ranks.place(p.id) } }
+    if (phase === 'show') { m.right = now.right; m.votes = now.a.map((_, a) => [...this.picks.values()].filter(k => k.a === a).length); const s = this.score.get(p.id); if (me) me.gain = s?.n === n ? s.gain : 0 }
     return m
   }
   // Who is in the hall hears how it stands whenever that changed, and who goes out hears that it is over there.
   tells(now) {
-    const ranks = this.phase === 'show' || this.phase === 'end' ? this.ranks() : undefined, left = ceil(max(0, this.until - now) * 10) / 10
+    const ranks = this.phase ? this.ranks() : undefined, left = ceil(max(0, this.until - now) * 10) / 10
     for (const p of this.judge.players.values()) {
       const m = this.stage.inside(p) ? this.state(p, ranks) : OVER, was = this.told.get(p.id)
       // Once all have answered, the time that is left is another.

@@ -148,13 +148,14 @@ The village is a small town: a round square with the fountain, and east of it Pa
 big oak, with stalls, lampposts, bunting and a poster column. Around it stand the inn, the bakery, the Fetch Club, the ski lodge
 and the post office with the clock tower, all with stairs to rooms on a second floor. The fishing cabin with its jetty is at the lake.
 
-The Town Howl is the hall for talks: a stage with six armchairs, 42 seats below it. It is lit like a theatre: the rows are dark, four spots light the stage (`src/graphics/beams.js`, `mood` in `src/world/plan.js` for the dogs). Whoever goes up first is the host; the others
-raise a paw to speak. Everybody in the hall hears whoever speaks equally loud, and nobody outside does.
+The Town Howl is the hall for talks: a stage with six armchairs, 42 seats below it. It is lit like a theatre: the rows are dark, four spots light the stage (`src/graphics/beams.js`, `mood` in `src/world/plan.js` for the dogs). Whoever finds it free
+chooses first what it shall be, a stage for a talk or a quiz (`src/host.js`), and from then on everybody sees only what belongs to that. In a talk whoever began it is the host,
+everybody on the stage may invite others up, and those below raise a paw to speak. Everybody in the hall hears whoever speaks equally loud, and nobody outside does. Nobody claps.
 
-Quiz Night is played there as well: ten questions on a board over the stage, four answers each, and whoever sits below answers
-with 1 to 4, the cross of a controller or the buttons. Right and quick gives most. The host of the talk starts it and may hurry it along; with nobody
-on the stage any dog in the seats starts one, also alone. The referee keeps what is right until the time is up (`server/quiz.js`, the questions
-in `server/questions.js`); the page's side is `src/quiz.js`, the panel `src/talk.js` and the board `src/graphics/board.js`.
+A quiz is written by a player: up to 30 questions with two to four answers each and 10 to 60 seconds for them. It is kept in that player's browser (`src/game/quizzes.js` has the rules for both sides);
+the game brings none of its own. Opening it shows a lobby on the board over the stage, and only its host starts it and may hurry it along. Whoever sits below answers with 1 to 4,
+the cross of a controller or the buttons. Right and quick gives most, and who is ahead is on the board all the time. Who wrote a quiz presents it and does not play. The referee keeps what is right
+until the time is up (`server/quiz.js`); the page's side is `src/quiz.js`, the panel `src/talk.js` and the board `src/graphics/board.js`.
 
 Two cities lie at the bottom of the bay, east of the beach. One has a tower that still looks out of the water, and a temple in a
 great bubble where it is dry. Columns of bubbles give breath back, and some rooms kept their air.
