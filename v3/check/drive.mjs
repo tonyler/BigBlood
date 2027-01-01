@@ -52,7 +52,7 @@ try {
   await sits('plane', `Object.assign(r,{x:0,z:300,y:90,yaw:0});r.pose();r.flying=true;r.s=14;r.power=.5`); await fits('plane')
   await touch('touchStart', [...left, 2]); await touch('touchMove', [left[0] + 30, left[1] - 50, 2]); await step(40); const [ph, py] = await p.run('return[s.walker.pitch,s.walker.yaw]'); must(ph > 0.25 && Math.abs(py) > 0.2, `in a plane the left thumb climbs and turns: ${ph.toFixed(2)} ${py.toFixed(2)}`); await shot('plane'); await touch('touchEnd'); await step(60); must(await p.run('return Math.abs(s.walker.pitch)<.1&&s.walker.ride?.car===r'), 'let go, it levels out')
   // In the games.
-  await p.run(`s.walker.ride.car.who[0]=null;s.walker.ride=null;await __step(3);const m=s.arcade.games.race.maps.filter(m=>m.wild)[0];await s.stages.want('race',m);s.arcade.play('race',m);await __step(150)`)
+  await p.run(`s.walker.ride.car.who[0]=null;s.walker.ride=null;await __step(3);const m=s.arcade.games.race.maps.filter(m=>m.wild)[0];await s.stages.want('race',m);s.arcade.play('race',m);for(let i=0;i<40&&!(s.arcade.game?.kart?.u>8);i++)await __step(15)`)
   await shot('kart'); await fits('kart'); must(await p.run(`return seen('#brake')&&seen('#jump')&&!seen('#gas')&&document.body.classList.contains('karting')`), 'a kart: drift and brake')
   const k = () => p.run('return s.arcade.game.kart.u'), u = await k(); await touch('touchStart', [...await at('#brake'), 1]); await step(40); const n = await k(); must(n < u - 4, `it brakes: ${u.toFixed(1)} to ${n.toFixed(1)}`); await touch('touchEnd')
   await p.run(`await s.stages.want('fetch',s.fetch.maps[0]);s.arcade.play('fetch',s.fetch.maps[0]);await __step(40)`); await shot('fetch'); await fits('fetch')
