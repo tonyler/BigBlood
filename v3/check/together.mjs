@@ -141,7 +141,7 @@ try {
     must(seen === m.score.join(), `and the page shows the real score again: ${seen}, ${m.score.join()} at the referee`); await end_('fetch')
   })
   await part('fish', async () => {
-    const { KINDS } = await import('../src/game/kinds.js'), [, x, y, z] = judge.world.town.wares.find(w => KINDS[w[0]].name === 'Fishing rod'); for (const p of [a, b]) puts(p, x + (p === b ? 1 : 0.3), z, y + 0.1); await wait(1500)
+    const { KINDS } = await import('../src/game/kinds.js'), [, x, y, z] = judge.world.town.wares.find(w => KINDS[w[0]].name === 'Fishing rod' && w[1] < -30); for (const p of [a, b]) puts(p, x + (p === b ? 1 : 0.3), z, y + 0.1); await wait(1500)
     await a.run('await tap("KeyE")'); must(await until(() => a.run('return s.company.fishing.may'), 8000) !== null, 'the rod is in its paw')
     // It turns until water lies before it.
     must(await a.run('const f=s.company.fishing;for(let i=0;i<64;i++){if([0.4,0.6,0.8].every(c=>f.aims(c)))return true;w.yaw+=Math.PI/32}return false'), 'water lies within reach')
