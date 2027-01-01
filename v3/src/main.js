@@ -1070,7 +1070,7 @@ function frame(t) {
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car && walker.ride.car.family !== 'plane') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
   if (walker.tumble || walker.dive || walker.slip) press = { up: press.up, calm: press.calm }
-  else if (!watch.dressing) { company.fishing.takes(press, down(...USE) > 0 || down('fire') > 0, dt); meet(t) }
+  else if (!watch.dressing) { company.fishing.aside = watch.outside ? 0.1 : -0.04; company.fishing.takes(press, down(...USE) > 0 || down('fire') > 0, dt); meet(t) }
   // Things stay where they are while one plays.
   if (arcade.away || company.sniff.hides) press = { up: press.up, calm: press.calm }
   hand.update(walker, aspect, dt, press)

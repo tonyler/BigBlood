@@ -12,7 +12,7 @@ const QUIET = 1.5                       // seconds to wait for an answer
 const reads = () => { try { return book(JSON.parse(localStorage.getItem(KEY) ?? '{}')) } catch { return {} } }
 
 export class Fishing {
-  constructor(company) { Object.assign(this, { company, events: [], lines: new Map(), caught: new Map(), best: null, time: 0, charge: -1, fight: null, asked: 0, winds: false, book: reads() }); this.begins() }
+  constructor(company) { Object.assign(this, { company, events: [], lines: new Map(), caught: new Map(), best: null, time: 0, charge: -1, aside: 0, fight: null, asked: 0, winds: false, book: reads() }); this.begins() }
   // With a new line to the referee, or without one, nothing is in the water.
   begins() {
     this.lines.clear(); this.caught.clear(); this.best = this.fight = null; this.charge = -1; this.asked = 0
@@ -43,9 +43,10 @@ export class Fishing {
     else if (this.draws) { const c = this.charge; this.charge = -1; this.casts(c) }
     press.using = on || this.bites || !!this.fight && this.fight.pulls
   }
+  // `aside`: a little to the side, where neither the head nor the rod is in the way of whoever looks.
   // Where the float comes down: as far as was drawn back, or a little nearer or further if only there is water.
   aims(charge) {
-    const { walker: w } = this.company, { walls } = this.company.hand, s = sin(w.yaw), c = -cos(w.yaw), want = CAST.near + (CAST.far - CAST.near) * charge
+    const { walker: w } = this.company, { walls } = this.company.hand, s = sin(w.yaw + this.aside), c = -cos(w.yaw + this.aside), want = CAST.near + (CAST.far - CAST.near) * charge
     for (const more of [0, -0.5, 0.5, -1, 1, -1.5, 1.5, -2, 2, -2.5]) {
       const far = want + more, x = w.x + s * far, z = w.z + c * far
       if (far < 1.5 || far > CAST.far) continue

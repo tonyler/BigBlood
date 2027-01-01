@@ -51,7 +51,7 @@ export function modelled(n) { const k = new Kit(), { looks } = FISH[n]; for (con
 const bob = () => { const k = new Kit(); k.ball(0, 0.012, 0, 0.055, 'fbf6ea', { sides: 14 }).lathe(0, 0.012, 0, [[0.0565, 0], [0.049, 0.029], [0.029, 0.049], [0, 0.0565]], 'e23f3a', { sides: 14, smooth: true }).bar([0, 0.05, 0], [0, 0.15, 0], 0.009, 'e23f3a', 6).ball(0, 0.155, 0, 0.016, 'fbf6ea', { sides: 7 }); return geometry(k) }
 // A bit of line, one long, along +y.
 const bit = () => { const k = new Kit(); k.lathe(0, 0, 0, [[1, 0], [1, 1]], 'f4f1e6', { sides: 4 }); return geometry(k) }
-const place = new Matrix4(), a = new Vector3(), b = new Vector3(), d = new Vector3(), UP = new Vector3(0, 1, 0), q = new Quaternion(), e = new Euler(), one = new Vector3(1, 1, 1), size = new Vector3()
+const place = new Matrix4(), a = new Vector3(), b = new Vector3(), d = new Vector3(), way = new Vector3(), UP = new Vector3(0, 1, 0), q = new Quaternion(), e = new Euler(), size = new Vector3()
 
 export class Fish {
   constructor(valley, signs) {
@@ -80,9 +80,9 @@ export class Fish {
     for (let i = 0; i < STEPS && string.count < LINES * STEPS; i++) {
       const at = (v, t) => v.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - sag * 4 * t * (1 - t), from.z + (to.z - from.z) * t)
       at(a, i / STEPS); at(b, (i + 1) / STEPS)
-      const thick = max(0.002, 0.0009 * eye.distanceTo(a)), long = d.copy(b).sub(a).length()
+      const thick = max(0.002, 0.0009 * eye.distanceTo(a)), long = way.copy(b).sub(a).length()
       if (long < 1e-5) continue
-      string.setMatrixAt(string.count++, place.compose(a, q.setFromUnitVectors(UP, d.divideScalar(long)), size.set(thick, long, thick)))
+      string.setMatrixAt(string.count++, place.compose(a, q.setFromUnitVectors(UP, way.divideScalar(long)), size.set(thick, long, thick)))
     }
   }
   model(n) {
@@ -100,9 +100,10 @@ export class Fish {
       const own = id === fishing.id, entry = own ? mine : who(id), tip = this.tipOf(entry, own && paws, camera), line = fishing.lines.get(id)
       if (!tip || tip.distanceTo(eye) > SEES) continue
       if (line && bobs.count < LINES) {
-        const [x, y, z] = fishing.floats(id, tip), far = hypot(x - tip.x, z - tip.z), tight = line.k === 'fight' ? 0 : line.k === 'bite' ? 0.02 : 0.07
-        bobs.setMatrixAt(bobs.count++, place.compose(d.set(x, y, z), q.setFromEuler(e.set(0, 0, line.k === 'fight' ? 0.5 * sin(fishing.time * 9) : 0.12 * sin(fishing.time * 1.7 + x))), one))
-        this.draws(tip, { x, y: y + 0.16, z }, max(0, min(tight * far, (tip.y - y) * 0.4)), eye)
+        // Far away the float is drawn larger: whoever fishes has to see it tremble.
+        const [x, y, z] = fishing.floats(id, tip), far = hypot(x - tip.x, z - tip.z), big = min(3, max(1, eye.distanceTo(d.set(x, y, z)) / 5)), tight = line.k === 'fight' ? 0 : line.k === 'bite' ? 0.02 : 0.07
+        bobs.setMatrixAt(bobs.count++, place.compose(d.set(x, y, z), q.setFromEuler(e.set(0, 0, line.k === 'fight' ? 0.5 * sin(fishing.time * 9) : 0.12 * sin(fishing.time * 1.7 + x))), size.setScalar(big)))
+        this.draws(tip, { x, y: y + 0.16 * big, z }, max(0, min(tight * far, (tip.y - y) * 0.4)), eye)
       }
       const got = fishing.caught.get(id)
       if (!got || fish === SHOWN) continue
