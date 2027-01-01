@@ -112,3 +112,11 @@ test('driving and walking are even on fast screens too', () => {
     assert.ok(mean > 2 && paces.every(p => Math.abs(p / mean - 1) < 0.1), `walking at ${hz}`)
   }
 })
+test('looks change before the mirror only, and the menu leads to the questions and answers', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), main = read('src/main.js')
+  assert.deepEqual([...main.matchAll(/.{32}dressing\(true\)/g)].map(m => m[0].trim()), ["if (spot.use.does === 'closet') dressing(true)"])
+  assert.equal(binds('dress'), undefined)
+  assert.ok(village().uses.some(u => u.does === 'closet'))
+  const page = read('../site/faq.html')
+  assert.ok(read('src/menu.js').includes("'./faq.html'") && page.includes('"./v3/fonts/') && !page.includes('"./fonts/') && !/<script|https?:/.test(page))
+})

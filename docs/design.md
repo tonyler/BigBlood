@@ -27,6 +27,9 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 - Menus are paper and ink, set in Alegreya: quiet cream sheets with dark letters, plain sentences, no exclamation marks. Yellow
   marks what is chosen, green is the way on; what lies over the running game is dark as night. Each shop's sheet is painted
   like the sign over its door. No system fonts, no emoji, no rounded toy buttons.
+- **The start menu is like a console's** (owner, 1 January 2027): resume, a wallet with what one owns, teleport to the village, options, help,
+  FAQ on a page of its own, exit to the title. No dressing there: looks change only in the styling shop, Fur & Thread, where most
+  things stay free and a few will be paid for or limited. Who connects a wallet will keep looks and the last place; nobody needs one to play.
 - Round puffy paws with cream toes and no claws; hidden while one walks with empty hands. Less motion for whoever asks for it.
 
 ![The valley](v3/valley.jpg)

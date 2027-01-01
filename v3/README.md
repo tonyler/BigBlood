@@ -53,9 +53,9 @@ Edit `v3/`, run the build, and commit both.
 - `src/game/`: walker, plant springs, `kinds.js` the list of items, `goods.js` the small things of the village and their two grips, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `pair.js` what friends do with it together, `ride.js` what all vehicles share, `cars.js` how cars drive, `boats.js` how the jet skis and the motorboat float, lean and jump, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `race.js` and `kart.js` the kart races, `sled.js` the same on sleds with the avalanche behind, `course.js` the Zoomie Run, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `goods.js` the small things of the village, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/slopemap.js`: the drawings of the sled runs in their shop
-- `src/closet.js`: the screen for dressing the Huahua; `src/bag.js`: the backpack's bar
+- `src/closet.js`: the screen for dressing the Huahua, opened only before the mirror in Fur & Thread (owner); `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `greenery.js` whole trees and plants of the woods and the jungle, `skytown.js` what moves in the sky village, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` cars, boats and plane, `rally.js` a kart race through the open country, `karts.js` the karts, `sleds.js` the sleds and the avalanche, `boats.js` the drawings of the boats, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` what a sign is made of and how it is painted, `letters.js` its letters (`../fonts/sign-*`), `doodles.js`, `posters.js` and `pictures.js` what is drawn on it, `signwriter.js` paints all of them in a thread of its own, `closer.js` once more and larger when one stands before it, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
-- `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/menu.js`: the menu and its settings; `src/glyphs.js`: the drawings on the touch buttons
+- `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/menu.js`: the start menu with its options and help; `faq.html`: questions and answers, a page of its own; `src/glyphs.js`: the drawings on the touch buttons
 - `src/world/plan.js` says where houses and streets are, `village.js` how the houses around the fountain are made, `quarter.js` those around the market, `upstairs.js` the flats above the older ones, `walls.js` walls, doors, windows, roofs, stairs
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
 - `src/land.js`: the sheet of the land office, `src/wallet.js` Keplr; `src/studio.js`: the Studio, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
@@ -174,8 +174,8 @@ misses a jump lands softly.
 | C | crouch: held, or a tap to stay down; dive; slide on snow | | |
 | E | pick up, sit, talk, get in | get out, also at speed | get out, also in the air |
 | F | use the item | horn | horn |
-| G, H, V, N, M | dance, wardrobe, view, voice, sound | view, voice, sound | view, voice, sound |
-| Esc | menu: every control, mouse speed, settings | the same | the same |
+| G, V, N, M | dance, view, voice, sound | view, voice, sound | view, voice, sound |
+| Esc | menu: resume, teleport to the village, options, help, FAQ, exit | the same | the same |
 
 A click takes the mouse, Esc gives it back and opens the menu. The valley goes on behind it, since others may be in it.
 
@@ -189,7 +189,7 @@ A click takes the mouse, Esc gives it back and opens the menu. The valley goes o
 | Y | dance | horn | |
 | RT, LT | throw, use | gas, brake and reverse | power, less |
 | LB, RB | choose from the backpack | | RB boost |
-| Cross | wardrobe, voice, put down, backpack off | voice | voice |
+| Cross | voice, put down, backpack off | voice | voice |
 | View, Menu | view, menu | the same | the same |
 
 Any controller the browser calls `standard` works: plug it in or pair it, and press a button. The screen then shows the
@@ -247,7 +247,7 @@ Everybody types a name, any name, and walks in. Up to 40 share one valley; whoev
 - Only voices go straight from browser to browser, over WebRTC.
 - The microphone stays off until the player asks for it. Voices fade with distance; the radio carries them further.
   A tap on a name in the list silences that player for you.
-- Players see names, looks and movements. Nothing is stored anywhere, but a direct connection lets players find out each other's internet address, and the name screen says so. "Voices of dogs nearby" in the menu switches those connections off; the Town Howl goes through the server and stays.
+- Players see names, looks and movements. Nothing is stored anywhere, but a direct connection lets players find out each other's internet address, and the name screen says so. "Voices of dogs nearby" in the menu's options switches those connections off; the Town Howl goes through the server and stays.
 - All that comes from others is checked and bounded in `friends.js` before the game uses it.
 
 ## Items and keys

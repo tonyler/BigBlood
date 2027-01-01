@@ -46,6 +46,8 @@ const ahead = [...all].map(file => `<link rel="modulepreload" href="./v3/${file.
 // One address plays the game. The one it had before leads there.
 const page = await readFile(new URL('index.html', here), 'utf8')
 await writeFile(new URL('../index.html', out), page.replace(/"\.\/(src|vendor|fonts)\//g, '"./v3/$1/').replace('</title>', () => `</title>\n${ahead}`))
+// What there is to know about the game, a page of its own beside it.
+await writeFile(new URL('../faq.html', out), (await readFile(new URL('faq.html', here), 'utf8')).replaceAll('"./fonts/', '"./v3/fonts/'))
 await writeFile(new URL('index.html', out), `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">

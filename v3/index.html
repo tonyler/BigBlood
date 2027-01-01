@@ -58,10 +58,10 @@ button,.key,strong,h1,h2,h3{font-variant-numeric:lining-nums!important}
 .packed #hud{bottom:calc(max(1.6%,var(--sb)) + 74px)}
 .packed>aside{bottom:calc(9% + 90px)}
 /* Three round buttons at the top: voice, clothes, menu. */
-#gear,#dog,#mic{position:fixed;top:max(12px,var(--st));width:46px;height:46px;padding:7px;border:1.5px solid #fff6df8c;border-radius:50%;background:var(--night);touch-action:manipulation;cursor:pointer;transition:background .12s}
-#gear{right:max(12px,var(--sr));padding:11px}#dog{right:calc(max(12px,var(--sr)) + 55px)}#mic{right:calc(max(12px,var(--sr)) + 110px);padding:11px}
-@media(hover:hover){:is(#gear,#dog,#mic):hover{background:#2b4a43}}
-#gear svg,#dog svg{display:block;width:100%;height:100%}
+#gear,#mic{position:fixed;top:max(12px,var(--st));width:46px;height:46px;padding:7px;border:1.5px solid #fff6df8c;border-radius:50%;background:var(--night);touch-action:manipulation;cursor:pointer;transition:background .12s}
+#gear{right:max(12px,var(--sr));padding:11px}#mic{right:calc(max(12px,var(--sr)) + 55px);padding:11px}
+@media(hover:hover){:is(#gear,#mic):hover{background:#2b4a43}}
+#gear svg{display:block;width:100%;height:100%}
 /* What all menus share. */
 :is(#name,#menu,#arcade,#land,#closet,#studio .panel){box-sizing:border-box;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 12px 32px #10201c66}
 :is(#name,#menu,#arcade,#land,#closet,#moves,#studio) button{box-sizing:border-box;min-height:40px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:#fffaf0;color:var(--ink);font:700 16px/1.1 var(--text);touch-action:manipulation;cursor:pointer;transition:background .12s}
@@ -99,7 +99,7 @@ button,.key,strong,h1,h2,h3{font-variant-numeric:lining-nums!important}
 #closet input{flex:1;min-width:0}
 #closet .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
 #closet .foot button{padding:0 6px}
-body.dressing>nav,body.dressing>#stick,body.dressing>#dog,body.dressing>aside,body.dressing>#gear,body.dressing>#bag{display:none!important}
+body.dressing>nav,body.dressing>#stick,body.dressing>aside,body.dressing>#gear,body.dressing>#bag{display:none!important}
 #moves{position:fixed;left:max(10px,var(--sl));bottom:max(10px,var(--sb));right:calc(min(calc(47*var(--w)),430px) + 14px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #moves button{min-height:34px;padding:0 12px;font-size:15px}
 @media(max-height:430px),(max-width:430px) and (pointer:coarse) and (orientation:portrait){#closet{gap:6px;padding-bottom:max(8px,var(--sb))}#closet .foot{grid-template-columns:repeat(4,auto);gap:6px;padding-top:8px}#closet .foot button{min-height:36px;padding:0 5px;font-size:14px}#closet .group{padding-bottom:11px}#moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#moves button{flex:0 0 auto;touch-action:pan-x}}
@@ -125,14 +125,22 @@ body.dressing>nav,body.dressing>#stick,body.dressing>#dog,body.dressing>aside,bo
 #name input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 13px;border:1.5px solid var(--ink);border-radius:8px;background:#fffdf7;color:var(--ink);font:700 19px/1.3 var(--text)}
 #name input::placeholder{color:#8d7867;font-weight:500;opacity:1}
 #name button{min-height:48px;font-size:18px}
-body.naming>nav,body.naming>#stick,body.naming>#dog,body.naming>aside,body.naming>#gear,body.naming>#bag,body.naming>#hud{display:none!important}
+body.naming>nav,body.naming>#stick,body.naming>aside,body.naming>#gear,body.naming>#bag,body.naming>#hud{display:none!important}
 /* The menu: controls on the left, what can be set on the right (src/menu.js). */
-#menu{position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(calc(94*var(--w)),1080px);max-height:calc(94*var(--h));display:flex;flex-direction:column;overflow:hidden}
-#menu header{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:10px 12px 0 24px;border-bottom:1px solid var(--line)}
-#menu header .tabs{align-self:flex-end}
-#menu .lead{margin-bottom:10px}
+#menu{position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(calc(94*var(--w)),360px);max-height:calc(94*var(--h));display:flex;flex-direction:column;overflow:hidden}
+#menu[data-sheet=options]{width:min(calc(94*var(--w)),460px)}
+#menu[data-sheet=help]{width:min(calc(94*var(--w)),1000px)}
+#menu header{display:flex;flex:none;gap:20px;align-items:center;min-height:58px;box-sizing:border-box;padding:0 20px 0 12px;border-bottom:1px solid var(--line)}
+#menu header h2{font-size:26px}
+#menu[data-sheet=""] header{justify-content:center;padding:0 20px}#menu[data-sheet=""] h2{font-size:32px}
+#menu header .tabs{align-self:flex-end;margin-left:auto}
+#menu [hidden]{display:none}
+#menu .body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#menu .list{display:grid;gap:9px;padding:18px 20px 20px}
+#menu .list>*{min-height:46px;font-size:18px}
+#menu .list a{box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--ink);border-radius:8px;background:#fffaf0;color:var(--ink);font:700 18px/1.1 var(--text);text-decoration:none;touch-action:manipulation}
+@media(hover:hover){#menu .list a:hover{background:var(--shade)}}
 #menu .fine{margin:0;padding:4px 0 10px;color:var(--soft);font-size:15px;line-height:1.35}
-#menu .body{flex:1;min-height:0;display:grid;grid-template-columns:1.5fr 1fr;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 #menu h3{padding:0 0 5px;font-size:20px}
 #menu .deeds{padding:16px 24px 18px}
 #menu .part{break-inside:avoid;padding-bottom:16px}
@@ -141,17 +149,16 @@ body.naming>nav,body.naming>#stick,body.naming>#dog,body.naming>aside,body.namin
 #menu .marks>svg:not(.mouse){width:36px;height:36px;padding:5px;box-sizing:border-box;border-radius:50%;background:#182f2b}
 #menu .thumbs .deed{flex-direction:row-reverse;justify-content:flex-end;padding:5px 0}
 #menu .ring{box-sizing:border-box;width:36px;height:36px;border:2.5px solid var(--sun);border-radius:50%;background:radial-gradient(#fff6df 38%,#182f2b 42%)}
-@media(min-width:1000px){#menu .body{grid-template-columns:1fr 290px}#menu .deeds{columns:2;column-gap:32px}}
-#menu .own{display:flex;flex-direction:column;padding:16px 22px 18px;border-left:1px solid var(--line);background:#f1e4c680}
-#menu .own p{margin:0 0 10px;font-size:15px;color:var(--soft)}
+@media(min-width:700px){#menu .deeds{columns:2;column-gap:32px}#menu .deeds>.fine{column-span:all}}
+#menu .own{display:flex;flex-direction:column;padding:16px 24px 18px}
+#menu .own h3:not(:first-child){padding-top:16px}
 #menu .range{display:grid;grid-template-columns:1fr auto;padding:7px 0 2px;border-top:1px solid var(--line)}
 #menu .range output{color:var(--soft);font-variant-numeric:lining-nums tabular-nums}
 #menu .range input{grid-column:1/-1;width:100%}
 #menu .check{min-height:40px;border-top:1px solid var(--line)}
-#menu .ways{display:grid;gap:8px;padding-bottom:18px}
-body.paused>nav,body.paused>#stick,body.paused>aside,body.paused>#bag,body.paused>#hud,body.paused>#gear,body.paused>#dog,body.paused>#mic,body.paused>#crowd,body.paused>#talk,body.paused>#case{display:none!important}
-body.away>:is(aside,#dog,#bag){display:none!important}
-@media(max-height:560px){#menu .lead{min-height:36px;margin-bottom:7px}#menu header{padding:7px 8px 0 18px}#menu .deeds{padding:12px 18px}#menu .own{padding:12px 16px}}
+body.paused>nav,body.paused>#stick,body.paused>aside,body.paused>#bag,body.paused>#hud,body.paused>#gear,body.paused>#mic,body.paused>#crowd,body.paused>#talk,body.paused>#case{display:none!important}
+body.away>:is(aside,#bag){display:none!important}
+@media(max-height:480px),(max-width:480px) and (pointer:coarse) and (orientation:portrait){#menu[data-sheet=""]{width:min(calc(94*var(--w)),520px)}#menu header{min-height:44px}#menu[data-sheet=""] h2{font-size:25px}#menu header button{min-height:34px}#menu .list{grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 14px}#menu .list :is(.lead,:last-child:nth-child(even)){grid-column:1/-1}#menu .list>*{min-height:42px}#menu .deeds,#menu .own{padding:12px 18px}}
 /* The shop of a mini game, and how a game went (src/games.js). Its top is the sign over the door of that shop, in the same paint. */
 :is(#arcade,#land){position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);--sign:#3f7a86;--letters:#fff3d0}
 #arcade.race{--sign:#2e2e38;--letters:#ffd84a}#arcade.paint{--sign:#2f4a3c}#arcade.fetch{--sign:#3f6f4a;--letters:#fff6dc}#arcade.dodge{--sign:#3a5f9a;--letters:#fff6e4}
@@ -333,7 +340,7 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#studio,#co
 @media(prefers-reduced-motion:reduce){#turn svg g{animation:none;transform:rotate(-90deg)}}
 </style>
 <body class="naming loading">
-<div id="load" role="status"><h1>Sunvale</h1><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#huahua"/></svg><div><i></i></div><p>Preparing the valley</p></div>
+<div id="load" role="status"><h1>Sunvale</h1><svg viewBox="0 0 48 48" aria-hidden="true"><g><path d="M9 26 3 5q9 0 15 8zM39 26 45 5q-9 0-15 8z" fill="#fed62e" stroke="#f0a841" stroke-width="2"/><path d="M10 20 7 9q5 1 8 5zM38 20l3-11q-5 1-8 5z" fill="#fff"/><ellipse cx="24" cy="27" rx="18" ry="16.5" fill="#fed62e"/><path d="M24 15q3 10 8 17 3 10-8 11-11-1-8-11 5-7 8-17z" fill="#fff"/><g fill="#373636"><circle cx="14" cy="27" r="5"/><circle cx="34" cy="27" r="5"/><ellipse cx="24" cy="35" rx="3.4" ry="2.2"/></g><circle cx="15.6" cy="25" r="1.5" fill="#fff"/><circle cx="35.6" cy="25" r="1.5" fill="#fff"/></g></svg><div><i></i></div><p>Preparing the valley</p></div>
 <canvas aria-label="Sunvale walking demo"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <div id="fight" aria-hidden="true" hidden></div>
@@ -349,10 +356,9 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#studio,#co
 <div id="stick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path class="open" d="M8 11V7a4 4 0 0 1 7.6-1.8"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><i></i></div>
 <nav aria-label="Touch buttons"><button id="act" hidden></button><button id="throw" hidden></button><button id="use" hidden></button><button id="crouch"></button><button id="sprint" hidden></button><button id="jump"></button></nav>
 <div id="bag" role="group" aria-label="On your back" hidden></div>
-<button id="dog" aria-label="Dress your Huahua" title="Dress your Huahua (H)"><svg viewBox="0 0 48 48" aria-hidden="true"><g id="huahua"><path d="M9 26 3 5q9 0 15 8zM39 26 45 5q-9 0-15 8z" fill="#fed62e" stroke="#f0a841" stroke-width="2"/><path d="M10 20 7 9q5 1 8 5zM38 20l3-11q-5 1-8 5z" fill="#fff"/><ellipse cx="24" cy="27" rx="18" ry="16.5" fill="#fed62e"/><path d="M24 15q3 10 8 17 3 10-8 11-11-1-8-11 5-7 8-17z" fill="#fff"/><g fill="#373636"><circle cx="14" cy="27" r="5"/><circle cx="34" cy="27" r="5"/><ellipse cx="24" cy="35" rx="3.4" ry="2.2"/></g><circle cx="15.6" cy="25" r="1.5" fill="#fff"/><circle cx="35.6" cy="25" r="1.5" fill="#fff"/></g></svg></button>
 <div id="moves" role="group" aria-label="Try a move" hidden></div>
-<button id="gear" aria-label="Controls and settings" title="Controls and settings (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
-<section id="menu" aria-label="Controls and settings" hidden></section>
+<button id="gear" aria-label="Menu" title="Menu (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+<section id="menu" aria-label="Menu" hidden></section>
 <section id="arcade" aria-label="Mini games" hidden></section>
 <section id="land" aria-label="Land office" hidden></section>
 <section id="studio" aria-label="The Studio: build on your land" hidden></section>

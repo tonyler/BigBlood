@@ -1,8 +1,7 @@
 import { chips, binds, device } from './prompts.js'
 import { glyph } from './glyphs.js'
 
-// The menu: every control of whatever one plays with, and what can be set to one's liking.
-// The valley goes on meanwhile, since others may be in it.
+// The menu behind the start button. The valley goes on meanwhile, since others may be in it.
 const KEY = 'sunvale.controls'
 const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
 const coarse = matchMedia('(pointer:coarse)').matches
@@ -25,7 +24,7 @@ const DEEDS = [
   ['On foot', [['move', 'Walk, swim'], ['look', 'Look around'], ['sprint', 'Run', '', 'or tap W twice'], ['jump', 'Jump'], ['jump', 'In the air: dive, or open the parachute'], ['crouch', 'Crouch, slide on snow'], ['auto', 'Keep walking']]],
   ['Things', [['interact', 'Pick up, sit, talk, get in or out'], ['use', 'Use what you hold'], ['throw', 'Throw, harder when held'], ['drop', 'Put it down'], ['slots', 'Choose from the backpack'], ['unpack', 'Take off backpack or parachute']]],
   ['At the wheel', [['turn', 'Steer'], ['gas', 'Drive, brake, reverse'], ['horn', 'Horn'], ['boost', 'Faster, in a plane or a buggy']]],
-  ['You and others', [['view', 'See yourself, or through your own eyes'], ['dress', 'Change your look'], ['dance', 'Dance'], ['voice', 'Voice chat'], ['paw', 'Raise a paw in the Town Howl'], ['sound', 'Game sound'], ['menu', 'This menu']]]
+  ['You and others', [['view', 'See yourself, or through your own eyes'], ['dance', 'Dance'], ['voice', 'Voice chat'], ['paw', 'Raise a paw in the Town Howl'], ['sound', 'Game sound'], ['menu', 'This menu']]]
 ]
 const THUMBS = [
   ['On foot', [['ring', 'Left thumb walks. Further out is faster; up to the lock keeps running'], ['look', 'Right thumb looks around, also while it holds a button'], ['jump', 'Jump. In the air: dive, or open the parachute'], ['low', 'Crouch, or slide on snow. Tap to stay low'], ['use', 'Whatever is near: pick up, sit, talk, get in']]],
@@ -33,13 +32,18 @@ const THUMBS = [
   ['In the games', [['slide', 'Karts drive by themselves: steer with the left thumb, hold to drift, let go for a push'], ['splat', 'Hold to shoot or throw, slide the thumb to aim']]]
 ]
 
+// The sheets behind the first one.
+const SHEETS = { options: 'Options', help: 'Help' }
+
+// What the start button opens: a short list as on a console, and behind it the settings and every control.
 export class Menu {
-  // `on` is told of { open, close, view, sound, full }.
-  constructor(root, { close, change, view, behind, sound, silent, extra = () => [] }) {
-    Object.assign(this, { root, change, view, behind, sound, silent, extra })
-    this.set = sane(read()); this.tab = device.by; this.open = false
-    const head = el('header'), tabs = this.tabs = el('div', 'tabs'), done = el('button', 'lead', 'Back to the valley')
-    done.onclick = close
+  // `ways`: what else can be done right now, as [words, deed]; `exit` leads back to the title.
+  constructor(root, { close, change, view, behind, sound, silent, exit, ways = () => [] }) {
+    Object.assign(this, { root, close, change, view, behind, sound, silent, exit, ways })
+    this.set = sane(read()); this.tab = device.by; this.open = false; this.sheet = ''
+    const head = el('header'), back = this.back = el('button', '', 'Back'), tabs = this.tabs = el('div', 'tabs')
+    this.title = el('h2')
+    back.onclick = () => this.turn('')
     tabs.setAttribute('role', 'tablist')
     for (const [by, name] of Object.entries(TABS)) {
       const b = el('button', '', name)
@@ -47,26 +51,55 @@ export class Menu {
       b.onclick = () => { this.tab = by; this.draw(); this.body.scrollTop = 0 }
       tabs.append(b)
     }
-    this.done = done
-    head.append(tabs, done)
+    head.append(back, this.title, tabs)
     this.body = el('div', 'body')
     root.append(head, this.body)
-    device.told.push(() => { if (this.open) { this.tab = device.by; this.draw() } })
+    device.told.push(() => { if (this.open && this.sheet) { this.tab = device.by; this.draw() } })
     change(this.set)
   }
   show(on) {
     this.open = on; this.root.hidden = !on
-    if (on) { this.tab = device.by; this.draw(); this.body.scrollTop = 0 }
+    if (on) this.turn('')
   }
+  // To one of the sheets, or back to the list, where the one it came from is chosen.
+  turn(sheet) {
+    const from = this.sheet
+    this.sheet = sheet; this.tab = device.by
+    this.draw(); this.body.scrollTop = 0
+    const at = sheet ? this.back : this.body.querySelector(`[data-sheet="${from}"]`) ?? this.body.querySelector('button')
+    if (device.by !== 'touch') at.focus({ preventScroll: true })
+  }
+  // One step back: true while there was one.
+  steps() { if (!this.sheet) return false; this.turn(''); return true }
   save(k, v) {
     this.set[k] = v
     try { localStorage.setItem(KEY, JSON.stringify(this.set)) } catch { /* private windows may refuse */ }
     this.change(this.set)
   }
   draw() {
-    const { tab, set } = this, list = el('div', tab === 'touch' ? 'deeds thumbs' : 'deeds'), own = el('div', 'own')
-    this.done.textContent = this.extra().some(([, , out]) => !out) ? 'Back to the game' : 'Back to the valley'
-    for (const b of this.tabs.children) b.setAttribute('aria-selected', b.dataset.by === tab)
+    const { sheet } = this
+    this.root.dataset.sheet = sheet
+    this.title.textContent = SHEETS[sheet] ?? 'Sunvale'
+    this.back.hidden = !sheet; this.tabs.hidden = sheet !== 'help'
+    for (const b of this.tabs.children) b.setAttribute('aria-selected', b.dataset.by === this.tab)
+    this.body.replaceChildren(sheet === 'help' ? this.deeds() : sheet ? this.own() : this.list())
+  }
+  list() {
+    const list = el('div', 'list'), put = (text, act, name = '') => { const b = el('button', name, text); b.onclick = act; list.append(b); return b }
+    put('Resume game', this.close, 'lead')
+    for (const [text, act] of this.ways()) put(text, act)
+    for (const [sheet, text] of Object.entries(SHEETS)) put(text, () => this.turn(sheet)).dataset.sheet = sheet
+    const faq = el('a', '', 'FAQ')
+    Object.assign(faq, { href: './faq.html', target: '_blank', rel: 'noopener', title: 'What Sunvale is and how it works, on a page of its own' })
+    // A browser opens no second page for a controller. Then it takes this one's place.
+    faq.onclick = () => { faq.target = navigator.userActivation?.isActive === false ? '_self' : '_blank' }
+    list.append(faq)
+    put('Exit game', this.exit)
+    return list
+  }
+  deeds() {
+    const { tab } = this, list = el('div', tab === 'touch' ? 'deeds thumbs' : 'deeds')
+    if (tab === 'pad') list.append(el('p', 'fine', this.strange ? 'This browser does not know the buttons of your controller. Chrome and Edge do.' : 'Connect a controller by cable or Bluetooth, then press any button.'))
     for (const [title, deeds] of tab === 'touch' ? THUMBS : DEEDS) {
       const part = el('div', 'part')
       part.append(el('h3', '', title))
@@ -78,6 +111,11 @@ export class Menu {
       }
       list.append(part)
     }
+    return list
+  }
+  // The settings, of whatever one plays with right now.
+  own() {
+    const { tab, set } = this, own = el('div', 'own')
     const slide = (k, text) => {
       const l = el('label', 'range'), i = el('input'), o = el('output'), [min, max] = RANGE[k], tell = () => { o.textContent = Math.round(set[k] * 100) + ' %' }
       Object.assign(i, { type: 'range', min, max, step: 0.05, value: set[k] }); i.setAttribute('aria-label', text)
@@ -89,23 +127,19 @@ export class Menu {
       i.type = 'checkbox'; i.checked = on; i.onchange = () => set(i.checked)
       l.append(el('span', '', text), i); own.append(l)
     }
-    // In a mini game: ways out of it, first of all.
-    const ways = el('div', 'ways')
-    for (const [text, act] of this.extra()) { const b = el('button', '', text); b.onclick = act; ways.append(b) }
-    if (ways.children.length) own.append(ways)
-    own.append(el('h3', '', 'Settings'))
-    if (tab === 'pad') own.append(el('p', '', this.strange ? 'This browser does not know the buttons of your controller. Chrome and Edge do.' : 'Connect it by cable or Bluetooth, then press any button.'))
+    own.append(el('h3', '', 'Controls'))
     slide(tab, { keys: 'Mouse speed', touch: 'Looking speed', pad: 'Looking speed' }[tab])
     if (tab === 'touch') slide('size', 'Button size')
     check('Climb low steps automatically', set.climb, v => this.save('climb', v))
     check('Invert up and down', set.flip, v => this.save('flip', v))
     if (tab === 'pad') check('Vibration', set.shake, v => this.save('shake', v))
+    own.append(el('h3', '', 'Picture and sound'))
     check('See yourself from behind', this.behind(), this.view)
+    if (document.fullscreenEnabled) check('Full screen', !!document.fullscreenElement, on => { (on ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen())?.catch?.(() => {}) })
     check('Game sound', !this.silent(), this.sound)
     check('Voices of dogs nearby', set.near, v => this.save('near', v))
     own.append(el('p', 'fine', 'Voices nearby go straight from browser to browser, so whoever is close could find out your internet address. Switched off, no other player can. The Town Howl works either way.'))
-    if (document.fullscreenEnabled) check('Full screen', !!document.fullscreenElement, on => { (on ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen())?.catch?.(() => {}) })
-    this.body.replaceChildren(list, own)
+    return own
   }
 }
 

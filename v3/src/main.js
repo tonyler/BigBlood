@@ -341,7 +341,9 @@ function catchMouse() {
 // The menu lies over the valley, which goes on.
 const menu = new Menu($('#menu'), {
   close: () => pause(false), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
-  extra: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : company.pie.in ? [['Leave Who Ate the Pie?', () => { pause(false); company.pie.wants('leave') }]] : [['I am stuck, back to the market', () => { pause(false); company.rescue({ ...START, foot: ground(START.x, START.z) }) }, true]],
+  // To the title. The page says goodbye, see onpagehide, and begins anew: nothing of this visit is left over.
+  exit: () => location.reload(),
+  ways: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : company.pie.in ? [['Leave Who Ate the Pie?', () => { pause(false); company.pie.wants('leave') }]] : [['Teleport to the village', () => { pause(false); company.rescue({ ...START, foot: ground(START.x, START.z) }) }]],
   change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size); company.net.voices?.allow(set.near) }
 })
 function pause(on) {
@@ -355,7 +357,7 @@ function pause(on) {
 $('#gear').onclick = () => pause(true)
 // How to begin, until the player has.
 const aside = $('aside')
-const FIRST = { keys: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'All controls']], pad: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'All controls']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
+const FIRST = { keys: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], pad: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
 const hint = () => { line(aside, FIRST[device.by]); if (!inside) line($('#ready'), device.by === 'pad' ? [['jump', 'Enter the valley']] : []) }
 device.told.push(hint)
 hint()
@@ -364,6 +366,7 @@ let began = false
 function begun() { if (began || !inside || page.waits) return; began = true; setTimeout(() => { aside.style.opacity = 0 }, 5000) }
 addEventListener('pointerdown', begun); addEventListener('keydown', begun)
 let strode = 0, freed = -1e9
+const WAY = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 const typing = a => !inside || a.target?.matches?.(WRITES)
 
 const turnView = () => { if (arcade.game?.inside || company.sniff.hides) return; if (walker.ride?.car || arcade.game === parkour) watch.outside = !watch.outside; else closet.view.click() }
@@ -372,12 +375,12 @@ onkeydown = a => {
   if (typing(a)) return
   if (a.code) device.use('keys')
   if (sheet()) { sheet().key(a); return }
-  if (a.code === 'Escape' && !a.repeat && !watch.dressing) { if (performance.now() - freed > 250) pause(!menu.open); return }
-  if (menu.open) return
+  if (a.code === 'Escape' && !a.repeat && !watch.dressing) { if (performance.now() - freed > 250 && !menu.steps()) pause(!menu.open); return }
+  if (menu.open) { const way = WAY[a.code]; if (way && !(way[0] && a.target?.type === 'range')) { a.preventDefault(); stepTo([$('#menu')], way) } return }
   // A button that was clicked must not take the space bar for itself.
   if (!watch.dressing && a.target?.matches?.('button,summary')) { a.target.blur(); if (a.code === 'Space' || a.code === 'Enter') a.preventDefault() }
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
-    if (a.code === 'KeyH' || a.code === 'Escape' && watch.dressing) { dressing(!watch.dressing); return }
+    if (a.code === 'Escape' && watch.dressing) { dressing(false); return }
     if (a.code === 'KeyV' && !watch.dressing) turnView()
     if (a.code === 'KeyN') speak(!company.mic.on)
   }
@@ -441,7 +444,6 @@ holds(jumpButton, 'up')
 jumpButton.addEventListener('pointerdown', () => { walker.jump = true })
 holds(useButton, 'use')
 useButton.addEventListener('pointerdown', () => { press.use = true })
-$('#dog').onclick = () => dressing(true)
 // What ends a race takes a longer press, so no thumb does it by mistake. Getting out of something takes one touch.
 const HOLD = 450
 let holding = 0
@@ -894,11 +896,11 @@ function controller(dt, t) {
   if (sheet()) { if (pad.step) stepTo([sheet().root], pad.step); if (hit.has('a')) pressed(); if (hit.has('b')) sheet().hide(); return }
   if (menu.open || watch.dressing) {
     const tabs = [...(menu.open ? menu : closet).tabs.children], k = hit.has('rb') - hit.has('lb')
-    if (k) { const at = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true'); const next = tabs[(at + k + tabs.length) % tabs.length]; next.click(); next.focus() }
+    if (k && !(menu.open && menu.tabs.hidden)) { const at = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true'); const next = tabs[(at + k + tabs.length) % tabs.length]; next.click(); next.focus() }
     if (pad.step) stepTo(menu.open ? [$('#menu')] : [$('#closet'), $('#moves')], pad.step)
     if (hit.has('a')) pressed()
     if (watch.dressing) watch.turn += pad.aside * dt * 2.6
-    if (hit.has('b')) menu.open ? pause(false) : dressing(false)
+    if (hit.has('b') && !menu.steps()) menu.open ? pause(false) : dressing(false)
     return
   }
   const k = menu.set.pad
@@ -931,7 +933,6 @@ function controller(dt, t) {
   if (hit.has('y')) press[pawed() || inviting() ? 'paw' : 'dance'] = true
   if (hit.has('down')) press.drop = true
   if (hit.has('left')) press.unpack = true
-  if (hit.has('right')) dressing(true)
   if (hit.has('rb') || hit.has('lb')) press.turn = hit.has('rb') ? 1 : -1
 }
 let last = 0, drawn = 0, tumbled = false, learned = notes, taught = 0, entered = 0
