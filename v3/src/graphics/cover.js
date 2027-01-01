@@ -231,7 +231,7 @@ export class Hiding {
       bounds: off,
       box: (o, { min: a, max: b }) => off(o, a.x, a.y, a.z, b.x, b.y, b.z),
       // A Huahua with its ears, tail and what it holds.
-      dog: ({ skin, ink, disc }, x, y, z) => off([skin, ink, disc], x - 1.1, y - 0.4, z - 1.1, x + 1.1, y + 1.9, z + 1.1)
+      dog: ({ skin, ink, disc, things }, x, y, z) => off([skin, ink, disc, ...things.flatMap(e => e.drawn ?? [])], x - 1.1, y - 0.4, z - 1.1, x + 1.1, y + 1.9, z + 1.1)
     }
   }
   look(camera, valley, ...all) {

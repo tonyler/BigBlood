@@ -346,7 +346,7 @@ export class Small {
     this.valley = valley; this.taps = valley.quality.taps; this.close = valley.quality.close ?? 1
     this.shared.murk = valley.uniforms.murk
     this.wear(colours(LOGO), true)
-    this.pool = []; this.echoes = []
+    this.pool = []; this.echoes = []; this.lent = []
     this.place = new Matrix4()
     this.hands = [0, 1].map(() => this.thing())
     // One for the walker, the others for friends who climb.
@@ -486,6 +486,9 @@ export class Small {
     const rope = dog?.cord(paws.held?.line) ?? paws.cord ?? borrowed(walker.climb)
     if (rope) this.string(rope, pen, eye)
     others.filter(({ body: { doing: d } }) => d.apart && (d.out || d.climb && d.climb < 3)).slice(0, 2).forEach((o, k) => { const cord = o.cord(o.body.doing.line); if (cord) this.string(cord, pen, eye, this.ropes[k + 1]) })
+    // What the things are drawn with in this picture: cover.js hides it together with who holds them.
+    for (const e of this.lent) e.drawn = null
+    this.lent.length = 0
     for (const e of [...dog ? [...paws.things.filter(e => !e.held), ...dog.things] : paws.things, ...others.flatMap(o => o.things)]) {
       // What is not in the picture, or a dot on a phone, is left out.
       if (!e.held) {
@@ -497,12 +500,13 @@ export class Small {
       const flat = e.shape === PART.shadow, wanted = free[flat ? 'flat' : 'solid']++
       let t = this.pool.filter(o => !!o.flat === flat)[wanted]
       if (!t) { t = this.thing(); if (flat) this.disc(t); this.pool.push(t) }
+      e.drawn = [t.body, t.ink]; this.lent.push(e)
       t.uniforms.lit.value = e.lit
       t.uniforms.bites.value = e.bites
       t.uniforms.on.value = e.on ? 1 : 0
       tinted(t.uniforms.tint.value, e.hue ?? 0xffffff)
       const m = e.frame.elements, away = e.held ? 0 : Math.hypot(m[12] - eye.x, m[13] - eye.y, m[14] - eye.z)
-      this.show(t, e.shape, e.frame, e.held, flat || away >= 30 || e.shape === FLAME ? 0 : e.held ? 1.7 * pen : Math.min(1, 2.2 / Math.max(away, 0.1)) * pen * (e.lit > 0 ? 1.9 : 1))
+      this.show(t, e.shape, e.frame, e.held, flat || away >= 30 * this.close || e.shape === FLAME ? 0 : e.held ? 1.7 * pen : Math.min(1, 2.2 / Math.max(away, 0.1)) * pen * (e.lit > 0 ? 1.9 : 1))
     }
     paws.hands.forEach((o, k) => {
       const t = this.hands[k], u = t.uniforms

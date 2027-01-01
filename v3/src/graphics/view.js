@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, DepthTexture, Float32BufferAttribute, 
 import { Valley } from './valley.js'
 import { Small } from './small.js'
 import { Icons } from './icons.js'
-import { Dog } from './dogs.js'
+import { Discs, Dog } from './dogs.js'
 import { Traces } from './traces.js'
 import { Built } from './built.js'
 import { Works } from './works.js'
@@ -379,7 +379,7 @@ export class View {
     this.hide(true)
     me.show(!this.sniff?.hides); me.disc.visible = false
     this.folk?.hide(true); this.guests.hide(true)
-    this.small.echo(me.things, this.valley.uniforms.waterY.value)
+    this.small.echo(me.things, this.valley.uniforms.waterY.value); this.discs()
     this.valley.update(renderer, camera, watch, clock, dt, paws.zoom, walker, watch.front > 0.5)
     this.hide(false)
     this.folk?.hide(false); this.guests.hide(false)
@@ -404,8 +404,11 @@ export class View {
     const near = others.filter(d => d.fire?.visible !== false && d.fire && d.things?.includes(d.fire)).slice(0, 4)
     torches.value.forEach((t, i) => { const d = near[i]; if (d) { v.copy(d.flame).applyMatrix4(view); t.set(v.x, v.y, v.z, 1) } else t.w = 0 })
   }
+  // The shadows under the dogs, of those who are in the picture about to be made.
+  discs() { for (const o of [this.valley.scene, this.live]) Discs.of(o).fill() }
   print(scene, lens = this.camera) {
     const { renderer } = this
+    this.discs()
     renderer.setRenderTarget(this.target)
     renderer.render(scene, lens)
     renderer.setRenderTarget(null)

@@ -39,6 +39,7 @@ test('alone: three, two, one, a time, and back to where one stood', () => {
   assert.ok(!a.result.record); assert.equal(a.result.was, 7.12)
   a.leave()
   assert.ok(!a.away); assert.deepEqual([a.walker.x, a.walker.foot, a.walker.z, a.walker.yaw], [5, 1, 6, 2])
+  assert.equal(a.result, null, 'the card with the result has nothing to show any more')
 })
 
 test('best times stay in the browser, and nonsense in there is not believed', () => {

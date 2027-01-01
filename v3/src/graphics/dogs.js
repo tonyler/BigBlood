@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
+import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SrcAlphaFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
 import { BONE, BONES, EAR, EYE, chin } from '../character/huahua.js'
 import { Body } from '../character/moves.js'
 import { CHOICES, LOGO, POT, POTS, colours, tidy } from '../character/looks.js'
@@ -195,8 +195,40 @@ void main(){
  c*=mix(mix(vec3(1),vec3(.62,.54,.67),gloom),room.rgb,room.a);
  color=vec4(air(c,placed,eye),0);
 }`
-const discVert = 'uniform mat4 stand;out vec2 at;void main(){at=position.xz;gl_Position=projectionMatrix*viewMatrix*stand*vec4(position,1.);}'
-const discFrag = 'uniform float weight;in vec2 at;out vec4 color;void main(){color=vec4(.16,.12,.21,weight*(1.-smoothstep(.15,1.,length(at))));}'
+const discVert = 'in vec4 spot;in float weight;out vec2 at;out float dark;void main(){at=position.xz;dark=weight;gl_Position=projectionMatrix*viewMatrix*vec4(position*spot.w+spot.xyz,1.);}'
+const discFrag = 'in vec2 at;in float dark;out vec4 color;void main(){color=vec4(.16,.12,.21,dark*(1.-smoothstep(.15,1.,length(at))));}'
+
+// The soft round shadows under all Huahuas of a scene, drawn in one go: one for each would cost a phone
+// as much as a house. Each Huahua keeps its own; `fill` takes those to be seen, right before a picture is made.
+export class Discs {
+  static of(scene) { return scene.userData.discs ??= new Discs(scene) }
+  constructor(scene) {
+    this.all = []
+    const g = this.geometry = new InstancedBufferGeometry(), flat = new PlaneGeometry(2, 2, 1, 1).rotateX(-Math.PI / 2)
+    g.setIndex(flat.index); g.setAttribute('position', flat.attributes.position)
+    this.room(32)
+    this.mesh = new Mesh(g, new ShaderMaterial({
+      glslVersion: GLSL3, vertexShader: discVert, fragmentShader: discFrag, transparent: true, depthWrite: false, side: DoubleSide,
+      blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor
+    }))
+    this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = -1
+    scene.add(this.mesh); this.fill()
+  }
+  room(many) {
+    this.geometry.dispose()
+    for (const [name, size] of [['spot', 4], ['weight', 1]]) this.geometry.setAttribute(name, new InstancedBufferAttribute(new Float32Array(many * size), size).setUsage(DynamicDrawUsage))
+  }
+  add() { const disc = { visible: false, x: 0, y: 0, z: 0, r: 0, weight: 0.5 }; this.all.push(disc); return disc }
+  fill() {
+    const seen = this.all.filter(d => d.visible), n = this.geometry.instanceCount = seen.length
+    this.mesh.visible = n > 0
+    if (!n) return
+    if (n > this.geometry.attributes.weight.count) this.room(n * 2)
+    const { spot, weight } = this.geometry.attributes
+    seen.forEach((d, i) => { spot.setXYZW(i, d.x, d.y, d.z, d.r); weight.setX(i, d.weight) })
+    spot.needsUpdate = weight.needsUpdate = true
+  }
+}
 
 // Beards go with the chin; the rest of the face stays with the head. A backpack
 // swings a little, all but the front of its straps.
@@ -280,11 +312,7 @@ export class Dog {
     const g = new BufferGeometry()
     this.skin = make(g, { vertexShader: vert, fragmentShader: frag, side: DoubleSide, uniforms: { ...this.uniforms, hull: { value: 0 } } })
     this.ink = make(g, { vertexShader: vert, fragmentShader: frag, side: DoubleSide, uniforms: { ...this.uniforms, hull: this.line } })
-    this.under = { stand: { value: new Matrix4() }, weight: { value: 0.5 } }
-    this.disc = make(new PlaneGeometry(2, 2, 1, 1).rotateX(-Math.PI / 2), {
-      vertexShader: discVert, fragmentShader: discFrag, uniforms: this.under, transparent: true, depthWrite: false, side: DoubleSide,
-      blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor
-    })
+    this.disc = Discs.of(scene).add()
     this.show(false)
   }
   show(on) { this.shown = this.skin.visible = this.ink.visible = this.disc.visible = on }
@@ -331,6 +359,8 @@ export class Dog {
     if (bare.shape) this.skin.geometry = this.ink.geometry = bare.shape
     return this.ready
   }
+  // Whether it is as fine as it is to be at a distance, see `sharpen`.
+  sharp(d) { const m = this.levels[UPTO.findIndex(far => d < far * this.close)]; return !!m && this.skin.geometry === m }
   // The right mesh for how large it is seen, `d` being its distance; the next finer one is made
   // ahead of time, until the clock says `until`. `least`: 1 or 2 when others are nearer and so many are
   // about that not all can be made of the finest.
@@ -365,8 +395,7 @@ export class Dog {
     const { place } = this, e = this.frame.elements
     e[13] = place.y + this.body.hop
     const high = Math.max(0, e[13] - place.floor), r = 0.30 * (1 + 0.25 * Math.max(0, this.look.weight)) * (1 + 0.5 * high)
-    this.under.stand.value.makeScale(r, 1, r).setPosition(place.x, place.floor + 0.012, place.z)
-    this.under.weight.value = 0.5 / (1 + 2.5 * high)
+    Object.assign(this.disc, { x: place.x, y: place.floor + 0.012, z: place.z, r, weight: 0.5 / (1 + 2.5 * high) })
   }
   update(dt, doing, pen, eye) {
     const { body, uniforms: u, place, moved: [a, b] } = this, e = this.frame.elements

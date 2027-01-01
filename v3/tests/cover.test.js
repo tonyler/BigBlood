@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Raycaster, Vector3 } from 'three'
-import { Cover, faces, floorOf, under } from '../src/graphics/cover.js'
+import { Cover, Hiding, faces, floorOf, under } from '../src/graphics/cover.js'
 import { open } from '../check/proof.js'
 
 const looking = (x, y, z, yaw = 0, pitch = 0, aspect = 2) => { const c = new PerspectiveCamera(54, aspect, 0.05, 1800); c.rotation.order = 'YXZ'; c.position.set(x, y, z); c.rotation.set(pitch, yaw, 0); c.updateMatrixWorld(); return c }
@@ -130,3 +130,9 @@ function blocked(o, to, l) {
   const h = o.map((v, i) => v + d[i] * t)
   return p.every((a, j) => { const b = p[(j + 1) % p.length]; return dot(cross(b.map((v, i) => v - a[i]), h.map((v, i) => v - a[i])), n) >= -1e-3 * dot(n, n) ** 0.5 })
 }
+test('What a Huahua behind a wall holds is hidden with it, and comes back with it', () => {
+  const h = new Hiding(), part = () => ({ visible: true }), held = { drawn: [part(), part()] }, dog = { skin: part(), ink: part(), disc: part(), things: [held, {}] }
+  const back = h.look(looking(0, 2, 0), {}, { veil: c => c.veil(wall(-5, 5, 0, 5, -10)) }, { behind: off => off.dog(dog, 0, 1, -20) })
+  const all = [dog.skin, dog.ink, dog.disc, ...held.drawn]
+  assert.ok(all.every(m => !m.visible)); back(); assert.ok(all.every(m => m.visible))
+})

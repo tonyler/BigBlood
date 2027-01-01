@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CHOICES, LOGO, POTS, TABS, colours, surprise, tidy } from '../src/character/looks.js'
 import { dress, shapeless } from '../src/character/wardrobe.js'
-import { Dog, short } from '../src/graphics/dogs.js'
+import { Discs, Dog, short } from '../src/graphics/dogs.js'
 import { BONES } from '../src/character/huahua.js'
 import { Body, Doing, MOVES } from '../src/character/moves.js'
 import { Scene, Vector3 } from 'three'
@@ -164,4 +164,20 @@ test('a shape made ahead for a dog nobody then looked at does not lie about', ()
   all(near * 2.4); assert.equal(some(), 'false,true,true', 'whoever walks on leaves nothing behind')
   all(near * 6.5); assert.equal(some(), 'false,true,true', 'what the chip has stays there')
   dog.clear()
+})
+test('The soft shadows under all Huahuas of a scene are one drawing, of those who are seen', () => {
+  const scene = new Scene(), dogs = Array.from({ length: 40 }, () => new Dog(scene, { uniforms: {} })), discs = Discs.of(scene), { mesh, geometry } = discs
+  assert.equal(scene.children.filter(m => m === mesh).length, 1)
+  assert.equal(scene.children.length, 81, 'a body and its outline each, and one for all shadows')
+  assert.equal(mesh.visible, false, 'nobody is there yet')
+  dogs.forEach((d, i) => { d.wear({}, '', true); d.stand(i, 2, -i, 0); d.follow(); d.show(i !== 3) })
+  discs.fill()
+  assert.equal(geometry.instanceCount, 39); assert.equal(mesh.visible, true)
+  const { spot, weight } = geometry.attributes
+  assert.deepEqual([spot.getX(3), +spot.getY(3).toFixed(3), spot.getZ(3)], [4, 2.012, -4], 'the next one takes the place of who is not seen')
+  assert.ok(weight.getX(38) > 0.4)
+  for (const d of dogs) d.hide(true)
+  discs.fill(); assert.equal(mesh.visible, false)
+  for (const d of dogs) d.hide(false)
+  discs.fill(); assert.equal(geometry.instanceCount, 39)
 })

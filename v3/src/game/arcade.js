@@ -67,7 +67,7 @@ export class Arcade {
   leave() {
     if (!this.game) return
     this.game.leave(this.walker); home(this.walker, this.home)
-    this.game = this.map = null; this.kind = ''; this.together = false
+    this.game = this.map = this.result = null; this.kind = ''; this.together = false
     this.turn('')
     this.events.push(['leave'])
   }

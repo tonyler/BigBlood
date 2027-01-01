@@ -47,6 +47,8 @@ export class Folk {
       if (performance.now() > until) return
     }
   }
+  // How many within sight are still being made; check/browser.mjs waits for them.
+  get late() { return this.near.filter(p => p.d < (p.house ? this.far * INDOORS : this.far) && !p.dog?.sharp(p.d)).length }
   // The mirror of the lake does without them.
   hide(away) { for (const p of this.people) if (p.dog && p.on) p.dog.hide(away) }
   behind(off) { for (const { dog, on, at: [x, y, z] } of this.people) if (dog && on) off.dog(dog, x, y, z) }

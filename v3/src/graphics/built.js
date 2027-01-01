@@ -492,7 +492,7 @@ export class Built {
     })
     const g = keep(village.street, { stays: true })
     this.street = firm(add(g, solid))
-    const shade = new Mesh(g, cast)
+    const shade = this.street.shade = new Mesh(g, cast)
     shade.matrixAutoUpdate = false
     valley.casting.add(shade); valley.shades.push(shade)
   }
@@ -519,6 +519,7 @@ export class Built {
     const { center: mid, radius } = this.street.geometry.boundingSphere, out = Math.hypot(eye.x - mid.x, eye.y - mid.y, eye.z - mid.z) - radius
     this.street.visible = !deep && haze.shows(this.street.geometry.boundingSphere, eye)
     if (this.street.visible) { plainer.suit(this.street, out); this.street.visible = stowed.ready(this.street.geometry) }
+    shades(this.street.shade, out, !deep)
     const under = !caves && eye.y < 0 && Math.max(Math.abs(eye.x), Math.abs(eye.z)) > 200
     for (const { at, lamps, deep: drowned, under: buried, reach, own, shell, shade, inside, blind } of this.ruins) {
       // What lies at the bottom of the sea only shows to whoever is down there, and from there one does not see far.
