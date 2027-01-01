@@ -85,7 +85,7 @@ try {
     const had = points(b); must(had > 500 && await on(b, 'q.now.right') === right, `right with a key: ${had} points`)
     await on(b, "q.says({do:'end'}),1"); await on(b, "q.says({do:'pick',n:1,a:" + right + "}),1"); await wait(1200); must(quiz.phase && points(b) === had, 'who does not host it cannot end it, and nobody answers afterwards')
     await a.run("[...document.querySelectorAll('#talk .foot button')].find(b=>b.textContent==='Next question')?.click()"); must(await until(() => quiz.n === 2, 4000) !== null, 'its host goes on')
-    must(await until(() => on(b, 'q.asks&&q.now.n===2')) !== null, 'the second question'); await b.run(`document.querySelectorAll('#talk .answers button')[${(quiz.now.right + 1) % 4}].click()`)
+    must(await until(() => on(b, 'q.asks&&q.now.n===2')) !== null, 'the second question'); await until(() => b.run("return document.querySelectorAll('#talk .answers button:enabled').length===4")); await b.run(`document.querySelectorAll('#talk .answers button')[${(quiz.now.right + 1) % 4}].click()`)
     must(await until(() => on(b, "q.now.phase==='show'&&q.now.n===2")) !== null && points(b) === had, 'wrong with a button: no points')
     await on(a, "q.wants('end'),1"); must(await until(() => on(b, '!q.on&&!s.view.board.map&&!s.view.board.mesh.visible')) !== null, 'over: the board is gone')
     for (const p of [a, b]) { await taps(p, 'KeyE'); must(await until(() => !p.dog().w.ride, 9000) !== null, `${p.name} gets up`) }
