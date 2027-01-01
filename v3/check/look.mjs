@@ -17,7 +17,9 @@ try {
     const [name, at] = a.split('='), [x, z, from = 180, far = 9, high = 3, floor = ground(x, z)] = at.split(',').map(Number), t = from * PI / 180
     const ex = x + sin(t) * far, ez = z - cos(t) * far, over = floor < ground(x, z) - 6 ? () => floor : ground, eye = Math.max(floor + high, over(ex, ez) + 0.5), back = far + 3, bx = x + sin(t) * back, bz = z - cos(t) * back
     const seen = { x: ex, z: ez, eye, yaw: atan2(x - ex, ez - z), pitch: atan2(floor + 0.8 - eye, hypot(ex - x, ez - z)) }
-    await p.run(`blind(true);if(!${!!process.env.PLAY})Object.assign(s.walker,{x:${bx},z:${bz},foot:${Math.max(over(bx, bz), floor)},rise:0});window.seen=${JSON.stringify(seen)};for(let i=0;i<40;i++)await __step(1);await new Promise(r=>setTimeout(r,400));await __step(20);blind(false);await __step(3)`)
+    await p.run(`blind(true);if(!${!!process.env.PLAY})Object.assign(s.walker,{x:${bx},z:${bz},foot:${Math.max(over(bx, bz), floor)},rise:0});window.seen=${JSON.stringify(seen)};for(let i=0;i<40;i++)await __step(1);await new Promise(r=>setTimeout(r,400));await __step(20)`)
+    if (over !== ground) await p.until('await __step(2);return s.view.under.done', 200, 'Carving the caves')
+    await p.run('blind(false);await __step(3)')
     const { data } = await p.ask('Page.captureScreenshot', { format: 'jpeg', quality: 85 }); await writeFile(`${folder}/${name}.jpg`, Buffer.from(data, 'base64')); console.log(name)
   }
   if (p.errors.length) console.log('errors:', p.errors.slice(0, 3))
