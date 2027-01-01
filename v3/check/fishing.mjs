@@ -13,9 +13,9 @@ const opens = async touch => {
   if (touch) { await p.ask('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await p.ask('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }, { name: 'hover', value: 'none' }] }) }
   await size(...touch ? [740, 340] : [1280, 720])
   await p.until('return!!window.sunvale', 200, 'the page')
-  await p.run(`window.s=sunvale;window.$=q=>document.querySelector(q);window.f=s.company.fishing;s.enter('Rex');blind(true);await __step(10)
-    const o=s.items.find(o=>o.at.x<-30&&o.at.x>-40&&Math.hypot(o.at.x+35.3,o.at.z-82.5)<0.6);Object.assign(s.walker,{x:o.at.x+0.3,z:o.at.z,foot:o.at.y+0.1,rise:0});await __step(20)
-    window.key=(code,on=true)=>window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}));blind(false);key('KeyE');await __step(3);key('KeyE',false);await __step(20);blind(true)
+  await p.run(`window.s=sunvale;window.$=q=>document.querySelector(q);window.f=s.company.fishing;s.enter('Rex');await __step(10)
+    const o=s.items.find(o=>o.at.x<-30&&o.at.x>-40&&Math.hypot(o.at.x+35.3,o.at.z-82.5)<0.6);Object.assign(s.walker,{x:o.at.x+0.3,z:o.at.z,foot:o.at.y+0.1,rise:0});await __step(6)
+    window.key=(code,on=true)=>window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}));key('KeyE');await __step(3);key('KeyE',false);await __step(20);blind(true)
     for(let i=0;i<64&&![0.4,0.6,0.8].every(c=>f.aims(c));i++)s.walker.yaw+=Math.PI/32;f.own.chance=()=>0.3;await __step(10)`)
   const shot = async (n, steps = 2) => { await p.run(`blind(false);await __step(${steps})`); const { data } = await p.ask('Page.captureScreenshot', { format: 'jpeg', quality: 85 }); await p.run('blind(true)'); writeFileSync(`${OUT}/${n}.jpg`, Buffer.from(data, 'base64')) }
   const step = (n = 1) => p.run(`await __step(${n})`), goes = async (ok, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { await step(1); if (await p.run(`return !!(${ok})`)) return true; await wait(20) } return false }
@@ -49,7 +49,7 @@ try {
     must(!p.errors.length, `no errors ${p.errors.slice(0, 2).join(' | ')}`)
     if (!only.includes('fish')) return
     // All of them, one after the other, seen from their side.
-    await p.run('key("KeyV");await __step(2);key("KeyV",false);s.walker.pitch=0.1;$("#catch").style.opacity=0;await __step(20)'); await p.size(640, 400); for (let i = 0; i < FISH.length; i++) { await p.run(`f.caught.set(f.id,{n:${i},cm:85,since:f.time-3.3});await __step(1)`); await p.shot(`fish-${String(i).padStart(2, '0')}`, 1) }
+    await p.run('key("KeyV");await __step(2);key("KeyV",false);s.walker.pitch=0.1;$("#catch").style.opacity=0;await __step(20)'); await p.size(640, 400); for (let i = 0; i < FISH.length; i++) { await p.run(`f.caught.set(f.id,{n:${i},cm:85,since:f.time-${i%2?1.4:4.4}});await __step(1)`); await p.shot(`fish-${String(i).padStart(2, '0')}`, 1) }
   }
   if (only.includes('phone')) await phone()
   if (only.includes('computer') || only.includes('fish')) await computer()

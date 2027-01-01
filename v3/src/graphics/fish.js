@@ -107,13 +107,14 @@ export class Fish {
       }
       const got = fishing.caught.get(id)
       if (!got || fish === SHOWN) continue
-      // It hangs by its nose, as large as it can be and still be looked at, and turns to show both sides.
+      // It hangs by its nose, as large as it can be and still be looked at, and shows the eye one side, then after a quick turn the other.
       const t = fishing.time - got.since, large = max(0.2, min(0.85, got.cm / 100)), up = min(1, t / 0.5), deep = 0.3 + 0.5 * (1 - up) * (1 - up), swing = 0.22 * sin(t * 2.6) * Math.exp(-t * 0.5)
       d.set(tip.x + swing * deep, tip.y - deep, tip.z)
       this.draws(tip, d, 0, eye)
       const o = shown[fish] ??= this.many(this.model(got.n), 1), nose = FISH[got.n].looks.reduce((m, o) => max(m, o.points && o.is !== 'top' ? max(...o.points.map(p => p[0])) : o.rx ? o.x + o.rx : -9), 0)
       fish++; o.geometry = this.model(got.n); o.count = 1
-      q.setFromEuler(e.set(0, t * 1.9, PI / 2 + swing + 0.1 * sin(t * 14) * Math.exp(-t * 0.8), 'YXZ'))
+      const turns = t / 3.2, late = max(0, turns % 1 - 0.75) * 4, side = Math.atan2(eye.x - d.x, eye.z - d.z) + PI * (Math.floor(turns) + late * late * (3 - 2 * late)) + 0.35 * sin(t * 1.7)
+      q.setFromEuler(e.set(0, side, PI / 2 + swing + 0.1 * sin(t * 14) * Math.exp(-t * 0.8), 'YXZ'))
       d.sub(a.set(nose * large, 0, 0).applyQuaternion(q))
       o.setMatrixAt(0, place.compose(d, q, size.setScalar(large))); o.instanceMatrix.needsUpdate = true
     }

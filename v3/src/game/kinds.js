@@ -95,7 +95,7 @@ export const KINDS = [
   // Wherever there is water: see game/fishing.js. Its middle is the grip, from there it is a good metre to the tip.
   {
     name: 'Fishing rod', places: [], shape: rod, half: [0.03, 0.25, 0.03], goods: true, colour: 'd9483f', radius: 0.05, lies: Math.PI / 2, even: true, floats: true, lands: 'grass',
-    hold: { at: [0.23, -0.2, -0.5], toes: [-0.24, -0.78, -0.57], back: [0.97, -0.13, -0.22], elbow: [0.4, -0.42, -0.06], fan: 0.1, thick: 0.34 }, seat: [0, 0, 0], turn: [0, 1.2, Math.PI / 2], size: 1,
+    hold: { at: [0.23, -0.2, -0.5], toes: [-0.24, -0.78, -0.57], back: [0.94, -0.13, -0.3], elbow: [0.4, -0.42, -0.06], fan: 0.1, thick: 0.34 }, seat: [0, 0, 0], turn: [0, 1.2, Math.PI / 2], size: 1,
     use: { does: 'hold', word: 'Cast', pose: { at: [0.2, -0.13, -0.46], toes: [-0.29, -0.31, -0.91], back: [0.95, -0.01, -0.3], elbow: [0.4, -0.4, -0.06], fan: 0.1, thick: 0.34 } }
   }
 ]
