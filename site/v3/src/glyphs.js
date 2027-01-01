@@ -13,7 +13,10 @@ export const GLYPHS = {
   // A dog flat in the air.
   dive: line('M9 17q10-9 22 1l8 7M29 28l10-3 0-10M8 28h11M6 36h9'),
   chute: both(CHUTE),
-  brake: both('<circle cx="24" cy="24" r="10"/><path d="M24 18v7M24 29.5v.1M10 11a19 19 0 0 0 0 26M38 11a19 19 0 0 1 0 26"/>'),
+  // The two pedals of a car.
+  gas: both('<rect x="14" y="5" width="20" height="38" rx="6"/><path d="M20 14h8M20 21.5h8M20 29h8"/>'),
+  brake: both('<rect x="6" y="11" width="36" height="25" rx="6"/><path d="M15.5 19v9M24 19v9M32.5 19v9"/>'),
+  turn: line('M15 14 5 24l10 10M33 14l10 10-10 10M5 24h13M43 24H30'),
   low: line('M12 11l12 12 12-12M24 23V6M12 32h24M12 40h24'),
   boost: line('M12 25 24 13l12 12M12 38l12-12 12 12'),
   use: both('<path d="M15 25V12a3 3 0 0 1 6 0v10V8a3 3 0 0 1 6 0v14V11a3 3 0 0 1 6 0v15q0 14-11 14-6 0-10-7l-5-8q3-3 8 0z"/>'),

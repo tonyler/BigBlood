@@ -41,7 +41,7 @@ Edit `v3/`, run the build, and commit both.
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
 | Playing together, with names and nearby voices | new in v3; own referee in `server/`, voices straight between browsers; Trystero (MIT) only for copies without a referee |
 | Land to buy, rent and build on, a Keplr wallet, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
-| Phones and tablets: sideways only; where the screen will not turn, a tap turns the page | new in v3 |
+| Phones and tablets: sideways only; held upright, the page lies on its side by itself | new in v3 |
 | Woods and jungle with many kinds of trees and low plants, four hamlets, dark caves with a city, two sunken cities, a village in the sky | new in v3, all drawn by code |
 | Snow with drifts, wind marks, ice and trodden trails; ragged borders between grass, earth, rock and snow | new in v3 |
 | Drawing: scenes, instancing, pond mirror, outlines, paper pass | rebuilt on Three.js |
@@ -55,19 +55,19 @@ Edit `v3/`, run the build, and commit both.
 - `src/slopemap.js`: the drawings of the sled runs in their shop
 - `src/closet.js`: the screen for dressing the Huahua, opened only before the mirror in Fur & Thread (owner); `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `greenery.js` whole trees and plants of the woods and the jungle, `skytown.js` what moves in the sky village, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` cars, boats and plane, `rally.js` a kart race through the open country, `karts.js` the karts, `sleds.js` the sleds and the avalanche, `boats.js` the drawings of the boats, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` what a sign is made of and how it is painted, `letters.js` its letters (`../fonts/sign-*`), `doodles.js`, `posters.js` and `pictures.js` what is drawn on it, `signwriter.js` paints all of them in a thread of its own, `closer.js` once more and larger when one stands before it, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
-- `src/stick.js`: the thumb stick and its lock; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/title.js`: the title with its logo and list, over the village; `src/menu.js`: the start menu with its options and help; `faq.html`: questions and answers, a page of its own; `src/glyphs.js`: the drawings on the touch buttons
+- `src/stick.js`: the thumb stick and its lock; `src/pedals.js`: gas and brake for the right thumb; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/first.js`: the title's list and the name, at work before the valley is loaded; `src/title.js`: the village behind it, and until that is there `title.webp`, a picture of the same view (`ONLY=still node check/title.mjs` makes it anew); `src/menu.js`: the start menu with its options and help; `faq.html`: questions and answers, a page of its own; `src/glyphs.js`: the drawings on the touch buttons
 - `src/world/plan.js` says where houses and streets are, `village.js` how the houses around the fountain are made, `quarter.js` those around the market, `upstairs.js` the flats above the older ones, `walls.js` walls, doors, windows, roofs, stairs
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
 - `src/land.js`: the sheet of the land office, `src/wallet.js` Keplr; `src/studio.js`: the Studio, `src/sketch.js` its small pictures, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
-- `src/wire.js`: the line to the referee, `src/voices.js` the voices between browsers; `src/net.js`: the microphone, and the connection of copies without a referee; `src/company.js`: ties the other players to the game; `src/lobby.js`: the name screen, the list of players and the names above heads
+- `src/wire.js`: the line to the referee, `src/voices.js` the voices between browsers; `src/net.js`: the microphone, and the connection of copies without a referee; `src/company.js`: ties the other players to the game; `src/lobby.js`: the list of players and the names above heads
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
 
 The game picks its own graphics: `src/graphics/quality.js` looks at the graphics chip, the kind of device, its cores and
 memory, `pace.js` adjusts while one plays, and the next visit starts from what the device managed. For tests only,
 `?quality=high` (or `low`, …) fixes the grade.
-`src/loading.js` shows the card at the start. The world is built in short steps behind it, the map and the clothes in
-threads (`world/mapper.js`, `character/tailor.js`), and all paints are made before the name screen opens.
+The title is there at once. The world is built in short steps behind it, the map and the clothes in threads
+(`world/mapper.js`, `character/tailor.js`). Only whoever presses Play before it is ready sees the loading card (`src/loading.js`).
 In the browser console, `sunvale.report()` shows frame times and `sunvale.stand(x, z, yaw, pitch)` moves you.
 
 ## The valley and its keys
@@ -121,7 +121,7 @@ floor, the ceiling and the rock of all of them; feet, wheels and wings all read 
 A plane wedged between stones works itself free after a moment.
 
 In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` buys one on the real test network,
-`node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title. `node check/live.mjs` has two players meet in the published game. `node check/look.mjs` takes pictures of places in the valley.
+`node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title, `node check/drive.mjs` drives with two thumbs. `node check/live.mjs` has two players meet in the published game. `node check/look.mjs` takes pictures of places in the valley.
 
 In the village are the houses for the small games: parkour (32 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and
 dodgeball (6 courts), alone or together.
@@ -183,7 +183,7 @@ A click takes the mouse, Esc gives it back and opens the menu. The valley goes o
 | Controller (Xbox names) | On foot | Driving | Flying |
 | --- | --- | --- | --- |
 | Left stick, pressed | walk, sprint | steer | turn, power |
-| Right stick | look | look round | steer |
+| Right stick | look | look round, without steering | steer |
 | A | jump, dive, open the parachute | handbrake | |
 | B | crouch | | |
 | X | pick up, sit, talk, get in | get out | get out |
@@ -196,9 +196,17 @@ A click takes the mouse, Esc gives it back and opens the menu. The valley goes o
 Any controller the browser calls `standard` works: plug it in or pair it, and press a button. The screen then shows the
 signs of its maker (PlayStation, Switch; for all others those of Xbox). Menus, wardrobe and the name screen can be used with it, except typing a name.
 
-On a touch screen the left thumb walks and steers. Pushed past the ring the dog runs; pushed up to the lock and let go,
-it keeps running, driving or flying, and the right thumb steers by looking. A new touch on the left side ends it. The
-buttons carry drawings instead of words, or the picture of the thing they are about with a small sign: up takes, down
+On a touch screen the left thumb walks. Pushed past the ring the dog runs; pushed up to the lock and let go, it keeps
+running, and the right thumb steers by looking. A new touch on the left side ends it.
+
+In every vehicle the left thumb only steers, left and right; in a plane it also climbs and dives, and let go it levels out.
+The right thumb has the pedals: gas in the corner, brake (then reverse) beside it. It can roll from one to the other, both
+at once swing the tail round, and the gas slid up and let go stays on until a pedal is touched. Karts drive by themselves:
+there the big button drifts. A free thumb looks round without steering. Getting out (in a race alone: Restart) is one touch
+at the top beside the menu, far from both thumbs, so nobody does it by mistake. `node check/drive.mjs` tries all of it with
+real touches.
+
+The buttons carry drawings instead of words, or the picture of the thing they are about with a small sign: up takes, down
 drops, an arrow throws. A thumb that holds a button looks around as well when it slides, so nobody needs a third hand.
 Pushed against something low, the dog climbs it by itself. Button size, look speed and that help are in the menu.
 
@@ -341,5 +349,5 @@ For a quiz or a task, `about(item)` in `src/game/kinds.js` gives the name and th
 - Night is not built. The lighter shows best in the shade and in the caves.
 
 - Sunvale is a walking game. It has no wall-running, mid-air boost or launch momentum, and neither does the original.
-- A page can turn the screen by itself only where the browser allows it (Android). iPhones, and browsers inside other apps, do not: turn the phone, or tap the screen that asks for it, and the page itself lies down on its side (`src/sideways.js`). iPhones need iOS 16.4 or later. Not tried on a real iPhone yet.
+- A page can turn the screen by itself only where the browser allows it (Android). iPhones, and browsers inside other apps, do not: there the page itself lies on its side whenever the phone is held upright, from the first moment and without a word (`src/sideways.js`). iPhones need iOS 16.4 or later. Not tried on a real iPhone yet.
 - Checked in Chrome with software drawing. Speed on real graphics cards and phones is not measured yet, and controllers were only simulated.

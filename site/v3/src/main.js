@@ -43,6 +43,7 @@ import { Talk } from './talk.js'
 import { Case } from './case.js'
 import { WRITES, page } from './sideways.js'
 import { Stick } from './stick.js'
+import { Pedals } from './pedals.js'
 import { Low, Pad } from './pad.js'
 import { DRAWS, glyph, thing } from './glyphs.js'
 import { device, line } from './prompts.js'
@@ -338,7 +339,7 @@ function pack() {
 const keys = new Set(), pointers = new Map()
 let dx = 0, dy = 0, press = {}, gaze = [0, 0]
 const hud = $('#hud'), help = $('#help'), gauge = $('#gauge'), nav = $('nav')
-const act = $('#act'), toss = $('#throw'), useButton = $('#use'), jumpButton = $('#jump'), lowButton = $('#crouch'), boost = $('#sprint')
+const act = $('#act'), toss = $('#throw'), useButton = $('#use'), jumpButton = $('#jump'), lowButton = $('#crouch'), boost = $('#sprint'), gasPedal = $('#gas'), brakePedal = $('#brake')
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
 // A mouse has to be caught, so that it can turn without end. Just after Escape the browser
 // refuses for a second: ask once more then.
@@ -371,12 +372,15 @@ const title = new Title(walker)
 // How to begin, until the player has.
 const aside = $('aside')
 const FIRST = { keys: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], pad: [['move', 'Walk'], ['look', 'Look'], ['jump', 'Jump'], ['interact', 'Use things'], ['menu', 'Menu and help']], touch: [['', 'Left thumb walks'], ['', 'Right thumb looks']] }
+// The first time in each kind of vehicle.
+const THUMBS = { car: [['', 'Left thumb steers'], ['', 'Right thumb: gas and brake']], kart: [['', 'Left thumb steers'], ['', 'Hold the big button in a bend, then let go']], plane: [['', 'Left thumb flies'], ['', 'Right thumb: power']] }
+let hinted = 0
 const hint = () => { line(aside, FIRST[device.by]); if (!inside) line($('#ready'), device.by === 'pad' ? [['jump', 'Choose']] : []) }
 device.told.push(hint)
 hint()
 // It leaves a while after the first touch of anything.
 let began = false
-function begun() { if (began || !inside) return; began = true; setTimeout(() => { aside.style.opacity = 0 }, 5000) }
+function begun() { if (began || !inside) return; began = true; hinted = setTimeout(() => { aside.style.opacity = 0 }, 5000) }
 addEventListener('pointerdown', begun); addEventListener('keydown', begun)
 let strode = 0, freed = -1e9
 const typing = a => !inside || a.target?.matches?.(WRITES)
@@ -421,7 +425,7 @@ onkeyup = a => {
 // Using can last as long as the key, the right mouse button or the touch button is down.
 const USE = ['KeyF', 'right', 'use']
 // Looking away stops the dog, and it keeps what it holds.
-function letGo() { keys.clear(); pointers.clear(); walker.jump = false; dx = dy = 0; stick.free(); stick.lock(false); low.stays = false; press.calm = true }
+function letGo() { pedals.off(); keys.clear(); pointers.clear(); walker.jump = false; dx = dy = 0; stick.free(); stick.lock(false); low.stays = false; press.calm = true }
 onblur = letGo
 document.onvisibilitychange = () => { if (document.hidden) press.calm = true; else company.net.wakes?.() }
 // Escape gives the mouse back, and that is when a player wants the menu.
@@ -436,7 +440,7 @@ const swipe = (p, px, py, time) => {
   dx += u * k; dy += w * k * (menu.set.flip ? -1 : 1)
   p.x = px; p.y = py; p.time = time
 }
-for (const b of nav.children) {
+for (const b of nav.children) if (b !== gasPedal && b !== brakePedal) {
   b.addEventListener('pointerdown', a => { if (a.isTrusted) b.setPointerCapture(a.pointerId); const [x, y] = page.at(a); thumbs.set(a.pointerId, { x, y, time: a.timeStamp, off: false }) })
   b.addEventListener('pointermove', a => {
     const p = thumbs.get(a.pointerId), [x, y] = page.at(a)
@@ -451,24 +455,15 @@ const holds = (button, key) => {
   button.onpointerdown = () => { keys.add(key) }
   button.onpointerup = button.onlostpointercapture = button.onpointercancel = () => keys.delete(key)
 }
+const pedals = new Pedals([[gasPedal, 'gas'], [brakePedal, 'back']], { keys, at: a => page.at(a), lock: on => stick.lock(on), locks: () => !!walker.ride?.car })
 holds(boost, 'run')
 holds(lowButton, 'low')
 holds(jumpButton, 'up')
 jumpButton.addEventListener('pointerdown', () => { walker.jump = true })
 holds(useButton, 'use')
 useButton.addEventListener('pointerdown', () => { press.use = true })
-// What ends a race takes a longer press, so no thumb does it by mistake. Getting out of something takes one touch.
-const HOLD = 450
-let holding = 0
-const lets = () => { clearTimeout(holding); holding = 0; act.classList.remove('filling') }
-act.onpointerdown = () => {
-  const deed = action()[1]
-  if (!guarded()) { press[deed] = true; return }
-  lets(); act.classList.add('filling')
-  holding = setTimeout(() => { lets(); if (guarded() && action()[1] === deed) { press[deed] = true; navigator.vibrate?.(25) } }, HOLD)
-}
-act.addEventListener('pointerup', () => { if (holding) { chat.firstChild.textContent = action()[0]; chat.lastChild.textContent = 'Keep the button pressed'; spoken = performance.now() + 1800 } })
-for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) act.addEventListener(end, lets)
+// Getting out and starting again take one touch; their button stands away from both thumbs, see `leaving`.
+act.onpointerdown = () => { press[action()[1]] = true }
 toss.onpointerdown = () => { if (arcade.game?.reload) arcade.game.reload(); else press.down = true }
 toss.onpointerup = () => { press.up = true }
 toss.onpointercancel = () => { press.calm = true }
@@ -823,13 +818,19 @@ function words(t) {
   document.body.classList.toggle('steering', walker.ride?.seat === 0)
   document.body.classList.toggle('karting', car?.family === 'kart')
   document.body.classList.toggle('bursting', tank)
-  document.body.classList.toggle('guarded', guarded())
-  jumpButton.hidden = !!car?.flying                    // nothing to brake with up there
+  document.body.classList.toggle('wheeling', stick.wheel)
+  document.body.classList.toggle('leaving', !!car && !arcade.away || guarded())
+  jumpButton.hidden = !!car && car.family !== 'kart'
+  const drives = !!car && walker.ride.seat === 0
+  gasPedal.hidden = !drives || car.family === 'kart'; brakePedal.hidden = !drives
+  if (!drives) pedals.off()
+  if (drives && device.by === 'touch' && !shown['thumbs' + car.family]) { shown['thumbs' + car.family] = true; line(aside, THUMBS[car.family] ?? THUMBS.car); aside.style.opacity = 1; clearTimeout(hinted); hinted = setTimeout(() => { aside.style.opacity = 0 }, 5000) }
+  if (gasPedal.stays !== (drives && stick.locked)) { gasPedal.stays = drives && stick.locked; gasPedal.setAttribute('aria-pressed', gasPedal.stays) }
   boost.hidden = car?.family !== 'plane' && !tank || walker.ride.seat !== 0
   useButton.hidden = arcade.away ? (!horn || tank) && !fight && !kicks : horn ? false : !use || !!car || !!walker.climb || !!rope && (rope.hang || !rope.out && !hand.edge)
   if (device.by !== 'touch') return
   // In the air the same button does what comes next.
-  const [does, drawn] = tank ? ['Swing round', 'slide'] : car?.family === 'kart' ? ['Drift', 'slide'] : car ? ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
+  const [does, drawn] = tank ? ['Swing round', 'slide'] : car?.family === 'kart' ? ['Drift', 'slide'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
   paint(jumpButton, does, drawn)
   if (lowButton.stays !== low.stays) { lowButton.stays = low.stays; lowButton.setAttribute('aria-pressed', low.stays) }
   const [word] = action(), [badge, what] = word === 'Drop' ? ['drop', held] : ['Pick up', 'Put on'].includes(word) ? ['take', hand.near] : []
@@ -852,6 +853,7 @@ function paint(button, word, name, item, badge) {
   if (button.shows !== now) { button.shows = now; button.innerHTML = item ? thing(view.icons.of(item), badge) : glyph(name) }
   if (button.says !== word) { button.says = word; button.setAttribute('aria-label', word) }
 }
+gasPedal.innerHTML = glyph('gas') + stick.el.querySelector('svg').outerHTML.replace('<svg', '<svg class="hold"'); brakePedal.innerHTML = glyph('brake')
 paint(lowButton, 'Crouch', 'low'); paint(boost, 'Boost', 'boost')
 // The sound code reads the walker from numbered places, as the first Sunvale laid them out.
 const FLOORS = { road: 'rock', paving: 'rock', snow: 'snow', sand: 'dirt', earth: 'dirt' }
@@ -880,7 +882,7 @@ function listen(dt) {
 
 // ---- One frame ---------------------------------------------------------------
 const times = [], down = (...any) => any.some(k => keys.has(k) || pad.does.has(k)) ? 1 : 0
-let calmly = 0
+let calmly = 0, flies = false
 // What the controller asks for, in the same words as keys and touch buttons. On foot the
 // triggers use and throw; in a ride they are brake and gas.
 pad.does = new Set()
@@ -957,7 +959,7 @@ function frame(t) {
   controller(dt, t)
   if (document.pointerLockElement || !playing()) calmly = t + 1500
   // Braking, crouching and falling over end what was locked.
-  if (stick.locked && (walker.tumble || walker.climb || walker.ride && !own || down('KeyC', 'low') || own && !own.flying && own.family !== 'kart' && walker.up)) stick.lock(false)
+  if (stick.locked && (walker.tumble || walker.climb || walker.ride && !own || down('KeyC', 'low') || own && !own.flying && own.family !== 'kart' && walker.up || own && down('back'))) stick.lock(false)
   walker.sprint = down('ShiftLeft', 'ShiftRight', 'dash', 'run') || !own && stick.runs ? 1 : 0
   const slid = low.slid; low.slid = walker.sliding
   walker.crouch = low.read(down('KeyC', 'low') > 0, walker.jump || walker.sprint > 0 || walker.swimming || !!walker.ride || !!walker.tumble || !!walker.dive || slid && !walker.sliding, dt)
@@ -968,18 +970,31 @@ function frame(t) {
   // Through binoculars the same turn of the hand moves the view less.
   dx /= paws.zoom; dy /= paws.zoom
   const rode = !!walker.ride?.car
-  stick.wheel = own?.family === 'kart'
+  stick.drives = !!own; stick.wheel = !!own && own.family !== 'plane'
   let { x, y } = stick.read(!!own)
-  // One thumb is enough for a kart: it drives by itself, and the thumb pulled straight back brakes.
+  const tips = stick.held ? y : 0
+  if (own) y = stick.locked ? 1 : 0
+  // One thumb is enough for a kart: it drives by itself, and the brake is there when it is needed.
   // The other thumb drifts; what it does besides must not turn the view, or the kart would follow.
-  if (stick.wheel && device.by === 'touch') { dx = dy = 0; if (arcade.phase !== 'count') y = y < 0 ? -1 : own.tank !== undefined && !stick.held ? 0 : 1 }
+  const gas = down('gas') > 0, back = down('back') > 0, kart = own?.family === 'kart'
+  if (kart && device.by === 'touch') { dx = dy = 0; y = back ? -1 : arcade.phase === 'count' || own.tank !== undefined && !stick.held ? 0 : 1 }
+  else if (own) {
+    // Both pedals at once are the handbrake: its tail comes round.
+    if (gas || back) y = gas && back ? 0 : gas ? 1 : -1
+    if (own.family === 'plane' && device.by === 'touch') {
+      // The left thumb flies: up climbs, down dives, and let go it levels out. A look with the other thumb leads as well, until then.
+      const tilt = to => { walker.pitch += (to - walker.pitch) * (1 - Math.exp(-dt * 3.2)) }
+      if (dx || dy) flies = false
+      if (stick.held) { flies = true; tilt(tips * 0.8 + 0.02) } else if (flies) tilt(0.02)
+    }
+  }
   const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
   walker.now = arcade.away && !arcade.judged ? 0 : company.now(); company.before(dt); pair.before(arcade.away ? [] : company.friends)
   if (!arcade.away) thicket.update(walker.x, walker.z)
   spots.update(walker, dt)
-  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint || own?.tank !== undefined && playing() && down('fire') > 0 ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
+  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying || gas && back ? 1 : 0, free: device.by !== 'keys', boost: walker.sprint || own?.tank !== undefined && playing() && down('fire') > 0 ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
   if (own) walker.jump = false
   if (rode && !walker.ride) watch.outside = outside()
   if (!arcade.away) { heart.update(dt, walker, company.friends, rides.list); ages.update(dt, items, [walker, ...company.friends]) }

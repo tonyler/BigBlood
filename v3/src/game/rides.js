@@ -507,10 +507,13 @@ export class Rides {
     this.walls(walker, dt)
   }
   // What the driver asks of the ride, by keys and by looks.
-  wants(dt, walker, { gas = 0, steer = 0, brake = 0, boost = 0, turned = false }) {
+  // `free`: thumbs steer, and the view looks round without turning the wheel.
+  wants(dt, walker, { gas = 0, steer = 0, brake = 0, boost = 0, turned = false, free = false }) {
     const { ride } = walker, r = ride.car
     if (r.family === 'plane') { walker.yaw += steer * dt * 1.4; return { gas, brake, steer: 0, boost, aim: { yaw: walker.yaw, pitch: walker.pitch } } }
-    if (r === this.guest) {
+    ride.round = free && ride.still < 1.2 && r !== this.guest
+    if (free) ride.hand = 0.7
+    else if (r === this.guest) {
       // The view stays behind a kart, unless the hand on the mouse steers.
       ride.free = turned ? 0.5 : max(0, (ride.free ?? 0) - dt)
       ride.hand = steer || !ride.free || r.stun || r.dizzy || r.pilot ? 0.7 : 0
@@ -567,7 +570,7 @@ export class Rides {
     if (ride.way) walker.yaw += turn
     else if (driver) {
       // It goes where the driver looks. Steered by keys, the eyes turn along and look ahead again.
-      if (ride.hand) walker.yaw += turn + near(mine.yaw - walker.yaw) * (1 - exp(-dt * 3))
+      if (ride.hand) walker.yaw += turn + (ride.round ? 0 : near(mine.yaw - walker.yaw) * (1 - exp(-dt * 3)))
       if (ride.still > 1.4 && abs(mine.speed) > 1.5) walker.pitch += (-0.12 - walker.pitch) * (1 - exp(-dt * 1.3))
     } else if (!pilot) {
       // The eyes turn along, and look ahead again after a while.

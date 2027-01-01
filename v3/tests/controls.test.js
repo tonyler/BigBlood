@@ -98,6 +98,19 @@ test('let go of the steering key and the truck keeps its new way', () => {
     assert.ok(most > 0.05 && end > most * 0.85, `turned ${most.toFixed(2)}, kept ${end.toFixed(2)}`)
   }
 })
+test('with thumbs a look round does not turn the wheel, and the view comes back behind the truck', () => {
+  const { w, rides, t } = road(11), from = t.yaw
+  for (let i = 0; i < 40; i++) { w.yaw += 0.02; rides.update(1 / 60, w, { gas: 0.6, turned: true, free: true }) }
+  assert.ok(Math.abs(near(t.yaw - from)) < 0.03 && near(w.yaw - t.yaw) > 0.6, `car ${near(t.yaw - from).toFixed(3)}, view ${near(w.yaw - t.yaw).toFixed(2)}`)
+  for (let i = 0; i < 200; i++) rides.update(1 / 60, w, { gas: 0.6, free: true })
+  assert.ok(Math.abs(near(w.yaw - t.yaw)) < 0.1)
+})
+test('getting out is far from the thumbs, and takes one touch', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
+  assert.match(page, /\.by-touch\.leaving #act\{position:fixed;[^}]*top:max/)
+  assert.match(main, /toggle\('leaving', !!car && !arcade\.away \|\| guarded\(\)\)/)
+  assert.match(main, /act\.onpointerdown = \(\) => \{ press\[action\(\)\[1\]\] = true \}/)
+})
 test('driving and walking are even on fast screens too', () => {
   for (const hz of [75, 144]) {
     let seed = 7; const uneven = () => 1 / hz + ((seed = seed * 16807 % 2147483647) / 2147483647 - 0.5) * 0.0005, { w, rides, t } = road(13)
