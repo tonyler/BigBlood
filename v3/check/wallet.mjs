@@ -16,7 +16,7 @@ try {
   const stands = async () => { await p.until('return!!window.sunvale', 200, 'the page'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true }); await size(1100, 620)
     await p.run(`window.s=sunvale;window.w=s.walker;window.$=q=>document.querySelector(q);await __step(3);blind(true);let t=performance.now();setInterval(()=>{const n=performance.now();if(n-t<30)return;__now(Math.min(100,n-t));t=n},8)
       window.press=text=>{const b=[...document.querySelectorAll('.account button')].find(b=>b.textContent.includes(text)&&b.offsetParent);if(!b||b.disabled)throw Error('no button '+text);b.click()};window.word=()=>$('.account .said')?.textContent??''
-      window.menu=()=>{if($('#menu').hidden)dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}))};window.sheet=()=>{menu();[...$('#menu').querySelectorAll('[data-sheet=wallet]')][0].click()}`) }
+      window.menu=()=>{if($('#menu').hidden)$('#gear').click()};window.sheet=()=>{menu();$('#menu [data-sheet=wallet]').click()}`) }
   const again = async clean => { if (clean) await p.run('localStorage.clear()'); await p.ask('Page.reload'); await wait(1500); await stands() }
   const plays = async name => { await p.run(`$('#name input').value='${name}';$('#name').requestSubmit();await __step(3)`); await p.until('return s.company.net.up', 40, 'the referee') }
   const says = async (word, seconds = 20) => { const ok = await p.until(`return word().includes(${JSON.stringify(word)})`, seconds, word).then(() => true, () => false); must(ok, 'it says: ' + (ok ? '' : `not “${word}” but `) + await p.run('return word()')) }
