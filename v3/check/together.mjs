@@ -103,7 +103,7 @@ try {
     must(await until(() => m.jobs[0].done, PIE.work * 1000 + 6000) !== null, 'a job is done with one key'); must(await until(() => on(w, 'q.open.length===q.now.me.jobs.length-1')) !== null, 'and crossed out on the page')
     longer(); pie.calm = 0; for (const p of [a, b]) await on(p, 'q.calm=0,1'); at(w, r.at[0], r.at[2] + 1.9); await wait(1500); await on(w, "q.wants('call'),1"); must(await until(() => on(a, 'q.votes')) !== null && await until(() => on(b, 'q.votes')) !== null, 'the bell of the baker: all may vote'); longer()
     must(await apart(a) < 0.5 && await apart(b) < 0.5, 'and stand in the ring, on the page as at the referee')
-    const names = (p, who) => p.run(`[...document.querySelectorAll('#case .answers button')][s.company.pie.others.indexOf('${who.id}')].click()`), other = [a.dog(), b.dog(), c].find(o => o !== t && o !== w.dog())
+    const names = async (p, who) => { await until(() => p.run("return !!document.querySelector('#case .answers button')")); await p.run(`[...document.querySelectorAll('#case .answers button')][s.company.pie.others.indexOf('${who.id}')].click()`) }, other = [a.dog(), b.dog(), c].find(o => o !== t && o !== w.dog())
     await names(w, other); must(await until(() => m.vote === other.id) !== null, 'a button names a dog'); await wait(400); await names(w, t); must(await until(() => m.vote === t.id) !== null, 'and the vote can be changed')
     for (const p of [a, b]) if (p !== w) await names(p, p.dog() === t ? other : t); if (c === t) says({ do: 'vote', n: 0 }); else says({ do: 'vote', n: t.id })
     must(await until(() => on(w, "q.phase==='end'&&q.now.over.why==='named'")) !== null, 'the thief is caught'); judge.leave(c.id)
