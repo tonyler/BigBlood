@@ -90,7 +90,8 @@ try {
     must(await until(() => on(b, 'q.asks&&q.now.n===2')) !== null, 'the second question'); await until(() => b.run("return document.querySelectorAll('#talk .answers button:enabled').length===4")); await b.run(`document.querySelectorAll('#talk .answers button')[${(quiz.now.right + 1) % 4}].click()`)
     must(await until(() => on(b, "q.now.phase==='show'&&q.now.n===2")) !== null && points(b) === had, 'wrong with a button: no points')
     await on(a, "q.wants('end'),1"); must(await until(() => on(b, '!q.on&&!s.view.board.map&&!s.view.board.mesh.visible')) !== null, 'over: the board is gone')
-    for (const p of [a, b]) { await taps(p, 'KeyE'); must(await until(() => !p.dog().w.ride, 9000) !== null, `${p.name} gets up`) }
+    // Its maker was up on the stage and stands already.
+    await wait(1000); for (const p of [a, b]) { if (await p.run('return!!w.ride')) await taps(p, 'KeyE'); must(await until(() => p.run('return!w.ride'), 9000) !== null && await until(() => !p.dog().seat, 9000) !== null, `${p.name} stands again`) }
   })
   await part('pie', async () => {
     const { JOBS, PIE } = await import('../src/game/bakery.js'), { floor } = await import('../src/game/hideaway.js'), { pie } = judge, { folk } = judge.world.town, on = (p, what) => p.run(`const q=s.company.pie;return ${what}`), at = (p, x, z) => puts(p, x, z, floor(judge.world.walls.blocks, x, z) ?? undefined)
