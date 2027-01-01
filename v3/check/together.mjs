@@ -142,7 +142,7 @@ try {
   })
   await part('fish', async () => {
     const { KINDS } = await import('../src/game/kinds.js'), [, x, y, z] = judge.world.town.wares.find(w => KINDS[w[0]].name === 'Fishing rod' && w[1] < -30); for (const p of [a, b]) puts(p, x + (p === b ? 1 : 0.3), z, y + 0.1); await wait(1500)
-    await a.run('await tap("KeyE")'); must(await until(() => a.run('return s.company.fishing.may'), 8000) !== null, 'the rod is in its paw')
+    await a.run('await tap("KeyE")'); must(await until(() => a.run('return s.company.fishing.may'), 8000) !== null, `the rod is in its paw: ${await a.run('const o=s.hand.held;return[w.x,w.foot,w.z,w.swimming,o?.kind,s.hand.near?.kind,s.spots.near?.does].join()')}`)
     // It turns until water lies before it.
     must(await a.run('const f=s.company.fishing;for(let i=0;i<64;i++){if([0.4,0.6,0.8].every(c=>f.aims(c)))return true;w.yaw+=Math.PI/32}return false'), 'water lies within reach')
     await a.run('key("KeyF")'); await wait(700); await a.run('key("KeyF",false)'); const lines = judge.fishing.waters.lines
