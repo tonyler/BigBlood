@@ -10,6 +10,7 @@ test('The published page runs only its own scripts, and says so before the first
   assert.deepEqual(run, ["'self'", ...marks(html)], 'each script that stands in the page is known by its mark'); assert.equal(marks(html).length >= 2, true)
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<link') && html.indexOf('Content-Security-Policy') < html.indexOf('<script'))
   assert.ok(!/unsafe-eval|script-src[^;]*unsafe-inline|script-src[^;]*\*/.test(own)); assert.ok(!/\son[a-z]+="/.test(html), 'nothing to run in an attribute')
+  assert.deepEqual(/connect-src ([^;]*)/.exec(own)[1].split(' ').filter(w => !/^'self'$|^(data|blob):$/.test(w)), ['wss:', 'https://api.anthropic.com'], 'the referee, the relays and Claude')
   assert.equal(guarded(html), html, 'writing it again changes nothing')
   assert.match(rules(site('faq.html')), /default-src 'none'/)
 })
