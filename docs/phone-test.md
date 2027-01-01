@@ -33,9 +33,10 @@ standing and walking at each place for 20 seconds: it covers the last 600 frames
 2. Places, by console `sunvale.stand(x, z)`: the square `3, 105`; dense jungle `-760, -120`; caves
    `-430, -800`; pyramids `60, 690`. Then fly the plane up to the sky village and look down at the valley.
 3. Touch, with both thumbs: walk and look at the same time; run lock; jump while walking; pick up, throw;
-   open the backpack; drive; climb a rope; open and close the menu. Nothing may stick after lifting a thumb.
+   open the backpack; climb a rope; open and close the menu. Nothing may stick after lifting a thumb.
+   Drive: steer left, gas and brake right, roll from one to the other, slide up from the gas and let go; never out by mistake.
 4. Every mini game once: parkour, race, paintball, dodgeball. Leave each and look around on the square.
-5. Switch to another app for a minute and come back; turn the phone upright and back; take a call or lock it.
+5. Switch to another app for a minute and come back; turn the phone upright and back (the page stays on its side); take a call or lock it.
 6. Play on until 20 minutes are over. Read `report()` at the start and the end: heat shows here.
 
 **Failed when:** the page reloads by itself, "ran out of graphics memory" appears, a thumb sticks, sound

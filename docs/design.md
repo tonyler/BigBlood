@@ -28,10 +28,14 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
   marks what is chosen, green is the way on; what lies over the running game is dark as night. Each shop's sheet is painted
   like the sign over its door. No system fonts, no emoji, no rounded toy buttons.
 - **The start screen is a game's title** (owner, 1 January 2027): the village itself with one's own dog in it, a big logo, a line that is new every
-  time, and a short list of big buttons. Whoever has a name is in with one press. Nothing about looks there either.
+  time, and a short list of big buttons. Whoever has a name is in with one press. Nothing about looks there either. It is there at
+  once; a loading screen comes only after Play, and only when the valley is not ready yet. A phone held upright shows all of it
+  lying on its side from the start, and nothing asks anybody to turn it.
 - **The start menu is like a console's** (owner, 1 January 2027): resume, a wallet with what one owns, teleport to the village, options, help,
   FAQ on a page of its own, exit to the title. No dressing there: looks change only in the styling shop, Fur & Thread, where most
   things stay free and a few will be paid for or limited. Who connects a wallet will keep looks and the last place; nobody needs one to play.
+- **Driving on a phone** (owner, 1 January 2027): left thumb steers, right thumb has gas and brake, in every vehicle the same. What
+  ends a ride is one touch, never a long press, and stands far from both thumbs at the top.
 - **On a phone only the controls and the menu button stay on screen** (owner, 1 January 2027). Who is here and the voice chat are in the menu. What
   a game, a talk or a backpack needs shows while it is needed, a microphone while it is on, the list of players when the connection fails.
 - Round puffy paws with cream toes and no claws; hidden while one walks with empty hands. Less motion for whoever asks for it.
