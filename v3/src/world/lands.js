@@ -350,11 +350,14 @@ export function way(x, z) {
 const ASIDE = 7
 export function offway(x, z, room) { const r = way(x, z); return r[4] > 2.2 + room && r[5] > ASIDE + room }
 // The land with the ways in it, where it is `high` without them. Right beside a course the older ways no longer count.
-const BANK = 10
+// The camp under the horn comes after both: its tents stand level, though a way leads up through it and a course runs by below.
+const BANK = 10, LEDGE = 7
 export function carried(x, z, high) {
   const r = way(x, z)
   if (r[4] < r[2] + 4) high += (r[1] - high) * (1 - smooth((r[4] - r[3]) / r[2]))
-  return r[5] < BANK + 4 ? high + (r[6] - high) * (1 - smooth((r[5] - 3) / BANK)) : high
+  if (r[5] < BANK + 4) high += (r[6] - high) * (1 - smooth((r[5] - 3) / BANK))
+  const u = x - CAMP[0], w = z - CAMP[1], far = CAMP[2] + LEDGE
+  return u * u + w * w < far * far ? high + (CAMP[3] - high) * (1 - smooth((sqrt(u * u + w * w) - CAMP[2]) / LEDGE)) : high
 }
 // The courses come last, for they lie as high as the land they go over with the ways that are in it.
 for (const c of COURSES) {
