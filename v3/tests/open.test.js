@@ -34,7 +34,8 @@ test('an old page, broken knocks and valleys of one\'s own', async () => {
   } finally { await s.close() }
 })
 test('one house cannot take all places, nor knock without end, and others do not suffer for it', async () => {
-  const s = await serve({ port: 0, valley })
+  // On a slow computer no knock comes back while they are counted.
+  const s = await serve({ port: 0, valley }), { again } = LIMITS; LIMITS.again = 1e6
   try {
     const from = ip => ({ 'x-real-ip': ip }), got = []
     for (let n = 0; n < LIMITS.knocks + 5; n++) { const l = await socket(s, 'any', from('203.0.113.7')); got.push(l); if (l.send) l.send('{"t":"bye"}') }
@@ -42,6 +43,21 @@ test('one house cannot take all places, nor knock without end, and others do not
     assert.ok((await socket(s, 'any', from('203.0.113.8'))).send)
     const six = []; for (let n = 0; n < LIMITS.home + 2; n++) six.push(await socket(s, 'any', from(`2001:db8:1:2::${n}`)))
     assert.equal(six.filter(l => l === 429).length, 2, 'one house, many numbers')
+    // The same house, with the zeros left out; and the house next door.
+    assert.equal(await socket(s, 'any', from('2001:0DB8:1:2:a::')), 429)
+    assert.ok((await socket(s, 'any', from('2001:db8:1:3::1'))).send)
+    for (let n = 0; n < LIMITS.home; n++) await socket(s, 'any', from(`2001:db8::${n + 1}:5`))
+    assert.equal(await socket(s, 'any', from('2001:db8:0:0:7::1')), 429, 'zeros in the middle')
+  } finally { LIMITS.again = again; await s.close() }
+})
+test('one house has a few valleys of its own, and leaves room for those of others', async () => {
+  const s = await serve({ port: 0, valley })
+  try {
+    const own = (ip, word) => socket(s, 'own?word=' + word, { 'x-real-ip': ip }), got = []
+    for (let n = 0; n < LIMITS.opens + 2; n++) got.push(await own('203.0.113.7', 'mine' + n))
+    assert.equal(got.filter(l => l.send).length, LIMITS.opens); assert.equal(got.at(-1), 503)
+    const friend = await own('203.0.113.9', 'theirs')
+    assert.ok(friend.send); assert.ok((await own('203.0.113.7', 'theirs')).send, 'a friend\'s valley is not one\'s own')
   } finally { await s.close() }
 })
 // Pages that are not told to go keep asking for the time.

@@ -278,15 +278,16 @@ export class Judge {
   }
   // The ground is one for all valleys: before anybody moves, what moves in this one is put where it is here.
   here() { const { heart, ages } = this.world; heart.leaf[4] = this.heart.leaf[4]; heart.snow[5] = this.heart.snow[5]; ages.leaf[4] = this.ages.leaf[4] }
+  // Whoever hides as a thing is nowhere on another page, so nobody can stand on it or hold on to it here either.
   around(p, t = this.clock()) {
     const { w } = p
     this.here()
     w.movers = this.road.walls(p, t) ?? this.movers
     w.mates.length = 0
-    for (const o of this.players.values()) if (o !== p && !o.ride && !o.seat && abs(o.w.x - w.x) < 3 && abs(o.w.z - w.z) < 3 && o.w.grounded && !o.w.tumble && !o.w.dive && !o.w.swimming && hypot(...o.w.go) * 60 < 0.5) w.mates.push({ x: o.w.x, z: o.w.z, top: o.w.foot + HEAD + (DUCKED - HEAD) * o.w.low })
+    for (const o of this.players.values()) if (o !== p && !o.ride && !o.seat && abs(o.w.x - w.x) < 3 && abs(o.w.z - w.z) < 3 && !this.hide.veils(o) && o.w.grounded && !o.w.tumble && !o.w.dive && !o.w.swimming && hypot(...o.w.go) * 60 < 0.5) w.mates.push({ x: o.w.x, z: o.w.z, top: o.w.foot + HEAD + (DUCKED - HEAD) * o.w.low })
   }
   // A friend on its own feet that is near enough to hold on to.
-  others(p, far) { for (const o of this.players.values()) if (o !== p && !o.seat && !o.w.tumble && !o.w.dive && abs(o.place.foot - p.w.foot) < 3 && hypot(o.place.x - p.w.x, o.place.z - p.w.z) < far) return true; return false }
+  others(p, far) { for (const o of this.players.values()) if (o !== p && !o.seat && !o.w.tumble && !o.w.dive && abs(o.place.foot - p.w.foot) < 3 && hypot(o.place.x - p.w.x, o.place.z - p.w.z) < far && !this.hide.veils(o)) return true; return false }
   // Is something close that was not quite there on the player's own screen: a ride, a friend to stand on, a door on its way?
   stirred({ w }) {
     for (const o of w.mates) if (hypot(o.x - w.x, o.z - w.z) < 1.2) return true

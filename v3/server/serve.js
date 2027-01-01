@@ -32,8 +32,19 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
   const local = origin => { try { return ['localhost', '127.0.0.1'].includes(new URL(origin).hostname) } catch { return false } }
   // Behind a web server on this computer everybody seems to come from here; that server says who it is.
   const from = (q, { remoteAddress: at }) => /^(::1|(::ffff:)?127\.)/.test(at ?? '') && q.headers['x-real-ip'] || at || '?'
-  // Six numbers of an address of the new kind belong to one and the same house.
-  const house = at => at.includes(':') && !at.includes('.') ? at.split(':').slice(0, 4).join(':') : at
+  // The first four numbers of an address of the new kind are one and the same house. Zeros in the middle may be left out of it.
+  const house = at => {
+    if (!at.includes(':')) return at
+    if (at.includes('.')) return at.slice(at.lastIndexOf(':') + 1)
+    const [a, b] = at.toLowerCase().split('::').map(s => s ? s.split(':') : []), all = b ? [...a, ...Array(max(0, 8 - a.length - b.length)).fill('0'), ...b] : a
+    return all.slice(0, 4).map(s => s.replace(/^0+(?=.)/, '')).join(':')
+  }
+  // Valleys of one's own that somebody at one house has opened and that are still there: a few each, for all share the room there is.
+  const opened = new Map(), opens = (home, n) => {
+    for (const [k, o] of opened) if (Date.now() - o.at > 5000 && !crews.some(c => c.owns.has(k))) opened.delete(k)
+    if ([...opened.values()].filter(o => o.home === home).length >= LIMITS.opens) return false
+    opened.set(n, { home, at: Date.now() }); return true
+  }
   const knock = home => { const now = Date.now(), k = knocks.get(home) ?? { left: LIMITS.knocks, at: now }; k.left = min(LIMITS.knocks, k.left + (now - k.at) / 1000 / LIMITS.again); k.at = now; knocks.set(home, k); return k.left >= 1 && (k.left--, true) }
   // Back to the valley it was in, or else to the first with room, so that people meet: [crew, valley].
   const finds = key => {
@@ -55,6 +66,7 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
       if (!known && (way === 'own' ? !crew.owns.has(n) && crew.owns.size >= LIMITS.own : crew.room(n) < 1)) no = 503; else if (!known && crew.crowded()) n = null
     }
     if (!no && (!crew || crew.up === false)) no = 503
+    if (!no && way === 'own' && n !== null && !crew.owns.has(n) && !opened.has(n) && !opens(home, n)) no = 503
     if (no) { socket.end(`HTTP/1.1 ${no} No\r\nConnection: close\r\n\r\n`); return }
     homes.set(home, (homes.get(home) ?? 0) + 1); q.headers[HOME] = home
     crew.enters(n, q, socket, head, () => { const k = homes.get(home) - 1; if (k > 0) homes.set(home, k); else homes.delete(home) })

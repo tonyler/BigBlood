@@ -52,9 +52,9 @@ test('land goes along to the wallet, and is there in the next browser', () => {
   const b = o.signs(2, ANN)
   assert.equal(b.book.tokens, START - one.buy - 5 * two.day); assert.equal(b.book.plots[one.id].mine, 1); assert.equal(b.book.plots[two.id].here, 1)
   assert.equal(o.asks(1, {}).book.tokens, b.book.tokens)
-  // Whoever signs out has nothing, and nothing is lost.
+  // Whoever signs out has nothing, and nothing is lost. No new beginning either: the wallet has those tokens.
   const c = o.asks(2, { do: 'leave' })
-  assert.equal(c.book.wallet, null); assert.ok(!c.book.plots[one.id].mine); assert.equal(c.book.tokens, START); assert.equal(o.asks(1, {}).book.plots[one.id].mine, 1)
+  assert.equal(c.book.wallet, null); assert.ok(!c.book.plots[one.id].mine); assert.equal(c.book.tokens, 0); assert.equal(o.asks(1, {}).book.plots[one.id].mine, 1)
   assert.equal(o.asks(3, { do: 'sign', ...letter(ANN, 'somebody', T), key: KEY(3), pubkey: ANN.key }).no, 'not signed')
   // It all lasts.
   const again = Book.from(JSON.parse(o.text())); assert.deepEqual(again.links, o.book.links); assert.equal(again.at(one.id, T).owner, ANN.at)
@@ -96,6 +96,38 @@ test('whoever pays too late loses nothing', async () => {
   assert.equal(a.no, 'late'); assert.equal(a.book.tokens, START + one.buy); assert.equal(o.asks(3, {}).book.plots[one.id].mine, 1)
   // From somebody without a wallet one can only buy for tokens.
   o.asks(3, { do: 'offer', plot: one.id, sale: 50, rent: null }); assert.equal(o.asks(1, { do: 'order', what: 'buy', plot: one.id, price: 50 }).no, 'tokens only')
+})
+test('signing in and out makes no tokens, and nothing bought is for nothing', () => {
+  const o = desk(), all = () => Object.values(o.book.owners).reduce((n, p) => n + p.tokens, 0)
+  o.signs(1, ANN)
+  for (let n = 0; n < 5; n++) { o.asks(1, { do: 'leave' }); assert.equal(o.asks(1, { do: 'buy', plot: two.id, price: two.buy }).no, 'poor'); assert.equal(o.signs(1, ANN).book.tokens, START) }
+  assert.equal(all(), START)
+  // With another wallet it begins as any other does.
+  o.asks(1, { do: 'leave' }); assert.equal(o.signs(1, BEN).book.tokens, START)
+  // Two browsers that have both spent more than half do not fit into one wallet.
+  o.asks(1, { do: 'leave' }); o.book.owners[BEN.at].tokens = 100
+  assert.equal(o.asks(4, { do: 'buy', plot: one.id, price: one.buy }).done, 'buy')
+  const no = o.signs(4, BEN); assert.equal(no.no, 'spent'); assert.equal(no.book.wallet, null); assert.equal(no.book.plots[one.id].mine, 1); assert.equal(no.book.tokens, START - one.buy)
+  assert.ok(Book.from(JSON.parse(o.text())))
+})
+test('of payments that never come only the last few are remembered', () => {
+  const o = desk(); o.signs(1, ANN); o.signs(2, BEN)
+  const asks = n => o.asks(n, { do: 'order', what: 'buy', plot: [one, two][n - 1].id, price: [one, two][n - 1].buy }).order.code, ben = asks(2)
+  let last; for (let n = 0; n < 40; n++) last = asks(1)
+  assert.equal(Object.keys(o.book.orders).length, 6); assert.ok(o.book.orders[last].until > o.now); assert.ok(o.book.orders[ben])
+})
+test('a payment to another player that comes too late moves tokens, and makes none', async () => {
+  const o = desk(); o.signs(1, ANN); o.signs(2, BEN)
+  const all = () => Object.values(o.book.owners).reduce((n, p) => n + p.tokens, 0)
+  o.asks(2, { do: 'buy', plot: one.id, price: one.buy }); o.asks(2, { do: 'offer', plot: one.id, sale: 200, rent: null })
+  for (const [n, has, gets] of [[1, 500, 200], [2, 30, 30]]) {
+    const { order } = o.asks(1, { do: 'order', what: 'buy', plot: one.id, price: 200 }); o.now += HELD + 1
+    o.asks(2, { do: 'offer', plot: one.id, sale: null, rent: null }); o.book.owners[BEN.at].tokens = has
+    const was = all(), mine = o.asks(1, {}).book.tokens; o.chain.happens(TX(60 + n), order)
+    const a = await o.asks(1, { do: 'paid', code: order.code, tx: TX(60 + n) })
+    assert.equal(a.no, 'late'); assert.equal(a.book.tokens, mine + gets); assert.equal(all(), was)
+    o.asks(2, { do: 'offer', plot: one.id, sale: 200, rent: null })
+  }
 })
 test('only the test network counts', async () => {
   for (const [name, up] of [[chain.CHAIN, true], ['chihuahua-1', false]]) assert.equal(await net(new Map(), name).looks(), up, name)

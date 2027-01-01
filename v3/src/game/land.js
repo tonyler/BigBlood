@@ -7,7 +7,7 @@ import { CHANGE, beds, builds, changes, clears, fits, puts, total, triangles, MO
 // whoever calls says what time it is, in seconds, and who asks.
 // The tokens are play money. Who has shown a wallet may pay with test HUAHUA instead (chain.js), from wallet to wallet.
 // A plot starts with the game, which sells it and lets it at the price of the list.
-export const START = 1000, DAY = 86400, LONGEST = 30, DEAREST = 1000000, KEPT = 500, HELD = 180, WEEK = 7 * DAY
+export const START = 1000, DAY = 86400, LONGEST = 30, DEAREST = 1000000, KEPT = 500, HELD = 180, WEEK = 7 * DAY, OPEN = 5
 export const HOUSE = 'sunvale'                 // the game itself, as an owner
 export const plot = id => PLOTS.find(p => p.id === id) ?? null
 // Of every piece of land one of four things is true.
@@ -87,13 +87,18 @@ export class Book {
   }
 
   // ---- With a wallet ----
-  // From now on this browser is the wallet's. What it had goes along; the tokens of the beginning count only once.
+  // From now on this browser is the wallet's. What it had goes along; the tokens of the beginning count only once. A browser
+  // that has spent more of them than the wallet still has does not go along, or what it bought would have cost nothing.
+  // What stays behind is an empty purse, so that signing out and in again is no new beginning.
   joins(id, wallet, name) {
-    const had = this.owners[id], w = this.owners[wallet]
-    if (had) { if (w) w.tokens = Math.max(0, w.tokens + had.tokens - START); else this.owners[wallet] = had; delete this.owners[id] }
+    const had = this.owners[id], w = this.owners[wallet], tokens = had && had.tokens + (w ? w.tokens : START) - (had.been ? 0 : START)
+    if (tokens < 0) return 'spent'
+    if (had) { if (w) w.tokens = tokens; else this.owners[wallet] = { name, tokens } }
+    this.owners[id] = { name, tokens: 0, been: 1 }
     for (const w of Object.values(this.works)) if (w.by === id) w.by = wallet
     for (const s of Object.values(this.plots)) { if (s.owner === id) s.owner = wallet; if (s.guest === id) s.guest = wallet; if (s.guest === s.owner) { s.guest = null; s.until = 0 } }
     this.links[id] = wallet; this.knows(wallet, name); this.n++
+    return null
   }
   leaves(id) { delete this.links[id]; this.n++ }
   // Keeps a plot for whoever is about to pay for it on the network. `code`: a word nobody can guess, it goes into the payment.
@@ -103,18 +108,21 @@ export class Book {
     if (typeof d === 'string') return d
     if (d.to !== HOUSE && !isAddress(d.to)) return 'tokens only'
     for (const [c, o] of Object.entries(this.orders)) { if (o.who === who) o.until = Math.min(o.until, now); if (o.until < now - WEEK) delete this.orders[c] }
+    // Who asks again and again keeps the last few, for a payment that is still on its way.
+    for (const [c] of Object.entries(this.orders).filter(([, o]) => o.who === who).slice(0, 1 - OPEN)) delete this.orders[c]
     this.knows(who, name)
     this.orders[code] = { who, do: ask.do, plot: ask.plot, price: ask.price, days: ask.days ?? null, sum: d.sum, to: d.to, until: now + HELD }
     this.n++
     return null
   }
-  // The payment is there. When it came too late and the plot is gone, it counts as play tokens: nothing is lost.
+  // The payment is there. When it came too late and the plot is gone, it counts as play tokens: nothing is lost. Another
+  // player who has the coins gives the tokens for them, as far as they go, so that two friends cannot make any out of nothing.
   paid(code, tx, now) {
     const o = this.orders[code]
     if (!o) return 'nonsense'
     delete this.orders[code]
     const d = this.deal(o.who, o, now), late = typeof d === 'string'
-    if (late) this.owners[o.who].tokens += o.sum; else this.plots[o.plot] = d.after
+    if (late) { const from = this.owners[o.to], back = from ? Math.min(from.tokens, o.sum) : o.sum; if (from) from.tokens -= back; this.owners[o.who].tokens += back } else this.plots[o.plot] = d.after
     this.notes(now, o.who, late ? 'late' : o.do, o.plot, o.sum, o.to, o.days, tx)
     return late ? 'late' : null
   }

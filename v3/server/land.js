@@ -48,7 +48,7 @@ export class Office {
   // `m`: what a page asks, { key, do, … }; `name`: the player's; `home`: the address it comes from. The answer always
   // holds the book as it is now. Everything is answered at once, only a payment is waited for.
   hears(m, name, home = null) {
-    const you = who(m.key), now = this.clock(), began = you && this.book.owners[this.book.links[you] ?? you]
+    const you = who(m.key), now = this.clock(), purse = you && this.book.owners[this.book.links[you] ?? you], began = purse && !purse.been
     if (!you) return { no: 'nonsense' }
     if (began || !home || !BEGINS.has(m.do)) return this.answers(you, m, name, now)
     const day = this.purses.get(home) ?? { n: 0, at: now }
@@ -69,8 +69,7 @@ export class Office {
     if (m.do === 'work') { const w = typeof m.work === 'string' && Object.hasOwn(this.book.works, m.work) ? this.book.works[m.work] : null; return w?.by === id ? { work: m.work, data: w.data, size: w.size } : { no: 'nonsense' } }
     if (m.do === 'sign') {
       const wallet = signed(m, you, now)
-      if (wallet) this.book.joins(you, wallet, name)
-      return this.says(you, 'sign', wallet ? null : 'not signed')
+      return this.says(you, 'sign', wallet ? this.book.joins(you, wallet, name) : 'not signed')
     }
     if (m.do === 'leave') { if (id === you) return this.says(you); this.book.leaves(you); return this.says(you, 'leave', null) }
     if (m.do === 'order') {

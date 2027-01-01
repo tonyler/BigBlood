@@ -18,7 +18,7 @@ const { max, min } = Math
 // there is; `busy`, the part of its time it may be at work before it takes nobody new.
 // `messages`: from one page in a second, and `burst` at once: when a line that stood still comes back, all that waited there comes
 // together, seventy for every second and up to `quiet` seconds of it.
-export const LIMITS = { all: 60, rounds: 16, busy: 0.75, valleys: 4, own: 12, bytes: 4096, messages: 150, burst: 1500, home: 12, knocks: 30, again: 2, behind: 262144, quiet: 20, parcel: 15, saves: 10 }
+export const LIMITS = { all: 60, rounds: 16, busy: 0.75, valleys: 4, own: 12, opens: 4, bytes: 4096, messages: 150, burst: 1500, home: 12, knocks: 30, again: 2, behind: 262144, quiet: 20, parcel: 15, saves: 10 }
 // Under this name the door tells the valleys which address somebody comes from.
 export const HOME = 'x-home'
 // Why it closes a line: the page is older or newer than this; it went on too long with nonsense; no room.

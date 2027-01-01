@@ -59,6 +59,10 @@ test('whoever hides is a thing like all others: no picture, no voice, no number 
   const t = sniff(s).things.get(game(net).of(net.at(h)).n)
   assert.ok(t && far(t, h.walker) < 1.2, 'but the thing walks'); assert.ok(t.pace > 0.3 && t.tip !== 0)
   assert.ok(!Object.keys(t).some(k => ['of', 'who', 'id'].includes(k)))
+  // On the other page there is nobody to stand on or to hold on to, so there is nobody here either.
+  net.put([h, h.walker.x, h.walker.z]); net.run(1, p => { p.ahead = 0 })
+  const hid = net.at(h), look = net.at(s); Object.assign(look.w, { x: hid.w.x + 0.5, z: hid.w.z, foot: hid.w.foot }); net.judge.around(look)
+  assert.ok(hid.w.grounded); assert.ok(!look.w.mates.length); assert.equal(net.judge.others(look, 3), false)
   assert.equal(net.judge.hide.veils(net.at(h)), true); assert.equal(net.judge.hide.veils(net.at(s)), false)
 })
 test('a thing changes its shape while the others wait, later it only turns, and it has no paws', () => {
