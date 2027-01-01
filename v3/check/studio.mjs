@@ -2,12 +2,13 @@
 // In place of Claude somebody answers who only knows the examples (src/world/samples.js); nothing is billed. Not part of npm test.
 // PICTURES=folder: what it looks like at every step.
 process.env.FLAGS = '--host-resolver-rules= ' + (process.env.FLAGS ?? '')
-const { writeFileSync } = await import('node:fs'), { createServer } = await import('node:http'), { hand } = await import('../server/copy.js'), { serve } = await import('../server/serve.js'), { Office } = await import('../server/land.js'), { SAMPLES } = await import('../src/world/samples.js'), { PLOTS } = await import('../src/world/plots.js'), { page, end, within } = await import('./chrome.mjs')
+const { writeFileSync } = await import('node:fs'), { hand } = await import('../server/copy.js'), { serve } = await import('../server/serve.js'), { Office } = await import('../server/land.js'), { SAMPLES } = await import('../src/world/samples.js'), { PLOTS } = await import('../src/world/plots.js'), { page, end, within } = await import('./chrome.mjs')
 within(45)
 const office = new Office(), wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms))
 const say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a), must = (ok, what) => { say(ok ? 'fine:  ' : 'BROKEN:', what); if (!ok) wrong.push(what) }
 const HEADS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, asked = []
-const claude = createServer(async (q, r) => {
+// It answers from the page's own address: the page may talk to nobody else but the real one (scripts/guard.mjs).
+const claude = async (q, r) => {
   if (q.method === 'OPTIONS') { r.writeHead(204, HEADS).end(); return }
   let body = ''; for await (const c of q) body += c
   const m = JSON.parse(body), last = m.messages.at(-1).content; asked.push({ key: q.headers.authorization, text: last })
@@ -18,12 +19,11 @@ const claude = createServer(async (q, r) => {
   e('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })
   for (const p of lines) { e('content_block_delta', { index: 0, delta: { type: 'text_delta', text: JSON.stringify(p) + '\n' } }); await wait(60) }
   e('content_block_stop', { index: 0 }); e('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 6000 } }); e('message_stop', {}); r.end()
-})
-await new Promise(y => claude.listen(0, '127.0.0.1', y))
+}
 const plot = PLOTS.find(p => p.name === 'East Gate 3'), [x0, z0, x1, z1] = plot.at, middle = [(x0 + x1) / 2, (z0 + z1) / 2]
 let first, other
 try {
-  const place = await serve({ port: 0, most: 4, slow: true, hand, office })
+  const place = await serve({ port: 0, most: 4, slow: true, hand: (q, a) => q.url.startsWith('/claude/') ? claude(q, a) : hand(q, a), office })
   const comes = async (name, wide, high) => {
     const p = await page('low', '', `http://127.0.0.1:${place.port}/`)
     await p.until('return!!window.sunvale', 330, 'the page'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true }); await p.ask('Emulation.setDeviceMetricsOverride', { width: wide, height: high, deviceScaleFactor: 1, mobile: false })
@@ -38,7 +38,7 @@ try {
   await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.book', 120, 'the book'); await a.run("press('buy','#land')"); await a.run("press('buy','#land')")
   await a.until("return !!document.querySelector('#land [data-key=build]')", 90, 'the button').catch(async e => { throw Error(e.message + ' It says: ' + await a.run("return document.querySelector('#land').innerText")) }); must(true, 'the plot is bought'); await a.run("press('build','#land')")
   await a.until('return s.studio?.open&&!!s.studio.standing&&s.studio.k===1', 120, 'the studio'); await wait(1500); await a.shot('1-home')
-  await a.run(`s.studio.base='http://127.0.0.1:${claude.address().port}';press('new');press('by claude');s.studio.draft.size=[8.4,5.8,8.4];s.studio.changed();press('ask')`); must(/Say first/.test(await a.run('return said()')), 'it asks what it shall be')
+  await a.run(`s.studio.base=location.origin+'/claude';press('new');press('by claude');s.studio.draft.size=[8.4,5.8,8.4];s.studio.changed();press('ask')`); must(/Say first/.test(await a.run('return said()')), 'it asks what it shall be')
   await a.run("writes('textarea','A cottage with a red roof');press('ask')"); must(/need a key/.test(await a.run('return said()')), 'it asks for the key')
   await a.run("writes('input[type=password]','wrong');press('ask')"); await a.until("return/does not know this key/.test(said())", 120, 'the wrong key'); must(true, 'a wrong key is named')
   await a.run("writes('input[type=password]','sk-test');press('ask')"); await a.until('return s.studio.job?.n>12||/There it is/.test(said())', 120, 'the first pieces'); await a.shot('2-grows')
@@ -76,4 +76,4 @@ try {
   must(!b.errors.length, 'errors: ' + (b.errors.slice(0, 3).join(' | ') || 'none'))
 } catch (e) { must(false, e.stack); if (first) say(await first.run("return JSON.stringify([s.studio.panel.innerText,s.studio.busy,s.land.up(),s.land.book?.works,s.studio.standing?.map(w=>w.work),s.studio.of,s.neighbours.of])").catch(String))
   if (other) say('The other one: ' + other.errors.join(' | ') + await other.run("return JSON.stringify({body:document.body.className,at:[s.walker.x,s.walker.z],eye:[s.watch.x,s.watch.z],of:s.neighbours.of,busy:s.neighbours.busy,next:s.neighbours.next,now:performance.now()/1000,still:window.stays,near:s.neighbours.near})").catch(String)) }
-claude.close(); await end(wrong.length ? 1 : 0)
+await end(wrong.length ? 1 : 0)

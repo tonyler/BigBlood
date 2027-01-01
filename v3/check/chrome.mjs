@@ -42,7 +42,7 @@ wire.onmessage = ({ data }) => {
 // done as always, also handed to the graphics chip, only that no dots are drawn. Without a real chip those
 // take nearly all the time. `__paints`: how many paints were made ready for the chip so far; a new one stops the picture.
 // `__chip`: how many bytes of shapes the chip holds.
-const gate = `{let q=[],t=0;const real=requestAnimationFrame.bind(window)
+const gate = `addEventListener('securitypolicyviolation',e=>console.error('The page may not: '+e.violatedDirective+' '+e.blockedURI+' '+e.sourceFile));{let q=[],t=0;const real=requestAnimationFrame.bind(window)
 const all=()=>{const c=q;q=[];for(const f of c)f(t)}
 window.requestAnimationFrame=f=>{if(!window.sunvale)real(n=>{if(!window.sunvale){t=n;all()}});return q.push(f)}
 window.__now=ms=>{t+=ms;all()}
