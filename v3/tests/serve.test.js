@@ -22,7 +22,7 @@ test('whole pages over real wires, also slow ones, and strangers, floods and big
     const pages = [['Rex', ''], ['Bobby', 'lag=120&shake=30']].map(([name, ask]) => { const p = net.page(name); Object.assign(p.net, { at, ask, Line: WebSocket }); clearTimeout(p.net.wait); p.net.line = null; p.net.open({ name, look: {} }); return p }), [a, b] = pages
     await until(() => a.net.state === 'together' && b.net.state === 'together', 'they meet')
     assert.equal(a.company.friends[0].name, 'Bobby'); assert.equal(a.net.valley, 1)
-    b.walker.yaw += 2
+    b.walker.yaw += Math.PI // Down the open street, not along a wall.
     const start = Date.now()
     for (let n = 0; n < 240; n++) { for (const p of pages) { p.ahead = n < 200 ? 1 : 0; p.walker.jump = n % 90 === 20; p.frame() } await sleep(Math.max(0, start + n * 1000 / 60 - Date.now())) }
     await sleep(400)
