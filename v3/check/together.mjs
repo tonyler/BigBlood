@@ -75,7 +75,7 @@ try {
   await part('quiz', async () => {
     const { seats } = a.dog().spots, rows = seats.filter(s => s.panel === undefined && s.at[0] < -33.5 && s.at[0] > -49.5 && Math.abs(s.at[2] - 103.4) < 7), { quiz } = judge, on = (p, what) => p.run(`const q=s.company.hall.quiz;return ${what}`), points = p => quiz.score.get(p.dog().id)?.all ?? 0
     for (const [p, i] of [[a, 0], [b, rows.length - 1]]) { const { at, yaw } = rows[i]; puts(p, at[0] + Math.sin(yaw) * 0.4, at[2] - Math.cos(yaw) * 0.4, at[1]); await wait(1500); await p.run(`w.yaw=${yaw + Math.PI};w.pitch=0`); await wait(1000); await taps(p, 'KeyE'); must(await until(() => judge.stage.below(p.dog())) !== null, `${p.name} sits in the rows`) }
-    must(!await on(a, 's.view.board.map'), 'no board before there is a quiz');await a.run(`window.log=[];let v=w.ride;Object.defineProperty(w,'ride',{get:()=>v,set:x=>{if(!!x!==!!v)log.push((x?'sits ':'stands ')+frames+new Error().stack.split('\\n').slice(2,5).join('|'));v=x}})`)
+    must(!await on(a, 's.view.board.map'), 'no board before there is a quiz')
     await a.run(`localStorage.setItem('sunvale.quizzes',JSON.stringify([{title:'About trees',time:30,list:[0,1,2].map(i=>({q:'Which tree '+i+'?',a:['Oak','Elm','Ash','Fir'],right:i}))}]))`); await wait(700); await taps(a, 'KeyT')
     must(await until(() => a.run("return !document.querySelector('#plan').hidden")) !== null, 'one key opens the choice'); await a.run("const hit=t=>[...document.querySelectorAll('#plan button')].find(b=>b.textContent.startsWith(t)).click();hit('Quiz');hit('Play it')")
     must(await until(() => on(b, "q.now.phase==='open'&&!!s.view.board.map&&s.view.board.mesh.visible")) !== null, 'the other page sees it on the board'); await wait(3000); must(quiz.phase === 'open', 'and it waits for its host')
@@ -90,7 +90,8 @@ try {
     must(await until(() => on(b, 'q.asks&&q.now.n===2')) !== null, 'the second question'); await until(() => b.run("return document.querySelectorAll('#talk .answers button:enabled').length===4")); await b.run(`document.querySelectorAll('#talk .answers button')[${(quiz.now.right + 1) % 4}].click()`)
     must(await until(() => on(b, "q.now.phase==='show'&&q.now.n===2")) !== null && points(b) === had, 'wrong with a button: no points')
     await on(a, "q.wants('end'),1"); must(await until(() => on(b, '!q.on&&!s.view.board.map&&!s.view.board.mesh.visible')) !== null, 'over: the board is gone')
-    for (const p of [a, b]) { await taps(p, 'KeyE'); must(await until(() => !p.dog().w.ride, 9000) !== null, `${p.name} gets up ${await p.run('return window.log?.join(" ; ")')}`) }
+    // Its maker was up on the stage and stands already.
+    await wait(1000); for (const p of [a, b]) { if (await p.run('return!!w.ride')) await taps(p, 'KeyE'); must(await until(() => p.run('return!w.ride'), 9000) !== null && await until(() => !p.dog().seat, 9000) !== null, `${p.name} stands again`) }
   })
   await part('pie', async () => {
     const { JOBS, PIE } = await import('../src/game/bakery.js'), { floor } = await import('../src/game/hideaway.js'), { pie } = judge, { folk } = judge.world.town, on = (p, what) => p.run(`const q=s.company.pie;return ${what}`), at = (p, x, z) => puts(p, x, z, floor(judge.world.walls.blocks, x, z) ?? undefined)
