@@ -32,6 +32,7 @@ export const GLYPHS = {
   dance: both('<path d="M18 36V11l19-4v25M18 18l19-4"/><circle cx="13.5" cy="36" r="4.5"/><circle cx="32.5" cy="32" r="4.5"/>'),
   stop: both('<path d="M14 14h20v20H14z"/>'),
   climb: line('M24 5v38M24 12l-9 5M24 21l9 5M24 30l-9 5M35 14V5M31 9l4-4 4 4'),
+  bite: line('M6 13q18-9 36 0M6 35q18 9 36 0M13 11l4 7 4-9M27 9l4 9 4-7M13 37l4-7 4 9M27 39l4-9 4 7M3 24h42'),
   loose: line('M24 5v16M24 27v14M16 33l8 8 8-8'),
   dress: both('<path d="M17 9q7 6 14 0l11 7-5 9-5-3v18H16V22l-5 3-5-9z"/>'),
   eat: both('<path d="M39 17A17 17 0 1 0 41 27q-5 1-6-3-5 0-4-5 2-4 8-2z"/><path d="M19 19h.1M17 29h.1M27 32h.1"/>'),
@@ -59,7 +60,7 @@ export const GLYPHS = {
 export const DRAWS = {
   'Talk': 'talk', 'Ask': 'talk', 'Change clothes': 'dress', 'Sit': 'sit', 'Go up': 'radio', 'Go on stage': 'radio', 'Get up': 'rise', 'Drive': 'drive', 'Ride': 'drive', 'Ride along': 'ride', 'Fly': 'fly', 'Get out': 'out', 'To flag': 'flag',
   'Let down': 'put', 'Pull up': 'pull',
-  'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Put in': 'put', 'Press': 'press', 'Read': 'read', 'See the plots': 'plot', 'See this plot': 'plot',
+  'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Bite': 'bite', 'Take back': 'again', 'Put in': 'put', 'Press': 'press', 'Read': 'read', 'See the plots': 'plot', 'See this plot': 'plot',
   'Eat': 'eat', 'Look': 'look', 'Aim': 'splat', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',
   'Pick a map': 'flag', 'Pick a track': 'flag', 'Pick a run': 'flag', 'Pick an arena': 'flag', 'Pick a court': 'flag', 'Pick a pitch': 'flag', 'Shoot': 'splat', 'Reload': 'load', 'Restart': 'again', 'Start': 'start', 'Play': 'start', 'Sniff': 'look', 'Work': 'press', 'Bark': 'talk', 'Vote': 'press', 'Nobody': 'stop', 'Accuse': 'talk', 'Turn': 'again'
 }

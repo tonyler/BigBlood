@@ -34,7 +34,7 @@ try {
   }
   const i = rope(61.1, 101.9), { at } = judge.item(i)
   a.puts(at.x + 0.6, at.z + 0.6); await wait(800)
-  for (const up of [-0.3, -0.5, -0.7, -0.9]) if (!await a.run('return !!s.hand.near')) { await a.run(`looks(${at.x},${at.z},${up})`); await wait(300) }
+  for (const up of [0.2, 0, -0.2, -0.4, -0.6, -0.8]) if (!await a.run(`return s.hand.near===s.items[${i}]`)) { await a.run(`looks(${at.x},${at.z},${up})`); await wait(300) }
   const near = await a.run(`const o=s.items[${i}];return[s.hand.near?.kind,o?.kind,o?.state,o&&[o.at.x,o.at.y,o.at.z].map(v=>+v.toFixed(2)),[w.x,w.foot,w.z].map(v=>+v.toFixed(2)),s.hand.held?.kind]`)
   await a.run('await tap("KeyE")'); must(await until(() => a.run('return !!line()')), `Rex has a rope, ${JSON.stringify(near)}`)
   const throws = async (x, z, up, t) => { await a.run(`looks(${x},${z},${up});button('#throw','pointerdown')`); await wait(t); await a.run("button('#throw','pointerup')"); await wait(1800) }
@@ -44,7 +44,7 @@ try {
   await a.run('looks(40,w.z);key("KeyW")'); await wait(900); await a.run('key("KeyW",false)'); await wait(700)
   const c = await inside(a); must(c.n > 0 && !c.wrong, `it goes round the corner: ${c.where}`); await a.run(`looks(${east},${north},-0.25)`); await wait(300); await a.shot('2-corner')
   const e = await a.run('const e=line().end.at;return[e.x,e.z]'); b.puts(e[0] + 0.7, e[1] - 0.5); await wait(900)
-  await b.run(`looks(${east},${south},-0.2)`); await wait(300); const d = await inside(b, 's.company.friends[0].line', 's.company.friends[0]'); must(d.n > 0 && !d.wrong, `Ada sees it the same way: ${d.where}`); say('the button says:', await b.run("return document.querySelector('#act').textContent.trim()")); await b.shot('3-end')
+  await b.run(`looks(${east},${south},-0.2)`); await wait(300); const d = await inside(b, 's.company.friends[0].line', 's.company.friends[0]'); must(d.n > 0 && !d.wrong, `Ada sees it the same way: ${d.where}`); say('the button says:', await b.run("return document.querySelector('#act').textContent.trim()")); await b.run("s.device.use('touch')"); await wait(300); await b.shot('3-end'); await b.run("s.device.use('keys')")
   must(await b.run('return !!s.company.ropes.near'), 'Ada can take the end'); await b.run('await tap("KeyE")')
   must(await until(() => a.dog().cord?.to === b.dog().id), 'the referee has Ada at the other end'); await wait(600)
   must(await a.run('return !!line().to') && await b.run('return !!s.company.ropes.bitten'), 'both pages know'); await b.shot('4-bitten'); await a.shot('4-bitten')
