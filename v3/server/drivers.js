@@ -183,7 +183,8 @@ export class Drivers {
     does(w, s)
     if (!seat) this.ticked(f, p.id)
     if (!w.ride) { this.leaves(p, seat); return }
-    this.sits(p)
+    // Whoever sits beside the driver comes along, also while its own page sleeps.
+    if (seat) this.sits(p); else for (const o of this.judge.players.values()) if (o.ride?.r === r) this.sits(o)
     p.moves += hypot(r.vx, r.vz) * TICK
     if (!s.claim || s.era !== p.era || seat) return
     const off = hypot(nearest(s.claim[0], r.x) - r.x, s.claim[1] - r.y, nearest(s.claim[2], r.z) - r.z)

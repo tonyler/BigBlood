@@ -60,7 +60,10 @@ export class Games {
   }
   again(p, m, at) { if (!p.game) return 'in no game'; this.anew(p, at) }
   look() {}
-  start(p, m, at, now) { const { game } = p; if (!game) return 'in no game'; if (game.phase === 'wait' && game.together) this.starts(game, now) }
+  start(p, m, at, now) { const { game } = p; if (!game) return 'in no game'; if (game.phase !== 'wait' || !game.together) return
+    if (!this.opens(game)) return 'no room'
+    this.starts(game, now)
+  }
   leave(p) { if (!p.game) return 'in no game'; this.leaves(p) }
   leaves(p) {
     const { game, w } = p
@@ -83,6 +86,8 @@ export class Games {
 
   // ---- Together ----
   with({ kind, map }) { return [...this.judge.players.values()].filter(({ game: o }) => o?.together && o.kind === kind && o.map === map) }
+  // One round more beside the one that others play there already needs room too.
+  opens(game) { return !(this.with(game).some(o => o.game.phase === 'count' || o.game.phase === 'play') && this.judge.tight(game.kind)) }
   // All who wait there begin in the same moment, side by side.
   starts(game, now, number = ++this.rounds) {
     for (const p of this.with(game)) if (p.game.phase === 'wait') { this.ready(p); this.counts(p, now + COUNT, number); this.judge.fix(p, '', 0, true); this.says(p); this.stood(p) }
@@ -96,7 +101,7 @@ export class Games {
         const others = this.with(game).filter(o => o !== p), on = others.find(o => o.game.phase === 'count')
         if (on) this.starts(game, now, on.game.round)
         else if (!others.some(o => o.game.phase === 'wait')) game.full = 0
-        else { game.full ||= now; if (now - game.full > SOON) this.starts(game, now) }
+        else { game.full ||= now; if (now - game.full > SOON && this.opens(game)) this.starts(game, now) }
       }
     }
     for (const round of this.fights) round.step(now)

@@ -505,9 +505,10 @@ export class Judge {
   places(p, a, now) {
     // Once around the world is the same place, but the others want it on this side.
     a[AT.x] = nearest(a[AT.x], p.place.x); a[AT.z] = nearest(a[AT.z], p.place.z)
-    const { w } = p, at = { x: a[AT.x], foot: a[AT.foot], z: a[AT.z] }, limp = w.tumble || w.dive || a[AT.down] || a[AT.sky]
+    // Measured as the others will see it: numbers too large for that are no place on any side.
+    const { w } = p, off = hypot(a[AT.x] - p.place.x, a[AT.foot] - p.place.foot, a[AT.z] - p.place.z), limp = w.tumble || w.dive || a[AT.down] || a[AT.sky]
     if (p.seat && !p.queue.length) this.seats.shows(p, a, now)
-    else if (p.ride) { if (this.gap(at, p.place) > 9) this.stands(a, p.place) } else if (this.gap(at, p.place) > (limp ? 3 : 0.35 + this.ahead(p))) this.stands(a, p.place)
+    else if (p.ride) { if (off > 9) this.stands(a, p.place) } else if (off > (limp ? 3 : 0.35 + this.ahead(p))) this.stands(a, p.place)
     a[AT.car] = p.ride ? p.ride.i + 1 : 0; a[AT.seat] = p.ride ? p.ride.seat : 0
     if (!p.seat) a[AT.chair] = 0
     this.cords.shows(p, a)

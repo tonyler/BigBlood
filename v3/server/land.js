@@ -72,7 +72,7 @@ export class Office {
     if (m.do === 'sign') return this.says(you, 'sign', wallet ? this.book.joins(you, wallet, name) : 'not signed')
     if (m.do === 'leave') { if (id === you) return this.says(you); this.book.leaves(you); return this.says(you, 'leave', null) }
     if (m.do === 'order') {
-      const code = randomBytes(6).toString('hex'), no = this.chain.up ? this.book.order(id, name, { ...m, do: m.what }, now, code) : 'away', o = this.book.orders[code]
+      const code = randomBytes(6).toString('hex'), no = this.chain.up ? this.book.order(id, name, { ...m, do: m.what }, now, code, you) : 'away', o = this.book.orders[code]
       return { ...this.says(you, 'order', no), ...o && { order: { code, plot: o.plot, do: o.do, sum: o.sum, ...this.bill(code, o) } } }
     }
     if (m.do === 'paid') return this.checks(you, id, m)
