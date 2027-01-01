@@ -139,6 +139,7 @@ for (const key of ['beach', 'garage']) test(`${key}: one leaves, the others play
   assert.deepEqual([...new Set(all.map(p => p.fetch.team))].sort(), [0, 1], 'not all in one team')
   net.run(4, play); c.arcade.leave(); net.run(2, play); same(net, [a, b]); assert.ok(!match(net, a).fighters.some(o => o.id === c.net.id)); assert.equal(match(net, a).fighters.length, pitch(key).team * 2)
   const m = match(net, a); m.score[0] = m.score[1] + 2; m.left = 1; his(net, a).round.fresh(); net.run(2.5, play)
+  for (let i = 0; i < 20 && [a, b].some(p => p.arcade.phase !== 'done'); i++) net.run(0.5, play) // The clock stands still while a goal is cheered.
   for (const p of [a, b]) { assert.equal(p.arcade.phase, 'done'); assert.ok(p.fetch.match.over); assert.equal(p.arcade.result.time, his(net, p).time, 'the result'); assert.deepEqual(p.fetch.score, [m.score[p.fetch.team], m.score[1 - p.fetch.team]]) }
   for (const p of [a, b]) p.arcade.leave()
   net.run(2); assert.equal(net.judge.games.fights.size, 0)
