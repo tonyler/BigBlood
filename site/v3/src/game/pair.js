@@ -1,5 +1,6 @@
 import { Vector3 } from '../../vendor/three.core.js'
 import { LONGEST, Line } from './rope.js'
+import { bent, long } from './bend.js'
 
 // What two dogs can do that one cannot: climb a rope the other one holds, and stand on the other's head.
 const { abs, hypot, max, min, sin, cos } = Math
@@ -49,6 +50,13 @@ export class Lent extends Line {
     const d = hypot(x, z) || 1
     this.hang = { x: at.x, z: at.z, nx: x / d, nz: z / d, top: f.foot, floor: at.y }
   }
+  // Round the corners between its end and the friend that holds it.
+  goes(f, walls) {
+    if (this.kind === CORD.down) return
+    this.walls = walls
+    const from = new Vector3(f.x, f.foot + 0.6, f.z)
+    this.length = long(from, bent(this.bends, from, this.end.at, walls), this.end.at) * 1.02 + 0.05
+  }
   // What it hangs on stands here as well as there; this finds it, once somebody comes near.
   holds(walls, w) {
     const { at } = this.end
@@ -90,7 +98,7 @@ export class Pair {
       if (!f.ride && !f.tumble && !f.dive && hypot(f.x - w.x, f.z - w.z) < CLOSE && abs(f.foot - w.foot) < 2) w.held = true
       // Only a dog that stands still carries another.
       if (f.grounded && !f.ride && !f.tumble && !f.dive && !f.swimming && f.doing.pace < 0.3 && abs(f.x - w.x) < 3 && abs(f.z - w.z) < 3) w.mates.push({ x: f.x, z: f.z, top: f.foot + HEAD + (DUCKED - HEAD) * (f.doing.low ?? 0) })
-      if (f.line?.out) f.line.holds(w.walls, w)
+      if (f.line?.out) { f.line.holds(w.walls, w); if (f.line.kind && hypot(f.x - w.x, f.z - w.z) < 40) f.line.goes(f, w.walls) }
     }
     // Whoever holds the rope holds it as long as it likes.
     // With a referee it is the referee that says when it ends, see ropes.js.

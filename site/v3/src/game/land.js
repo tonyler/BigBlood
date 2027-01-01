@@ -102,16 +102,17 @@ export class Book {
   }
   leaves(id) { delete this.links[id]; this.n++ }
   // Keeps a plot for whoever is about to pay for it on the network. `code`: a word nobody can guess, it goes into the payment.
-  order(who, name, ask, now, code) {
+  // `you`: the browser that asks. It keeps one plot at a time, with whatever wallet.
+  order(who, name, ask, now, code, you) {
     if (!isAddress(who)) return 'no wallet'
     const d = this.deal(who, ask, now)
     if (typeof d === 'string') return d
     if (d.to !== HOUSE && !isAddress(d.to)) return 'tokens only'
-    for (const [c, o] of Object.entries(this.orders)) { if (o.who === who) o.until = Math.min(o.until, now); if (o.until < now - WEEK) delete this.orders[c] }
+    for (const [c, o] of Object.entries(this.orders)) { if (o.who === who || you && o.you === you) o.until = Math.min(o.until, now); if (o.until < now - WEEK) delete this.orders[c] }
     // Who asks again and again keeps the last few, for a payment that is still on its way.
     for (const [c] of Object.entries(this.orders).filter(([, o]) => o.who === who).slice(0, 1 - OPEN)) delete this.orders[c]
     this.knows(who, name)
-    this.orders[code] = { who, do: ask.do, plot: ask.plot, price: ask.price, days: ask.days ?? null, sum: d.sum, to: d.to, until: now + HELD }
+    this.orders[code] = { who, do: ask.do, plot: ask.plot, price: ask.price, days: ask.days ?? null, sum: d.sum, to: d.to, until: now + HELD, ...you && { you } }
     this.n++
     return null
   }
