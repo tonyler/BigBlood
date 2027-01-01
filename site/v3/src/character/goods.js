@@ -233,3 +233,13 @@ export const dodgeball = m => {
   for (const a of [0, PI / 2]) spun(m, [[0.1158, -0.004], [0.1172, 0], [0.1158, 0.004]], hex('8f2420'), put(0, 0, 0, a, 0, a / 2), { sides: 26 })
   orb(m, 0.012, DARK, put(0, 0, 0.109), { rows: 4, sides: 8 })
 }
+// A grip of cork, a reel below it, and a rod that gets thinner and thinner. Its middle is where the paw goes.
+export const ROD_TIP = 1.3
+export const rod = m => {
+  can(m, -0.25, 0.1, 0.0135, WOOD, put(), { sides: 8 }, 0.012); can(m, -0.262, -0.235, 0.0165, DARK, put(), { sides: 8 }); can(m, 0.1, 0.122, 0.0145, STEEL, put(), { sides: 8, paint: GLOSSY })
+  can(m, 0.122, 0.62, 0.0085, OWN, put(), { sides: 6, paint: SHINE }, 0.006); can(m, 0.62, ROD_TIP, 0.0055, OWN, put(), { sides: 5, paint: SHINE }, 0.002)
+  // The reel hangs towards -z, its crank to the side.
+  slab(m, 0.008, 0.05, 0.03, DARK, put(0, 0.085, -0.02)); can(m, -0.016, 0.016, 0.032, STEEL, put(0, 0.085, -0.055, 0, 0, PI / 2), { sides: 12, paint: GLOSSY }); can(m, -0.011, 0.011, 0.0335, CREAM, put(0, 0.085, -0.055, 0, 0, PI / 2), { sides: 12 })
+  slab(m, 0.022, 0.006, 0.006, DARK, put(0.027, 0.085, -0.055)); slab(m, 0.006, 0.04, 0.007, DARK, put(0.037, 0.072, -0.055)); orb(m, 0.0085, GOLD, put(0.045, 0.055, -0.055), { rows: 3, sides: 6 })
+  for (const [y, r] of [[0.42, 0.009], [0.78, 0.007], [1.08, 0.0055], [ROD_TIP - 0.006, 0.0045]]) spun(m, [[r, -0.002], [r + 0.002, 0], [r, 0.002]], STEEL, put(0, y, -r - 0.004, PI / 2), { sides: 7, paint: GLOSSY })
+}

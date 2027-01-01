@@ -21,6 +21,7 @@ own dog at once and does the last steps again after a correction.
 | Kart races: start, laps, time, place, the dogs of the village | the referee, tick by tick | `races.js` |
 | Avalanche Run: the same, and when the snow has caught whom | the referee, tick by tick; where the snow is follows from the start alone | `races.js`, `src/game/sled.js` |
 | Air Mail: the same, and where every parcel lands and what it is worth | the referee, tick by tick. Friends' parcels are only drawn, from the moment their plane let go | `races.js`, `src/game/mail.js` |
+| Gone Fishing: whether a line may be out there, when what bites, how long it is, the book of a player with a wallet | the referee. The pulling in is done on the page; the referee only knows that nobody can wind faster than the line allows | `server/fishing.js`, `src/game/fishing.js` |
 | Paintball and dodgeball: every ball, hit, refill and point, the clock, the dogs of the village | the referee, tick by tick | `fights.js` |
 | Fetch Cup: the ball, every kick and push, goals, the clock, the buggies, the dogs of the village | the referee. Each page works the ball out from its own ticks at once; the referee uses the same ticks a moment later, and what differs is smoothed away | `server/fetch.js`, `src/game/own.js`, `match.js`, `tennis.js` |
 | Parkour: start, flags and time | the referee, tick by tick | `games.js` |

@@ -1,6 +1,6 @@
 import { WICK, backpack, binoculars, coil, lighter, parachute, radio } from '../character/gear.js'
 import { GOODS, colourOf, fist } from './goods.js'
-import { dodgeball, marker } from '../character/goods.js'
+import { dodgeball, marker, rod } from '../character/goods.js'
 
 // Every thing a paw can pick up, one entry each. To add an item, add an entry here: the
 // rules, paws, words, buttons and sounds all read it. See "Add an item" in v3/README.md.
@@ -91,6 +91,12 @@ export const KINDS = [
     name: 'Dodgeball', places: [], game: true, shape: dodgeball, radius: 0.115, lies: 0, colour: 'e2483f', lands: 'bounce',
     hold: { at: [0.26, -0.255, -0.62], toes: [-0.3, 0.3, -0.9], back: [0.12, -0.92, -0.32], elbow: [0.36, -0.5, -0.2], bend: 0.4, fan: 0.16 },
     seat: [0, -1.63, -0.38], turn: [0.5, 0.4, 0.3], size: 0.7
+  },
+  // Wherever there is water: see game/fishing.js. Its middle is the grip, from there it is a good metre to the tip.
+  {
+    name: 'Fishing rod', places: [], shape: rod, half: [0.03, 0.25, 0.03], goods: true, colour: 'd9483f', radius: 0.05, lies: Math.PI / 2, even: true, floats: true, lands: 'grass',
+    hold: { at: [0.23, -0.2, -0.5], toes: [-0.24, -0.78, -0.57], back: [0.97, -0.13, -0.22], elbow: [0.4, -0.42, -0.06], fan: 0.1, thick: 0.34 }, seat: [0, 0, 0], turn: [0, 1.2, Math.PI / 2], size: 1,
+    use: { does: 'hold', word: 'Cast', pose: { at: [0.2, -0.13, -0.46], toes: [-0.29, -0.31, -0.91], back: [0.95, -0.01, -0.3], elbow: [0.4, -0.4, -0.06], fan: 0.1, thick: 0.34 } }
   }
 ]
 export const nameOf = o => { const k = KINDS[o.kind]; return k.empty && o.bites >= k.use.bites ? k.empty : k.name }

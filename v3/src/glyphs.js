@@ -54,13 +54,17 @@ export const GLYPHS = {
   // A paw over a plate.
   press: both('<path d="M24 16q7 0 8 7 0 5-8 4-8 1-8-4 1-7 8-7zM9 35h30v6H9z"/><circle cx="12.5" cy="16" r="3.2"/><circle cx="19.5" cy="9" r="3.2"/><circle cx="28.5" cy="9" r="3.2"/><circle cx="35.5" cy="16" r="3.2"/>'),
   read: both('<path d="M24 13q-8-5-17-3v26q9-2 17 3 8-5 17-3V10q-9-2-17 3zM24 13v26"/>'),
+  // A rod drawn back, one with a fish under its line, and a reel with its handle.
+  cast: both('<path d="M7 42 30 12"/><path d="M30 12q12-4 11 14M41 26v6M37 34a4 4 0 0 0 8 0"/>'),
+  hook: both('<path d="M24 5v19a8 8 0 1 1-14-5M10 19l-3 6M10 19l5 4M24 5h.1"/><path d="M38 40V16M31 23l7-7 7 7"/>'),
+  reel: both('<circle cx="21" cy="27" r="14"/><circle cx="21" cy="27" r="4"/><path d="M24 24 37 11M33 7l8 8"/>'),
   // A piece of land, and a flag on it.
   plot: both('<path d="M5 33l19-10 19 10-19 10z"/><path d="M24 33V6M24 7h14l-4 5 4 5H24"/>')
 }
 // Which drawing belongs to which word of the game, see action() and the words in kinds.js.
 export const DRAWS = {
   'Talk': 'talk', 'Ask': 'talk', 'Change clothes': 'dress', 'Sit': 'sit', 'Go up': 'radio', 'Go on stage': 'radio', 'Get up': 'rise', 'Drive': 'drive', 'Ride': 'drive', 'Ride along': 'ride', 'Fly': 'fly', 'Get out': 'out', 'To flag': 'flag',
-  'Let down': 'put', 'Pull up': 'pull',
+  'Let down': 'put', 'Pull up': 'pull', 'Cast': 'cast', 'Hook': 'hook', 'Reel in': 'reel',
   'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Bite': 'bite', 'Take back': 'again', 'Put in': 'put', 'Press': 'press', 'Read': 'read', 'See the plots': 'plot', 'See this plot': 'plot',
   'Eat': 'eat', 'Look': 'look', 'Aim': 'splat', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',
   'Pick a map': 'flag', 'Pick a track': 'flag', 'Pick a run': 'flag', 'Pick an arena': 'flag', 'Pick a court': 'flag', 'Pick a pitch': 'flag', 'Pick a round': 'flag', 'Shoot': 'splat', 'Reload': 'load', 'Restart': 'again', 'Start': 'start', 'Play': 'start', 'Sniff': 'look', 'Work': 'press', 'Bark': 'talk', 'Vote': 'press', 'Nobody': 'stop', 'Accuse': 'talk', 'Turn': 'again'

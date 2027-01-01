@@ -47,7 +47,7 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 
 Valley, village, sea and islands, woods, jungle, farmland, desert with pyramids, high mountains, caves with cities, sunken cities
 and a village in the sky; cars, planes, boats; things to carry, throw and eat; ropes and climbing; parkour, kart races,
-sled runs with an avalanche behind, paintball and dodgeball, the Fetch Cup, Air Mail; Hide & Sniff and Who Ate the Pie? in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner), or for a quiz that a player wrote, chosen beforehand (owner), with its questions and who is ahead on a board over that stage. In detail: [`v3/README.md`](../v3/README.md).
+sled runs with an avalanche behind, paintball and dodgeball, the Fetch Cup, Air Mail, Gone Fishing; Hide & Sniff and Who Ate the Pie? in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner), or for a quiz that a player wrote, chosen beforehand (owner), with its questions and who is ahead on a board over that stage. In detail: [`v3/README.md`](../v3/README.md).
 
 **The village is a small town** (owner: "more like a central town"). Its middle is the fountain; from there Paw Lane and High Street
 lead to a market square under an oak. Houses at the fountain and in the new streets have two floors: in five of them the rooms upstairs
@@ -70,6 +70,12 @@ to six. The plane keeps to its round by itself; one steers it aside, up and down
 count, not seconds: the nearer a parcel lands to where somebody waits, the more, and stamps in the air give a few on top. There are two
 parcels to spare. Low is easy to aim and hard to fly; wind carries a parcel off. Nobody can crash: near houses and trees the plane is held up.
 
+**Gone Fishing** is the calm one: no clock, no points, no house. Take a rod, hold the key and let go to cast, wait, and pull when the
+float goes under, not when it only trembles. Then wind while the fish rests and let go while it pulls. Six fish live in each water: lakes,
+the river, the sea and the lakes under the ground, one of them in each so seldom that it is a story. A book keeps which ones one has met
+and the longest of each; Old Finn in the cabin knows something about all of them. Everybody nearby sees the line and the fish, and a seldom catch is told
+in the valley. Nothing is sold and nothing is hurt: after a moment in the paw every fish goes back.
+
 **Land.** 26 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
 offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, with 1000 play
 tokens for everybody. Next, a contract on Solana's Devnet keeps who owns what, and the game only reads it (owner). In the [Studio](studio.md) owners
@@ -79,8 +85,7 @@ build whatever they like by telling Claude, with their own key: free shapes, not
 
 Each one is shipped alone.
 
-1. **Seven more mini games** (owner: "I love all the minigames. Deploy them."), one after the other: Hide & Sniff, Quiz Night, Who Ate
-   the Pie?, Fetch Cup, Avalanche Run, Air Mail, Gone Fishing. Six of them get one of the new houses, the quiz the stage of the Town Howl.
+1. **Cup Nights** (owner): an evening of several games with one table, planned and led by a host, with the prizes on the stage of the Town Howl.
 2. **Still more players.** 40 fit in a valley and about 50 on each core of the server: see [what limits them](multiplayer-limits.md).
 3. **Limits per player** for land, and what tokens can be earned with. Both are open.
 

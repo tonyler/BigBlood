@@ -14,6 +14,7 @@ import { QUIZ, Quiz } from './quiz.js'
 import { STAGE, Stage } from './stage.js'
 import { Hide } from './hide.js'
 import { Pie } from './pie.js'
+import { Fishing } from './fishing.js'
 import { SOUND } from '../src/audio/packets.js'
 import { Heart } from '../src/game/heart.js'
 import { Rides } from '../src/game/rides.js'
@@ -53,7 +54,7 @@ export const RULES = {
   throws: 9.5,                         // metres a second, the hardest throw
   lands: 0.5,                          // metres a thing may come down from where it does here; 60 honest throws: 0.17 at most
   strikes: 20,                         // nonsense until the door closes
-  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], home: [2, 0.1], stage: STAGE.words, hide: [12, 4], pie: [12, 4], quiz: QUIZ.words, write: QUIZ.writes }, // how many at once, and how many more in a second; what is over that is not done
+  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], home: [2, 0.1], stage: STAGE.words, hide: [12, 4], pie: [12, 4], fish: [8, 3], quiz: QUIZ.words, write: QUIZ.writes }, // how many at once, and how many more in a second; what is over that is not done
   dresses: 1,                          // seconds between two looks that others are told
   sees: 60,                            // metres; who is farther away than this is told less often
   keeps: 30,                           // seconds between two looks at where somebody with a wallet is
@@ -72,7 +73,7 @@ export class Judge {
     this.flying = new Set()
     this.fleet = new Rides(world.walls); this.road = new Drivers(this); this.rides = this.road.list
     this.heart = new Heart(null); this.ages = new Ages(null); this.ages.look = () => this.basins(); this.told = 0
-    this.cords = new Cords(this); this.seats = new Seats(this); this.voices = new Voices(this); this.stage = new Stage(this); this.hide = new Hide(this); this.pie = new Pie(this); this.quiz = new Quiz(this)
+    this.cords = new Cords(this); this.seats = new Seats(this); this.voices = new Voices(this); this.stage = new Stage(this); this.hide = new Hide(this); this.pie = new Pie(this); this.fishing = new Fishing(this); this.quiz = new Quiz(this)
     this.plates = [0, 0]                // until when each is held to be pressed
     this.movers = new Float32Array(0); this.stirs()
     this.games = new Games(this); this.races = new Races(this)
@@ -110,7 +111,7 @@ export class Judge {
     for (const other of this.players.values()) if (other !== p) this.tell(other.id, { t: 'come', id: p.id, no, name: p.name, look: p.look })
     this.tell(p.id, { t: 'you', id: p.id, no, key: p.key, era: p.era, state: state(p.w), g: this.games.kept(p), yaw: p.w.yaw, now, door: this.heart.until - this.heart.time, others: [...this.players.values()].filter(o => o !== p).map(o => ({ id: o.id, no: o.no, name: o.name, look: o.look })), things: this.truth([...this.changed.keys()]), ropes: this.cords.all() })
     this.road.greet(p)
-    this.games.greets(p); this.stage.greets(p); this.hide.greets(p); this.pie.greets(p)
+    this.games.greets(p); this.stage.greets(p); this.hide.greets(p); this.pie.greets(p); this.fishing.greets(p)
     return p
   }
   // `back`: it may only have lost the line. What it carries stays with it for a while.
@@ -121,7 +122,7 @@ export class Judge {
     this.out(p)
     if (p.cord) this.cords.drops(p, this.clock())
     this.voices.leaves(p)
-    this.players.delete(id); this.stage.leaves(p); this.hide.leaves(p); this.pie.leaves(p); this.quiz.leaves(p)
+    this.players.delete(id); this.stage.leaves(p); this.hide.leaves(p); this.pie.leaves(p); this.fishing.leaves(p); this.quiz.leaves(p)
     this.all({ t: 'gone', id })
     // Who comes and goes only to keep places for nobody does not keep them for long.
     const now = this.clock()
@@ -171,6 +172,7 @@ export class Judge {
     else if (m.t === 'stage') return this.stage.asks(p, m, now)
     else if (m.t === 'hide') return this.hide.asks(p, m, now)
     else if (m.t === 'pie') return this.pie.asks(p, m, now)
+    else if (m.t === 'fish') return this.fishing.asks(p, m, now)
     else if (m.t === 'quiz') return this.quiz.asks(p, m, now)
     else if (m.t === 'say') return this.says(p, m, now)
     else if (m.t === 'home') return this.rescues(p, now)
@@ -232,7 +234,7 @@ export class Judge {
     for (const p of this.players.values()) { this.catches(p, now); this.shows(p, now); this.dresses(p, now); if (p.wallet) { this.firm(p); if (now - (p.kept ?? -1e9) > RULES.keeps) this.keeps(p) } }
     this.road.step(dt, now)
     this.games.step(now)
-    this.cords.step(now, dt); this.stage.step(now); this.hide.step(now); this.pie.step(now); this.quiz.step(now); this.voices.step(now)
+    this.cords.step(now, dt); this.stage.step(now); this.hide.step(now); this.pie.step(now); this.fishing.step(now); this.quiz.step(now); this.voices.step(now)
     this.fall(dt)
     if (this.naps.size) this.wake(now)
   }
@@ -377,10 +379,10 @@ export class Judge {
     // Once for each visit. Who only lost the line stands where it stood anyway.
     const saved = p.came ? null : a.saved, to = saved && footing(this.world.walls.blocks, saved.at), goes = to && this.free(p, this.clock())
     p.came = true
-    if (!saved) return { ...a, saved: null }
+    if (!saved) return { ...a, saved: null, fish: a.saved?.fish }
     p.look = tidy(saved.look); p.dressed = true
     if (goes) { p.run.ends(); this.puts(p, to); p.w.yaw = saved.at[3]; this.firm(p, true) }
-    return { ...a, saved: { name: saved.name, look: p.look, yaw: goes ? saved.at[3] : null } }
+    return { ...a, fish: saved.fish, saved: { name: saved.name, look: p.look, yaw: goes ? saved.at[3] : null } }
   }
   // Where it last stood on firm ground. Of who flies, swims or is in a game that is the place before.
   firm(p, sure = false) {
@@ -391,7 +393,7 @@ export class Judge {
   keeps(p) {
     const at = p.game?.home ?? p.firm
     if (!p.wallet || !p.came || !p.look || !at) return
-    p.kept = this.clock(); this.office?.({ key: p.deed, do: 'keep', look: p.look, at }, p.name, p.home, () => {})
+    p.kept = this.clock(); this.office?.({ key: p.deed, do: 'keep', look: p.look, at, fish: p.fish }, p.name, p.home, () => {}); p.fish = undefined
   }
   // `force`: also what it does besides walking is over, its seat for instance.
   // `drop`: nor what it did after that. `why` nothing: not wrong, but put somewhere, as at the start of a mini game.

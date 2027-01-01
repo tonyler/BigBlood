@@ -132,6 +132,12 @@ below. Where the rounds go and who waits is in `src/world/mailruns.js`; how high
 again (`--check` only compares; a test does that too). The plane, the parcels and the points are `src/game/mail.js`, and what one sees of them
 `src/graphics/mailplanes.js`. The referee plays it as it plays the races, in `server/races.js`.
 
+Gone Fishing needs no house: whoever holds a fishing rod before water may fish. Rods lie in the barrel and on the jetty of the fishing
+cabin, on the pier of Saltpaw, at the landing of Bongo Bend and by the lakes under the ground. The 24 fish are `src/game/fishes.js`: where each
+lives, how seldom and how long it is, and the parts it is drawn from, flat in the book and round in the paw; new ones only ever come at the
+end of the list. The rules are `src/game/fishing.js`, the same for the referee (`server/fishing.js`) and for a page without one
+(`src/fishing.js`). The book is `src/book.js`, and what one sees at the water `src/graphics/fish.js`.
+
 The Fetch Cup starts at The Fetch Club on the market: football with one big tennis ball, two teams, three minutes, and when it is
 even one more, in which the first goal wins. Three pitches are played on paws (three a side), three in buggies with a bottle of gas (two a side); with more players the teams
 grow, and dogs of the village take every free place. The ball and all it runs into is `src/game/tennis.js`, the buggy `src/game/buggy.js`, the

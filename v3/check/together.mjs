@@ -140,6 +140,19 @@ try {
     let seen = ''; for (let i = 0; i < 12 && (!i || seen !== m.score.join()); i++) { await wait(500); seen = (await a.run('return s.arcade.game.match.score')).join(); must(m.score[0] + m.score[1] <= before[0] + before[1] + 2, 'goals from the console do not count') }
     must(seen === m.score.join(), `and the page shows the real score again: ${seen}, ${m.score.join()} at the referee`); await end_('fetch')
   })
+  await part('fish', async () => {
+    const { KINDS } = await import('../src/game/kinds.js'), [, x, y, z] = judge.world.town.wares.find(w => KINDS[w[0]].name === 'Fishing rod'); for (const p of [a, b]) puts(p, x + (p === b ? 1 : 0.3), z, y + 0.1); await wait(1500)
+    await a.run('await tap("KeyE")'); must(await until(() => a.run('return s.company.fishing.may'), 8000) !== null, 'the rod is in its paw')
+    // It turns until water lies before it.
+    must(await a.run('const f=s.company.fishing;for(let i=0;i<64;i++){if([0.4,0.6,0.8].every(c=>f.aims(c)))return true;w.yaw+=Math.PI/32}return false'), 'water lies within reach')
+    await a.run('key("KeyF")'); await wait(700); await a.run('key("KeyF",false)'); const lines = judge.fishing.waters.lines
+    must(await until(() => lines.size === 1, 5000) !== null, 'the line is out at the referee'); must(await until(() => b.run('return s.company.fishing.lines.size===1'), 5000) !== null, 'and the other page sees it')
+    must(await until(() => a.run('return s.company.fishing.bites'), 20000) !== null, 'a fish bites')
+    await a.run('await tap("KeyF");window.reel=setInterval(()=>{const f=s.company.fishing.fight;key("KeyF",!!f&&!f.pulls&&f.tight<0.75)},30)')
+    must(await until(() => !lines.size, 60000) !== null, 'it is pulled in'); await a.run('clearInterval(reel);key("KeyF",false)')
+    const kept = a.dog().fish; must(Object.keys(kept ?? {}).length === 1, `the referee keeps it: ${JSON.stringify(kept)}`); must(JSON.stringify(await a.run('return s.company.fishing.book')) === JSON.stringify(kept), 'and the book of the page has the same')
+    must(await b.run('return s.company.fishing.known===0&&s.company.fishing.caught.size===1'), 'the other page sees the fish, its own book stays empty')
+  })
   for (const p of [a, b]) { must(!p.errors.length, `${p.name}: no errors ${p.errors.slice(0, 3).join(' | ')}`); say(p.name, 'refused:', JSON.stringify(p.dog()?.refused)) }
 } catch (e) { must(false, e.stack) }
 console.log(wrong.length ? `\nBroken: ${wrong.join('; ')}` : '\nAll fine.')

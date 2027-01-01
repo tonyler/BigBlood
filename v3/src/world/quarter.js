@@ -318,7 +318,9 @@ export const QUARTER = {
       k.within(1.2, 2.3, 0.1, 0, k => { k.ball(0, 0, 0, 0.3, 'metal 7fa8b0', { sides: 14, flat: 0.25, tall: 0.45 }).board([[0.26, 0], [0.5, -0.15], [0.44, 0], [0.5, 0.15]], -0.02, 0.02, 'metal 7fa8b0').ball(-0.18, 0.04, 0.06, 0.025, INK, { sides: 7 }) })
       // The path falls away to the lake: what stands outside has a slab of stone under it.
       k.box(-1.9, -0.6, 0.6, 1.5, 0.55, 0.62, 'slabs 9a948c').box(2.6, -0.5, 0.45, 0.72, 0.5, 0.72, 'slabs 9a948c')
-      bench(k, -1.9, 0.6, 0, { y: -0.05 }); barrel(k, 2.6, 0.45, 0, { lid: false, h: 0.6 }); for (const [x, c] of [[2.5, 'd9483f'], [2.62, '3f7fbf'], [2.72, 'e6b23a']]) rod(k, x, 0.42, c, 4)
+      bench(k, -1.9, 0.6, 0, { y: -0.05 }); barrel(k, 2.6, 0.45, 0, { lid: false, h: 0.6 })
+      // Three to take along: rods are for everybody.
+      for (const [x, z, c, tip, roll] of [[2.47, 0.4, 'd9483f', -4, 5], [2.62, 0.52, '3f7fbf', 5, -1], [2.74, 0.38, 'e6b23a', -3, -6]]) k.ware('Fishing rod', x, 0.34, z, { hue: c, tip, roll, turn: 20 })
       ;[['3f7a86', 0], ['d9483f', 1], ['e6b23a', 2]].forEach(([c, i]) => k.lathe(-3.55, 1.5 - i * 0.42, 0.06, [[0, 0], [0.09, 0.06], [0.1, 0.18], [0.05, 0.26], [0, 0.27]], c, { sides: 10 }).bar([-3.55, 1.76 - i * 0.42, 0.06], [-3.55, 1.9 - i * 0.42, 0.06], 0.006, PALE, 4))
     },
     fill(k, h) {
@@ -327,7 +329,7 @@ export const QUARTER = {
       k.ware('Fish', -0.6, 0.57, -4.35, { turn: 20 }).ware('Fish', -0.3, 0.57, -4.45, { turn: 35 }).ware('Tin', 0.4, 0.56, -4.4, { hue: '4f8a5a' }); bed(k, -3.1, -5.4, 0, { quilt: 'cloth e0a13c' }); chest(k, -2.2, -6.0)
       table(k, 2.6, -1.8, 0, { round: true, w: 0.9 }); chair(k, 2.6, -1.1, 180, { pad: 'cloth 3f7a86' }); chair(k, 2.6, -2.5, 0, { pad: 'cloth 3f7a86' }); mug(k, 2.4, 0.48, -1.7, '3f7a86'); k.ware('Teapot', 2.75, 0.48, -1.9, { hue: 'e0a13c' }); rug(k, 0.2, -2.2, 2, 1.5, 'cloth 3f7a86')
       right(k, h, -4.9, k => picture(k, 0, 1.55, 0, 1.1, 0.75, 'THE ONE THAT GOT AWAY\n(actual size)', { paper: '#fbf6ea', ink: '#3f7a86', size: 0.1 })); pendant(k, 0.4, -4.2, { from: 2.56, colour: 'e0a13c' }); pendant(k, 1.6, -1.8, { from: 2.56, colour: 'e0a13c' })
-      k.dog(0.4, -5.3, 0, { name: 'Old Finn', look: LOOKS.angler, doing: { loop: 'talk', calm: true }, lines: ['Shhh. They can hear you being in a hurry.', 'The lake is deeper than it looks. So am I.', 'It was THIS big. I have no thumbs, so you have to believe me.'] })
+      k.dog(0.4, -5.3, 0, { name: 'Old Finn', look: LOOKS.angler, doing: { loop: 'talk', calm: true }, fishes: true, lines: ['Shhh. Take a rod from the barrel. Hold, let go, and wait for the float to go under.', 'They can hear you being in a hurry.', 'When it pulls, let go. When it rests, reel. Works with friends, too.', 'Every water has fish of its own. Even the ones under the ground. Especially those.', 'The lake is deeper than it looks. So am I.', 'It was THIS big. I have no thumbs, so you have to believe me.'] })
     }
   }
 }
@@ -382,6 +384,6 @@ export function quarter(k) {
       for (let i = 0; i < 4; i++) { const x = 0.4 + i * 0.32, y = 0.965 - x * 0.233; k.board([[x + 0.03, y - 0.05], [x + 0.03, y + 0.02], [x - 0.03, y + 0.034], [x - 0.03, y - 0.04]], -0.86, 0.86, OAK) }
     })
     k.solid(-0.95, -0.4, 0.95, 11.2, 0.4, 0.93); for (const s of [-1, 1]) { k.box(s * 0.7, 0.72, 5.5, 0.12, 0.14, 11, OAK, { bevel: 0 }); for (let i = 0; i < 5; i++) k.drum(s * 0.98, -2.2, 0.6 + i * 2.55, 0.1, i % 2 ? 3.6 : 3.3, OAK, { sides: 10, solid: i % 2 }) }
-    k.within(0, 0.93, 0, 0, k => { bench(k, -0.55, 8.2, 90); barrel(k, 0.62, 5.4, 0, { h: 0.55 }); k.ware('Fish', 0.62, 0.6, 5.4, { turn: 30 }).ware('Tin', -0.6, 0, 10.5, { hue: '4f8a5a' }); lantern(k, 0.98, 0.85, 10.9) })
+    k.within(0, 0.93, 0, 0, k => { bench(k, -0.55, 8.2, 90); barrel(k, 0.62, 5.4, 0, { h: 0.55 }); k.ware('Fish', 0.62, 0.6, 5.4, { turn: 30 }).ware('Tin', -0.6, 0, 10.5, { hue: '4f8a5a' }).ware('Fishing rod', 0.66, 0.01, 9.5, { tip: 90, turn: -4, hue: '4f8a5a' }).ware('Fishing rod', -0.2, 0.01, 9.7, { tip: 90, turn: 7, hue: 'e07a3a' }); lantern(k, 0.98, 0.85, 10.9) })
   })
 }
