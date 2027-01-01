@@ -11,7 +11,7 @@ try {
   await p.ask('Emulation.setDeviceMetricsOverride', { width: 960, height: 600, deviceScaleFactor: 1, mobile: false })
   await p.until('return!!window.sunvale', 200, 'the page')
   await p.run(`window.s=sunvale;blind(true);await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='Rex';f.requestSubmit();await __step(5)
-    window.seen=null;const was=s.studio.update;s.studio.update=function(w,...a){was.call(this,w,...a);if(seen)Object.assign(w,seen,{over:1,roll:0})};const c=document.createElement('style');c.textContent='body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}';document.head.append(c)`)
+    window.seen=null;const was=s.watch.jolt;s.watch.jolt=function(...a){was.apply(this,a);if(seen)Object.assign(this,seen,{over:1,roll:0})};const c=document.createElement('style');c.textContent='body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}';document.head.append(c)`)
   for (const a of process.argv.slice(2)) {
     const [name, at] = a.split('='), [x, z, from = 180, far = 9, high = 3, floor = ground(x, z)] = at.split(',').map(Number), t = from * PI / 180
     const ex = x + sin(t) * far, ez = z - cos(t) * far, eye = Math.max(floor + high, ground(ex, ez) + 0.5), back = far + 3, bx = x + sin(t) * back, bz = z - cos(t) * back
