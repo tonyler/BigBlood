@@ -152,9 +152,3 @@ test('rubbish is refused and nothing breaks', () => {
   for (const id of ['nobody', a.net.id, undefined, null, '__proto__']) for (const deed of ['give', 'up', 'off', 'host', 'take', 'hand']) assert.doesNotThrow(() => ask(net, a, { do: deed, id }))
   net.run(1); assert.ok(net.judge.stage.host === a.net.id)
 })
-test('whoever hides in the hall is not there for the stage', () => {
-  const [net, a, b] = setup('Rex', 'Ada'); curtain(net, a); goes(net, a); curtain(net, b); net.run(0.5)
-  const { stage, hide } = net.judge, asks = () => { ask(net, a, { do: 'up', id: b.net.id }); return stage.asked.has(b.net.id) }
-  assert.ok(asks()); hide.veils = p => p === net.at(b); net.run(1); assert.ok(!stage.asked.size); assert.ok(!asks())
-  delete hide.veils; assert.ok(asks())
-})

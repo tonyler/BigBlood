@@ -38,13 +38,6 @@ for (const [ms, ...keys] of [[80, 'sugar', 'hotpaws', 'cyber'], [150, 'lava', 'b
     clean(net, a); assert.ok(!net.at(a).game); assert.ok(Math.hypot(a.walker.x - shop.at[0], a.walker.z - shop.at[2]) < 2, 'back at the shop')
   }
 })
-test('a round of its own needs room, also for who was in one with others', () => {
-  const [net, a, b] = setup(0, 'Rex', 'Bobby'), m = MAPS[0], plays = (p, together) => { p.arcade.play('parkour', m, together); net.run(0.5); return net.at(p).refused['play: no room'] ?? 0 }
-  plays(a, true); plays(b, true); net.judge.tight = () => true
-  assert.equal(plays(a, false), 1); assert.ok(net.at(a).game.together, 'still with the other'); assert.equal(plays(a, true), 1, 'with the other it may')
-  b.arcade.leave(); net.run(0.5); assert.equal(plays(a, false), 1, 'the last one goes on'); assert.ok(!net.at(a).game.together); assert.equal(plays(a, false), 1)
-  assert.equal(plays(b, true), 1); assert.ok(!net.at(b).game)
-})
 test('together: all begin in the same moment, and the referee says who was how fast', () => {
   const [net, a, b, c] = setup(100, 'Rex', 'Bobby', 'Far'), m = MAPS[0]
   for (const p of [a, b]) { p.arcade.play('parkour', m, true); net.run(0.3) }

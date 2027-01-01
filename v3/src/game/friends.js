@@ -93,7 +93,7 @@ export function thick(bytes) {
   return all
 }
 // Names are shown, never read as anything else.
-export const plain = name => [...(typeof name === 'string' ? name : '').normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ')].slice(0, 16).join('').trim() || 'Huahua'
+export const plain = name => [...String(name ?? '').normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ')].slice(0, 16).join('').trim() || 'Huahua'
 
 // Plays pictures back a moment later, on a clock that follows the sender's.
 export class Reel {

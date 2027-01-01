@@ -3,12 +3,13 @@ import { plot } from './game/land.js'
 import { CHANGE, MOST, beds, builds, changes, clears, fits, lot, press, puts, skyline, stands, triangles, unfold, weigh } from './game/works.js'
 import { SAMPLES } from './world/samples.js'
 import { ground } from './world/terrain.js'
+import { sketch } from './sketch.js'
 import { NO, button, costs, cross, el } from './land.js'
 import { where } from './landmap.js'
 import { stepTo } from './menu.js'
 
-// The studio: where one builds on one's own land. One says what it shall be, how large and where, and either Claude
-// builds it, asked with the player's own key (builder.js), or one takes an example. It stands on the land at once, but
+// The studio: where one builds on one's own land. One takes an example, or says what it shall be and how large, and Claude
+// builds it, asked with the player's own key (builder.js). Then one puts it where it belongs. It stands on the land at once, but
 // only for whoever plans it; paid for, it stands there for everybody. What a list of pieces may be and what it costs
 // is worked out by works.js, here and once more by the land office, which is the one that counts.
 const { ceil, cos, floor, hypot, max, min, round, sin, PI } = Math
@@ -26,14 +27,21 @@ const read = key => { try { return JSON.parse(localStorage.getItem(key)) } catch
 const write = (key, value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)) } catch { /* private windows may refuse */ } }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const neat = v => round(v * 100) / 100, metres = v => neat(v).toLocaleString('en-GB')
-const area = ([w, h, d]) => `${metres(w)} × ${metres(d)} m, ${metres(h)} m high`
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+const ICONS = {
+  back: icon('M14.5 5l-7 7 7 7'), pack: icon('M4 8h16v12H4zM3 4h18v4H3zM9.5 12h5'), clear: icon('M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5'),
+  away: icon('M12 20V5M5.5 11.5L12 5l6.5 6.5'), near: icon('M12 4v15M5.5 12.5L12 19l6.5-6.5'), left: icon('M20 12H5M11.5 5.5L5 12l6.5 6.5'), right: icon('M4 12h15M12.5 5.5L19 12l-6.5 6.5'), turn: icon('M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2.5v4.3h-4.3')
+}
+// What somebody who has no idea yet may wish for.
+const IDEAS = ['A lighthouse with a red stripe', 'A giant teapot with a door', 'A tree house with a ladder', 'A small castle with four towers', 'A café with tables outside', 'A rocket ready to start']
+const area = ([w, , d]) => `${metres(w)} × ${metres(d)} m`
 
 export class Studio {
   // `land`: the land office, which knows the book and speaks with the referee. `camera()`: what the valley is seen through.
   constructor(root, { land, neighbours, works, camera, page, open, close, blink, base }) {
     Object.assign(this, { root, land, neighbours, works, camera, page, told: open, closed: close, blink, base })
     this.open = false; this.k = 0; this.view = { turn: 0.5, tilt: 0.5, far: 30 }; this.hands = new Map()
-    this.job = null; this.words = null; this.sure = ''; this.secret = read(KEY) ?? ''; this.keeps = !!this.secret; this.model = 'claude-opus-5-6'
+    this.job = null; this.words = null; this.sure = ''; this.secret = read(KEY) ?? ''; this.keeps = !!this.secret; this.model = 'claude-opus-5-6'; this.at = 'home'; this.prints = new WeakMap(); this.queue = []
     this.stage = el('div', 'stage'); this.panel = el('div', 'panel'); root.append(this.stage, this.panel)
     this.stage.onpointerdown = a => this.grabs(a); this.stage.onpointermove = a => this.pulls(a)
     this.stage.onpointerup = this.stage.onpointercancel = a => this.lets(a)
@@ -46,7 +54,7 @@ export class Studio {
 
   async show(id, from) {
     this.plot = plot(id); this.lot = lot(this.plot); this.open = true; this.root.hidden = false; this.standing = null; this.of = null; this.words = null; this.sure = ''
-    this.draft = this.job?.plot === id ? this.job.draft : null
+    this.draft = this.job?.plot === id ? this.job.draft : null; this.at = this.draft?.list.length ? 'change' : 'claude'
     const wide = max(this.lot.wide, this.lot.deep), { x, z } = this.lot
     this.view = { turn: 0.45, tilt: 0.5, far: wide * 1.25 + 8 }; this.mid = null
     // What is far off is not flown to, one is there.
@@ -61,7 +69,7 @@ export class Studio {
   }
   // The keys, as long as nobody writes.
   key(a) {
-    if (a.code === 'Escape') { a.preventDefault(); this.draft && !this.job ? this.leaves() : this.hide(); return }
+    if (a.code === 'Escape') { a.preventDefault(); this.backs(); return }
     const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[a.code]
     if (step) { a.preventDefault(); stepTo([this.panel], step) }
   }
@@ -85,7 +93,7 @@ export class Studio {
 
   // ---- A plan ----
   // `had`: the work it changes, as it is now, with its pieces.
-  async begins(had, kept) {
+  async begins(had, kept, at) {
     const { lot: l } = this, size = [min(8, floor(l.wide - 1)), min(6, l.high), min(8, floor(l.deep - 1))]
     const d = { work: had?.work ?? null, title: had?.title ?? '', wish: '', at: had?.plot === null ? [0, 0] : [...had?.at ?? [0, 0]], turn: had?.turn ?? 0, size: [...had?.size ?? size], list: [], dollars: 0, ...kept }
     this.words = null; this.sure = ''
@@ -96,7 +104,7 @@ export class Studio {
         if (!kept) d.list = list
       } catch (e) { this.words = [NO[e.message] ?? NO.nonsense, false]; this.draw(); return }
     }
-    this.draft = d; this.clamps(); this.weighs(); this.draw(); this.plans()
+    this.draft = d; this.at = d.list.length ? at ?? 'place' : d.wish || !this.ready().length ? 'claude' : 'examples'; this.clamps(); this.weighs(); this.draw(); this.plans()
   }
   // Keeps it on the land: never over the rope, and as long as nothing is built also never too high.
   clamps() {
@@ -118,7 +126,7 @@ export class Studio {
     d.price = !old ? builds(made.parts) : old.packed ? kept ? puts(old.worth) : builds(made.parts) : kept ? moved ? CHANGE : 0 : changes(old.parts, made.parts)
     if (!d.why && made.triangles > room) d.why = `It is too much for this plot, by ${ceil((made.triangles / room - 1) * 100)} %. Ask for something simpler.`
     else if (!d.why && made.solids > walls) d.why = 'It has too many walls and corners. Ask for something simpler.'
-    else if (!d.why && made.wrong.length) d.why = made.wrong.some(([, why]) => why.startsWith('it reaches')) ? 'Some of it reaches out of these measures. Make them larger, or ask Claude to change it.' : 'It is too much in one piece. Ask for something simpler.'
+    else if (!d.why && made.wrong.length) d.why = made.wrong.some(([, why]) => why.startsWith('it reaches')) ? 'Some of it reaches out of these measures. Make them larger under Change it.' : 'It is too much in one piece. Ask for something simpler.'
   }
   // How it would look there.
   plans() {
@@ -150,7 +158,9 @@ export class Studio {
     const { draft: d, id } = this
     if (this.job) return
     if (!d.wish.trim()) { this.words = ['Say first what it shall be.', false]; this.tells(); this.panel.querySelector('textarea')?.focus(); return }
-    if (!this.secret.trim()) { this.words = ['For that you need a key for Claude.', false]; this.tells(); this.panel.querySelector('input[type=password]')?.focus(); return }
+    // The key is only asked for when it is needed.
+    if (!this.secret.trim()) { this.turnsTo('key'); this.words = ['For that you need a key for Claude.', null]; this.tells(); return }
+    if (this.at === 'key') this.at = d.list.length ? 'change' : 'claude'
     write(KEY, this.keeps ? this.secret.trim() : null)
     const off = new AbortController(), job = this.job = { draft: d, plot: id, off, since: performance.now(), thinking: true, n: 0 }, s = stands(this.plot, d), y = beds(this.plot, d)[0], [w, , b] = d.size
     const [c, t] = [[1, 0], [0, 1], [-1, 0], [0, -1]][s.quarter]
@@ -172,6 +182,7 @@ export class Studio {
       d.list = list; d.dollars += dollars; d.last = dollars
       if (title && !d.title) d.title = title
       if (!no && !cut) d.wish = ''
+      if (this.draft === d) this.at = ['key', 'may not', 'model', 'money'].includes(cut) ? 'key' : !list.length ? 'claude' : no || cut ? 'change' : 'place'
       this.words = no ? [no, false] : cut ? [CUT[cut] ?? CUT.broken, false] : list.length ? ['There it is. Look at it from all sides.', true] : [CUT.broken, false]
     } else this.words = [CUT.line, false]
     this.stores(d, id)
@@ -274,21 +285,25 @@ export class Studio {
   // It is made anew when something else is to be seen on it. While one writes only what changes is told anew, by `lives`.
   draw() {
     if (!this.open) return
-    const at = document.activeElement, key = this.panel.contains(at) ? at.dataset.key : null, top = this.last === !this.draft ? this.body?.scrollTop : 0
-    this.last = !this.draft; this.lives = []; this.seen = this.sees()
+    const at = document.activeElement, key = this.panel.contains(at) ? at.dataset.key : null, now = this.draft ? this.at : 'home', top = this.last === now ? this.body?.scrollTop : 0, { draft: d } = this
+    this.last = now; this.lives = []; this.queue = []; this.seen = this.sees()
     const head = el('header'), name = el('div', 'name'), purse = el('span', 'purse'), shut = button('', () => this.hide(), 'close', 'close')
-    name.append(el('strong', '', 'The Studio'), el('span', '', this.plot.name)); this.lives.push(() => purse.replaceChildren(costs(this.land.tokens)))
+    if (d) head.append(this.sign('back', 'back', now === 'key' ? 'Back' : 'Back to your land', () => this.backs(), 'close'))
+    if (d?.list.length && this.job?.draft !== d && now !== 'key') name.append(this.names())
+    else name.append(el('strong', '', !d ? 'The Studio' : now === 'key' ? 'Your Claude' : 'Something new'), el('span', '', this.plot.name))
+    this.lives.push(() => purse.replaceChildren(costs(this.land.tokens))); purse.title = 'Your tokens'
     shut.innerHTML = cross; shut.title = 'Back to the valley'; shut.setAttribute('aria-label', 'Close')
     head.append(name, purse, shut)
-    this.body = el('div', 'body'); this.foot = el('div', 'foot')
-    this.draft ? this.plan() : this.home()
+    this.body = el('div', 'body'); this.foot = el('div', 'foot'); this.panel.dataset.at = now
+    d ? this.plan(now) : this.home()
     const said = el('p', 'said'); said.setAttribute('role', 'status')
     this.lives.push(() => { const [word, good] = this.word(); said.textContent = word; said.className = 'said' + (good ? ' good' : good === null ? ' wait' : ''); said.hidden = !word })
     this.foot.prepend(said)
-    this.panel.replaceChildren(head, this.body, this.foot)
+    this.panel.replaceChildren(head, ...this.tabs ? [this.tabs] : [], this.body, this.foot); this.tabs = null
     this.tells()
     if (top) this.body.scrollTop = top
     if (key) [...this.panel.querySelectorAll('[data-key]')].find(b => b.dataset.key === key && !b.disabled)?.focus({ preventScroll: true })
+    this.inks()
   }
   draws() { this.draft ? (this.tells(), this.plans()) : this.draw() }
   tells() { for (const f of this.lives ?? []) f(); this.frames() }
@@ -299,33 +314,59 @@ export class Studio {
     if (this.busy) return ['One moment…', null]
     return this.words ?? (d?.why ? [d.why, false] : ['', null])
   }
+  turnsTo(at) { this.at = at; this.words = null; this.sure = ''; this.draw(); if (!document.body.classList.contains('by-touch')) this.panel.querySelector({ claude: 'textarea', change: 'textarea', key: 'input[type=password]' }[at] ?? '[aria-selected=true]')?.focus({ preventScroll: true }) }
+  // One step back: from the key to the wish, from a plan to the land, and then out.
+  backs() { const { draft: d } = this; if (!d || this.job) this.hide(); else if (this.at === 'key') this.turnsTo(d.list.length ? 'change' : 'claude'); else this.leaves() }
+  // A button that is a sign; what it does stands in its title.
+  sign(key, what, word, act, className = '') { const b = button('', act, className, key); b.innerHTML = ICONS[what]; b.title = word; b.setAttribute('aria-label', word); return b }
   // Something that costs is only done at the second word.
   twice(key, word, again, act, className = '') {
     const b = button('', () => { if (this.sure !== key) { this.sure = key; this.words = null; this.tells() } else act() }, className, key)
     this.lives.push(() => { const sure = this.sure === key; b.replaceChildren(...sure ? again() : word()); b.classList.toggle('sure', sure) })
     return b
   }
+  // ---- Pictures for the cards ----
+  // One after the other, so that none of them holds up the valley. `list`: the pieces, or how to get them.
+  print(of, list, size) {
+    const box = el('span', 'print'), had = this.prints.get(of)
+    if (had) box.append(had)
+    else this.queue.push(async () => { try { const all = typeof list === 'function' ? await list() : list, c = sketch(all, size); this.prints.set(of, c); box.append(c) } catch { /* then without a picture */ } })
+    return box
+  }
+  async inks() {
+    const { queue } = this
+    while (queue === this.queue && queue.length) { await new Promise(r => setTimeout(r, 30)); if (queue === this.queue) await queue.shift()() }
+  }
+  // The same thing is a new object every time the office tells of it.
+  known(w) { this.seenWorks ??= new Map(); const word = w.work + (w.v ?? '') + w.size; if (!this.seenWorks.has(word)) this.seenWorks.set(word, {}); return this.seenWorks.get(word) }
+
   // What one has here, and in the store.
   home() {
     const { body, foot } = this, { mine, packed } = this, kept = read(DRAFTS)?.[this.id], theirs = (this.standing?.length ?? 0) - mine.length
     const poor = n => this.land.tokens < n
     if (!this.standing) { body.append(el('p', 'soft', 'Looking at your land…')); return }
+    const card = (title, says, print, acts, className = '') => { const row = el('div', 'work' + className), text = el('div', 'text'), does = el('div', 'acts'); does.append(...acts); text.append(el('strong', '', title), el('span', 'soft', says)); row.append(print, text, does); body.append(row) }
     const group = (title, list, does) => {
       if (!list.length) return
       body.append(el('h3', '', title))
       for (const w of list) {
-        const row = el('div', 'work'), gone = clears(w.worth), acts = el('div', 'acts'), away = this.twice('clear ' + w.work, () => ['Throw away'], () => ['Yes, away with it for ', costs(gone)], () => this.wrecks(w))
-        away.disabled = poor(gone); acts.append(...does(w), away); row.append(el('strong', '', w.title), el('span', 'soft', area(w.size)), acts); body.append(row)
+        const gone = clears(w.worth), bin = el('span', 'pic'), away = this.twice('clear ' + w.work, () => [bin], () => ['Throw away for ', costs(gone)], () => this.wrecks(w), 'tool')
+        bin.innerHTML = ICONS.clear; away.title = 'Throw away'; away.setAttribute('aria-label', `Throw ${w.title} away`); away.disabled = poor(gone)
+        card(w.title, area(w.size), this.print(this.known(w), async () => unfold(w.data ?? (await this.land.wants({ do: 'work', work: w.work })).data), w.size), [...does(w), away])
       }
     }
     if (kept) {
-      const row = el('div', 'work now'), had = kept.work ? [...mine, ...packed].find(w => w.work === kept.work) : null
-      const on = button('Carry on', () => this.begins(had ?? null, had ? kept : { ...kept, work: null }), 'lead', 'on'), off = this.twice('forget', () => ['Forget it'], () => ['Yes, forget it'], () => { this.forgets(); this.sure = ''; this.draw() }), acts = el('div', 'acts')
-      acts.append(on, off); row.append(el('strong', '', kept.title || 'Your plan'), el('span', 'soft', kept.list.length ? `Not built yet, ${area(kept.size)}` : `“${kept.wish.trim().slice(0, 60)}”`), acts); body.append(el('h3', '', 'On the drawing board'), row)
+      const had = kept.work ? [...mine, ...packed].find(w => w.work === kept.work) : null
+      const on = button('Carry on', () => this.begins(had ?? null, had ? kept : { ...kept, work: null }), 'lead', 'on'), off = this.twice('forget', () => ['Forget it'], () => ['Yes, forget it'], () => { this.forgets(); this.sure = ''; this.draw() })
+      body.append(el('h3', '', 'Not built yet'))
+      card(kept.title || 'Your plan', kept.list.length ? area(kept.size) : `“${kept.wish.trim().slice(0, 60)}”`, this.print({}, kept.list, kept.size), [on, off], kept.list.length ? ' now' : ' now words')
     }
-    group('On this plot', mine, w => [button('Change', () => this.begins({ ...w, plot: this.id }), '', 'change ' + w.work), button('Pack away', () => this.packs(w), '', 'pack ' + w.work)])
+    group('On this plot', mine, w => [button('Move', () => this.begins({ ...w, plot: this.id }, null, 'place'), '', 'move ' + w.work), button('Change', () => this.begins({ ...w, plot: this.id }, null, 'change'), '', 'change ' + w.work), this.sign('pack ' + w.work, 'pack', 'Pack away', () => this.packs(w), 'tool')])
     group('Packed away', packed, w => [button('Put it up here', () => this.begins(w), '', 'up ' + w.work)])
-    if (!mine.length && !packed.length && !kept) body.append(el('p', '', 'Your land is still empty. Say what you wish for, how large and where, and it stands there a moment later: a house, a castle, a giant teapot.'))
+    if (!mine.length && !packed.length && !kept) {
+      const box = el('div', 'none'), steps = el('ol'); for (const t of ['Take an example, or tell Claude what you wish for.', 'Put it where you like it. Nobody else sees it yet.', 'Build it with your tokens, and it stands there for everybody.']) steps.append(el('li', '', t))
+      box.append(el('h2', '', 'Your land is still empty'), steps); body.append(box)
+    }
     if (theirs) body.append(el('p', 'soft', theirs === 1 ? 'One more thing here is somebody else’s. It stays.' : `${theirs} more things here are somebody else’s. They stay.`))
     const { room } = this.room(), all = triangles(this.plot.at)
     if (room < all) body.append(this.bar('Used of this plot', () => 1 - room / all))
@@ -349,64 +390,106 @@ export class Studio {
     this.lives.push(() => { if (document.activeElement !== i) i.value = neat(get()) })
     return box
   }
-  plan() {
-    const { draft: d, body, foot } = this, busy = this.job?.draft === d, some = !!d.list.length, all = el('fieldset'), part = (...what) => { const s = el('div', 'part'); s.append(...what); all.append(s) }
-    const back = button('Back to your land', () => this.leaves(), 'back', 'back')
-    this.lives.push(() => { all.disabled = back.disabled = this.job?.draft === d || !!this.busy })
-    body.append(back, all)
-    if (some && !busy) {
-      const name = el('input'); Object.assign(name, { type: 'text', maxLength: 40, value: d.title, placeholder: 'What is it called?', autocomplete: 'off' }); name.dataset.key = 'name'; name.setAttribute('aria-label', 'Its name')
-      name.oninput = () => { d.title = name.value; this.weighs(); this.tells() }
-      part(el('h3', '', 'Its name'), name)
+  // ---- A plan, one thing at a time ----
+  names() {
+    const { draft: d } = this, name = el('input'); Object.assign(name, { type: 'text', maxLength: 40, value: d.title, placeholder: 'Give it a name', autocomplete: 'off' }); name.dataset.key = 'name'; name.setAttribute('aria-label', 'Its name')
+    name.oninput = () => { d.title = name.value; this.weighs(); this.tells() }; name.onkeydown = a => { if (a.code === 'Enter') name.blur() }
+    return name
+  }
+  // First what it shall be: an example, or a wish for Claude. Once there is something: where it stands, or what should be different.
+  plan(at) {
+    const { draft: d, body, foot } = this, busy = this.job?.draft === d, some = !!d.list.length, all = el('fieldset')
+    this.lives.push(() => { all.disabled = !!this.busy })
+    body.append(all)
+    if (busy) { this.waits(all); foot.append(this.asker()); return }
+    const ways = some ? [['place', 'Place it'], ['change', 'Change it']] : this.ready().length ? [['examples', 'Examples'], ['claude', 'Ask Claude']] : []
+    if (at !== 'key' && ways.length) {
+      const tabs = this.tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist')
+      for (const [to, word] of ways) { const b = button(word, () => this.turnsTo(to), '', 'by ' + to); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', to === at); tabs.append(b) }
     }
-    // What it shall be.
-    const wish = el('textarea'); wish.rows = 3; wish.maxLength = 4000; wish.value = d.wish; wish.dataset.key = 'wish'; wish.oninput = () => { d.wish = wish.value }
+    this[{ examples: 'takes', claude: 'wishes', change: 'wishes', place: 'places', key: 'keys' }[at]](all, some)
+    if (at === 'claude' || at === 'key') foot.append(this.asker())
+    else if (some) this.pays(foot)
+    else foot.hidden = true
+  }
+  // The examples for which there is room here.
+  ready() { return SAMPLES.filter(({ size: [w, h, b] }) => h <= skyline(this.plot, { at: [0, 0], turn: 0, size: [w, h, b] }) && [[w, b], [b, w]].some(([u, v]) => u <= this.lot.wide - 2 * SAFE && v <= this.lot.deep - 2 * SAFE)) }
+  takes(all) {
+    const { draft: d } = this, row = el('div', 'samples')
+    for (const s of this.ready()) {
+      const b = button('', () => { Object.assign(d, { title: s.title, list: s.list, size: [...s.size] }); if (!this.stays()) d.turn = (d.turn + 1) % 4; this.at = 'place'; this.changed(); this.draw() }, 'sample', s.title), line = el('span', 'line')
+      s.price ??= builds(weigh(s.list, s.size).parts); line.append(el('strong', '', s.title), costs(s.price)); b.append(this.print(s, s.list, s.size), line); b.title = s.says; row.append(b)
+    }
+    all.append(row)
+  }
+  wishes(all, some) {
+    const { draft: d } = this, wish = el('textarea'); wish.rows = 3; wish.maxLength = 4000; wish.value = d.wish; wish.dataset.key = 'wish'; wish.oninput = () => { d.wish = wish.value; if (this.words?.[1] === false) this.words = null; this.tells() }
     wish.placeholder = some ? 'A blue roof, and a bench beside the door' : 'A round tower with a pointed roof, a bakery on the ground floor and a balcony full of flowers'
-    part(el('h3', '', some ? 'What should be different?' : 'What shall it be?'), wish); wish.setAttribute('aria-label', wish.previousSibling.textContent)
-    const ready = some ? [] : SAMPLES.filter(({ size: [w, h, b] }) => h <= skyline(this.plot, { at: [0, 0], turn: 0, size: [w, h, b] }) && [[w, b], [b, w]].some(([u, v]) => u <= this.lot.wide - 2 * SAFE && v <= this.lot.deep - 2 * SAFE))
-    if (ready.length) {
-      const row = el('div', 'chips'); row.append(el('span', 'soft', 'Or start with'))
-      for (const s of ready) row.append(button(s.title, () => { Object.assign(d, { title: s.title, list: s.list, size: [...s.size] }); if (!this.stays()) d.turn = (d.turn + 1) % 4; this.changed(); this.draw() }, '', s.title))
-      all.lastChild.append(row)
+    wish.setAttribute('aria-label', some ? 'What should be different?' : 'What shall it be?')
+    const asks = el('div', 'part'), over = el('div', 'line'); over.append(el('h3', '', wish.getAttribute('aria-label'))); if (this.secret) over.append(button('Your key', () => this.turnsTo('key'), 'plain', 'key settings')); asks.append(over, wish); all.append(asks)
+    if (!some) {
+      const row = el('div', 'chips'), from = this.idea ??= floor(Math.random() * IDEAS.length)
+      for (const t of [0, 1, 2].map(i => IDEAS[(from + i) % IDEAS.length])) row.append(button(t, () => { d.wish = wish.value = t; this.words = null; this.tells(); wish.focus() }, '', t))
+      asks.append(row)
     }
-    // How large, and where.
-    const sizes = el('div', 'numbers'), spot = el('div', 'numbers'), own = i => [() => d.size[i], v => { d.size[i] = min(70, v) }, 0.5], off = i => [() => d.at[i], v => { d.at[i] = v }]
-    const turn = button('Turn it', () => { d.turn = (d.turn + 1) % 4; if (this.stays()) this.changed(); else { d.turn = (d.turn + 3) % 4; this.words = ['There is no room to turn it.', false]; this.tells() } }, '', 'turn')
+    const sizes = el('div', 'numbers'), own = i => [() => d.size[i], v => { d.size[i] = min(70, v) }, 0.5], large = el('div', 'part')
     sizes.append(this.number('Wide', ...own(0)), this.number('Deep', ...own(2)), this.number('High', ...own(1)))
-    spot.append(this.number('To the right', ...off(0)), this.number('To the front', ...off(1)), turn)
-    part(el('h3', '', 'How large, in metres'), sizes)
-    part(el('h3', '', 'Where, from the middle'), spot, el('p', 'soft', 'Or drag it over the land. The arrow shows its front.'))
-    // Who builds it.
-    const key = el('input'), keeps = el('input'), get = el('a', '', 'Get a key'), more = el('details'), sum = el('summary'), models = el('div', 'with'), line = el('div', 'line'), check = el('label', 'check')
+    large.append(el('h3', 'metres', some ? 'Room for it, in metres' : 'How large, in metres'), sizes); all.append(large)
+  }
+  asker() {
+    const { draft: d } = this, some = !!d.list.length, ask = button('', () => this.job ? this.job.off.abort() : this.claude(), '', 'ask')
+    this.lives.push(() => {
+      const { job } = this
+      ask.textContent = job ? job.draft === d ? 'Stop' : 'Claude is busy elsewhere' : this.at === 'change' ? 'Ask Claude' : some ? 'Ask Claude to change it' : 'Ask Claude to build it'; ask.className = job || this.at === 'change' && !d.wish.trim() ? '' : 'lead'; ask.disabled = !!this.busy || !!job && job.draft !== d
+    })
+    return ask
+  }
+  // While Claude builds.
+  waits(all) { all.append(el('h3', '', 'You wished for'), el('p', 'wish', `“${this.draft.wish.trim()}”`), el('p', 'soft', 'It grows on your land while you watch. That takes a minute or two. You may close the studio meanwhile, Claude goes on.')) }
+  // The player's own way to Claude. Only asked for when it is needed.
+  keys(all) {
+    const key = el('input'), keeps = el('input'), get = el('a', '', 'Get a key'), models = el('div', 'with'), line = el('div', 'line'), check = el('label', 'check'), { draft: d } = this
     Object.assign(key, { type: 'password', value: this.secret, placeholder: 'sk-ant-…', autocomplete: 'off', spellcheck: false }); key.dataset.key = 'key'; key.setAttribute('aria-label', 'Your key for Claude'); key.oninput = () => { this.secret = key.value; forget.hidden = !this.secret }
+    key.onkeydown = a => { if (a.code === 'Enter') this.claude() }
     Object.assign(keeps, { type: 'checkbox', checked: this.keeps }); keeps.onchange = () => { this.keeps = keeps.checked; write(KEY, this.keeps && this.secret.trim() ? this.secret.trim() : null) }
     Object.assign(get, { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener' })
     for (const [id, name, says] of [['claude-opus-5-6', 'Opus 5.6', 'builds best'], ['claude-sonnet-5-6', 'Sonnet 5.6', 'half the price']]) { const b = button('', () => { this.model = id; this.tells() }, '', id); b.append(el('b', '', name), el('small', '', says)); this.lives.push(() => b.setAttribute('aria-pressed', this.model === id)); models.append(b) }
     // Out of the field, out of what this page remembers and out of the browser, all at once.
-    const forget = button('Forget it', () => { this.secret = key.value = ''; this.keeps = keeps.checked = false; write(KEY, null); this.words = ['The key is forgotten here. At Anthropic it still works until you delete it there.', true]; this.tells() }, '', 'forget')
+    const forget = button('Forget it', () => { this.secret = key.value = ''; this.keeps = keeps.checked = false; write(KEY, null); this.words = ['The key is forgotten here. At Anthropic it still works until you delete it there.', true]; this.tells() }, 'plain', 'forget'), part = el('div', 'part')
     this.lives.push(() => { forget.hidden = !this.secret })
-    check.append(keeps, el('span', '', 'Keep it on this device')); line.append(check, forget, get); sum.append(el('h3', '', 'Your own Claude'))
-    more.open = this.more ?? !this.secret; more.ontoggle = () => { this.more = more.open }
-    more.append(sum, key, line, models, el('p', 'soft', 'The key goes to Anthropic only, never to the game. Kept on this device, whoever uses this browser after you can use it too. Anthropic bills every wish to your account there, for a house perhaps some tens of cents.')); part(more)
-    const ask = button('', () => this.job ? this.job.off.abort() : this.claude(), '', 'ask'), spent = el('p', 'soft')
-    this.lives.push(() => {
-      const { job } = this
-      ask.textContent = job ? job.draft === d ? 'Stop' : 'Claude is busy elsewhere' : some ? 'Ask Claude to change it' : 'Ask Claude to build it'; ask.className = job || some ? '' : 'lead'; ask.disabled = !!this.busy || !!job && job.draft !== d
-      spent.hidden = !d.dollars; spent.textContent = `So far about ${d.dollars < 0.015 ? 'one cent' : '$' + d.dollars.toFixed(2)} on your account at Anthropic.`
-    })
-    if (!some || busy) { foot.append(ask); return }
-    part(ask, spent)
-    // What it comes to.
-    const { old } = d, build = this.twice('build', () => d.price === 0 ? ['Nothing changed yet'] : [old && !old.packed ? 'Do it for ' : 'Build it for ', costs(d.price ?? 0)], () => ['Yes, for ', costs(d.price ?? 0)], () => this.raises(), 'lead'), poor = el('p', 'soft'), two = el('div', 'two')
+    check.append(keeps, el('span', '', 'Keep it on this device')); line.append(check, forget)
+    const first = el('p', '', 'Claude builds with a key of your own. '); first.append(get)
+    part.append(first, key, line); all.append(part, models, el('p', 'soft', 'The key goes to Anthropic only, never to the game. Anthropic bills every wish to your account there, for a house perhaps some tens of cents. Kept on this device, whoever uses this browser after you can use it too.'))
+    if (d.dollars) all.append(el('p', 'soft', `So far about ${d.dollars < 0.015 ? 'one cent' : '$' + d.dollars.toFixed(2)} for this one.`))
+  }
+  // Where it stands. The arrows go as one sees it, however the view is turned.
+  nudges(across, away) {
+    const { draft: d, view: v } = this, q = round(v.turn / (PI / 2)) * PI / 2, [c, s] = [round(cos(q)), round(sin(q))]
+    d.at = [d.at[0] + (across * c + away * s) * MORE, d.at[1] + (across * s - away * c) * MORE]; this.changed()
+  }
+  places(all) {
+    const { draft: d } = this, pad = el('div', 'pad'), side = el('div', 'part'), box = el('div', 'placing')
+    const turn = this.sign('turn', 'turn', 'Turn it', () => { d.turn = (d.turn + 1) % 4; if (this.stays()) this.changed(); else { d.turn = (d.turn + 3) % 4; this.words = ['There is no room to turn it.', false]; this.tells() } })
+    pad.append(this.sign('away', 'away', 'Away from you', () => this.nudges(0, 1)), this.sign('left', 'left', 'To the left', () => this.nudges(-1, 0)), turn, this.sign('right', 'right', 'To the right', () => this.nudges(1, 0)), this.sign('near', 'near', 'Towards you', () => this.nudges(0, -1)))
+    side.append(el('p', '', 'Drag it over the land, or use the arrows.'), el('p', 'soft', 'The yellow arrow shows its front.'), button('Centre it', () => { d.at = [0, 0]; this.changed() }, '', 'middle'))
+    box.append(pad, side); all.append(box, el('p', 'soft more', 'To look around, drag beside it. To come closer, use the wheel or two fingers.'))
+  }
+  // What it comes to.
+  pays(foot) {
+    const { draft: d } = this, { old } = d, build = this.twice('build', () => d.price === 0 ? ['Nothing changed yet'] : [old && !old.packed ? 'Do it for ' : 'Build for ', costs(d.price ?? 0)], () => ['Yes, for ', costs(d.price ?? 0)], () => this.raises(), 'lead'), poor = el('p', 'soft'), two = el('div', 'two')
     const again = this.twice('again', () => [old ? 'Undo' : 'Start again'], () => [old ? 'Yes, undo it all' : 'Yes, away with it'], () => {
       this.sure = ''; Object.assign(d, old ? { list: old.list, size: [...old.size], title: old.title, ...old.at && { at: [...old.at], turn: old.turn } } : { list: [], title: '' })
+      if (!old) this.at = this.ready().length ? 'examples' : 'claude'
       this.changed(); this.draw()
     })
+    const asks = this.at === 'change' ? this.asker() : null
     this.lives.push(() => {
+      build.classList.toggle('lead', !asks || !d.wish.trim())
       build.disabled = !!this.busy || !!this.job || !!d.why || !d.price || this.land.tokens < d.price; again.disabled = !!this.busy
       poor.hidden = !(d.price > this.land.tokens); poor.textContent = `You need ${(d.price - this.land.tokens).toLocaleString('en-GB')} tokens more for it.`
     })
-    two.append(again, build); foot.append(this.bar('Room it takes', () => d.much ?? null), poor, two)
+    // How much room it takes is only worth a word when it begins to matter.
+    two.append(asks ?? again, build); foot.append(this.bar('Room it takes', () => d.much > 0.5 ? d.much : null), poor, two)
   }
   // Is there room for these measures at all, turned like that?
   stays() { const { draft: d, lot: l } = this, [w, , b] = d.size, [u, v] = d.turn % 2 ? [b, w] : [w, b]; return !d.list.length || u <= l.wide - 2 * SAFE && v <= l.deep - 2 * SAFE }

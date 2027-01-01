@@ -50,7 +50,7 @@ export class Stage {
     const { judge } = this, { do: deed, id } = m, host = !!this.host && p.id === this.host, up = host || !!this.host && this.up.has(p.id)
     if (!DEEDS.includes(deed) || !(id === undefined || typeof id === 'string' && id.length <= 40)) return judge.strikes(p, 'nonsense')
     if (!judge.spares(p, 'stage', now)) { judge.note(p, 'too many words'); return true }
-    const o = judge.players.get(id), here = !!o && o !== p && this.inside(o) && !judge.hide.veils(o)
+    const o = judge.players.get(id), here = !!o && o !== p && this.inside(o)
     if (deed === 'hand') { if (this.host && this.below(p) && !this.hands.includes(p.id) && !this.word.includes(p.id)) this.hands.push(p.id) }
     else if (deed === 'down') { this.lowers(p.id); this.word = this.word.filter(o => o !== p.id) }
     else if (deed === 'no') this.asked.delete(p.id)
@@ -82,8 +82,7 @@ export class Stage {
   // Four times a second.
   step(now) {
     if (this.beat++ % 5 || !this.host) return
-    // Whoever hides is not there for anybody.
-    const { players, naps, hide } = this.judge, here = id => players.has(id) && !hide.veils(players.get(id)) || [...naps.values()].some(n => n.p.id === id)
+    const { players, naps } = this.judge, here = id => players.has(id) || [...naps.values()].some(n => n.p.id === id)
     this.hands = this.hands.filter(id => this.below(players.get(id))); this.word = this.word.filter(id => this.below(players.get(id)))
     for (const id of this.asked) if (!here(id)) this.asked.delete(id)
     // A host who is gone leaves the talk to whoever has been up there longest.

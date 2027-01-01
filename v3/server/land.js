@@ -48,18 +48,16 @@ export class Office {
   // `m`: what a page asks, { key, do, … }; `name`: the player's; `home`: the address it comes from. The answer always
   // holds the book as it is now. Everything is answered at once, only a payment is waited for.
   hears(m, name, home = null) {
-    const you = who(m.key), now = this.clock(), { owners, links } = this.book
+    const you = who(m.key), now = this.clock(), purse = you && this.book.owners[this.book.links[you] ?? you], began = purse && !purse.been
     if (!you) return { no: 'nonsense' }
-    // A wallet nobody has seen yet is a beginning too, unless the tokens of this browser's own go along to it.
-    const wallet = m.do === 'sign' ? signed(m, you, now) : null, purse = owners[wallet ? you : links[you] ?? you], began = purse && !purse.been || wallet && owners[wallet]
-    if (began || !home || !BEGINS.has(m.do)) return this.answers(you, m, name, now, wallet)
+    if (began || !home || !BEGINS.has(m.do)) return this.answers(you, m, name, now)
     const day = this.purses.get(home) ?? { n: 0, at: now }
     if (day.n >= PURSES) return this.says(you, m.do, 'purses')
-    const answer = this.answers(you, m, name, now, wallet)
+    const answer = this.answers(you, m, name, now)
     if (answer.done) { day.n++; this.purses.set(home, day) }
     return answer
   }
-  answers(you, m, name, now, wallet) {
+  answers(you, m, name, now) {
     name = plain(name)
     const id = this.book.links[you] ?? you
     if (DOES.has(m.do)) return this.says(you, m.do, this.book.does(id, name, m, now))
@@ -69,7 +67,10 @@ export class Office {
     if (m.do === 'works') return plot(m.plot) ? { standing: this.book.standing(m.plot, id), plot: m.plot } : { no: 'nonsense' }
     // The pieces of one's own work, also when it is packed away.
     if (m.do === 'work') { const w = typeof m.work === 'string' && Object.hasOwn(this.book.works, m.work) ? this.book.works[m.work] : null; return w?.by === id ? { work: m.work, data: w.data, size: w.size } : { no: 'nonsense' } }
-    if (m.do === 'sign') return this.says(you, 'sign', wallet ? this.book.joins(you, wallet, name) : 'not signed')
+    if (m.do === 'sign') {
+      const wallet = signed(m, you, now)
+      return this.says(you, 'sign', wallet ? this.book.joins(you, wallet, name) : 'not signed')
+    }
     if (m.do === 'leave') { if (id === you) return this.says(you); this.book.leaves(you); return this.says(you, 'leave', null) }
     if (m.do === 'order') {
       const code = randomBytes(6).toString('hex'), no = this.chain.up ? this.book.order(id, name, { ...m, do: m.what }, now, code) : 'away', o = this.book.orders[code]

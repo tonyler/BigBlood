@@ -18,7 +18,6 @@ export class Lobby {
     this.input = this.form.querySelector('input[type=text]'); this.talk = this.form.querySelector('input[type=checkbox]')
     this.input.value = recall('sunvale.name') ?? ''
     this.talk.checked = recall('sunvale.talk') === '1'
-    this.input.addEventListener('focus', () => this.form.classList.add('typed'))
     this.form.onsubmit = a => {
       a.preventDefault()
       this.input.blur()

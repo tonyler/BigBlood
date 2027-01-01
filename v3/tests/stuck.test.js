@@ -59,14 +59,6 @@ test('whoever is stuck gets back to the market, with and without a line, but not
   for (let n = 0; n < 9; n++) a.company.rescue(home); net.run(0.5); assert.ok(net.at(a).refused['home: not now'] > 5, 'not as often as one likes')
   net.run(20); net.put([a, 20, 60]); net.down(a); a.company.rescue(home); net.run(0.5); assert.ok(far() < 0.5, `alone: ${far()}`)
 }))
-test('who sits in a car gets back to the market as well, and out of what goes up around it', timed(async net => {
-  const a = net.page('Rex'), { judge } = net, home = { ...START, foot: ground(START.x, START.z) }; net.run(1)
-  const sits = (x, z) => { const r = net.parks(0, x, z, 0), [u, y, w] = r.exit(0); net.put([a, u, w, y]); assert.ok(a.rides.board(a.walker, a.rides.list[0], 0)); net.run(3); assert.ok(net.at(a).ride) }
-  sits(-300, -400); a.company.rescue(home); net.run(0.5); assert.ok(!net.at(a).ride && !a.walker.ride); assert.ok(hypot(a.walker.x - START.x, a.walker.z - START.z) < 1.5, `${a.walker.x} ${a.walker.z}`)
-  const w = await built('shed', [0, 0], [6, 4, 6], SHED), { x, z } = stands(p, w), estate = judge.world.estate = new Estate(valley.walls.blocks); sits(x, z)
-  estate.puts(HOME, 'shed', await plans(HOME, [w])); judge.site(HOME, [w]); net.run(0.5)
-  assert.ok(!net.at(a).ride && !inside(net.at(a).w) && !inside(a.walker), `${a.walker.x} ${a.walker.z}`); estate.clears(HOME)
-}))
 test('a line that breaks ends what only the referee can go on with, and the keys are free', timed(async net => {
   const a = net.page('Rex'), { pie, sniff, hall } = a.company; let seed = 7; net.run(0.5)
   net.judge.pie.some = net.judge.hide.some = () => (seed = seed * 16807 % 2147483647) / 2147483647

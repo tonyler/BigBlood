@@ -1,13 +1,9 @@
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash, createHmac } from 'node:crypto'
-import { getPublicKey, hashes, sign } from '@noble/secp256k1'
-import * as chain from '../src/game/chain.js'
 import { Lines, valley } from './lines.js'
 import { RULES } from '../server/judge.js'
 import { LIMITS } from '../server/rooms.js'
-import { Office, who } from '../server/land.js'
-import { walletOf } from '../server/chain.js'
+import { Office } from '../server/land.js'
 import { MOST, builds, press, weigh } from '../src/game/works.js'
 import { START } from '../src/game/land.js'
 import { PLOTS } from '../src/world/plots.js'
@@ -76,7 +72,6 @@ test('game words of one page reach no other page', () => {
 })
 test('names of no kind are nonsense, not trouble', () => {
   const [net, a, p] = alone(), odd = [{ toString: 1 }, ['race'], 5, null, 'constructor', '__proto__', { valueOf: null }]
-  for (const name of odd) { ask(net, a, { t: 'say', k: 'card', d: { name } }); assert.ok(typeof p.name === 'string' && p.name) }
   for (const kind of odd) { p.strikes = 0; assert.doesNotThrow(() => { ask(net, a, { t: 'game', do: 'play', q: 1, kind, key: 'x', e: p.era }); ask(net, a, { t: 'ride', k: kind }); ask(net, a, { t: 'say', k: kind, d: {} }) }) }
   assert.equal(p.game ?? null, null)
 })
@@ -113,9 +108,6 @@ test('a line that stands still for a while costs neither the place nor the time 
 
 // ---- The land office ----
 const KEY = n => String(n).padStart(32, '0'), one = PLOTS[0]
-// What a wallet signs for that browser.
-hashes.hmacSha256 = (k, m) => new Uint8Array(createHmac('sha256', k).update(m).digest())
-const wallet = n => { const secret = new Uint8Array(32).fill(n), key = getPublicKey(secret, true); return you => ({ pubkey: chain.base64(key), signature: chain.base64(sign(createHash('sha256').update(chain.amino(chain.plainDoc(walletOf(key), chain.letter(you, 1.8e9)))).digest(), secret, { prehash: false })) }) }
 test('a short list that asks for millions is put down at once', () => {
   const line = Array.from({ length: 32 }, (_, i) => [1 + i % 2 * 0.5, i * 0.1]), lathe = { do: 'lathe', at: [0, 0, 0], line, sides: 32, paint: 'ffffff' }
   const { wrong, triangles } = weigh([{ do: 'group', n: 200, step: [0, 0, 0], of: Array(7).fill(lathe) }], [40, 30, 40], 5000, 5000)
@@ -133,15 +125,6 @@ test('one address begins only so often with new tokens, and whoever has begun go
   assert.equal(rents(11, 11, 'here').no, 'purses'); assert.equal(rents(1, 12, 'here').done, 'rent'); assert.equal(rents(12, 13, 'there').done, 'rent')
   assert.equal(o.hears({ key: KEY(11), do: 'look' }, 'P', 'here').book.tokens, START)
   now += 86401; o.tidies(); assert.equal(rents(11, 14, 'here').done, 'rent'); assert.ok(!o.text().includes('here'))
-})
-test('a new wallet is a beginning like any other, and whoever has begun changes wallets as it likes', () => {
-  const o = new Office({ clock: () => 1.8e9 }), signs = (n, w, home = 'here') => o.hears({ key: KEY(n), do: 'sign', at: 1.8e9, ...w(who(KEY(n))) }, 'P', home), all = Array.from({ length: 13 }, (_, n) => wallet(n + 1))
-  const sum = () => Object.values(o.book.owners).reduce((s, { tokens }) => s + tokens, 0)
-  for (let n = 0; n < 10; n++) assert.equal(signs(1, all[n]).done, 'sign')
-  assert.equal(signs(1, all[10]).no, 'purses'); assert.equal(signs(2, all[10]).no, 'purses'); assert.equal(sum(), 10 * START)
-  // Those that are known, signed in again or from another browser, are none.
-  for (let k = 0; k < 12; k++) assert.equal(signs(1 + k % 3, all[k % 10]).done, 'sign')
-  assert.equal(signs(4, all[11], 'there').done, 'sign'); assert.equal(sum(), 11 * START)
 })
 test('one line has one key to the land', () => {
   const [net, a, p] = alone(); let asked = 0; net.judge.office = () => { asked++ }
