@@ -24,7 +24,7 @@ const TABS = { keys: 'Keyboard and mouse', pad: 'Controller', touch: 'Touch' }
 const DEEDS = [
   ['On foot', [['move', 'Walk, swim'], ['look', 'Look around'], ['sprint', 'Run', '', 'or tap W twice'], ['jump', 'Jump'], ['jump', 'In the air: dive, or open the parachute'], ['crouch', 'Crouch, slide on snow'], ['auto', 'Keep walking']]],
   ['Things', [['interact', 'Pick up, sit, talk, get in or out'], ['use', 'Use what you hold'], ['throw', 'Throw, harder when held'], ['drop', 'Put it down'], ['slots', 'Choose from the backpack'], ['unpack', 'Take off backpack or parachute']]],
-  ['At the wheel', [['turn', 'Steer'], ['gas', 'Drive, brake, reverse'], ['horn', 'Horn'], ['boost', 'Faster, in a plane']]],
+  ['At the wheel', [['turn', 'Steer'], ['gas', 'Drive, brake, reverse'], ['horn', 'Horn'], ['boost', 'Faster, in a plane or a buggy']]],
   ['You and others', [['view', 'See yourself, or through your own eyes'], ['dress', 'Change your look'], ['dance', 'Dance'], ['voice', 'Voice chat'], ['paw', 'Raise a paw in the Town Howl'], ['sound', 'Game sound'], ['menu', 'This menu']]]
 ]
 const THUMBS = [

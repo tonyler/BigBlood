@@ -1,6 +1,6 @@
 import { Race } from '../src/game/race.js'
 import { Slide } from '../src/game/sled.js'
-import { does } from '../src/game/steps.js'
+import { does, state } from '../src/game/steps.js'
 import { Trail, mark, wrap } from '../src/game/trail.js'
 import { MAPS } from '../src/world/race.js'
 import { SLOPES } from '../src/world/slopes.js'
@@ -33,19 +33,22 @@ export class Races {
   // One tick of one racer, whatever else it says it does.
   once(p, s, now) {
     const { judge } = this, { w, game } = p, { plays: g } = game, { kart } = g, x = w.x, z = w.z
-    this.sees(p)
+    // In the Fetch Cup all who drive are on one pitch, see fetch.js.
+    if (!g.round) this.sees(p)
     does(w, s, null, g)
     for (const k of g.karts()) k.events.length = 0
     judge.games.after(p, now)
     p.moves += Math.min(1, hypot(w.x - x, w.z - z))
     p.place.x = w.x; p.place.foot = w.foot; p.place.z = w.z
-    if (game.together) this.tells(p)
+    if (game.together && !g.round) this.tells(p)
     if (!s.claim || s.era !== p.era) return
     const off = hypot(s.claim[0] - kart.x, s.claim[1] - kart.y, s.claim[2] - kart.z)
     p.off = Math.max(p.off ?? 0, off)
     if (off <= RACES.off) return
     // Two who push each other are each a little late for the other. That is put right as well, but not with every tick.
     if (off < RACES.bumped && g.now - g.touched < RACES.long) { if (now - (p.nudged ?? 0) < RACES.gap) return; p.nudged = now }
+    // On a pitch the ball waits for the ticks that are on their way, so none of them is thrown away.
+    if (g.round && off < 4) { judge.soft(p, p.next, { state: state(w), g: judge.games.kept(p) }); return }
     judge.fix(p, 'place', off)
   }
   // The karts it can touch: of all who are on this track with it.

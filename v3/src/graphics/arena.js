@@ -13,6 +13,7 @@ import { Karts } from './karts.js'
 import { Avalanche } from './sleds.js'
 import { Splats } from './splats.js'
 import { Balls } from './balls.js'
+import { Tennis } from './tennis.js'
 import { once } from './textures.js'
 
 // Where mini games are played: a place of its own above the lands, with a sky, a floor far below
@@ -284,7 +285,7 @@ export class Arena {
 
     const u = { ...valley.uniforms, ...sky, sunLight: v(tint(T.sky[2])), cloudy: v(T.clouds ?? 0), starry: v(T.stars ?? 0), sunny: v(T.sun ?? 0), one: v(tint(T.ground[1])), two: v(tint(T.ground[2])), middle: v(new Vector3(...way.middle)) }
     const plain = (g, paint) => { const m = new Mesh(g, paint); m.matrixAutoUpdate = false; m.frustumCulled = false; this.group.add(m); this.shapes.push(g); return m }
-    this.balls = map.court ? new Balls(add, stage.field.gifts) : null
+    this.balls = map.grounds ? new Tennis(add) : map.court ? new Balls(add, stage.field.gifts) : null
     this.splats = map.field && !map.court ? new Splats(add, this.group, u, valley.quality.taps, stage.field.gifts) : null
     const wide = max(1400, 1300 + max(...way.size ?? [0]))
     this.floor = plain(new PlaneGeometry(wide, wide).rotateX(-PI / 2), floorPaint(T.ground[0], u, valley.quality.taps))

@@ -68,6 +68,8 @@
 <link rel="modulepreload" href="./v3/src/game/kart.js">
 <link rel="modulepreload" href="./v3/src/game/paintball.js">
 <link rel="modulepreload" href="./v3/src/game/dodgeball.js">
+<link rel="modulepreload" href="./v3/src/game/fetch.js">
+<link rel="modulepreload" href="./v3/src/cup.js">
 <link rel="modulepreload" href="./v3/src/game/fights.js">
 <link rel="modulepreload" href="./v3/src/game/arcade.js">
 <link rel="modulepreload" href="./v3/src/game/refereed.js">
@@ -158,10 +160,15 @@
 <link rel="modulepreload" href="./v3/src/world/fields.js">
 <link rel="modulepreload" href="./v3/src/world/courts.js">
 <link rel="modulepreload" href="./v3/src/world/slopes.js">
+<link rel="modulepreload" href="./v3/src/world/pitches.js">
 <link rel="modulepreload" href="./v3/src/world/snowfield.js">
 <link rel="modulepreload" href="./v3/src/game/ways.js">
 <link rel="modulepreload" href="./v3/src/world/daylight.js">
 <link rel="modulepreload" href="./v3/src/game/fight.js">
+<link rel="modulepreload" href="./v3/src/game/buggy.js">
+<link rel="modulepreload" href="./v3/src/game/match.js">
+<link rel="modulepreload" href="./v3/src/game/own.js">
+<link rel="modulepreload" href="./v3/src/game/tennis.js">
 <link rel="modulepreload" href="./v3/src/racemap.js">
 <link rel="modulepreload" href="./v3/src/slopemap.js">
 <link rel="modulepreload" href="./v3/src/game/land.js">
@@ -202,6 +209,7 @@
 <link rel="modulepreload" href="./v3/src/graphics/boats.js">
 <link rel="modulepreload" href="./v3/src/world/raceway.js">
 <link rel="modulepreload" href="./v3/src/graphics/balls.js">
+<link rel="modulepreload" href="./v3/src/graphics/tennis.js">
 <link rel="modulepreload" href="./v3/src/world/carve.js">
 <link rel="modulepreload" href="./v3/src/graphics/carver.js">
 <link rel="modulepreload" href="./v3/src/graphics/doodles.js">
@@ -382,7 +390,7 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 @media(max-height:560px){#menu .lead{min-height:36px;margin-bottom:7px}#menu header{padding:7px 8px 0 18px}#menu .deeds{padding:12px 18px}#menu .own{padding:12px 16px}}
 /* The shop of a mini game, and how a game went (src/games.js). Its top is the sign over the door of that shop, in the same paint. */
 :is(#arcade,#land){position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);--sign:#3f7a86;--letters:#fff3d0}
-#arcade.race{--sign:#2e2e38;--letters:#ffd84a}#arcade.paint{--sign:#2f4a3c}#arcade.dodge{--sign:#3a5f9a;--letters:#fff6e4}
+#arcade.race{--sign:#2e2e38;--letters:#ffd84a}#arcade.paint{--sign:#2f4a3c}#arcade.fetch{--sign:#3f6f4a;--letters:#fff6dc}#arcade.dodge{--sign:#3a5f9a;--letters:#fff6e4}
 #arcade.shop,#land{width:min(calc(95*var(--w)),1160px);height:min(calc(93*var(--h)),740px);display:flex;flex-direction:column;overflow:hidden}
 :is(#arcade,#land) header{display:flex;align-items:center;gap:26px;padding:10px 12px 10px 22px;background:var(--sign);border-bottom:2px solid var(--ink);box-shadow:inset 0 3px #ffc93a;color:var(--letters)}
 :is(#arcade,#land) .name{flex:1;min-width:0;line-height:1.1}:is(#arcade,#land) .name strong{display:block;font:800 27px/1.1 var(--head)}:is(#arcade,#land) .name span{font-size:15px;opacity:.85}
@@ -477,6 +485,13 @@ body.away>:is(aside,#dog,#bag){display:none!important}
 #fight .shots::before{content:'';display:inline-block;width:13px;height:13px;margin-right:7px;border:2px solid #2e1e1a;border-radius:50%;background:var(--coat)}#fight .luck{display:flex;gap:6px;font-size:15px}#fight .luck:empty{display:none}#fight .luck span{padding:2px 9px;border-radius:6px;background:var(--sun);color:#2e1e1a}
 #fight .out{position:absolute;left:0;right:0;top:22%;text-align:center;font:800 30px/1.2 var(--head);color:#fff6df;-webkit-text-stroke:6px #2e1e1a;paint-order:stroke fill}
 body.paused #fight{display:none}.by-touch #fight .gear{bottom:auto;left:50%;transform:translateX(-50%);top:calc(max(8px,var(--st)) + 2px);font-size:16px;padding:4px 12px;gap:10px}
+/* The Fetch Cup (src/cup.js): how it stands, the kick or the gas bottle, and where the ball is. */
+#cup{position:fixed;inset:0;pointer-events:none;font-weight:700;color:#fff6df}#cup [hidden],#cup[hidden]{display:none}
+#cup .board{position:absolute;left:50%;top:max(10px,var(--st));transform:translateX(-50%);display:flex;align-items:stretch;border-radius:10px;overflow:hidden;background:var(--night);font-variant-numeric:lining-nums tabular-nums}#cup .board b{position:relative;min-width:50px;padding:3px 10px 5px;background:var(--of);color:#2e1e1a;font:800 30px/1.1 var(--head);text-align:center}#cup .board b.own::after{content:'You';position:absolute;left:0;right:0;bottom:-1px;font:800 10px/1 var(--head)}#cup .board b.own{padding-bottom:9px}#cup .board span{min-width:84px;padding:0 12px;display:grid;place-items:center;font-size:21px}#cup .board .late{color:#ffd84a}#cup .board .new{animation:scored .7s ease-out}@keyframes scored{0%{transform:scale(1)}30%{transform:scale(1.5)}100%{transform:scale(1)}}
+#cup .bar{position:absolute;left:50%;bottom:calc(max(14px,var(--sb)) + 58px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:5px 12px;border-radius:9px;background:var(--night);font-size:15px}#cup .bar i{width:min(150px,calc(30*var(--w)));height:11px;border:2px solid #2e1e1a;border-radius:7px;background:linear-gradient(90deg,#fed62e calc(var(--full,0)*100%),#fff3 0)}#cup .bar.ripe i{background:linear-gradient(90deg,#ff7a3a calc(var(--full,0)*100%),#fff3 0)}
+#cup{--aside:min(36*var(--w),330px)}.by-touch #cup{--aside:min(24*var(--w),200px)}#cup .arrow{position:absolute;left:50%;top:50%;width:0;height:0}#cup .arrow i{position:absolute;width:30px;height:30px;margin:-15px;background:#d4ee3a;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);filter:drop-shadow(0 0 2px #2e1e1a)}#cup .arrow b{position:absolute;top:17px;left:-30px;width:60px;text-align:center;font-size:14px;text-shadow:0 0 3px #2e1e1a,0 0 3px #2e1e1a,0 0 3px #2e1e1a}
+body.paused #cup{display:none}.by-touch #cup .board b{font-size:22px;min-width:38px}.by-touch #cup .board span{font-size:16px;min-width:66px}.by-touch #cup .bar{bottom:calc(max(10px,var(--sb)) + 4px);font-size:13px}.fetching #tags{-webkit-mask:linear-gradient(#0000 60px,#000 80px);mask:linear-gradient(#0000 60px,#000 80px)}
+#arcade .teams li{border-left:7px solid var(--of)}
 #ranks.side.outs li{grid-template-columns:16px minmax(0,96px) 24px}#ranks.side.outs b{display:block}
 /* On a phone the thumbs need the corners: of the ranks only the first and one's own, who got whom
    between the aim and the buttons, the time right under the hopper. */
@@ -525,6 +540,7 @@ body.dressing>#crowd,body.dressing>#mic,body.dressing>#talk,body.dressing>#case{
 /* The finger may miss a little. */.by-touch nav button::before{content:'';position:absolute;inset:-7px;border-radius:50%}.by-touch nav button:active{transform:scale(.93);background:#fed62ed9;border-color:#2e1e1a}.by-touch nav [aria-pressed=true]{background:#fed62ed9;border-color:#2e1e1a}.by-touch nav button>svg:not(.badge){position:absolute;inset:16%;width:68%;height:68%;pointer-events:none}.by-touch nav img{position:absolute;inset:13%;width:74%;height:74%;pointer-events:none}.by-touch nav .badge{position:absolute;right:-7%;top:-7%;width:42%;height:42%;pointer-events:none;fill:none;stroke:#2e1e1a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.by-touch nav .badge circle{fill:#fed62e;stroke-width:1.2}.by-touch #jump{--s:80;--x:46;--y:46}.by-touch #crouch{--x:128;--y:33}.by-touch #act{--s:66;--x:119;--y:108}.by-touch #use{--x:42;--y:128}.by-touch #sprint{--x:42;--y:128}.by-touch #throw{--x:96;--y:182}.by-touch #act:not([hidden]){animation:pop .25s ease-out}
 /* What throws one out or ends a race stands apart from the driving thumb, and has to be pressed for a while: a ring fills. */.by-touch.guarded #act{--s:52;--x:36;--y:207}.by-touch nav button::after{content:'';position:absolute;inset:-9px;border-radius:50%;pointer-events:none;opacity:0;--full:inherit;background:conic-gradient(var(--glow,#fed62e) calc(var(--full,0)*1turn),#2e1e1a80 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(closest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px))}@property --full{syntax:'<number>';inherits:false;initial-value:0}.by-touch nav #act.filling:not(.x)::after{opacity:1;--full:1;transition:--full .45s linear}
 /* Drifting: one big button. */.by-touch.karting #jump{--s:112;--x:74;--y:72}.by-touch.karting #use{--s:52;--x:34;--y:157}.by-touch.karting #act{--s:52;--x:106;--y:166}.by-touch.karting #jump:not([data-level='0'])::after,.by-touch.karting #jump[style*='--full: 0.']::after{opacity:1}#jump[data-level='0']{--glow:#fff}#jump[data-level='1']{--glow:#73ccff}#jump[data-level='2']{--glow:#ffb833}#jump[data-level='3']{--glow:#f273f2}
+/* The Fetch Cup: one big button to kick, in a buggy one to burst ahead. */.by-touch.fetching:not(.riding) #use{--s:104;--x:86;--y:98}.by-touch.fetching:not(.riding) #jump{--s:68;--x:39;--y:188}.by-touch.fetching:not(.riding) #crouch{--s:58;--x:173;--y:42}.by-touch.bursting.karting #sprint{--s:112;--x:74;--y:72}.by-touch.bursting.karting #jump{--s:64;--x:150;--y:140}.by-touch.bursting.karting #act{--s:52;--x:36;--y:207}
 /* Paintball and dodgeball: the thumb rests on the button that shoots or throws, and aims from there; jump, reload and crouch lie round it. */.by-touch.fighting #use{--s:104;--x:86;--y:98;background:#c2412dc9}.by-touch.fighting #use.waits{background:#182f2b85}.by-touch.fighting #jump{--s:68;--x:39;--y:188}.by-touch.fighting #throw{--s:58;--x:122;--y:186}.by-touch.fighting #crouch{--s:58;--x:173;--y:42}.by-touch.riding #crouch,.by-touch.riding:not(.steering) #jump{display:none}.by-touch #help{display:none}.by-touch #lap{font-size:22px}
 /* The walking thumb's ring rests at the lower left and comes to the thumb (src/stick.js). */.by-touch #stick{display:block;position:fixed;left:calc(max(3%,var(--sl)) + 74px);top:calc(100*var(--h) - max(4%,var(--sb)) - 84px);width:0;height:0;--up:-112px;opacity:.62;pointer-events:none;transition:opacity .2s}.by-touch #stick.held,.by-touch #stick.locked{opacity:1}.by-touch #stick::before{content:'';position:absolute;box-sizing:border-box;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:3px solid #fffc;background:#182f2b4d}.by-touch #stick i{position:absolute;box-sizing:border-box;left:-27px;top:-27px;width:54px;height:54px;border-radius:50%;border:2px solid #2e1e1a;background:#fff6dfe6}.by-touch #stick.running::before{border-color:#fed62e}.by-touch #stick.running i{background:#fed62e}.by-touch #stick svg{position:absolute;box-sizing:border-box;left:-23px;top:calc(var(--up) - 23px);width:46px;height:46px;padding:9px;border-radius:50%;border:2px solid #fff9;background:#182f2bc9;opacity:0;transition:opacity .15s}.by-touch #stick.held.running svg,.by-touch #stick.locked svg{opacity:1}.by-touch #stick:is(.ready,.locked) svg{background:#fed62e;border-color:#2e1e1a;color:#2e1e1a}.by-touch #stick:not(.ready,.locked) .shut{display:none}.by-touch #stick:is(.ready,.locked) .open{display:none}
 /* Further up is faster. */.by-touch #stick::after{content:'';position:absolute;left:-7px;top:-76px;width:11px;height:11px;border:solid #fffc;border-width:3px 0 0 3px;transform:rotate(45deg)}.by-touch #stick.running::after{border-color:#fed62e}
@@ -557,6 +573,7 @@ body:not(.laid)>:is(nav,#stick,#hud,aside,button,#menu,#arcade,#land,#studio,#co
 <canvas aria-label="Sunvale walking demo"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <div id="fight" aria-hidden="true" hidden></div>
+<div id="cup" aria-hidden="true" hidden></div>
 <form id="name" autocomplete="off"><h1>Sunvale</h1><p>An open valley to explore, alone or in company.</p><label>Your name<input type="text" maxlength="16" placeholder="Any name you like" enterkeyhint="go" autocomplete="off" autocapitalize="words" spellcheck="false"></label><label class="check"><span>Voice chat<small>Players near you can hear you</small></span><input type="checkbox"></label><button class="lead">Enter the valley</button><p>Voices travel directly between browsers, so other players could find out your internet address.</p><div id="ready"></div></form>
 <details id="crowd" hidden><summary>1 player here</summary><ul></ul></details>
 <section id="talk" aria-label="The talk in the Town Howl" hidden></section>

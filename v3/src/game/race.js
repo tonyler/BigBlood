@@ -30,7 +30,7 @@ const TALK = 1 / 12
 const KEPT = ['flag', 'running', 'racing', 'since', 'time', 'ran'], POSE = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'twirl'], GHOST = {}
 
 // A dog in its kart that is not the player: enough of one to be drawn, see graphics/guests.js.
-class Racer {
+export class Racer {
   constructor(id, name, look, kart) {
     Object.assign(this, { id, name, look: look && tidy(look), here: true, wake: true, talk: 0, pack: '', lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, borne: [0, 0], tumble: null, dive: null, oofs: 0, oof: 0, done: false, time: 0 })
     this.kart = this.car = kart; this.at = 0

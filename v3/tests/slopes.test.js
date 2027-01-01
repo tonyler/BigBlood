@@ -135,9 +135,9 @@ for (const m of SLOPES) test(`${m.name}: whoever is slow is buried, comes down a
 
 test('the dog in the Slippery Slope has the runs to give away, and stands where they begin', () => {
   dig()
-  const { uses, folk } = finish(building()), use = uses.find(u => u.does === 'sled'), hosts = folk.filter(f => f.host)
+  const { uses, folk } = finish(building()), use = uses.find(u => u.does === 'sled'), hosts = folk.filter(f => f.host === 'sled')
   assert.ok(use && uses.filter(u => u.does === 'sled').length === 1)
-  assert.equal(hosts.length, 1); assert.equal(hosts[0].host, 'sled'); assert.ok(hosts[0].lines.length > 2)
+  assert.equal(hosts.length, 1); assert.ok(hosts[0].lines.length > 2)
   assert.ok(hypot(hosts[0].at[0] - use.at[0], hosts[0].at[2] - use.at[2]) < 3, `${hosts[0].at} and ${use.at}`)
 })
 

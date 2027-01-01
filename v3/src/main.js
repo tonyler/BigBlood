@@ -57,6 +57,8 @@ import { LOST, Slide } from './game/sled.js'
 import { SLIDES } from './game/kart.js'
 import { Paintball } from './game/paintball.js'
 import { Dodgeball } from './game/dodgeball.js'
+import { Fetch } from './game/fetch.js'
+import { Cup } from './cup.js'
 import { told } from './game/fights.js'
 import { Arcade } from './game/arcade.js'
 import { Refereed } from './game/refereed.js'
@@ -101,7 +103,7 @@ spots.rides = rides.list
 items.push(...laid(town.wares))
 const room = (ask.get('valley') ?? '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 24)
 const judge = referee(room)                  // null: no referee, see referee.js
-const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), sliding = new Slide(rides), paintball = new (judge ? told(Paintball) : Paintball)(walls), dodgeball = new (judge ? told(Dodgeball) : Dodgeball)(walls)
+const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), sliding = new Slide(rides), paintball = new (judge ? told(Paintball) : Paintball)(walls), dodgeball = new (judge ? told(Dodgeball) : Dodgeball)(walls), fetch = new Fetch(walls, rides)
 const ages = new Ages(walls)                 // the five basins behind it, see game/ages.js
 const heart = new Heart(walls)               // the door in the mountain, see game/heart.js
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
@@ -156,8 +158,8 @@ view.sniff = company.sniff; view.pie = company.pie; view.quiz = company.hall.qui
 company.door = left => { heart.until = heart.time + left }
 // ---- Mini games ------------------------------------------------------------------------
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
-const arcade = company.arcade = new (company.boss ? Refereed : Arcade)({ company, walker, games: { parkour, race: racing, sled: sliding, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
-const score = new Score($('#count'), $('#ranks')), track = new Track($('#track')), fighting = new Fighting($('#fight')), flash = $('#flash'), blind = $('#blind')
+const arcade = company.arcade = new (company.boss ? Refereed : Arcade)({ company, walker, games: { parkour, race: racing, sled: sliding, paint: paintball, dodge: dodgeball, fetch }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
+const score = new Score($('#count'), $('#ranks')), track = new Track($('#track')), fighting = new Fighting($('#fight')), cup = new Cup($('#cup')), flash = $('#flash'), blind = $('#blind')
 const stages = new Stages(arcade.games, writer)
 // A sheet of paper over the valley: the shop of a mini game, or the land office.
 const over = {
@@ -180,7 +182,7 @@ async function builds(id) {
   } catch { land.words = ['The studio is closed at the moment. Try again in a minute.', false]; land.draw() }
 }
 const sheet = () => games.open ? games : land.open ? land : studio?.open ? studio : null
-for (const g of [paintball, dodgeball]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
+for (const g of [paintball, dodgeball, fetch]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
 // A white blink between two places.
 const blink = () => { flash.style.animation = 'none'; void flash.offsetWidth; flash.style.animation = '' ; flash.hidden = false }
 flash.onanimationend = () => { flash.hidden = true }
@@ -199,14 +201,16 @@ function playGames(t, dt) {
   games.update(); land.update()
   const { game } = arcade
   if (company.sniff.phase === 'show' && company.sniff.in && !arcade.away) score.ranks(company.sniff.ranks(), false, true)
-  else score.ranks((arcade.together || game?.rivals) && ['count', 'play', 'done'].includes(arcade.phase) && !games.open ? arcade.ranks() : NONE, !!(game?.karts || game?.inside), game?.inside ? game.show : null)
-  if (game?.inside) game.fire = playing() && down('fire', 'use', 'KeyF') > 0
+  else score.ranks(!game?.match && (arcade.together || game?.rivals) && ['count', 'play', 'done'].includes(arcade.phase) && !games.open ? arcade.ranks() : NONE, !!(game?.karts || game?.inside), game?.inside ? game.show : null)
+  if (game?.inside || game?.match) game.fire = playing() && down('fire', 'use', 'KeyF') > 0
   fighting.show(game?.inside && !games.open && !menu.open ? game : null, arcade.phase, page.wide, page.high)
-  track.show(games.open || menu.open || !game?.karts ? null : game)
+  cup.show(game?.match && !games.open && !menu.open ? game : null, arcade.phase, view.camera)
+  track.show(games.open || menu.open || !game?.karts || game.match ? null : game)
   if (game?.wrong > 0.8) { game.wrong = -1.2; score.tell('Wrong way!', true); play('beep', { gain: 1.4, rate: 0.7 }) }
   // What happens in a race through open country is seen and heard down there.
   const lowered = ([what, x, y, z, n]) => [what, x, y - HIGH, z, n]
   if (game?.karts) game.lowly(walker, company.friends, () => { for (const k of game.karts()) kart(k) })
+  for (const e of fetch.events.splice(0)) cups(...e)
   for (const [what, x, y, z, n] of [...parkour.events.splice(0), ...racing.events.splice(0).map(racing.stage?.way.wild ? lowered : e => e), ...sliding.events.splice(0), ...paintball.events.splice(0), ...dodgeball.events.splice(0)]) {
     if (game?.inside) fights(what, x, y, z, n)
     if (what === 'lap' || what === 'last') { score.tell(what === 'last' ? 'Last lap!' : `Lap ${n}`, true); play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130) }
@@ -237,6 +241,19 @@ function fights(what, x, y, z, n) {
   if (what === 'got' && n === 'ball') play('pickup', { gain: 1 })
   else if (what === 'got') { play('beep', { gain: 1.4, rate: 1.5 }); score.tell({ sponge: 'All clean!', rapid: 'Rapid fire!', three: 'Three at once!' }[n] ?? n, true) }
   if (what === 'reload') play('clack', { gain: 1.2 })
+  if (what === 'over') { play('horn', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
+}
+// What happens on a pitch of the Fetch Club. `n`: how hard, or who and for whom; `own`: it was the player's own kick.
+function cups(what, x, y, z, n, own) {
+  if (what === 'kick') { playAt('bounce', x, z, own ? 1.5 : 1.1, 0.72 + 0.2 * (1 - n)); playAt('thud', x, z, 0.5 + 0.7 * n, 1.25); view.traces.cloud('pale', x, y, z, own ? 7 : 4, { wide: 0.3, size: 0.16, rise: 0.5, life: 0.4 }); if (own) feel(0.25 + 0.35 * n) }
+  if (what === 'bounce' || what === 'board' || what === 'touch') { playAt('bounce', x, z, Math.min(1, 0.15 + n * 0.9), what === 'board' ? 0.62 : 0.85); if (own) feel(0.3 * n) }
+  if (what === 'goal') {
+    score.tell(n.own && n.mine ? 'Own goal!' : n.mine ? 'GOAL!' : n.name ? `${n.name} scores!` : n.ours ? 'Goal!' : 'Their goal', true)
+    play('horn', { gain: n.ours ? 0.8 : 0.5, rate: n.ours ? 1.2 : 0.8 }); if (n.ours) { play('cheer', { gain: 1.8 }); feel(0.8) }
+    party(x, y + 0.5, z, n.ours ? 26 : 10)
+  }
+  if (what === 'kickoff') { play('beep', { gain: 1.8, rate: 1.5 }) }
+  if (what === 'golden') { score.tell('Golden goal!', true); play('horn', { gain: 0.7, rate: 1.5 }) }
   if (what === 'over') { play('horn', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
 }
 // What happens to a kart, the player's own or another one.
@@ -742,6 +759,7 @@ const KEYS = {
   wheel: [['gas', 'drive'], ['move', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   boat: [['gas', 'sail'], ['look', 'steer'], ['jump', 'slow down'], ['horn', 'horn'], ['interact', 'jump off']],
   kart: [['gas', 'drive'], ['turn', 'steer'], ['jump', 'hold in a bend to drift, let go for a push'], ['view', 'view']],
+  buggy: [['gas', 'drive'], ['turn', 'steer'], ['burst', 'boost'], ['jump', 'swing round']],
   sled: [['gas', 'push off, then lie low'], ['turn', 'steer'], ['jump', 'hold in a bend to slide, let go for a push'], ['view', 'view']],
   plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['interact', 'jump out']],
   sky: [['look', 'turn'], ['move', 'dive, slow down, drift']], pull: [['jump', 'open the parachute']], chute: [['look', 'turn'], ['move', 'faster, brake, drift']]
@@ -752,12 +770,13 @@ function guide(t) {
   if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly && !seated()) return [['take', 'Click to look around']]
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
   if (walker.slip) return NONE
-  if (ride?.car && !ride.seat && !ride.way && !(arcade.away && (arcade.phase !== 'play' && arcade.phase !== 'count' || t > (shown.kart ??= t + 11000)))) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family !== 'plane' && family !== 'kart' ? family === 'car' ? KEYS.wheel : KEYS.boat.with(1, KEYS.wheel[1]) : KEYS[ride.car.sled ? 'sled' : family] : NONE }
+  if (ride?.car && !ride.seat && !ride.way && !(arcade.away && (arcade.phase !== 'play' && arcade.phase !== 'count' || t > (shown.kart ??= t + 11000)))) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family !== 'plane' && family !== 'kart' ? family === 'car' ? KEYS.wheel : KEYS.boat.with(1, KEYS.wheel[1]) : KEYS[ride.car.sled ? 'sled' : ride.car.tank !== undefined ? 'buggy' : family] : NONE }
   if (walker.dive) { const what = walker.dive.kind === 2 ? 'chute' : walker.chute ? 'pull' : 'sky'; return what === 'pull' || t < (shown[what] ??= t + 5000) ? KEYS[what] : NONE }
   if (arcade.away && !spot && !walker.climb) {
     if (arcade.phase === 'wait') return [['interact', arcade.mates().length ? 'start now' : 'start alone'], ['menu', 'leave']]
     if (arcade.phase === 'done') return games.open ? NONE : [['drop', 'once more'], ['menu', 'leave']]
     if (arcade.game.inside) return t < (shown.fight ??= t + 14000) ? [...arcade.game === dodgeball ? [['shoot', dodgeball.me.ball ? 'hold to throw' : 'catch a throw']] : [['shoot', 'shoot'], ['load', 'reload']], ['sprint', 'run'], ['menu', 'leave']] : NONE
+    if (arcade.game.match) return t < (shown.fetch ??= t + 14000) ? [['shoot', 'hold, let go to kick'], ['sprint', 'run'], ['jump', 'jump'], ['menu', 'leave']] : NONE
     return t < (shown['game' + arcade.together] ??= t + 12000) ? [...arcade.together ? [] : [['drop', 'start again']], ['menu', 'maps, leave']] : NONE
   }
   if (pawed()) return [...hall.quiz.asks ? [['answer', 'answer']] : [], ...hall.asked && hall.below ? E('go up to the stage') : [], ...hall.does ? [['paw', hall.does]] : [], ...hall.speaks ? [['voice', company.mic.on ? 'microphone off' : 'microphone on']] : [], ...hall.asked && hall.below ? [] : E(hall.panel ? 'leave the stage' : 'get up')]
@@ -785,7 +804,7 @@ function words(t) {
   line(help, guide(t))
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
-  say(lap, arcade.phase === 'wait' ? waits() : arcade.away ? arcade.game.line(clock(arcade.result?.time ?? arcade.game.time), place()) : course.running ? clock(course.time) : t < result ? `${clock(course.last)} · ${course.record ? 'Your best' : 'Best ' + clock(course.best)}` : company.sniff.line() || company.pie.line())
+  say(lap, arcade.phase === 'wait' ? waits() : arcade.game?.match ? '' : arcade.away ? arcade.game.line(clock(arcade.result?.time ?? arcade.game.time), place()) : course.running ? clock(course.time) : t < result ? `${clock(course.last)} · ${course.record ? 'Your best' : 'Best ' + clock(course.best)}` : company.sniff.line() || company.pie.line())
   hud.hidden = !help.firstChild && !charging && !gasping && !lap.textContent || watch.dressing
   const { busy } = company.pie
   chat.hidden = t > spoken || watch.dressing
@@ -793,30 +812,33 @@ function words(t) {
   gauge.parentNode.hidden = !charging && !gasping && !busy
   gauge.className = charging || busy ? charge >= 1 && !busy ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
-  act.hidden = !!walker.tumble || !!walker.dive || !!walker.slip || !held && !near && !met() && !(walker.ride && !arcade.away) && !walker.climb && !stage() && !course.fallen && !company.sniff.hides && !company.sniff.near() && !inviting() && !company.pie.near && !(arcade.away && (arcade.phase === 'wait' || arcade.phase === 'done' || !arcade.together && arcade.phase === 'play' && !arcade.game.inside))
-  const fight = arcade.game?.inside && arcade.phase !== 'done' && arcade.game
+  act.hidden = !!walker.tumble || !!walker.dive || !!walker.slip || !held && !near && !met() && !(walker.ride && !arcade.away) && !walker.climb && !stage() && !course.fallen && !company.sniff.hides && !company.sniff.near() && !inviting() && !company.pie.near && !(arcade.away && (arcade.phase === 'wait' || arcade.phase === 'done' || !arcade.together && arcade.phase === 'play' && !arcade.game.match && !arcade.game.inside))
+  const fight = arcade.game?.inside && arcade.phase !== 'done' && arcade.game, kicks = !!arcade.game?.match && !car && arcade.phase !== 'done', tank = car?.tank !== undefined
   toss.hidden = arcade.away ? !fight?.reload : !held || !!rope?.out || !!car
   const horn = walker.ride?.seat === 0 && car && car.family !== 'plane'
   document.body.classList.toggle('riding', !!car)
   document.body.classList.toggle('steering', walker.ride?.seat === 0)
   document.body.classList.toggle('karting', car?.family === 'kart')
+  document.body.classList.toggle('bursting', tank)
   document.body.classList.toggle('guarded', guarded())
   jumpButton.hidden = !!car?.flying                    // nothing to brake with up there
-  boost.hidden = car?.family !== 'plane' || walker.ride.seat !== 0
-  useButton.hidden = arcade.away ? !horn && !fight : horn ? false : !use || !!car || !!walker.climb || !!rope && (rope.hang || !rope.out && !hand.edge)
+  boost.hidden = car?.family !== 'plane' && !tank || walker.ride.seat !== 0
+  useButton.hidden = arcade.away ? (!horn || tank) && !fight && !kicks : horn ? false : !use || !!car || !!walker.climb || !!rope && (rope.hang || !rope.out && !hand.edge)
   if (device.by !== 'touch') return
   // In the air the same button does what comes next.
-  const [does, drawn] = car?.family === 'kart' ? ['Drift', 'slide'] : car ? ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
+  const [does, drawn] = tank ? ['Swing round', 'slide'] : car?.family === 'kart' ? ['Drift', 'slide'] : car ? ['Brake', 'brake'] : opens() ? ['Open the parachute', 'chute'] : !walker.grounded && walker.fresh && !walker.swimming && !walker.climb && !walker.ride && walker.lift > 0.35 ? ['Dive', 'dive'] : ['Jump', 'jump']
   paint(jumpButton, does, drawn)
   if (lowButton.stays !== low.stays) { lowButton.stays = low.stays; lowButton.setAttribute('aria-pressed', low.stays) }
   const [word] = action(), [badge, what] = word === 'Drop' ? ['drop', held] : ['Pick up', 'Put on'].includes(word) ? ['take', hand.near] : []
   paint(act, word, DRAWS[word], what, badge)
-  if (car?.family === 'kart') {
+  if (tank) { jumpButton.style.setProperty('--full', 0); jumpButton.dataset.level = 0 }
+  else if (car?.family === 'kart') {
     // The ring round the button fills like the sparks at the wheels, and takes their colour.
     const level = SLIDES.filter(s => car.charge > s).length, from = level ? SLIDES[level - 1] : 0, full = level === SLIDES.length ? 1 : (car.charge - from) / (SLIDES[level] - from)
     jumpButton.style.setProperty('--full', car.slide ? Math.round(full * 20) / 20 : 0); jumpButton.dataset.level = car.slide ? level : 0
   }
   if (fight) { useButton.classList.toggle('waits', fight === dodgeball && !fight.me.ball && !fight.danger); if (fight.reload) { paint(useButton, 'Shoot', 'splat'); paint(toss, 'Reload', 'load') } else paint(useButton, fight.me.ball ? 'Throw' : 'Catch', fight.me.ball ? 'ball' : 'take'); return }
+  if (kicks) { paint(useButton, 'Kick', 'ball'); return }
   if (held) paint(toss, 'Throw', '', held, 'throw')
   if (horn) paint(useButton, 'Horn', 'horn')
   else if (use) { const now = hand.edge ? 'Let down' : held.on && use.stop || use.word; paint(useButton, now, now === 'Talk' ? 'radio' : DRAWS[now]) }
@@ -893,7 +915,7 @@ function controller(dt, t) {
   if (car) {
     pad.dash = false
     if (hit.has('y')) press.use = true
-    if (held.has('rb') || held.has('ls')) does.add(car.family === 'kart' ? 'up' : 'run')
+    if (held.has('rb') || held.has('ls')) does.add(car.family === 'kart' && car.tank === undefined ? 'up' : 'run')
     return
   }
   if (held.has('b')) does.add('low')
@@ -945,14 +967,14 @@ function frame(t) {
   let { x, y } = stick.read(!!own)
   // One thumb is enough for a kart: it drives by itself, and the thumb pulled straight back brakes.
   // The other thumb drifts; what it does besides must not turn the view, or the kart would follow.
-  if (stick.wheel && device.by === 'touch') { dx = dy = 0; if (arcade.phase !== 'count') y = y < 0 ? -1 : 1 }
+  if (stick.wheel && device.by === 'touch') { dx = dy = 0; if (arcade.phase !== 'count') y = y < 0 ? -1 : own.tank !== undefined && !stick.held ? 0 : 1 }
   const side = x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + (playing() ? pad.side : 0), ahead = y + down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') + (playing() ? pad.ahead + (own ? pad.rt - pad.lt : 0) : 0)
   if (walker.ride?.chair && walker.ride.since > 0.5 && (walker.jump || Math.hypot(side, ahead) > 0.5)) spots.rise(walker)
   if (Math.hypot(side, ahead) > 0.3 || walker.jump || walker.ride) dancing = false
   walker.now = arcade.away && !arcade.judged ? 0 : company.now(); company.before(dt); pair.before(arcade.away ? [] : company.friends)
   if (!arcade.away) thicket.update(walker.x, walker.z)
   spots.update(walker, dt)
-  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint, turned: Math.abs(dx) + Math.abs(dy) > 0 })
+  rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying ? 1 : 0, boost: walker.sprint || own?.tank !== undefined && playing() && down('fire') > 0 ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
   if (own) walker.jump = false
   if (rode && !walker.ride) watch.outside = outside()
   if (!arcade.away) { heart.update(dt, walker, company.friends, rides.list); ages.update(dt, items, [walker, ...company.friends]) }
@@ -1014,7 +1036,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, heart, ages, course, parkour, racing, sliding, paintball, dodgeball, arcade, games, land, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, heart, ages, course, parkour, racing, sliding, paintball, dodgeball, fetch, arcade, games, land, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

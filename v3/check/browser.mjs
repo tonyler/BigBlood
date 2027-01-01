@@ -49,6 +49,12 @@ try {
       say(`  ${name}: ${seen.map(([calls, triangles]) => `${calls} calls, ${Math.round(triangles / 1000)} thousand triangles`).join('; ')} (at most ${c} and ${k})`)
       for (const [calls, triangles, laid] of seen) { must(laid, `${level}, ${name}: the run is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`) }
     }
+    // The pitches of the Fetch Cup at the kick-off: both teams, the ball, the far goal and everything round it.
+    for (const [i, name] of (await p.run(`return s.fetch.maps.map(m=>m.name)`)).entries()) {
+      const [c, k] = most.pitches, [calls, triangles, laid] = await p.run(`const m=s.fetch.maps[${i}];await s.stages.want('fetch',m);s.arcade.play('fetch',m);await __step(4);await calmed(()=>{});const r=[...await cost(),!!s.view.arena.stage];s.arcade.leave();await __step(3);return r`)
+      say(`  ${name}: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})`)
+      must(laid, `${level}, ${name}: the pitch is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
+    }
     // All the planes and cars that the dogs can bring out, parked in one place: rides stay where they are left, so this can happen.
     {
       const [c, k] = most.gathering, [calls, triangles] = await p.run(`await go(-62,158,Math.PI/2);s.rides.list.filter(r=>r.spare&&r.family!=='boat').forEach((r,i)=>s.rides.comes(r,[-50+(i>>2)*7,148+i%4*7,0],Date.now()/1000));blind(true);for(let i=0;i<260;i++)await __step(1);return await cost()`)

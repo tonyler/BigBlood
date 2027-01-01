@@ -21,6 +21,7 @@ own dog at once and does the last steps again after a correction.
 | Kart races: start, laps, time, place, the dogs of the village | the referee, tick by tick | `races.js` |
 | Avalanche Run: the same, and when the snow has caught whom | the referee, tick by tick; where the snow is follows from the start alone | `races.js`, `src/game/sled.js` |
 | Paintball and dodgeball: every ball, hit, refill and point, the clock, the dogs of the village | the referee, tick by tick | `fights.js` |
+| Fetch Cup: the ball, every kick and push, goals, the clock, the buggies, the dogs of the village | the referee. Each page works the ball out from its own ticks at once; the referee uses the same ticks a moment later, and what differs is smoothed away | `server/fetch.js`, `src/game/own.js`, `match.js`, `tennis.js` |
 | Parkour: start, flags and time | the referee, tick by tick | `games.js` |
 | Hide & Sniff: the clock, the sides, who is which thing, what a nose reaches, points | the referee; whoever hides is told to nobody, see below | `hide.js` |
 | Who Ate the Pie?: the thief, the jobs, the pies, the votes, the clues, points | the referee; who it was is told to the thief alone, an eaten pie only to who stands before the plate, a vote only when all are counted | `pie.js`, `src/game/bakery.js` |
@@ -50,6 +51,7 @@ own dog at once and does the last steps again after a correction.
 | `tests/stage`, `howl` | a talk with honest players and with cheats; the sound on bad lines |
 | `tests/quiz` | a quiz alone, with a host, on a broken line, and with cheats |
 | `tests/pie` | Who Ate the Pie? with three to five dogs, alone, and with cheats; what no page may know |
+| `tests/fetch` | the ball and a match by themselves; then whole pages on slow lines: the same ball on both sides, somebody leaves, the line goes down, the end |
 | `check/voices.mjs`, `check/hall.mjs` | real sound between real pages of Chrome: outside, and in the Town Howl |
 | `check/together.mjs` | two real Chrome pages and a referee; cheats from the browser's console |
 

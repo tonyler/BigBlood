@@ -6,6 +6,8 @@ import { LOST } from './game/sled.js'
 import * as fields from './world/fields.js'
 import { country } from './racemap.js'
 import { mountain } from './slopemap.js'
+import { ended } from './cup.js'
+import { TEAMS } from './game/match.js'
 import { THEMES, seeded } from './world/arenas.js'
 import { stepTo } from './menu.js'
 
@@ -20,6 +22,7 @@ export const SHOPS = {
   parkour: { title: 'Leap & Bounds', what: 'Parkour against the clock', shop: 'parkour shop', one: 'map', going: 'still running', fell: n => n ? `Fell ${times(n)}.` : 'No falls.' },
   race: { title: 'Zoomies Karting', what: 'Kart races across the country, and round the tracks', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Left the track ${times(n)}.` : 'Never left the track.' },
   sled: { title: 'Slippery Slope', what: 'Sled races down the mountain, with an avalanche behind', shop: 'ski lodge', one: 'run', going: 'still sliding', fell: n => n ? `The snow caught you ${times(n)}, that is ${n * LOST} seconds.` : 'The snow never caught you.' },
+  fetch: { title: 'The Fetch Club', what: 'Football with one big tennis ball, on paws or in buggies', shop: 'Fetch Club', one: 'pitch', all: 'pitches', going: 'still playing', best: 'Biggest wins', fell: () => '' },
   paint: { title: 'Splat Happens', what: 'Paintball for two and a half minutes, most hits win', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' },
   dodge: { title: 'Duck & Cover', what: 'Dodgeball for two minutes, most hits win', shop: 'dodgeball hall', one: 'court', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' }
 }
@@ -110,6 +113,50 @@ function course(map, wide, high) {
   return canvas
 }
 
+// The tennis ball with its seam.
+function ball(g, x, y, r) {
+  g.fillStyle = '#d4ee3a'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke()
+  g.save(); g.clip(); g.strokeStyle = '#fffbe8'; g.lineWidth = max(1.6, r * 0.16)
+  for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * r * 1.15, y - s * r * 0.5, r * 0.95, 0, 7); g.stroke() }
+  g.restore()
+}
+// A pitch of the Fetch Club: its lines and boards, the two goals, the ball, and who plays there: paws or buggies.
+function pitch(g, map, T, wide, high) {
+  const { long: L, wide: W, corner: C, goal: [gw, gh, gd], posts, boxes, r } = map.pitch, s = map.buggies ? 1.75 : 1, [BLUE, ORANGE] = TEAMS.map(t => '#' + t.coat)
+  const flat = (x, y, z) => [x * 0.9 + z * 0.42, z * 0.5 - x * 0.2 - y * 0.8], ends = [flat(-L - gd, 0, -gw), flat(L + gd, 0, gw), flat(L, gh, -W), flat(-L, 0, W)]
+  const [l, rr, t, b] = [ends[0][0], ends[1][0], ends[2][1], ends[3][1]], k = Math.min((wide - 20) / (rr - l), (high - 20) / (b - t))
+  const at = (x, y, z) => { const [u, v] = flat(x, y, z); return [(u - (l + rr) / 2) * k + wide / 2, (v - (t + b) / 2) * k + high / 2] }
+  const way = (...points) => { g.beginPath(); for (const p of points) g.lineTo(...at(...p)) }, face = (colour, ...points) => { way(...points); g.closePath(); g.fillStyle = colour; g.fill(); g.stroke() }
+  const round = (x, z, q, y = 0) => Array.from({ length: 25 }, (_, i) => [x + Math.cos(i / 12 * Math.PI) * q, y, z + Math.sin(i / 12 * Math.PI) * q])
+  const rim = [[-L, -W + C], [-L + C, -W], [L - C, -W], [L, -W + C], [L, W - C], [L - C, W], [-L + C, W], [-L, W - C]], top = 0.7 * s, ink = '#2e1e1ac0'
+  const goal = d => {
+    const o = d < 0 ? BLUE : ORANGE, x = d * L, X = d * (L + gd); g.lineWidth = 1; g.strokeStyle = '#ffffffb0'
+    for (let i = 0; i <= 5; i++) { const z = -gw + gw * 2 * i / 5; way([x, gh, z], [X, gh, z], [X, 0, z]); g.stroke(); way([X, gh * i / 5, -gw], [X, gh * i / 5, gw]); g.stroke() }
+    for (const [w, c] of [[5, '#2e1e1a'], [3, o]]) { g.lineWidth = w; g.strokeStyle = c; way([x, 0, -gw], [x, gh, -gw], [x, gh, gw], [x, 0, gw]); g.stroke() }
+  }
+  const post = (x, z, a, h) => { g.lineWidth = 1; g.strokeStyle = ink; face('#' + T.hits.b, [x - a, 0, z + a], [x + a, 0, z + a], [x + a, h, z + a], [x - a, h, z + a]); face('#fff6dc', [x - a, h, z - a], [x + a, h, z - a], [x + a, h, z + a], [x - a, h, z + a]) }
+  // Who plays: a paw, or a little buggy, in the colour of its team.
+  const player = (x, z, colour) => {
+    const [u, v] = at(x, 0, z); g.fillStyle = colour; g.strokeStyle = '#2e1e1a'; g.lineWidth = 1.2
+    const dot = (dx, dy, a, b = a) => { g.beginPath(); g.ellipse(u + dx, v + dy, a, b, 0, 0, 7); g.fill(); g.stroke() }
+    if (!map.buggies) { dot(0, 1.5, 4.6, 3.8); for (const [dx, dy] of [[-5.6, -2.4], [-2, -5.2], [2, -5.2], [5.6, -2.4]]) dot(dx, dy, 1.9); return }
+    g.beginPath(); g.roundRect(u - 9, v - 6, 18, 7, 2.5); g.fill(); g.stroke(); g.beginPath(); g.roundRect(u - 4, v - 11, 8, 5.5, 2); g.fill(); g.stroke(); g.fillStyle = '#2e1e1a'; dot(-5, 2, 2.6); dot(5, 2, 2.6)
+  }
+  g.lineJoin = g.lineCap = 'round'; g.lineWidth = 1.2; g.strokeStyle = ink
+  for (const [d, o] of [[-1, BLUE], [1, ORANGE]]) face(o, [d * L, 0, -gw], [d * (L + gd), 0, -gw], [d * (L + gd), 0, gw], [d * L, 0, gw])
+  face('#' + T.ground[1], ...rim.map(([x, z]) => [x, 0, z]))
+  g.save(); g.clip(); g.fillStyle = mix(T.ground[1], 0.93); for (let i = 0; i < 8; i += 2) { const x = -L + i * L / 4, X = x + L / 4; way([x, 0, -W], [X, 0, -W], [X, 0, W], [x, 0, W]); g.fill() } g.restore()
+  g.strokeStyle = mix(T.ground[1], 1.3) === '#ffffff' ? '#5aa7d8' : '#fffbe8'; g.lineWidth = 1.5
+  way([0, 0, -W], [0, 0, W]); g.stroke(); way(...round(0, 0, gw * 0.9)); g.stroke()
+  for (const d of [-1, 1]) { way([d * L, 0, -gw * 1.5], [d * (L - gw * 1.25), 0, -gw * 1.5], [d * (L - gw * 1.25), 0, gw * 1.5], [d * L, 0, gw * 1.5]); g.stroke() }
+  // The boards far away, what is on the pitch, then the boards close by.
+  const board = list => { for (let i = 1; i < list.length; i++) { const [x, z] = list[i - 1], [X, Z] = list[i]; g.lineWidth = 1; g.strokeStyle = ink; face((x + X) < 0 ? '#dcebfa' : '#fde6d5', [x, 0, z], [X, 0, Z], [X, top, Z], [x, top, z]) } }
+  board([[L, -gw], ...[rim[3], rim[2], [0, -W], rim[1], rim[0]], [-L, -gw]]); goal(1); goal(-1)
+  for (const [x, z, a, h] of [...posts, ...boxes.map(([x, z, a, , h]) => [x, z, a, h])]) post(x, z, a, h)
+  player(-L * 0.42, -W * 0.3, BLUE); player(-L * 0.5, W * 0.42, BLUE); player(L * 0.4, -W * 0.42, ORANGE); player(L * 0.34, W * 0.36, ORANGE)
+  g.strokeStyle = '#2e1e1a'; ball(g, ...at(0, r, 0), max(8, k * r))
+  board([[L, gw], rim[4], rim[5], [0, W], rim[6], rim[7], [-L, gw]])
+}
 // A field to fight on: its walls and roofs as blocks, seen from one corner.
 function field(map, wide, high) {
   const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { kit, starts } = fields.layOut(map), [mx, my, mz] = map.at
@@ -117,6 +164,7 @@ function field(map, wide, high) {
   drawn.set(map, canvas)
   const sky = g.createLinearGradient(0, 0, 0, high); sky.addColorStop(0, '#' + T.sky[0]); sky.addColorStop(1, '#' + T.sky[1])
   g.fillStyle = sky; g.fillRect(0, 0, wide, high)
+  if (map.grounds) { pitch(g, map, T, wide, high); return canvas }
   const flat = (x, y, z) => [(x - mx) * 0.86 + (z - mz) * 0.5, (z - mz) * 0.5 - (x - mx) * 0.29 - (y - my) * 0.86]
   const solid = kit.solids.filter(b => !b.unseen && b[5] - my < 14 && !(b[4] < my - 20 && b[5] > my + 13) && (b[2] - b[0]) * (b[3] - b[1]) > 0.12)
   const all = solid.flatMap(b => [flat(b[0], max(b[4], my - 1), b[1]), flat(b[2], b[5], b[1]), flat(b[0], b[5], b[3]), flat(b[2], max(b[4], my - 1), b[3])]), xs = all.map(p => p[0]), ys = all.map(p => p[1]), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
@@ -251,15 +299,17 @@ export class Games {
   result() {
     const { arcade } = this, r = arcade.result
     if (!r) { this.hide(); return }
-    const { map, kind, together } = arcade, { low } = arcade.games[kind], ranks = arcade.ranks(), mine = ranks.findIndex(x => x.mine), place = ranks.length > 1 ? nth(mine + 1) : '', { one, going, fell } = SHOPS[kind], box = el('div', 'done')
-    const big = el('div', 'big'); if (r.medal) big.append(this.medal(r.medal)); big.append(el('b', '', this.says(r.time)))
+    const { map, kind, together } = arcade, { low } = arcade.games[kind], ranks = arcade.ranks(), mine = ranks.findIndex(x => x.mine), place = ranks.length > 1 ? nth(mine + 1) : '', { one, all = one + 's', going, fell } = SHOPS[kind], box = el('div', 'done'), cup = arcade.games[kind].match && ended(arcade.games[kind])
+    const big = el('div', 'big'); if (r.medal) big.append(this.medal(r.medal)); big.append(el('b', '', cup ? cup.big : this.says(r.time)))
     const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? low ? `Your best so far, ${(r.was - r.time).toFixed(1)} s faster than before` : `Your best so far. It was ${this.says(r.was)}` : `Your first result on this ${one}` : r.was ? `Your best is ${this.says(r.was)}` : 'No hits this time'
-    box.append(el('h2', '', place ? `${place} place` : r.medal ? PRIZE[r.medal] + ' medal' : low ? 'Finished' : 'Time is up'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} starts at ${this.says(next)}.` : '')))
-    if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? this.says(x.time) : going)); list.append(li) } box.append(list) }
+    if (cup) box.append(el('h2', '', cup.title), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', cup.words + (r.record ? ' Your biggest win here.' : '')), el('p', '', r.medal < 3 ? `${PRIZE[r.medal + 1]} starts with ${next === 1 ? 'one goal' : next + ' goals'} more than they have.` : ''))
+    else box.append(el('h2', '', place ? `${place} place` : r.medal ? PRIZE[r.medal] + ' medal' : low ? 'Finished' : 'Time is up'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} starts at ${this.says(next)}.` : '')))
+    if (cup) { const list = el('ol', 'ranks teams'); for (const x of cup.list) { const li = el('li', x.mine ? 'mine' : ''); li.style.setProperty('--of', '#' + x.coat); li.append(el('span', '', x.name), el('b', '', x.goals ? `${x.goals} ${x.goals > 1 ? 'goals' : 'goal'}` : '–')); list.append(li) } box.append(list) }
+    else if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? this.says(x.time) : going)); list.append(li) } box.append(list) }
     else box.append(this.table(r.cup ? 'Cup of the day' : SHOPS[kind].best ?? 'Best times', arcade.table(kind, map, r.cup)))
     const go = el('div', 'go'), maps = this.maps, after = maps[(maps.indexOf(map) + 1) % maps.length]
     this.stages.want(kind, after)
-    go.append(button('Play again', () => { this.hide(); arcade.again() }, 'first lead'), button('Next ' + one, () => { this.map = after; this.play(together) }), button(`All ${one}s`, () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
+    go.append(button('Play again', () => { this.hide(); arcade.again() }, 'first lead'), button('Next ' + one, () => { this.map = after; this.play(together) }), button(`All ${all}`, () => this.show('shop')), button('Back to the village', () => { this.hide(); arcade.leave() }))
     box.append(go)
     this.root.replaceChildren(box)
   }

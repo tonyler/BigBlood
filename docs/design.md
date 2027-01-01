@@ -35,12 +35,17 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 
 Valley, village, sea and islands, woods, jungle, farmland, desert with pyramids, high mountains, caves with cities, sunken cities
 and a village in the sky; cars, planes, boats; things to carry, throw and eat; ropes and climbing; parkour, kart races,
-sled runs with an avalanche behind, paintball and dodgeball; Hide & Sniff and Who Ate the Pie? in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner), and Quiz Night on a board over that stage. In detail: [`v3/README.md`](../v3/README.md).
+sled runs with an avalanche behind, paintball and dodgeball, the Fetch Cup; Hide & Sniff and Who Ate the Pie? in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner), and Quiz Night on a board over that stage. In detail: [`v3/README.md`](../v3/README.md).
 
 **The village is a small town** (owner: "more like a central town"). Its middle is the fountain; from there Paw Lane and High Street
 lead to a market square under an oak. Houses at the fountain and in the new streets have two floors: in five of them the rooms upstairs
 are real, with stairs and balconies, the others show lived-in windows. New houses take the same walls, corners, windows and roofs
 (`v3/src/world/walls.js`, `craft.js`, `upstairs.js`, `quarter.js`), so that a street looks as if built over many years by the same hands.
+
+**Fetch Cup** starts at The Fetch Club on the market. One tennis ball, as big as a dog on paws and bigger than a buggy, and everybody
+has the same one: what moves it is the same few rules in the same even ticks on the page and at the referee. On paws a kick is
+held and let go, harder the longer it was held; a buggy pushes the ball with its nose and has a bottle of gas that fills up again.
+Who plays is shown by a ring or a buggy in the colour of the team, blue or orange. Never fewer than a full team: dogs of the village fill up.
 
 **Avalanche Run** starts at the Slippery Slope, the lodge at the market. It is a mountain, not a track: three wide runs between
 walls of ploughed snow, spruces and rocks, with jumps, a frozen stream, short cuts through the wood and a few lit houses at the

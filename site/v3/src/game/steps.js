@@ -168,7 +168,7 @@ export class Caller {
     if (this.seat !== null && !force) { this.stood = { ...s, slip: null, climb: null }; this.says(); return }
     const seen = drive?.sees()
     this.seat = this.stood = null; this.release()
-    if (!soft) this.plays(g)
+    if (!soft || g) this.plays(g)
     // What the player just took hold of or let go of comes with the next tick.
     const { climb } = w, fresh = climb !== this.hung
     put(w, s)

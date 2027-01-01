@@ -4,6 +4,7 @@ import { STAMP } from './game/stamp.js'
 import { tidy } from './character/looks.js'
 import { Voices } from './voices.js'
 import { SOUND } from './audio/packets.js'
+import { BALL } from './game/own.js'
 
 // Playing with a referee (server/): one line to one server, and all that players tell each other goes
 // over it. For the game it is used like the net in net.js. While the line is down one plays on alone,
@@ -90,6 +91,8 @@ export class Wire {
   }
   sees(bytes) {
     if (bytes[0] === SOUND) { this.on.speaks(this.names.get(bytes[1]), bytes); return }
+    // The ball of the Fetch Cup and all around it, see game/own.js.
+    if (bytes[0] === BALL) { this.on.heard('ball', JUDGE, bytes); return }
     const id = this.names.get(bytes[1]) ?? (bytes[1] >= DOGS ? 'crew' + (bytes[1] - DOGS) : JUDGE), kind = bytes[0] === BYTES.go ? 'go' : bytes[0] === KART ? 'kart' : 'ride'
     this.on.heard(kind, id, kind === 'go' ? thick(bytes.subarray(4)) : kind === 'kart' ? bytes : bytes.subarray(4))
   }

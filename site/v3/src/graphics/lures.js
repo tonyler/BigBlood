@@ -30,6 +30,12 @@ const SIGNS = {
     k.ball(0.07, -0.1, 0.16, 0.045, CREAM, { sides: 8 }).ball(-0.07, -0.1, -0.16, 0.045, CREAM, { sides: 8 })
     for (const [i, c] of ['46c8ff', '7fe05a', 'ffc93a'].entries()) { const a = i / 3 * 2 * PI + 0.5; k.ball(0.33 * cos(a), -0.12 + i * 0.12, 0.33 * sin(a), 0.07 - i * 0.008, 'glow ' + c, { sides: 10 }) }
   },
+  // A tennis ball, high above the grass.
+  fetch(k) {
+    k.ball(0, 0.02, 0, 0.27, 'glow d4ee3a', { sides: 22 })
+    const on = t => [0.275 * (0.75 * cos(t) + 0.25 * cos(3 * t)), 0.02 + 0.275 * (0.75 * sin(t) - 0.25 * sin(3 * t)), 0.275 * 0.866 * sin(2 * t)]
+    for (let i = 0; i < 32; i++) k.bar(on(i / 16 * PI), on((i + 1) / 16 * PI), 0.018, CREAM, 6)
+  },
   // The red ball, with speed behind it.
   dodge(k) {
     k.ball(0.08, 0, 0, 0.24, 'glow f0483c', { sides: 20 })
@@ -38,8 +44,8 @@ const SIGNS = {
   }
 }
 // How high above the floor: over what stands on the table, and before a Huahua's eyes.
-const UP = { parkour: 1.58, race: 1.3, paint: 1.3, dodge: 1.22 }
-const COLOURS = { parkour: [0.16, 0.84, 0.76], race: [1, 0.66, 0.12], paint: [1, 0.30, 0.62], dodge: [1, 0.34, 0.24] }
+const UP = { parkour: 1.58, race: 1.3, paint: 1.3, dodge: 1.22, fetch: 1.3 }
+const COLOURS = { parkour: [0.16, 0.84, 0.76], race: [1, 0.66, 0.12], paint: [1, 0.30, 0.62], dodge: [1, 0.34, 0.24], fetch: [0.72, 0.95, 0.24] }
 
 // One wall around, open above, and one disc on the floor. `spot`: turn, height; on the disc x, z and -1.
 function light() {

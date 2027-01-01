@@ -5,6 +5,7 @@ import { world } from '../server/world.js'
 import { Doing } from '../src/character/moves.js'
 import { Refereed } from '../src/game/refereed.js'
 import { Dodgeball } from '../src/game/dodgeball.js'
+import { Fetch } from '../src/game/fetch.js'
 import { told } from '../src/game/fights.js'
 import { Paintball } from '../src/game/paintball.js'
 import { Parkour } from '../src/game/parkour.js'
@@ -59,8 +60,9 @@ export class Lines {
     page.parkour = new Parkour(walls, spots, valley.stages ??= new Map()); page.race = new Race(rides); page.sled = new Slide(rides)
     const fights = valley.fights ??= new Map()
     page.paint = new (told(Paintball))(walls, fights); page.dodge = new (told(Dodgeball))(walls, fights)
-    const arcade = page.arcade = company.arcade = new Refereed({ company, walker, games: { parkour: page.parkour, race: page.race, sled: page.sled, paint: page.paint, dodge: page.dodge }, store: { read: () => null, write() {} }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id, now: () => company.now() })
-    for (const g of [page.paint, page.dodge]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
+    page.fetch = new Fetch(walls, rides, valley.pitches ??= new Map())
+    const arcade = page.arcade = company.arcade = new Refereed({ company, walker, games: { parkour: page.parkour, race: page.race, sled: page.sled, paint: page.paint, dodge: page.dodge, fetch: page.fetch }, store: { read: () => null, write() {} }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id, now: () => company.now() })
+    for (const g of [page.paint, page.dodge, page.fetch]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
     page.net = company.net; page.say = s => page.states.push(s); company.net.on.status = page.say
     company.door = left => { page.door = left; heart.until = heart.time + left }
     page.hold = i => { const o = items[i]; if (hand.held || o.state !== REST && o.state !== LOOSE) return false; o.state = HELD; hand.held = o; return true }
@@ -81,7 +83,7 @@ export class Lines {
       walker.now = company.now(); company.before(DT); hand.pair = null; pair.before(company.friends)
       if (!arcade.away) trees.update(walker.x, walker.z); spots.update(walker, DT); rides.update(DT, walker, page.pads); if (!arcade.away) heart.update(DT, walker, company.friends, rides.list)
       run.update(company.now(), walker, DT)
-      if (arcade.game?.inside) arcade.game.fire = !!page.fire
+      if (arcade.game?.inside || arcade.game?.match) arcade.game.fire = !!page.fire
       arcade.update(DT); if (arcade.frozen) walker.jump = false
       walker.update(DT, arcade.frozen ? 0 : page.side, arcade.frozen ? 0 : page.ahead, 0, 0); company.settle([], DT); if (!arcade.away) page.round.update(company.friends)
       hand.update(walker, 1, DT, page.press); page.press = {}

@@ -98,6 +98,7 @@ export class Company {
   }
   heard(kind, id, data) {
     const f = this.get(id)
+    if (kind === 'ball') { if (this.boss) this.arcade?.judged?.marks?.(data); return }
     if (this.boss && kind === 'go' && id.startsWith('crew')) { const p = read(data); if (p) this.arcade?.judged?.sees?.(id, p); return }
     if (!f && !(this.boss && id === JUDGE)) return
     if (kind === 'go') { const p = read(data); if (p) f?.reel.add(p) }

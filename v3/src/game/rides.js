@@ -518,7 +518,7 @@ export class Rides {
       // Let go of the keys, it first runs out of its turn; only then the eyes lead again.
       ride.hand = steer ? 0.7 : turned || abs(r.spin) < 0.04 ? 0 : max(0, ride.hand - dt)
     }
-    return { gas, steer, brake, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
+    return { gas, steer, brake, ...r.tank !== undefined && { boost }, aim: ride.hand ? null : { yaw: walker.yaw, pitch: walker.pitch } }
   }
   // It stays where it is left. Empty for two days on land that is everybody's, it goes home, or back to the shed it came from, when nobody
   // looks: none of these. A wreck goes soon. True when it is somewhere else now.

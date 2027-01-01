@@ -119,6 +119,14 @@ try {
     await starts('dodge'); await press(a, 'KeyW', true); await wait(2000); await press(a, 'KeyW', false); await wait(1500); must(await apart(a) < 0.3, `in the hall: ${(await apart(a)).toFixed(3)} m apart`)
     const { o } = a.dog().game.plays, outs = o.outs; await a.run('s.arcade.game.me.outs=30'); await wait(1500); must(o.outs <= outs + 1, 'points from the console do not count'); await end_('dodge')
   })
+  await part('fetch', async () => {
+    await starts('fetch'); const g = a.dog().game.plays, m = g.round.match, kicks = () => g.own.swing
+    const n = kicks(); await press(a, 'KeyF', true); await wait(1500); await press(a, 'KeyF', false); await wait(1500); must(kicks() > n, 'a kick is swung at the referee')
+    await press(a, 'KeyW', true); await wait(1500); await press(a, 'KeyW', false); await wait(1500); must(await apart(a) < 0.3, `on the pitch: ${(await apart(a)).toFixed(3)} m apart`)
+    const before = [...m.score]; await a.run('const m=s.arcade.game.match;m.score[0]=m.score[1]=40;m.ball.x=99')
+    let seen = ''; for (let i = 0; i < 12 && (!i || seen !== m.score.join()); i++) { await wait(500); seen = (await a.run('return s.arcade.game.match.score')).join(); must(m.score[0] + m.score[1] <= before[0] + before[1] + 2, 'goals from the console do not count') }
+    must(seen === m.score.join(), `and the page shows the real score again: ${seen}, ${m.score.join()} at the referee`); await end_('fetch')
+  })
   for (const p of [a, b]) { must(!p.errors.length, `${p.name}: no errors ${p.errors.slice(0, 3).join(' | ')}`); say(p.name, 'refused:', JSON.stringify(p.dog()?.refused)) }
 } catch (e) { must(false, e.stack) }
 console.log(wrong.length ? `\nBroken: ${wrong.join('; ')}` : '\nAll fine.')

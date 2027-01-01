@@ -126,6 +126,13 @@ In the land office, also in the village, plots are bought, rented and offered. `
 In the village are the houses for the small games: parkour (24 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and
 dodgeball (6 courts), alone or together.
 
+The Fetch Cup starts at The Fetch Club on the market: football with one big tennis ball, two teams, three minutes, then a golden
+goal. Three pitches are played on paws (three a side), three in buggies with a bottle of gas (two a side); up to eight can play, and
+dogs of the village take every free place. The ball and all it runs into is `src/game/tennis.js`, the buggy `src/game/buggy.js`, the
+match with its dogs `src/game/match.js`, a player's own ticks and the picture of it all in a few bytes `src/game/own.js`, the page
+`src/game/fetch.js`, the referee `server/fetch.js`, the pitches `src/world/pitches.js`, and what one sees of it
+`src/graphics/tennis.js` and `src/cup.js`.
+
 Hide & Sniff is played in the streets themselves, for up to 20 dogs at once; Bramble at The Wet Nose starts it. Half of the dogs
 turn into a chair, a stool, a barrel, a crate, a plant, a sack of flour or a tin of beans and hide, the others wait blindfolded in the inn and then
 sniff them out; after that they change sides. With too few hiders dogs of the village join in. The rules are in

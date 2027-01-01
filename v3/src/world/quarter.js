@@ -191,9 +191,16 @@ export const QUARTER = {
       // The ball cage: every one of them has been chewed.
       k.within(4.5, 0, -1.6, 0, k => { for (const a of [-1, 1]) for (const b of [-1, 1]) k.bar([a * 0.5, 0, b * 0.5], [a * 0.5, 1.1, b * 0.5], 0.02, STEEL, 6); for (const y of [0.1, 0.6, 1.1]) for (const s of [-1, 1]) k.bar([-0.5, y, s * 0.5], [0.5, y, s * 0.5], 0.014, STEEL, 5).bar([s * 0.5, y, -0.5], [s * 0.5, y, 0.5], 0.014, STEEL, 5); for (let i = 0; i < 15; i++) k.ball(((i % 3) - 1) * 0.3 + 0.03 * sin(i * 7), 0.16 + 0.24 * (i / 9 | 0), ((i / 3 | 0) % 3 - 1) * 0.3, 0.15, 'cloth c8e04a', { sides: 10 }); k.solid(-0.52, -0.52, 0.52, 0.52, 0, 1.1) })
       counter(k, 1.6, -4.2, 0, { w: 3.2, colour: 'planks 3f6f4a', till: -1.0 }); k.ware('Trophy', 2.6, 0.57, -4.2, { size: 1.5 }).ware('Ball', 1.9, 0.57, -4.15, { hue: 'c8e04a' }); shelf(k, 1.6, -6.1, 180, { w: 3, h: 1.1, of: ['cloths', 'toys'], rows: 3 })
-      picture(k, -1.5, 1.65, -9.74, 1.6, 1.0, 'plan', { draw: 'board' }); left(k, h, -1.9, k => pegs(k, 0, 1.3, 0, 5)); rug(k, 0, -1.8, 2.2, 1.6, 'cloth 4f8a5a'); right(k, h, -6.2, k => radiator(k, 0, 0.1, 0, { w: 1.4 })); bottled(k, 5.0, -4.2, -90)
+      // The table with a pitch on it: eleven buttons and the smallest tennis ball of the valley.
+      k.within(0, 0, -2.3, 0, k => {
+        k.box(0, 0, 0, 1.5, 0.5, 0.95, 'planks 3f6f4a', { solid: true }).box(0, 0.5, 0, 1.7, 0.07, 1.15, 'grain e8c890').box(0, 0.57, 0, 1.5, 0.014, 0.95, '7cc256', FLAT).box(0, 0.584, 0, 0.015, 0.003, 0.95, 'fbf6ea', FLAT).lathe(0, 0.584, 0, [[0.17, 0], [0.17, 0.003], [0.15, 0.003]], 'fbf6ea', { sides: 24 })
+        for (const s of [-1, 1]) { const c = s < 0 ? '3f8fe0' : 'f5813a'; for (const q of [-1, 1]) k.bar([s * 0.72, 0.58, q * 0.17], [s * 0.72, 0.72, q * 0.17], 0.01, c, 6); k.bar([s * 0.72, 0.72, -0.17], [s * 0.72, 0.72, 0.17], 0.01, c, 6); for (const [x, z] of [[0.58, 0], [0.34, 0.28], [0.36, -0.26]]) k.drum(s * x, 0.584, z, 0.045, 0.022, c, { sides: 14 }) }
+        k.ball(0.09, 0.625, 0.06, 0.04, 'cloth d4ee3a', { sides: 12 })
+      })
+      k.use('Pick a pitch', 'fetch', 0, 0, -2.3, 1.5)
+      picture(k, -1.5, 1.65, -9.74, 1.6, 1.0, 'plan', { draw: 'board' }); left(k, h, -1.9, k => pegs(k, 0, 1.3, 0, 5)); rug(k, 0, -2.2, 2.6, 2.0, 'cloth 4f8a5a'); right(k, h, -6.2, k => radiator(k, 0, 0.1, 0, { w: 1.4 })); bottled(k, 5.0, -4.2, -90)
       for (const [x, z] of [[-2, -2.4], [1.6, -3.4], [2.4, -8], [-1.6, -7]]) pendant(k, x, z, { colour: 'e6b23a' }); bunting(k, [-5.1, 2.6, -5], [5.2, 2.6, -5], { colours: ['4f8a5a', 'fbf6ea', 'e6b23a'] })
-      k.dog(1.4, -5.15, 0, { name: 'Gaffer', look: LOOKS.kitman, doing: { loop: 'talk' }, lines: ['The Fetch Club! Founded the day somebody threw a ball.', 'Rule one: bring it back. We have never got past rule one.', 'Cups are upstairs. Most of them we bought.'] })
+      k.dog(1.4, -5.15, 0, { name: 'Gaffer', host: 'fetch', look: LOOKS.kitman, doing: { loop: 'talk' }, lines: ['The Fetch Club! Founded the day somebody threw a ball.', 'Six pitches, one ball, and it is bigger than you. Three on paws, three in buggies. Pick one at the table!', 'Hold to take a run-up, let go to kick. In a buggy you are the kick.', 'Rule one: bring it back. We have never got past rule one.', 'Cups are upstairs. Most of them we bought.'] })
     }
   },
   // ---- The ski lodge ---------------------------------------------------------------------
