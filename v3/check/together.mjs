@@ -109,7 +109,7 @@ try {
     await names(w, other); must(await until(() => m.vote === other.id) !== null, 'a button names a dog'); await wait(400); await names(w, t); must(await until(() => m.vote === t.id) !== null, 'and the vote can be changed')
     for (const p of [a, b]) if (p !== w) await names(p, p.dog() === t ? other : t); if (c === t) says({ do: 'vote', n: 0 }); else says({ do: 'vote', n: t.id })
     must(await until(() => on(w, "q.phase==='end'&&q.now.over.why==='named'")) !== null, 'the thief is caught'); judge.leave(c.id)
-    for (const p of [a, b]) { await p.run("[...document.querySelectorAll('#case .foot button')].find(b=>b.textContent==='Leave')?.click()"); must(await until(() => on(p, '!q.in&&!q.things.length&&document.querySelector("#case").hidden')) !== null, `${p.name} leaves, and nothing of it is left`) }
+    for (const p of [a, b]) { await until(() => p.run("const b=[...document.querySelectorAll('#case .foot button')].find(b=>b.textContent==='Leave');b?.click();return !!b")); must(await until(() => on(p, '!q.in&&!q.things.length&&document.querySelector("#case").hidden')) !== null, `${p.name} leaves, and nothing of it is left`) }
   })
   for (const [kind, what] of [['race', 'kart'], ['sled', 'sled']]) await part(kind, async () => {
     await starts(kind); const k = a.dog().game.plays.kart, from = k.s; await press(a, 'KeyW', true); await wait(4000); must(k.speed > 3, `the ${what} goes ${k.speed.toFixed(1)} m/s at the referee`)
