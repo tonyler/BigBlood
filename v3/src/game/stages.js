@@ -6,6 +6,7 @@ import * as fields from '../world/fields.js'
 import { DODGE } from '../world/courts.js'
 import { SLOPES } from '../world/slopes.js'
 import { PITCHES } from '../world/pitches.js'
+import * as mailruns from '../world/mailruns.js'
 import * as snowfield from '../world/snowfield.js'
 import { Ways } from './ways.js'
 import { daylight } from '../world/daylight.js'
@@ -13,11 +14,12 @@ import { daylight } from '../world/daylight.js'
 // The places of the mini games: half a second of drawing each. So that nobody waits for it and nothing
 // stands still, a thread of its own draws the one that is chosen in the shop, while one still reads about it.
 // It keeps nothing: a stage's shapes go to the graphics chip and are drawn anew for the next visit.
-export const MAPS = [...parkour.MAPS, ...race.MAPS, ...fields.PAINT, ...DODGE, ...SLOPES, ...PITCHES]
+export const MAPS = [...parkour.MAPS, ...race.MAPS, ...fields.PAINT, ...DODGE, ...SLOPES, ...PITCHES, ...mailruns.RUNS]
 const KITS = {
   parkour: map => ({ kit: parkour.build(parkour.layOut(map), map.theme, map.key) }),
   race: map => ({ kit: race.build(map) }),
   sled: map => ({ kit: snowfield.build(map) }),
+  mail: map => ({ kit: mailruns.build(map) }),
   fight: map => fields.build(map)
 }
 const PATCH = 45                                             // metres

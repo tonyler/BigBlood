@@ -2,6 +2,7 @@ import { land, shore, snow, soil } from './world/terrain.js'
 import { FIELDS, placed } from './world/farm.js'
 import { seeded } from './world/arenas.js'
 import { layOut } from './world/race.js'
+import { route } from './world/mailruns.js'
 import { SITES, lands } from './world/lands.js'
 
 // A race through open country, drawn as a map on paper: the land from above with the sun in the north-west, what grows
@@ -12,7 +13,7 @@ const INK = '#2e1e1a', GRASS = [[142, 176, 74], [158, 188, 84], [174, 199, 96], 
 const CROPS = ['#8fae3f', '#e2c057', '#f0b93a', '#d9c283', '#cf8a3f', '#7fb36a', '#a58ac4', '#7ba24a']      // see CROP in farm.js
 const LEAVES = { woods: [['#c8792c', '#e59a3c'], ['#b0502c', '#d0703a'], ['#5b8f3c', '#7fae4c']], alps: [['#3f7440', '#5c9154']], jungle: [['#3f7440', '#5c9154']], farm: [['#5b8f3c', '#7fae4c']] }
 export function country(map, canvas, wide, high) {
-  const g = canvas.getContext('2d'), rnd = seeded(map.key), { list, edges } = layOut(map), xs = list.map(p => p.x), zs = list.map(p => p.z)
+  const g = canvas.getContext('2d'), rnd = seeded(map.key), { list, edges, spots: waiting = [] } = map.mail ? route(map) : layOut(map), xs = list.map(p => p.x), zs = list.map(p => p.z)
   const [x0, x1, z0, z1] = [min(...xs), max(...xs), min(...zs), max(...zs)], tall = z1 - z0 > x1 - x0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2
   canvas.width = wide; canvas.height = high
   // Its longer side lies along the card.
@@ -50,7 +51,8 @@ export function country(map, canvas, wide, high) {
     g.fillStyle = dark; g.strokeStyle = '#2e1e1acc'; g.lineWidth = 0.9; g.beginPath(); g.arc(x, y, 3.6, 0, 7); g.fill(); g.stroke()
     g.fillStyle = light; g.beginPath(); g.arc(x - 1, y - 1.1, 1.6, 0, 7); g.fill()
   }
-  stroke(INK, 12); stroke('#f3e4bf', 7.5)
+  // In the air there is no road: dashes, and a round cloth wherever somebody waits.
+  if (map.mail) { g.setLineDash([7, 8]); stroke('#2e1e1a', 5); stroke('#fff6df', 2.6); g.setLineDash([]) } else { stroke(INK, 12); stroke('#f3e4bf', 7.5) }
   // The three pyramids: four sides, each in its own light.
   for (const [a, b, r] of SITES.slice(0, 3)) {
     const h = r * 0.44, [x, y] = at(a, b), corners = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([p, q]) => [x + p * k, y + q * k])
@@ -66,6 +68,7 @@ export function country(map, canvas, wide, high) {
     for (let i = -10; i <= 10; i += 4) { g.moveTo(x + fy * i, y - fx * i); g.lineTo(x + fy * i + fx * 5, y - fx * i + fy * 5) }
     g.stroke()
   }
+  for (const p of waiting) for (const [r, colour] of [[9, INK], [7.4, '#e2483f'], [4.8, '#fff6df'], [2.2, '#e8b23c']]) { g.fillStyle = colour; g.beginPath(); g.arc(...at(p.x, p.z), r, 0, 7); g.fill() }
   // The gate, and which way they go from there.
   const [x, y] = spots[0], [u, v] = spots[5], l = hypot(u - x, v - y), fx = (u - x) / l, fy = (v - y) / l
   g.fillStyle = '#e2483f'; g.strokeStyle = INK; g.lineWidth = 1.4

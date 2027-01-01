@@ -162,6 +162,8 @@ const shadeFrag = `in vec2 at;flat in vec2 as;out vec4 color;void main(){vec2 q=
 const NET = 8, CORNERS = (NET + 1) ** 2, FAR = 700                 // so many metres away it is a dot
 const blurFrag = `uniform float weight;in vec2 at;out vec4 color;void main(){float r=length(at);color=vec4(mix(vec3(.80,.62,.40),vec3(.98,.80,.3),smoothstep(.86,.9,r)),weight*(1.-smoothstep(.95,1.,r))*smoothstep(.1,.25,r));}`
 const blurVert = `uniform vec3 eye;${rounded}out vec2 at;void main(){at=position.xy;gl_Position=seen(rounded((modelMatrix*vec4(position*.87,1.)).xyz));}`
+// What one sees of a propeller that runs.
+export const blurred = ({ uniforms: { eye, ball } }) => new ShaderMaterial({ glslVersion: GLSL3, vertexShader: blurVert, fragmentShader: blurFrag, ...soft, uniforms: { eye, ball, weight: { value: 0 } } })
 
 // What is below a ride at a place: the ground, the water, or a floor that would carry it.
 const below = (r, x, z) => max(r.carries(x, z, r.y, 0.5), shore(x, z, r.y) < 1 ? pool(x, z, r.y) : -99)
@@ -293,7 +295,7 @@ export class Machines {
       } else {
         add(once('body', flown(ride.coat, plane, rides.list.filter(r => r.family === 'plane').findIndex(r => r.coat === ride.coat) + 1)))
         set.blade = add(of(propeller)); set.blade.position.set(0, 0.95, -1.97)
-        set.blur = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ glslVersion: GLSL3, vertexShader: blurVert, fragmentShader: blurFrag, ...soft, uniforms: { eye: valley.uniforms.eye, ball: valley.uniforms.ball, weight: { value: 0 } } }))
+        set.blur = new Mesh(new PlaneGeometry(2, 2), blurred(valley))
         set.blur.position.set(0, 0.95, -1.99); set.blur.renderOrder = 11; body.add(set.blur)
         set.rudder = add(once('rudder', flown(ride.coat, rudder))); set.rudder.position.set(0, 0.95, 2.62)
         set.lift = add(of(flap)); set.lift.position.set(0, 1.03, 2.55)

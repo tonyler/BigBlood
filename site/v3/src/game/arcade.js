@@ -167,6 +167,8 @@ export class Arcade {
     const list = this.mates(true).map(f => { const o = this.others.get(f.id); return { name: f.name || 'Somebody', far: o.far, time: o.time, done: o.phase === 'done', mine: false } })
     if (!this.together) list.push(...this.game?.rivals?.() ?? [])
     if (this.game) list.push({ name: 'You', far: this.game.far, time: this.result?.time ?? this.game.time, done: this.phase === 'done', mine: true })
+    // Where points count that one sees all along, they say who is ahead.
+    if (this.game?.live) return list.sort((a, b) => b.time - a.time || b.done - a.done)
     return list.sort((a, b) => b.done - a.done || (a.done ? (this.game.low ? a.time - b.time : b.time - a.time) : b.far - a.far))
   }
 }

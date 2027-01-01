@@ -24,6 +24,7 @@ export const SHOPS = {
   sled: { title: 'Slippery Slope', what: 'Sled races down the mountain, with an avalanche behind', shop: 'ski lodge', one: 'run', going: 'still sliding', fell: n => n ? `The snow caught you ${times(n)}, that is ${n * LOST} seconds.` : 'The snow never caught you.' },
   fetch: { title: 'The Fetch Club', what: 'Football with one big tennis ball, on paws or in buggies', shop: 'Fetch Club', one: 'pitch', all: 'pitches', going: 'still playing', best: 'Biggest wins', fell: () => '' },
   paint: { title: 'Splat Happens', what: 'Paintball for two and a half minutes, most hits win', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' },
+  mail: { title: 'Sunvale Post', what: 'Air mail: fly low, drop parcels, hit the cloth', shop: 'post office', one: 'round', going: 'still flying', best: 'Most points', fell: n => `${n || 'No'} parcel${n === 1 ? '' : 's'} arrived where somebody waited.` },
   dodge: { title: 'Duck & Cover', what: 'Dodgeball for two minutes, most hits win', shop: 'dodgeball hall', one: 'court', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' }
 }
 const PRIZE = ['', 'Bronze', 'Silver', 'Gold'], LEVEL = ['', 'Easy', 'Medium', 'Hard', 'Harder', 'Hardest']
@@ -303,7 +304,7 @@ export class Games {
     const big = el('div', 'big'); if (r.medal) big.append(this.medal(r.medal)); big.append(el('b', '', cup ? cup.big : this.says(r.time)))
     const next = arcade.games[kind].goal(map, r.medal + 1), words = r.record ? r.was ? low ? `Your best so far, ${(r.was - r.time).toFixed(1)} s faster than before` : `Your best so far. It was ${this.says(r.was)}` : `Your first result on this ${one}` : r.was ? `Your best is ${this.says(r.was)}` : 'No hits this time'
     if (cup) box.append(el('h2', '', cup.title), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', cup.words + (r.record ? ' Your biggest win here.' : '')), el('p', '', r.medal < 3 ? `${PRIZE[r.medal + 1]} starts with ${next === 1 ? 'one goal' : next + ' goals'} more than they have.` : ''))
-    else box.append(el('h2', '', place ? `${place} place` : r.medal ? PRIZE[r.medal] + ' medal' : low ? 'Finished' : 'Time is up'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} starts at ${this.says(next)}.` : '')))
+    else box.append(el('h2', '', place ? `${place} place` : r.medal ? PRIZE[r.medal] + ' medal' : low ? 'Finished' : arcade.games[kind].live ? 'Back on the ground' : 'Time is up'), el('p', 'on', map.name), big, el('p', r.record ? 'record' : '', words), el('p', '', fell(r.falls) + (r.medal < 3 ? ` ${PRIZE[r.medal + 1]} starts at ${this.says(next)}.` : '')))
     if (cup) { const list = el('ol', 'ranks teams'); for (const x of cup.list) { const li = el('li', x.mine ? 'mine' : ''); li.style.setProperty('--of', '#' + x.coat); li.append(el('span', '', x.name), el('b', '', x.goals ? `${x.goals} ${x.goals > 1 ? 'goals' : 'goal'}` : '–')); list.append(li) } box.append(list) }
     else if (ranks.length > 1) { const list = el('ol', 'ranks'); for (const x of ranks) { const li = el('li', x.mine ? 'mine' : ''); li.append(el('span', '', x.name), el('b', '', x.done ? this.says(x.time) : going)); list.append(li) } box.append(list) }
     else box.append(this.table(r.cup ? 'Cup of the day' : SHOPS[kind].best ?? 'Best times', arcade.table(kind, map, r.cup)))
@@ -364,6 +365,8 @@ export class Track {
     for (const [colour, w, thin] of [['#2e1e1ad9', 9, 6.5], ['#fff6df', 5.5, 3]]) { g.strokeStyle = colour; g.lineWidth = thin; g.stroke(this.forks); g.lineWidth = w; g.stroke(this.road) }
     const across = (s, colour, w, long) => { const i = Math.floor(s / way.step), a = way.list[i], b = way.list[i + 1], [u, v] = this.at(a.x, a.z), [p, q] = this.at(b.x, b.z), l = Math.hypot(p - u, q - v) / long, fx = (p - u) / l, fz = (q - v) / l; g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); g.moveTo(u - fz, v + fx); g.lineTo(u + fz, v - fx); g.stroke() }
     if (way.downhill) { across(way.gate, '#2e1e1a', 3, 6); across(way.goal, '#2e1e1a', 3, 6); g.lineCap = 'round'; across(game.snow, '#2e1e1a', 9, 9); across(game.snow, '#ffffff', 6, 9); g.lineCap = 'butt' } else across(0, '#2e1e1a', 3, 6)
+    // Who waits for a parcel, and who has one.
+    for (const p of way.spots ?? []) { const [u, v] = this.at(p.x, p.z), got = game.kart.served >> p.i & 1; for (const [r, colour] of [[6.5, '#2e1e1a'], [5.2, got ? '#8fce5a' : '#fff6df'], ...got ? [] : [[2.6, '#e2483f']]]) { g.fillStyle = colour; g.beginPath(); g.arc(u, v, r, 0, 7); g.fill() } }
     const all = [...game.karts()]
     for (const k of all.reverse()) { const own = k === game.kart; g.fillStyle = '#' + k.coat; g.strokeStyle = own ? '#fff' : '#2e1e1a'; g.lineWidth = own ? 2.5 : 1.5; g.beginPath(); g.arc(...this.at(k.x, k.z), own ? 6 : 4.5, 0, 7); g.fill(); g.stroke() }
   }

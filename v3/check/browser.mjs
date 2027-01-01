@@ -49,6 +49,12 @@ try {
       say(`  ${name}: ${seen.map(([calls, triangles]) => `${calls} calls, ${Math.round(triangles / 1000)} thousand triangles`).join('; ')} (at most ${c} and ${k})`)
       for (const [calls, triangles, laid] of seen) { must(laid, `${level}, ${name}: the run is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`) }
     }
+    // The rounds of Air Mail at four places each: over the strip, over the roofs, and where somebody waits.
+    for (const [i, name] of (await p.run(`return s.mailing.maps.map(m=>m.name)`)).entries()) {
+      const [c, k] = most.rounds, [calls, triangles, laid] = await p.run(`const m=s.mailing.maps[${i}];await s.stages.want('mail',m);s.arcade.play('mail',m);await __step(4);let r=[0,0];const k=s.mailing.kart;for(const f of [-0.01,.2,.45,.7]){if(f>0){k.sit(s.mailing.all*f,0);k.h=6;k.high=6;k.goes(0);k.held=true}blind(true);for(let i=0;i<90;i++)await __step(1);const now=await cost();r=r.map((v,i)=>Math.max(v,now[i]))}r.push(!!s.view.rally.stage);s.arcade.leave();await __step(3);return r`)
+      say(`  ${name}: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})`)
+      must(laid, `${level}, ${name}: the round is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
+    }
     // The pitches of the Fetch Cup at the kick-off: both teams, the ball, the far goal and everything round it.
     for (const [i, name] of (await p.run(`return s.fetch.maps.map(m=>m.name)`)).entries()) {
       const [c, k] = most.pitches, [calls, triangles, laid] = await p.run(`const m=s.fetch.maps[${i}];await s.stages.want('fetch',m);s.arcade.play('fetch',m);await __step(4);await calmed(()=>{});const r=[...await cost(),!!s.view.arena.stage];s.arcade.leave();await __step(3);return r`)

@@ -74,6 +74,7 @@
 <link rel="modulepreload" href="./v3/src/game/paintball.js">
 <link rel="modulepreload" href="./v3/src/game/dodgeball.js">
 <link rel="modulepreload" href="./v3/src/game/fetch.js">
+<link rel="modulepreload" href="./v3/src/game/mail.js">
 <link rel="modulepreload" href="./v3/src/cup.js">
 <link rel="modulepreload" href="./v3/src/game/fights.js">
 <link rel="modulepreload" href="./v3/src/game/arcade.js">
@@ -169,6 +170,7 @@
 <link rel="modulepreload" href="./v3/src/world/courts.js">
 <link rel="modulepreload" href="./v3/src/world/slopes.js">
 <link rel="modulepreload" href="./v3/src/world/pitches.js">
+<link rel="modulepreload" href="./v3/src/world/mailruns.js">
 <link rel="modulepreload" href="./v3/src/world/snowfield.js">
 <link rel="modulepreload" href="./v3/src/world/daylight.js">
 <link rel="modulepreload" href="./v3/src/game/fight.js">
@@ -184,6 +186,7 @@
 <link rel="modulepreload" href="./v3/src/game/estate.js">
 <link rel="modulepreload" href="./v3/src/world/mason.js">
 <link rel="modulepreload" href="./v3/src/graphics/truck.js">
+<link rel="modulepreload" href="./v3/src/graphics/mailplanes.js">
 <link rel="modulepreload" href="./v3/src/graphics/paint.js">
 <link rel="modulepreload" href="./v3/src/graphics/globe.js">
 <link rel="modulepreload" href="./v3/src/world/courses.js">
@@ -243,6 +246,7 @@
 <link rel="modulepreload" href="./v3/src/quiz.js">
 <link rel="modulepreload" href="./v3/src/world/wild.js">
 <link rel="modulepreload" href="./v3/src/world/wayside.js">
+<link rel="modulepreload" href="./v3/src/world/mailground.js">
 <link rel="modulepreload" href="./v3/src/game/chain.js">
 <link rel="modulepreload" href="./v3/src/game/works.js">
 <link rel="modulepreload" href="./v3/src/world/caves.js">
@@ -442,7 +446,7 @@ body.away>:is(aside,#bag){display:none!important}
 @container(max-height:480px){#menu[data-sheet=""]{width:min(calc(94*var(--w)),520px)}#menu header{min-height:44px}#menu[data-sheet=""] h2{font-size:25px}#menu header button{min-height:34px}#menu .list{grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 14px}#menu .list :is(.lead,:last-child:nth-child(even)){grid-column:1/-1}#menu .list>*{min-height:42px}#menu .deeds,#menu .own{padding:12px 18px}}
 /* The shop of a mini game, and how a game went (src/games.js). Its top is the sign over the door of that shop, in the same paint. */
 :is(#arcade,#land,#plan){position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);--sign:#3f7a86;--letters:#fff3d0}
-#arcade.race{--sign:#2e2e38;--letters:#ffd84a}#arcade.paint{--sign:#2f4a3c}#arcade.fetch{--sign:#3f6f4a;--letters:#fff6dc}#arcade.dodge{--sign:#3a5f9a;--letters:#fff6e4}
+#arcade.race{--sign:#2e2e38;--letters:#ffd84a}#arcade.paint{--sign:#2f4a3c}#arcade.fetch{--sign:#3f6f4a;--letters:#fff6dc}#arcade.mail{--sign:#34466e;--letters:#ffe9a0}#arcade.dodge{--sign:#3a5f9a;--letters:#fff6e4}
 #arcade.shop,#land,#plan{width:min(calc(95*var(--w)),1160px);height:min(calc(93*var(--h)),740px);display:flex;flex-direction:column;overflow:hidden}
 :is(#arcade,#land,#plan) header{display:flex;align-items:center;gap:26px;padding:10px 12px 10px 22px;background:var(--sign);border-bottom:2px solid var(--ink);box-shadow:inset 0 3px #ffc93a;color:var(--letters)}
 :is(#arcade,#land,#plan) .name{flex:1;min-width:0;line-height:1.1}:is(#arcade,#land,#plan) .name strong{display:block;font:800 27px/1.1 var(--head)}:is(#arcade,#land,#plan) .name span{font-size:15px;opacity:.85}
@@ -633,7 +637,7 @@ body.dressing>#crowd,body.dressing>#mic,body.dressing>#talk,body.dressing>#case{
 /* The pedals: gas in the corner, brake beside it, and what is needed less on the arc above. */.by-touch #gas,.by-touch #brake{border-radius:30%;touch-action:none}.by-touch nav :is(#gas,#brake)>svg:not(.hold){inset:9%;width:82%;height:82%}.by-touch #gas{--s:106;--x:64;--y:66}.by-touch #brake{--s:84;--x:178;--y:54}.by-touch.karting #brake{--s:70;--x:184;--y:44}.by-touch nav :is(#gas,#brake).down{transform:scale(.94);background:#fed62ed9;border-color:#2e1e1a}.by-touch nav :is(#gas,#brake):active:not(.down){transform:none;background:#182f2b85;border-color:#fff8}.by-touch.steering #use,.by-touch.steering #sprint{--s:54;--x:150;--y:138}
 .by-touch nav #gas>.hold{inset:auto;left:50%;bottom:calc(100% + 22px);width:42px;height:42px;margin-left:-21px;padding:8px;box-sizing:border-box;border-radius:50%;border:2px solid #fff9;background:#182f2bc9;opacity:0;transition:opacity .15s}.by-touch nav #gas:is(.down,[aria-pressed=true])>.hold{opacity:1}.by-touch nav #gas:is(.ready,[aria-pressed=true])>.hold{background:#fed62e;border-color:#2e1e1a;color:#2e1e1a}#gas:not(.ready,[aria-pressed=true]) .shut,#gas:is(.ready,[aria-pressed=true]) .open{display:none}
 .by-touch nav button::after{content:'';position:absolute;inset:-9px;border-radius:50%;pointer-events:none;opacity:0;--full:inherit;background:conic-gradient(var(--glow,#fed62e) calc(var(--full,0)*1turn),#2e1e1a80 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(closest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px))}@property --full{syntax:'<number>';inherits:false;initial-value:0}
-/* Drifting: one big button. */.by-touch.karting #jump{--s:112;--x:74;--y:72}.by-touch.karting #use{--s:52;--x:34;--y:160}.by-touch.karting #act{--s:56;--x:110;--y:172}.by-touch.karting #jump:not([data-level='0'])::after,.by-touch.karting #jump[style*='--full: 0.']::after{opacity:1}#jump[data-level='0']{--glow:#fff}#jump[data-level='1']{--glow:#73ccff}#jump[data-level='2']{--glow:#ffb833}#jump[data-level='3']{--glow:#f273f2}
+/* Drifting: one big button. */.by-touch.karting #jump{--s:112;--x:74;--y:72}.by-touch.karting #jump.waits{background:#182f2b85}.by-touch.karting #use{--s:52;--x:34;--y:160}.by-touch.karting #act{--s:56;--x:110;--y:172}.by-touch.karting #jump:not([data-level='0'])::after,.by-touch.karting #jump[style*='--full: 0.']::after{opacity:1}#jump[data-level='0']{--glow:#fff}#jump[data-level='1']{--glow:#73ccff}#jump[data-level='2']{--glow:#ffb833}#jump[data-level='3']{--glow:#f273f2}
 /* The Fetch Cup: one big button to kick, in a buggy one to burst ahead. */.by-touch.fetching:not(.riding) #use{--s:104;--x:86;--y:98}.by-touch.fetching:not(.riding) #jump{--s:68;--x:39;--y:188}.by-touch.fetching:not(.riding) #crouch{--s:58;--x:173;--y:42}.by-touch.bursting.karting #sprint{--s:112;--x:74;--y:72}.by-touch.bursting.karting #jump{--s:64;--x:150;--y:140}.by-touch.bursting.karting #act{--s:52;--x:36;--y:207}
 /* Paintball and dodgeball: the thumb rests on the button that shoots or throws, and aims from there; jump, reload and crouch lie round it. */.by-touch.fighting #use{--s:104;--x:86;--y:98;background:#c2412dc9}.by-touch.fighting #use.waits{background:#182f2b85}.by-touch.fighting #jump{--s:68;--x:39;--y:188}.by-touch.fighting #throw{--s:58;--x:122;--y:186}.by-touch.fighting #crouch{--s:58;--x:173;--y:42}.by-touch.riding #crouch,.by-touch.riding:not(.steering) #jump{display:none}.by-touch #help{display:none}.by-touch #lap{font-size:22px}
 /* The walking thumb's ring rests at the lower left and comes to the thumb (src/stick.js). */.by-touch #stick{display:block;position:fixed;left:calc(max(3%,var(--sl)) + 74px);top:calc(100*var(--h) - max(4%,var(--sb)) - 84px);width:0;height:0;--up:-112px;opacity:.62;pointer-events:none;transition:opacity .2s}.by-touch #stick.held,.by-touch #stick.locked{opacity:1}.by-touch #stick::before{content:'';position:absolute;box-sizing:border-box;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:3px solid #fffc;background:#182f2b4d}.by-touch #stick i{position:absolute;box-sizing:border-box;left:-27px;top:-27px;width:54px;height:54px;border-radius:50%;border:2px solid #2e1e1a;background:#fff6dfe6}.by-touch #stick.running::before{border-color:#fed62e}.by-touch #stick.running i{background:#fed62e}.by-touch #stick svg{position:absolute;box-sizing:border-box;left:-23px;top:calc(var(--up) - 23px);width:46px;height:46px;padding:9px;border-radius:50%;border:2px solid #fff9;background:#182f2bc9;opacity:0;transition:opacity .15s}.by-touch #stick.held.running svg,.by-touch #stick.locked svg{opacity:1}.by-touch #stick:is(.ready,.locked) svg{background:#fed62e;border-color:#2e1e1a;color:#2e1e1a}.by-touch #stick:not(.ready,.locked) .shut{display:none}.by-touch #stick:is(.ready,.locked) .open{display:none}

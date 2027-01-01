@@ -8,6 +8,7 @@
 - **Every finished feature is shipped by itself** and then checked on the live page. No force-push, no rewriting of history.
 - Original or licence-checked work only. No secrets and no private data in this public repository.
 - **Money** (owner, 30 December 2026): play tokens first, then test SOL on Solana's **Devnet** (since 31 December 2026, instead of the Chihuahua network). Nothing with real money without a separate word from the owner. A name is enough to play; a Phantom wallet is only for owning land, entry fees, rewards and keeping one's progress.
+- **The page runs only its own scripts** (`v3/scripts/guard.mjs`): the build writes that into it. Nothing in an `on…=""`, no `eval`; whoever needs a new address to talk to adds it there.
 
 ## Speed rules (owner decision, 29 Dec 2026: binding for every addition, remake, update and upgrade)
 
