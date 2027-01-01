@@ -121,7 +121,7 @@ floor, the ceiling and the rock of all of them; feet, wheels and wings all read 
 A plane wedged between stones works itself free after a moment.
 
 In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` connects a wallet and comes back with it in another browser,
-`node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title, `node check/drive.mjs` drives with two thumbs. `node check/live.mjs` has two players meet in the published game. `node check/look.mjs` takes pictures of places in the valley.
+`node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title, `node check/drive.mjs` drives with two thumbs. `node check/fishing.mjs` catches a fish by touch and by mouse. `node check/live.mjs` has two players meet in the published game. `node check/look.mjs` takes pictures of places in the valley.
 
 In the village are the houses for the small games: parkour (32 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and
 dodgeball (6 courts), alone or together.
@@ -131,6 +131,12 @@ below. Where the rounds go and who waits is in `src/world/mailruns.js`; how high
 `node scripts/mailground.mjs` and kept in `src/world/mailground.js`, so after changes to the land or the village under a round it has to be run
 again (`--check` only compares; a test does that too). The plane, the parcels and the points are `src/game/mail.js`, and what one sees of them
 `src/graphics/mailplanes.js`. The referee plays it as it plays the races, in `server/races.js`.
+
+Gone Fishing needs no house: whoever holds a fishing rod before water may fish. Rods lie in the barrel and on the jetty of the fishing
+cabin, on the pier of Saltpaw, at the landing of Bongo Bend and by the lakes under the ground. The 24 fish are `src/game/fishes.js`: where each
+lives, how seldom and how long it is, and the parts it is drawn from, flat in the book and round in the paw; new ones only ever come at the
+end of the list. The rules are `src/game/fishing.js`, the same for the referee (`server/fishing.js`) and for a page without one
+(`src/fishing.js`). The book is `src/book.js`, and what one sees at the water `src/graphics/fish.js`.
 
 The Fetch Cup starts at The Fetch Club on the market: football with one big tennis ball, two teams, three minutes, and when it is
 even one more, in which the first goal wins. Three pitches are played on paws (three a side), three in buggies with a bottle of gas (two a side); with more players the teams

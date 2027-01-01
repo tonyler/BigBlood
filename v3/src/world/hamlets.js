@@ -238,6 +238,7 @@ function sea(shell, inside, blind) {
   deck(shell, 60, 2.7, 90, 5.3, QUAY, under, { ...WOOD, step: 4.2, r: 0.12 }); deck(shell, 90, 0, 96, 8, QUAY, under, { ...WOOD, step: 3.4, over: 0.75 })
   shell.within(96, QUAY, 4, 90, k => steps(k, 3, 1.7, { ...WOOD, side: WOOD.pile }))
   crate(shell, 91, QUAY, 7.2, 0.7, 0); crate(shell, 91.8, QUAY, 7.3, 0.55, 0, 'planks d8a870'); barrel(shell, 90.8, QUAY, 0.8, { colour: 'planks 4f8a90' }); barrel(shell, 91.5, QUAY, 0.7); shell.within(0, QUAY, 0, 0, k => rack(k, 94.4, 7.2, 0, 2.2, 2)); crate(shell, 62.6, QUAY, 3.2, 0.55, 0, 'planks d8a870'); shell.ware(ROPE, 62.6, QUAY + 0.6, 3.2)
+  for (const [x, z, c, turn] of [[95.2, 1.6, 'd9483f', 86], [95.1, 5.9, '3f8f9a', 94], [91.2, 1.3, 'f6c945', 20]]) shell.ware('Fishing rod', x, QUAY + 0.01, z, { tip: 90, turn, hue: c })
   // Floats to hop along, to a raft with something on it.
   for (let i = 0; i < 4; i++) { const z = -2.4 - i * 2.5, x = 93 + (i % 2 ? 0.5 : -0.3); bouncy(shell, x, -3.3, z, 1.7, 1.7, 0.95, 5.6, k => k.lathe(x, -3.3, z, [[0.4, 0], [0.98, 0.3], [1.02, 0.55], [0.94, 0.82], [0.7, 0.95], [0, 0.93]], i % 2 ? 'fff0d4' : 'e8604a', { sides: 16 }).lathe(x, -2.84, z, [[1.03, 0], [1.05, 0.1], [1.03, 0.2]], i % 2 ? 'e8604a' : 'fff0d4', { sides: 16 })) }
   for (let i = 0; i < 7; i++) log(shell, [91.4, -2.72, -13.6 - i * 0.42], [94.8, -2.72, -13.6 - i * 0.42], 0.21, 'grain a8845c'); shell.solid(91.4, -16.4, 94.8, -13.4, -3.4, -2.52); crate(shell, 92, -2.52, -15.6, 0.7, 0, 'planks f2b844'); shell.ware(BINOCULARS, 92, -1.76, -15.6); shell.bar([94.3, -2.6, -15.9], [94.3, -0.4, -15.9], 0.05, OAK, 6).board([[94.3, -0.45], [94.32, -1.1], [95.3, -0.75]], -15.91, -15.89, 'cloth e8604a')
@@ -478,7 +479,7 @@ function reeds(shell, inside, blind) {
   // Down to the river: a long bridge, the landing, a raft that lives there.
   planks(shell, [4, -37, L], [4, -22.4, Y], 1.6, 0.5); deck(shell, 0, -44, 12, -37, L, under, { ...WOOD, over: 0.6 })
   for (const x of [3.05, 4.95]) shell.bar([x, L - 1.5, -36.9], [x, L + 1, -36.9], 0.09, CANE, 7).solid(x - 0.09, -36.99, x + 0.09, -36.81, L, L + 1)
-  raft(shell, 15.6, -41)
+  raft(shell, 15.6, -41); shell.ware('Fishing rod', 10.9, L + 0.01, -42.6, { tip: 90, turn: 84, hue: '4f8a5a' }).ware('Fishing rod', 4.4, L + 0.01, -43.2, { tip: 90, turn: 172, hue: 'e6b23a' })
   crate(shell, 1, L, -38, 0.7, 0, 'grain c9a45c'); crate(shell, 1.75, L, -37.8, 0.5, 0, 'grain dcbf74'); barrel(shell, 0.8, L, -39.1, { colour: 'grain a8743a' }); shell.within(1.2, 0, -43.4, 0, k => { k.lathe(0, L, 0, [[0.3, 0], [0.36, 0.3], [0.28, 0.5], [0.24, 0.5], [0, 0.3]], CANE, { sides: 11 }); for (let i = 0; i < 4; i++) fish(k, 0.12 * sin(i * 2), L + 0.62, 0.12 * cos(i * 2), i * 70, ['b8c4d0', 'd8a890'][i % 2]) })
   shell.within(10.8, L + 0.12, -38, 90, k => boat(k, 0, 0.42, 0, 90, 1.9, 0.55, 0.42, ['grain b98350', 'grain b98350', 'grain a8743a', 'grain a8743a'])).solid(10.2, -39.6, 11.4, -37.1, L, L + 0.45)
   // Leaves over the river, to the one who listens to the drums.

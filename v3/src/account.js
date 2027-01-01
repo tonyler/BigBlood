@@ -54,6 +54,7 @@ export class Account {
     if (proof) { try { await land.wants({ do: 'sign', ...proof }) } catch (e) { if (e.message !== 'quiet') this.proof = null; throw e } this.proof = null }
     const m = await land.wants({ do: 'back' })
     this.marks(m.book.wallet)
+    if (m.fish) this.land.fishes?.(m.fish)
     if (m.saved) this.comes(m.saved)
   }
   // At every new line. Answers what went wrong, in words, or nothing.

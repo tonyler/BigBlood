@@ -72,6 +72,9 @@ import { Round } from './game/round.js'
 import { Games, Score, SHOPS, Track } from './games.js'
 import { Land } from './land.js'
 import { Plan } from './host.js'
+import { Book, card } from './book.js'
+import { FISH } from './game/fishes.js'
+import { long } from './game/fishing.js'
 import { Neighbours } from './neighbours.js'
 import { event as kicked } from './graphics/karts.js'
 import { burst } from './graphics/splats.js'
@@ -160,7 +163,7 @@ function dressing(on) {
 // The valley waits behind a name: whoever gives one, any one, is in. ?valley=word is a
 // valley of one's own, for whoever knows the word.
 const company = new Company({ walker, hand, items, rides, spots, course, guests: view.guests, room, status() {}, referee: judge, floorAt: f => surface(f) ?? (Math.abs(f.z) < 54 ? 'grass' : 'dirt') })
-view.sniff = company.sniff; view.pie = company.pie; view.quiz = company.hall.quiz
+view.sniff = company.sniff; view.pie = company.pie; view.quiz = company.hall.quiz; view.fishing = company.fishing
 company.door = left => { heart.until = heart.time + left }
 // ---- Mini games ------------------------------------------------------------------------
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
@@ -201,7 +204,7 @@ async function builds(id) {
     land.hide(true); studio.show(id, watch)
   } catch { land.words = ['The studio is closed at the moment. Try again in a minute.', false]; land.draw() }
 }
-const sheet = () => games.open ? games : land.open ? land : plan.open ? plan : studio?.open ? studio : null
+const sheet = () => games.open ? games : land.open ? land : plan.open ? plan : book.open ? book : studio?.open ? studio : null
 for (const g of [paintball, dodgeball, fetch]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
 // A white blink between two places.
 const blink = () => { flash.style.animation = 'none'; void flash.offsetWidth; flash.style.animation = '' ; flash.hidden = false }
@@ -311,6 +314,8 @@ async function speak(on) {
 // The talks and quizzes in the Town Howl. On the stage, and wherever one plays or listens, the mouse is free for the buttons.
 const { hall } = company, seated = () => hall.panel || hall.below && (!!hall.now.host || hall.quiz.on)
 // Whoever gathers dogs for a game in the village, or waits for a word about it.
+const book = new Book($('#book'), { of: () => company.fishing, name: id => id === company.fishing.id ? 'you' : company.get(id)?.name ?? 'somebody who left', ...over })
+land.fishes = fish => company.fishing.joins(fish)
 const inviting = () => company.sniff.calls ? company.sniff : company.pie.calls ? company.pie : null
 const pawed = () => seated() || hall.inside && !!hall.does && !inviting()
 // With a free stage one chooses first what it shall be: a talk, or a quiz.
@@ -374,7 +379,7 @@ const menu = new Menu($('#menu'), {
   // To the title. The page says goodbye, see onpagehide, and begins anew: nothing of this visit is left over.
   exit: () => location.reload(),
   account, people: lobby.roll, voice: { on: () => company.mic.on, failed: () => !!lobby.failed, set: speak },
-  ways: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : company.pie.in ? [['Leave Who Ate the Pie?', () => { pause(false); company.pie.wants('leave') }]] : [['Teleport to the village', () => { pause(false); company.rescue({ ...START, foot: ground(START.x, START.z) }) }]],
+  ways: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : company.pie.in ? [['Leave Who Ate the Pie?', () => { pause(false); company.pie.wants('leave') }]] : [...company.fishing.known || company.fishing.holds ? [['Book of fish', () => { pause(false); book.show() }]] : [], ['Teleport to the village', () => { pause(false); company.rescue({ ...START, foot: ground(START.x, START.z) }) }]],
   change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size); company.net.voices?.allow(set.near) }
 })
 function pause(on) {
@@ -575,6 +580,7 @@ function meet(t) {
   else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does === 'stage') curtain(); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else if (spot.use.word === 'Read') { const [who, what] = ages.read(spot.use.does); tell(who, what, t) } else if (spot.use.does.startsWith('land')) land.show(spot.use.does.slice(5)); else games.show('shop', spot.use.does); return }
   else if (spot?.folk?.keeper) fetches(spot.folk)
   else if (spot?.folk?.hosts) hosts(spot.folk, t)
+  else if (spot?.folk?.fishes) { const line = spots.line(spot.folk); speaks(spot.folk, line, t); if (company.fishing.known) { press.interact = false; book.show(line); return } }
   else if (spot?.folk) { speaks(spot.folk, spots.line(spot.folk), t); if (spot.folk.host) { press.interact = false; games.show('shop', spot.folk.host); return } }
   else return
   press.interact = false
@@ -685,6 +691,29 @@ function baking(t) {
     if (what === 'crumb') { const [x, y, z] = b; if (a & 1) view.traces.cloud('dust', x, y + 0.25, z, 3, { wide: 0.3, size: 0.09, rise: 0.6 }); if (a & 2) view.traces.spray('sand', x, y + 0.45, z, 5, 0.7, { size: 0.014, floor: y }) }
   }
 }
+// What Gone Fishing has to show and to say.
+const landed = $('#catch')
+let wound = 0
+function angling(t) {
+  const { fishing } = company, { fight } = fishing
+  for (const [what, at, mine, about] of fishing.events.splice(0)) {
+    const noise = (name, gain, rate) => mine || !at ? play(name, { gain, rate }) : playAt(name, at[0], at[2], gain, rate), wet = (n, hard) => { if (at) view.traces.spray('water', at[0], at[1] + 0.03, at[2], n, hard, { size: 0.02, floor: at[1] - 0.05 }) }
+    if (what === 'dry') { play('stow', { gain: 0.5 }); tell('No water there', 'Turn to the water. The longer you hold, the further it flies.', t) }
+    if (what === 'cast') { noise('whoosh', 0.8, 1.5); setTimeout(() => { noise('pop', 0.6, 0.7); wet(6, 1.2) }, 550) }
+    if (what === 'nibble') { noise('bubble', 0.8, 1.3); wet(3, 0.8) }
+    if (what === 'bite') { noise('splash', 0.5, 1.5); if (mine) { play('beep', { gain: 1.6, rate: 1.5 }); feel(0.4) } wet(14, 2) }
+    if (what === 'fight') { noise('splash', 0.6, 1.2); wet(12, 2.2) }
+    if (what === 'pulls') { noise('splash', 0.35, 1.7); feel(0.3) }
+    if (what === 'in' && mine) { play(about === 'snap' ? 'clack' : 'whoosh', { gain: 0.9, rate: about === 'snap' ? 1.6 : 1.8 }); const why = { early: ['Too early', 'It was only tasting. Wait until the float goes under.'], late: ['Too late', 'It ate the worm and left. Pull as soon as the float goes under.'], snap: ['Snap!', 'The line broke. Let go while the fish pulls.'], away: ['It got away', 'The line hung too loose. Reel in while the fish rests.'] }[about]; if (why) tell(...why, t) }
+    if (what === 'catch') {
+      noise('splash', 0.7, 1.1); wet(18, 2.6)
+      if (!mine) { if (['rare', 'legend'].includes(FISH[about.n].rare)) tell(company.get(about.id)?.name ?? 'Somebody', `caught a ${FISH[about.n].name}, ${long(about.cm)}!`, t); continue }
+      card(landed, about); landed.until = t + 6000; play('beep', { gain: 1.5, rate: 1.9 }); if (about.fresh || about.best) { play('cheer', { gain: 1.1 }); party(walker.x, walker.foot + 0.5, walker.z, 5) }
+    }
+  }
+  landed.hidden = !(t < landed.until) || watch.dressing || !!sheet() || menu.open || fishing.busy
+  if (fight && fishing.winds && t > wound) { play('tick', { gain: 0.8, rate: fight.pulls ? 0.7 : 1.2 }); wound = t + (fight.pulls ? 170 : 90) }
+}
 // What one hears of a quiz in the Town Howl. Nobody claps: that would be in the way of whoever speaks.
 function asking() {
   for (const what of hall.quiz.events.splice(0)) {
@@ -756,6 +785,7 @@ function action() {
   if (walker.ride && !arcade.away) return [walker.ride.car ? 'Get out' : goesIn() ? 'Go up' : 'Get up', 'interact']
   if (walker.climb && !line) return ['Let go', 'interact']
   if (company.sniff.hides) return ['Turn', 'interact']
+  if (company.fishing.busy) return ['Take back', 'interact']
   if (company.sniff.near()) return ['Sniff', 'interact']
   if (company.pie.near) return [company.pie.near.word, 'interact']
   if (arcade.away) return spot ? [spot.word, 'interact'] : arcade.phase === 'wait' ? ['Start', 'interact'] : ['Restart', 'drop']
@@ -806,6 +836,7 @@ function guide(t) {
   if (company.sniff.hides || company.sniff.near() || !spot && !near && company.sniff.calls) return company.sniff.does
   if (company.pie.near || !spot && !near && company.pie.calls) return company.pie.does
   if (company.pie.busy || company.pie.in && company.pie.phase === 'talk') return NONE
+  if (company.fishing.busy || company.fishing.draws || company.fishing.may && !spot && !near) return company.fishing.does
   return course.fallen && !near ? E('back to the flag') : spot ? E(spot.help.toLowerCase()) : near ? E(near.worn ? 'put on' : 'pick up') : fits === 1 ? E('put in') : hand.held?.line?.to ? [['use', 'pull'], ...E('take the rope back')] : hand.held?.line?.hang ? E('pull the rope up') : hand.held?.line?.climbable(walker) ? E('climb') : hand.edge ? [['use', 'let the rope down']] : NONE
 }
 function words(t) {
@@ -826,17 +857,17 @@ function words(t) {
   line(help, guide(t))
   // How much breath is left, shown while it matters.
   const gasping = walker.under > 0.5 || walker.air < 0.98
-  say(lap, arcade.phase === 'wait' ? waits() : arcade.game?.match ? '' : arcade.away ? arcade.game.line(clock(arcade.result?.time ?? arcade.game.time), place()) : course.running ? clock(course.time) : t < result ? `${clock(course.last)} · ${course.record ? 'Your best' : 'Best ' + clock(course.best)}` : company.sniff.line() || company.pie.line())
+  say(lap, arcade.phase === 'wait' ? waits() : arcade.game?.match ? '' : arcade.away ? arcade.game.line(clock(arcade.result?.time ?? arcade.game.time), place()) : course.running ? clock(course.time) : t < result ? `${clock(course.last)} · ${course.record ? 'Your best' : 'Best ' + clock(course.best)}` : company.sniff.line() || company.pie.line() || company.fishing.line())
   hud.hidden = !help.firstChild && !charging && !gasping && !lap.textContent || watch.dressing
-  const { busy } = company.pie
+  const { fishing } = company, busy = company.pie.busy || fishing.shares
   chat.hidden = t > spoken || watch.dressing
-  gauge.style.transform = 'scaleX(' + (charging ? charge : busy ? company.pie.share : walker.air) + ')'
+  gauge.style.transform = 'scaleX(' + (charging ? charge : fishing.shares ? fishing.share : busy ? company.pie.share : walker.air) + ')'
   gauge.parentNode.hidden = !charging && !gasping && !busy
-  gauge.className = charging || busy ? charge >= 1 && !busy ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
+  gauge.className = charging || busy ? charge >= 1 && !busy || fishing.tense ? 'full' : '' : walker.air < 0.25 ? 'full' : 'air'
   pack()
-  act.hidden = !!walker.tumble || !!walker.dive || !!walker.slip || !held && !near && !met() && !(walker.ride && !arcade.away) && !walker.climb && !goesIn() && !stage() && !course.fallen && !company.sniff.hides && !company.sniff.near() && !inviting() && !company.pie.near && !(arcade.away && (arcade.phase === 'wait' || arcade.phase === 'done' || !arcade.together && arcade.phase === 'play' && !arcade.game.match && !arcade.game.inside))
+  act.hidden = !!walker.tumble || !!walker.dive || !!walker.slip || !held && !near && !met() && !(walker.ride && !arcade.away) && !walker.climb && !goesIn() && !stage() && !course.fallen && !company.sniff.hides && !company.sniff.near() && !inviting() && !company.pie.near && !fishing.busy && !(arcade.away && (arcade.phase === 'wait' || arcade.phase === 'done' || !arcade.together && arcade.phase === 'play' && !arcade.game.match && !arcade.game.inside))
   const fight = arcade.game?.inside && arcade.phase !== 'done' && arcade.game, kicks = !!arcade.game?.match && !car && arcade.phase !== 'done', tank = car?.tank !== undefined
-  toss.hidden = arcade.away ? !fight?.reload : !held || !!rope?.out || !!car
+  toss.hidden = arcade.away ? !fight?.reload : !held || fishing.holds || !!rope?.out || !!car
   const horn = walker.ride?.seat === 0 && car && car.family !== 'plane'
   document.body.classList.toggle('riding', !!car)
   document.body.classList.toggle('steering', walker.ride?.seat === 0)
@@ -871,7 +902,7 @@ function words(t) {
   if (kicks) { paint(useButton, 'Kick', 'ball'); return }
   if (held) paint(toss, 'Throw', '', held, 'throw')
   if (horn) paint(useButton, 'Horn', 'horn')
-  else if (use) { const now = hand.edge ? 'Let down' : held.on && use.stop || use.word; paint(useButton, now, now === 'Talk' ? 'radio' : DRAWS[now]) }
+  else if (use) { const now = fishing.holds ? fishing.word : hand.edge ? 'Let down' : held.on && use.stop || use.word; paint(useButton, now, now === 'Talk' ? 'radio' : DRAWS[now]) }
 }
 // A drawing on a button, or the picture of the thing it is about with a badge. The word is for screen readers.
 function paint(button, word, name, item, badge) {
@@ -1039,7 +1070,7 @@ function frame(t) {
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car && walker.ride.car.family !== 'plane') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
   if (walker.tumble || walker.dive || walker.slip) press = { up: press.up, calm: press.calm }
-  else if (!watch.dressing) meet(t)
+  else if (!watch.dressing) { company.fishing.aside = watch.outside ? 0.1 : -0.04; company.fishing.takes(press, down(...USE) > 0 || down('fire') > 0, dt); meet(t) }
   // Things stay where they are while one plays.
   if (arcade.away || company.sniff.hides) press = { up: press.up, calm: press.calm }
   hand.update(walker, aspect, dt, press)
@@ -1062,7 +1093,7 @@ function frame(t) {
   acting.talk = company.mic.loud
   const doing = company.after(dt, { ...acting.read(walker, grip, dt), dance: dancing ? 1 : 0, calm: calm.matches, touch: heart.touch })
   bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.(), arcade.away && arcade.game.snow !== undefined ? arcade.game.kart.s - arcade.game.snow : null); howl(walker, walker.now)
-  happenings(); sniffing(t); baking(t); asking(); race(t)
+  happenings(); sniffing(t); baking(t); asking(); angling(t); race(t)
   if (!arcade.away) smoke(dt)
   flown.lowly(walker, company.friends, () => {
     view.draw(walker, paws, t / 1000, dt, watch, { ...doing, ...!inside && { wave: 1 }, ...watch.dressing && { nod: 0, ...closet.doing, ...hall.raised && { wave: 1 }, gaze } }, arcade.game)
@@ -1085,7 +1116,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, heart, ages, course, parkour, racing, sliding, paintball, dodgeball, fetch, mailing, arcade, games, land, account, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, heart, ages, course, parkour, racing, sliding, paintball, dodgeball, fetch, mailing, arcade, games, land, account, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, book, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

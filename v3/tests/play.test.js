@@ -328,7 +328,7 @@ test('every item has all it needs, and waits on dry land', () => {
   const all = stock()
   KINDS.forEach((k, n) => {
     const what = k.name
-    assert.ok(k.name && k.radius > 0 && (k.places.length || GOODS.includes(k) || k.game), what)
+    assert.ok(k.name && k.radius > 0 && (k.places.length || GOODS.includes(k) || k.goods || k.game), what)
     assert.equal(all.filter(o => o.kind === n).length, k.places.length, what)
     assert.equal(nameOf(new Item(n)), k.name)
     if (k.worn) return                     // worn on the back, no paw holds it
