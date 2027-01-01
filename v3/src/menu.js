@@ -35,13 +35,14 @@ const THUMBS = [
 const WAY = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 
 // The sheets behind the first one.
-const SHEETS = { people: 'Players and voice', options: 'Options', help: 'Help' }
+const SHEETS = { wallet: 'Your wallet', people: 'Players and voice', options: 'Options', help: 'Help' }
 
 // What the start button opens: a short list as on a console, and behind it the settings and every control.
 export class Menu {
-  // `ways`: what else can be done right now, as [words, deed]; `people` the list of who is here, `voice` the microphone; `exit` leads back to the title.
-  constructor(root, { close, change, view, behind, sound, silent, exit, people, voice, ways = () => [] }) {
-    Object.assign(this, { root, close, change, view, behind, sound, silent, exit, people, voice, ways })
+  // `ways`: what else can be done right now, as [words, deed]; `people` the list of who is here, `voice` the microphone; `exit` leads back to the title;
+  // `account`: the wallet and its sheet, see account.js.
+  constructor(root, { close, change, view, behind, sound, silent, exit, people, voice, ways = () => [], account }) {
+    Object.assign(this, { root, close, change, view, behind, sound, silent, exit, people, voice, ways, account })
     this.set = sane(read()); this.tab = device.by; this.open = false; this.sheet = ''
     const head = el('header'), back = this.back = el('button', '', 'Back'), tabs = this.tabs = el('div', 'tabs')
     this.title = el('h2')
@@ -56,7 +57,7 @@ export class Menu {
     head.append(back, this.title, tabs)
     this.body = el('div', 'body')
     root.append(head, this.body)
-    device.told.push(() => { if (this.open && this.sheet) { this.tab = device.by; this.draw() } })
+    device.told.push(() => { if (this.open && this.sheet && this.sheet !== 'wallet') { this.tab = device.by; this.draw() } })
     change(this.set)
   }
   // `first`: the sheet it opens with; over the title that is all there is.
@@ -69,6 +70,7 @@ export class Menu {
   turn(sheet) {
     const from = this.sheet
     this.sheet = sheet; this.tab = device.by
+    if (sheet === 'wallet') this.account.opens()
     this.draw(); this.body.scrollTop = 0
     const at = sheet ? this.back : this.body.querySelector(`[data-sheet="${from}"]`) ?? this.body.querySelector('button')
     if (device.by !== 'touch') at.focus({ preventScroll: true })
@@ -86,13 +88,14 @@ export class Menu {
     this.title.textContent = SHEETS[sheet] ?? 'Sunvale'
     this.back.hidden = !sheet; this.tabs.hidden = sheet !== 'help'
     for (const b of this.tabs.children) b.setAttribute('aria-selected', b.dataset.by === this.tab)
-    this.body.replaceChildren(sheet === 'help' ? this.deeds() : sheet === 'people' ? this.here() : sheet ? this.own() : this.list())
+    this.body.replaceChildren(sheet === 'help' ? this.deeds() : sheet === 'people' ? this.here() : sheet === 'wallet' ? this.account.root : sheet ? this.own() : this.list())
   }
   list() {
     const list = el('div', 'list'), put = (text, act, name = '') => { const b = el('button', name, text); b.onclick = act; list.append(b); return b }
     put('Resume game', this.close, 'lead')
+    put(this.account.name, () => this.turn('wallet')).dataset.sheet = 'wallet'
     for (const [text, act] of this.ways()) put(text, act)
-    for (const [sheet, text] of Object.entries(SHEETS)) put(text, () => this.turn(sheet)).dataset.sheet = sheet
+    for (const [sheet, text] of Object.entries(SHEETS)) if (sheet !== 'wallet') put(text, () => this.turn(sheet)).dataset.sheet = sheet
     const faq = el('a', '', 'FAQ')
     Object.assign(faq, { href: './faq.html', target: '_blank', rel: 'noopener', title: 'What Sunvale is and how it works, on a page of its own' })
     // A browser opens no second page for a controller. Then it takes this one's place.

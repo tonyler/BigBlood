@@ -1,9 +1,9 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Book, HOUSE } from '../src/game/land.js'
-import { HOUSE_WALLET, coins, memo } from '../src/game/chain.js'
-import { Chain, signed } from './chain.js'
+import { signed } from './chain.js'
+import { Saves } from './saves.js'
 import { plain } from '../src/game/friends.js'
 import { plot } from '../src/game/land.js'
 import { triangles, unfold, weigh } from '../src/game/works.js'
@@ -15,8 +15,7 @@ import { triangles, unfold, weigh } from '../src/game/works.js'
 const SECRET = /^[0-9a-f]{32}$/
 const DOES = new Set(['buy', 'rent', 'offer'])
 // The pieces of a work come in parts, for no word on a line may be long: so many of so many signs, kept for so many seconds.
-// And one player pays for so few things at once: the network is asked again and again for each.
-const PARTS = 8, SIGNS = 3500, WAITS = 60, PAYS = 2, HEAPS = 400
+const PARTS = 8, SIGNS = 3500, WAITS = 60, HEAPS = 400
 // Everybody begins with some tokens. So many may begin at one address within a day, or one player could be a hundred.
 // Who came from where is only known for that day and never written down.
 const PURSES = 10, DAY = 86400
@@ -28,9 +27,9 @@ export const who = key => typeof key === 'string' && SECRET.test(key) ? createHa
 export class Office {
   // `folder`: where the book is kept, if there is a place that lasts. `seed`: the book as it was before an update (update.sh).
   // Of the two, the one in which more was done is the newer.
-  // `chain`: the test network (chain.js), if the referee can see it. `stands` is told when something else stands on the land.
-  constructor({ folder = null, seed = null, chain = new Chain(), log = () => {}, clock = () => Date.now() / 1000, stands = () => {} } = {}) {
-    Object.assign(this, { file: folder && join(folder, 'land.json'), chain, log, clock, due: null, paying: new Map(), parts: new Map(), purses: new Map(), stands })
+  // `pages`: where the game runs (chain.js). `stands` is told when something else stands on the land.
+  constructor({ folder = null, seed = null, pages = [], log = () => {}, clock = () => Date.now() / 1000, stands = () => {} } = {}) {
+    Object.assign(this, { file: folder && join(folder, 'land.json'), pages, log, clock, due: null, saves: new Saves({ folder, log }), parts: new Map(), purses: new Map(), stands })
     const books = [this.file, seed].filter(Boolean).map(f => this.reads(f)).filter(Boolean)
     this.book = books.sort((a, b) => b.n - a.n)[0] ?? new Book()
     // When a rent ends nobody asks for anything, so the office looks by itself.
@@ -46,12 +45,12 @@ export class Office {
     return book
   }
   // `m`: what a page asks, { key, do, … }; `name`: the player's; `home`: the address it comes from. The answer always
-  // holds the book as it is now. Everything is answered at once, only a payment is waited for.
+  // holds the book as it is now. Nearly everything is answered at once.
   hears(m, name, home = null) {
     const you = who(m.key), now = this.clock(), { owners, links } = this.book
     if (!you) return { no: 'nonsense' }
     // A wallet nobody has seen yet is a beginning too, unless the tokens of this browser's own go along to it.
-    const wallet = m.do === 'sign' ? signed(m, you, now) : null, purse = owners[wallet ? you : links[you] ?? you], began = purse && !purse.been || wallet && owners[wallet]
+    const wallet = m.do === 'sign' ? signed(m, you, now, this.pages) : null, purse = owners[wallet ? you : links[you] ?? you], began = purse && !purse.been || wallet && owners[wallet]
     if (began || !home || !BEGINS.has(m.do)) return this.answers(you, m, name, now, wallet)
     const day = this.purses.get(home) ?? { n: 0, at: now }
     if (day.n >= PURSES) return this.says(you, m.do, 'purses')
@@ -71,16 +70,16 @@ export class Office {
     if (m.do === 'work') { const w = typeof m.work === 'string' && Object.hasOwn(this.book.works, m.work) ? this.book.works[m.work] : null; return w?.by === id ? { work: m.work, data: w.data, size: w.size } : { no: 'nonsense' } }
     if (m.do === 'sign') return this.says(you, 'sign', wallet ? this.book.joins(you, wallet, name) : 'not signed')
     if (m.do === 'leave') { if (id === you) return this.says(you); this.book.leaves(you); return this.says(you, 'leave', null) }
-    if (m.do === 'order') {
-      const code = randomBytes(6).toString('hex'), no = this.chain.up ? this.book.order(id, name, { ...m, do: m.what }, now, code, you) : 'away', o = this.book.orders[code]
-      return { ...this.says(you, 'order', no), ...o && { order: { code, plot: o.plot, do: o.do, sum: o.sum, ...this.bill(code, o) } } }
-    }
-    if (m.do === 'paid') return this.checks(you, id, m)
+    // Where somebody with a wallet was last, and what it looked like. `keep` only ever comes from a judge, never from a page.
+    if (m.do === 'keep') return id === you ? { no: 'no wallet' } : { kept: this.saves.keeps(id, { ...m, name }, now) }
+    if (m.do === 'back') return id === you ? { no: 'no wallet' } : { ...this.says(you), done: 'back', saved: this.saves.of(id) }
+    // May it be taken to this plot? The judge does the rest.
+    if (m.do === 'go') { const s = plot(m.plot) && this.book.at(m.plot, now); return s && (s.owner === id || s.guest === id) ? { done: 'go' } : { no: 'not yours' } }
     return this.says(you)
   }
   says(you, done, no) {
     if (done && !no) { this.log('land', done); this.keeps(); this.tidies(STANDS.has(done)) }
-    return { ...no ? { no } : done && { done }, book: { ...this.book.shows(this.book.links[you] ?? you, this.clock()), you, chain: this.chain.up } }
+    return { ...no ? { no } : done && { done }, book: { ...this.book.shows(this.book.links[you] ?? you, this.clock()), you } }
   }
   // Land that has changed hands, or whose rent is over, is cleared for whoever comes next.
   tidies(changed = false) {
@@ -131,18 +130,6 @@ export class Office {
   }
   // Takes a work away that should not stand there, without a word about money.
   away(work) { const { works } = this.book; if (!Object.hasOwn(works, work)) return false; this.log('land', `work ${work} "${works[work].title}" taken away by hand`); delete works[work]; this.book.n++; this.keeps(); this.stands(); return true }
-  bill(code, o) { return { from: o.who, to: o.to === HOUSE ? HOUSE_WALLET : o.to, amount: coins(o.sum), memo: memo(code) } }
-  // One payment at a time for each code, so that nothing is ever given twice.
-  async checks(you, id, { code, tx }) {
-    const o = typeof code === 'string' && Object.hasOwn(this.book.orders, code) ? this.book.orders[code] : null
-    if (!o || o.who !== id) return this.says(you, 'paid', 'no order')
-    if (this.paying.has(code) || [...this.paying.values()].filter(w => w === id).length >= PAYS) return this.says(you, 'paid', 'busy')
-    this.paying.set(code, id)
-    try {
-      const is = await this.chain.paid(tx, this.bill(code, o))
-      return is === 'paid' ? { ...this.says(you, 'paid', this.book.paid(code, tx, this.clock())), did: o.do, plot: o.plot } : this.says(you, 'paid', is)
-    } finally { this.paying.delete(code) }
-  }
   // Written a moment later, all of it beside the old one, which it then replaces: a power cut leaves one of the two whole.
   keeps() { if (this.file && !this.due) this.due = setTimeout(() => this.writes(), 300) }
   writes() {
@@ -150,7 +137,7 @@ export class Office {
     if (!this.file) return
     try { writeFileSync(this.file + '.new', this.text()); renameSync(this.file + '.new', this.file) } catch (e) { this.log('trouble', 'the book of land: ' + e.message) }
   }
-  text() { const { n, owners, plots, deeds, links, orders, works } = this.book; return JSON.stringify({ n, owners, plots, deeds, links, orders, works }) + '\n' }
+  text() { const { n, owners, plots, deeds, links, works } = this.book; return JSON.stringify({ n, owners, plots, deeds, links, works }) + '\n' }
   // For the health page: how many plots are in which list.
-  counts() { const all = this.book.archive(this.clock()); return { kept: !!this.file, chain: this.chain.up, deeds: this.book.n, game: all.B.length, players: all.C.length, taken: all.D.length, works: Object.keys(this.book.works).length } }
+  counts() { const all = this.book.archive(this.clock()); return { kept: !!this.file, saved: this.saves.all.size, deeds: this.book.n, game: all.B.length, players: all.C.length, taken: all.D.length, works: Object.keys(this.book.works).length } }
 }

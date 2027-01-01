@@ -31,6 +31,7 @@ import { answer } from './game/keepers.js'
 import { Watch } from './game/watch.js'
 import { Title } from './title.js'
 import { first } from './first.js'
+import { Account } from './account.js'
 import { Doing } from './character/moves.js'
 import { hire, sewn, warm } from './character/wardrobe.js'
 import { tidy } from './character/looks.js'
@@ -135,7 +136,7 @@ const speed = ask.has('speed') && new Speed(view, grade)
 
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing(), round = new Round({ walker, rides, watch, traces: () => view.traces })
-let inside = false                 // whether the player gave a name and is in
+let inside = false, named = false  // whether the player is in, and gave a name of its own
 const closet = new Closet($('#closet'), $('#moves'), { wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look }) }, close: () => dressing(false), behind: on => { watch.outside = on } })
 // Seen from behind when the player likes that, and in a kart. Who aims looks through its own eyes
 // always, and who jumps from platform to platform does until V turns the view.
@@ -171,8 +172,22 @@ const over = {
   close() { document.body.classList.remove('paused'); catchMouse() }
 }
 const games = new Games($('#arcade'), { arcade, stages, ...over })
-const land = new Land($('#land'), { send: m => company.net.raw(JSON.stringify(m)), up: () => company.boss && company.net.up, trunks: () => records, heard: done => play(done === 'offer' ? 'stow' : 'beep', { gain: 1.4, rate: 1.3 }), builds, ...over })
+const land = new Land($('#land'), { send: m => company.net.raw(JSON.stringify(m)), up: () => company.boss && company.net.up, trunks: () => records, heard: done => play(done === 'offer' ? 'stow' : 'beep', { gain: 1.4, rate: 1.3 }), learns: () => account.learns(), builds, ...over })
 company.land = m => land.hears(m)
+// The player's wallet. The referee has put the dog where it was; looks, name and the way it faces are the page's.
+const account = new Account({
+  land, inside: () => inside,
+  comes({ name, look, yaw }) {
+    if (!named) lobby.name = name
+    closet.set(look)
+    if (yaw !== null) { walker.yaw = yaw; account.went() }
+  },
+  went() { course.ends(); blink(); play('stow', { gain: 0.5 }) },
+  close: () => { if (land.open) land.hide(); pause(false) },
+  told: () => first.wallet(account.name, !!account.address)
+})
+first.wallet(account.name, !!account.address)
+company.came = async () => { const no = await account.returns(); if (no) tell('Your wallet', no, performance.now()) }
 // What players have built, see neighbours.js.
 const neighbours = new Neighbours({ blocks: walls.blocks, spots, asks: id => land.wants({ do: 'works', plot: id }, 20), works: () => view.works, haze: QUALITY[grade].haze })
 company.built = of => neighbours.hears(of)
@@ -310,7 +325,7 @@ function goesUp() {
 }
 function enter(name, talk = false) {
   if (inside) return
-  inside = true
+  inside = true; named = !!name.trim()
   title.leaves(); watch.over = 0; blink()
   document.body.classList.remove('naming')
   lobby.close(plain(name))
@@ -353,7 +368,7 @@ const menu = new Menu($('#menu'), {
   close: () => inside ? pause(false) : front(''), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
   // To the title. The page says goodbye, see onpagehide, and begins anew: nothing of this visit is left over.
   exit: () => location.reload(),
-  people: lobby.roll, voice: { on: () => company.mic.on, failed: () => !!lobby.failed, set: speak },
+  account, people: lobby.roll, voice: { on: () => company.mic.on, failed: () => !!lobby.failed, set: speak },
   ways: () => arcade.away ? [...arcade.together && arcade.phase === 'play' ? [] : [['Start again', () => { pause(false); arcade.again() }]], ['Another map', () => { pause(false); games.show('shop') }], ['Leave the game', () => { pause(false); arcade.leave() }]] : company.sniff.in ? [['Leave Hide & Sniff', () => { pause(false); company.sniff.wants('leave') }]] : company.pie.in ? [['Leave Who Ate the Pie?', () => { pause(false); company.pie.wants('leave') }]] : [['Teleport to the village', () => { pause(false); company.rescue({ ...START, foot: ground(START.x, START.z) }) }]],
   change: set => { walker.helps = set.climb; document.body.style.setProperty('--k', set.size); company.net.voices?.allow(set.near) }
 })
@@ -1060,7 +1075,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, heart, ages, course, parkour, racing, sliding, paintball, dodgeball, fetch, arcade, games, land, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, heart, ages, course, parkour, racing, sliding, paintball, dodgeball, fetch, arcade, games, land, account, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

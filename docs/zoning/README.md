@@ -31,18 +31,17 @@ Rules: everybody starts with 1000 tokens. A plot costs what its zone and size sa
 
 **A trial, and what that means:** whoever has no wallet yet is known by a secret their browser keeps, so another browser is another person with another 1000 tokens. The referee keeps the book in memory and carries it over when it is updated; until it is given a folder to write in, a crash or a restart of the computer forgets the deals since the last update.
 
-## With a wallet, on the Chihuahua test network
+## With a wallet
 
-Nobody needs a wallet to play, nor to buy land with play tokens. Whoever signs in with Keplr has their land on every device, and may pay with test HUAHUA of `woofnet-6`, a network whose coins are free and worth nothing. One play token is 10,000 test HUAHUA.
+Nobody needs a wallet to play, nor to buy land with play tokens. Whoever connects Phantom has their land, name, looks and last place on every device.
 
-1. **Signing in** (`src/wallet.js`): the wallet signs a letter with the number and the time of this browser's visit. The referee checks the signature itself (`server/chain.js`); what the browser had so far goes along to the wallet, once.
-2. **Paying**: the referee writes an order (plot, exact sum, who, a code) and keeps the plot for three minutes. The page has the wallet send that sum with the code as its note. The referee looks the payment up on the network, by itself, and only then writes the deed, with the number of the payment in it. Each payment counts once.
-3. **Who is paid**: for land of the game an address nobody has a key to, for a player's land that player's wallet.
-4. **When something goes wrong**: a payment that comes too late is worth its sum in play tokens. A page that was closed in between asks for its payment the next time.
+1. **Connecting** (`src/wallet.js`, `src/account.js`): the wallet signs a letter with the address of the page, a print of this browser's number, and the time. The referee checks the signature itself (`server/chain.js`) and takes a letter only for its own pages and for ten minutes. What the browser had so far goes along to the wallet, once. No payment can come of it.
+2. **What is kept** (`server/saves.js`): name, looks and the last place, written by the referee from what it saw, never from what a page says. It goes back only to its owner. Where something was built in the meantime, one comes back right beside it (`server/places.js`).
+3. **Going home**: the list of one's land in the menu brings one to the gate of each plot, though not out of a running game.
 
-The referee needs a way to the network for it, `CHAIN=<address of a REST node>`; without one, signing in works and paying is with play tokens only. The page says nothing about test HUAHUA then. `node check/wallet.mjs` buys a plot on the real test network, with a stand-in for the wallet.
+`node check/wallet.mjs` goes through all of it with a stand-in for Phantom that signs for real.
 
-**No real money:** only `woofnet-6` is accepted. Another network needs the word of the owner first.
+**No real money.** Owning and paying move to a contract on Solana's Devnet next, with test SOL. Another network needs the word of the owner first.
 
 ## How the land was chosen
 

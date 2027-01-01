@@ -5,9 +5,9 @@ import { CHANGE, beds, builds, changes, clears, fits, puts, total, triangles, MO
 // The book of land: who owns which plot, what it costs, who rents it and how many tokens everybody has.
 // Only the referee keeps one (server/land.js); a page may only ask. No clock and no secrets in here:
 // whoever calls says what time it is, in seconds, and who asks.
-// The tokens are play money. Who has shown a wallet may pay with test HUAHUA instead (chain.js), from wallet to wallet.
+// The tokens are play money. Whoever has shown a wallet (chain.js) has land and tokens in every browser.
 // A plot starts with the game, which sells it and lets it at the price of the list.
-export const START = 1000, DAY = 86400, LONGEST = 30, DEAREST = 1000000, KEPT = 500, HELD = 180, WEEK = 7 * DAY, OPEN = 5
+export const START = 1000, DAY = 86400, LONGEST = 30, DEAREST = 1000000, KEPT = 500
 export const HOUSE = 'sunvale'                 // the game itself, as an owner
 export const plot = id => PLOTS.find(p => p.id === id) ?? null
 // Of every piece of land one of four things is true.
@@ -25,10 +25,9 @@ const asks = v => v === null || whole(v, 1, DEAREST)
 export class Book {
   // `owners`: { id: { name, tokens } }, only those who ever did something here.
   // `plots`: { id: { owner, sale, rent, guest, until } }, only those that are not simply the game's any more.
-  // `links`: which browser belongs to which wallet; a wallet's address is its owner's id. `orders`: { code: … }, what
-  // somebody is paying for on the network at this moment. `works`: { id: { by, title, plot, at, turn, y, size, data, worth, many, walls, v } },
-  // what was built (works.js); `plot` is null while it is packed away.
-  constructor({ n = 0, owners = {}, plots = {}, deeds = [], links = {}, orders = {}, works = {} } = {}) { Object.assign(this, { n, owners, plots, deeds, links, orders, works }) }
+  // `links`: which browser belongs to which wallet; a wallet's address is its owner's id.
+  // `works`: { id: { by, title, plot, at, turn, y, size, data, worth, many, walls, v } }, what was built (works.js); `plot` is null while it is packed away.
+  constructor({ n = 0, owners = {}, plots = {}, deeds = [], links = {}, works = {} } = {}) { Object.assign(this, { n, owners, plots, deeds, links, works }) }
   tokens(who) { return this.owners[who]?.tokens ?? START }
   // How it stands with a plot at this moment. `sale` and `rent`: what it costs, for good and for a day; null: not on offer.
   at(id, now) {
@@ -45,8 +44,6 @@ export class Book {
   // Every plot in one of the lists B, C and D. All land that is no plot is A.
   archive(now) { const lists = { B: [], C: [], D: [] }; for (const { id } of PLOTS) lists[this.kind(id, now)].push(id); return lists }
 
-  // Is somebody else paying for it just now?
-  held(id, who, now) { return Object.values(this.orders).some(o => o.plot === id && o.who !== who && o.until > now) }
   // What buying or renting would come to, or in one word why it cannot be.
   // `price` is what the page showed: nobody pays more than they saw.
   deal(who, ask, now) {
@@ -58,7 +55,6 @@ export class Book {
     if (s.guest && !(rents && longer)) return 'let'
     if (price === null) return 'gone'
     if (price !== ask.price) return 'changed'
-    if (this.held(p.id, who, now)) return 'held'
     if (!rents) return { sum: price, to: s.owner, after: { owner: who, sale: null, rent: null, guest: null, until: 0 } }
     const until = (longer ? s.until : now) + days * DAY
     return until > now + LONGEST * DAY + 60 ? 'long' : { sum: price * days, to: s.owner, after: { ...s, guest: who, until } }
@@ -71,7 +67,6 @@ export class Book {
       if (!p || who === HOUSE) return 'nonsense'
       if (s.owner !== who) return 'not yours'
       if (!asks(ask.sale) || !asks(ask.rent)) return 'nonsense'
-      if (this.held(p.id, who, now)) return 'held'
       this.knows(who, name)
       this.plots[p.id] = { ...s, sale: ask.sale, rent: ask.rent }
       this.notes(now, who, 'offer', p.id, ask.sale, null, ask.rent)
@@ -101,32 +96,6 @@ export class Book {
     return null
   }
   leaves(id) { delete this.links[id]; this.n++ }
-  // Keeps a plot for whoever is about to pay for it on the network. `code`: a word nobody can guess, it goes into the payment.
-  // `you`: the browser that asks. It keeps one plot at a time, with whatever wallet.
-  order(who, name, ask, now, code, you) {
-    if (!isAddress(who)) return 'no wallet'
-    const d = this.deal(who, ask, now)
-    if (typeof d === 'string') return d
-    if (d.to !== HOUSE && !isAddress(d.to)) return 'tokens only'
-    for (const [c, o] of Object.entries(this.orders)) { if (o.who === who || you && o.you === you) o.until = Math.min(o.until, now); if (o.until < now - WEEK) delete this.orders[c] }
-    // Who asks again and again keeps the last few, for a payment that is still on its way.
-    for (const [c] of Object.entries(this.orders).filter(([, o]) => o.who === who).slice(0, 1 - OPEN)) delete this.orders[c]
-    this.knows(who, name)
-    this.orders[code] = { who, do: ask.do, plot: ask.plot, price: ask.price, days: ask.days ?? null, sum: d.sum, to: d.to, until: now + HELD, ...you && { you } }
-    this.n++
-    return null
-  }
-  // The payment is there. When it came too late and the plot is gone, it counts as play tokens: nothing is lost. Another
-  // player who has the coins gives the tokens for them, as far as they go, so that two friends cannot make any out of nothing.
-  paid(code, tx, now) {
-    const o = this.orders[code]
-    if (!o) return 'nonsense'
-    delete this.orders[code]
-    const d = this.deal(o.who, o, now), late = typeof d === 'string'
-    if (late) { const from = this.owners[o.to], back = from ? Math.min(from.tokens, o.sum) : o.sum; if (from) from.tokens -= back; this.owners[o.who].tokens += back } else this.plots[o.plot] = d.after
-    this.notes(now, o.who, late ? 'late' : o.do, o.plot, o.sum, o.to, o.days, tx)
-    return late ? 'late' : null
-  }
   // ---- What stands on it ----
   on(id) { return Object.entries(this.works).filter(([, w]) => w.plot === id) }
   owned(who) { return Object.entries(this.works).filter(([, w]) => w.by === who) }
@@ -190,23 +159,23 @@ export class Book {
     return {
       tokens: this.tokens(who), now, wallet: isAddress(who) ? who : null,
       works: this.owned(who).map(([work, { title, plot, at, turn, size, worth, many }]) => ({ work, title, plot, at, turn, size, worth, many })),
-      plots: Object.fromEntries([...new Set([...Object.keys(this.plots), ...Object.values(this.orders).map(o => o.plot)])].map(id => {
+      plots: Object.fromEntries(Object.keys(this.plots).map(id => {
         const s = this.at(id, now)
-        return [id, { kind: this.kind(id, now), sale: s.sale, rent: s.rent, owner: name(s.owner), ...s.owner === who ? { mine: 1 } : (s.owner === HOUSE || isAddress(s.owner)) && { coins: 1 }, ...this.held(id, who, now) && { held: 1 }, ...s.guest && { guest: name(s.guest), until: s.until, ...s.guest === who && { here: 1 } } }]
+        return [id, { kind: this.kind(id, now), sale: s.sale, rent: s.rent, owner: name(s.owner), ...s.owner === who && { mine: 1 }, ...s.guest && { guest: name(s.guest), until: s.until, ...s.guest === who && { here: 1 } } }]
       }))
     }
   }
   // A book from a file, or null when it is none. A plot that is on no list any more is left out.
   static from(data) {
-    const { n, owners, plots, deeds, links = {}, orders = {}, works = {} } = data ?? {}, thing = v => v !== null && typeof v === 'object' && !Array.isArray(v)
-    if (!whole(n, 0, 1e15) || !thing(owners) || !thing(plots) || !Array.isArray(deeds) || !thing(links) || !thing(orders) || !thing(works)) return null
+    const { n, owners, plots, deeds, links = {}, works = {} } = data ?? {}, thing = v => v !== null && typeof v === 'object' && !Array.isArray(v)
+    if (!whole(n, 0, 1e15) || !thing(owners) || !thing(plots) || !Array.isArray(deeds) || !thing(links) || !thing(works)) return null
     if (!Object.values(owners).every(o => thing(o) && typeof o.name === 'string' && whole(o.tokens, 0, 1e12))) return null
     const known = id => id === HOUSE || Object.hasOwn(owners, id)
     if (!Object.values(plots).every(s => thing(s) && known(s.owner) && asks(s.sale) && asks(s.rent) && (s.guest === null || known(s.guest)) && Number.isFinite(s.until))) return null
-    if (!Object.values(links).every(isAddress) || !Object.values(orders).every(o => thing(o) && Object.hasOwn(owners, o.who) && known(o.to) && whole(o.sum, 1, 1e12) && Number.isFinite(o.until))) return null
+    if (!Object.values(links).every(isAddress)) return null
     if (!Object.values(works).every(w => thing(w) && Object.hasOwn(owners, w.by) && typeof w.data === 'string' && Array.isArray(w.at) && Array.isArray(w.size) && [w.y, w.worth, w.many, w.walls, w.v].every(Number.isFinite))) return null
     // What stands on land that is on no list any more is packed away.
     for (const w of Object.values(works)) if (w.plot && !plot(w.plot)) w.plot = null
-    return new Book({ n, links, orders, works, owners, plots: Object.fromEntries(Object.entries(plots).filter(([id]) => plot(id))), deeds })
+    return new Book({ n, links, works, owners, plots: Object.fromEntries(Object.entries(plots).filter(([id]) => plot(id))), deeds })
   }
 }
