@@ -4,7 +4,9 @@ import { Parkour } from '../src/game/parkour.js'
 import { Paintball } from '../src/game/paintball.js'
 import { Dodgeball } from '../src/game/dodgeball.js'
 import { Ways } from '../src/game/ways.js'
-import { drawn, joined } from '../src/game/stages.js'
+import { Race } from '../src/game/race.js'
+import { Slide } from '../src/game/sled.js'
+import { Stages, drawn, joined } from '../src/game/stages.js'
 import { Blocks } from '../src/world/blocks.js'
 import { lightAt } from '../src/world/daylight.js'
 import * as parkour from '../src/world/parkour.js'
@@ -38,6 +40,23 @@ test('A stage drawn in a thread of its own arrives whole, with the ways through 
     const [a, b] = [stage.field.starts[0], stage.field.starts.at(-1)], way = w => w.path(w.near(...a), w.near(...b)).map(n => n.id)
     assert.deepEqual(way(near), way(own))
   }
+})
+test('The ways through a place go with whoever leaves it, and are there again on the next visit', () => {
+  const walls = Object.assign([], { blocks: new Blocks() }), game = new Dodgeball(walls), map = DODGE[0], walker = { x: 0, z: 0, foot: 0, yaw: 0, g: 12, walls }, stage = game.get(map)
+  for (let visit = 0; visit < 2; visit++) {
+    game.enter(map, walker); assert.equal(game.ways, stage.ways); assert.ok(stage.ways.nodes.length > 100 && game.open.length > 100)
+    game.leave(walker); assert.deepEqual([stage.ways, stage.reached, stage.open, game.ways, game.reached, game.open], Array(6).fill(null))
+  }
+})
+test('A page holds two places at most, and lets go of the roads of all others', () => {
+  const games = { race: new Race({}), sled: new Slide({}) }, stages = new Stages(games), about = [0, 0, 0, 1, 0, 0, 0, 1, 1, 1], got = []
+  stages.can = true; stages.open = () => ({ postMessage: ([number]) => { stages.take(number, { about }) } })
+  for (const [kind, n] of [['race', 0], ['race', 1], ['sled', 0], ['race', 0], ['race', 2]]) {
+    const map = games[kind].maps[n]; stages.want(kind, map); got.push(games[kind].get(map)); assert.ok(stages.ready(kind, map))
+    assert.ok(games.race.built.size + games.sled.built.size <= 2 && stages.kept.length <= 2 && !stages.asked.length)
+  }
+  assert.deepEqual(got.map(s => !!s.drawn), [false, false, false, true, true])
+  assert.notEqual(got[0], got[3]); assert.deepEqual(plain(got[0].way.list), plain(got[3].way.list), 'the same road again')
 })
 test('A stage is cut into patches: every triangle once, each inside its ball', () => {
   const { lists: { position: p, index }, patches } = drawn(new Dodgeball({ blocks: new Blocks() }).get(DODGE[0]))

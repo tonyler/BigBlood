@@ -42,6 +42,12 @@ try {
       say(`  ${name}: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})`)
       must(laid, `${level}, ${name}: the road is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
     }
+    // The sled runs: the start with the whole field, the wood halfway with the snow close behind, and the houses at the end.
+    for (const [i, name] of (await p.run(`return s.arcade.games.sled.maps.map(m=>m.name)`)).entries()) {
+      const [c, k] = most.slopes, seen = await p.run(`const g=s.arcade.games.sled,m=g.maps[${i}];await s.stages.want('sled',m);s.arcade.play('sled',m);await __step(4);const r=[];for(const part of [0,.5,.93]){const at=90+(g.all-90)*part;let gone=null;await calmed(()=>{if(!part)return;g.racing=true;g.t=s.arcade.now();if(gone===null)for(gone=0,g.since=g.t;g.snow<at-25&&gone<200;gone+=.25)g.since=g.t-gone;g.since=g.t-gone;g.kart.sit(at);g.racers.forEach((o,n)=>o.kart.sit(at+4+n*3,n-2))});r.push([...await cost(),!!s.view.arena.stage])}s.arcade.leave();await __step(3);return r`)
+      say(`  ${name}: ${seen.map(([calls, triangles]) => `${calls} calls, ${Math.round(triangles / 1000)} thousand triangles`).join('; ')} (at most ${c} and ${k})`)
+      for (const [calls, triangles, laid] of seen) { must(laid, `${level}, ${name}: the run is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`) }
+    }
     // All the planes and cars that the dogs can bring out, parked in one place: rides stay where they are left, so this can happen.
     {
       const [c, k] = most.gathering, [calls, triangles] = await p.run(`await go(-62,158,Math.PI/2);s.rides.list.filter(r=>r.spare&&r.family!=='boat').forEach((r,i)=>s.rides.comes(r,[-50+(i>>2)*7,148+i%4*7,0],Date.now()/1000));blind(true);for(let i=0;i<260;i++)await __step(1);return await cost()`)

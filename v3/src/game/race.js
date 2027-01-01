@@ -31,9 +31,9 @@ const KEPT = ['flag', 'running', 'racing', 'since', 'time', 'ran'], POSE = ['x',
 
 // A dog in its kart that is not the player: enough of one to be drawn, see graphics/guests.js.
 class Racer {
-  constructor(id, name, look, coat) {
+  constructor(id, name, look, kart) {
     Object.assign(this, { id, name, look: look && tidy(look), here: true, wake: true, talk: 0, pack: '', lift: 0, rise: 0, under: 0, immersion: 0, support: -100, grounded: true, borne: [0, 0], tumble: null, dive: null, oofs: 0, oof: 0, done: false, time: 0 })
-    this.kart = new Kart(name, coat); this.car = this.kart; this.at = 0
+    this.kart = this.car = kart; this.at = 0
     this.lean = new Quaternion(); this.ride = { yaw: 0, lean: this.lean, car: this.kart, seat: 0 }
     this.was = [0, 0, 0, 0, 0, 0, 0]; this.is = [...this.was]; this.drawn = false
     this.doing = { sit: 1, wheel: 0, spot: true, held: -1, apart: true, look: 0, nod: 0 }
@@ -50,7 +50,7 @@ export class Race {
   constructor(rides) {
     this.rides = rides; this.built = new Map()
     this.name = 'Race'; this.maps = MAPS; this.low = true; this.medal = medal
-    this.kart = new Kart('Red kart', MINE)
+    this.kart = this.makes('Red kart', MINE)
     this.map = this.stage = null; this.phase = ''; this.t = 0; this.time = 0; this.running = this.racing = this.together = false; this.flag = 0
     this.racers = []                                         // the dogs of the village
     this.guests = rides.guests = new Map()                   // a friend's id -> its kart
@@ -58,26 +58,35 @@ export class Race {
     // With a referee: what its driver asks for in this tick, where the friends' karts were, and nobody looking on.
     this.steps = true; this.wish = null; this.trails = new Map(); this.blind = false; this.ran = 0; this.touched = 0
   }
+  // What another race on the same roads may do its own way, see sled.js: what one sits in, where the road comes from, where
+  // everybody stands at the start, how far it is, and how much of that somebody has.
+  makes(name, coat) { return new Kart(name, coat) }
+  lays(map) { return layOut(map) }
+  stands(n) { return grid(this.stage.way, n) }
+  get all() { return this.map.laps * this.stage.way.long }
+  part(kart) { return min(1, max(0, kart.s) / this.all) }
   get falls() { return this.kart.falls }
-  get far() { return this.stage ? min(1, max(0, this.kart.s) / (this.map.laps * this.stage.way.long)) : 0 }
+  get far() { return this.stage ? this.part(this.kart) : 0 }
   line(time, place) { return `Lap ${this.lap}/${this.map.laps} · ${time}` + (place ? ` · ${nth(place)}` : '') }
   get lap() { return min(this.map.laps, 1 + this.kart.lap) }
   goal(map, n) { return map.par * MEDALS[min(3, n) - 1] }
   least(map) { return map.par * 0.6 }
   get(map) {
     if (this.built.has(map)) return this.built.get(map)
-    const way = layOut(map), all = { kind: 'race', map, way, movers: [], sweepers: [], swings: way.swings, cross: way.cross, stands: way.stands, fists: [] }
+    const way = this.lays(map), all = { kind: 'race', map, way, movers: [], sweepers: [], swings: way.swings, cross: way.cross, stands: way.stands, fists: [] }
     this.built.set(map, all)
     return all
   }
+  // Its picture is gone, see stages.js: whoever wants that road again has it drawn anew.
+  forgets(map) { this.built.delete(map) }
   enter(map, walker) {
     this.map = map; this.stage = this.get(map); this.running = false; this.time = 0
     walker.arena = true; walker.g = 12
-    this.fresh(this.kart); this.rides.guest = this.kart; this.guests.clear(); this.trails.clear()
+    this.fresh(this.kart); this.rides.guest = this.kart; this.rides.guests = this.guests; this.guests.clear(); this.trails.clear()
     this.t = Date.now() / 1000
   }
   leave(walker) {
-    this.map = this.stage = null; this.running = false; this.racers = []; this.guests.clear(); this.trails.clear(); this.rides.guest = null; this.phase = ''
+    this.map = this.stage = null; this.running = false; this.racers = []; this.guests.clear(); this.trails.clear(); this.rides.guest = null; this.phase = ''; this.kart.way = this.kart.fork = null
     walker.arena = false; walker.g = 12; walker.ride = null
   }
   fresh(kart) { kart.enter(this.stage.way, this.map.ice, THEMES[this.map.theme]?.g ?? 12); return kart }
@@ -92,10 +101,10 @@ export class Race {
   }
   // On the grid: friends in the order the arcade gives, the dogs of the village in front of a single player.
   ready(walker, i = 0) {
-    const { way } = this.stage, { kart } = this
+    const { kart } = this
     this.time = 0; this.running = this.racing = false; this.flag = 0; this.wrong = 0
     this.fresh(kart); kart.pilot = null; kart.who = ['me']; kart.events.length = 0
-    const alone = !this.together, at = grid(way, alone ? CREW.length : i)
+    const alone = !this.together, at = this.stands(alone ? CREW.length : i)
     kart.sit(at.s, at.q); kart.held = false
     this.crew(alone ? CREW.length : 0)
     walker.tumble = walker.dive = walker.climb = null
@@ -107,7 +116,7 @@ export class Race {
   crew(many) {
     const { way } = this.stage
     this.racers = CREW.slice(0, many).map((c, n) => {
-      const r = new Racer('crew' + n, c.name, c.look, c.coat), g = grid(way, n)
+      const r = new Racer('crew' + n, c.name, c.look, this.makes(c.name, c.coat)), g = this.stands(n)
       this.fresh(r.kart); r.kart.who = ['crew']; r.kart.sit(g.s, g.q); r.kart.held = true
       r.pace = PACE[n] + EASE[this.map.stars]
       r.kart.pilot = driver({ way, lane: c.lane, skill: r.pace })
@@ -144,13 +153,13 @@ export class Race {
     if (wish) { this.wish = null; stage.way.t = t - dt; if (!this.blind) this.truly(); kart.update(dt, wish); this.ran += dt } else this.others(dt)
     // Nobody saves time by a clock that runs slowly: so many ticks are so much time.
     const took = wish ? max(t - this.since, this.ran) : t - this.since
-    const { way } = stage, { laps } = this.map, all = laps * way.long, karts = [kart]
+    const { laps } = this.map, { all } = this, karts = [kart]
     for (const r of this.racers) {
       const k = r.kart, gap = kart.s - k.s
       // Whoever is far ahead takes it easier, whoever is behind hurries, so the race stays a race.
       k.pace = r.done ? 0.6 : r.pace * (1 + (this.racing ? max(-0.05, min(0.05, gap / 1100)) : 0))
       k.update(dt)
-      if (this.racing && !r.done && k.s >= all) { r.done = true; r.time = took }
+      if (this.racing && !r.done && k.s >= all) { r.done = true; r.time = took + this.lost(k) }
       karts.push(k)
     }
     this.swing(t, karts)
@@ -164,7 +173,7 @@ export class Race {
     // Facing the wrong way for a while: somebody should say so.
     this.wrong = this.running && kart.u > 3 && cos(kart.yaw) * -kart.at.fz + sin(kart.yaw) * kart.at.fx < -0.4 ? this.wrong + dt : 0
     if (!this.running) return
-    this.time = took
+    this.time = took + this.lost(kart)
     const lap = kart.lap
     if (lap > this.flag && lap < laps) { this.flag = lap; this.events.push([lap === laps - 1 ? 'last' : 'lap', kart.x, kart.y, kart.z, lap + 1]) }
     if (kart.s >= all) {
@@ -173,6 +182,8 @@ export class Race {
       return this.time
     }
   }
+  // Seconds that count on top of those on the clock.
+  lost(kart) { return 0 }
   homewards() { return driver({ way: this.stage.way, lane: 0, skill: 0.4 }) }
 
   // ---- With a referee ----------------------------------------------------------
@@ -217,7 +228,7 @@ export class Race {
     }
   }
   // Who is how far, for the list on the screen: the dogs of the village only.
-  rivals() { return this.racers.map(r => ({ name: r.name, far: min(1, max(0, r.kart.s) / (this.map.laps * this.stage.way.long)), time: r.time, done: r.done, mine: false, coat: r.kart.coat })) }
+  rivals() { return this.racers.map(r => ({ name: r.name, far: this.part(r.kart), time: r.time, done: r.done, mine: false, coat: r.kart.coat })) }
   // Every kart there is to draw.
   *karts() { yield this.kart; for (const r of this.racers) yield r.kart; for (const k of this.guests.values()) if (k.live) yield k }
 
@@ -232,14 +243,14 @@ export class Race {
   gone(id) { this.guests.delete(id); this.trails.delete(id) }
   guest(id) {
     let k = this.guests.get(id)
-    if (!k) { k = this.fresh(new Kart('Kart', COATS[1 + [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % (COATS.length - 1)])); k.reel = new Reel(); k.who = [id]; this.guests.set(id, k) }
+    if (!k) { k = this.fresh(this.makes('Kart', COATS[1 + [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % (COATS.length - 1)])); k.reel = new Reel(); k.who = [id]; this.guests.set(id, k) }
     return k
   }
   rolls(k) { k.u = hypot(k.vx, k.vz); k.whirl = k.u / TOP * 9; k.gas = 1; k.drift = k.slide ? 5 : 0; k.pose() }
   heard(id, a) {
     if (!this.stage || !Array.isArray(a) || a.length !== 13 || !a.every(Number.isFinite)) return
-    const { middle: [mx, , mz], size: [w, d], wild } = this.stage.way
-    if (abs(a[1] - mx) > w / 2 + 40 || abs(a[3] - mz) > d / 2 + 40 || abs(a[2] - 1000) > (wild ? 200 : 60) || a.slice(8, 10).some(v => abs(v) > 60)) return
+    const { middle: [mx, , mz], size: [w, d], wild, heights: [low, high] = wild ? [800, 1200] : [940, 1060] } = this.stage.way
+    if (abs(a[1] - mx) > w / 2 + 40 || abs(a[3] - mz) > d / 2 + 40 || a[2] < low || a[2] > high || a.slice(8, 10).some(v => abs(v) > 60)) return
     this.guest(id).reel.add({ t: a[0], a: a.slice(1) })
   }
   // Friends' karts, between the last two things heard of them.

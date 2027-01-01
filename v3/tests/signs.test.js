@@ -10,6 +10,7 @@ import { MAPS } from '../src/world/parkour.js'
 import { MAPS as RACES } from '../src/world/race.js'
 import { PAINT } from '../src/world/fields.js'
 import { DODGE } from '../src/world/courts.js'
+import { SLOPES } from '../src/world/slopes.js'
 import { drawn } from '../src/game/stages.js'
 import { made, paint } from '../src/graphics/signs.js'
 import { CELL, Closer, LEVELS, RIM, Room, cell, shift } from '../src/graphics/closer.js'
@@ -44,7 +45,7 @@ function writing(sign) {
 }
 
 test('every letter of every sign is there in the lettering it is written in, the mini games too', () => {
-  const shelf = new Map(), missing = new Set(), marks = [['parkour', MAPS], ['race', RACES], ['fight', [...PAINT, ...DODGE]]].flatMap(([kind, maps]) => maps.flatMap(map => drawn({ kind, map }).signs))
+  const shelf = new Map(), missing = new Set(), marks = [['parkour', MAPS], ['race', RACES], ['sled', SLOPES], ['fight', [...PAINT, ...DODGE]]].flatMap(([kind, maps]) => maps.flatMap(map => drawn({ kind, map }).signs))
   let written = 0
   for (const s of [...signs, ...marks]) for (const [font, text] of writing({ pw: 200, ph: 100, ...s })) {
     const name = /px ([\w-]+)/.exec(font)?.[1]; assert.ok(name, `${s.text}: ${font}`)

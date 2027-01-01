@@ -38,7 +38,7 @@ export function drive(map) {
   const ys = list.map(s => s.y), size = v => Math.max(...v) - Math.min(...v)
   // Where the ground breaks off, for drivers and for those who watch.
   const edges = c.cliffs.filter(f => f.fall < 5).map(f => ((f.i - first) / n * many % many + many) % many)
-  const way = { wild: true, verge: c.verge, forks: [], list, step, long, many, jumps: [], map, middle: [map.at[0], (Math.min(...ys) + Math.max(...ys)) / 2, map.at[2]], size: [size(xs), size(zs)], floor: Math.min(...ys) - 1, belts: [], flags: [], floats: [], boosts: [], over: [], cross: [], swings: [], stands: [], roads: list, edges }
+  const way = { wild: true, under, verge: c.verge, forks: [], list, step, long, many, jumps: [], map, middle: [map.at[0], (Math.min(...ys) + Math.max(...ys)) / 2, map.at[2]], size: [size(xs), size(zs)], floor: Math.min(...ys) - 1, belts: [], flags: [], floats: [], boosts: [], over: [], cross: [], swings: [], stands: [], roads: list, edges }
   way.stands = benches(way)
   return way
 }

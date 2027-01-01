@@ -304,8 +304,9 @@ function piece(part, name, hat) {
 // Never across two bones, two paints or the two sides of something thin.
 const thinned = new Map()
 function plainer(part, name, hat, cell) {
-  const key = keyOf(part, name, hat) + cell, full = piece(part, name, hat)
+  const key = keyOf(part, name, hat) + cell
   if (thinned.has(key)) return thinned.get(key)
+  const full = piece(part, name, hat), e = []
   const { v, bones } = full, seat = new Uint32Array(full.n), cells = new Map(), pick = [], sum = [], many = []
   for (let i = 0; i < full.n; i++) {
     const o = i * 10, kind = v[o + 6], c = kind === EYEBALL ? cell * 0.4 : cell, q = [0, 1, 2].map(a => Math.round(v[o + a] / c) + 128)
@@ -315,7 +316,7 @@ function plainer(part, name, hat, cell) {
     seat[i] = k; many[k]++
     for (let a = 0; a < 10; a++) sum[k * 10 + a] += v[o + a]
   }
-  const out = { n: pick.length, v: new Float32Array(sum.length), e: [], bones: new Uint8Array(pick.length * 4), share: new Float32Array(pick.length * 4), pick }
+  const out = { n: pick.length, v: new Float32Array(sum.length), bones: new Uint8Array(pick.length * 4), share: new Float32Array(pick.length * 4), ...part === 'body' && { pick: slim(pick, full.n) } }
   pick.forEach((i, k) => {
     const o = k * 10
     for (let a = 0; a < 10; a++) out.v[o + a] = a === 6 || a === 7 ? v[i * 10 + a] : sum[o + a] / many[k]
@@ -323,8 +324,8 @@ function plainer(part, name, hat, cell) {
     for (let a = 3; a < 6; a++) out.v[o + a] = from[at + a] / d
     out.bones.set(bones.subarray(i * 4, i * 4 + 4), k * 4); out.share.set(full.share.subarray(i * 4, i * 4 + 4), k * 4)
   })
-  for (let c = 0; c < full.e.length; c += 3) { const a = seat[full.e[c]], b = seat[full.e[c + 1]], d = seat[full.e[c + 2]]; if (a !== b && b !== d && a !== d) out.e.push(a, b, d) }
-  out.e = slim(out.e, out.n)
+  for (let c = 0; c < full.e.length; c += 3) { const a = seat[full.e[c]], b = seat[full.e[c + 1]], d = seat[full.e[c + 2]]; if (a !== b && b !== d && a !== d) e.push(a, b, d) }
+  out.e = slim(e, out.n)
   thinned.set(key, out)
   return out
 }

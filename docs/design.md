@@ -35,12 +35,18 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 
 Valley, village, sea and islands, woods, jungle, farmland, desert with pyramids, high mountains, caves with cities, sunken cities
 and a village in the sky; cars, planes, boats; things to carry, throw and eat; ropes and climbing; parkour, kart races,
-paintball and dodgeball; Hide & Sniff in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner). In detail: [`v3/README.md`](../v3/README.md).
+sled runs with an avalanche behind, paintball and dodgeball; Hide & Sniff in the streets of the village; names, looks and voices nearby; the Town Howl, a theatre with a stage for talks: dark in the rows, bright on the stage (owner). In detail: [`v3/README.md`](../v3/README.md).
 
 **The village is a small town** (owner: "more like a central town"). Its middle is the fountain; from there Paw Lane and High Street
 lead to a market square under an oak. Houses at the fountain and in the new streets have two floors: in five of them the rooms upstairs
 are real, with stairs and balconies, the others show lived-in windows. New houses take the same walls, corners, windows and roofs
 (`v3/src/world/walls.js`, `craft.js`, `upstairs.js`, `quarter.js`), so that a street looks as if built over many years by the same hands.
+
+**Avalanche Run** starts at the Slippery Slope, the lodge at the market. It is a mountain, not a track: three wide runs between
+walls of ploughed snow, spruces and rocks, with jumps, a frozen stream, short cuts through the wood and a few lit houses at the
+bottom. The sleds have no engine. The hill pulls them, the paws push along when it is slow, and braking and leaning do the rest. The
+snow behind keeps its own time: whoever is quick never meets it, whoever is slow is carried along by it and loses two seconds.
+Being buried is a joke, never the end of the run, and never a way to win.
 
 **Land.** 26 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
 offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, with 1000 play

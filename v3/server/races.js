@@ -1,7 +1,9 @@
 import { Race } from '../src/game/race.js'
+import { Slide } from '../src/game/sled.js'
 import { does } from '../src/game/steps.js'
 import { Trail, mark, wrap } from '../src/game/trail.js'
 import { MAPS } from '../src/world/race.js'
+import { SLOPES } from '../src/world/slopes.js'
 
 // The kart races at the referee. A page sends what its driver asks for, tick by tick, as in any other ride;
 // here the same ticks are driven on the same track, with the same dogs of the village against it. So the
@@ -13,15 +15,15 @@ export const RACES = {
   bumped: 1.2, gap: 0.25, long: 1        // just after it touched somebody: metres, seconds between two corrections, and for how long
 }
 
-// A player's own running of a race, on tracks that are there for all. Nobody looks on, so nothing is posed.
-export function raced(world) {
-  const race = new Race({ guest: null, guests: null, place(w) { [w.x, w.foot, w.z] = w.ride.car.spot(...w.ride.car.seats[0]) } })
+// A player's own running of a race, on tracks that are there for all. Nobody looks on, so nothing is posed. The sleds are a race too.
+export function raced(world, Kind = Race) {
+  const race = new Kind({ guest: null, guests: null, place(w) { [w.x, w.foot, w.z] = w.ride.car.spot(...w.ride.car.seats[0]) } })
   race.built = world.tracks ??= new Map(); race.blind = true
   return race
 }
 // To lay out a track takes a tenth of a second. So it is done one after the other, before anybody asks.
 export function lays(world, pause = 200) {
-  const race = raced(world), left = [...MAPS], next = () => { race.get(left.shift()); if (left.length) wait() }, wait = () => { const t = setTimeout(next, pause); t.unref?.() }
+  const race = raced(world), slide = raced(world, Slide), left = [...MAPS, ...SLOPES], next = () => { const map = left.shift(); (map.downhill ? slide : race).get(map); if (left.length) wait() }, wait = () => { const t = setTimeout(next, pause); t.unref?.() }
   wait()
 }
 

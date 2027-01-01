@@ -2,7 +2,7 @@ import { CatmullRomCurve3, Vector3 } from '../../vendor/three.core.js'
 import { Kit } from './kit.js'
 import { THEMES, placeOf, seeded } from './arenas.js'
 import { ARCHES, STAND, crossing, stand } from './raceway.js'
-import { WILD, drive, under } from './wild.js'
+import { WILD, drive } from './wild.js'
 import { wayside } from './wayside.js'
 
 // The tracks of the kart shop. Each is a closed line through a few points, high above the lands
@@ -81,10 +81,12 @@ MAPS.unshift(...WILD)
 
 // ---- The line -------------------------------------------------------------------
 const STEP = 1.5, SOFT = 5.5, TIGHT = 11.5
+// The same road for all who hold on to it. When nobody does any more, its memory is free again.
 const known = new Map()
 export function layOut(map) {
-  if (known.has(map)) return known.get(map)
-  if (map.wild) { const way = drive(map); known.set(map, way); return way }
+  const there = known.get(map)?.deref()
+  if (there) return there
+  if (map.wild) { const way = drive(map); known.set(map, new WeakRef(way)); return way }
   const [ox, oy, oz] = map.at, { points, wide } = map, n = points.length
   // Drawn through the points in fine steps, then rounded off: no turn is so sharp that a kart cannot take it.
   const curve = new CatmullRomCurve3(points.map(([x, z, y = 0]) => new Vector3(ox + x, oy + y, oz + z)), true, 'centripetal'), fine = 1200
@@ -150,7 +152,7 @@ export function layOut(map) {
     const room = [-1, -0.5, 0, 0.5, 1].every(l => [0, 0.5, 1].every(o => { const [x, z] = at(l * STAND.long / 2, o * STAND.deep - 0.4); return way.roads.every(r => hypot(r.x - x, r.z - z) > r.half + EDGE + 0.25 || r.y < b.y - 5) }))
     return room ? [{ x: b.x, y: p.y + 0.1, z: b.z, turn: Math.atan2(fz * side, -fx * side) * 180 / PI }] : []
   })).slice(0, 2)
-  known.set(map, way)
+  known.set(map, new WeakRef(way))
   return way
 }
 // A way that leaves the road and comes back to it. Where both still are one, it lies on the road exactly; there
@@ -203,7 +205,7 @@ export function find(way, x, z, from, out = {}, reach = 5, fork = null) {
   if (t < 0) { i--; a = list[(i % many + many) % many]; t = ((x - a.x) * a.fx + (z - a.z) * a.fz) / step }
   t = max(0, min(1, t))
   tells(out, x, z, a, list[((i + 1) % many + many) % many], t, step, (i + t) * step, best)
-  return way.wild ? under(out, x, z) : out
+  return way.under ? way.under(out, x, z) : out
 }
 function seek(way, x, z, from, out, reach, fork) {
   const { list } = fork, n = list.length, [near, base] = along(way, from, fork), at = round(near)
@@ -212,7 +214,8 @@ function seek(way, x, z, from, out, reach, fork) {
   let a = list[i], t = ((x - a.x) * a.fx + (z - a.z) * a.fz) / way.step
   if (i && (t < 0 || i === n - 1)) { a = list[--i]; t = ((x - a.x) * a.fx + (z - a.z) * a.fz) / way.step }
   t = max(0, min(1, t))
-  return tells(out, x, z, a, list[i + 1], t, way.step, base + fork.s0 + (i + t) / (n - 1) * (fork.s1 - fork.s0), best)
+  tells(out, x, z, a, list[i + 1], t, way.step, base + fork.s0 + (i + t) / (n - 1) * (fork.s1 - fork.s0), best)
+  return way.under ? way.under(out, x, z) : out
 }
 function tells(out, x, z, a, b, t, step, s, best) {
   const mix = (u, v) => u + (v - u) * t, fx = mix(a.fx, b.fx), fz = mix(a.fz, b.fz), l = hypot(fx, fz) || 1

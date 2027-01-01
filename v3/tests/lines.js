@@ -10,6 +10,7 @@ import { Paintball } from '../src/game/paintball.js'
 import { Parkour } from '../src/game/parkour.js'
 import { KINDS } from '../src/game/kinds.js'
 import { Race } from '../src/game/race.js'
+import { Slide } from '../src/game/sled.js'
 import { Heart } from '../src/game/heart.js'
 import { HELD, Hand, LOOSE, REST, laid, stock } from '../src/game/items.js'
 import { Pair } from '../src/game/pair.js'
@@ -55,10 +56,10 @@ export class Lines {
     const hand = new Hand(items, walls), rides = new Rides(walls), spots = new Spots(town), trees = new Thicket(walls), acting = new Doing(), run = Object.assign(Object.create(valley.course), { events: [], t: 0 }), heart = new Heart(null), page = { name, walker, items, hand, rides, spots, heart, pads: {}, press: {}, run, side: 0, ahead: 0, door: null, states: [] }, pair = page.pair = new Pair(walker)
     Object.assign(walker, valley.start)
     const company = page.company = new Company({ walker, hand, items, rides, spots, course: run, guests: { keep() {}, list: new Map() }, status() {}, floorAt: () => 'grass', referee: { at: 'ws://here/valley/any' }, Line: this.Line(this) })
-    page.parkour = new Parkour(walls, spots, valley.stages ??= new Map()); page.race = new Race(rides)
+    page.parkour = new Parkour(walls, spots, valley.stages ??= new Map()); page.race = new Race(rides); page.sled = new Slide(rides)
     const fights = valley.fights ??= new Map()
     page.paint = new (told(Paintball))(walls, fights); page.dodge = new (told(Dodgeball))(walls, fights)
-    const arcade = page.arcade = company.arcade = new Refereed({ company, walker, games: { parkour: page.parkour, race: page.race, paint: page.paint, dodge: page.dodge }, store: { read: () => null, write() {} }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id, now: () => company.now() })
+    const arcade = page.arcade = company.arcade = new Refereed({ company, walker, games: { parkour: page.parkour, race: page.race, sled: page.sled, paint: page.paint, dodge: page.dodge }, store: { read: () => null, write() {} }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id, now: () => company.now() })
     for (const g of [page.paint, page.dodge]) { g.company = company; g.id = arcade.id; g.mates = () => arcade.together ? arcade.mates(true) : [] }
     page.net = company.net; page.say = s => page.states.push(s); company.net.on.status = page.say
     company.door = left => { page.door = left; heart.until = heart.time + left }

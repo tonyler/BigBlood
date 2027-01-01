@@ -10,6 +10,7 @@ import { draw } from './signs.js'
 import { sunward } from './valley.js'
 import { CROSSING, crosses, crowd } from '../world/raceway.js'
 import { Karts } from './karts.js'
+import { Avalanche } from './sleds.js'
 import { Splats } from './splats.js'
 import { Balls } from './balls.js'
 import { once } from './textures.js'
@@ -198,6 +199,7 @@ const flat = (fragmentShader, uniforms, more) => new ShaderMaterial({ glslVersio
 const floorPaint = (kind, u, taps) => flat(floorFrag, u, { defines: { GROUND: GROUNDS.indexOf(kind), TAPS: taps } }), domePaint = u => flat(skyFrag, u, { side: BackSide, depthWrite: false })
 const casting = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}', fragmentShader: castFrag, side: DoubleSide, colorWrite: false })
 
+const MIST = 645                                             // metres from where all is mist, see `misty` in paint.js: nothing further off is drawn
 const inView = new Frustum(), seen = new Matrix4(), ball = new Sphere(), spot = new Vector3()
 
 export class Arena {
@@ -238,7 +240,7 @@ export class Arena {
     }
     // The big one. Its lists go to the graphics chip and are let go: who comes back gets new ones.
     const big = shaped(lists, about)
-    for (const [on, group, coat, most] of [[this.scene, this.group, paint, 8], [this.casting, this.shades, casting, 4]]) {
+    for (const [on, group, coat, most, far] of [[this.scene, this.group, paint, 8, MIST], [this.casting, this.shades, casting, 4, Infinity]]) {
       const runs = Array.from({ length: most }, () => {
         const g = new BufferGeometry(), m = new Mesh(g, coat)
         for (const key in big.attributes) g.setAttribute(key, big.attributes[key])
@@ -247,7 +249,7 @@ export class Arena {
       })
       on.onBeforeRender = (renderer, scene, camera) => {
         inView.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-        const now = joined(patches, ([, , x, y, z, r]) => inView.intersectsSphere(ball.set(spot.set(x, y, z), r)), most)
+        const { x: ex, y: ey, z: ez } = camera.position, now = joined(patches, ([, , x, y, z, r]) => (x - ex) ** 2 + (y - ey) ** 2 + (z - ez) ** 2 < (far + r) ** 2 && inView.intersectsSphere(ball.set(spot.set(x, y, z), r)), most)
         runs.forEach((m, i) => { if (m.visible = i < now.length) m.geometry.setDrawRange(...now[i]) })
       }
     }
@@ -277,14 +279,15 @@ export class Arena {
     this.cross = (stage.cross ?? []).map(() => add(made(CROSSING[map.theme].draw)))
     this.crowd = stage.stands?.length ? [0, 1].map(half => add(made(k => { for (const [i, s] of stage.stands.entries()) k.within(s.x - way.middle[0], s.y, s.z - way.middle[2], s.turn, k => crowd(k, half, map.key + i)) }), false)) : []
     this.belts = way.belts.flatMap(({ deck: d }) => { const n = max(2, floor(d.d / 0.9)); return Array.from({ length: n }, (_, i) => { const m = add(made(chevron(d.w - 0.4, C.hub)), false); Object.assign(m, { deck: d, i, n }); return m }) })
-    this.karts = new Karts(add)
+    this.karts = new Karts(add); this.snow = way.downhill ? new Avalanche(add) : null
     this.flags = way.flags.map(() => { const m = add(made(cloth(T.flag, 'fff8ea'))); m.up = 0; m.pop = 9; return m })
 
     const u = { ...valley.uniforms, ...sky, sunLight: v(tint(T.sky[2])), cloudy: v(T.clouds ?? 0), starry: v(T.stars ?? 0), sunny: v(T.sun ?? 0), one: v(tint(T.ground[1])), two: v(tint(T.ground[2])), middle: v(new Vector3(...way.middle)) }
     const plain = (g, paint) => { const m = new Mesh(g, paint); m.matrixAutoUpdate = false; m.frustumCulled = false; this.group.add(m); this.shapes.push(g); return m }
     this.balls = map.court ? new Balls(add, stage.field.gifts) : null
     this.splats = map.field && !map.court ? new Splats(add, this.group, u, valley.quality.taps, stage.field.gifts) : null
-    this.floor = plain(new PlaneGeometry(1400, 1400).rotateX(-PI / 2), floorPaint(T.ground[0], u, valley.quality.taps))
+    const wide = max(1400, 1300 + max(...way.size ?? [0]))
+    this.floor = plain(new PlaneGeometry(wide, wide).rotateX(-PI / 2), floorPaint(T.ground[0], u, valley.quality.taps))
     this.floor.matrix.setPosition(way.middle[0], way.floor, way.middle[2])
     this.dome = plain(new SphereGeometry(1, 32, 20), domePaint(u))
     this.dome.renderOrder = 9
@@ -305,7 +308,7 @@ export class Arena {
     this.splats?.dispose()
     for (const m of [this.paint, this.floor.material, this.dome.material, this.signs]) m.dispose()
     if (this.sky.dayMap !== this.open.dayMap) this.sky.dayMap.value.dispose()
-    this.stage = this.karts = this.splats = this.balls = null; this.valley.sunAt = this.valley.moodAt = null
+    this.stage = this.karts = this.snow = this.splats = this.balls = null; this.valley.sunAt = this.valley.moodAt = null
   }
   // `game` is game/parkour.js: which flags are reached, and what the time is.
   move(game, dt, eye) {
@@ -339,6 +342,7 @@ export class Arena {
     if (game.marks) this.splats?.update(game, t)
     this.balls?.update(game)
     if (game.karts) this.karts.update(game.karts(), dt, eye)
+    this.snow?.update(game, eye)
     for (const m of this.group.children) if (m.shade) m.shade.matrix.copy(m.matrix)
   }
   update(renderer, eye, walker, game, clock, dt) {

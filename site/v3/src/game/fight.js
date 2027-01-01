@@ -196,8 +196,6 @@ export class Fight {
   }
   enter(map, walker) {
     this.map = map; this.stage = this.get(map); this.walker = walker; this.running = false
-    // The ways through a place are a heavy list: only those of the last one are kept.
-    if (this.last !== this.stage) { if (this.last && !this.last.kept) this.last.ways = this.last.reached = this.last.open = null; this.last = this.stage }
     const { field } = this.stage
     this.solids = field.kit.solids; this.starts = field.starts; this.floor = map.at[1] - 8
     if (!this.together) this.finds()
@@ -212,6 +210,9 @@ export class Fight {
     this.open = stage.open ??= this.ways.nodes.filter(n => this.reached.has(n.id))
   }
   leave(walker) {
+    // The ways through a place are a heavy list. They go with it: whoever draws it for the next visit brings them along.
+    if (this.stage && !this.stage.kept) this.stage.ways = this.stage.reached = this.stage.open = null
+    this.ways = this.reached = this.open = null
     this.map = this.stage = null; this.running = false; this.racers = []; this.fighters = [this.me]; this.gifts = []; this.phase = ''; this.me.body = null; this.said.length = 0
     walker.arena = false; walker.g = 12
   }

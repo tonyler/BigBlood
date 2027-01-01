@@ -21,6 +21,7 @@ import { Machines } from './machines.js'
 import { Arena } from './arena.js'
 import { Rally } from './rally.js'
 import { smoke } from './karts.js'
+import { powder } from './sleds.js'
 import { HALF, ground, pool, shore, smooth } from '../world/terrain.js'
 import { DOMES } from '../world/air.js'
 import { aloft } from '../world/arenas.js'
@@ -345,6 +346,7 @@ export class View {
     this.guests.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
     this.rivals.keep(game?.racers ?? NOBODY); this.rivals.update(dt, pen, camera.position, this.traces, camera.projectionMatrix.elements[5] / LENS)
     if ((away || wild) && game.karts) smoke(this.traces, [...game.karts()], camera.position, dt)
+    if (away && game.snow !== undefined) powder(this.traces, game, camera.position, dt)
     this.chutes?.update([walker, ...this.guests.list.keys()], dt, watch.shown ? 0 : 1)
     const others = [...!away && this.folk?.busy || [], ...this.guests.busy, ...this.rivals.busy]
     if (watch.shown) {
@@ -358,6 +360,8 @@ export class View {
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
     if (away) {
       me.show(seen)
+      // Who was called away from deep in the caves has a sky again.
+      this.valley.uniforms.dug.value = 0
       this.arena.update(renderer, camera.position, walker, game, clock, dt)
       this.print(this.arena.scene)
       return

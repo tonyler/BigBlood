@@ -21,7 +21,7 @@ export class Kart extends Ride {
   constructor(name = 'Kart', coat = 'e8483f') {
     super('kart', name, [], [0, 0, 0], SEATS)
     this.family = 'kart'; this.word = 'Drive'; this.make = WHEEL; this.coat = coat
-    this.half = 0.62; this.long = 0.95; this.tall = 0.9; this.roof = 0.9; this.entries = []; this.cab = 0
+    this.half = 0.62; this.long = 0.95; this.tall = 0.9; this.roof = 0.9; this.entries = []; this.cab = 0; this.pivot = 0
     this.view = { far: 5.2, high: 1.75 }
   }
   reset() {
@@ -38,7 +38,7 @@ export class Kart extends Ride {
     const p = place(this.way, s, q)
     Object.assign(this, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, s, vx: 0, vz: 0, vy: 0, u: 0, up: 0, spin: 0, slide: 0, charge: 0, push: 0, dizzy: 0, twirl: 0, drift: 0, slip: 0, wish: 0, wheel: 0, ground: true, sink: 0 })
     this.fork = null; find(this.way, this.x, this.z, s, this.at)
-    if (this.way.wild) this.y = this.at.y
+    if (this.way.under) this.y = this.at.y
     this.rests(1)
     this.pose()
   }
@@ -49,19 +49,21 @@ export class Kart extends Ride {
   get lap() { return floor(max(0, this.s) / this.way.long) }
   pose() { const { yaw } = this; this.yaw = yaw + (this.twirl ?? 0); super.pose(); this.yaw = yaw }
   // How much of it is beside the road, 0 to 1: only in open country can one be there.
-  get grassy() { const { at, way } = this; return way.wild ? smooth((abs(at.q) - at.half + 0.2) / 1.4) : 0 }
+  get grassy() { const { at, way } = this; return way.under ? smooth((abs(at.q) - at.half + 0.2) / 1.4) : 0 }
   // How high a hop has it over the road: for the eye only, the wheels hold as before.
   get lifts() { const t = 1 - this.hop / HOP; return this.hop > 0 ? HIGH * 4 * t * (1 - t) : 0 }
   spot(x, y, z) { const at = super.spot(x, y, z); at[1] += this.lifts; return at }
   leaning(q) { const { yaw } = this; this.yaw = yaw + this.twirl; super.leaning(q); this.yaw = yaw; return q }
   // The place of the driver's paws, as the dogs hold a wheel.
   grip(s) { const [x, y, z] = SEATS[0], a = this.wheel * 1.2; return [x + s * 0.125 * cos(a), y + 0.44 - s * 0.125 * sin(a) * 0.85, z - 0.285] }
+  // How far it gives way in a bend.
+  leans(pull) { return clamp(pull * 0.0022, -0.07, 0.07) }
   // Leans the way the road does, all of it at once or little by little.
   rests(k) {
     const { at, yaw } = this, fx = sin(yaw), fz = -cos(yaw), c = fx * at.fx + fz * at.fz, s = at.fx * fz - at.fz * fx
     const pitch = this.ground ? clamp(at.slope * c - at.lean * s, -0.9, 0.9) : clamp(this.vy * 0.035, -0.35, 0.3), roll = this.ground ? at.lean * c + at.slope * s : 0
     this.pitch += (pitch - this.pitch) * k
-    this.roll += (roll + clamp(this.spin * this.u * 0.0022, -0.07, 0.07) - this.roll) * k
+    this.roll += (roll + this.leans(this.spin * this.u) - this.roll) * k
   }
   thrown(x, z) { if (this.dizzy > 0 || this.stun > 0) return false; this.dizzy = 1; this.vx = this.vx * 0.35 + x; this.vz = this.vz * 0.35 + z; this.slide = this.charge = this.push = 0; this.happen('hit', 1); return true }
   boost(time, name = 'push') { if (this.push < 0.2) this.happen(name, 0.6); this.push = max(this.push, time) }
@@ -104,7 +106,7 @@ export class Kart extends Ride {
       if (level > this.level) this.happen('spark', level / 3)
       this.level = level
     }
-    const quick = min(1, abs(u) / TOP), slow = clamp(abs(u) / 4, 0, 1) * (u < -0.3 ? -1 : 1), base = TURN[0] + (TURN[1] - TURN[0]) * quick
+    const quick = min(1, abs(u) / TOP), slow = clamp(max(abs(u) / 4, this.pivot), 0, 1) * (u < -0.3 ? -1 : 1), base = TURN[0] + (TURN[1] - TURN[0]) * quick
     // Left alone, a drift goes round about as the road does: the thumb only makes it tighter or wider.
     let mild = base * 0.9
     if (this.slide) { const p = place(way, this.s, 0, this.fork, 1.5 + u * 0.22), road = p.gap ? 0 : max(0, p.bend * this.slide) * abs(u); mild += (clamp(road, base * 0.45, base * 1.15) - mild) * 0.65 }
@@ -119,20 +121,26 @@ export class Kart extends Ride {
     w *= exp(-h * hold)
     u += sign(u) * (was - hypot(u, w)) * (dizzy ? 0 : this.slide ? 0.93 : 0.82)
     // ---- The engine.
-    const top = TOP * this.pace * (this.push > 0 ? PUSH : 1) * (1 - GRASS * this.grassy), grade = this.ground ? clamp(at.slope * (fx * at.fx + fz * at.fz), -1, 1) : 0
-    if (gas > 0 || this.push > 0) { if (u < top) u = min(top, u + (this.push > 0 ? 34 : PULL * gas * (1 - 0.62 * max(0, u / top))) * firm * h * (0.6 + 0.4 * ice)); else u = max(top, u - 7 * h) }
-    else if (gas < 0) u = u > 0.4 ? u - 24 * firm * h * (0.5 + 0.5 * ice) : max(-BACK, u - 9 * h)
-    else u -= sign(u) * min(abs(u), 4.5 * h * firm)
-    u -= grade * G * 0.5 * h
+    u = this.runs(h, u, gas, fx, fz, firm, ice)
     this.vx = u * fx - w * fz; this.vz = u * fz + w * fx
     this.x += this.vx * h; this.z += this.vz * h
     this.u = u; this.gas = gas; this.slip = abs(w) / 8; this.drift = abs(w); this.whirl += (max(abs(u) / TOP * 9, gas > 0 ? 3 : 0) - this.whirl) * (1 - exp(-h * 6))
     // ---- The road.
-    if (way.wild) this.country(h, way, at); else if (!this.track(h, way, at)) return
+    if (!this.road(h, way, at)) return
     this.rests(1 - exp(-h * (this.ground ? 15 : 4)))
     // ---- What lies on the road.
     if (this.ground) { const along = ((this.s % way.long) + way.long) % way.long; for (const b of way.boosts) if (b.fork !== this.fork) continue; else if (b.fork ? abs((this.s % way.long - b.fork.s0) / (b.fork.s1 - b.fork.s0) * b.fork.long - b.s * way.step) < b.long / 2 && abs(at.q - b.q) < b.half + 0.3 && u > 0 : abs(near((along - b.s * way.step) / way.long * 2 * PI)) < b.long / 2 / way.long * 2 * PI && abs(at.q - b.q) < b.half + 0.3 && u > 0) this.boost(1.05, 'pad') }
   }
+  // How fast it is after this moment, `u` before it: what drives it, what holds it back.
+  runs(h, u, gas, fx, fz, firm, ice) {
+    const { at } = this, top = TOP * this.pace * (this.push > 0 ? PUSH : 1) * (1 - GRASS * this.grassy), grade = this.ground ? clamp(at.slope * (fx * at.fx + fz * at.fz), -1, 1) : 0
+    if (gas > 0 || this.push > 0) { if (u < top) u = min(top, u + (this.push > 0 ? 34 : PULL * gas * (1 - 0.62 * max(0, u / top))) * firm * h * (0.6 + 0.4 * ice)); else u = max(top, u - 7 * h) }
+    else if (gas < 0) u = u > 0.4 ? u - 24 * firm * h * (0.5 + 0.5 * ice) : max(-BACK, u - 9 * h)
+    else u -= sign(u) * min(abs(u), 4.5 * h * firm)
+    return u - grade * G * 0.5 * h
+  }
+  // What it drives on. False when it was put back and all else of this tick is over.
+  road(h, way, at) { if (!way.under) return this.track(h, way, at); this.country(h, way, at); return true }
   // Between its rails, or over the edge. False when it fell too deep and was put back.
   track(h, way, at) {
     const slope = at.gap ? this.sink : at.slope * (this.vx * at.fx + this.vz * at.fz)
@@ -176,16 +184,19 @@ export class Kart extends Ride {
   // Beside the road it goes on through the grass, up to where nothing is kept clear for it.
   country(h, way, at) {
     const x = this.x - this.vx * h, z = this.z - this.vz * h, moved = hypot(this.vx, this.vz) * h
-    find(way, this.x, this.z, this.s, at)
+    this.follows(way, at)
     // Nobody drives up a wall.
     if (at.y - this.y > (this.ground ? 0.35 : 1.5) + moved * 1.3) {
       if (abs(this.u) > 4) this.happen('crash', min(1, abs(this.u) / 14))
       this.x = x; this.z = z; this.vx *= -0.2; this.vz *= -0.2; this.slide = this.charge = 0
-      find(way, x, z, this.s, at)
+      find(way, x, z, this.s, at, 5, this.fork)
     }
     const side = sign(at.q), rx = -at.fz * side, rz = at.fx * side, over = abs(at.q) - at.half - way.verge + WIDE, out = this.vx * rx + this.vz * rz
-    if (over > -SOFT && out > 0) { const less = out * (1 - exp(-h * 9 * (1 + over / SOFT))); this.vx -= rx * less; this.vz -= rz * less }
-    if (over > 0) { this.x -= rx * over; this.z -= rz * over; find(way, this.x, this.z, this.s, at) }
+    // Where a fork begins or ends one may get across.
+    if (at.open !== side) {
+      if (over > -SOFT && out > 0) { const less = out * (1 - exp(-h * 9 * (1 + over / SOFT))); this.vx -= rx * less; this.vz -= rz * less }
+      if (over > 0) { this.x -= rx * over; this.z -= rz * over; find(way, this.x, this.z, this.s, at, 5, this.fork) }
+    }
     this.s = at.s
     const climbs = at.slope * (this.vx * at.fx + this.vz * at.fz) - at.lean * (this.vz * at.fx - this.vx * at.fz)
     this.vy -= this.g * h
@@ -228,13 +239,13 @@ export class Kart extends Ride {
 // ---- Drivers who find their own way ---------------------------------------------------------
 // They look ahead along the line, take bends from the inside, lift their paw off the gas in time,
 // and slide where a bend goes on for long. `lane` keeps them apart.
-// Around whoever crosses the road just then: on the side that is nearer, if there is room.
-function past(way, here, u, q, limit) {
+// Around whoever crosses the road just then, or whatever stands on it (`still`: on the road only, not on its forks): on the side that is nearer, if there is room.
+function past(way, here, u, q, limit, f) {
   if (way.t === undefined) return q
   for (const c of way.cross) {
     const d = c.i * way.step - here
-    if (d < -1 || d > 24) continue
-    const it = c.q(way.t + max(0, d) / max(8, u)), wide = c.size + 1.15
+    if (d < -1 || d > (c.still ? 42 : 24) || c.still && f && here + d > f.s0) continue
+    const it = c.q(way.t + max(0, d) / max(8, u)), wide = c.size + (c.still ? 2.4 : 1.15)
     if (abs(it - q) >= wide) continue
     const l = it - wide, r = it + wide
     return r > limit || l > -limit && q < it ? max(l, -limit) : min(r, limit)
@@ -251,10 +262,10 @@ export function driver({ lane = 0, skill = 1, way, forks = null }) {
     // How the road turns, over the next metres.
     let bend = 0, sharp = 0
     for (let d = 0; d <= 26; d += 2) { const b = curve(d + 2); if (d < 16) bend += b / 8; const may = (0.93 + 0.07 * skill) * (TURN[0] + 0.0319) / (abs(b) + 0.0354), slow = Math.sqrt(may * may + 2 * 11 * d); if (!d || slow < sharp) sharp = slow }
-    const inside = clamp(bend * 34, -1, 1) * limit * 0.62, spread = (f ? min(1, 0.35 * p.half / 4) : 1) * lane * (1 - 0.55 * min(1, abs(bend) * 14)), q = past(way, here, u, clamp(inside + spread, -limit, limit), limit), to = look(ahead, q)
+    const inside = clamp(bend * 34, -1, 1) * limit * 0.62, spread = (f ? min(1, 0.35 * p.half / 4) : 1) * lane * (1 - 0.55 * min(1, abs(bend) * 14)), q = past(way, here, u, clamp(inside + spread, -limit, limit), limit, f), to = look(ahead, q)
     const yaw = Math.atan2(to.x - kart.x, -(to.z - kart.z)), off = near(yaw - kart.yaw), fast = sharp * (kart.ice ? 0.93 : 1)
     it.slides = abs(bend) > 0.052 && u > 15 && skill > 0.5 && sign(off) === sign(bend) ? min(1, it.slides + h * 4) : max(0, it.slides - h * 5)
-    return { gas: u > fast + 2.5 ? -1 : u > fast + 0.6 ? 0 : 1, steer: clamp(off * 2.6 - kart.spin * 0.2, -1, 1) || 0.001, brake: it.slides > 0.6 && (at.rail || way.wild && kart.ground) ? 1 : 0 }
+    return { gas: u > fast + 2.5 ? -1 : u > fast + 0.6 ? 0 : 1, steer: clamp(off * 2.6 - kart.spin * 0.2, -1, 1) || 0.001, brake: it.slides > 0.6 && (at.rail || way.under && kart.ground) ? 1 : 0 }
   }
   it.slides = 0
   return it

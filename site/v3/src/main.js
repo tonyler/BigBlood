@@ -52,6 +52,7 @@ import { Course, clock } from './game/course.js'
 import { Parkour } from './game/parkour.js'
 import { Stages } from './game/stages.js'
 import { Race } from './game/race.js'
+import { LOST, Slide } from './game/sled.js'
 import { SLIDES } from './game/kart.js'
 import { Paintball } from './game/paintball.js'
 import { Dodgeball } from './game/dodgeball.js'
@@ -99,7 +100,7 @@ spots.rides = rides.list
 items.push(...laid(town.wares))
 const room = (ask.get('valley') ?? '').replace(/[^\p{L}\p{N}-]/gu, '').slice(0, 24)
 const judge = referee(room)                  // null: no referee, see referee.js
-const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), paintball = new (judge ? told(Paintball) : Paintball)(walls), dodgeball = new (judge ? told(Dodgeball) : Dodgeball)(walls)
+const course = new Course(walls), parkour = new Parkour(walls, spots), racing = new Race(rides), sliding = new Slide(rides), paintball = new (judge ? told(Paintball) : Paintball)(walls), dodgeball = new (judge ? told(Dodgeball) : Dodgeball)(walls)
 const ages = new Ages(walls)                 // the five basins behind it, see game/ages.js
 const heart = new Heart(walls)               // the door in the mountain, see game/heart.js
 const walker = new Walker(walls), hand = new Hand(items, walls), paws = new Paws(items)
@@ -154,7 +155,7 @@ view.sniff = company.sniff
 company.door = left => { heart.until = heart.time + left }
 // ---- Mini games ------------------------------------------------------------------------
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
-const arcade = company.arcade = new (company.boss ? Refereed : Arcade)({ company, walker, games: { parkour, race: racing, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
+const arcade = company.arcade = new (company.boss ? Refereed : Arcade)({ company, walker, games: { parkour, race: racing, sled: sliding, paint: paintball, dodge: dodgeball }, send: (m, to) => company.net.send('game', m, to), friends: () => company.friends, id: () => company.net.id ?? '' })
 const score = new Score($('#count'), $('#ranks')), track = new Track($('#track')), fighting = new Fighting($('#fight')), flash = $('#flash'), blind = $('#blind')
 const stages = new Stages(arcade.games, writer)
 // A sheet of paper over the valley: the shop of a mini game, or the land office.
@@ -201,11 +202,11 @@ function playGames(t, dt) {
   if (game?.inside) game.fire = playing() && down('fire', 'use', 'KeyF') > 0
   fighting.show(game?.inside && !games.open && !menu.open ? game : null, arcade.phase, page.wide, page.high)
   track.show(games.open || menu.open || !game?.karts ? null : game)
-  if (racing.wrong > 0.8) { racing.wrong = -1.2; score.tell('Wrong way!', true); play('beep', { gain: 1.4, rate: 0.7 }) }
+  if (game?.wrong > 0.8) { game.wrong = -1.2; score.tell('Wrong way!', true); play('beep', { gain: 1.4, rate: 0.7 }) }
   // What happens in a race through open country is seen and heard down there.
   const lowered = ([what, x, y, z, n]) => [what, x, y - HIGH, z, n]
-  if (game === racing) racing.lowly(walker, company.friends, () => { for (const k of game.karts()) kart(k) })
-  for (const [what, x, y, z, n] of [...parkour.events.splice(0), ...racing.events.splice(0).map(racing.stage?.way.wild ? lowered : e => e), ...paintball.events.splice(0), ...dodgeball.events.splice(0)]) {
+  if (game?.karts) game.lowly(walker, company.friends, () => { for (const k of game.karts()) kart(k) })
+  for (const [what, x, y, z, n] of [...parkour.events.splice(0), ...racing.events.splice(0).map(racing.stage?.way.wild ? lowered : e => e), ...sliding.events.splice(0), ...paintball.events.splice(0), ...dodgeball.events.splice(0)]) {
     if (game?.inside) fights(what, x, y, z, n)
     if (what === 'lap' || what === 'last') { score.tell(what === 'last' ? 'Last lap!' : `Lap ${n}`, true); play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130) }
     if (what === 'flag') { play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130); party(x, y + 0.6, z, 6) }
@@ -238,13 +239,14 @@ function fights(what, x, y, z, n) {
   if (what === 'over') { play('horn', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
 }
 // What happens to a kart, the player's own or another one.
-const KARTS = { crash: ['crash', 0.35], bump: ['bounce', 0.5], land: ['land', 0.45], push: ['whoosh', 0.8, 1.35], pad: ['whoosh', 0.9, 1.6], start: ['whoosh', 1.1, 1.2], back: ['whoosh', 0.7], hop: ['bounce', 0.3, 1.5], trick: ['whoosh', 0.8, 1.9], hit: ['bounce', 1], horn: ['horn', 0.4, 1.25], smoke: ['thud', 0.6], scrape: ['skid', 0.12] }
+const KARTS = { crash: ['crash', 0.35], bump: ['bounce', 0.5], land: ['land', 0.45], push: ['whoosh', 0.8, 1.35], pad: ['whoosh', 0.9, 1.6], start: ['whoosh', 1.1, 1.2], back: ['whoosh', 0.7], hop: ['bounce', 0.3, 1.5], trick: ['whoosh', 0.8, 1.9], hit: ['bounce', 1], horn: ['horn', 0.4, 1.25], smoke: ['thud', 0.6], scrape: ['skid', 0.12], swept: ['crash', 0.9, 0.55] }
 function kart(k) {
   for (const e of k.events.splice(0)) {
-    const [name, gain, rate] = KARTS[e[0]] ?? [], own = k === racing.kart
+    const [name, gain, rate] = KARTS[e[0]] ?? [], own = k === arcade.game?.kart
     kicked(view.traces, k, e)
     if (own && e[0] === 'spark') play('beep', { gain: 0.7, rate: 1 + e[4] * 0.9 })
-    if (own && ['crash', 'land', 'hit', 'bump', 'push', 'pad'].includes(e[0])) feel(e[4])
+    if (own && ['crash', 'land', 'hit', 'bump', 'push', 'pad', 'swept'].includes(e[0])) feel(e[4])
+    if (own && e[0] === 'swept') score.tell(`Buried +${LOST} s`, true)
     if (name && (own || !['push', 'scrape', 'hop'].includes(e[0]))) playAt(name, e[1], e[3], gain * Math.min(1, 0.4 + e[4] * 0.6) * (own ? 1 : 0.5), rate)
   }
 }
@@ -533,7 +535,7 @@ function meet(t) {
   else if (spot?.use) { press.interact = false; if (spot.use.does === 'closet') dressing(true); else if (spot.use.does === 'stage') goesUp(); else if (spot.use.does.startsWith('heart')) heart.press(spot.use.does.at(-1) - 1); else if (spot.use.word === 'Read') { const [who, what] = ages.read(spot.use.does); tell(who, what, t) } else if (spot.use.does.startsWith('land')) land.show(spot.use.does.slice(5)); else games.show('shop', spot.use.does); return }
   else if (spot?.folk?.keeper) fetches(spot.folk)
   else if (spot?.folk?.hosts) hosts(spot.folk, t)
-  else if (spot?.folk) speaks(spot.folk, spots.line(spot.folk), t)
+  else if (spot?.folk) { speaks(spot.folk, spots.line(spot.folk), t); if (spot.folk.host) { press.interact = false; games.show('shop', spot.folk.host); return } }
   else return
   press.interact = false
 }
@@ -699,6 +701,7 @@ const KEYS = {
   wheel: [['gas', 'drive'], ['move', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   boat: [['gas', 'sail'], ['look', 'steer'], ['jump', 'slow down'], ['horn', 'horn'], ['interact', 'jump off']],
   kart: [['gas', 'drive'], ['turn', 'steer'], ['jump', 'hold in a bend to drift, let go for a push'], ['view', 'view']],
+  sled: [['gas', 'push off, then lie low'], ['turn', 'steer'], ['jump', 'hold in a bend to slide, let go for a push'], ['view', 'view']],
   plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['interact', 'jump out']],
   sky: [['look', 'turn'], ['move', 'dive, slow down, drift']], pull: [['jump', 'open the parachute']], chute: [['look', 'turn'], ['move', 'faster, brake, drift']]
 }
@@ -708,7 +711,7 @@ function guide(t) {
   if (device.by === 'keys' && fine && canvas.requestPointerLock && !document.pointerLockElement && t > calmly && !seated()) return [['take', 'Click to look around']]
   const { near, charging, fits } = hand, { ride } = walker, spot = met()
   if (walker.slip) return NONE
-  if (ride?.car && !ride.seat && !ride.way && !(arcade.away && (arcade.phase !== 'play' && arcade.phase !== 'count' || t > (shown.kart ??= t + 11000)))) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family !== 'plane' && family !== 'kart' ? family === 'car' ? KEYS.wheel : KEYS.boat.with(1, KEYS.wheel[1]) : KEYS[family] : NONE }
+  if (ride?.car && !ride.seat && !ride.way && !(arcade.away && (arcade.phase !== 'play' && arcade.phase !== 'count' || t > (shown.kart ??= t + 11000)))) { const { family } = ride.car; return t < (shown[family] ??= t + 6000) ? device.by === 'pad' && family !== 'plane' && family !== 'kart' ? family === 'car' ? KEYS.wheel : KEYS.boat.with(1, KEYS.wheel[1]) : KEYS[ride.car.sled ? 'sled' : family] : NONE }
   if (walker.dive) { const what = walker.dive.kind === 2 ? 'chute' : walker.chute ? 'pull' : 'sky'; return what === 'pull' || t < (shown[what] ??= t + 5000) ? KEYS[what] : NONE }
   if (arcade.away && !spot && !walker.climb) {
     if (arcade.phase === 'wait') return [['interact', arcade.mates().length ? 'start now' : 'start alone'], ['menu', 'leave']]
@@ -939,7 +942,7 @@ function frame(t) {
   if (hall.inside && !hall.speaks) company.mic.loud = 0
   acting.talk = company.mic.loud
   const doing = company.after(dt, { ...acting.read(walker, grip, dt), dance: dancing ? 1 : 0, calm: calm.matches, touch: heart.touch })
-  bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.()); howl(walker, walker.now)
+  bands(town.songs, walker); engines(rides, walker, dt, arcade.game?.karts?.(), arcade.away && arcade.game.snow !== undefined ? arcade.game.kart.s - arcade.game.snow : null); howl(walker, walker.now)
   happenings(); sniffing(t); race(t)
   if (!arcade.away) smoke(dt)
   racing.lowly(walker, company.friends, () => {
@@ -963,7 +966,7 @@ requestAnimationFrame(frame)
 
 // For checks from the browser console: look at numbers, or stand somewhere else.
 window.sunvale = {
-  walker, heart, ages, course, parkour, racing, paintball, dodgeball, arcade, games, land, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
+  walker, heart, ages, course, parkour, racing, sliding, paintball, dodgeball, arcade, games, land, neighbours, stages, hand, items, spots, stick, pad, low, menu, device, paws, view, rides, times, grade, watch, closet, company, lobby, enter,
   stand(x, z, yaw = 0, pitch = 0, foot) { Object.assign(walker, { x, z, yaw, pitch, foot: ground(x, z, foot), rise: 0 }) },
   report() {
     const { render, memory, programs } = view.renderer.info, s = [...times].slice(5).sort((a, b) => a - b)

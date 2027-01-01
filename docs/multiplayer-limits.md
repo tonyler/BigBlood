@@ -19,6 +19,7 @@ own dog at once and does the last steps again after a correction.
 | Things: who has one, how far a paw reaches, how hard it is thrown, where it lands | the referee; the thrower's page may differ by half a metre where it lands | `judge.js` |
 | Vehicles, boats and planes: the way they go, who sits where, who is run over | the referee, tick by tick | `drivers.js` |
 | Kart races: start, laps, time, place, the dogs of the village | the referee, tick by tick | `races.js` |
+| Avalanche Run: the same, and when the snow has caught whom | the referee, tick by tick; where the snow is follows from the start alone | `races.js`, `src/game/sled.js` |
 | Paintball and dodgeball: every ball, hit, refill and point, the clock, the dogs of the village | the referee, tick by tick | `fights.js` |
 | Parkour: start, flags and time | the referee, tick by tick | `games.js` |
 | Hide & Sniff: the clock, the sides, who is which thing, what a nose reaches, points | the referee; whoever hides is told to nobody, see below | `hide.js` |
@@ -37,7 +38,7 @@ own dog at once and does the last steps again after a correction.
 | `server/update.sh` | puts this version on the server, with the libraries it was tested with and the book of land of the running one; it counts as up when `/health` names this version, else the version before comes back. Played through by `tests/update.test.js` |
 | `server/nginx.conf` | the way from the internet, for the web server in front of it |
 | `src/wire.js`, `src/referee.js` | the page's side of the wire, and where the referee is |
-| `tests/judge`, `games`, `races`, `fights`, `drive`, `ropes`, `voices` | honest players on good and bad lines, and the cheats |
+| `tests/judge`, `games`, `races`, `sleds`, `fights`, `drive`, `ropes`, `voices` | honest players on good and bad lines, and the cheats |
 | `tests/wire`, `serve` | whole pages and a referee together, on slow and broken lines |
 | `tests/crews` | two processes behind one door |
 | `check/crowd.mjs` | the crash test: as many script players as wanted, who walk, drive, fight, race, cheat and lose their line, and two real pages among them |

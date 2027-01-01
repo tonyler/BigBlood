@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DataTexture, Half
 import { hew } from '../world/carve.js'
 import { D, DOORS, PLACES, W, below, dug, owner, realm } from '../world/under.js'
 import { carver } from './carver.js'
+import { once } from './textures.js'
 import { Stowed } from './stowed.js'
 
 // The picture of the caves: the stone that world/carve.js makes, and how light it is down there. The
@@ -35,8 +36,8 @@ export class Under {
   take([what, one]) {
     const { place, light, uniforms } = this
     if (what === 'dug' && one) dug(one)
-    if (what === 'day') { this.day = one.day; place.image.data = one.place; place.needsUpdate = true }
-    if (what === 'light') { light.image.data = one; light.needsUpdate = true }
+    if (what === 'day') { this.day = one.day; place.image.data = one.place; once(place).needsUpdate = true }
+    if (what === 'light') { light.image.data = one; once(light).needsUpdate = true }
     if (what === 'ready') { this.ready = true; uniforms.dug.value = 1 }
     if (what === 'end') { this.work = null; this.done = true }
     if (what !== 'rock') return

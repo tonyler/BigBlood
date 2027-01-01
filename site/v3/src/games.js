@@ -2,8 +2,10 @@ import { clock } from './game/course.js'
 import { layOut } from './world/parkour.js'
 import * as roads from './world/race.js'
 import { nth } from './game/race.js'
+import { LOST } from './game/sled.js'
 import * as fields from './world/fields.js'
 import { country } from './racemap.js'
+import { mountain } from './slopemap.js'
 import { THEMES, seeded } from './world/arenas.js'
 import { stepTo } from './menu.js'
 
@@ -17,6 +19,7 @@ const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'
 export const SHOPS = {
   parkour: { title: 'Leap & Bounds', what: 'Parkour against the clock', shop: 'parkour shop', one: 'map', going: 'still running', fell: n => n ? `Fell ${times(n)}.` : 'No falls.' },
   race: { title: 'Zoomies Karting', what: 'Kart races across the country, and round the tracks', shop: 'kart shop', one: 'track', going: 'still driving', fell: n => n ? `Left the track ${times(n)}.` : 'Never left the track.' },
+  sled: { title: 'Slippery Slope', what: 'Sled races down the mountain, with an avalanche behind', shop: 'ski lodge', one: 'run', going: 'still sliding', fell: n => n ? `The snow caught you ${times(n)}, that is ${n * LOST} seconds.` : 'The snow never caught you.' },
   paint: { title: 'Splat Happens', what: 'Paintball for two and a half minutes, most hits win', shop: 'paintball shop', one: 'arena', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' },
   dodge: { title: 'Duck & Cover', what: 'Dodgeball for two minutes, most hits win', shop: 'dodgeball hall', one: 'court', going: 'still playing', best: 'Most hits', fell: n => n ? `You were hit ${times(n)}.` : 'You were never hit.' }
 }
@@ -32,7 +35,7 @@ const mix = (hex, k) => '#' + [0, 2, 4].map(i => Math.round(Math.max(0, Math.min
 const drawn = new Map()
 export function picture(map, wide = 384, high = 216) {
   if (drawn.has(map)) return drawn.get(map)
-  if (map.wild) { const canvas = el('canvas'); drawn.set(map, canvas); country(map, canvas, wide, high); return canvas }
+  if (map.wild || map.downhill) { const canvas = el('canvas'); drawn.set(map, canvas); (map.wild ? country : mountain)(map, canvas, wide, high); return canvas }
   if (map.laps) return course(map, wide, high)
   if (map.field) return field(map, wide, high)
   const canvas = el('canvas'), g = canvas.getContext('2d'), T = THEMES[map.theme], { decks, flags } = layOut(map), rnd = seeded(map.key)
@@ -302,14 +305,15 @@ export class Track {
     if (!way) return
     if (this.map !== game.map) {
       this.map = game.map
-      const xs = way.list.map(p => p.x), zs = way.list.map(p => p.z), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], k = (SIDE - 26) / Math.max(r - l, b - t)
-      this.at = (x, z) => [(x - (l + r) / 2) * k + SIDE / 2, (z - (t + b) / 2) * k + SIDE / 2]
-      this.road = new Path2D(); for (const p of way.list) this.road.lineTo(...this.at(p.x, p.z)); this.road.closePath()
+      const xs = way.list.map(p => p.x), zs = way.list.map(p => p.z), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], k = (SIDE - 26) / Math.max(r - l, b - t), [u, v] = way.downhill ? [(100 - SIDE) / (r - l), -k] : [k, k]   // a run goes down the map, and its bends are drawn wider than they are
+      this.at = (x, z) => [(x - (l + r) / 2) * u + SIDE / 2, (z - (t + b) / 2) * v + SIDE / 2]
+      this.road = new Path2D(); for (const p of way.list) this.road.lineTo(...this.at(p.x, p.z)); if (!way.downhill) this.road.closePath()
       this.forks = new Path2D(); for (const f of way.forks) f.list.forEach((p, i) => this.forks[i ? 'lineTo' : 'moveTo'](...this.at(p.x, p.z)))
     }
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, SIDE, SIDE); g.lineJoin = 'round'
     for (const [colour, w, thin] of [['#2e1e1ad9', 9, 6.5], ['#fff6df', 5.5, 3]]) { g.strokeStyle = colour; g.lineWidth = thin; g.stroke(this.forks); g.lineWidth = w; g.stroke(this.road) }
-    const { x, z, fx, fz } = way.list[0], [u, v] = this.at(x, z); g.strokeStyle = '#2e1e1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(u - fz * 6, v + fx * 6); g.lineTo(u + fz * 6, v - fx * 6); g.stroke()
+    const across = (s, colour, w, long) => { const i = Math.floor(s / way.step), a = way.list[i], b = way.list[i + 1], [u, v] = this.at(a.x, a.z), [p, q] = this.at(b.x, b.z), l = Math.hypot(p - u, q - v) / long, fx = (p - u) / l, fz = (q - v) / l; g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); g.moveTo(u - fz, v + fx); g.lineTo(u + fz, v - fx); g.stroke() }
+    if (way.downhill) { across(way.gate, '#2e1e1a', 3, 6); across(way.goal, '#2e1e1a', 3, 6); g.lineCap = 'round'; across(game.snow, '#2e1e1a', 9, 9); across(game.snow, '#ffffff', 6, 9); g.lineCap = 'butt' } else across(0, '#2e1e1a', 3, 6)
     const all = [...game.karts()]
     for (const k of all.reverse()) { const own = k === game.kart; g.fillStyle = '#' + k.coat; g.strokeStyle = own ? '#fff' : '#2e1e1a'; g.lineWidth = own ? 2.5 : 1.5; g.beginPath(); g.arc(...this.at(k.x, k.z), own ? 6 : 4.5, 0, 7); g.fill(); g.stroke() }
   }

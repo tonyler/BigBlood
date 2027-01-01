@@ -1,6 +1,7 @@
 import { COUNT, PHASES, SOON, cupOf, home } from '../src/game/arcade.js'
 import { Parkour } from '../src/game/parkour.js'
 import { dice } from '../src/game/refereed.js'
+import { Slide } from '../src/game/sled.js'
 import { limps } from '../src/game/steps.js'
 import { Part } from './fights.js'
 import { raced } from './races.js'
@@ -9,7 +10,7 @@ import { raced } from './races.js'
 // then stands, when it starts, whether a flag was reached and what time it took is worked out here, tick
 // by tick with the game's own rules, see `does` in steps.js. Pages are told; they never tell.
 const { abs, floor, hypot, max, min, random, round } = Math
-const OFTEN = 0.5, NEAR = 8, KINDS = { parkour: (judge, p) => new Parkour(p.w.walls, p.spots, judge.world.stages ??= new Map()), paint: (judge, p) => new Part(judge, p, 'paint'), race: judge => raced(judge.world), dodge: (judge, p) => new Part(judge, p, 'dodge') }
+const OFTEN = 0.5, NEAR = 8, KINDS = { parkour: (judge, p) => new Parkour(p.w.walls, p.spots, judge.world.stages ??= new Map()), paint: (judge, p) => new Part(judge, p, 'paint'), race: judge => raced(judge.world), sled: judge => raced(judge.world, Slide), dodge: (judge, p) => new Part(judge, p, 'dodge') }
 const AHEAD = 0.1
 const ASKS = ['play', 'again', 'start', 'leave', 'look'], none = new Float32Array(0)
 

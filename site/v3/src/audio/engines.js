@@ -38,7 +38,8 @@ function build({ ctx, out }, kind) {
   hum.connect(soft).connect(volume); volume.connect(side).connect(out)
   return { ctx, volume, side, hum, wind, air, soft, tones, skid: 0 }
 }
-export function engines(rides, walker, dt, karts = []) {
+// `snow`: how many metres behind the player an avalanche comes, if there is one.
+export function engines(rides, walker, dt, karts = [], snow = null) {
   const d = desk()
   if (!d) return
   // The wind in its ears, all the way down.
@@ -50,6 +51,14 @@ export function engines(rides, walker, dt, karts = []) {
     sky.volume.gain.setTargetAtTime(dive ? 1 : 0, now, 0.05); sky.hum.gain.value = 0
     sky.wind.gain.setTargetAtTime(min(0.13, fast * 0.0055), now, 0.1); sky.air.frequency.setTargetAtTime(300 + fast * 32, now, 0.1)
   }
+  // An avalanche rumbles, the deeper and louder the nearer it is.
+  let roar = sets.get('roar')
+  if (snow !== null && (!roar || roar.ctx !== d.ctx)) sets.set('roar', roar = build(d, 'plane'))
+  if (roar?.ctx === d.ctx) {
+    const now = d.ctx.currentTime, near = snow === null ? 0 : max(0, 1 - max(0, snow) / 150)
+    roar.volume.gain.setTargetAtTime(near, now, 0.2); roar.hum.gain.value = 0
+    roar.wind.gain.setTargetAtTime(0.03 + 0.2 * near * near, now, 0.2); roar.air.frequency.setTargetAtTime(90 + 130 * near, now, 0.2)
+  }
   // The karts of a race share a few sets of tones, the player's own first.
   let n = 0
   for (const k of karts) {
@@ -59,9 +68,11 @@ export function engines(rides, walker, dt, karts = []) {
     const now = d.ctx.currentTime, to = (p, v, t = 0.06) => p.setTargetAtTime(v, now, t), base = 40 + 16 * max(0, k.gas) + k.whirl % 5 * 9 + k.whirl * 3 + (k.push > 0 ? 14 : 0)
     to(s.volume.gain, near * QUIET, 0.12); to(s.side.pan, own ? 0 : max(-1, min(1, pan)))
     for (const [o, times] of s.tones) to(o.frequency, base * times)
-    to(s.hum.gain, 0.05 + 0.08 * abs(k.gas)); to(s.wind.gain, own ? min(0.12, abs(k.u) * 0.0045) : 0); to(s.air.frequency, 600 + abs(k.u) * 30)
+    // A sled has no engine: only its runners hiss, higher on ice, and in the air it is the wind alone.
+    if (k.sled) { to(s.hum.gain, 0); to(s.wind.gain, min(0.2, abs(k.u) * (k.ground ? 0.0085 : 0.004)) * (own ? 1 : 0.7)); to(s.air.frequency, 380 + abs(k.u) * 34 + 900 * (k.at.ice ?? 0)) }
+    else { to(s.hum.gain, 0.05 + 0.08 * abs(k.gas)); to(s.wind.gain, own ? min(0.12, abs(k.u) * 0.0045) : 0); to(s.air.frequency, 600 + abs(k.u) * 30) }
     s.skid -= dt
-    if (k.slide && k.ground !== false && s.skid <= 0) { s.skid = 0.36; playAt('skid', k.x, k.z, own ? 0.22 : 0.1) }
+    if (k.slide && k.ground !== false && s.skid <= 0) { s.skid = 0.36; playAt(k.sled ? 'whoosh' : 'skid', k.x, k.z, own ? 0.22 : 0.1) }
   }
   for (; sets.has('kart' + n); n++) sets.get('kart' + n).volume.gain.setTargetAtTime(0, d.ctx.currentTime, 0.1)
   for (const r of rides.list) {

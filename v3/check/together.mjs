@@ -70,10 +70,10 @@ try {
     must(Math.hypot(r.x - cx, r.z - cz) < 8 && await until(async () => await off(a) < 0.5, 9000) !== null, 'a car that jumps 300 metres from the console is back')
     await taps(a, 'KeyE'); must(await until(() => !a.dog().w.ride, 9000) !== null, 'it gets out')
   })
-  await part('race', async () => {
-    await starts('race'); const k = a.dog().game.plays.kart, from = k.s; await press(a, 'KeyW', true); await wait(4000); must(k.speed > 3, `the kart goes ${k.speed.toFixed(1)} m/s at the referee`)
+  for (const [kind, what] of [['race', 'kart'], ['sled', 'sled']]) await part(kind, async () => {
+    await starts(kind); const k = a.dog().game.plays.kart, from = k.s; await press(a, 'KeyW', true); await wait(4000); must(k.speed > 3, `the ${what} goes ${k.speed.toFixed(1)} m/s at the referee`)
     await a.run('const g=s.arcade.game;g.kart.s+=400;g.time=1;g.lap=9'); await wait(2500); await press(a, 'KeyW', false)
-    must(k.s - from < 160 && a.dog().game?.phase === 'play', 'laps from the console do not count'); await end_('race')
+    must(k.s - from < 160 && a.dog().game?.phase === 'play', 'laps from the console do not count'); await end_(kind)
   })
   await part('paint', async () => {
     await starts('paint'); const { o } = a.dog().game.plays, full = o.ammo

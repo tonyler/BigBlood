@@ -9,7 +9,7 @@ import { STAND } from './raceway.js'
 // It stands where the land lies, not HIGH above it, and only beyond where anybody can drive: nobody runs through any of it.
 const { sign, abs, atan2, floor, hypot, max, min, round, PI } = Math
 const BEYOND = 0.95                                            // metres from where one can still drive to what stands beside it
-const POST = 'grain 6b4229', PLANK = 'planks b98a55', DARK = '3a2418', CREAM = 'fff3dc'
+export const POST = 'grain 6b4229', PLANK = 'planks b98a55', DARK = '3a2418', CREAM = 'fff3dc'
 // Of each kind of country: its cloth, how its names are written, what lies in heaps at its bends, and what the board before a drop says.
 export const LOOKS = {
   fields: { cloth: 'c8432f', font: 'farm', heap: 'hay', drop: 'BUMPS AHEAD\n(sorry, tractor)' },
@@ -17,7 +17,7 @@ export const LOOKS = {
   redwoods: { cloth: '2f6b4a', font: 'cave', heap: 'logs', drop: 'SCENIC SHORTCUT\n(down)' },
   snow: { cloth: 'c23a34', font: 'slab', heap: 'snow', drop: 'NO BRAKES\nBEYOND THIS POINT' }
 }
-const HEAPS = {
+export const HEAPS = {
   hay(k, rnd) {
     const one = (x, y, z, turn) => k.within(x, y, z, turn, k => { k.box(0, 0, 0, 1.3, 0.78, 0.9, 'grain dcb452', { bevel: 0.08 }); for (const s of [-0.36, 0.36]) k.box(s, -0.005, 0, 0.05, 0.795, 0.915, 'b5633f', { bevel: 0 }) })
     one(-0.7, 0, 0, rnd() * 8 - 4); one(0.7, 0, 0.05, rnd() * 8 - 4); if (rnd() < 0.6) one(0, 0.77, 0, rnd() * 16 - 8)
@@ -32,7 +32,7 @@ const HEAPS = {
     k.within(0, -0.1, 0, rnd() * 20 - 10, k => { k.ball(-0.5, 0.18, 0, 0.62, 'plaster f4f8ff', { tall: 0.72 }).ball(0.55, 0.12, 0.05, 0.54, 'plaster f4f8ff', { tall: 0.7 }).ball(0.05, 0.42, 0, 0.44, 'plaster fbfdff', { tall: 0.75 }) })
   }
 }
-const turnOf = s => atan2(-s.fx, -s.fz) * 180 / PI
+export const turnOf = s => atan2(-s.fx, -s.fz) * 180 / PI
 const beside = (s, q) => [s.x - s.fz * q, s.z + s.fx * q]
 // Whether something `r` metres wide may stand there: clear of the whole of the road, not only of the part beside it.
 const clear = (way, x, z, r) => way.list.every(s => hypot(s.x - x, s.z - z) > s.half + way.verge + r)
@@ -60,7 +60,7 @@ export function benches(way) {
 // How far down it goes where the ground breaks off.
 export function fallAt({ list, many, step }, e) { const i = round(e), a = list[(i + many - 2) % many].y, n = round(40 / step); let low = a; for (let j = 0; j < n; j++) low = min(low, list[(i + j) % many].y); return a - low }
 
-function bench(k, cloth, down) {
+export function bench(k, cloth, down) {
   const { long, rows } = STAND
   for (let r = 0; r < rows; r++) {
     k.box(0, 0.55 * (r + 1) - 0.09, -r * 1.1, long, 0.09, 1, PLANK, { bevel: 0.015 })
@@ -80,28 +80,37 @@ const flag = (k, x, z, cloth, turn) => k.within(x, land(x, z), z, turn, k => {
   k.board(line, -0.012, 0.012, 'cloth ' + cloth).board([[0.05, 1.7], [0.86, 1.9], [0.93, 2.35], [0.05, 2.15]], -0.016, 0.016, 'cloth ' + CREAM)
 })
 
+// The gate at the start: two times three trunks, a cloth with a name and five lamps that count. `feet`: how high the ground lies left and right.
+export function gate(k, { w, feet, top, cloth, font, name }) {
+  ;[-1, 1].forEach((o, i) => {
+    // Three trunks lean together, tied with rope.
+    const y = feet[i]
+    for (const [a, b] of [[0, 0.75], [0.62, -0.45], [-0.62, -0.45]]) k.bar([o * w + a, y - 0.4, b], [o * w + a * 0.12, top + 0.5, b * 0.12], 0.16, POST, 9)
+    for (const h of [0, 0.09, 0.18]) k.lathe(o * w, top - 0.55 + h, 0, [[0.3, 0], [0.36, 0.04], [0.3, 0.09]], 'cloth d8b878', { sides: 12 })
+    // Its own colours fly from the top.
+    k.bar([o * w, top, 0], [o * w, top + 1.7, 0], 0.035, POST, 6).board([[0.04, top + 0.95], [1, top + 1.25], [0.04, top + 1.62]], -0.01, 0.01, 'cloth ' + cloth)
+  })
+  for (const h of [0, -1.5]) k.bar([-w - 0.5, top + h, 0], [w + 0.5, top + h, 0], 0.12, POST, 9)
+  const wide = min(w * 2 - 1.2, 9.6)
+  k.box(0, top - 1.4, 0, wide + 0.14, 1.3, 0.04, 'cloth ' + cloth, { bevel: 0.01 })
+  for (const a of [0, 180]) k.within(0, top - 0.75, 0, a, k => k.sign(0, 0, 0.035, wide, 1.14, name.toUpperCase(), { as: 'cloth', font, paper: '#' + cloth, ink: '#' + CREAM }))
+  for (let i = 0; i <= 12; i++) { const x = (i / 6 - 1) * wide / 2; for (const h of [-0.08, -1.42]) k.bar([x, top + h, 0], [x, top + h * 1.06 + 0.02, 0], 0.016, 'cloth d8b878', 5) }
+  // Five lamps that count.
+  for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.85; k.bar([x, top - 1.6, 0], [x, top - 1.82, 0], 0.012, DARK, 5).lathe(x, top - 1.96, 0, [[0.19, 0], [0.06, 0.12], [0.03, 0.15]], 'metal 5a5f66', { sides: 14 }).ball(x, top - 2, 0, 0.12, 'glow ffc93a', { sides: 12 }) }
+}
+// A board of three planks whose arrows point to the right, or with `o` = -1 to the left.
+export function arrows(k, o, colour, rnd) {
+  for (const q of [-0.62, 0.62]) k.bar([q, -0.5, -0.07], [q, 1.55, -0.07], 0.06, POST, 7)
+  for (const h of [0.52, 0.86, 1.2]) k.box(0, h, 0, 1.7 + 0.05 * (rnd() - 0.5), 0.32, 0.06, PLANK, { bevel: 0.02 })
+  for (const q of [-0.45, 0.1]) k.within(q + 0.17, 1.02, 0.035, 0, k => { const p = [[-0.17, 0.4], [0.08, 0.4], [0.34, 0], [0.08, -0.4], [-0.17, -0.4], [0.09, 0]].map(([a, b]) => [a * o, b]); k.board(o > 0 ? p : p.reverse(), 0, 0.012, colour) })
+}
+
 // The whole of it as one kit.
 export function wayside(map, way, rnd) {
   const k = new Kit(), { list, many, step, verge, edges } = way, L = LOOKS[map.theme], C = L.cloth, at = i => list[(round(i) % many + many) % many], side = s => s.half + verge + BEYOND
   // ---- The start ----
   const s0 = list[0], w = side(s0), ends = [-1, 1].map(o => beside(s0, o * w)), feet = ends.map(([x, z]) => land(x, z)), top = max(...feet, land(s0.x, s0.z)) + 5.1
-  k.within(s0.x, 0, s0.z, turnOf(s0), k => {
-    ;[-1, 1].forEach((o, i) => {
-      // Three trunks lean together, tied with rope.
-      const y = feet[i]
-      for (const [a, b] of [[0, 0.75], [0.62, -0.45], [-0.62, -0.45]]) k.bar([o * w + a, y - 0.4, b], [o * w + a * 0.12, top + 0.5, b * 0.12], 0.16, POST, 9)
-      for (const h of [0, 0.09, 0.18]) k.lathe(o * w, top - 0.55 + h, 0, [[0.3, 0], [0.36, 0.04], [0.3, 0.09]], 'cloth d8b878', { sides: 12 })
-      // Its own colours fly from the top.
-      k.bar([o * w, top, 0], [o * w, top + 1.7, 0], 0.035, POST, 6).board([[0.04, top + 0.95], [1, top + 1.25], [0.04, top + 1.62]], -0.01, 0.01, 'cloth ' + C)
-    })
-    for (const h of [0, -1.5]) k.bar([-w - 0.5, top + h, 0], [w + 0.5, top + h, 0], 0.12, POST, 9)
-    const wide = min(w * 2 - 1.2, 9.6)
-    k.box(0, top - 1.4, 0, wide + 0.14, 1.3, 0.04, 'cloth ' + C, { bevel: 0.01 })
-    for (const a of [0, 180]) k.within(0, top - 0.75, 0, a, k => k.sign(0, 0, 0.035, wide, 1.14, map.name.toUpperCase(), { as: 'cloth', font: L.font, paper: '#' + C, ink: '#' + CREAM }))
-    for (let i = 0; i <= 12; i++) { const x = (i / 6 - 1) * wide / 2; for (const h of [-0.08, -1.42]) k.bar([x, top + h, 0], [x, top + h * 1.06 + 0.02, 0], 0.016, 'cloth d8b878', 5) }
-    // Five lamps that count.
-    for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.85; k.bar([x, top - 1.6, 0], [x, top - 1.82, 0], 0.012, DARK, 5).lathe(x, top - 1.96, 0, [[0.19, 0], [0.06, 0.12], [0.03, 0.15]], 'metal 5a5f66', { sides: 14 }).ball(x, top - 2, 0, 0.12, 'glow ffc93a', { sides: 12 }) }
-  })
+  k.within(s0.x, 0, s0.z, turnOf(s0), k => gate(k, { w, feet, top, cloth: C, font: L.font, name: map.name }))
   for (const o of [-1, 1]) for (const d of [-2.4, 2.4]) { const s = at(d / step), [x, z] = beside(s, o * (w + 0.3)); if (clear(way, x, z, 0.4)) k.within(x, land(x, z), z, turnOf(s) + 90, k => HEAPS[L.heap](k, rnd)) }
   // The line and the places, in chalk on whatever the ground is there.
   const chalk = (s, d, q0, q1, long, colour = 'f7f1e2') => { const p = (a, q) => { const x = s.x + s.fx * a - s.fz * q, z = s.z + s.fz * a + s.fx * q; return [x, land(x, z) + 0.03, z] }; k.face(p(d, q0), p(d, q1), p(d + long, q1), p(d + long, q0), colour) }
@@ -126,11 +135,7 @@ export function wayside(map, way, rnd) {
     if (!clear(way, x, z, 0.7) || abs(y - s.y + HIGH) > 2.5) return
     if (n % 2 || b < 1 / 24) { if (n % 2) k.within(x, y - 0.04, z, turnOf(s) + 90 + rnd() * 10 - 5, k => HEAPS[L.heap](k, rnd)); return }
     // It looks at those who come, and its arrows show the way out.
-    k.within(x, y, z, atan2(o * s.fz - s.fx * 0.7, -o * s.fx - s.fz * 0.7) * 180 / PI, k => {
-      for (const q of [-0.62, 0.62]) k.bar([q, -0.5, -0.07], [q, 1.55, -0.07], 0.06, POST, 7)
-      for (const h of [0.52, 0.86, 1.2]) k.box(0, h, 0, 1.7 + 0.05 * (rnd() - 0.5), 0.32, 0.06, PLANK, { bevel: 0.02 })
-      for (const q of [-0.45, 0.1]) k.within(q + 0.17, 1.02, 0.035, 0, k => { const p = [[-0.17, 0.4], [0.08, 0.4], [0.34, 0], [0.08, -0.4], [-0.17, -0.4], [0.09, 0]].map(([a, b]) => [a * o, b]); k.board(o > 0 ? p : p.reverse(), 0, 0.012, C) })
-    })
+    k.within(x, y, z, atan2(o * s.fz - s.fx * 0.7, -o * s.fx - s.fz * 0.7) * 180 / PI, k => arrows(k, o, C, rnd))
   })
   // ---- Where the ground breaks off ----
   for (const e of edges) {

@@ -131,9 +131,9 @@ export class Traces {
     if (this.bits.length >= ROOM) this.bits.shift()
     this.bits.push({ kind, colour: tint[colour] ?? colour, x, y, z, v, size, grow, life, pull, drag, floor, t: 0, seed: random() })
   }
-  cloud(colour, x, y, z, n, { v = [0, 0, 0], wide = 0.1, size = 0.12, rise = 0.5, life = 0.8 } = {}) {
+  cloud(colour, x, y, z, n, { v = [0, 0, 0], wide = 0.1, size = 0.12, rise = 0.5, life = 0.8, drag = 2.4 } = {}) {
     for (let i = 0; i < n; i++) this.add(PUFF, colour, x + some(-wide, wide), y + some(0, wide * 0.6), z + some(-wide, wide),
-      { v: [v[0] + some(-0.5, 0.5) * rise, v[1] + some(0.3, 1) * rise, v[2] + some(-0.5, 0.5) * rise], size: size * some(0.7, 1.3), grow: size * 1.7, life: life * some(0.7, 1.3), drag: 2.4 })
+      { v: [v[0] + some(-0.5, 0.5) * rise, v[1] + some(0.3, 1) * rise, v[2] + some(-0.5, 0.5) * rise], size: size * some(0.7, 1.3), grow: size * 1.7, life: life * some(0.7, 1.3), drag })
   }
   spray(colour, x, y, z, n, force, { v = [0, 0, 0], size = 0.022, kind = DROP, wide = 0.12, floor = y - 0.1 } = {}) {
     for (let i = 0; i < n; i++) { const a = random() * 2 * PI, f = force * some(0.4, 1); this.add(kind, colour, x + sin(a) * wide, y, z + cos(a) * wide, { v: [v[0] + sin(a) * f * 0.55, v[1] + f * some(0.6, 1.1), v[2] + cos(a) * f * 0.55], size: size * some(0.6, 1.5), life: some(0.6, 1.1), pull: -9.8, drag: 0.3, floor }) }

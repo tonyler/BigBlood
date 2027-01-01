@@ -231,7 +231,8 @@ export const QUARTER = {
       for (const [i, c] of ['c7352a', '4f7fa8', 'e6b23a', '4f8a5a'].entries()) left(k, h, -3.0 - i * 0.72, k => sled(k, 0, 0.05, 0.2, 0, c, -80)); k.box(-2.9, 0, -2.6, 1.0, 0.3, 1.5, 'planks 6a4228', { solid: true }); sled(k, -2.9, 0.3, -2.6, 20, 'c7352a')
       k.within(2.6, 0, -8.7, 0, k => { for (let i = 0; i < 4; i++) skis(k, -0.6 + i * 0.34, 0.02, 0.1, ['c7352a', 'e6b23a', '4f7fa8', 'f4f3ec'][i]); k.box(0, 0.75, -0.06, 1.7, 0.08, 0.08, 'planks 6a4228') })
       picture(k, -3.4, 1.6, -8.74, 1.5, 1.05, 'map', { draw: 'map' }); rug(k, 0.4, -2.2, 2.2, 1.6, 'cloth c7352a'); bench(k, 2.2, -0.75, 180); for (const [x, z] of [[-1.8, -2.6], [1.6, -2.6], [-0.8, -5.4]]) pendant(k, x, z, { colour: 'c7352a' }); barrel(k, 2.6, -5.2, 0); k.ware('Hat', 2.6, 0.72, -5.2, { hue: 'c7352a' })
-      k.dog(-0.6, -6.5, 0, { name: 'Alfa', look: LOOKS.guide, doing: { loop: 'talk' }, lines: ['Sleds, skis, advice. The advice is free: lean BACK.', 'The mountain is in the north. You cannot miss it. You can miss the trees, if you try.', 'Something hot is upstairs, on the long table.'] })
+      k.dog(-0.6, -6.5, 0, { name: 'Alfa', host: 'sled', look: LOOKS.guide, doing: { loop: 'talk' }, lines: ['Three runs, one avalanche. It starts after you do. That is the nice thing about it.', 'Brake in the bends. You can miss the trees, if you try.', 'The snow only borrows you. It always gives everybody back, a little further down.', 'Something hot is upstairs, on the long table. The run ends at a soup, too.'] })
+      k.use('Pick a run', 'sled', -0.8, 0, -5.0, 1.5)
     }
   },
   // ---- The post office with its tower ----------------------------------------------------

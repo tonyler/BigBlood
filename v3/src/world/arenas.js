@@ -239,6 +239,10 @@ export const THEMES = {
       [9, 2, (k, rnd, down) => { k.lathe(0, -down - 0.3, 0, [[0, 0], [1.1, 0.2], [1.1, 1], [0.5, 1.4], [0.3, 3.4], [0, 3.4]], 'metal ' + pick(['e2574a', '4a9a5c'], rnd), { sides: 14 }).ball(0, -down + 3.3, 0, 0.24, 'glow ffd98a', { sides: 8 }) }]
     ]
   },
+  // The mountains of the sled runs, see slopes.js: a clear morning, the last light, and a night with a moon.
+  alpine: { sky: ['5c9fd8', 'dfeaf6', 'fff4e0'], sun: 0.8, clouds: 0.75, shade: '93a6de', day: 'fff6ea', mist: 'dce8f6', thick: 0.0036, ground: ['clouds', 'fbfdff', 'a9c4ea'], deep: 15, hits: { a: 'e2574a', b: 'fff8ea', hub: '3f8fc4', ball: 'f4f8ff', post: 'grain 8a6242', glove: 'cloth e2574a' }, flag: 'e2574a' },
+  dusk: { sky: ['4a4a86', 'f2a88a', 'ffd2a0'], sun: 0.84, clouds: 0.8, stars: 0.25, shade: '8580c8', day: 'ffdde2', mist: 'd9a3a6', thick: 0.0044, ground: ['clouds', 'f4c0b4', '8a78b0'], deep: 15, hits: { a: 'e2574a', b: 'fff8ea', hub: '3f8fc4', ball: 'f4f8ff', post: 'grain 8a6242', glove: 'cloth e2574a' }, flag: 'e2574a' },
+  moonlit: { sky: ['0c1230', '3a4a80', 'cfdcff'], sun: 0.7, clouds: 0.35, stars: 1, shade: '4a5a98', day: 'b8c8f4', mist: '4a5a90', thick: 0.0042, ground: ['clouds', '8fa2d4', '2f3c70'], deep: 15, hits: { a: 'e2574a', b: 'fff8ea', hub: '3f8fc4', ball: 'f4f8ff', post: 'grain 8a6242', glove: 'cloth e2574a' }, flag: 'e2574a' },
   moon: {
     g: 5.2, sky: ['05060f', '161a38', 'ffffff'], sun: 1, clouds: 0, stars: 1, shade: '6c74a8', day: 'f4f2ff', mist: '20244a', thick: 0.0035, ground: ['craters', '9a9aa8', '6c6c80'], deep: 15,
     hits: { a: 'f5a03a', b: 'f4f4fa', hub: 'metal b8bccb', ball: 'blocks 8c8a9a 0.7 0.5', post: 'metal b8bccb', glove: 'f4f4fa' }, flag: '4f9fe0',

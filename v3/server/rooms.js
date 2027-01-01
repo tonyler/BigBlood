@@ -77,7 +77,7 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
   const every = () => [...judges, ...owns.values()], load = { is: 0, last: performance.eventLoopUtilization() }
   const weighs = setInterval(() => { const now = performance.eventLoopUtilization(); load.is += (performance.eventLoopUtilization(now, load.last).utilization - load.is) * 0.5; load.last = now }, 1500)
   const crowded = () => load.is > LIMITS.busy || every().reduce((n, j) => n + j.players.size, 0) >= LIMITS.all
-  const tight = kind => kind !== 'parkour' && (load.is > LIMITS.busy || kind !== 'race' && every().reduce((n, j) => n + j.games.fights.size, 0) >= LIMITS.rounds)
+  const tight = kind => kind !== 'parkour' && (load.is > LIMITS.busy || !['race', 'sled'].includes(kind) && every().reduce((n, j) => n + j.games.fights.size, 0) >= LIMITS.rounds)
   const wires = new WebSocketServer({ noServer: true, maxPayload: LIMITS.bytes, perMessageDeflate: false }), judgeOf = n => owns.get(n) ?? judges[numbers.indexOf(n)]
   // Lets one in. `n`: the number of its valley, a word for a valley of its own, or null when there is no room. `gone` is told when the line is closed.
   const enters = (n, q, socket, head, gone = () => {}) => {

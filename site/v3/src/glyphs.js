@@ -58,7 +58,7 @@ export const DRAWS = {
   'Let down': 'put', 'Pull up': 'pull',
   'Dance': 'dance', 'Stop': 'stop', 'Climb': 'climb', 'Let go': 'loose', 'Put in': 'put', 'Press': 'press', 'Read': 'read', 'See the plots': 'plot', 'See this plot': 'plot',
   'Eat': 'eat', 'Look': 'look', 'Aim': 'splat', 'Lower': 'away', 'Light': 'flame', 'Put out': 'smoke', 'Pull': 'pull', 'Horn': 'horn',
-  'Pick a map': 'flag', 'Pick a track': 'flag', 'Pick an arena': 'flag', 'Pick a court': 'flag', 'Shoot': 'splat', 'Reload': 'load', 'Restart': 'again', 'Start': 'start', 'Play': 'start', 'Sniff': 'look', 'Turn': 'again'
+  'Pick a map': 'flag', 'Pick a track': 'flag', 'Pick a run': 'flag', 'Pick an arena': 'flag', 'Pick a court': 'flag', 'Shoot': 'splat', 'Reload': 'load', 'Restart': 'again', 'Start': 'start', 'Play': 'start', 'Sniff': 'look', 'Turn': 'again'
 }
 const BADGES = {
   take: '<path d="M9 14V7M5.5 10.5 9 7l3.5 3.5"/>', drop: '<path d="M9 5v7M5.5 8.5 9 12l3.5-3.5"/>', throw: '<path d="M4 13q3-7 9-7M9.5 3.5 13 6l-2.5 3.5"/>'

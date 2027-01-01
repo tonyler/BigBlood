@@ -4,16 +4,19 @@ import * as parkour from '../world/parkour.js'
 import * as race from '../world/race.js'
 import * as fields from '../world/fields.js'
 import { DODGE } from '../world/courts.js'
+import { SLOPES } from '../world/slopes.js'
+import * as snowfield from '../world/snowfield.js'
 import { Ways } from './ways.js'
 import { daylight } from '../world/daylight.js'
 
 // The places of the mini games: half a second of drawing each. So that nobody waits for it and nothing
 // stands still, a thread of its own draws the one that is chosen in the shop, while one still reads about it.
 // It keeps nothing: a stage's shapes go to the graphics chip and are drawn anew for the next visit.
-const MAPS = [...parkour.MAPS, ...race.MAPS, ...fields.PAINT, ...DODGE]
+const MAPS = [...parkour.MAPS, ...race.MAPS, ...fields.PAINT, ...DODGE, ...SLOPES]
 const KITS = {
   parkour: map => ({ kit: parkour.build(parkour.layOut(map), map.theme, map.key) }),
   race: map => ({ kit: race.build(map) }),
+  sled: map => ({ kit: snowfield.build(map) }),
   fight: map => fields.build(map)
 }
 const PATCH = 45                                             // metres
@@ -118,13 +121,15 @@ export class Stages {
   lost() { this.can = false; this.close(); this.writer?.letter() }
   take(number, all) {
     const stage = this.asked.find(a => a[0] === number)?.[1], [x, y, z, r, ...box] = all.about
+    // Whatever was asked before it does not come any more.
+    this.asked = this.asked.filter(a => a[0] > number)
     if (!stage) return
     const there = picture => {
       stage.drawn?.picture?.close?.()
       stage.drawn = { ...all, picture, about: [new Sphere(new Vector3(x, y, z), r), new Box3(new Vector3(...box.slice(0, 3)), new Vector3(...box.slice(3)))] }
       // The one before may still be wanted, more than that nobody needs.
-      this.kept = [stage, ...this.kept.filter(s => s !== stage)]
-      for (const s of this.kept.splice(2)) { s.drawn?.picture?.close?.(); s.drawn = null }
+      this.kept = [stage, ...this.kept.filter(s => s !== stage && s.drawn)]
+      for (const s of this.kept.splice(2)) { s.drawn?.picture?.close?.(); s.drawn = null; this.games[s.kind]?.forgets?.(s.map) }
       if (this.coming?.number === number) { this.coming.done(); this.coming = null }
     }
     if (this.writer) this.writer.sheet(all.signs, all.used).then(there); else there(null)
