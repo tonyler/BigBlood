@@ -38,6 +38,6 @@ try {
     await p.run(`key('Escape');await __step(3)`); must(await p.run(`return !$('#menu').hidden&&$('#menu').dataset.sheet===''`), 'in the valley Escape opens the menu as before'); await p.run(`[...document.querySelectorAll('#menu button')].find(b=>b.textContent==='Options').click();await __step(2);$('#menu header button').click()`); must(await p.run(`return !$('#menu').hidden&&$('#menu').dataset.sheet===''`), 'and its back button goes one step back'); must(!p.errors.length, 'no errors ' + p.errors.join('|').slice(0, 300))
   }
   const small = async () => { const p = await does('pocket', [[740, 340], [568, 320], [844, 390]]); await p.run('await __step(20)'); await p.shot('in'); must(!p.errors.length, 'no errors on the phone ' + p.errors.join('|').slice(0, 300)) }
-  await Promise.all([big(), two(), small()].map(q => q.catch(e => must(false, e.stack))))
+  for (const [n, q] of Object.entries({ small, two, big })) if (!process.env.ONLY || process.env.ONLY === n) await q().catch(e => must(false, e.stack))
 } catch (e) { must(false, e.stack) }
 console.log(bad ? 'Broken: ' + bad : 'All fine.'); await end(0)
