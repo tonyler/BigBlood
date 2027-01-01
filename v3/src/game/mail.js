@@ -169,14 +169,14 @@ export class Mail extends Race {
   crew(many) { super.crew(many); this.racers.forEach((r, n) => { r.kart.pilot = pilot({ way: this.stage.way, lane: n - 2, skill: SKILLS[n] - 0.006 * (this.map.stars - 1) }) }) }
   rivals() { return super.rivals().map((r, i) => ({ ...r, time: r.done ? r.time : this.racers[i].kart.got })) }
   homewards() { const it = () => ({ steer: 0, gas: 0, brake: 0 }); it.slides = MOST; return it }
-  // Whoever flies between one's own plane and the eye behind it would hide everything: in the picture, and only there, he makes way upwards.
+  // Whoever flies between one's own plane and the eye behind it would hide everything: in the picture, and only there, he makes way upwards. Not who stands.
   lowly(walker, friends, does) {
     return super.lowly(walker, friends, () => {
       const { kart: me } = this, fx = sin(walker.yaw), fz = -cos(walker.yaw), were = []
       const way = (k, who) => {
         const dx = k.x - me.x, dz = k.z - me.z, back = -dx * fx - dz * fz
         if (back < 0.5 || back > 15) return
-        const by = max(0, me.y + CLEAR - k.y) * smooth((back - 0.5) / 2.5) * (1 - smooth((back - 11) / 4)) * (1 - smooth((abs(dz * fx - dx * fz) - 4) / 3)) * (1 - smooth((me.y - k.y - 3) / 3))
+        const by = max(0, me.y + CLEAR - k.y) * smooth(hypot(k.vx, k.vz) / 6) * smooth((back - 0.5) / 2.5) * (1 - smooth((back - 11) / 4)) * (1 - smooth((abs(dz * fx - dx * fz) - 4) / 3)) * (1 - smooth((me.y - k.y - 3) / 3))
         for (const [o, what] of [[k, 'y'], [who, 'foot']]) if (typeof o?.[what] === 'number') { were.push([o, what, o[what]]); o[what] += by }
       }
       for (const r of this.racers) way(r.kart, r)

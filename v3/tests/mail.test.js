@@ -71,7 +71,7 @@ test('the rounds can be won: a good pilot gets a medal, one who does not care ge
 test('nobody flies into the picture: whoever is right behind makes way upwards, for the eye alone', () => {
   const { game, w, kart } = alone(RUNS[0]), { kart: k } = (game.crew(5), game.racers[0]), r = game.racers[0], heights = []
   const at = (back, aside, up = 0) => { const fx = Math.sin(w.yaw), fz = -Math.cos(w.yaw); k.x = kart.x - fx * back - fz * aside; k.z = kart.z - fz * back + fx * aside; k.y = kart.y + up; r.foot = k.y; game.lowly(w, [], () => heights.push(round((k.y - kart.y) * 10) / 10, round((r.foot - k.y) * 10) / 10)); assert.ok(k.y === kart.y + up && r.foot === k.y); return heights.splice(0)[0] }
-  w.yaw = 0.7; w.foot = w.eye = kart.y
+  w.yaw = 0.7; w.foot = w.eye = kart.y; k.vx = k.vz = 0; assert.equal(at(4, 0), 0, 'who stands stays there'); k.vx = FAST
   assert.equal(at(-6, 0), 0, 'in front he stays'); assert.equal(at(0, 5), 0, 'beside as well'); assert.equal(at(6, 8), 0); assert.equal(at(20, 0), 0)
   assert.equal(at(4, 0), 6); assert.equal(at(8, 1, 2), 6); assert.equal(at(5, 0, -9), -9, 'far below he hides nothing')
   let was = at(0, 0); for (let b = 0.1; b < 16; b += 0.1) { const y = at(b, 0); assert.ok(abs(y - was) < 0.5, `he jumps at ${b}`); was = y }
