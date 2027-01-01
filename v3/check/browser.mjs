@@ -69,7 +69,7 @@ try {
       await p.run(`s.rides.list.filter(r=>r.spare).forEach(r=>r.vanish());await go(3,105,0)`)
     }
     // Every mini game opens, and everything is given back afterwards.
-    const tour = `blind(true);for(const [kind,g] of Object.entries(s.arcade.games))for(const m of new Set([g.maps[0],g.maps.find(m=>!m.wild)])){s.arcade.play(kind,m);await __step(4);if(!s.view[m.wild?'rally':'arena'].stage)throw Error(kind+' does not open');s.arcade.leave();await __step(3)}await go(3,105,0);`
+    const tour = `blind(true);for(const [kind,g] of Object.entries(s.arcade.games))for(const m of new Set([g.maps[0],g.maps.find(m=>!m.wild)??g.maps[0]])){s.arcade.play(kind,m);await __step(4);if(!s.view[m.wild?'rally':'arena'].stage)throw Error(kind+' does not open');s.arcade.leave();await __step(3)}await go(3,105,0);`
     await p.run(tour); const first = await p.run('return s.report()')
     await p.run(tour + tour); const then = await p.run('return{...s.report(),made:__paints}')
     must(then.geometries <= first.geometries + 6 && then.textures <= first.textures, `${level}: in and out of the mini games leaves ${then.geometries - first.geometries} shapes and ${then.textures - first.textures} pictures behind`)
