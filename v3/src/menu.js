@@ -62,7 +62,7 @@ export class Menu {
   // `first`: the sheet it opens with; over the title that is all there is.
   show(on, first = '') {
     this.open = on; this.root.hidden = !on; this.first = first
-    if (on) this.turn(first)
+    if (on) this.turn(first); else this.sheet = ''
   }
   key(a) { const way = WAY[a.code]; if (way && !(way[0] && a.target?.type === 'range')) { a.preventDefault(); stepTo([this.root], way) } }
   // To one of the sheets, or back to the list, where the one it came from is chosen.
