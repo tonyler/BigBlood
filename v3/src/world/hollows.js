@@ -94,7 +94,7 @@ function hollow(k) {
   guide(k, o, 22.5, 1.5, [['TO THE DESERT', 118, 556], ['UNDERPAW', -86, 408], ['DEEP ROAD', 70, 419]]); glow(k, 22.5, 2.6, 1.5, 7)
   guide(k, o, -20.5, 3.4, [['UNDERPAW', -118, 393], ['BIG ECHO', -20, 446]]); glow(k, -20.5, 2.6, 3.4, 7)
   // A boat and a rod, for whoever has the patience.
-  k.ware('Fishing rod', 19.2, F(19.2, -3.2) + 0.04, -3.2, { tip: 90, turn: 190, hue: '3f8f9a' })
+  k.ware('Fishing rod', 19.2, F(19.2, -3.2) + 0.04, -3.2, { tip: 90, turn: 190, hue: '3f8f9a' }).ware('Candle', 18.3, F(18.3, -2.6), -2.6); glow(k, 18.3, 0.9, -2.6, 5)
   board(k, 9.4, F(9.4, -7), -7, 60, 'NO DIVING\n(it is colder than it looks)', { w: 1.6 })
 }
 
@@ -170,7 +170,7 @@ function grove(k) {
   board(k, 6.6, F(6.6, 11), 11, 150, 'SHROOMWOOD\ngolden ones throw. hats off', { w: 1.8, h: 0.56 }); guide(k, o, -1, 13, [['UP AND OUT', 248, 351], ['OLD MINE', 206, 352], ['THE TANGLE', 188, 322]]); glow(k, -1, 2.4, 13, 6)
   k.dog(0.6, 7.6, 160, { name: 'Enoki', look: look('pink', { hair: 'curls', hairColour: 'plum', hat: 'straw', eyes: 'happy', bottom: 'skirt', bottomColour: 'leaf' }), doing: { wave: 1 }, lines: ['Do you see the hole up there? A cow fell in once. She landed on a golden one and was home before supper.', 'Jump on the small golden ones. Then the taller one. Then do not look down.', 'The water under the hole is deep enough. Ask me how I know.'] }, F(0.6, 7.6))
   k.ware('Fishing rod', -12.6, F(-12.6, 5.2) + 0.04, 5.2, { tip: 90, turn: 250, hue: 'e07a3a' })
-  k.dog(-12.4, 2.6, 60, { name: 'Morel', look: look('choco', { hat: 'straw', neck: 'scarf', neckColour: 'leaf', top: 'vest', topColour: 'bark' }), doing: { sit: 0 }, lines: ['Shhh. They glow brighter when it is quiet.', 'I came for one mushroom. That was four years ago.', 'Do not eat the blue ones. I did, and I could smell music for a week.'] }, F(-12.4, 2.6)); k.ware(CORN, -13.6, F(-13.6, 3.6) + 0.02, 3.6)
+  k.dog(-11.5, 4.9, 60, { name: 'Morel', look: look('choco', { hat: 'straw', neck: 'scarf', neckColour: 'leaf', top: 'vest', topColour: 'bark' }), doing: { sit: 0 }, lines: ['Shhh. They glow brighter when it is quiet.', 'I came for one mushroom. That was four years ago.', 'Do not eat the blue ones. I did, and I could smell music for a week.'] }, F(-11.5, 4.9)); k.ware(CORN, -13.6, F(-13.6, 3.6) + 0.02, 3.6)
 }
 
 // ---- The Glimmer --------------------------------------------------------------------------------
