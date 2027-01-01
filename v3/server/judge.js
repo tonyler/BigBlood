@@ -29,8 +29,9 @@ import { ground } from '../src/world/terrain.js'
 import { Games } from './games.js'
 import { Races } from './races.js'
 import { plot } from '../src/game/land.js'
-import { lot, stands } from '../src/game/works.js'
+import { stands } from '../src/game/works.js'
 import { penned } from './pen.js'
+import { footing, gateway } from './places.js'
 import { KEEPERS, by } from '../src/game/keepers.js'
 
 // The referee of one valley. A page sends what its player presses, sixty small wishes a second; the
@@ -55,6 +56,7 @@ export const RULES = {
   words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], home: [2, 0.1], stage: STAGE.words, hide: [12, 4], pie: [12, 4], quiz: QUIZ.words, write: QUIZ.writes }, // how many at once, and how many more in a second; what is over that is not done
   dresses: 1,                          // seconds between two looks that others are told
   sees: 60,                            // metres; who is farther away than this is told less often
+  keeps: 30,                           // seconds between two looks at where somebody with a wallet is
   nap: 60, short: 10                   // seconds a place is kept for whoever lost the line; for one who had only just come it is as long as it was here
 }
 const STEPS = 1, PICTURE = 2, BASKET = 'put', CARRIED = 'away', FLIES = 'flies', LIES = 'lies'
@@ -115,6 +117,7 @@ export class Judge {
   leave(id, back = false) {
     const p = this.players.get(id)
     if (!p) return
+    this.firm(p); this.keeps(p)
     this.out(p)
     if (p.cord) this.cords.drops(p, this.clock())
     this.voices.leaves(p)
@@ -175,7 +178,10 @@ export class Judge {
       // The office may sit in another process, so its answer comes when it comes.
       // One page has one key; another one over the same line is somebody trying keys out.
       if ((p.deed ??= m.key) !== m.key) return this.strikes(p, 'nonsense')
-      if (this.spares(p, 'land', now)) this.office?.(m, p.name, p.home, answer => this.tell(id, { t: 'land', n: m.n, ...answer })); else { this.note(p, 'too many words'); this.tell(id, { t: 'land', n: m.n, no: 'busy' }) }
+      // What is kept with a wallet only the referee says.
+      if (m.do === 'keep') return this.strikes(p, 'nonsense')
+      if (m.do === 'sign' || m.do === 'leave') this.keeps(p)
+      if (this.spares(p, 'land', now)) this.office?.(m, p.name, p.home, answer => this.tell(id, { t: 'land', n: m.n, ...this.players.get(id) === p ? this.lands(p, m, answer) : answer })); else { this.note(p, 'too many words'); this.tell(id, { t: 'land', n: m.n, no: 'busy' }) }
     } else if (m.t === 'ride') { if (typeof m.k !== 'string' || !Object.hasOwn(KEEPERS, m.k)) return this.strikes(p, 'nonsense'); this.tell(id, { t: 'ride', k: m.k, ...this.brings(p, m.k, now) })
     } else if (m.t === 'echo') this.games.echoes(p, m.n, now)
     else if (m.t === 'ping' && Number.isFinite(m.at)) this.tell(id, { t: 'pong', at: m.at, now })
@@ -223,7 +229,7 @@ export class Judge {
     const now = this.clock(), dt = this.last === null ? 0 : max(0, min(1, now - this.last))
     this.last = now; this.beat++
     this.doors(dt)
-    for (const p of this.players.values()) { this.catches(p, now); this.shows(p, now); this.dresses(p, now) }
+    for (const p of this.players.values()) { this.catches(p, now); this.shows(p, now); this.dresses(p, now); if (p.wallet) { this.firm(p); if (now - (p.kept ?? -1e9) > RULES.keeps) this.keeps(p) } }
     this.road.step(dt, now)
     this.games.step(now)
     this.cords.step(now, dt); this.stage.step(now); this.hide.step(now); this.pie.step(now); this.quiz.step(now); this.voices.step(now)
@@ -320,12 +326,12 @@ export class Judge {
   // Where something new stands on a plot everybody steps out to the gate, so nobody is ever walled in.
   // Who sat on what is gone now stands there.
   site(id, works) {
-    const p = plot(id), l = lot(p), s = [0, 1, 0, -1][l.quarter], c = [1, 0, -1, 0][l.quarter], spots = works.map(w => { const { x, z, quarter } = stands(p, w), [wide, , deep] = w.size; return [x, z, (quarter % 2 ? deep : wide) / 2 + 0.4, (quarter % 2 ? wide : deep) / 2 + 0.4] })
+    const p = plot(id), spots = works.map(w => { const { x, z, quarter } = stands(p, w), [wide, , deep] = w.size; return [x, z, (quarter % 2 ? deep : wide) / 2 + 0.4, (quarter % 2 ? wide : deep) / 2 + 0.4] })
     let n = 0
     const [x0, z0, x1, z1] = p.at, { blocks } = this.world.walls
     // In the middle of it, or with no way out any more.
     const shut = at => at.foot < p.floor + p.high + 3 && at.x > x0 - 1 && at.x < x1 + 1 && at.z > z0 - 1 && at.z < z1 + 1 && spots.length > 0 && (spots.some(([x, z, a, b]) => abs(at.x - x) < a && abs(at.z - z) < b) || penned(blocks, at, p.at))
-    const gate = () => { const side = ((n++ % 5) - 2) * 0.7, x = p.gate[0] + 1.4 * s + side * c, z = p.gate[1] + 1.4 * c - side * s; return { x, z, foot: ground(x, z) } }
+    const gate = () => gateway(p, n++)
     // Who is in a mini game comes back to where it was, and who only lost the line too: there has to be room.
     const naps = [...this.naps.values()].map(nap => nap.p)
     for (const { game } of [...this.players.values(), ...naps]) if (game) { const [x, foot, z, yaw] = game.home; if (shut({ x, foot, z })) { const at = gate(); game.home = [at.x, at.foot, at.z, yaw] } }
@@ -344,12 +350,48 @@ export class Judge {
   }
   // Out of wherever it got stuck: to the market, where everybody begins. Not out of a round that others play too.
   rescues(p, now) {
-    if (p.game || this.hide.of(p) || this.pie.of(p) || !this.spares(p, 'home', now)) { this.note(p, 'home: not now'); return true }
-    if (p.cord) this.cords.drops(p, now)
+    if (!this.free(p, now)) { this.note(p, 'home: not now'); return true }
     const { start } = this.world, turn = randomBytes(2).readUInt16LE() / 65536 * 6.28, x = start.x + Math.cos(turn), z = start.z + Math.sin(turn)
-    this.out(p); Object.assign(p.place, { x, z, foot: ground(x, z, start.foot) }); p.w.tumble = p.w.dive = null
-    this.stays(p); p.run.fallen = false; this.fix(p, '', 0, true)
+    this.puts(p, { x, z, foot: ground(x, z, start.foot) })
     return true
+  }
+  // May it be somewhere else the next moment?
+  free(p, now) { return !p.game && !this.hide.of(p) && !this.pie.of(p) && this.spares(p, 'home', now) }
+  puts(p, { x, z, foot }) {
+    if (p.cord) this.cords.drops(p, this.clock())
+    this.out(p); Object.assign(p.place, { x, z, foot }); p.w.tumble = p.w.dive = null
+    this.stays(p); p.run.fallen = false; this.fix(p, '', 0, true)
+  }
+
+  // ---- Who has a wallet goes on where it was ----
+  // What the land office has said, and what it means for the dog itself: it goes to its own land, or back to where it was last.
+  lands(p, m, a) {
+    if (a.book) p.wallet = !!a.book.wallet
+    if (a.no) return a
+    if (m.do === 'sign' || m.do === 'leave') p.came = false
+    if (m.do === 'go') {
+      if (!this.free(p, this.clock())) return { no: 'not now' }
+      p.run.ends(); this.puts(p, gateway(plot(m.plot), p.no)); return a
+    }
+    if (m.do !== 'back') return a
+    // Once for each visit. Who only lost the line stands where it stood anyway.
+    const saved = p.came ? null : a.saved, to = saved && footing(this.world.walls.blocks, saved.at), goes = to && this.free(p, this.clock())
+    p.came = true
+    if (!saved) return { ...a, saved: null }
+    p.look = tidy(saved.look); p.dressed = true
+    if (goes) { p.run.ends(); this.puts(p, to); p.w.yaw = saved.at[3]; this.firm(p, true) }
+    return { ...a, saved: { name: saved.name, look: p.look, yaw: goes ? saved.at[3] : null } }
+  }
+  // Where it last stood on firm ground. Of who flies, swims or is in a game that is the place before.
+  firm(p, sure = false) {
+    const { w, place } = p
+    if (p.game || this.hide.of(p) || this.pie.of(p)) return
+    if (sure || (p.ride ? abs(ground(place.x, place.z, place.foot) - place.foot) < 1.5 : w.grounded && !w.swimming && !w.climb)) p.firm = [place.x, place.foot, place.z, w.yaw]
+  }
+  keeps(p) {
+    const at = p.game?.home ?? p.firm
+    if (!p.wallet || !p.came || !p.look || !at) return
+    p.kept = this.clock(); this.office?.({ key: p.deed, do: 'keep', look: p.look, at }, p.name, p.home, () => {})
   }
   // `force`: also what it does besides walking is over, its seat for instance.
   // `drop`: nor what it did after that. `why` nothing: not wrong, but put somewhere, as at the start of a mini game.

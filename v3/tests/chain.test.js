@@ -1,46 +1,46 @@
-// A wallet instead of a browser, and land paid for on the Chihuahua test network. The network here is a stand-in
-// that answers as the real one does; nothing in this file leaves the computer.
-import test from 'node:test'
+// A wallet instead of a browser: who is believed, what goes along with it, and what the referee keeps for it.
+import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash, createHmac } from 'node:crypto'
-import { getPublicKey, hashes, sign } from '@noble/secp256k1'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import * as chain from '../src/game/chain.js'
-import { Book, DAY, HELD, START } from '../src/game/land.js'
+import { Book, START } from '../src/game/land.js'
 import { PLOTS } from '../src/world/plots.js'
-import { Chain, signed, walletOf } from '../server/chain.js'
+import { topAt } from '../src/world/blocks.js'
+import { signed } from '../server/chain.js'
 import { Office, who } from '../server/land.js'
+import { Saves } from '../server/saves.js'
+import { footing } from '../server/places.js'
+import { penned } from '../server/pen.js'
+import { Lines, valley } from './lines.js'
+import { PAGE, wallet } from './wallets.js'
 
-const sha = b => new Uint8Array(createHash('sha256').update(b).digest()), T = 1.8e9, [one, two] = PLOTS, KEY = n => n.toString(16).padStart(32, '0'), TX = n => n.toString(16).toUpperCase().padStart(64, '0')
-hashes.sha256 = sha; hashes.hmacSha256 = (k, m) => new Uint8Array(createHmac('sha256', k).update(m).digest())
-const wallet = n => { const secret = new Uint8Array(32).fill(n), key = getPublicKey(secret, true); return { key: chain.base64(key), at: walletOf(key), signs: doc => chain.base64(sign(sha(chain.amino(doc)), secret, { prehash: false })) } }
-const letter = (w, you, at) => ({ key: w.key, at, signature: w.signs(chain.plainDoc(w.at, chain.letter(you, at))) })
-const ANN = wallet(1), BEN = wallet(2)
-// The network: payments that happened, by their number.
-const net = (paid = new Map(), name = chain.CHAIN) => Object.assign(new Chain('http://net', { wait: 1, ask: async url => {
-  const p = url.slice(10), found = p.endsWith('node_info') ? { default_node_info: { network: name } } : paid.get(p.split('/').at(-1))
-  return { ok: !!found, status: found ? 200 : 404, json: async () => found }
-} }), { up: true, happens(tx, { from, to, amount, memo }, more = {}) { paid.set(tx, { tx: { body: { messages: [{ '@type': '/cosmos.bank.v1beta1.MsgSend', from_address: from, to_address: to, amount: [{ denom: chain.DENOM, amount }] }], memo } }, tx_response: { code: 0, txhash: tx, height: '7', ...more } }) } })
-const desk = () => { const c = net(), o = new Office({ chain: c, clock: () => o.now }); o.now = T; return Object.assign(o, { asks: (n, m, name = 'P' + n) => o.hears({ key: KEY(n), ...m }, name), signs: (n, w) => o.asks(n, { do: 'sign', ...letter(w, who(KEY(n)), o.now), key: KEY(n), pubkey: w.key }) }) }
+mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+const T = 1.8e9, [one, two] = PLOTS, KEY = n => n.toString(16).padStart(32, '0'), ANN = wallet(1), BEN = wallet(2)
+const desk = (more = {}) => { const o = new Office({ clock: () => o.now, ...more }); o.now = T; return Object.assign(o, { asks: (n, m, name = 'P' + n) => o.hears({ key: KEY(n), ...m }, name), signs: (n, w) => o.asks(n, { do: 'sign', ...w(who(KEY(n)), o.now) }) }) }
 
-test('addresses are those of the network, and a slip of the pen is noticed', () => {
-  assert.ok(chain.isAddress(chain.HOUSE_WALLET)); assert.ok(chain.isAddress(ANN.at)); assert.match(ANN.at, /^chihuahua1[a-z0-9]{38}$/)
-  for (const bad of ['', null, 'sunvale', ANN.at.slice(0, -1), ANN.at.slice(0, -1) + (ANN.at.endsWith('q') ? 'p' : 'q'), 'cosmos1' + ANN.at.slice(10), ANN.at.toUpperCase()]) assert.ok(!chain.isAddress(bad), bad)
+test('an address is a key of 32 bytes, written as Solana writes it', () => {
+  assert.equal(chain.base58(new Uint8Array(32)), '1'.repeat(32)); assert.equal(chain.base58(Buffer.from('Hello World!')), '2NEpo7TZRRrLZSi2U')
+  for (const a of ['11111111111111111111111111111111', '3c8HpEKegs7L9GDJCejUfodsjNZDi4NSKZbTUETxeJmw', ANN.at]) { assert.ok(chain.isAddress(a), a); assert.equal(chain.base58(chain.unbase58(a)), a) }
+  for (const bad of ['', null, 7, 'sunvale', ANN.at + '1', ANN.at.slice(0, -2), ANN.at.slice(0, -1) + '0', '1'.repeat(33), 'z'.repeat(44)]) assert.ok(!chain.isAddress(bad), String(bad))
 })
-test('a payment is written down as the network wants it', () => {
-  // The real test network took a payment of this very form on 31 December 2026.
-  const doc = chain.sendDoc({ from: ANN.at, to: chain.HOUSE_WALLET, amount: chain.coins(380), memo: chain.memo('a<b'), gas: 134400, fee: 67200000, number: '18204943060953645028', sequence: 300 })
-  assert.equal(chain.coins(1000), '10000000000000')
-  assert.match(new TextDecoder().decode(chain.amino(doc)), /^\{"account_number":"18204943060953645028","chain_id":"woofnet-6","fee":\{"amount":\[\{"amount":"67200000","denom":"uhuahua"\}\],"gas":"134400"\},"memo":"Sunvale land a\\u003cb","msgs"/)
-  const raw = chain.sealed(doc, chain.bytes(ANN.key), new Uint8Array(64)), text = Buffer.from(raw).toString('latin1')
-  for (const word of ['/cosmos.bank.v1beta1.MsgSend', ANN.at, chain.HOUSE_WALLET, 'Sunvale land a<b', '/cosmos.crypto.secp256k1.PubKey']) assert.ok(text.includes(word), word)
-  assert.ok(text.includes(String.fromCharCode(0x18, 0xac, 0x02)), 'its place in the row'); assert.ok(text.includes(String.fromCharCode(0x10, 0x80, 0x9a, 0x08)), 'the gas')
+test('only a wallet that signed for this browser and this page, just now, is believed', () => {
+  const good = ANN('you', T), fine = (more, you = 'you', now = T, pages = []) => signed({ ...good, ...more }, you, now, pages)
+  assert.equal(fine({}, 'you', T + 60), ANN.at); assert.equal(fine({}, 'me'), null); assert.equal(fine({}, 'you', T + 700), null); assert.equal(fine({}, 'you', T - 700), null)
+  for (const bad of [{ at: T + 1 }, { at: 'now' }, { address: BEN.at }, { address: '' }, { address: null }, { signature: '%%' }, { signature: chain.base64(new Uint8Array(64)) }, { signature: 1 }, { page: 'http://localhost:1' }, { page: 'nowhere' }]) assert.equal(fine(bad), null, JSON.stringify(bad))
+  // Where the game runs for everybody only its own address counts, and a letter for another page is none.
+  const ours = 'https://tonyler.github.io', real = ANN('you', T, ours)
+  assert.equal(signed(real, 'you', T, [ours]), ANN.at); assert.equal(signed(good, 'you', T, [ours]), null); assert.equal(signed(real, 'you', T), null)
+  assert.equal(signed(ANN('you', T, 'https://sunvale.example'), 'you', T, [ours]), null); assert.equal(signed({ ...real, page: ours + '/' }, 'you', T, [ours]), null)
+  // Keys that belong to nobody: one signature fits nearly every letter.
+  const none = new Uint8Array(32); none[0] = 1
+  const all = new Uint8Array(64); all[0] = 1
+  assert.equal(fine({ address: chain.base58(none), signature: chain.base64(all) }), null)
 })
-test('only a wallet that signed for this browser, just now, is believed', () => {
-  const good = letter(ANN, 'you', T)
-  assert.equal(signed({ ...good, pubkey: good.key }, 'you', T + 60), ANN.at)
-  assert.equal(signed({ ...good, pubkey: good.key }, 'me', T), null); assert.equal(signed({ ...good, pubkey: good.key }, 'you', T + 700), null)
-  assert.equal(signed({ ...good, pubkey: good.key, at: T + 1 }, 'you', T), null); assert.equal(signed({ ...good, pubkey: BEN.key }, 'you', T), null)
-  for (const bad of [{}, { pubkey: 1 }, { ...good, pubkey: '' }, { ...good, pubkey: good.key, signature: '%%' }, { ...good, pubkey: good.key, signature: chain.base64(new Uint8Array(64)) }]) assert.equal(signed(bad, 'you', T), null)
+test('the letter is one Phantom knows, and names the page, the browser and the time', () => {
+  const text = chain.letter({ page: PAGE, address: ANN.at, you: 'abc', at: T })
+  assert.ok(text.startsWith(`${new URL(PAGE).host} wants you to sign in with your Solana account:\n${ANN.at}\n\n`)); assert.match(text, /\n\nURI: http:\/\/localhost:8080\nVersion: 1\nNonce: abc\nIssued At: 2027-01-15T08:00:00.000Z$/)
 })
 test('land goes along to the wallet, and is there in the next browser', () => {
   const o = desk()
@@ -55,47 +55,10 @@ test('land goes along to the wallet, and is there in the next browser', () => {
   // Whoever signs out has nothing, and nothing is lost. No new beginning either: the wallet has those tokens.
   const c = o.asks(2, { do: 'leave' })
   assert.equal(c.book.wallet, null); assert.ok(!c.book.plots[one.id].mine); assert.equal(c.book.tokens, 0); assert.equal(o.asks(1, {}).book.plots[one.id].mine, 1)
-  assert.equal(o.asks(3, { do: 'sign', ...letter(ANN, 'somebody', T), key: KEY(3), pubkey: ANN.key }).no, 'not signed')
-  // It all lasts.
-  const again = Book.from(JSON.parse(o.text())); assert.deepEqual(again.links, o.book.links); assert.equal(again.at(one.id, T).owner, ANN.at)
+  assert.equal(o.asks(3, { do: 'sign', ...ANN('somebody', T) }).no, 'not signed')
+  // It all lasts, also for a book from the time when land was paid for on another network.
+  const again = Book.from({ ...JSON.parse(o.text()), orders: {} }); assert.deepEqual(again.links, o.book.links); assert.equal(again.at(one.id, T).owner, ANN.at)
   assert.equal(Book.from({ ...JSON.parse(o.text()), links: { x: 'nobody' } }), null)
-})
-test('a plot is paid for on the network: once, exactly, and by the right one', async () => {
-  const o = desk(), wants = { do: 'order', what: 'buy', plot: one.id, price: one.buy }
-  assert.equal(o.asks(1, wants).no, 'no wallet')
-  o.signs(1, ANN); o.signs(2, BEN)
-  o.chain.up = false; assert.equal(o.asks(1, wants).no, 'away'); o.chain.up = true
-  const { order } = o.asks(1, wants)
-  assert.deepEqual([order.from, order.to, order.amount], [ANN.at, chain.HOUSE_WALLET, chain.coins(one.buy)]); assert.ok(order.memo.endsWith(order.code))
-  // Meanwhile it is kept for Ann.
-  assert.equal(o.asks(2, wants).no, 'held'); assert.equal(o.asks(2, { do: 'buy', plot: one.id, price: one.buy }).no, 'held'); assert.equal(o.asks(2, {}).book.plots[one.id].held, 1)
-  const pays = (n, tx, code = order.code) => o.asks(n, { do: 'paid', code, tx })
-  assert.equal((await pays(1, TX(1))).no, 'unpaid')
-  for (const [i, wrong] of [{ amount: chain.coins(one.buy - 1) }, { memo: 'hello' }, { from: BEN.at }, { to: BEN.at }].entries()) { o.chain.happens(TX(10 + i), { ...order, ...wrong }); assert.equal((await pays(1, TX(10 + i))).no, 'wrong') }
-  o.chain.happens(TX(20), order, { code: 5 }); assert.equal((await pays(1, TX(20))).no, 'wrong', 'it failed on the network')
-  o.chain.happens(TX(2), order)
-  assert.equal((await pays(2, TX(2))).no, 'no order', 'it is not Ben who pays')
-  const [a, b] = await Promise.all([pays(1, TX(2)), pays(1, TX(2))])
-  assert.equal(b.no, 'busy'); assert.equal(a.done, 'paid'); assert.equal(a.did, 'buy'); assert.equal(a.book.plots[one.id].mine, 1); assert.equal(a.book.tokens, START, 'it cost no play tokens')
-  assert.equal((await pays(1, TX(2))).no, 'no order'); assert.equal(o.book.deeds.at(-1).at(-1), TX(2))
-  // From Ann, Ben rents with coins that go straight to her.
-  o.asks(1, { do: 'offer', plot: one.id, sale: null, rent: 7 })
-  const r = o.asks(2, { do: 'order', what: 'rent', plot: one.id, days: 3, price: 7 }).order
-  assert.equal(r.to, ANN.at); assert.equal(r.amount, chain.coins(21)); assert.equal(o.asks(1, { do: 'offer', plot: one.id, sale: null, rent: 9 }).no, 'held')
-  // The referee started anew in between, and the payment still counts.
-  o.book = Book.from(JSON.parse(o.text())); o.chain.happens(TX(3), r); await pays(2, TX(3), r.code)
-  assert.equal(o.book.at(one.id, T).guest, BEN.at); assert.equal(o.book.at(one.id, T).until, T + 3 * DAY)
-})
-test('whoever pays too late loses nothing', async () => {
-  const o = desk(); o.signs(1, ANN)
-  const { order } = o.asks(1, { do: 'order', what: 'buy', plot: one.id, price: one.buy })
-  o.now += HELD + 1
-  assert.equal(o.asks(3, { do: 'buy', plot: one.id, price: one.buy }).done, 'buy')
-  o.chain.happens(TX(4), order)
-  const a = await o.asks(1, { do: 'paid', code: order.code, tx: TX(4) })
-  assert.equal(a.no, 'late'); assert.equal(a.book.tokens, START + one.buy); assert.equal(o.asks(3, {}).book.plots[one.id].mine, 1)
-  // From somebody without a wallet one can only buy for tokens.
-  o.asks(3, { do: 'offer', plot: one.id, sale: 50, rent: null }); assert.equal(o.asks(1, { do: 'order', what: 'buy', plot: one.id, price: 50 }).no, 'tokens only')
 })
 test('signing in and out makes no tokens, and nothing bought is for nothing', () => {
   const o = desk(), all = () => Object.values(o.book.owners).reduce((n, p) => n + p.tokens, 0)
@@ -110,26 +73,54 @@ test('signing in and out makes no tokens, and nothing bought is for nothing', ()
   const no = o.signs(4, BEN); assert.equal(no.no, 'spent'); assert.equal(no.book.wallet, null); assert.equal(no.book.plots[one.id].mine, 1); assert.equal(no.book.tokens, START - one.buy)
   assert.ok(Book.from(JSON.parse(o.text())))
 })
-test('of payments that never come only the last few are remembered', () => {
-  const o = desk(); o.signs(1, ANN); o.signs(2, BEN)
-  const asks = n => o.asks(n, { do: 'order', what: 'buy', plot: [one, two][n - 1].id, price: [one, two][n - 1].buy }).order.code, ben = asks(2)
-  let last; for (let n = 0; n < 40; n++) last = asks(1)
-  assert.equal(Object.keys(o.book.orders).length, 6); assert.ok(o.book.orders[last].until > o.now); assert.ok(o.book.orders[ben])
+test('what is kept with a wallet lasts, belongs to it alone, and does not grow without end', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'saves-'))
+  try {
+    const o = desk({ folder }), at = [12.3456, 1, -7, 2], look = { body: 'chunky' }
+    assert.equal(o.asks(1, { do: 'keep', look, at }).no, 'no wallet'); assert.equal(o.asks(1, { do: 'back' }).no, 'no wallet')
+    o.signs(1, ANN); assert.equal(o.asks(1, { do: 'back' }).saved, null)
+    assert.equal(o.asks(1, { do: 'keep', look, at }, 'Rex').kept, true); for (const bad of [null, [1, 2, 3], [1, 2, 3, NaN], 'here']) assert.equal(o.asks(1, { do: 'keep', look, at: bad }).kept, false)
+    o.signs(2, ANN); assert.deepEqual(o.asks(2, { do: 'back' }).saved.at, [12.35, 1, -7, 2]); o.signs(3, BEN); assert.equal(o.asks(3, { do: 'back' }).saved, null)
+    o.saves.writes(); const again = new Saves({ folder }); assert.equal(again.of(ANN.at).name, 'Rex'); assert.equal(again.of(BEN.at), null)
+    // A file nobody can read is put aside, never written over.
+    writeFileSync(join(folder, 'saves.json'), '{"half'); assert.equal(new Saves({ folder }).all.size, 0); assert.throws(() => readFileSync(join(folder, 'saves.json')))
+  } finally { rmSync(folder, { recursive: true }) }
 })
-test('a payment to another player that comes too late moves tokens, and makes none', async () => {
-  const o = desk(); o.signs(1, ANN); o.signs(2, BEN)
-  const all = () => Object.values(o.book.owners).reduce((n, p) => n + p.tokens, 0)
-  o.asks(2, { do: 'buy', plot: one.id, price: one.buy }); o.asks(2, { do: 'offer', plot: one.id, sale: 200, rent: null })
-  for (const [n, has, gets] of [[1, 500, 200], [2, 30, 30]]) {
-    const { order } = o.asks(1, { do: 'order', what: 'buy', plot: one.id, price: 200 }); o.now += HELD + 1
-    o.asks(2, { do: 'offer', plot: one.id, sale: null, rent: null }); o.book.owners[BEN.at].tokens = has
-    const was = all(), mine = o.asks(1, {}).book.tokens; o.chain.happens(TX(60 + n), order)
-    const a = await o.asks(1, { do: 'paid', code: order.code, tx: TX(60 + n) })
-    assert.equal(a.no, 'late'); assert.equal(a.book.tokens, mine + gets); assert.equal(all(), was)
-    o.asks(2, { do: 'offer', plot: one.id, sale: 200, rent: null })
-  }
+
+// ---- In the valley ----
+const setup = () => { const net = new Lines(), o = desk(); net.judge.office = (m, name, home, answers) => answers(o.hears(m, name, home)); return [net, o] }
+const heard = (net, page, m) => { const { tell } = net.judge; let a = null; net.judge.tell = (id, t) => { if (id === page.net.id && t.t === 'land') a = t; tell(id, t) }; net.judge.hear(page.net.id, JSON.stringify({ t: 'land', n: 1, key: KEY(1), ...m })); net.judge.tell = tell; return a }
+const off = (p, x, z) => Math.hypot(p.x - x, p.z - z), proof = () => ({ do: 'sign', ...ANN(who(KEY(1)), T) })
+test('who comes back with a wallet stands where it was, and looks the same', () => {
+  const [net, o] = setup(), a = net.page('Rex'); net.run(1)
+  assert.equal(heard(net, a, { do: 'back' }).no, 'no wallet'); assert.equal(heard(net, a, proof()).done, 'sign'); assert.equal(heard(net, a, { do: 'back' }).saved, null)
+  net.put([a, 40, 150]); net.run(1); const p = net.at(a), was = { ...p.place }, { look } = p
+  net.judge.leave(p.id); const { at } = o.saves.of(ANN.at); assert.ok(off(was, at[0], at[2]) < 0.1)
+  // Another visit, in another browser.
+  net.pages.length = 0; const b = net.page('Somebody'); net.run(1); assert.ok(off(net.at(b).w, 40, 150) > 20)
+  heard(net, b, proof()); const { saved } = heard(net, b, { do: 'back' }); net.run(1)
+  assert.equal(saved.name, 'Rex'); assert.deepEqual(saved.look, look); assert.ok(off(net.at(b).w, 40, 150) < 1); assert.ok(off(b.walker, 40, 150) < 1, 'its page knows')
+  // Once for each visit: it is no way to travel.
+  net.put([b, 60, 150]); net.run(1); assert.equal(heard(net, b, { do: 'back' }).saved, null); assert.ok(off(net.at(b).w, 60, 150) < 1)
+  net.run(31); assert.ok(Math.abs(o.saves.of(ANN.at).at[0] - 60) < 1, 'looked at again')
 })
-test('only the test network counts', async () => {
-  for (const [name, up] of [[chain.CHAIN, true], ['chihuahua-1', false]]) assert.equal(await net(new Map(), name).looks(), up, name)
-  assert.equal(await new Chain().looks(), false); assert.equal(await new Chain('http://net', { ask: async () => { throw Error('away') } }).looks(), false)
+test('a page cannot say itself what is kept', () => {
+  const [net, o] = setup(), a = net.page('Rex'); net.run(1); heard(net, a, proof()); heard(net, a, { do: 'back' })
+  assert.equal(heard(net, a, { do: 'keep', at: [0, 0, 0, 0], look: {} }), null); assert.equal(net.at(a).strikes, 1); assert.equal(o.saves.of(ANN.at)?.at[0] === 0, false)
+})
+test('one goes to one’s own land from anywhere, and to nobody else’s', () => {
+  const [net] = setup(), a = net.page('Rex'); net.run(1); const p = net.at(a)
+  assert.equal(heard(net, a, { do: 'go', plot: one.id }).no, 'not yours'); for (const plot of [null, 'x', 7]) assert.equal(heard(net, a, { do: 'go', plot }).no, 'not yours')
+  heard(net, a, { do: 'buy', plot: one.id, price: one.buy }); assert.equal(heard(net, a, { do: 'go', plot: one.id }).done, 'go'); net.run(1)
+  assert.ok(off(p.w, ...one.gate) < 3); assert.ok(off(a.walker, ...one.gate) < 3, 'its page knows')
+  p.game = { home: [0, 0, 0, 0] }; assert.equal(heard(net, a, { do: 'go', plot: one.id }).no, 'not now'); p.game = null
+})
+test('a place that is built over, in the lake or in the air is not where one comes back to', () => {
+  const { blocks } = valley.walls
+  // Every plot's middle, from high up and from the ground: there one can stand and get away.
+  for (const q of PLOTS) for (const high of [0, 30]) { const x = (q.at[0] + q.at[2]) / 2, z = (q.at[1] + q.at[3]) / 2, at = footing(blocks, [x, q.floor + high, z]); assert.ok(at && Math.abs(at.foot - q.floor) < 3, q.id); assert.ok(!penned(blocks, at, [at.x - 8, at.z - 8, at.x + 8, at.z + 8])) }
+  const q = one, x = (q.at[0] + q.at[2]) / 2, z = (q.at[1] + q.at[3]) / 2, block = [x - 1, z - 1, x + 1, z + 1, q.floor - 1, q.floor + 6]
+  blocks.add(block)
+  try { const at = footing(blocks, [x, q.floor, z]); assert.ok(at && off(at, x, z) > 1.2 && at.foot < q.floor + 1, 'beside it'); assert.equal(footing(blocks, [x, q.floor + 6, z]).foot, topAt(block, x, z), 'on its roof') } finally { blocks.drop(block) }
+  assert.equal(footing(blocks, [1e5, 0, 0]), null); assert.equal(footing(blocks, [NaN, 0, 0]), null)
 })

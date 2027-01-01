@@ -45,6 +45,7 @@
 <link rel="modulepreload" href="./v3/src/game/keepers.js">
 <link rel="modulepreload" href="./v3/src/game/watch.js">
 <link rel="modulepreload" href="./v3/src/title.js">
+<link rel="modulepreload" href="./v3/src/account.js">
 <link rel="modulepreload" href="./v3/src/character/moves.js">
 <link rel="modulepreload" href="./v3/src/character/wardrobe.js">
 <link rel="modulepreload" href="./v3/src/character/looks.js">
@@ -178,7 +179,6 @@
 <link rel="modulepreload" href="./v3/src/slopemap.js">
 <link rel="modulepreload" href="./v3/src/game/land.js">
 <link rel="modulepreload" href="./v3/src/landmap.js">
-<link rel="modulepreload" href="./v3/src/game/chain.js">
 <link rel="modulepreload" href="./v3/src/game/quizzes.js">
 <link rel="modulepreload" href="./v3/src/game/estate.js">
 <link rel="modulepreload" href="./v3/src/world/mason.js">
@@ -242,6 +242,7 @@
 <link rel="modulepreload" href="./v3/src/quiz.js">
 <link rel="modulepreload" href="./v3/src/world/wild.js">
 <link rel="modulepreload" href="./v3/src/world/wayside.js">
+<link rel="modulepreload" href="./v3/src/game/chain.js">
 <link rel="modulepreload" href="./v3/src/game/works.js">
 <link rel="modulepreload" href="./v3/src/world/caves.js">
 <link rel="modulepreload" href="./v3/src/graphics/posters.js">
@@ -371,7 +372,7 @@ body.dressing>nav,body.dressing>#stick,body.dressing>aside,body.dressing>#gear,b
 @keyframes splash{to{transform:rotate(-6deg) scale(1.06)}}
 #name .first{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #name :is(.first>*,.foot button){box-sizing:border-box;min-height:52px;padding:0 16px 5px;border:2.5px solid var(--ink);border-radius:11px;background:#fffaf0;color:var(--ink);box-shadow:inset 0 -6px #2e1e1a24,0 4px #2e1e1a;font:700 20px/1.1 var(--text);text-decoration:none;display:flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
-#name .first>:is(.play,[data-sheet=options]){grid-column:1/-1}
+#name .first>.play{grid-column:1/-1}
 #name .first>.play{min-height:70px;font:800 34px/1 var(--head)}
 #name :is(.first>*,.foot button):active{transform:translateY(4px);box-shadow:inset 0 -2px #2e1e1a24,0 0 #2e1e1a}
 @media(hover:hover){#name .first>:hover{background:#ffe48a}#name .first>.play:hover{background:#35753f}}
@@ -393,13 +394,13 @@ body.paused>#name{visibility:hidden}
 /* Little height: all in two rows, and with the name only what belongs to it. */
 @container(max-height:480px){
 #name{gap:calc(5.5*var(--h))}#name>*{width:min(calc(52*var(--w)),330px)}#name h1{padding-bottom:calc(4*var(--h));width:min(calc(44*var(--w)),calc(74*var(--h)),290px)}
-#name .first{grid-template-columns:1fr 1fr 1fr;gap:9px}#name .first>*{min-height:44px;padding:0 6px 4px;font-size:17px}#name .first>[data-sheet=options]{grid-column:auto}#name .first>.play{min-height:54px;font-size:27px}#name .first>.as{min-height:30px;font-size:15.5px}
+#name .first{gap:9px}#name .first>*{min-height:42px;padding:0 6px 4px;font-size:17px}#name .first>.play{min-height:54px;font-size:27px}#name .first>.as{min-height:30px;font-size:15.5px}
 #name:has(.who:not([hidden])) h1{display:none}#name>.who{width:min(calc(60*var(--w)),400px);gap:10px;padding:12px 16px 16px}#name .foot button{min-height:46px;font-size:18px}}
 @media(prefers-reduced-motion:reduce){#name .splash{animation:none}}
 body.naming>nav,body.naming>#stick,body.naming>aside,body.naming>#gear,body.naming>#bag,body.naming>#hud{display:none!important}
 /* The menu: controls on the left, what can be set on the right (src/menu.js). */
 #menu{position:fixed;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(calc(94*var(--w)),360px);max-height:calc(94*var(--h));display:flex;flex-direction:column;overflow:hidden}
-#menu:is([data-sheet=options],[data-sheet=people]){width:min(calc(94*var(--w)),460px)}
+#menu:is([data-sheet=options],[data-sheet=people],[data-sheet=wallet]){width:min(calc(94*var(--w)),460px)}
 #menu[data-sheet=help]{width:min(calc(94*var(--w)),1000px)}
 #menu header{display:flex;flex:none;gap:20px;align-items:center;min-height:58px;box-sizing:border-box;padding:0 20px 0 12px;border-bottom:1px solid var(--line)}
 #menu header h2{font-size:26px}
@@ -479,8 +480,11 @@ body.away>:is(aside,#bag){display:none!important}
 #land .row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}#land .row .off{padding-left:10px}#land .tick{min-width:102px}#land .days{display:flex;flex-wrap:wrap}#land .days>button{flex:1 0 auto;white-space:nowrap}#land .days .counter{flex:1 0 auto}
 #land .counter{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:138px}#land .counter button{width:40px;padding:0;font-size:22px}#land .counter b{font-variant-numeric:lining-nums tabular-nums}
 #land header .purse{min-height:36px;color:inherit}#land header .purse:hover,#land header .purse[aria-pressed=true]{background:#0005!important}
-#land .with{display:grid;grid-template-columns:1fr 1fr}#land .with button{min-height:36px;padding:0 6px;font-size:15px}#land .with button:first-child{border-radius:8px 0 0 8px}#land .with button:last-child{border-left:0;border-radius:0 8px 8px 0}
-#land .get{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:46px;border:1.5px solid var(--ink);border-radius:8px;background:var(--leaf);color:#fffaf0;font-weight:700;text-decoration:none}#land .said.wait{color:var(--soft)}
+/* The wallet (src/account.js), in the menu and in the land office. */
+.account{display:flex;flex-direction:column;gap:11px;font-size:16px;line-height:1.35}#menu .account{padding-bottom:20px}.account :is(p,h3){margin:0}#menu .account :is(h3,h3:not(:first-child),.fine){padding:0}.account .fine{color:var(--soft);font-size:15px}
+.account .lands{display:grid;gap:8px}.account .lands button{display:flex;align-items:center;gap:8px;text-align:left}.account .lands b{margin-left:auto;color:var(--leaf)}.account small{color:var(--soft);font-weight:500}.account button{min-height:46px}.account button:disabled{opacity:.5}
+.account .costs{display:inline-flex;align-items:center;gap:4px}.account .said{min-height:21px;font-weight:700;color:#a33a24}.account .said.good{color:#2f653d}.account .said.wait{color:var(--soft)}
+.account .get{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:46px;border:1.5px solid var(--ink);border-radius:8px;background:var(--leaf);color:#fffaf0;font-weight:700;text-decoration:none}
 #land button:disabled{opacity:.5;cursor:default}
 /* What the stage of the Town Howl shall be, and the quizzes one writes (src/host.js). */
 #plan{--sign:#2f4478;--letters:#fff3d0;--board:#1f2c4d;--tile:#33477a;width:min(calc(95*var(--w)),760px);height:auto;max-height:calc(94*var(--h))}#plan header{gap:12px}#plan[data-at=edit]{width:min(calc(96*var(--w)),980px);height:min(calc(94*var(--h)),600px)}
@@ -654,7 +658,7 @@ body.dressing>#crowd,body.dressing>#mic,body.dressing>#talk,body.dressing>#case{
 <div id="cup" aria-hidden="true" hidden></div>
 <div id="still" aria-hidden="true"></div>
 <form id="name" autocomplete="off"><h1 aria-label="Sunvale"><svg viewBox="0 0 420 168" aria-hidden="true"><use href="#logo"/></svg><b class="splash" aria-hidden="true"></b></h1>
-<div class="first"><button type="button" class="play lead">Play</button><button type="button" data-sheet="options">Options</button><button type="button" data-sheet="help">Help</button><a href="./faq.html" target="_blank" rel="noopener">FAQ</a><button type="button" class="as" hidden>Playing as <b></b><span>Change</span></button></div>
+<div class="first"><button type="button" class="play lead">Play</button><button type="button" data-sheet="wallet">Connect wallet</button><button type="button" data-sheet="options">Options</button><button type="button" data-sheet="help">Help</button><a href="./faq.html" target="_blank" rel="noopener">FAQ</a><button type="button" class="as" hidden>Playing as <b></b><span>Change</span></button></div>
 <div class="who" hidden><label>Your name<input type="text" maxlength="16" placeholder="Any name you like" enterkeyhint="go" autocomplete="off" autocapitalize="words" spellcheck="false"></label><label class="check"><span>Voice chat<small>Players near you can hear you</small></span><input type="checkbox"></label><p>Voices travel directly between browsers, so other players could find out your internet address.</p><div class="foot"><button type="button" class="back">Back</button><button class="lead">Enter the valley</button></div></div><div id="ready"></div></form>
 <details id="crowd" hidden><summary>1 player here</summary><ul></ul></details>
 <section id="talk" aria-label="The talk in the Town Howl" hidden></section>

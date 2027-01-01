@@ -4,11 +4,8 @@ import assert from 'node:assert/strict'
 import { Lines, valley } from './lines.js'
 import { AT, read, thick } from '../src/game/friends.js'
 import { HIDE } from '../src/game/hideaway.js'
-import { address } from '../src/game/chain.js'
-import { Book, HELD } from '../src/game/land.js'
 import { ROUND } from '../src/world/lands.js'
 import { PITCHES } from '../src/world/pitches.js'
-import { PLOTS } from '../src/world/plots.js'
 
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
 let clock = 1.8e12
@@ -74,13 +71,4 @@ test('who hides is not in the hall either', () => {
   const at = net.at(hider).spots.seats.find(s => s.panel !== undefined).from, asks = p => judge.hear(net.at(p).id, JSON.stringify({ t: 'quiz', do: 'open', title: 'Trees', time: 20, of: 2 }))
   net.put([hider, at[0], at[2], at[1]]); assert.equal(judge.stage.inside(net.at(hider)), false)
   asks(hider); assert.equal(judge.quiz.phase, '', 'no quiz gives it away')
-})
-
-test('one browser keeps one plot at a time, with whatever wallet', () => {
-  const book = new Book(), T = 1.8e9, wallets = [1, 2, 3].map(n => address(new Uint8Array(20).fill(n))), held = now => new Set(Object.values(book.orders).filter(o => o.until > now).map(o => o.plot)).size
-  const order = (n, plot, now, you) => book.order(wallets[n], 'Rex', { do: 'buy', plot: PLOTS[plot].id, price: PLOTS[plot].buy }, now, `${n}-${plot}-${now}`, you)
-  for (const n of [0, 1, 2]) assert.equal(order(n, n, T + n, 'here'), null)
-  assert.equal(held(T + 3), 1, 'the last one'); assert.equal(Object.keys(book.orders).length, 3, 'a payment on its way still counts')
-  assert.equal(order(1, 5, T + 4, 'there'), null); assert.equal(held(T + 5), 2, 'another browser has its own')
-  assert.equal(held(T + 5 + HELD), 0)
 })

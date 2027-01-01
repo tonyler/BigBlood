@@ -40,7 +40,7 @@ Edit `v3/`, run the build, and commit both.
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
 | Playing together, with names and nearby voices | new in v3; own referee in `server/`, voices straight between browsers; Trystero (MIT) only for copies without a referee |
-| Land to buy, rent and build on, a Keplr wallet, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
+| Land to buy, rent and build on, a Phantom wallet, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
 | Phones and tablets: sideways only; held upright, the page lies on its side by itself | new in v3 |
 | Woods and jungle with many kinds of trees and low plants, four hamlets, dark caves with a city, two sunken cities, a village in the sky | new in v3, all drawn by code |
 | Snow with drifts, wind marks, ice and trodden trails; ragged borders between grass, earth, rock and snow | new in v3 |
@@ -58,7 +58,7 @@ Edit `v3/`, run the build, and commit both.
 - `src/stick.js`: the thumb stick and its lock; `src/pedals.js`: gas and brake for the right thumb; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/first.js`: the title's list and the name, at work before the valley is loaded; `src/title.js`: the village behind it, and until that is there `title.webp`, a picture of the same view (`ONLY=still node check/title.mjs` makes it anew); `src/menu.js`: the start menu with its options and help; `faq.html`: questions and answers, a page of its own; `src/glyphs.js`: the drawings on the touch buttons
 - `src/world/plan.js` says where houses and streets are, `village.js` how the houses around the fountain are made, `quarter.js` those around the market, `upstairs.js` the flats above the older ones, `walls.js` walls, doors, windows, roofs, stairs
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
-- `src/land.js`: the sheet of the land office, `src/wallet.js` Keplr; `src/studio.js`: the Studio, `src/sketch.js` its small pictures, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
+- `src/land.js`: the sheet of the land office, `src/wallet.js` Phantom, `src/account.js` the sheet of the player's wallet; `src/studio.js`: the Studio, `src/sketch.js` its small pictures, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
 - `src/wire.js`: the line to the referee, `src/voices.js` the voices between browsers; `src/net.js`: the microphone, and the connection of copies without a referee; `src/company.js`: ties the other players to the game; `src/lobby.js`: the list of players and the names above heads
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
@@ -120,7 +120,7 @@ and a slide. From outside those two are hills like the others, with trees and gr
 floor, the ceiling and the rock of all of them; feet, wheels and wings all read it, so whatever fits may drive or fly in.
 A plane wedged between stones works itself free after a moment.
 
-In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` buys one on the real test network,
+In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` connects a wallet and comes back with it in another browser,
 `node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title, `node check/drive.mjs` drives with two thumbs. `node check/live.mjs` has two players meet in the published game. `node check/look.mjs` takes pictures of places in the valley.
 
 In the village are the houses for the small games: parkour (32 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and

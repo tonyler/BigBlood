@@ -39,6 +39,11 @@ class First {
     const y = { ArrowUp: -1, ArrowDown: 1 }[a.code], x = a.target?.type === 'text' ? 0 : { ArrowLeft: -1, ArrowRight: 1 }[a.code]
     if (y || x) { a.preventDefault(); stepTo([this.form], [x ?? 0, y ?? 0]) }
   }
+  // The name of the wallet, and with one the name may stay empty: the one kept with it comes back.
+  wallet(name, on) {
+    this.form.querySelector('[data-sheet=wallet]').textContent = name
+    this.input.placeholder = on ? 'Empty: the name you had' : 'Any name you like'
+  }
   // Options and help belong to the game: pressed too early, they open as soon as they can.
   opens(b) {
     this.from = b

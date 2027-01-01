@@ -5,7 +5,6 @@ import { pathToFileURL } from 'node:url'
 import { RULES } from './judge.js'
 import { CLOSES, HOME, LIMITS, rooms } from './rooms.js'
 import { Office } from './land.js'
-import { Chain } from './chain.js'
 
 // Written beside it by update.sh, which asks for it afterwards: is it the new one that answers?
 const VERSION = (() => { try { return readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim() } catch { return null } })()
@@ -84,12 +83,10 @@ export async function serve({ slow, valley, log, most, folder, office = new Offi
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // As many processes as the server gives it cores; with one, all is done here.
   const { HOST: host, PORT, PAGES, MOST, CORES } = process.env, log = (...a) => console.log(new Date().toISOString(), ...a), cores = max(1, min(8, +CORES || availableParallelism())), most = MOST ? +MOST : undefined
-  // CHAIN: where the Chihuahua test network answers, as seen from here. It may come and go; without it land costs play tokens.
-  const chain = new Chain(process.env.CHAIN || null, { log }), office = new Office({ folder: process.env.STATE_DIRECTORY || null, seed: process.env.SEED || 'land.json', chain, log })
-  chain.looks(); if (chain.url) setInterval(() => chain.looks(), 60000).unref()
+  const pages = PAGES?.split(',') ?? [], office = new Office({ folder: process.env.STATE_DIRECTORY || null, seed: process.env.SEED || 'land.json', pages, log })
   const all = cores > 1 && await (await import('./crews.js')).crews(cores, { most, log, office })
   if (all) office.stands = () => { for (const c of all) c.stands() }
-  const how = { office, host, port: PORT ? +PORT : undefined, most, pages: PAGES?.split(',') ?? [] }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log, folder: process.env.STATE_DIRECTORY || null })
-  for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); s.saves?.(); process.exit(0) })
+  const how = { office, host, port: PORT ? +PORT : undefined, most, pages }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log, folder: process.env.STATE_DIRECTORY || null })
+  for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); office.saves.writes(); s.saves?.(); process.exit(0) })
   console.log(`The referee listens on port ${s.port}, on ${cores} ${cores > 1 ? 'cores' : 'core'}`)
 }

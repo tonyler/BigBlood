@@ -24,7 +24,7 @@ VERSION=$(git -C "$HERE" rev-parse --short HEAD)
 cp -r "$HERE/server" "$HERE/src" "$NEW/"; echo "$VERSION" > "$NEW/VERSION"
 cp "$TO/package.json" "$NEW/"
 # The libraries are those the game was tested with: the versions in package-lock.json, no older ones that still lie there.
-for lib in ws three @noble/secp256k1; do
+for lib in ws three; do
   from=${MODULES:-$HERE/node_modules}/$lib; want=$(node -p "require('$HERE/package-lock.json').packages['node_modules/$lib'].version"); has=$(node -p "require('$from/package.json').version" 2>/dev/null || true)
   [ "$has" = "$want" ] || { echo "$lib is ${has:-missing}, tested was $want. Run npm ci first."; exit 1; }
   mkdir -p "$(dirname "$NEW/node_modules/$lib")"; cp -rL "$from" "$NEW/node_modules/$lib"

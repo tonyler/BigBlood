@@ -68,7 +68,7 @@ export class Company {
     // What happened while nobody listened: it says yes or no.
     for (const m of shared.all()) if (!known.has(m.i) || m.h) this.net.send('thing', m)
     if (door > 0) this.door?.(door)
-    arcade?.parts?.()
+    arcade?.parts?.(); this.came?.()
   }
   // The line is gone: what only the referee knows about is over here, and the keys do what they always do.
   alone() { this.sniff.begins(); this.pie.begins(); this.hall.quiz.begins() }

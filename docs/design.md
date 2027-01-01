@@ -12,8 +12,8 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
 - **The page is static** (GitHub Pages, relative addresses, nothing loaded from elsewhere). What counts is
   decided by the referee, [`v3/server/`](multiplayer-limits.md).
 - **Rules know nothing of the picture**, so tests and the referee run them without graphics.
-- **Joining needs a name, nothing else** (owner, 30 December 2026). No e-mail, no account. Only who owns land signs in,
-  with a Keplr wallet; a wallet may also be asked for to enter some mini games or to receive tokens.
+- **Joining needs a name, nothing else** (owner, 30 December 2026). No e-mail, no account. A wallet (Phantom) is only
+  for owning land, for a game or a cup with an entry fee, for receiving a reward, and for keeping one's progress.
 
 ## How it looks
 
@@ -33,7 +33,8 @@ world, meet friends and do silly things together. No campaign, no hunger, no gri
   lying on its side from the start, and nothing asks anybody to turn it.
 - **The start menu is like a console's** (owner, 1 January 2027): resume, a wallet with what one owns, teleport to the village, options, help,
   FAQ on a page of its own, exit to the title. No dressing there: looks change only in the styling shop, Fur & Thread, where most
-  things stay free and a few will be paid for or limited. Who connects a wallet will keep looks and the last place; nobody needs one to play.
+  things stay free and a few will be paid for or limited. Who connects a wallet, here or on the title, keeps name, looks
+  and the last place on every device; nobody needs one to play.
 - **Driving on a phone** (owner, 1 January 2027): left thumb steers, right thumb has gas and brake, in every vehicle the same. What
   ends a ride is one touch, never a long press, and stands far from both thumbs at the top.
 - **On a phone only the controls and the menu button stay on screen** (owner, 1 January 2027). Who is here and the voice chat are in the menu. What
@@ -66,7 +67,7 @@ Being buried is a joke, never the end of the run, and never a way to win.
 
 **Land.** 26 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
 offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, with 1000 play
-tokens for everybody, or with test HUAHUA of the Chihuahua **test** network and a Keplr wallet. In the [Studio](studio.md) owners
+tokens for everybody. Next, a contract on Solana's Devnet keeps who owns what, and the game only reads it (owner). In the [Studio](studio.md) owners
 build whatever they like by telling Claude, with their own key: free shapes, not a fixed kit of walls and roofs (owner).
 
 ## What comes next

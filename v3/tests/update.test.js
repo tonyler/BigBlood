@@ -9,13 +9,13 @@ import { fileURLToPath } from 'node:url'
 
 // server/update.sh, played through with a small server in place of the referee and a service that is only a file:
 // what goes live, and above all what does not.
-const V3 = fileURLToPath(new URL('..', import.meta.url)), LIBS = ['ws', 'three', '@noble/secp256k1']
+const V3 = fileURLToPath(new URL('..', import.meta.url)), LIBS = ['ws', 'three']
 const LOCK = JSON.parse(readFileSync(join(V3, 'package-lock.json'), 'utf8')).packages
 const SERVER = extra => `import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 const version = readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim(), live = process.env.CORES !== '1'
 createServer((q, a) => { ${extra}
-  if (q.url === '/land') { a.end('{"n":7,"owners":{},"plots":{},"deeds":[],"links":{},"orders":{},"works":{}}'); return }
+  if (q.url === '/land') { a.end('{"n":7,"owners":{},"plots":{},"deeds":[],"links":{},"works":{}}'); return }
   a.end(JSON.stringify({ ok: true, version })) }).listen(+process.env.PORT, '127.0.0.1')`
 const free = () => new Promise(yes => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => yes(port)) }) })
 const put = (file, text) => { mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, text) }
