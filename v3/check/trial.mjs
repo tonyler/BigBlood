@@ -54,7 +54,8 @@ const all = {
     await b.until("return s.company.night.now.phase==='open'", 20, 'the guest sees the night'); await b.run("s.company.night.wants('join')")
     if (!must(await pot(a, n => n.pot?.is === 'open', 90), 'the prizes are locked on Solana')) return
     must(await pot(b, n => /ticket is in this browser/.test(n.says), 30), 'the guest plays with a ticket, without a wallet'); say('host paid', (before[0] - await sol(host)).toFixed(6))
-    if (!await a.run('return!!s.company.night.now.me')) await a.run("s.company.night.wants('join')"); await wait(1500); await a.run('s.company.night.goes()')
+    if (!await a.run('return!!s.company.night.now.me')) await a.run("s.company.night.wants('join')"); await wait(1500); await a.until('return !s.company.night.prizes.holds', 60, 'the host may begin')
+    say('before', await a.run('const n=s.company.night;return JSON.stringify([n.now.phase,n.now.count,n.now.by,n.now.pot,n.hosts])')); await a.run('s.company.night.goes()'); await pot(a, n => n.phase === 'play', 75); say('then', await a.run('const n=s.company.night;return JSON.stringify([n.now.phase,n.now.count,n.now.pot,s.arcade.kind,s.arcade.phase,!!s.arcade.away])'))
     for (const p of [a, b]) { await p.until('return s.company.night.now.phase==="play"&&!!s.arcade.away', 90, p.name + ' plays'); await p.run(`const {driver}=await import('${HOME}v3/src/game/kart.js'),r=s.arcade.games.race;window.drives=setInterval(()=>{if(r.stage?.way&&!r.kart.pilot)r.kart.pilot=driver({way:r.stage.way,lane:0,skill:${p === a ? .8 : 1}})},200)`) }
     must(await pot(a, n => n.phase !== 'play', 330), 'the race is over'); for (const p of [a, b]) await p.run('clearInterval(drives)'); say('points', await a.run('return JSON.stringify(s.company.night.now.top)'))
     if (await a.run("return s.company.night.now.phase==='table'")) await a.run('s.company.night.goes()')
