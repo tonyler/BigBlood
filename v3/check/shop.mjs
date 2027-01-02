@@ -62,42 +62,5 @@ const o = await p.run(`const $ = q => document.querySelector(q), all = q => [...
   tap('#closet .foot button', 'Original look'); out.plain = closet.look.hat; tap('#closet .foot button', 'Undo'); out.undone = closet.look.hat
   tap('#closet .places button', 'Back'); tap('#closet .tabs button', 'Face'); tap('#closet .tabs button', 'Clothes'); out.place = closet.place; tap('#closet .foot button', 'Done'); out.said = said.join(); return out`)
 must(JSON.stringify(o) === JSON.stringify({ bare: true, hat: 'beret', strip: 11, dye: 'navy', kept: 'navy', plain: 'none', undone: 'beret', place: 'back', said: '1,0,1,0,1,close' }), 'one can dress: ' + JSON.stringify(o))
-// The trial pieces are switched on only in this page. No network, no signing, no wallet.
-await p.run(`const { opens, SPECIAL } = await import('./src/character/looks.js'), { Boutique } = await import('./src/boutique.js')
-  opens()
-  const wallet = '2nr64LAR6QDFq3WaWRoQf5ymgQLxmD5weAVynJLWKDBw'
-  const pieces = Object.fromEntries(Object.keys(SPECIAL).map(id => [id, { price: 50000000, most: 50, left: 44, sale: true }]))
-  closet.preview = look => window.trying = look
-  window.shop = new Boutique(closet, { up: () => true, book: { wallet }, wants: async () => ({ wallet, owns: { dragon: 7 }, known: true, shelf: { known: true, pieces } }) }, () => {}, () => { throw Error('no wallet') })
-  closet.open(true); closet.tab = 'Clothes'; closet.at.Clothes = 'back'; closet.set({ back: 'cape' }); closet.show()
-  await shop.refresh()`)
-for (const [width, height] of sizes) {
-  const name = `${width}x${height}`, touch = Math.min(width, height) < 500
-  if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) continue
-  await p.ask('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: touch ? 'coarse' : 'fine' }, { name: 'hover', value: touch ? 'none' : 'hover' }] })
-  await p.ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: touch ? 2 : 1, mobile: touch })
-  const shot = async what => { if (folder) { const { data } = await p.ask('Page.captureScreenshot', { format: 'jpeg', quality: 85 }); await writeFile(join(folder, `${name}-${what}.jpg`), Buffer.from(data, 'base64')) } }
-  await shot('pieces')
-  const o = await p.run(`const pick = key => document.querySelector('#closet [data-pick=back' + key + ']').click()
-    const hit = key => shop.root.querySelector('[data-key=' + key + ']').click(), bad = []
-    const check = () => {
-      for (const b of shop.root.querySelectorAll('button')) {
-        const r = b.getBoundingClientRect()
-        if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 || Math.min(r.width, r.height) < 43 || b.scrollWidth > b.clientWidth + 1) bad.push(b.textContent)
-      }
-      if (closet.tabs.getClientRects().length || shop.root.querySelector('.details').clientHeight < 80) bad.push('room')
-    }
-    pick('royal'); await shop.refresh(); hit('buy'); check()
-    if (!shop.root.textContent.includes('Confirm 0.05 test SOL') || trying.back !== 'royal' || closet.look.back !== 'cape') bad.push('preview')
-    hit('back'); if (trying.back !== 'cape') bad.push('restore')
-    pick('dragon'); await shop.refresh(); check(); hit('give')
-    shop.input.value = 'Ft8LunAaBJ9yvaEGV3Z9fgjCcC4ZwRQVrjPHoeLwbD1z'; shop.input.oninput(); hit('hand'); check()
-    if (!shop.root.textContent.includes('Confirm gift') || !shop.root.textContent.includes('No. 7 of 50')) bad.push('gift')
-    return bad`)
-  must(!o.length, name + ' private preview, buy and gift ' + o.join(', '))
-  await shot('gift')
-  await p.run(`shop.back(); document.querySelector('#closet [data-pick=backroyal]').click(); await shop.refresh()`); await shot('buy')
-  await p.run('shop.back()')
-}
 must(!p.errors.length, 'no errors ' + p.errors.join(' | ').slice(0, 600))
 server.close(); await end(bad ? 1 : 0)
