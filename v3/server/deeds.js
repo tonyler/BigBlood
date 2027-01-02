@@ -1,0 +1,123 @@
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { bytes } from '../src/game/chain.js'
+import { Book, HOUSE } from '../src/game/land.js'
+import { readDeed, stand, trouble } from '../src/game/deeds.js'
+import { readTransaction, toSign } from '../src/game/pot.js'
+import { PLOTS } from '../src/world/plots.js'
+import { agreed } from './chain.js'
+import { Registry } from './registry.js'
+import { Solana } from './solana.js'
+
+// When land is kept on Solana and not in the office's own book (LAND=chain, see serve.js), this is the desk in between. The
+// contract says whose a plot is and what it costs; here that is put into the words of the book, papers are handed out to be
+// signed, and what comes back is sent on. It has no key and no money. What is built stays the office's own affair.
+//
+// Solana may be silent for a while. Then no land changes hands, and nothing that was built is packed away: a rent may have
+// been made longer without anybody here hearing of it. The last picture is written down, so that a new start knows it too.
+const LOOKS = 15, KNOWN = 60, NEAR = 600                      // seconds: between two looks, until a picture is too old to trade by, and to build by
+const LAG = 60                                                // what is seen can be as much behind, so a rent is over only when a picture from so long afterwards says so
+const LIFE = 300, EACH = 5, HOME = 10, ALL = 40               // how long a paper and the end of a deed are remembered; papers in a minute for one wallet, from one address, and in all
+const SAYS = new Set(['let', 'gone', 'changed', 'yours', 'long', 'paused', 'poor'])
+const thing = v => v !== null && typeof v === 'object' && !Array.isArray(v)
+
+// The book of the office with the land as it is on Solana. All else in it stays as it was, and so does what is written down.
+class Kept extends Book {
+  constructor(old, deeds) { super(old); this.chained = deeds }
+  // The file is made from fields by name (Office.text), so `chained` is never in it.
+  at(id, now) { return this.chained.at(id, super.at(id, now), now) }
+  // All plots are in the list: on the chain each has a price of its own.
+  shows(who, now) {
+    const all = Object.create(this, { plots: { value: Object.fromEntries(PLOTS.map(({ id }) => [id, this.plots[id]])) } }), seen = super.shows.call(all, who, now)
+    for (const [id, s] of Object.entries(seen.plots)) { const { turn, early } = this.at(id, now); Object.assign(s, { turn, ...early && { early } }) }
+    return seen
+  }
+}
+
+export class Deeds {
+  // `registry` reads, `chain` sends (solana.js). `changed` is told after every new picture.
+  constructor({ registry, chain = registry.chain, folder = null, clock = () => Date.now() / 1000, log = () => {} }) {
+    Object.assign(this, { registry, chain, file: folder && join(folder, 'deeds.json'), clock, log, kept: null, written: 0, papers: new Map(), going: new Map(), asked: [], changed: () => {} })
+    try { const k = JSON.parse(readFileSync(this.file, 'utf8')); if (Number.isFinite(k.at) && thing(k.plots) && Object.values(k.plots).every(thing)) this.kept = k } catch { /* none yet */ }
+  }
+  starts() { this.looks(); this.timer = setInterval(() => this.looks(), LOOKS * 1000); this.timer.unref(); return this }
+  async looks() { const now = await this.registry.fresh(); if (now) this.keeps(now); this.changed(); return !!now }
+
+  takes(book) { return new Kept(book, this) }
+
+  // ---- What is known ----
+  // `last` can be from before the start, and as old as it likes. `known`: fresh enough to trade by.
+  get last() { return this.registry.last ?? this.kept }
+  get age() { return this.last ? Math.max(0, this.clock() - this.last.at) : Infinity }
+  get known() { return !!this.registry.last && this.age < KNOWN }
+  get near() { return this.age < NEAR }
+  // The moment for which it is certain whose rent is over; null when there was never a picture.
+  get when() { return this.last && this.last.at - LAG }
+  // How it stands with a plot, in the words of the book. Here, and only here, the two are translated: the game is null there and
+  // HOUSE here, "not on offer" 0 there and null here, and prices are lamports. `old`: what the book itself says. Land of somebody
+  // who was here before is the game's on the chain, with no price, until it is handed over: so long the book counts.
+  at(id, old, now) {
+    const c = this.last?.plots[id], early = old.owner !== HOUSE || old.guest
+    if (!c || !c.owner && !c.guest && !c.sale && !c.rent) return { ...old, sale: null, rent: null, turn: c?.turn ?? 0, ...early && { early: 1 } }
+    const s = stand(c, now)
+    return { owner: s.owner ?? HOUSE, sale: s.sale || null, rent: s.rent || null, guest: s.guest, until: s.until, turn: s.turn }
+  }
+  // For a page: is there an answer, a pause, and what became of the deed this wallet signed.
+  shows(wallet) { const g = this.going.get(wallet); return { known: this.known, ...this.last?.book?.paused && { paused: 1 }, ...g && { deed: { do: g.do, plot: g.plot, how: g.how } } } }
+  health() { return { known: this.known, age: this.last ? Math.round(this.age) : null, plots: Object.keys(this.last?.plots ?? {}).length, writing: [...this.going.values()].filter(g => g.how === 'writing').length } }
+
+  // ---- A deed ----
+  // `who`: the wallet this browser has shown; `ask`: as `deal` in deeds.js has it; `home`: the address it comes from.
+  async paper(who, ask, home) {
+    const now = this.clock()
+    for (const [k, p] of this.papers) if (now - p.at > LIFE) this.papers.delete(k)
+    for (const [k, g] of this.going) if (g.how !== 'writing' && now - g.at > LIFE) this.going.delete(k)
+    if (this.going.get(who)?.how === 'writing') return { no: 'writing' }
+    this.asked = this.asked.filter(a => now - a.at < 60)
+    const of = (key, v) => this.asked.filter(a => a[key] === v).length
+    if (this.asked.length >= ALL || of('who', who) >= EACH || home && of('home', home) >= HOME) return { no: 'slowly' }
+    this.asked.push({ who, home, at: now })
+    const p = await this.registry.paper(who, ask)
+    // Of an address nobody uses it has to say something else than of the player's own wallet.
+    if (typeof p === 'string') return { no: p === 'no wallet' && ask.do === 'give' ? 'nobody' : p }
+    this.papers.set(who, { does: ask.do, plot: ask.plot, says: JSON.stringify(readDeed(bytes(p.tx))), until: p.until, at: now })
+    return { paper: { tx: p.tx, sum: p.sum } }
+  }
+  // The same paper, signed. It counts once, whatever becomes of it. Answers in one word why it is not sent, or null: then it is on its way.
+  send(who, text) {
+    const p = this.papers.get(who); this.papers.delete(who)
+    if (!p) return 'late'
+    let tx = null
+    try { tx = typeof text === 'string' && text.length < 1700 ? bytes(text) : null } catch { /* no letters of ours */ }
+    const deed = tx && readDeed(tx)
+    // A wallet may add how much work it can be, and nothing else.
+    if (!deed || JSON.stringify(deed) !== p.says) return 'other paper'
+    if (!agreed(who, toSign(tx), readTransaction(tx).signatures[0])) return 'not signed'
+    const one = { do: p.does, plot: p.plot, how: 'writing', at: this.clock() }
+    this.going.set(who, one)
+    this.carries(one, tx, p.until).catch(e => { one.how = 'not sure'; this.log('trouble', 'a deed: ' + e.message) })
+    return null
+  }
+  async carries(one, tx, until) {
+    const end = await this.chain.send(tx, until)
+    // First it is seen on the land itself, and then it is said that it is done.
+    for (let i = 0; i < 8 && end.how !== 'old' && !(this.registry.last?.slot >= (end.slot ?? 0) && this.registry.last.at > one.at); i++) if (!await this.looks()) await this.chain.sleep(2)
+    const word = end.how === 'refused' ? trouble(end.err) ?? (/Fund|AccountNotFound/.test(JSON.stringify(end.err)) ? 'poor' : '') : ''
+    one.at = this.clock()
+    one.how = end.how === 'done' ? 'done' : end.how === 'old' ? 'late' : end.how === 'not known' ? 'not sure' : word === 'no wallet' && one.do === 'give' ? 'nobody' : SAYS.has(word) ? word : 'said no'
+    this.log('land', `${one.do} on the chain: ${one.how}`)
+  }
+
+  // ---- Written down ----
+  // At once when land has changed, and otherwise now and then.
+  keeps(now) {
+    if (!this.file || now.at - this.written < KNOWN && JSON.stringify(now.plots) === this.was) return
+    this.written = now.at; this.was = JSON.stringify(now.plots)
+    try { writeFileSync(this.file + '.new', JSON.stringify(now) + '\n'); renameSync(this.file + '.new', this.file) } catch (e) { this.log('trouble', 'the picture of the land: ' + e.message) }
+  }
+}
+// All of it, for the plots of the game. `rpc`: who answers for Solana; `fetch`: only for tests.
+export function deeds({ rpc, folder, log = () => {}, fetch }) {
+  const registry = new Registry({ ids: PLOTS.map(p => p.id), chain: new Solana({ rpc, fetch }), says: what => log('land', what) })
+  return new Deeds({ registry, folder, log }).starts()
+}

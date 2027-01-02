@@ -100,11 +100,15 @@ export async function serve({ slow, valley, log, most, folder, office = new Offi
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // As many processes as the server gives it cores; with one, all is done here.
-  const { HOST: host, PORT, PAGES, MOST, CORES } = process.env, log = (...a) => console.log(new Date().toISOString(), ...a), cores = max(1, min(8, +CORES || availableParallelism())), most = MOST ? +MOST : undefined
-  const pages = PAGES?.split(',') ?? [], office = new Office({ folder: process.env.STATE_DIRECTORY || null, seed: process.env.SEED || 'land.json', pages, log })
+  const { HOST: host, PORT, PAGES, MOST, CORES, LAND = 'tokens', RPC } = process.env, log = (...a) => console.log(new Date().toISOString(), ...a), cores = max(1, min(8, +CORES || availableParallelism())), most = MOST ? +MOST : undefined
+  // Where land is kept. `tokens`: in the office's own book, for play tokens. `chain`: on Solana's Devnet, for its test money. `watch`:
+  // as with tokens, and the health page tells how well Solana answers. `RPC`: who answers for it, if not its own public server.
+  if (!['tokens', 'watch', 'chain'].includes(LAND)) throw Error('LAND is tokens, watch or chain')
+  const folder = process.env.STATE_DIRECTORY || null, watches = LAND === 'tokens' ? null : (await import('./deeds.js')).deeds({ rpc: RPC, folder, log })
+  const pages = PAGES?.split(',') ?? [], office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds: LAND === 'chain' ? watches : null, watches })
   const all = cores > 1 && await (await import('./crews.js')).crews(cores, { most, log, office })
   if (all) office.stands = () => { for (const c of all) c.stands() }
-  const how = { office, host, port: PORT ? +PORT : undefined, most, pages }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log, folder: process.env.STATE_DIRECTORY || null })
+  const how = { office, host, port: PORT ? +PORT : undefined, most, pages }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log, folder })
   for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); office.saves.writes(); s.saves?.(); process.exit(0) })
   console.log(`The referee listens on port ${s.port}, on ${cores} ${cores > 1 ? 'cores' : 'core'}`)
 }
