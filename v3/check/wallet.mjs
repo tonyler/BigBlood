@@ -18,7 +18,7 @@ const key=crypto.subtle.importKey('pkcs8',Uint8Array.from(${JSON.stringify([...s
 const asks=async()=>{window.__asked++;if(how==='no')throw Error('User rejected the request.');if(how==='mute')await new Promise(()=>{})}
 const w={version:'1.0.0',name,icon,chains,accounts:[],features:{'standard:connect':{version:'1.0.0',async connect(){await asks();return{accounts:[account]}}},'standard:disconnect':{version:'1.0.0',async disconnect(){window.__left=name}},
 'solana:signMessage':{version:'1.1.0',async signMessage({message}){window.__letter=new TextDecoder().decode(message);return[{signedMessage:message,signature:new Uint8Array(await crypto.subtle.sign('Ed25519',await key,message))}]}},
-'solana:signTransaction':{version:'1.0.0',supportedTransactionVersions:['legacy',0],async signTransaction({transaction,chain}){window.__sent.push([chain,[...transaction]]);return[{signedTransaction:Uint8Array.of(...transaction,9)}]}}}}
+'solana:signTransaction':{version:'1.0.0',supportedTransactionVersions:['legacy',0],async signTransaction({transaction,chain}){window.__sent.push([chain,[...transaction]]);return[{signedTransaction:Uint8Array.of(...transaction,9)}]}}}}}
 const e=()=>new CustomEvent('wallet-standard:register-wallet',{detail:({register})=>register(w)});addEventListener('wallet-standard:app-ready',({detail})=>detail.register(w));dispatchEvent(e())}`
 try {
   const place = await serve({ port: +(process.env.PORT ?? 0), most: 4, slow: true, hand }), judge = place.judges[0], { office } = place, p = await page('low', '', `http://127.0.0.1:${place.port}/`)

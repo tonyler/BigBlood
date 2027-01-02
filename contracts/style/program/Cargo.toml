@@ -1,0 +1,26 @@
+[package]
+name = "sunvale_style"
+version = "1.0.0"
+description = "Who owns the special clothes of Sunvale (Solana Devnet, test SOL)"
+edition = "2021"
+publish = false
+
+# Only what goes on the chain. With "lib" beside it cargo leaves out the last step of making it small, and that is 26 KB.
+# The trials, which need to look inside, take the same source by way of trials/view.
+[lib]
+crate-type = ["cdylib"]
+name = "sunvale_style"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = "=1.2.2"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))', 'cfg(feature, values("anchor-debug", "custom-heap", "custom-panic"))'] }

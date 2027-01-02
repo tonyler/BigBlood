@@ -118,7 +118,7 @@ export class Land {
   // Buttons are drawn anew with everything else; whoever stood on one stands on it again.
   draw() {
     this.seen = this.sees()
-    const at = document.activeElement, key = this.root.contains(at) ? at.dataset.key : null, top = this.list?.scrollTop, left = this.list?.scrollLeft, low = this.box?.scrollTop
+    const at = document.activeElement, key = this.root.contains(at) ? at.dataset.key : null, top = this.list?.scrollTop, low = this.box?.scrollTop
     const head = el('header'), name = el('div', 'name'), tabs = el('div', 'tabs'), body = el('div', 'body'), list = this.list = el('div', 'cards')
     name.append(el('strong', '', 'Home Turf'), el('span', '', 'Land to buy and to rent, for play tokens'))
     for (const t of Object.keys(TABS)) { const b = button(t, () => { this.tab = t; const some = this.some(); if (some.length && !some.includes(this.plot)) this.picks(some[0]); this.draw() }); b.setAttribute('aria-pressed', t === this.tab); tabs.append(b) }
@@ -133,7 +133,7 @@ export class Land {
     } else list.append(el('p', 'none', 'The office is closed: this valley has no connection at the moment. All land stays with whoever has it. Come back in a while.'))
     body.append(list, this.box = this.purse ? this.shows() : this.detail())
     this.root.replaceChildren(head, body)
-    list.scrollTop = top; list.scrollLeft = left; this.box.scrollTop = low
+    list.scrollTop = top; this.box.scrollTop = low
     if (this.words) this.box.querySelector('.said')?.scrollIntoView({ block: 'nearest' })
     if (key) [...this.root.querySelectorAll('button')].find(b => b.dataset.key === key && !b.disabled)?.focus({ preventScroll: true })
   }

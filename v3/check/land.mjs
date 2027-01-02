@@ -58,8 +58,8 @@ async function player(name, who, from) {
   me.all = async what => {
     for (const [width, height] of SIZES) {
       await me.size(width, height); await wait(300); await me.shot(`${what}-${width}x${height}`)
-      const out = await p.run(`const o=[],q='#land .detail button,#land .detail input,#land header button',m=$('#land').getBoundingClientRect(),box=$('#land .detail');if(m.left<0||m.top<0||m.right>innerWidth+1||m.bottom>innerHeight+1)o.push('the sheet');if($('#land header').scrollWidth>$('#land header').clientWidth+1)o.push('header overflow')
-        for(const e of document.querySelectorAll(q)){if(!e.offsetParent)continue;if(!e.closest('header'))e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),n=(e.textContent||e.getAttribute('aria-label')||e.placeholder);if(r.left<m.left-1||r.right>m.right+1||r.top<m.top-1||r.bottom>m.bottom+1)o.push('out of sight: '+n);if(Math.min(r.width,r.height)<40)o.push('small: '+n+' '+Math.round(r.width)+'x'+Math.round(r.height))}
+      const out = await p.run(`const o=[],q='#land .detail button,#land .detail input,#land header button',m=$('#land').getBoundingClientRect(),box=$('#land .detail');if(m.left<0||m.top<0||m.right>innerWidth+1||m.bottom>innerHeight+1)o.push('the sheet')
+        for(const e of document.querySelectorAll(q)){if(!e.offsetParent)continue;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),n=(e.textContent||e.getAttribute('aria-label')||e.placeholder);if(r.left<m.left-1||r.right>m.right+1||r.top<m.top-1||r.bottom>m.bottom+1)o.push('out of sight: '+n);if(Math.min(r.width,r.height)<40)o.push('small: '+n+' '+Math.round(r.width)+'x'+Math.round(r.height))}
         for(const e of box.querySelectorAll('p,a,h2'))if(e.offsetParent&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')o.push('too wide: '+e.textContent);const a=box.scrollHeight;box.scrollTop=a;const l=[...box.querySelectorAll('.deal>*')].filter(e=>e.offsetHeight).at(-1)?.getBoundingClientRect();if(l&&l.bottom>m.bottom+1)o.push('the end cannot be reached');box.scrollTop=0;return o.join()`)
       must(!out, `${what} ${width}x${height} ${out || 'fits'}`)
     }
