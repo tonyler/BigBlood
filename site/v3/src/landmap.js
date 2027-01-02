@@ -4,7 +4,6 @@ import { HOUSES, box, paving, street } from './world/plan.js'
 import { flora } from './world/flora.js'
 import { KIND } from './world/plants.js'
 import { PLOTS } from './world/plots.js'
-import { DEAREST } from './game/land.js'
 
 // A plot of land and what lies round it, drawn as a map on paper: north is up, and the inks are those of
 // the pictures in the shops (games.js). The ground is asked for every few metres and what lies between is
@@ -98,5 +97,3 @@ export function claims(g, p, colour) {
 // ---- In words and numbers ----
 const SIDES = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']
 export const where = p => { const x = (p.at[0] + p.at[2]) / 2, z = (p.at[1] + p.at[3]) / 2 - 106; return `${round(hypot(x, z) / 10) * 10} m ${SIDES[(round(atan2(z, x) / PI * 4) + 8) % 8]} of the village square` }
-// A price one can count to: small steps for small ones.
-export const steps = (v, way) => { const at = way > 0 ? v : v - 1, by = at < 20 ? 1 : at < 100 ? 5 : at < 500 ? 10 : at < 2000 ? 50 : at < 10000 ? 500 : 5000; return max(1, min(DEAREST, way > 0 ? (floor(v / by) + 1) * by : (ceil(v / by) - 1) * by)) }
