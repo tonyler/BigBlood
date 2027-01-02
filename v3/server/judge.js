@@ -85,6 +85,34 @@ export class Judge {
     this.notes = []                    // what was refused, for whoever looks after the place
   }
   note(p, what, ...more) { p.refused[what] = (p.refused[what] ?? 0) + 1; this.notes.push([+this.clock().toFixed(2), p.id, what, ...more]); if (this.notes.length > 5000) this.notes.splice(0, 1000) }
+  // Somebody nobody has seen yet, in the market, where everybody begins.
+  fresh() {
+    const { world } = this
+    const own = world.walls.slice()
+    own.blocks = world.walls.blocks
+    const w = new Walker(own), turn = randomBytes(2).readUInt16LE() / 65536 * 6.28
+    Object.assign(w, world.start); w.x += Math.cos(turn); w.z += Math.sin(turn); w.foot = ground(w.x, w.z, w.foot)
+    // Its own run over the village's parkour, on platforms that are there for all.
+    const run = Object.assign(Object.create(world.course), { running: false, ready: false, fallen: false, flag: 0, time: 0, best: 1, last: 0, safe: 0, events: [] })
+    return { id: randomBytes(6).toString('hex'), key: randomBytes(12).toString('hex'), w, run, spots: new Spots(world.town), trees: new Thicket(own), strikes: 0, refused: {}, fixed: 0, walked: 0, since: this.clock(), look: null, era: -1 }
+  }
+  // Another referee takes over (gate.js). What it needs to know of who is here, or may be back in a moment: the secret of its page, and where
+  // it was. What it carried lies in the village again, and a round that was played is over.
+  packs() {
+    for (const id of [...this.players.keys()]) this.leave(id, true)
+    return [...this.naps.values()].map(({ p }) => ({ key: p.key, at: (p.game?.home ?? p.firm ?? [p.place.x, p.place.foot, p.place.z, p.w.yaw]).map(short), came: !!p.came }))
+  }
+  // And these are still expected here. A place that is no place any more is the market.
+  expects(list) {
+    for (const { key, at, came } of list) {
+      if (typeof key !== 'string' || !key || this.naps.has(key) || this.naps.size >= this.most) continue
+      const p = this.fresh(), to = Array.isArray(at) && at.length === 4 && finite(...at) && footing(this.world.walls.blocks, at)
+      p.key = key; p.came = came === true && !!to
+      if (to) { Object.assign(p.w, { x: to.x, foot: to.foot, z: to.z, yaw: at[3] }); put(p.w, { ...state(p.w), slip: null, climb: null }) }
+      p.place = { x: p.w.x, foot: p.w.foot, z: p.w.z }
+      this.naps.set(key, { p, until: this.clock() + RULES.nap })
+    }
+  }
   // `key`: what this page was told when it was here a moment ago. Then it comes back to its place.
   join(name, key = '', home = null) {
     this.wake(this.clock())
@@ -96,16 +124,7 @@ export class Judge {
     if (this.players.size + (nap ? 0 : this.naps.size) >= this.most) return null
     const used = new Set([...this.players.values()].map(o => o.no))
     this.naps.delete(key)
-    let p = nap?.p
-    if (!p) {
-      const own = world.walls.slice()
-      own.blocks = world.walls.blocks
-      const w = new Walker(own), turn = randomBytes(2).readUInt16LE() / 65536 * 6.28
-      Object.assign(w, world.start); w.x += Math.cos(turn); w.z += Math.sin(turn); w.foot = ground(w.x, w.z, w.foot)
-      // Its own run over the village's parkour, on platforms that are there for all.
-      const run = Object.assign(Object.create(world.course), { running: false, ready: false, fallen: false, flag: 0, time: 0, best: 1, last: 0, safe: 0, events: [] })
-      p = { id: randomBytes(6).toString('hex'), key: randomBytes(12).toString('hex'), w, run, spots: new Spots(world.town), trees: new Thicket(own), strikes: 0, refused: {}, fixed: 0, walked: 0, since: this.clock(), look: null, era: -1 }
-    }
+    const p = nap?.p ?? this.fresh()
     const now = this.clock(); let no = 1
     while (used.has(no)) no++
     Object.assign(p, { no, name: plain(name), home, deed: null, next: 0, expect: 0, asked: 0, era: p.era + 1, hard: p.era + 1, lost: false, due: null, lag: 0.05, trip: undefined, echo: null, queue: [], credit: p.credit ?? RULES.saved, at: p.at ?? now, prompt: now, ride: null, cord: null, seat: null, picture: null, seen: now, moves: 0, looked: now + 5, place: { x: p.w.x, foot: p.w.foot, z: p.w.z } })

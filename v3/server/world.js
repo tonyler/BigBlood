@@ -19,6 +19,9 @@ export function world() {
   const { records, walls: timber } = grow(planted.subarray(0, plant(planted, shade) * 8))
   dig()
   const town = village(), posts = town.folk.filter(f => !f.doing?.sit).map(({ at: [x, y, z] }) => [x - 0.12, z - 0.12, x + 0.12, z + 0.12, y, y + 0.9, 0, 0])
+  // The picture of the village, 80 MB that nobody looks at here. The page lets go of it as well, once it is on the graphics chip.
+  town.houses = town.street = town.ruins = null
+  for (const sign of town.signs) sign.kit = null
   const walls = new Float32Array([...timber, ...socketWalls(), ...new Float32Array(SPARE * 7)])
   walls.blocks = new Blocks([...town.solids, ...posts])
   walls.crowns = new Crowns(records)

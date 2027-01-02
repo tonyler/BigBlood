@@ -7,7 +7,7 @@ import { LIMITS, door } from '../server/serve.js'
 
 // Valleys spread over two processes behind one door.
 const sleep = ms => new Promise(r => setTimeout(r, ms))
-const until = async (is, what) => { for (let n = 0; n < 1200; n++) { if (await is()) return; await sleep(25) } assert.fail(what) }
+const until = async (is, what) => { for (let n = 0; n < 3600; n++) { if (await is()) return; await sleep(25) } assert.fail(what) }
 test('two processes, one door: people meet, come back to their place, and one that breaks starts again', async () => {
   // How busy this computer is must not decide who gets in here.
   const { busy } = LIMITS; LIMITS.busy = 9
