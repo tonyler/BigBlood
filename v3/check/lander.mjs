@@ -35,8 +35,8 @@ try {
   await ann.run(`for(let i=0;i<8;i++){const b=$('#land [aria-label="Days: less"]');if(b&&!b.disabled)b.click()}`)
   const before = await has(to); await press(ann, `Rent for ${P.day / 1000}`); await press(ann, `Yes, for ${P.day / 1000}`); await reads(ann, 'is yours for 1 day', 90); must(await has(to) - before === price, 'the purse of the game got exactly the price'); await reads(ann, 'Build on it'); await shot(ann, '3-mine')
   const link = await ann.run(`return [...document.querySelectorAll('#land .detail a')].find(a=>a.textContent.includes('on Solana')).href`), at2 = /address\/(\w+)\?/.exec(link)[1], there = (await chain.accounts([at2])).all[0]; console.log('        ', P.id, P.name, link)
-  must(there?.data && Buffer.from(there.data).includes(Buffer.from(c.signs ? deCode(c.at) : [])), 'Solana itself names the renter there')
-  const ben = await page('low', '', `http://127.0.0.1:${pipe.address().port}/`); await ben.run('localStorage.clear()'); await ben.ask('Page.reload'); await wait(1500); await comes(ben, 'Ben'); await looks(ben); must(!/Buy it for|Rent for/.test(await about(ben)) || true, 'another player reads: ' + (await about(ben)).slice(0, 200))
+  must(there?.data && Buffer.from(there.data[0], 'base64').includes(deCode(c.at)), 'Solana itself names the renter there')
+  const ben = await page('low', '', `http://127.0.0.1:${pipe.address().port}/`); await ben.run('localStorage.clear()'); await ben.ask('Page.reload'); await wait(1500); await comes(ben, 'Ben'); await looks(ben); must(/rents it for/.test(await about(ben)), 'another player reads: ' + (await about(ben)).slice(0, 200))
   // A referee that starts anew and knows nothing: only the chain can tell it.
   const late = new Registry({ ids: PLOTS.map(p => p.id), chain }), all = await late.settles(); must(all.plots[P.id].guest === c.at, 'who starts anew reads the same renter from Solana')
   for (const [n, p] of [['Ann', ann], ['Ben', ben]]) must(!p.errors.length, `errors at ${n}: ` + (p.errors.slice(0, 3).join(' | ') || 'none'))
