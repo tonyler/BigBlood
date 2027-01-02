@@ -7,10 +7,10 @@ const { writeFileSync } = await import('node:fs'), { hand } = await import('../s
 const { randomBytes } = await import('node:crypto'), { Deeds } = await import('../server/deeds.js'), { Registry } = await import('../server/registry.js'), { Solana } = await import('../server/solana.js'), { devnet, purse } = await import('../tests/devnet.js'), { wallet } = await import('./purse.mjs'), { Buildings, keyIn } = await import('../server/buildings.js')
 within(45)
 const REX = purse(randomBytes(32)), BO = purse(randomBytes(32)), net = await devnet({ rich: [REX.at, BO.at] }), chain = new Solana({ fetch: net.fetch }), buildings = new Buildings({ chain, key: keyIn(null) }), has = (who = REX.at) => net.has.get(who)
-net.office ??= buildings.me; net.has.set(buildings.me, 1e8); const deeds = new Deeds({ registry: new Registry({ ids: PLOTS.map(p => p.id), chain }), buildings }).starts(); buildings.starts()
+net.office ??= buildings.me; net.has.set(buildings.me, 1e8); const deeds = new Deeds({ registry: new Registry({ ids: PLOTS.map(p => p.id), chain }), buildings }).starts();
 // Where a page asks Solana itself, it asks the made-up one: by way of this server, and nobody notices.
 const solana = async (q, r) => { let body = ''; for await (const c of q) body += c; const a = await net.fetch('', { method: 'POST', body }); r.writeHead(200, { 'content-type': 'application/json' }).end(await a.text()) }
-const office = new Office({ deeds }), wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms))
+const office = new Office({ deeds }), wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)); buildings.starts()
 const say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a), must = (ok, what) => { say(ok ? 'fine:  ' : 'BROKEN:', what); if (!ok) wrong.push(what) }
 const HEADS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, asked = []
 // It answers from the page's own address: the page may talk to nobody else but the real one (scripts/guard.mjs).
