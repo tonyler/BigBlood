@@ -41,8 +41,8 @@ export function framed(key, word) {
   return i < 0 ? '' : `${i % WIDE / (WIDE - 1) * 100}% ${Math.floor(i / WIDE) / Math.max(1, high - 1) * 100}%`
 }
 // From where a place is looked at: how near, 0 to 1, how high above the ground, and from behind if it is the back.
-const VIEWS = { hat: [0.9, 0.88], glasses: [1, 0.84], neck: [0.9, 0.66], top: [0.55, 0.56], bottom: [0.6, 0.42], shoes: [0.9, 0.3], back: [0.45, 0.58] }
-const PLAIN = [0, 0.60], FACE = [1, 0.84]
+const VIEWS = { hat: [0.9, 0.88], glasses: [1, 0.84], neck: [0.9, 0.66], top: [0.55, 0.56], bottom: [0.6, 0.42], shoes: [0.9, 0.3], back: [0.6, 0.58] }
+const PLAIN = [0.3, 0.58], FACE = [1, 0.84]
 
 export class Closet {
   // `wear` is called with every new look, `close` when the player is done, `turns(from)` when the dog shall be seen from

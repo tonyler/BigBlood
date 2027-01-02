@@ -226,3 +226,13 @@ test('BUDGET: a dressed Huahua is no heavier than one could be before there were
   const cells = [0.018, 0.045], count = (look, cell) => dress(tidy(look), cell).index.length / 3, bare = cells.map(c => count({}, c)), skirt = cells.map((c, i) => count({ bottom: 'skirt' }, c) - bare[i])
   for (const [part, words] of Object.entries({ hat: ['beret', 'daisies', 'wizard'], glasses: ['hearts'], neck: ['bow'], top: ['jumper', 'flowery'], shoes: ['sneakers', 'slippers'], back: ['cape', 'satchel', 'wings'] })) for (const word of words) cells.forEach((c, i) => { const more = count({ [part]: word }, c) - bare[i]; assert.ok(more <= skirt[i], `${word} adds ${more}, a skirt ${skirt[i]}`) })
 })
+test('before the mirror the dog turns round, and the eye goes near to what is chosen', () => {
+  const walker = { x: 0, z: 0, foot: ground(0, 0), eye: ground(0, 0) + 0.82, yaw: 0, pitch: 0, low: 0 }, watch = new Watch(new Float32Array())
+  watch.open(walker)
+  const film = sight => { for (let i = 0; i < 90; i++) { watch.sees(sight, 1 / 60); watch.update(walker, 1 / 60) } return { x: watch.x, z: watch.z, eye: watch.eye, far: Math.hypot(watch.x - walker.x, watch.z - walker.z), to: Math.cos(watch.swivel - watch.facing) } }
+  const front = film([0.3, 0.58]); watch.turns(1); const back = film([0.3, 0.58])
+  assert.ok(front.to > 0.99 && back.to < -0.8, 'its back is seen'); assert.ok(Math.hypot(front.x - back.x, front.z - back.z) < 0.01, 'the eye stays in its place')
+  watch.turns(0); const hat = film([0.9, 0.88]); assert.ok(hat.to > 0.99 && hat.far < front.far - 0.3 && hat.eye > front.eye + 0.2)
+  // Whoever has turned it three times round does not wait for it to turn back three times.
+  watch.turn = 6 * Math.PI + 1; watch.turns(0); assert.ok(Math.abs(watch.goal - watch.turn) <= Math.PI)
+})

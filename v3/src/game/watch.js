@@ -124,7 +124,7 @@ export class Watch {
       pitch += (tilt - pitch) * o
     }
     if (f > 0) {
-      const face = this.facing + PI + this.turn, [dx, dy, dz] = look(face, -0.07 + 0.03 * this.near), far = 2.15 - 0.95 * this.near, high = walker.foot + this.aim, side = (0.17 * far + 0.02) * clamp(this.aspect ?? 1.8, 1, 2.6) * this.share / 0.47
+      const face = this.facing + PI, [dx, dy, dz] = look(face, -0.07 + 0.03 * this.near), far = 2.15 - 0.95 * this.near, high = walker.foot + this.aim, side = (0.17 * far + 0.02) * clamp(this.aspect ?? 1.8, 1, 2.6) * this.share / 0.47
       const clear = room(this.walls, walker.x, high, walker.z, -dx, -dy, -dz, far)
       const [sx, sy, sz] = this.toward([walker.x - dx * clear, high - dy * clear, walker.z - dz * clear], [walker.x - dx * clear + side * cos(face), high - dy * clear, walker.z - dz * clear + side * sin(face)])
       let turn = (face - yaw) % (2 * PI)
@@ -132,8 +132,9 @@ export class Watch {
       x += (sx - x) * f; y += (sy - y) * f; z += (sz - z) * f
       yaw += turn * f; pitch += (-0.07 - pitch) * f
     }
-    // The dog turns to its place in front of the mirror, so to say.
-    let swivel = (this.facing - walker.yaw) % (2 * PI)
+    // The dog turns to its place in front of the mirror, so to say, and turns there to be seen from all sides: would the eye
+    // go round it, it would bump into the wall behind.
+    let swivel = (this.facing - this.turn - walker.yaw) % (2 * PI)
     if (swivel > PI) swivel -= 2 * PI; else if (swivel < -PI) swivel += 2 * PI
     this.swivel = swivel * f
     // In a ride the view leans along with it; from outside only a little.
