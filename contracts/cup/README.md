@@ -39,15 +39,17 @@ Versions: Rust 1.97.1, Agave 4.5.2 (`solana`, `solana-test-validator`), cargo-bu
     cargo-build-sbf --manifest-path program/Cargo.toml     # target/deploy/sunvale_cup.so
     anchor idl build -p sunvale_cup                        # if you want the IDL; the game does not need it
 
+With these versions and `Cargo.lock` as it is, the same sources give the same file, byte for byte, in any folder; that was checked with two builds on one computer.
+
 The build also writes a key to `target/deploy/sunvale_cup-keypair.json`. **It is not the key of this program**; the real one is kept outside the repository. Nothing that a build writes and no key belongs into the repository.
 
 ## Test
 
 Everything runs on your own computer, in a small Solana inside the test. Build first.
 
-    cargo test -p trials
-    EVENINGS=12000 SEED=7 cargo test -p trials --test evenings -- --nocapture
-    cargo clippy --all-targets -- -D warnings
+    cargo test --locked -p trials
+    EVENINGS=12000 SEED=7 cargo test --locked -p trials --test evenings -- --nocapture
+    cargo clippy --locked --all-targets -- -D warnings
 
 | File in `trials/tests` | What it tries |
 | --- | --- |

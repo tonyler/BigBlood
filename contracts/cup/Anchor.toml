@@ -13,3 +13,6 @@ wallet = "./keys/none.json"
 
 [scripts]
 test = "cargo test -p trials"
+
+[workspace]
+members = ["program"]
