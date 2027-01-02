@@ -40,7 +40,7 @@ Edit `v3/`, run the build, and commit both.
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
 | Playing together, with names and nearby voices | new in v3; own referee in `server/`, voices straight between browsers; Trystero (MIT) only for copies without a referee |
-| Land to buy, rent and build on, a Phantom wallet, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
+| Land to buy, rent and build on, Solana wallets, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
 | Phones and tablets: sideways only; held upright, the page lies on its side by itself | new in v3 |
 | Woods and jungle with many kinds of trees and low plants, four hamlets, dark caves with a city, two sunken cities, a village in the sky | new in v3, all drawn by code |
 | Snow with drifts, wind marks, ice and trodden trails; ragged borders between grass, earth, rock and snow | new in v3 |

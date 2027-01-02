@@ -222,6 +222,7 @@ export class Body {
     this.soar = this.dangle = this.swim = this.paddle = this.under = this.slide = this.sit = this.astride = this.cab = this.flat = this.stroke = this.wheel = 0
     this.heave = 0; this.heaving = 0; this.higher = 0; this.onUp = 0
     this.hue = 0xffffff
+    this.bears = ''; this.flap = 0    // what its look has on its back: 'cape', 'satchel', 'wings'
     this.item = { kind: -1, hue: 0xffffff, on: false, bites: 0, frame: new Matrix4() }
     this.hop = 0
   }
@@ -267,7 +268,7 @@ export class Body {
     this.stroke += h * (2.6 + 3.6 * min(speed, 2.2))
     toward('low', d.low, 12); toward('wet', d.wet, 6)
     toward('air', d.aloft || d.climb > 1 ? 1 : 0, 16); toward('climbing', d.climb === 1 ? 1 : 0, 9)
-    toward('pack', d.pack ? 1 : 0, 9); toward('onward', this.back ? -0.6 : 1, 8)
+    toward('pack', d.pack || this.bears ? 1 : 0, 9); toward('onward', this.back ? -0.6 : 1, 8)
     toward('talking', d.talk > 0.04 ? 1 : 0, 7); toward('listening', d.listen, 6); toward('hearing', clamp(d.hear[0] * 3, -1, 1), 7)
     toward('waving', d.wave, 9); toward('dancing', d.dance, 7)
     toward('charge', d.charge, 14)
@@ -883,7 +884,7 @@ export class Body {
   // ---- What hangs: a skirt, the end of a scarf, a knot. It stays behind for a moment, lifts in
   // a fall and comes to rest without swinging on.
   cloth(h, free) {
-    const { skeleton: b, drag, push, run, air, weight } = this, [aside, ahead, flare, bib, knot] = this.hems, hips = b.turn[0]
+    const { skeleton: b, drag, push, run, air, weight, lively } = this, [aside, ahead, flare, bib, knot] = this.hems, hips = b.turn[0]
     chase(aside, clamp(-0.022 * push[0] - 0.10 * drag[0], -0.3, 0.3) * free, 120, 16, h); chase(ahead, clamp(-0.022 * push[1], -0.3, 0.3) * free - 0.14 * run, 120, 16, h)
     chase(flare, clamp(-0.20 * drag[1] * max(air, 0.4), -0.08, 0.55) * free + min(0.25, 0.04 * abs(this.spun)), 110, 16, h)
     // The legs push it out before them, seen from the hips.
@@ -911,8 +912,21 @@ export class Body {
     // From the neck it hangs straight down, but never into the chest.
     v.set(0, -1, 0).applyQuaternion(q.copy(b.turn[BONE.chest]).conjugate())
     const plumb = atan2(v.z, max(0.2, -v.y)), lift = clamp(-0.16 * drag[1] * air, 0, 0.8) * free
-    chase(bib, max(0, plumb * 0.8 + ahead[0] + lift), 130, 17, h); chase(knot, max(0, -plumb * 0.8 - ahead[0] + lift), 130, 17, h)
+    chase(bib, max(0, plumb * 0.8 + ahead[0] + lift), 130, 17, h)
+    let behind = -plumb * 0.8 - ahead[0] + lift
+    if (this.bears === 'cape') {
+      // A cape streams behind a runner and ripples. Who sits has it lie on the ground, not in it.
+      const neck = w.copy(b.joints[BONE.knot]); b.out(BONE.chest, neck)
+      behind += free * (0.12 * this.walk + 0.34 * run + (0.02 + 0.05 * run + 0.05 * air) * sin(this.clock * 9))
+      if (air < 0.5 && this.swim < 0.5) behind = max(behind, acos(clamp((neck.y - 0.03) / 0.34, -1, 1)) - plumb)
+      behind = min(behind, 1.5)
+    }
+    chase(knot, max(0, behind), this.bears === 'cape' ? 90 : 130, 17, h)
     b.own('bib', -max(0, bib[0]), 0, 0.6 * aside[0]); b.own('knot', max(0, knot[0]), 0, 0.6 * aside[0])
+    // Wings breathe at rest, tremble in a run and beat as long as there is no ground.
+    if (h) this.flap += h * mix(1.9, 21, max(air, 0.45 * run))
+    const beat = sin(this.flap) * mix(0.07, mix(0.16, 0.55, air), max(air, run)) * lively, open = 0.30 * air * lively
+    for (const [name, s] of [['wingL', 1], ['wingR', -1]]) b.own(name, 0, s * (beat + 0.5 * open), s * (open - 0.25 * beat))
   }
 
   // ---- What follows by itself: ears, tail and backpack.
