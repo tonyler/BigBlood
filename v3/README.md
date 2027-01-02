@@ -172,7 +172,7 @@ until the time is up (`server/quiz.js`); the page's side is `src/quiz.js`, the p
 A Cup Night is an evening of several mini games with one table. Its host opens it in the Town Howl, with the games and their maps, the points for each place and whether the last game counts twice. Whoever wants to be in it joins with one key,
 in the hall or from the start menu. When the host begins, everybody is taken into the same game at the same moment, in several rounds where one is too small, and afterwards back into the hall, where the table is and what comes next. The host can
 change what is not played yet, stop the clock, end a game for all, pass the night on or send somebody off; points nobody can change. At the end the first three stand on the stage. The referee counts everything itself (`server/night.js`);
-`src/game/nights.js` has the rules for both sides, `src/night.js` is the page's side and `src/talk.js` the panel. With fewer than two players nothing begins, and who only stands there gets no points.
+`src/game/nights.js` has the rules for both sides, `src/night.js` is the page's side, `src/talk.js` the panel, `src/evening.js` the host's plan and `src/graphics/tally.js` what the board over the stage shows. With fewer than two players nothing begins, and who only stands there gets no points.
 
 Two cities lie at the bottom of the bay, east of the beach. One has a tower that still looks out of the water, and a temple in a
 great bubble where it is dry. Columns of bubbles give breath back, and some rooms kept their air.
