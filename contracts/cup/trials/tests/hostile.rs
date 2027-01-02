@@ -148,7 +148,7 @@ fn a_night_that_began_cannot_be_taken_back_by_the_host() {
         }
     }
     no(s.go(&[stop(h, n, 3)]));
-    s.to(s.now() + WAIT);
+    s.to(s.night(n).unwrap().dispute_until);
     for ix in [refund(n, h), cancel(h, n), close(n, h), stop(h, n, 3)] {
         no(s.go(&[ix]));
     }
@@ -204,7 +204,7 @@ fn the_servers_key_pays_nobody_who_is_not_on_the_list() {
     s.go(&[submit(who(SERVER2), n, T0, 1, &[(0, 1)])]).unwrap();
     // A stop that the host sent for the first result does not hit the second one.
     assert_eq!(s.go(&[stop(h, n, 0)]), Err(cup(CupError::OldResult)));
-    s.to(s.now() + WAIT);
+    s.to(s.night(n).unwrap().dispute_until);
     s.go(&[pay(n, 0, player(0))]).unwrap();
     assert_eq!(s.sol(player(0)), SOL);
 }

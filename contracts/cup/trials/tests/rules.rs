@@ -31,7 +31,7 @@ fn only_who_may_replace_the_program_sets_it_up_and_only_once() {
     s.go(&[donate(who(STRANGER), config_at(), SOL)]).unwrap();
     s.go(&[good.clone()]).unwrap();
     let c = s.config();
-    assert_eq!((c.version, c.paused, c.max_pot, c.wait_seconds, c.claim_seconds, c.paid_total, c.paid_count), (1, false, 5 * SOL, WAIT, WEEK, 0, 0));
+    assert_eq!((c.version, c.paused, c.max_pot, c.wait_seconds, c.claim_seconds, c.paid_total, c.paid_count), (2, false, 5 * SOL, WAIT, WEEK, 0, 0));
     assert_eq!((c.admin.to_bytes(), c.server.to_bytes(), c.pending_admin.to_bytes()), (who(ADMIN).to_bytes(), who(SERVER).to_bytes(), [0; 32]));
     assert!(s.go(&[good]).is_err());
 }
@@ -159,7 +159,7 @@ fn a_pause_stops_new_nights_and_nothing_else() {
     s.result(n, &[(0, 1), (1, 2)]).unwrap();
     s.go(&[stop(who(HOST), n, 0)]).unwrap();
     s.result(n, &[(0, 1), (1, 2)]).unwrap();
-    s.to(s.now() + WAIT);
+    s.to(s.night(n).unwrap().dispute_until);
     s.go(&[pay(n, 0, player(0)), claim(player(1), n, 1, who(FRESH)), close(n, who(HOST))]).unwrap();
     for how in 0..3 {
         let mut s = Stage::new();
@@ -326,7 +326,7 @@ fn a_stopped_result_moves_no_money_and_leaves_time() {
     s.result(n, &[(0, 1)]).unwrap();
     s.go(&[stop(h, n, 0)]).unwrap();
     let x = s.night(n).unwrap();
-    assert_eq!((x.state, x.stops, x.winners.len(), x.result, x.dispute_until, x.claim_until), (State::Started, 1, 0, [0; 32], 0, 0));
+    assert_eq!((x.state, x.stops, x.winners.len(), x.result, x.result_by.to_bytes(), x.dispute_until, x.claim_until), (State::Started, 1, 0, [0; 32], [0; 32], 0, 0));
     assert_eq!((x.expires_at, x.roster.len()), (end, 3), "far enough away, it stays");
     assert_eq!((s.sol(n), s.sol(h)), money);
     for (at, want) in [(end - HOUR, end), (end - HOUR + 1, end + 1)] {
@@ -349,7 +349,7 @@ fn a_stopped_result_moves_no_money_and_leaves_time() {
     // Three are enough: the fourth result stands.
     s.result(n, &[(2, 1), (1, 2)]).unwrap();
     assert_eq!(s.go(&[stop(h, n, 3)]), Err(cup(CupError::NoStopsLeft)));
-    s.to(s.now() + WAIT);
+    s.to(s.night(n).unwrap().dispute_until);
     s.go(&[pay(n, 0, player(2)), pay(n, 1, player(1)), close(n, h)]).unwrap();
     assert_eq!((s.sol(player(2)), s.sol(player(1)), s.sol(h)), (SOL, SOL / 2, 1000 * SOL - SOL * 3 / 2));
 }
@@ -364,6 +364,33 @@ fn the_wait_of_the_moment_counts() {
     s.go(&[set_limits(who(ADMIN), SOL / 100, DAY, 30 * DAY)]).unwrap();
     let x = s.night(n).unwrap();
     assert_eq!((x.dispute_until, x.claim_until, x.remaining), (t + 60, t + 60 + DAY, SOL * 7 / 4), "what stands stays as it is");
+}
+
+#[test]
+fn every_stop_makes_the_next_wait_four_times_as_long() {
+    // The wait of the settings, and what it comes to after none, one, two and three stops. Never more than a day.
+    for (wait, want) in [(60, [60, 240, 960, 3840]), (WAIT, [300, 1200, 4800, 19_200]), (1350, [1350, 5400, 21_600, DAY]), (1351, [1351, 5404, 21_616, DAY]), (HOUR, [HOUR, 4 * HOUR, 16 * HOUR, DAY]), (DAY, [DAY; 4])] {
+        let mut s = Stage::new();
+        let n = s.started(&SHARES, 3, 0);
+        s.go(&[set_limits(who(ADMIN), SOL, wait, WEEK)]).unwrap();
+        for (stops, want) in (0u8..).zip(want) {
+            s.result(n, &[(0, 1)]).unwrap();
+            let x = s.night(n).unwrap();
+            assert_eq!((x.stops, x.dispute_until, x.claim_until), (stops, s.now() + want, s.now() + want + WEEK), "{wait}");
+            if stops < 3 {
+                // Up to the last second of it the host can say no.
+                s.to(x.dispute_until - 1);
+                s.go(&[stop(who(HOST), n, stops)]).unwrap();
+            }
+        }
+        let x = s.night(n).unwrap();
+        s.to(x.dispute_until - 1);
+        assert_eq!(s.go(&[pay(n, 0, player(0))]), Err(cup(CupError::TooEarly)));
+        s.to(x.dispute_until);
+        s.go(&[pay(n, 0, player(0))]).unwrap();
+    }
+    // However many stops there might be one day, the sums fail instead of turning round.
+    assert!(sunvale_cup::wait_of(DAY, 255).is_err());
 }
 
 #[test]
@@ -469,6 +496,7 @@ fn every_tie_of_every_shape() {
                         continue;
                     }
                     let got = got.unwrap();
+                    assert_eq!(got.len(), ranks.len(), "nobody is left out, and nobody comes in");
                     for (r, g) in ranks.iter().zip(&got) {
                         let same = ranks.iter().filter(|q| q.place == r.place).count();
                         let all: u64 = (r.place as usize..r.place as usize + same).map(|p| prizes.get(p - 1).copied().unwrap_or(0)).sum();
@@ -517,7 +545,7 @@ fn money_of_strangers_changes_nothing() {
         s.go(&[stop(h, n, 0)]).unwrap();
         more(&mut s);
         s.result(n, &[(1, 1), (2, 2)]).unwrap();
-        s.to(s.now() + WAIT);
+        s.to(s.night(n).unwrap().dispute_until);
         more(&mut s);
         s.go(&[pay(n, 0, player(1))]).unwrap();
         more(&mut s);
@@ -561,4 +589,58 @@ fn a_new_server_key_counts_at_once() {
     assert_eq!(s.result(n, &[(0, 1)]), no);
     assert_eq!(s.go(&[call_off(who(SERVER), n, T0, who(HOST))]), no);
     s.go(&[submit(who(SERVER2), n, T0, 0, &[(0, 1)])]).unwrap();
+}
+
+#[test]
+fn a_changed_key_takes_back_what_the_old_one_said() {
+    let (old, new, h) = (who(SERVER), who(SERVER2), who(HOST));
+    // After every number of stops, also when the host has none left.
+    for stops in 0..=3u8 {
+        for late in [-1, 0, 1] {
+            let mut s = Stage::new();
+            let n = s.started(&SHARES, 2, 1);
+            for k in 0..stops {
+                s.result(n, &[(0, 1)]).unwrap();
+                s.go(&[stop(h, n, k)]).unwrap();
+            }
+            s.result(n, &[(0, 1), (2, 2)]).unwrap();
+            let x = s.night(n).unwrap();
+            assert_eq!(x.result_by.to_bytes(), old.to_bytes());
+            s.to(x.dispute_until + late);
+            let off = |by| call_off(by, n, T0, h);
+            // Whoever sent it is bound to it, and no other key has a say.
+            assert_eq!(s.go(&[off(old)]), Err(cup(CupError::WrongState)));
+            assert_eq!(s.go(&[off(new)]), Err(cup(CupError::NotAllowed)));
+            s.go(&[set_server(who(ADMIN), new)]).unwrap();
+            assert_eq!(s.go(&[off(old)]), Err(cup(CupError::NotAllowed)));
+            assert_eq!(s.go(&[call_off(new, n, T0 + 1, h)]), Err(cup(CupError::OtherNight)));
+            if late < 0 {
+                // With the old key back in its place the result is its own again.
+                let look = s.look(&[n, h, config_at()]);
+                s.go(&[set_server(who(ADMIN), old)]).unwrap();
+                assert_eq!(s.go(&[off(old)]), Err(cup(CupError::WrongState)));
+                s.back(&look);
+                s.go(&[off(new)]).unwrap();
+                assert_eq!((s.sol(n), s.sol(h)), (0, 1000 * SOL), "stops {stops}");
+            } else {
+                // From the second on in which prizes can be taken, they can only be taken.
+                assert_eq!(s.go(&[off(new)]), Err(cup(CupError::TooLate)));
+                s.go(&[pay(n, 0, player(0))]).unwrap();
+                assert_eq!(s.go(&[off(new)]), Err(cup(CupError::TooLate)), "not after a payment either");
+                s.go(&[claim(player(2), n, 1, who(FRESH))]).unwrap();
+                assert_eq!(s.go(&[off(new)]), Err(cup(CupError::TooLate)));
+                s.go(&[close(n, h)]).unwrap();
+                assert_eq!((s.sol(player(0)), s.sol(who(FRESH)), s.sol(h)), (SOL, SOL / 2, 1000 * SOL - SOL * 3 / 2));
+            }
+        }
+    }
+    // A stopped result belongs to nobody: what the new key sends then is the new key's.
+    let mut s = Stage::new();
+    let n = s.started(&SHARES, 3, 0);
+    s.result(n, &[(0, 1)]).unwrap();
+    s.go(&[stop(h, n, 0)]).unwrap();
+    s.go(&[set_server(who(ADMIN), new)]).unwrap();
+    s.go(&[submit(new, n, T0, 1, &[(1, 1)])]).unwrap();
+    assert_eq!(s.night(n).unwrap().result_by.to_bytes(), new.to_bytes());
+    assert_eq!(s.go(&[call_off(new, n, T0, h)]), Err(cup(CupError::WrongState)));
 }

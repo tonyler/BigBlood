@@ -49,7 +49,7 @@ fn papers() {
     s.go(&[stop(host, night, 0)]).unwrap();
     account(&s, "stopped", night);
     s.result(night, &[(4, 1), (2, 2), (3, 2)]).unwrap();
-    s.to(T0 + 100 + WAIT);
+    s.to(T0 + 100 + 4 * WAIT);
     s.go(&[claim(player(3), night, 2, who(FRESH))]).unwrap();
     account(&s, "paying", night);
     account(&s, "settings", config_at());

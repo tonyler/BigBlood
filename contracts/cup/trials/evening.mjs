@@ -1,7 +1,7 @@
 // A whole evening against a real validator on this computer, said and read by v3/src/game/pot.js alone: the host locks a pot,
 // the server lists and starts, a wrong result is stopped, a right one stands, a ticket and a wallet get their prizes.
 //   node evening.mjs http://127.0.0.1:8899 <key file of the admin, with some SOL>
-// It gives 1 SOL of its own test money to new keys and waits a minute for the time in which a result can be stopped.
+// It gives 1 SOL of its own test money to new keys and waits four minutes, for after the first stop the time in which a result can be stopped is four times as long.
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { Chain, fromFile, person } from '../chain.mjs'
@@ -34,7 +34,7 @@ await chain.does([server], pot.say.result({ ...S, born, stops: 0, ranks: [{ who:
 await chain.does([host], pot.say.stop({ ...H, stops: 0 }))
 await no('old result', [server], pot.say.result({ ...S, born, stops: 0, ranks: [{ who: 2, place: 1 }], result }))
 await chain.does([server], pot.say.result({ ...S, born, stops: 1, ranks: [{ who: 1, place: 1 }, { who: 0, place: 2 }], result }))
-n = await read(); assert.equal(pot.phase(n, await clock()), 'wait'); console.log('the result stands, now the minute')
+n = await read(); assert.equal(pot.phase(n, await clock()), 'wait'); console.log('the result stands, now the four minutes')
 await no('too early', [server], pot.say.pay({ night, slot: 1, to: wallet.at }))
 await until(n.stopUntil)
 // The ticket has no SOL: the server makes the transaction and pays the fee, the page looks at it and signs, the server sends it.

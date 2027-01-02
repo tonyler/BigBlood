@@ -2,12 +2,14 @@
 
 use anchor_lang::prelude::*;
 
-pub const VERSION: u8 = 1;
+pub const VERSION: u8 = 2;
 pub const PLACES: usize = 8;
 pub const MIN_PLAYERS: usize = 2;
 pub const MAX_ROSTER: usize = 40;
 pub const MAX_WINNERS: usize = 10;
 pub const MAX_STOPS: u8 = 3;
+/// Every stop makes the wait for the next result so many times as long.
+pub const PATIENCE: i64 = 4;
 
 // The ceilings. The admin can only be stricter than these.
 pub const MAX_POT: u64 = 5_000_000_000;
@@ -111,6 +113,8 @@ pub struct Night {
     pub claim_until: i64,
     pub plan: [u8; 32],
     pub result: [u8; 32],
+    /// The server's key that sent this result. All zeros while there is none.
+    pub result_by: Pubkey,
     #[max_len(MAX_WINNERS)]
     pub winners: Vec<Winner>,
     #[max_len(MAX_ROSTER)]
@@ -135,6 +139,13 @@ impl Night {
         let w = self.winners.get(usize::from(slot)).ok_or(CupError::NoSuchSlot)?;
         Ok(*self.roster.get(usize::from(w.who)).ok_or(CupError::NoSuchSlot)?)
     }
+}
+
+/// How long a result can be stopped: after every stop four times as long as before, and never longer than a day. Who has
+/// to say no again and again gets more and more time to find out why.
+pub fn wait_of(seconds: i64, stops: u8) -> Result<i64> {
+    let wait = PATIENCE.checked_pow(u32::from(stops)).and_then(|times| seconds.checked_mul(times)).ok_or(CupError::Sums)?;
+    Ok(wait.min(MAX_WAIT))
 }
 
 /// How many places have a prize, and what all of them come to.

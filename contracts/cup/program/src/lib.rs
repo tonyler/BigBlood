@@ -50,7 +50,8 @@ pub mod sunvale_cup {
         Ok(())
     }
 
-    /// The old server key is worth nothing from this moment on, for nights that are already running too.
+    /// The old server key is worth nothing from this moment on, for nights that are already running too. What it has said
+    /// last can be taken back by the new one (`call_off`).
     pub fn set_server(ctx: Context<Admin>, server: Pubkey) -> Result<()> {
         let config = &mut ctx.accounts.config;
         config.server = server;
@@ -113,6 +114,7 @@ pub mod sunvale_cup {
             claim_until: 0,
             plan,
             result: [0; 32],
+            result_by: Pubkey::default(),
             winners: vec![],
             roster: vec![],
         });
@@ -152,7 +154,7 @@ pub mod sunvale_cup {
 
     /// Who came where. The server sends places, never sums: those are worked out here from the prizes of the host.
     /// `stops` is how many results of this night were stopped before: a stopped result that is sent once more does
-    /// not fit any longer.
+    /// not fit any longer. Every stop also makes the wait for the next one longer.
     pub fn submit_result(ctx: Context<ByServer>, born: i64, stops: u8, ranks: Vec<Rank>, result: [u8; 32]) -> Result<()> {
         let now = now()?;
         let config = &ctx.accounts.config;
@@ -162,7 +164,8 @@ pub mod sunvale_cup {
         require!(stops == night.stops, CupError::OldResult);
         night.winners = share(&night.prizes, night.places, night.roster.len(), &ranks)?;
         night.result = result;
-        night.dispute_until = now.checked_add(config.wait_seconds).ok_or(CupError::Sums)?;
+        night.result_by = ctx.accounts.server.key();
+        night.dispute_until = now.checked_add(wait_of(config.wait_seconds, stops)?).ok_or(CupError::Sums)?;
         night.claim_until = night.dispute_until.checked_add(config.claim_seconds).ok_or(CupError::Sums)?;
         night.state = State::Result;
         emit!(ResultIn { night: night.key(), result, stops, winners: night.winners.clone(), dispute_until: night.dispute_until, claim_until: night.claim_until });
@@ -183,6 +186,7 @@ pub mod sunvale_cup {
         night.state = State::Started;
         night.winners = vec![];
         night.result = [0; 32];
+        night.result_by = Pubkey::default();
         night.dispute_until = 0;
         night.claim_until = 0;
         // Time enough for the server to do it again.
@@ -215,11 +219,16 @@ pub mod sunvale_cup {
         closes(night, Why::Cancelled)
     }
 
-    /// The server gives the evening up, and the host gets everything back.
+    /// The server gives the evening up, and the host gets everything back. Its own result it cannot take back. But when the
+    /// admin has changed the server's key, the new key may give up a night whose result came from the old one, as long as
+    /// that result could still be stopped: from then on nothing but the prizes leaves the pot, and nothing has left it before.
     pub fn call_off(ctx: Context<ServerCloses>, born: i64) -> Result<()> {
         let night = &ctx.accounts.night;
         require!(night.created_at == born, CupError::OtherNight);
-        require!(night.state != State::Result, CupError::WrongState);
+        if night.state == State::Result {
+            require_keys_neq!(night.result_by, ctx.accounts.server.key(), CupError::WrongState);
+            require!(now()? < night.dispute_until, CupError::TooLate);
+        }
         night.grown()?;
         closes(night, Why::CalledOff)
     }

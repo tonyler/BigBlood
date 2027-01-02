@@ -61,11 +61,12 @@ fn no_instruction_comes_near_the_limit() {
 }
 
 #[test]
-fn it_can_be_paid_for() {
+fn the_program_lies_on_the_chain_for_less_than_two_and_a_half() {
     let s = Stage::bare();
     let held = s.svm.get_account(&program_data()).unwrap();
     let (program, data) = (s.rent(36), s.rent(held.data.len()));
     println!("{} bytes: {} + {} lamports", held.data.len() - 45, program, data);
     println!("a night: {} bytes, {} lamports; the settings: {} lamports", 8 + <Night as anchor_lang::Space>::INIT_SPACE, s.night_rent(), s.rent(8 + <Config as anchor_lang::Space>::INIT_SPACE));
+    // The program and its bytes only. The fee for writing them, and every night, come on top.
     assert!(program + data < 5 * SOL / 2);
 }

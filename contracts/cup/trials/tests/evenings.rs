@@ -19,6 +19,7 @@ struct Evening {
     prizes: Vec<u64>,
     least: u8,
     stops: u8,
+    by: Option<usize>, // whose result it is
     list: Vec<(usize, bool)>,
     won: Vec<(usize, u8, u64, bool)>, // number on the list, place, sum, paid
     wait: i64,
@@ -118,7 +119,7 @@ impl Model {
                 }
                 let found = self.loose.remove(&(*h, *n)).unwrap_or(0);
                 *self.money.get_mut(&host(*h)).unwrap() -= pot.unwrap() + self.rent.saturating_sub(found);
-                let e = Evening { state: 0, born: now, end: *end, prizes: prizes.clone(), least: *least, stops: 0, list: vec![], won: vec![], wait: 0, last: 0, extra: found.saturating_sub(self.rent) };
+                let e = Evening { state: 0, born: now, end: *end, prizes: prizes.clone(), least: *least, stops: 0, by: None, list: vec![], won: vec![], wait: 0, last: 0, extra: found.saturating_sub(self.rent) };
                 self.nights.insert((*h, *n), e);
                 true
             }
@@ -150,7 +151,8 @@ impl Model {
                     return false;
                 }
                 let Some(won) = sums(&e.prizes, e.list.len(), ranks) else { return false };
-                (e.won, e.state, e.wait, e.last) = (won, 2, now + limits.1, now + limits.1 + limits.2);
+                let wait = DAY.min(limits.1 * [1, 4, 16, 64][e.stops as usize]);
+                (e.won, e.state, e.by, e.wait, e.last) = (won, 2, Some(server), now + wait, now + wait + limits.2);
                 true
             }
             Step::Stop { h, n, by, stops } => {
@@ -158,7 +160,7 @@ impl Model {
                 if by != h || e.state != 2 || e.stops != *stops || now >= e.wait || e.stops == 3 {
                     return false;
                 }
-                (e.won, e.state, e.wait, e.last, e.stops, e.end) = (vec![], 1, 0, 0, e.stops + 1, e.end.max(now + HOUR));
+                (e.won, e.state, e.by, e.wait, e.last, e.stops, e.end) = (vec![], 1, None, 0, 0, e.stops + 1, e.end.max(now + HOUR));
                 true
             }
             Step::Claim { h, n, by, slot, to } => {
@@ -187,7 +189,7 @@ impl Model {
                 fine
             }
             Step::CallOff { h, n, by, born } => {
-                let fine = self.nights.get(&(*h, *n)).is_some_and(|e| *by == self.server && e.born == *born && e.state < 2 && now > e.born);
+                let fine = self.nights.get(&(*h, *n)).is_some_and(|e| *by == self.server && e.born == *born && now > e.born && (e.state < 2 || e.by != Some(*by) && now < e.wait));
                 if fine {
                     self.ends(*h, *n)
                 }
@@ -284,6 +286,7 @@ fn agree(s: &Stage, m: &Model, all: u64, told: &str) {
             assert!(held >= x.deposit + x.remaining);
             assert_eq!((x.state as u8, x.created_at, x.expires_at, x.stops, x.min_players), (e.state, e.born, e.end, e.stops, e.least), "{told}");
             assert_eq!((x.remaining, x.dispute_until, x.claim_until, x.places as usize), (e.owed(), e.wait, e.last, e.prizes.len()), "{told}");
+            assert_eq!(x.result_by.to_bytes(), e.by.map_or([0; 32], |k| who(SERVERS[k]).to_bytes()), "{told}");
             assert!(x.prizes.iter().filter(|p| **p > 0).eq(e.prizes.iter()) && x.host.to_bytes() == host(h).to_bytes() && x.id == n);
             assert!(x.winners.iter().map(|w| (w.who as usize, w.place, w.amount, w.paid)).eq(e.won.iter().copied()), "{told}");
             assert!(x.roster.iter().map(|p| (p.key.to_bytes(), p.wallet)).eq(e.list.iter().map(|p| (player(p.0).to_bytes(), p.1))), "{told}");
@@ -360,6 +363,13 @@ fn invent(r: &mut SmallRng, m: &Model) -> Step {
     let to = *[player(r.random_range(0..KEYS)), who(FRESH + r.random_range(0..20)), host(0), who(STRANGER)].choose(r).unwrap();
     // To one of the seconds where something changes, or next to it.
     let edge = |r: &mut SmallRng, t: i64| Step::Wait((t - m.now + r.random_range(-1..=1)).max(1));
+    // Now and then the key changes while a result of the old one can still be stopped, and the new one gives the evening up.
+    if e.state == 2 && m.now < e.wait && r.random_bool(0.04) {
+        return Step::Server(1 - m.server);
+    }
+    if e.state == 2 && e.by != Some(m.server) && r.random_bool(0.3) {
+        return Step::CallOff { h, n, by, born };
+    }
     match (r.random_range(0..100), e.state) {
         (0..2, _) => Step::Server(r.random_range(0..2)),
         (2..4, _) => Step::Limits(*[5 * SOL, SOL].choose(r).unwrap(), *[60, 300, DAY].choose(r).unwrap(), *[DAY, 30 * DAY].choose(r).unwrap()),
@@ -446,11 +456,12 @@ fn thousands_of_evenings_by_chance() {
                     for k in 0..80 {
                         let step = invent(&mut r, &m);
                         past.push(step.clone());
+                        let stood = matches!(&step, Step::CallOff { h, n, .. } if m.nights.get(&(*h, *n)).is_some_and(|e| e.state == 2));
                         let want = m.step(&step);
                         let got = does(&mut s, &step);
                         assert_eq!(got, want, "evening {i}, step {k}: {past:?}");
                         agree(&s, &m, all, &format!("evening {i}, step {k}: {step:?}"));
-                        count.entry(name(&step)).or_default()[got as usize] += 1;
+                        count.entry(if stood { "OffAgain".into() } else { name(&step) }).or_default()[got as usize] += 1;
                         for e in m.nights.values() {
                             let phase = if e.state < 2 { (m.now >= e.end) as u8 } else { (m.now >= e.wait) as u8 + (m.now >= e.last) as u8 };
                             let paid = e.won.iter().filter(|w| w.3).count();
