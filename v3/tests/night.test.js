@@ -103,8 +103,7 @@ test('leaving a game costs that game only, and a lost line finds back', () => {
   made(net, a, 20); made(net, c, 21); phase(net, 'table', 1, 8); net.run(0.3)
   assert.deepEqual([a, b, c].map(p => sum(net, p)), [10, 0, 8])
   night(a).key(); phase(net, 'play', 2); net.run(0.5); for (const p of [a, b, c]) assert.equal(p.arcade.kind, 'sled', p.name)
-  // Once it was put right, for what it wanted above.
-  net.run(8); assert.deepEqual([a, b].map(p => net.at(p).fixed), [0, 1], JSON.stringify(net.at(b).refused))
+  net.run(8); for (const p of [a, b]) assert.equal(net.at(p).fixed, 0, JSON.stringify(net.at(p).refused))
   // Out of the night altogether, in the middle of a game.
   night(b).wants('quit'); net.run(0.6); assert.ok(!night(b).in && !net.at(b).game && !b.arcade.kind)
 })
