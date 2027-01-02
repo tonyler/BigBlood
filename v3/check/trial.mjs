@@ -62,7 +62,7 @@ const all = {
     if (await a.run("return s.company.night.now.phase==='table'")) await a.run('s.company.night.goes()')
     must(await pot(a, n => ['wait', 'pay'].includes(n.pot?.is), 90), 'the result is on Solana'); await pot(b, n => n.pot?.my, 20)
     await joins(b); await b.run('await s.company.night.prizes.looks()'); say('guest has won', JSON.stringify(await b.run('return s.company.night.prizes.won')))
-    must(await pot(a, n => n.pot?.my?.[2], 400), 'the host is paid by itself'); await b.run('await s.company.night.prizes.looks()')
+    const low = await sol(host); await pot(a, n => n.pot?.my?.[2] || !n.phase, 400); await wait(3000); must(await sol(host) - low > .0199, 'the host is paid by itself'); await b.run('await s.company.night.prizes.looks()')
     const got = await b.run(`const p=s.company.night.prizes,w=p.won?.[0];if(!w)return 'nothing won';if(w.paid)return 'paid already';p.takes(w);for(let i=0;i<90&&!w.paid;i++)await new Promise(r=>setTimeout(r,1000));return w.paid?'paid':'not paid: '+(document.querySelector('#land .said')?.textContent??'')`); must(/^paid/.test(got), 'the guest takes the prize: ' + got); await wait(3000)
     say('in the end: host', (await sol(host) - before[0]).toFixed(6), 'guest', (await sol(guest) - before[1]).toFixed(6)); for (const p of [a, b]) must(!p.errors.length, p.name + ' errors: ' + (p.errors.slice(0, 3).join(' | ') || 'none'))
   }
