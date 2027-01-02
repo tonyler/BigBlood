@@ -11,15 +11,24 @@ async function stand(answers) {
     let body = ''; for await (const c of q) body += c
     heard.push({ key: q.headers.authorization ?? q.headers['x-api-key'], direct: q.headers['anthropic-dangerous-direct-browser-access'], url: q.url, beta: q.headers['anthropic-beta'], ...JSON.parse(body) })
     const a = answers[heard.length - 1]
-    if (a.status) { r.writeHead(a.status, { 'content-type': 'application/json', 'x-should-retry': 'false' }); r.end(JSON.stringify({ type: 'error', error: { type: a.type, message: a.type } })); return }
+    if (a.status) { r.writeHead(a.status, { 'content-type': 'application/json', 'x-should-retry': 'false' }); r.end(JSON.stringify({ type: 'error', error: { type: a.type, message: a.message ?? a.type } })); return }
     r.writeHead(200, { 'content-type': 'text/event-stream' })
     const e = (type, more) => r.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...more })}\n\n`)
     e('message_start', { message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1000, cache_read_input_tokens: 10000, cache_creation_input_tokens: 0, output_tokens: 1 } } })
-    e('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })
+    // What it looks up first: blocks as they are, `input` in parts.
+    const first = a.first ?? []
+    first.forEach(({ input, ...b }, index) => {
+      e('content_block_start', { index, content_block: input ? { ...b, input: {} } : b })
+      if (input) for (const partial_json of JSON.stringify(input).match(/.{1,7}/g)) e('content_block_delta', { index, delta: { type: 'input_json_delta', partial_json } })
+      e('content_block_stop', { index })
+    })
+    const index = first.length, ends = (stop, more) => { e('message_delta', { delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 2000, ...more } }); e('message_stop', {}); r.end() }
+    if (a.text === undefined) { ends(a.stop, a.usage); return }
+    e('content_block_start', { index, content_block: { type: 'text', text: '' } })
     // Cut in the middle of lines, as it really comes.
-    for (let i = 0; i < a.text.length; i += 37) e('content_block_delta', { index: 0, delta: { type: 'text_delta', text: a.text.slice(i, i + 37) } })
+    for (let i = 0; i < a.text.length; i += 37) e('content_block_delta', { index, delta: { type: 'text_delta', text: a.text.slice(i, i + 37) } })
     if (a.hangs) return
-    e('content_block_stop', { index: 0 }); e('message_delta', { delta: { stop_reason: a.stop ?? 'end_turn', stop_sequence: null }, usage: { output_tokens: 2000 } }); e('message_stop', {}); r.end()
+    e('content_block_stop', { index }); ends(a.stop ?? 'end_turn', a.usage)
   })
   await new Promise(y => s.listen(0, '127.0.0.1', y))
   return { heard, base: `http://127.0.0.1:${s.address().port}`, close() { s.closeAllConnections(); s.close() } }
@@ -63,4 +72,37 @@ test('every trouble has its word', async () => {
   for (const [status, type, word] of [[401, 'authentication_error', 'key'], [403, 'permission_error', 'may not'], [404, 'not_found_error', 'model'], [402, 'billing_error', 'money'], [400, 'invalid_request_error', 'broken']]) assert.equal((await run([{ status, type }])).cut, word)
   assert.equal((await run([], { base: 'http://127.0.0.1:9' })).cut, 'line')
   assert.ok(Object.values(MODELS).every(m => m.reads < m.writes))
+})
+
+const asks = (name, input, id = 't1') => ({ type: 'tool_use', id, name, input }), photo = { title: 'Himeji castle', page: 'https://commons.wikimedia.org/wiki/File:Himeji.jpg', type: 'image/jpeg', data: 'AAAA' }
+test('it looks at pictures first, and builds then', async () => {
+  const looked = [], find = async words => { looked.push(words); return [photo] }
+  const r = await run([{ first: [asks('find_pictures', { words: 'Himeji castle' }), asks('look_at_picture', { url: 'https://a.example/b.jpg' }, 't2'), asks('look_at_picture', { url: 'http://10.0.0.1/x' }, 't3')], stop: 'tool_use' }, { text: words(box(0)) }], { find })
+  assert.deepEqual(looked, ['Himeji castle']); assert.deepEqual(r.list, [piece(box(0))]); assert.equal(r.cut, null); assert.equal(r.heard.length, 2)
+  const { messages, tools } = r.heard[1]; assert.deepEqual(tools, r.heard[0].tools); assert.deepEqual(tools.map(t => t.name), ['web_search', 'web_fetch', 'find_pictures', 'look_at_picture'])
+  assert.equal(messages[1].content[0].input.words, 'Himeji castle'); const [a, b, c] = messages[2].content
+  assert.deepEqual(a.content[1], { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } }); assert.equal(a.tool_use_id, 't1'); assert.equal(b.content[0].source.url, 'https://a.example/b.jpg'); assert.equal(c.is_error, true)
+  assert.ok(r.seen.some(s => s.looks === 'Himeji castle')); assert.ok(r.looks.some(l => l.page === photo.page))
+  assert.ok(Math.abs(r.dollars - 2 * (1000 * 4 + 10000 * 4 * 0.05 + 2000 * 20) / 1e6) < 1e-9, 'both answers are counted')
+})
+test('a search of the web may take a break, and costs a cent', async () => {
+  const search = [{ type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'stave church' } }, { type: 'web_search_tool_result', tool_use_id: 's1', content: [] }], [one, two] = [JSON.stringify(box(-1)), JSON.stringify(box(1))]
+  const r = await run([{ first: search, text: one.slice(0, 20), stop: 'pause_turn', usage: { server_tool_use: { web_search_requests: 1, web_fetch_requests: 0 } } }, { text: one.slice(20) + '\n' + two }])
+  assert.deepEqual(r.list, [piece(box(-1)), piece(box(1))], 'a line goes on after the break'); assert.deepEqual(r.heard[1].messages.map(m => m.role), ['user', 'assistant'])
+  assert.ok(Math.abs(r.dollars - 0.01 - 2 * (1000 * 4 + 10000 * 4 * 0.05 + 2000 * 20) / 1e6) < 1e-9); assert.ok(r.seen.some(s => s.looks === 'stave church'))
+})
+test('without the web, or without a picture, it builds all the same', async () => {
+  const r = await run([{ status: 400, type: 'invalid_request_error', message: 'Web search is not enabled for this organization.' }, { text: words(box(0)) }])
+  assert.equal(r.cut, null); assert.equal(r.list.length, 1); assert.deepEqual(r.heard[1].tools.map(t => t.name), ['find_pictures', 'look_at_picture'])
+  const s = await run([{ first: [asks('look_at_picture', { url: 'https://a.example/gone.jpg' })], stop: 'tool_use' }, { status: 400, type: 'invalid_request_error', message: 'Unable to download the file.' }, { text: words(box(0)) }])
+  assert.equal(s.cut, null); assert.equal(s.list.length, 1); assert.match(s.heard[2].messages[2].content[0].content, /could not be loaded/)
+  const t = await run([{ status: 400, type: 'invalid_request_error', message: 'Something else.' }]); assert.equal(t.cut, 'broken')
+})
+test('it does not look for ever', async () => {
+  let n = 0; const r = await run(Array.from({ length: 20 }, (_, i) => ({ first: [asks('find_pictures', { words: 'a' }, 't' + i)], stop: 'tool_use' })), { find: async () => { n++; return [] } })
+  assert.equal(n, 6); assert.equal(r.cut, 'long'); assert.ok(r.heard.length <= 17); assert.match(r.heard.at(-1).messages.at(-1).content[0].content, /enough pictures/)
+})
+test('pictures of the player go along with the wish', async () => {
+  const r = await run([{ text: words(box(0)) }], { pictures: [photo] }), [{ content }] = r.heard[0].messages
+  assert.equal(content[0].source.data, 'AAAA'); assert.match(content[1].text, /brought this picture along[^]*a hut/)
 })
