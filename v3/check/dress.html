@@ -50,7 +50,7 @@ window.tiles = (list, wide, size) => {
   list.forEach(([look, turn, high, dist, rise = 0.12], n) => {
     wear(look); while (!dog.make(0)); dog.skin.geometry = dog.ink.geometry = dog.levels[0]
     dog.stand(0, 0, 0, turn + Math.PI, 0); cam.position.set(0, high + rise * dist, dist); cam.lookAt(0, high, 0); cam.updateMatrixWorld(); eye.copy(cam.position)
-    dog.uniforms.light.value = new T.Vector3(0.45, 0.62, 0.64).normalize(); for (let i = 0; i < 40; i++) dog.update(1 / 60, {}, 1.1, eye)
+    dog.uniforms.light.value = new T.Vector3(0.45, 0.62, 0.64).normalize(); Object.assign(dog.body, { clock: 2000.5, still: 0 }); Object.assign(dog.body.fidget, { name: '', t: 0, on: 0 }); for (let i = 0; i < 90; i++) dog.update(1 / 60, { calm: true }, 1.1, eye)
     for (const [k, paper] of [0, 0xffffff].entries()) {
       r.setClearColor(paper); r.render(scene, cam)
       const gl = r.getContext(); gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); r.state.reset()
@@ -63,7 +63,7 @@ window.tiles = (list, wide, size) => {
     }
     g.putImageData(out, n % wide * size, Math.floor(n / wide) * size)
   })
-  return c.toDataURL('image/webp', 0.86)
+  return c.toDataURL('image/webp', 0.80)
 }
 window.weighs = () => dog.levels.map(l => l && l.index.count / 3)
 window.triangles = look => { const was = dog.levels; wear(look); const all = [0, 1, 2].map(k => { while (!dog.make(k)); return dog.levels[k].index.count / 3 }); return all }

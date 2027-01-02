@@ -36,8 +36,8 @@ await p.until('return window.ready', 20, 'The dog')
 if (folder === 'tiles') {
   // For each place: turned how far, looked at how high, from how far, and how much from above.
   const SIDE = 132, WIDE = 12, EYES = {
-    marks: [0.45, 0.60, 2.35], hair: [0.5, 0.95, 1.75], eyes: [0, 0.86, 1.05], ears: [0, 0.93, 1.45], brows: [0, 0.89, 1.05], mouth: [0.3, 0.78, 0.95], beard: [0.3, 0.77, 1.05], cheeks: [0.3, 0.82, 1.1],
-    hat: [0.5, 1.0, 1.75], glasses: [0.3, 0.86, 1.2], neck: [0.3, 0.62, 1.05], top: [0.4, 0.47, 1.25], bottom: [0.5, 0.30, 1.15], shoes: [0.55, 0.12, 0.85, 0.4], back: [2.6, 0.55, 1.7]
+    marks: [0.45, 0.60, 2.35], hair: [0.5, 0.94, 1.45], eyes: [0, 0.85, 1.05], ears: [0, 0.97, 1.4], brows: [0, 0.89, 1.05], mouth: [0.3, 0.76, 0.9], beard: [0.3, 0.75, 1.0], cheeks: [0.35, 0.80, 0.95],
+    hat: [0.5, 1.02, 1.5], glasses: [0.3, 0.86, 1.15], neck: [0.3, 0.62, 1.0], top: [0.4, 0.48, 1.2], bottom: [0.5, 0.27, 1.0], shoes: [0.55, 0.11, 0.8, 0.4], back: [2.6, 0.52, 1.35]
   }
   const all = Object.entries(CHOICES).flatMap(([key, c]) => Object.keys(c.options ?? {}).filter(word => word !== 'none').map(word => [key, word]))
   const data = await p.run(`return tiles(${JSON.stringify(all.map(([key, word]) => [{ [key]: word }, ...EYES[key]]))}, ${WIDE}, ${SIDE})`), file = Buffer.from(data.split(',')[1], 'base64')
