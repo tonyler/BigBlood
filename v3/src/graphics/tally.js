@@ -10,13 +10,13 @@ const some = i => { const n = Math.sin(i * 91.7 + 3) * 4375.5; return n - Math.f
 
 // Everything a picture of it depends on. `rows`: [name, points, gain, place, whether this is oneself].
 export function seen(night) {
-  const { now } = night, pot = night.prizes?.board, row = ([id, name, all, gain, place]) => [night.name(id, name), all, gain, place, id === night.id, pot?.won[id]], { phase, n, held } = now
+  const { now } = night, row = ([id, name, all, gain, place]) => [night.name(id, name), all, gain, place, id === night.id], { phase, n, held } = now
   const rows = now.top.map(row), me = now.me && !rows.some(r => r[4]) ? row(now.me) : null, next = phase === 'table' ? night.next : phase === 'call' || phase === 'play' ? night.game : null
   // Seconds only where something comes by itself, so that nothing is painted for a clock nobody sees.
   const ticks = phase === 'call' || phase === 'open' || phase === 'table' && !held, left = ticks && night.left !== null ? Math.ceil(night.left) : null
   return {
     phase, n, of: now.games.length, title: now.title, host: night.name(now.by, now.host), leads: night.leads, in: !!now.me, count: now.count, held, left, plays: phase === 'play' ? now.left : 0, twice: now.double && (phase === 'open' || (phase === 'table' ? n + 1 : n) === now.games.length),
-    rows, me, pot, maps: phase === 'open' ? now.games.map((_, i) => night.named(i)).filter(Boolean).map(({ map, sort, name }) => ({ map, sort, name })) : next ? [{ map: next.map, sort: next.sort, name: next.name }] : []
+    rows, me, maps: phase === 'open' ? now.games.map((_, i) => night.named(i)).filter(Boolean).map(({ map, sort, name }) => ({ map, sort, name })) : next ? [{ map: next.map, sort: next.sort, name: next.name }] : []
   }
 }
 
@@ -45,7 +45,7 @@ const names = (g, rows, most, y, high, name = r => r[0]) => rows.slice(0, most).
 const PAGES = {
   open(g, m, drawn) {
     text(g, m.title, 40, 20, W - 80, 74, 70, { title: true, colour: BRIGHT })
-    text(g, m.pot ? [m.pot.sum, m.pot.word, 'Free to join'].filter(Boolean).join(' · ') : m.in ? m.leads ? 'You are the host. Start when everybody is here.' : `You are in. Your host is ${m.host}.` : `Your host is ${m.host}. Everybody can join in!`, 40, 94, W - 80, 40, 34)
+    text(g, m.in ? m.leads ? 'You are the host. Start when everybody is here.' : `You are in. Your host is ${m.host}.` : `Your host is ${m.host}. Everybody can join in!`, 40, 94, W - 80, 40, 34)
     // Up to six in a row, more of them in two.
     const two = m.maps.length > 6, across = two ? Math.ceil(m.maps.length / 2) : m.maps.length, gap = 14, w = Math.min(two ? 138 : 236, (W - 72 - gap * (across - 1)) / across), h = w * 9 / 16, top = two ? 142 : 148 + (150 - h) / 2
     m.maps.forEach(({ map, name }, i) => {
@@ -91,7 +91,6 @@ const PAGES = {
     if (best.length) [1, 0, 2].forEach((k, slot) => {
       const r = best[k]; if (!r) return
       const [name, all, , place, own] = r, w = 290, x = 77 + slot * w, h = HIGH[place], y = H - 10 - h
-      if (r[5]) pill(g, r[5], x + 34, y - 110, w - 74, 40, GREEN)
       g.fillStyle = STEP[place - 1]; g.fillRect(x, y, w - 6, h); g.fillStyle = '#ffffff40'; g.fillRect(x, y, w - 6, 8)
       text(g, String(place), x + 14, y + 8, 84, h - 10, 110, { title: true, colour: '#2e1e1a' }); text(g, all === 1 ? '1 point' : all + ' points', x + 96, y + 8, w - 120, h - 10, 38, { colour: '#2e1e1a' })
       box(g, x + 6, y - 64, w - 18, 56, '#16213ae6', own ? GOLD : null); text(g, name, x + 16, y - 64, w - 38, 56, 48, { title: true, colour: place === 1 || own ? BRIGHT : CREAM })
@@ -100,7 +99,7 @@ const PAGES = {
     side(g, best.length ? best.filter(r => r[3] === 1).length > 1 ? 'They win together!' : best[0][4] ? 'You win!' : `${best[0][0]} wins!` : 'Thank you all!')
     const list = [...rest.slice(0, m.me ? 4 : 5), ...m.me ? [m.me] : []]
     list.forEach((r, i) => { const y = 64 + i * 39, o = { colour: r[4] ? BRIGHT : CREAM }; text(g, r[3] + '.', X, y, 40, 39, 28, { colour: GOLD, left: true }); text(g, r[0], X + 44, y, ROOM - 120, 39, 30, { ...o, left: true }); text(g, String(r[1]), X + ROOM - 70, y, 70, 39, 30, o) })
-    text(g, m.pot?.wait || m.pot?.word || m.title, X, 262, ROOM, 38, 28, { colour: SOFT, left: true })
+    text(g, m.title, X, 262, ROOM, 38, 28, { colour: SOFT, left: true })
   }
 }
 export function paint(g, m, drawn = new Map()) {

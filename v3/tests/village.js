@@ -15,9 +15,8 @@ const P = PLOTS[0], ids = PLOTS.map(p => p.id)
 export async function village({ folder = null, seed = null, net, time = 1.8e9, joined = true } = {}) {
   const v = { time, folder }, clock = () => v.time
   v.net = net ?? await devnet({ clock: () => v.time, rich: [ANN, BEN, CLEO].map(w => w.at) }); if (net) v.time = net.time ?? time
-  // The loop that waits for the chain goes on by itself, and with it the time;
-  // `slow`: and not at once, or a quick computer has waited it all out before a page has looked.
-  const sleep = async s => { v.time += s; await new Promise(r => v.slow ? setTimeout(r, 20) : setImmediate(r)) }
+  // The loop that waits for the chain goes on by itself, and with it the time.
+  const sleep = async s => { v.time += s; await new Promise(r => setImmediate(r)) }
   v.opens = () => {
     const chain = new Solana({ fetch: (...a) => v.net.fetch(...a), clock, sleep, wait: .2 })
     v.deeds = new Deeds({ registry: new Registry({ ids, chain, clock }), folder, clock }); v.office = new Office({ folder, seed, clock, deeds: v.deeds }); clearInterval(v.office.looks)

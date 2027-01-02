@@ -1,7 +1,6 @@
 import { NIGHTS, POINTS, mapOf, plan, room } from '../src/game/nights.js'
 import { HOUSES } from '../src/world/plan.js'
 import { footing } from './places.js'
-import { Cup } from './cup.js'
 
 // A Cup Night: several mini games one after the other for all who are in it, one table for all of them, and the best three on
 // the stage of the Town Howl at the end. Its host plans and leads it and may play along. Who was how good in a game
@@ -23,7 +22,7 @@ const spot = (x, z, up = 0) => [HALL.x + x * C + z * S, FLOOR + up, HALL.z - x *
 const STEPS = [[0, -12.95], [-1.5, -12.95], [1.5, -12.95]].map(([x, z]) => spot(x, z, 0.5)), TO_HALL = Math.atan2(-S, -C)
 
 export class Night {
-  constructor(judge, some = Math.random) { Object.assign(this, { judge, some, beat: 0, told: new Map(), rooms: null }); this.cup = new Cup(this); this.clear() }
+  constructor(judge, some = Math.random) { Object.assign(this, { judge, some, beat: 0, told: new Map(), rooms: null }); this.clear() }
   // `all`: id -> { p, id, name, all, gain, place, since }; `marks`: how good each of them was in the game that is on.
   clear() { Object.assign(this, { phase: '', until: 0, by: null, title: '', games: [], points: 'all', double: false, soon: 0, n: 0, held: false, all: new Map(), marks: new Map(), into: new Map(), first: 0, gone: 0, stands: 0, back: new Map() }) }
   get on() { return !!this.phase }
@@ -40,17 +39,16 @@ export class Night {
     if (deed === 'open') {
       const all = plan(m)
       if (!all || !all.games.length) return judge.strikes(p, 'nonsense')
-      if (this.phase && !(this.phase === 'end' && (leads || now >= this.until)) || judge.quiz.phase || judge.stage.host && judge.stage.host !== p.id || !judge.stage.inside(p)) return no('not now')
+      if (this.phase && !(this.phase === 'end' && leads) || judge.quiz.phase || judge.stage.host && judge.stage.host !== p.id || !judge.stage.inside(p)) return no('not now')
       this.stops(); this.takes(all, now); this.by = p.id; this.joins(p, now); this.turns('open', now)
     } else if (!this.phase) return no('none is on')
     else if (deed === 'join') { if (this.phase !== 'end' && this.all.size < 2 * judge.most) this.joins(p, now) }
     else if (deed === 'quit') this.quits(p.id)
     else if (!leads) return no('not its host')
     else if (deed === 'plan') {
-      // With prizes it stays as it was announced. What was played or is being played stays as it is, and so do the points once there are any.
+      // What was played or is being played stays as it is, and so do the points once there are any.
       const all = plan(m)
       if (!all || all.games.length < max(1, this.n)) return judge.strikes(p, 'nonsense')
-      if (this.cup.token && !this.cup.dropped) return no('there are prizes')
       if (this.phase !== 'end' && !(n !== undefined && n !== this.n)) this.takes({ ...all, games: [...this.games.slice(0, this.n), ...all.games.slice(this.n)], points: this.n ? this.points : all.points }, now)
     } else if (deed === 'off') { if (id !== p.id) this.quits(id) }
     else if (deed === 'host') { const o = this.all.get(id); if (o && this.here(o.p)) this.by = id }
@@ -73,14 +71,13 @@ export class Night {
   }
   // To whoever has been in it longest; with nobody left it is over.
   passes() { this.gone = 0; const next = this.present.filter(o => o.id !== this.by).sort((a, b) => a.since - b.since)[0]; if (next) this.by = next.id; else this.stops() }
-  stops() { for (const o of this.all.values()) if (this.playing(o)) this.returns(o); for (const id of [...this.back.keys()]) this.steps(id); this.cup.stops(); this.clear() }
+  stops() { for (const o of this.all.values()) if (this.playing(o)) this.returns(o); for (const id of [...this.back.keys()]) this.steps(id); this.clear() }
 
   // ---- One game after the other ----
   goes(now) {
     if (this.phase === 'open' || this.phase === 'table') {
       if (this.n >= this.games.length) return this.crowns(now)
       if (this.present.length < NIGHTS.least) { this.held = this.phase === 'table'; return }
-      if (this.phase === 'open' && !this.cup.ready()) return
       this.n++; for (const o of this.all.values()) o.gain = 0
       this.turns('call', now)
     } else if (this.phase === 'call') this.calls(now)
@@ -121,7 +118,6 @@ export class Night {
     const all = [...this.marks].map(([id, m]) => ({ id, ...m })).filter(m => m.low ? m.done || m.moved && m.far > 0.005 : m.still ? m.moved : m.points > 0)
     const better = (a, b) => a.low ? a.done !== b.done ? a.done : a.done ? a.time < b.time : a.far > b.far + 1e-6 : a.points > b.points
     for (const a of all) { const o = this.all.get(a.id), place = all.filter(b => better(b, a)).length; if (!o) continue; o.gain = (worth[place] ?? 0) * twice; o.all += o.gain }
-    this.cup.settles()
     for (const o of this.all.values()) if (this.playing(o)) this.returns(o)
     this.into.clear(); this.marks.clear(); this.turns('table', now)
   }
@@ -130,7 +126,7 @@ export class Night {
 
   // ---- At the end ----
   crowns(now) {
-    this.turns('end', now); this.stands = now + NIGHT.stand; this.cup.ends()
+    this.turns('end', now); this.stands = now + NIGHT.stand
     const { judge } = this, best = this.ranks().filter(o => o.all > 0 && o.place <= 3 && this.here(o.p) && judge.stage.inside(o.p)).slice(0, 3)
     for (const [i, { id, p }] of best.entries()) {
       const { w } = p, [x, foot, z] = STEPS[i]
@@ -151,7 +147,6 @@ export class Night {
     this.tells(now)
   }
   looks(now) {
-    this.cup.step(now)
     const { phase } = this, host = this.all.get(this.by)
     if (host && this.here(host.p)) this.gone = 0
     else { this.gone ||= now; if (now - this.gone > NIGHT.away) { this.passes(); if (!this.phase) return } }
@@ -162,7 +157,7 @@ export class Night {
       if (now >= this.until) this.settles(now)
     } else if (phase === 'end') {
       if (this.back.size && now >= this.stands) for (const id of [...this.back.keys()]) this.steps(id)
-      if (now >= this.until && !this.cup.holds(now, this.until)) this.stops()
+      if (now >= this.until) this.stops()
     } else if (phase === 'open' ? now >= this.until : false) this.stops()
     else if (phase === 'call' ? now >= this.until : phase === 'table' && !this.held && now >= this.until) this.goes(now)
   }
@@ -176,7 +171,7 @@ export class Night {
   state(p, list) {
     if (!this.phase) return OVER
     const me = this.all.get(p.id), { phase, title, by, games, points, double, soon, n, held } = this, row = o => [o.id, o.name, o.all, o.gain, o.place]
-    const m = { t: 'night', phase, title, by, host: this.all.get(by)?.name ?? '', games, points, double, soon, n, held, count: list.length, top: list.slice(0, NIGHT.best).map(row), me: me ? row(me) : null, pot: this.cup.state(p) }
+    const m = { t: 'night', phase, title, by, host: this.all.get(by)?.name ?? '', games, points, double, soon, n, held, count: list.length, top: list.slice(0, NIGHT.best).map(row), me: me ? row(me) : null }
     if (phase === 'play') { m.left = this.present.filter(o => this.playing(o) && o.p.game.phase !== 'done').length; m.in = !!me && this.playing(me) }
     if (this.back.has(p.id)) m.up = true
     // Who leads it sees everybody, to pass it on or to send somebody off.

@@ -12,7 +12,7 @@ fn two_want_the_same_plot() {
     let (one, two) = (buy(who(ANN), HOME, who(TREASURY), 0, SALE), buy(who(BEN), HOME, who(TREASURY), 0, SALE));
     assert!(s.go(&[one.clone(), two.clone()]).is_err(), "one after the other in one transaction");
     assert_eq!(s.stand(HOME).owner, NOBODY);
-    s.go(std::slice::from_ref(&one)).unwrap();
+    s.go(&[one.clone()]).unwrap();
     // The second pays nobody: neither the game nor Ann.
     assert!(s.go(&[two]).is_err());
     assert!(s.go(&[buy(who(BEN), HOME, who(ANN), 0, SALE)]).is_err());

@@ -1,4 +1,4 @@
-import { BUDGET, base58, bytes as unbase64, isAddress, tip, unbase58 } from './chain.js'
+import { base58, bytes as unbase64, isAddress, unbase58 } from './chain.js'
 
 // The prizes of a Cup Night on Solana: what page and referee must say to the contract (contracts/cup) and how they read it.
 // Nothing here sends anything or knows a secret key. Addresses are base58, sums whole lamports, times seconds, `plan` and
@@ -8,17 +8,14 @@ import { BUDGET, base58, bytes as unbase64, isAddress, tip, unbase58 } from './c
 //   say.create({ host, night, ... })      one step; every step of the contract is in `say`, with what it needs beside it
 //   transaction({ payer, steps, blockhash })   the bytes of a transaction that nobody has signed yet
 //   toSign(tx), signers(tx), sign(tx, address, signature)   what is signed (Ed25519), by whom, and the same bytes with it in
-//   readNight(account), readConfig(account)    `account`: { owner, lamports, data } as getAccountInfo gives it in base64, or data as
-//                                         bytes. Null if anything about it is odd, so null is never "no such night": that is no account
-//   liesAt(address, night)                is this the one address where a night of this host and this number can lie? (await) Ask it
-//                                         once of every address that you did not work out yourself
+//   readNight(account), readConfig(account)    `account`: { owner, data } as getAccountInfo gives it in base64, or data as bytes.
+//                                         Null if anything about it is odd, so null is never "no such night": that is no account
 //   phase(night, now)                     what can happen to it now: open, on, late, wait, pay or over
 //   share(prizes, ranks)                  what each winner gets, as the contract works it out; null if it refuses the ranks
 //   trouble(err)                          the contract's own word for a refusal, from the `err` of the JSON-RPC
 //   claimToSign(tx, { night, winner, slot, to })   for the page: the bytes a winner may sign, or null unless the transaction
 //                                         does this one claim and nothing else. Never let a key sign what did not pass here
-//   readClaim(tx)                         for the referee: what a claim that came in says; null if it is anything else. Whether its
-//                                         `signatures` (payer, winner; one if that is the same) are good is for the referee to check
+//   readClaim(tx)                         for the referee: what a claim that came in says; null if it is anything else
 //
 // Referee: tx = transaction(...); send(base64(sign(tx, server, crypto.sign(null, toSign(tx), key)))).
 // Ticket of a player without a wallet: crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']), its address is base58 of
@@ -72,7 +69,6 @@ export async function findAt(seeds, program = PROGRAM, sha = web) {
   throw Error('pot: no address')
 }
 export const nightAt = async (host, id, sha) => findAt([new TextEncoder().encode('night'), key(host), u64(id)], PROGRAM, sha)
-export const liesAt = async (at, night, sha) => !!night && await nightAt(night.host, night.id, sha) === at
 
 // The steps. Each is the first eight bytes of the SHA-256 of its name in the contract, and then what it is told.
 const KINDS = {
@@ -96,7 +92,7 @@ export const say = {
   stop: ({ host, night, stops }) => step('stop_result', [w(night), rs(host)], u8(stops)),
   cancel: ({ host, night }) => step('cancel_night', [w(night), ws(host)]),
   // The referee. `players`: { key, wallet }, 25 at a time; `ranks`: { who, place }, `who` counts from 0 in night.players.
-  add: ({ server, night, born, players }) => step('add_players', [r(CONFIG), w(night), rs(server)], time(born), list(players, MOST.atOnce, p => [...key(p.key), ...yes(p.wallet)])),
+  add: ({ server, night, born, players }) => step('add_players', [r(CONFIG), w(night), rs(server)], time(born), list(players, MOST.players, p => [...key(p.key), ...yes(p.wallet)])),
   start: ({ server, night, born }) => step('start_night', [r(CONFIG), w(night), rs(server)], time(born)),
   result: ({ server, night, born, stops, ranks, result }) => step('submit_result', [r(CONFIG), w(night), rs(server)], time(born), u8(stops), list(ranks, MOST.winners, k => [...u8(k.who), ...u8(k.place)]), unhex(result)),
   callOff: ({ server, night, born, host }) => step('call_off', [r(CONFIG), w(night), rs(server), w(host)], time(born)),
@@ -160,20 +156,6 @@ export function sign(tx, address, signature) {
   return out
 }
 
-// The host's wallet can set a work limit and a small tip, as for a plot. Everything else must agree with the night the host chose.
-export function signedPot(tx, paper) {
-  try {
-    const t = readTransaction(tx), expected = say.create(paper), steps = t?.steps.filter(s => s.program !== BUDGET)
-    if (steps?.length !== 1 || steps[0].program !== PROGRAM || t.signatures.length !== 1 || t.payer !== paper.host || tip(t.steps) === null) return false
-    const [s] = steps
-    if (!same(s.data, expected.data) || !same(s.keys.map(k => k.address), expected.keys.map(k => k.address))) return false
-    return t.keys.every(k => {
-      const want = expected.keys.find(a => a.address === k.address)
-      return want ? want.signs === k.signs && want.writes === k.writes : !k.signs && !k.writes && t.steps.some(x => x.program === k.address)
-    })
-  } catch { return false }
-}
-
 // A claim and nothing but a claim: it has to be, byte for byte, the transaction this file itself would make of it. So there
 // is no other step beside it, no signature more, and nothing written to that has no business there.
 export function readClaim(tx) {
@@ -181,7 +163,7 @@ export function readClaim(tx) {
   if (!t || t.steps.length !== 1 || s.program !== PROGRAM || s.keys.length !== 4 || s.data.length !== 9) return null
   const [, night, winner, to] = s.keys.map(k => k.address), slot = s.data[8]
   try { if (!same(toSign(transaction({ payer: t.payer, steps: [say.claim({ winner, night, slot, to })], blockhash: t.blockhash })), t.message)) return null } catch { return null }
-  return { payer: t.payer, winner, night, slot, to, blockhash: t.blockhash, message: t.message, signatures: t.signatures }
+  return { payer: t.payer, winner, night, slot, to, blockhash: t.blockhash, message: t.message }
 }
 // `payer`, if it is given, has to be the one who pays the fee too. A winner who is the payer pays the small fee themselves.
 export function claimToSign(tx, { night, winner, slot, to, payer }) {
@@ -203,15 +185,13 @@ export function share(prizes, ranks) {
 }
 
 // What lies on the chain. Whoever asks a server of somebody else for it gets what that server says, so everything that can
-// be checked is: owner, kind, version, length, the same limits that the contract keeps, and that the sums of a night agree with
-// each other and with the money that lies there.
-const NIGHT = 'e81fd4eb634657c9', CONF = '9b0caae01efacc82', NIGHT_SIZE = 1700, CONFIG_SIZE = 147, VERSION = 2, STATES = ['open', 'started', 'result']
-const HOUR = 3600, DAY = 86400, among = (n, a, b) => n >= a && n <= b
+// be checked is: owner, kind, version, length, and that the sums of a night agree with each other.
+const NIGHT = 'e81fd4eb634657c9', CONF = '9b0caae01efacc82', NIGHT_SIZE = 1668, CONFIG_SIZE = 147, STATES = ['open', 'started', 'result']
 function reader(account, kind, size) {
-  if (account?.owner !== PROGRAM || account.executable) return null
+  if (account?.owner !== PROGRAM) return null
   let d = account.data
   if (Array.isArray(d)) { if (d.length !== 2 || d[1] !== 'base64' || typeof d[0] !== 'string') return null; d = unbase64(d[0]) }
-  if (!(d instanceof Uint8Array) || d.length !== size || hex(d.subarray(0, 8)) !== kind || d[8] !== VERSION) return null
+  if (!(d instanceof Uint8Array) || d.length !== size || hex(d.subarray(0, 8)) !== kind || d[8] !== 1) return null
   let i = 9
   const view = new DataView(d.buffer, d.byteOffset, d.length), odd = () => { throw Error('odd') }
   const big = () => { const v = view.getBigUint64(i, true); i += 8; return v }, take = n => d.subarray(i, i += n), u8 = () => d[i++]
@@ -221,9 +201,7 @@ const calm = reads => account => { try { return reads(account) } catch { return 
 export const readConfig = calm(account => {
   const g = reader(account, CONF, CONFIG_SIZE); if (!g) return null
   g.u8() // a part of its address
-  // `paid` and `prizes` are counted for as long as the contract is there, so they may grow past what a number of JS holds.
-  const paused = g.yes(), admin = g.key(), next = g.key(), server = g.key(), pot = g.num(), wait = g.num(), claim = g.num(), paid = g.big(), prizes = g.big()
-  if (!among(pot, MOST.prize, MOST.pot) || !among(wait, 60, DAY) || !among(claim, DAY, 30 * DAY) || server === SYSTEM || admin === SYSTEM || server === admin) return null
+  const paused = g.yes(), admin = g.key(), next = g.key(), server = g.key(), pot = g.num(), wait = g.num(), claim = g.num(), paid = g.num(), prizes = g.num()
   return { admin, offeredTo: next === SYSTEM ? null : next, server, paused, pot, wait, claim, paid, prizes }
 })
 export const readNight = calm(account => {
@@ -231,20 +209,17 @@ export const readNight = calm(account => {
   const host = g.key(), id = String(g.big()), state = STATES[g.u8()] ?? g.odd()
   g.u8()
   const places = g.u8(), least = g.u8(), stops = g.u8(), all = Array.from({ length: MOST.places }, g.num), left = g.num(), deposit = g.num()
-  const born = g.num(), until = g.num(), stopUntil = g.num(), takeUntil = g.num(), plan = hex(g.take(32)), result = hex(g.take(32)), by = g.key()
+  const born = g.num(), until = g.num(), stopUntil = g.num(), takeUntil = g.num(), plan = hex(g.take(32)), result = hex(g.take(32))
   // Behind the lists lies what was there when they were longer; nobody reads that.
   const won = Array.from({ length: g.many(MOST.winners) }, (_, slot) => ({ slot, who: g.u8(), place: g.u8(), sum: g.num(), paid: g.yes() }))
   const players = Array.from({ length: g.many(MOST.players) }, () => ({ key: g.key(), wallet: g.yes() }))
   const prizes = all.slice(0, places), pot = prizes.reduce((a, b) => a + b, 0), over = state === 'result'
   const sums = won.length ? share(prizes, won) : [], gone = won.reduce((a, x) => a + (x.paid ? x.sum : 0), 0)
   const fine = places >= 1 && places <= MOST.places && least >= 2 && least <= MOST.players && stops <= MOST.stops && pot <= MOST.pot && left === pot - gone
-    && deposit > 0 && Number.isSafeInteger(account.lamports) && account.lamports >= deposit + left
-    && all.every((p, i) => i < places ? p >= MOST.prize && p <= (all[i - 1] ?? p) : p === 0) && until - born >= HOUR && (stops > 0 || until - born <= 14 * DAY)
-    // A result came before the night ran out, and can be stopped for a minute at least, after every stop four times as long, and for a day at most.
-    && (over ? won.length > 0 && by !== SYSTEM && stopUntil - born >= Math.min(60 * 4 ** stops, DAY) && stopUntil - until < DAY && among(takeUntil - stopUntil, DAY, 30 * DAY) : !won.length && by === SYSTEM && !stopUntil && !takeUntil && /^0+$/.test(result))
-    && (state === 'open' ? !stops : players.length >= least) && new Set(players.map(p => p.key)).size === players.length && players.every(p => p.key !== SYSTEM) && sums && won.every((x, i) => x.who < players.length && x.sum === sums[i])
+    && all.every((p, i) => i < places ? p >= MOST.prize && p <= (all[i - 1] ?? p) : p === 0) && until > born && (over ? won.length > 0 && stopUntil > born && takeUntil > stopUntil : !won.length && !stopUntil && !takeUntil)
+    && (state === 'open' || players.length >= least) && new Set(players.map(p => p.key)).size === players.length && sums && won.every((x, i) => x.who < players.length && x.sum === sums[i])
   if (!fine) return null
-  return { host, id, state, least, stops, prizes, pot, left, deposit, born, until, stopUntil, takeUntil, plan, result, resultBy: over ? by : null, players, winners: won.map(x => ({ ...x, ...players[x.who] })) }
+  return { host, id, state, least, stops, prizes, pot, left, deposit, born, until, stopUntil, takeUntil, plan, result, players, winners: won.map(x => ({ ...x, ...players[x.who] })) }
 })
 // open: players can be added, and the host can take it back; on: played, or the result is awaited; late: no result came, `refund`
 // sends the pot back; wait: the host can stop the result; pay: prizes can be taken; over: `close` sends the rest to the host.

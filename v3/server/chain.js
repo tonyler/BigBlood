@@ -12,7 +12,6 @@ const ours = (page, pages) => pages.length ? pages.includes(page) : ['localhost'
 
 // Did the wallet at this address sign just that?
 export function agreed(address, message, signature) {
-  if (!isAddress(address)) return false
   try {
     const key = unbase58(address)
     return signature.length === 64 && !weak(key) && verify(null, message, createPublicKey({ key: Buffer.concat([HEAD, key]), format: 'der', type: 'spki' }), signature)

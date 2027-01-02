@@ -13,7 +13,6 @@ import { Voices } from './voices.js'
 import { QUIZ, Quiz } from './quiz.js'
 import { STAGE, Stage } from './stage.js'
 import { NIGHT, Night } from './night.js'
-import { CUP } from './cup.js'
 import { Hide } from './hide.js'
 import { Pie } from './pie.js'
 import { Fishing } from './fishing.js'
@@ -22,7 +21,7 @@ import { Heart } from '../src/game/heart.js'
 import { Rides } from '../src/game/rides.js'
 import { Drivers } from './drivers.js'
 import { Spots } from '../src/game/spots.js'
-import { tidy } from '../src/character/looks.js'
+import { special, tidy, without } from '../src/character/looks.js'
 import { BASINS } from '../src/world/ages.js'
 import { DOOR, PLATES } from '../src/world/heart.js'
 import { Thicket } from '../src/world/flora.js'
@@ -56,9 +55,10 @@ export const RULES = {
   throws: 9.5,                         // metres a second, the hardest throw
   lands: 0.5,                          // metres a thing may come down from where it does here; 60 honest throws: 0.17 at most
   strikes: 20,                         // nonsense until the door closes
-  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], home: [2, 0.1], stage: STAGE.words, hide: [12, 4], pie: [12, 4], fish: [8, 3], quiz: QUIZ.words, write: QUIZ.writes, night: NIGHT.words, prize: CUP.words }, // how many at once, and how many more in a second; what is over that is not done
+  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], home: [2, 0.1], stage: STAGE.words, hide: [12, 4], pie: [12, 4], fish: [8, 3], quiz: QUIZ.words, write: QUIZ.writes, night: NIGHT.words }, // how many at once, and how many more in a second; what is over that is not done
   dresses: 1,                          // seconds between two looks that others are told
   sees: 60,                            // metres; who is farther away than this is told less often
+  owns: [120, 15],                     // seconds until it is asked again whether a special piece is still its own; and after no answer
   keeps: 30,                           // seconds between two looks at where somebody with a wallet is
   nap: 60, short: 10                   // seconds a place is kept for whoever lost the line; for one who had only just come it is as long as it was here
 }
@@ -107,8 +107,9 @@ export class Judge {
     }
     const now = this.clock(); let no = 1
     while (used.has(no)) no++
-    Object.assign(p, { no, name: plain(name), home, deed: null, next: 0, expect: 0, asked: 0, era: p.era + 1, hard: p.era + 1, lost: false, due: null, lag: 0.05, trip: undefined, echo: null, queue: [], credit: p.credit ?? RULES.saved, at: p.at ?? now, prompt: now, ride: null, cord: null, seat: null, picture: null, seen: now, moves: 0, place: { x: p.w.x, foot: p.w.foot, z: p.w.z } })
+    Object.assign(p, { no, name: plain(name), home, deed: null, next: 0, expect: 0, asked: 0, era: p.era + 1, hard: p.era + 1, lost: false, due: null, lag: 0.05, trip: undefined, echo: null, queue: [], credit: p.credit ?? RULES.saved, at: p.at ?? now, prompt: now, ride: null, cord: null, seat: null, picture: null, seen: now, moves: 0, looked: now + 5, place: { x: p.w.x, foot: p.w.foot, z: p.w.z } })
     put(p.w, { ...state(p.w), slip: null, climb: null }); this.races.seat(p)
+    if (p.special) { p.owns = p.purse = null; this.outfit(p) }
     this.players.set(p.id, p)
     for (const other of this.players.values()) if (other !== p) this.tell(other.id, { t: 'come', id: p.id, no, name: p.name, look: p.look })
     this.tell(p.id, { t: 'you', id: p.id, no, key: p.key, era: p.era, state: state(p.w), g: this.games.kept(p), yaw: p.w.yaw, now, door: this.heart.until - this.heart.time, others: [...this.players.values()].filter(o => o !== p).map(o => ({ id: o.id, no: o.no, name: o.name, look: o.look })), things: this.truth([...this.changed.keys()]), ropes: this.cords.all() })
@@ -177,7 +178,6 @@ export class Judge {
     else if (m.t === 'fish') return this.fishing.asks(p, m, now)
     else if (m.t === 'quiz') return this.quiz.asks(p, m, now)
     else if (m.t === 'night') return this.night.asks(p, m, now)
-    else if (m.t === 'prize') return this.night.cup.asks(p, m, now)
     else if (m.t === 'say') return this.says(p, m, now)
     else if (m.t === 'home') return this.rescues(p, now)
     else if (m.t === 'land') {
@@ -210,7 +210,7 @@ export class Judge {
       return true
     }
     if (k === 'card') {
-      p.name = plain(d?.name); p.look = tidy(d?.look); p.dressed = true
+      p.name = plain(d?.name); p.wish = tidy(d?.look); this.outfit(p); p.dressed = true
       this.dresses(p, now)
     } else if (k === 'thing') return this.thing(p, d, now)
     // How a mini game stands the referee tells the others itself.
@@ -222,6 +222,20 @@ export class Judge {
     const [most, more] = RULES.words[k], s = (p.words ??= {})[k] ??= { left: most, at: now }
     s.left = min(most, s.left + max(0, now - s.at) * more); s.at = now
     return s.left >= 1 && (s.left--, true)
+  }
+  // `p.wish` is what its page says it wears, and `p.look` what all others see: a special piece only with the wallet that has it.
+  // No page is believed in that. What its wallet has the land office says, and it asks Solana (tailor.js).
+  outfit(p) {
+    p.special = special(p.wish).length > 0
+    const was = p.look, look = p.special ? without(p.wish, word => !!p.owns && Object.hasOwn(p.owns, word)) : p.wish
+    if (was && Object.keys(look).every(k => look[k] === was[k])) return
+    p.look = look; p.dressed = true
+  }
+  // Pieces can be given away, and a wallet can be taken out. So from time to time it is asked anew, by the referee itself.
+  owner(p, now) {
+    if (!p.special || now < (p.looked ?? -1e9)) return
+    p.looked = now + RULES.owns[0]
+    if (p.deed && p.purse) this.office?.({ key: p.deed, do: 'style', what: 'owns' }, p.name, p.home, a => { if (this.players.get(p.id) === p) this.lands(p, { do: 'style' }, a) }); else { p.purse = p.owns = null; this.outfit(p) }
   }
   // A new look costs every other page some work, so nobody changes it for them ten times a second.
   dresses(p, now) {
@@ -235,7 +249,7 @@ export class Judge {
     const now = this.clock(), dt = this.last === null ? 0 : max(0, min(1, now - this.last))
     this.last = now; this.beat++
     this.doors(dt)
-    for (const p of this.players.values()) { this.catches(p, now); this.shows(p, now); this.dresses(p, now); if (p.wallet) { this.firm(p); if (now - (p.kept ?? -1e9) > RULES.keeps) this.keeps(p) } }
+    for (const p of this.players.values()) { this.catches(p, now); this.shows(p, now); this.owner(p, now); this.dresses(p, now); if (p.wallet) { this.firm(p); if (now - (p.kept ?? -1e9) > RULES.keeps) this.keeps(p) } }
     this.road.step(dt, now)
     this.games.step(now)
     this.cords.step(now, dt); this.stage.step(now); this.hide.step(now); this.pie.step(now); this.fishing.step(now); this.quiz.step(now); this.night.step(now); this.voices.step(now)
@@ -373,6 +387,13 @@ export class Judge {
   // What the land office has said, and what it means for the dog itself: it goes to its own land, or back to where it was last.
   lands(p, m, a) {
     if (a.book) p.wallet = !!a.book.wallet
+    // Another wallet, or none: what the last one had is not worn any more.
+    if (a.book && (a.book.wallet ?? null) !== (p.purse ?? null)) { p.purse = a.book.wallet ?? null; p.owns = null; p.looked = undefined; if (p.wish) this.outfit(p) }
+    // An answer can come late, and be about the wallet before. And while Solana is silent nobody loses anything.
+    if (a.owns && a.wallet && a.wallet === p.purse) {
+      if (a.known || !p.owns) { p.owns = a.owns; if (p.wish) this.outfit(p) }
+      if (!a.known) p.looked = Math.min(p.looked ?? Infinity, this.clock() + RULES.owns[1])
+    }
     if (a.no) return a
     if (m.do === 'sign' || m.do === 'leave') p.came = false
     if (m.do === 'go') {
@@ -384,9 +405,9 @@ export class Judge {
     const saved = p.came ? null : a.saved, to = saved && footing(this.world.walls.blocks, saved.at), goes = to && this.free(p, this.clock())
     p.came = true
     if (!saved) return { ...a, saved: null, fish: a.saved?.fish }
-    p.look = tidy(saved.look); p.dressed = true
+    p.wish = tidy(saved.look); this.outfit(p); p.dressed = true
     if (goes) { p.run.ends(); this.puts(p, to); p.w.yaw = saved.at[3]; this.firm(p, true) }
-    return { ...a, fish: saved.fish, saved: { name: saved.name, look: p.look, yaw: goes ? saved.at[3] : null } }
+    return { ...a, fish: saved.fish, saved: { name: saved.name, look: p.wish, yaw: goes ? saved.at[3] : null } }
   }
   // Where it last stood on firm ground. Of who flies, swims or is in a game that is the place before.
   firm(p, sure = false) {
@@ -396,8 +417,8 @@ export class Judge {
   }
   keeps(p) {
     const at = p.game?.home ?? p.firm
-    if (!p.wallet || !p.came || !p.look || !at) return
-    p.kept = this.clock(); this.office?.({ key: p.deed, do: 'keep', look: p.look, at, fish: p.fish }, p.name, p.home, () => {}); p.fish = undefined
+    if (!p.wallet || !p.came || !p.wish || !at) return
+    p.kept = this.clock(); this.office?.({ key: p.deed, do: 'keep', look: p.wish, at, fish: p.fish }, p.name, p.home, () => {}); p.fish = undefined
   }
   // `force`: also what it does besides walking is over, its seat for instance.
   // `drop`: nor what it did after that. `why` nothing: not wrong, but put somewhere, as at the start of a mini game.

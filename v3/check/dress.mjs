@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { extname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { CHOICES } from '../src/character/looks.js'
+import { CHOICES, SPECIAL } from '../src/character/looks.js'
 import { end, page, within } from './chrome.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url)), [, , folder, only, list] = process.argv, TYPES = { '.html': 'text/html', '.js': 'text/javascript' }
@@ -39,7 +39,7 @@ if (folder === 'tiles') {
     marks: [0.45, 0.60, 2.35], hair: [0.5, 0.94, 1.45], eyes: [0, 0.85, 1.05], ears: [0, 0.97, 1.4], brows: [0, 0.89, 1.05], mouth: [0.3, 0.76, 0.9], beard: [0.3, 0.75, 1.0], cheeks: [0.45, 0.78, 0.8],
     hat: [0.5, 1.02, 1.5], glasses: [0.3, 0.86, 1.15], neck: [0.3, 0.62, 1.0], top: [0.4, 0.48, 1.2], bottom: [0.5, 0.27, 1.0], shoes: [0.55, 0.11, 0.8, 0.4], back: [2.75, 0.52, 1.5]
   }
-  const all = Object.entries(CHOICES).flatMap(([key, c]) => Object.keys(c.options ?? {}).filter(word => word !== 'none').map(word => [key, word]))
+  const all = Object.entries(CHOICES).flatMap(([key, c]) => Object.keys(c.options ?? {}).filter(word => word !== 'none' && !Object.hasOwn(SPECIAL, word)).map(word => [key, word]))
   const data = await p.run(`return tiles(${JSON.stringify(all.map(([key, word]) => [{ [key]: word }, ...EYES[key]]))}, ${WIDE}, ${SIDE})`), file = Buffer.from(data.split(',')[1], 'base64')
   await writeFile(join(here, '../wear.webp'), file)
   await writeFile(join(here, '../src/tiles.js'), `// What is on wear.webp, the pictures on the shop's buttons: so many in a row, and in this order. Written by \`node check/dress.mjs tiles\`.\nexport const WIDE = ${WIDE}\nexport const TILES = [\n${Object.keys(EYES).map(key => '  ' + all.filter(a => a[0] === key).map(a => `'${a.join(':')}'`).join(', ')).join(',\n')}\n]\n`)

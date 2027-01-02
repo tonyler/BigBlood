@@ -39,14 +39,6 @@ export class Plan {
       try { const { Evening } = await import('./evening.js'); this.evening ??= new Evening(this) } catch { this.line.textContent = 'The plans cannot be fetched right now. Try again in a minute.'; return }
       if (!this.open || !['wait', 'pick'].includes(this.at)) return
     }
-    const night = this.hall.company.night
-    if (!night.leads || night.now.phase === 'end') night.purses().then(() => night.prizes?.plans(() => {
-      if (!this.open || this.at !== 'night') return
-      // An answer must not take the cursor out of the name of the night.
-      const f = document.activeElement, cursor = this.root.contains(f) && f.tagName === 'INPUT' ? [f.selectionStart, f.selectionEnd] : null
-      this.draw()
-      if (cursor) { const field = this.root.querySelector('input'); field?.focus(); field?.setSelectionRange(...cursor) }
-    }))
     const at = this.evening.begins(); if (this.first === 'wait') this.first = at; this.goes(at)
   }
   // `on`: something was chosen, and the mouse stays free for it.

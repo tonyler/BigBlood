@@ -1,4 +1,4 @@
-import { CHOICES, LOGO, TABS, surprise, tidy } from './character/looks.js'
+import { CHOICES, LOGO, SPECIAL, TABS, surprise, tidy, without } from './character/looks.js'
 import { MOVES } from './character/moves.js'
 import { TILES, WIDE } from './tiles.js'
 
@@ -47,9 +47,10 @@ const PLAIN = [0.3, 0.58], FACE = [1, 0.84]
 export class Closet {
   // `wear` is called with every new look, `close` when the player is done, `turns(from)` when the dog shall be seen from
   // the front, 0, or from behind, 1.
-  constructor(panel, moves, { wear, close, behind, turns = () => {} }) {
-    this.panel = panel; this.row = moves; this.wear = wear; this.turns = turns
-    this.look = tidy(read('sunvale.look')); this.tab = TABS[0]; this.move = 'stand'
+  constructor(panel, moves, { wear, close, behind, turns = () => {}, preview = () => {} }) {
+    this.panel = panel; this.row = moves; this.wear = wear; this.turns = turns; this.preview = preview
+    // `wish` is what the player chose and what is kept; `look` is that without special pieces the wallet does not have, or not yet.
+    this.wish = tidy(read('sunvale.look')); this.look = without(this.wish); this.owns = {}; this.tab = TABS[0]; this.move = 'stand'
     this.at = Object.fromEntries(TABS.map(name => [name, placesOf(name)[0]])); this.before = null
     this.behind = !!read('sunvale.behind')
     const tabs = this.tabs = el('div', 'tabs'), places = this.places = el('div', 'places'), body = this.body = el('div', 'body'), strip = this.strip = el('div', 'strip'), foot = el('div', 'foot')
@@ -83,15 +84,23 @@ export class Closet {
   get sight() { return VIEWS[this.place] ?? (['Face', 'Hair'].includes(this.tab) ? FACE : PLAIN) }
   // How much of the page's width the panel takes; the same as --closet in index.html.
   static share(wide) { return Math.min(Math.max(wide * 0.47, 320), 430) / wide }
+  allows(owns) {
+    this.owns = owns
+    const look = without(this.wish, word => !!owns[word])
+    if (JSON.stringify(look) === JSON.stringify(this.look)) { this.draw(); return }
+    this.look = look; this.wear(look); this.draw()
+  }
   set(look) {
     this.before = null
-    this.look = tidy(look)
-    write('sunvale.look', this.look)
+    this.wish = tidy(look)
+    this.look = without(this.wish, word => !!this.owns[word])
+    write('sunvale.look', this.wish)
     this.wear(this.look)
     this.draw()
   }
-  swap(look) { const was = this.look; this.set(look); this.before = was; this.draw() }
+  swap(look) { const was = this.wish; this.set(look); this.before = was; this.draw() }
   open(on) {
+    if (!on) this.shop?.back()
     this.panel.hidden = this.row.hidden = !on
     if (on) { this.move = 'stand'; this.before = null; this.back = false; this.show() }
   }
@@ -116,7 +125,7 @@ export class Closet {
       b.setAttribute('aria-label', name); b.title = name
       b.setAttribute('aria-pressed', look[key] === word)
       b.dataset.pick = key + word
-      b.onclick = () => this.set({ ...this.look, [key]: word })
+      b.onclick = () => this.set({ ...this.wish, [key]: word })
       box.append(b)
       return b
     }
@@ -139,13 +148,16 @@ export class Closet {
       const line = el('label', 'range'), slider = el('input')
       Object.assign(slider, { type: 'range', min: choice.range[0], max: choice.range[1], step: 0.05, value: look[place] })
       slider.setAttribute('aria-label', choice.label)
-      slider.oninput = () => { this.before = null; this.look = tidy({ ...this.look, [place]: +slider.value }); write('sunvale.look', this.look); this.wear(this.look); this.undo.textContent = 'Original look' }
+      slider.oninput = () => { this.before = null; this.wish = tidy({ ...this.wish, [place]: +slider.value }); this.look = { ...this.look, [place]: this.wish[place] }; write('sunvale.look', this.wish); this.wear(this.look); this.undo.textContent = 'Original look' }
       line.append(el('span', '', choice.ends[0]), slider, el('span', '', choice.ends[1]))
       body.append(line)
     } else {
       body.append(box)
       for (const [word, entry] of Object.entries(list)) {
+        const special = Object.hasOwn(SPECIAL, word)
+        if (special && !this.shop) continue
         const b = pick(box, place, word, entry[0], 'tile'), at = framed(place, word)
+        if (special) this.shop.tile(b, word, entry[0])
         if (choice.colours) { b.append(el('i', 'paint')); b.firstChild.style.background = '#' + entry[1] }
         else if (word === 'none') b.innerHTML = draw(SIGNS.none)
         else if (at) { b.append(el('i', 'pic')); b.firstChild.style.backgroundPosition = at; b.firstChild.style.backgroundSize = `${WIDE * 100}% ${high * 100}%` }
