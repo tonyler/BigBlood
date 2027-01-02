@@ -16,7 +16,6 @@ import { Office, who } from '../server/land.js'
 import { crews } from '../server/crews.js'
 import { RULES } from '../server/judge.js'
 import { door, serve } from '../server/serve.js'
-import { wallet } from './wallets.js'
 
 const file = name => new URL(name, import.meta.url), T = 1.8e9, [one, two] = PLOTS, KEY = n => n.toString(16).padStart(32, '0')
 const buy = (p, price = p.buy) => ({ do: 'buy', plot: p.id, price }), rent = (p, days, price = p.day) => ({ do: 'rent', plot: p.id, days, price }), offer = (p, sale, rent) => ({ do: 'offer', plot: p.id, sale, rent })
@@ -124,12 +123,7 @@ test('two in the same moment, in different processes: one of them gets it', asyn
     const got = await Promise.all([a.ask({ key: KEY(1), do: 'buy', plot: one.id, price: one.buy }), b.ask({ key: KEY(2), do: 'buy', plot: one.id, price: one.buy })])
     assert.deepEqual(got.map(g => g.no ?? g.done).sort(), ['buy', 'gone']); assert.equal(office.book.n, 1)
     assert.deepEqual(JSON.parse((await reads(s.port, '/health'))[1]).land, { kept: false, saved: 0, deeds: 1, game: PLOTS.length - 1, players: 0, taken: 1, works: 0 })
-    // A letter, shown in two valleys of two processes in the same moment, counts once.
-    const key = KEY(1), { once, now } = await a.ask({ key, do: 'once' }), m = { key, do: 'sign', ...wallet(1)(once, Math.round(now)) }
-    const c = await Promise.all([a.ask(m), b.ask({ ...m, key: KEY(2) }), a.ask(m)]); assert.deepEqual(c.map(g => g.no ?? g.done), ['sign', 'old letter', 'old letter'])
-    const d = await a.ask({ key, do: 'once' }), again = { key, do: 'sign', ...wallet(1)(d.once, Math.round(d.now)) }, e = await asks(s.port, 2)
-    b.l.terminate(); const both = await Promise.all([a.ask(again), e.ask(again)]); assert.deepEqual(both.map(g => g.no ?? g.done).sort(), ['old letter', 'sign'])
-    a.l.terminate(); e.l.terminate()
+    a.l.terminate(); b.l.terminate()
   } finally { crew.forEach(c => c.close()); await s.close() }
 })
 

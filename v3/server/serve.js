@@ -2,9 +2,6 @@ import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
-import { WebSocketServer } from 'ws'
-import { SPEAKS } from '../src/game/steps.js'
-import { STAMP } from '../src/game/stamp.js'
 import { RULES } from './judge.js'
 import { CLOSES, HOME, LIMITS, rooms } from './rooms.js'
 import { Office } from './land.js'
@@ -54,28 +51,13 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
     for (const n of numbers) { const c = crewOf(n); if (c.up !== false && !c.crowded() && c.room(n) > 0) return [c, n] }
     return [crews.find(c => c.up !== false), null]
   }
-  // On the title nobody is in a valley yet, but a wallet may be asked already. A short line for one question: the number for
-  // its letter (chain.js). What it says is the number of its browser, as a message, for addresses get written down here and there.
-  const desk = new WebSocketServer({ noServer: true, maxPayload: 256, perMessageDeflate: false })
-  const writes = (line, ask) => {
-    const late = setTimeout(() => line.terminate(), LIMITS.desk * 1000)
-    line.on('error', () => line.terminate()); line.on('close', () => clearTimeout(late))
-    if (ask.get('v') !== String(SPEAKS) || ask.get('s') !== STAMP) { line.close(CLOSES.old); return }
-    line.once('message', (data, binary) => {
-      let key = null
-      try { key = JSON.parse(binary ? '' : data).key } catch { /* then it is no number */ }
-      line.send(JSON.stringify(office.hears({ key, do: 'once' }, '', line.home))); line.close(1000)
-    })
-  }
   http.on('upgrade', (q, socket, head) => {
     // A line may break at any moment, also before it is one.
     socket.on('error', () => socket.destroy())
     let url
     try { url = new URL(q.url, 'http://here') } catch { socket.destroy(); return }
-    const { origin } = q.headers, way = /^\/valley\/(\d{1,2}|any|own|letter)$/.exec(url.pathname)?.[1], word = way === 'own' ? /^[\p{L}\p{N}-]{1,24}$/u.exec(url.searchParams.get('word') ?? '')?.[0] : undefined, home = house(from(q, socket)), key = (url.searchParams.get('key') ?? '').slice(0, 40)
-    let no = way === undefined || way === 'own' && !word || way === 'letter' && !office || /\d/.test(way) && !numbers.includes(+way) ? 404 : origin && !pages.includes(origin) && !(pages.length === 0 && local(origin)) ? 403 : (homes.get(home) ?? 0) >= LIMITS.home || !knock(home) ? 429 : 0, crew, n
-    const comes = () => { homes.set(home, (homes.get(home) ?? 0) + 1) }, goes = () => { const k = homes.get(home) - 1; if (k > 0) homes.set(home, k); else homes.delete(home) }
-    if (!no && way === 'letter') { comes(); socket.once('close', goes); desk.handleUpgrade(q, socket, head, line => writes(Object.assign(line, { home }), url.searchParams)); return }
+    const { origin } = q.headers, way = /^\/valley\/(\d{1,2}|any|own)$/.exec(url.pathname)?.[1], word = way === 'own' ? /^[\p{L}\p{N}-]{1,24}$/u.exec(url.searchParams.get('word') ?? '')?.[0] : undefined, home = house(from(q, socket)), key = (url.searchParams.get('key') ?? '').slice(0, 40)
+    let no = way === undefined || way === 'own' && !word || /\d/.test(way) && !numbers.includes(+way) ? 404 : origin && !pages.includes(origin) && !(pages.length === 0 && local(origin)) ? 403 : (homes.get(home) ?? 0) >= LIMITS.home || !knock(home) ? 429 : 0, crew, n
     if (!no && way === 'any') [crew, n] = finds(key)
     else if (!no) {
       n = way === 'own' ? 'own-' + word : +way; crew = way === 'own' ? crews[[...word].reduce((a, c) => (a * 31 + c.codePointAt(0)) % 9973, 7) % crews.length] : crewOf(n)
@@ -85,8 +67,8 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
     if (!no && (!crew || crew.up === false)) no = 503
     if (!no && way === 'own' && n !== null && !crew.owns.has(n) && !opened.has(n) && !opens(home, n)) no = 503
     if (no) { socket.end(`HTTP/1.1 ${no} No\r\nConnection: close\r\n\r\n`); return }
-    comes(); q.headers[HOME] = home
-    crew.enters(n, q, socket, head, goes)
+    homes.set(home, (homes.get(home) ?? 0) + 1); q.headers[HOME] = home
+    crew.enters(n, q, socket, head, () => { const k = homes.get(home) - 1; if (k > 0) homes.set(home, k); else homes.delete(home) })
   })
   const forgets = setInterval(() => { for (const [home, k] of knocks) if (Date.now() - k.at > LIMITS.knocks * LIMITS.again * 1000) knocks.delete(home) }, 60000)
   return new Promise((yes, no) => { http.once('error', no); http.listen(port, host, () => yes({ port: http.address().port, close: () => { clearInterval(forgets); return new Promise(r => http.close(r)) } })) })
