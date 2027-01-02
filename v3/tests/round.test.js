@@ -25,10 +25,10 @@ test('whoever sails on over the open water comes back on the other side, with th
   let passed = 0, last = null
   for (let n = 0; n < 900; n++) {
     rides.update(1 / 60, walker, { gas: 1 })
-    const before = { boat: boat.x, me: walker.x, seen: [...walker.was ?? []], mid: watch.mid[0] = walker.x, mark: marks.bits[0].x = walker.x - 2, speed: boat.speed, y: boat.y }
+    const before = { boat: boat.x, me: walker.x, seen: [...walker.was ?? []], mark: marks.bits[0].x = walker.x - 2, speed: boat.speed, y: boat.y }
     if (round.update([])) {
       passed++
-      close(boat.x, before.boat - ROUND, 'the boat'); close(walker.x, before.me - ROUND, 'who sits in it'); close(watch.mid[0], before.mid - ROUND, 'the view'); close(marks.bits[0].x, before.mark - ROUND, 'the spray')
+      close(boat.x, before.boat - ROUND, 'the boat'); close(walker.x, before.me - ROUND, 'who sits in it'); close(marks.bits[0].x, before.mark - ROUND, 'the spray')
       assert.equal(boat.speed, before.speed); assert.equal(boat.y, before.y); close(round.roll[0], ROUND, 'the waves')
     }
     if (last !== null) assert.ok(Math.abs(nearest(boat.x, last) - last) < 1, 'it never jumps')

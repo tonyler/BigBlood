@@ -63,8 +63,8 @@ export function plane(k) {
       k.lathe(0, 0, 0, [[0, 0.02], [0.245, 0.02]], '2a2430', { sides: 18, flat: 1.25 })
       k.lathe(0, -0.05, 0, [[0.235, 0.05], [0.25, 0.085], [0.285, 0.085], [0.30, 0]], 'cloth 7a4a2c', { sides: 18, flat: 1.25, smooth: true })
     }, { tip: z > 0 ? 0 : -5 })
-    for (const s of [-1, 1]) k.bar([s * 0.2, y + 0.02, z + 0.33], [s * 0.15, y + 0.23, z + 0.27], 0.011, WIRE, 5)
-    k.bar([-0.15, y + 0.23, z + 0.27], [0.15, y + 0.23, z + 0.27], 0.011, WIRE, 5)
+    for (const s of [-1, 1]) k.bar([s * 0.2, y + 0.02, z + 0.33], [s * 0.15, y + 0.17, z + 0.285], 0.007, WIRE, 5)
+    k.bar([-0.15, y + 0.17, z + 0.285], [0.15, y + 0.17, z + 0.285], 0.007, WIRE, 5)
     // What the pilot looks at: a board with three dials, two switches and a belt over the rim.
     k.within(0, y + 0.015, z + 0.262, 180, () => {
       k.box(0, 0, 0, 0.34, 0.115, 0.03, WOOD, { bevel: 0.008 })
@@ -139,7 +139,7 @@ export function plane(k) {
 const tint = r => [0, 2, 4].map(i => parseInt((r.coat || 'c93a2e').slice(i, i + 2), 16) / 255)
 export const flown = (coat, draw, number = 1) => k => { const was = RED; RED = 'dirty ' + coat; SEAM = 'dirty ' + [0, 2, 4].map(i => Math.round(parseInt(coat.slice(i, i + 2), 16) * 0.8).toString(16).padStart(2, '0')).join(''); NUMBER = number; draw(k); RED = was }
 // The glass before both seats.
-const panes = k => { for (const [z, y] of [[0.42, 1.395], [-0.62, 1.352]]) k.face([-0.2, y + 0.03, z + 0.33], [0.2, y + 0.03, z + 0.33], [0.15, y + 0.23, z + 0.27], [-0.15, y + 0.23, z + 0.27], 'ffffff') }
+const panes = k => { for (const [z, y] of [[0.42, 1.395], [-0.62, 1.352]]) k.face([-0.2, y + 0.03, z + 0.33], [0.2, y + 0.03, z + 0.33], [0.15, y + 0.17, z + 0.285], [-0.15, y + 0.17, z + 0.285], 'ffffff') }
 export const rudder = k => k.within(0, 0, 0, -90, () => { k.board([[0, 0.05], [0, 0.72], [-0.16, 0.74], [-0.3, 0.6], [-0.32, 0.2], [-0.2, 0.05]].reverse(), -0.02, 0.02, RED); k.board([[-0.004, 0.30], [-0.004, 0.42], [-0.300, 0.42], [-0.306, 0.30]].reverse(), -0.024, 0.024, CREAM); for (const y of [0.16, 0.56]) k.board([[0.05, y], [0.05, y + 0.03], [-0.07, y + 0.022], [-0.07, y + 0.008]].reverse(), -0.028, 0.028, STEEL) })
 // What moves: cream cloth with its ribs, hinges and the horn that a wire pulls.
 const hinged = (w, d, ribs) => k => {

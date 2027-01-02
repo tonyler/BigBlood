@@ -22,8 +22,10 @@ test('one looks out of the dog\'s own eyes, always: on foot, in every ride and b
       const [x, z] = place(HOUSES[i % HOUSES.length], (any() - 0.5) * 9, 2 + any() * 3), foot = ground(x, z)
       const w = { x, z, foot, eye: foot + 0.82, yaw: any() * 6, pitch: any() - 0.5, low: 0, rise: 0, grounded: true, immersion: 0, climb: null, go: [0, 0], ride: r && { car: r, seat: 0, sat: 1 } }
       watch.update(w, 1 / 60)
-      assert.ok(!watch.shown && watch.x === w.x && watch.z === w.z && watch.eye === w.eye && watch.yaw === w.yaw && watch.pitch === w.pitch, r?.name ?? 'on foot')
-      watch.jolt(w, still, 1 / 60); assert.ok(Math.abs(watch.eye - w.eye) < 0.1); looks++
+      // On the wing the head leans over with the seat, and no further than it sits high.
+      const most = r?.wings ? 0.8 : 0
+      assert.ok(!watch.shown && Math.hypot(watch.x - w.x, watch.z - w.z) <= most && Math.abs(watch.eye - w.eye) <= most && watch.yaw === w.yaw && watch.pitch === w.pitch, r?.name ?? 'on foot')
+      watch.jolt(w, still, 1 / 60); assert.ok(Math.abs(watch.eye - w.eye) < 0.1 + most); looks++
     }
   }
   assert.ok(looks > 1000, `${looks}`)

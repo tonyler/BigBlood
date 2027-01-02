@@ -103,6 +103,11 @@ export class Watch {
     if (swivel > PI) swivel -= 2 * PI; else if (swivel < -PI) swivel += 2 * PI
     this.swivel = swivel * f
     // In a ride the view leans along with it, and in the mail plane, which is flown without looking, it climbs along as well.
+    // On the wing the head leans over with the seat, so that the cockpit stays where it is.
+    if (car?.wings || car?.mail) {
+      const [sx, sy, sz] = car.seats[walker.ride.seat ?? 0], up = y - walker.foot, [ax, ay, az] = car.spot(sx, sy, sz), [bx, by, bz] = car.spot(sx, sy + up, sz), k = a * (1 - f)
+      x += (bx - ax) * k; y += (by - ay - up) * k; z += (bz - az) * k
+    }
     if (car?.mail) pitch += car.pitch * 0.85 * (1 - f) * a
     this.bank = car ? (-car.roll * cos(yaw - car.yaw) + car.pitch * sin(yaw - car.yaw) * 0.8) * 0.9 * (1 - f) * a : 0
     Object.assign(this, { x, z, yaw, pitch, eye: max(y, ground(x, z, walker.foot + 0.5) + 0.12) })
