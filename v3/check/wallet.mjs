@@ -71,7 +71,7 @@ try {
   await p.run(`s.closet.set({...s.closet.look,hat:'band',hatColour:'sun'})`); await wait(1500); const was = await p.run('return [w.x,w.z]'); must(Math.hypot(dog().w.x - was[0], dog().w.z - was[1]) < 1, 'the referee has it there too')
 
   // Another browser, where nobody knows it: connected on the title, before the game.
-  await holds(standard([NO, GOOD])); await again(true); must(office.saves.of(ME)?.name === 'Rex', 'name, looks and place are kept'); await p.run(`$('#name [data-sheet=wallet]').click()`); await wait(300); await p.run(`press('${GOOD.name}')`); await says('Press Play'); await shot('7-title')
+  await holds(standard([NO, GOOD])); await again(true); must(office.saves.of(ME)?.name === 'Rex', 'name, looks and place are kept'); await p.run(`$('#name [data-sheet=wallet]').click()`); await p.until(`return !!$('.account .wallets button')`, 10, 'the wallets'); await p.run(`press('${GOOD.name}')`); await says('Press Play'); await shot('7-title')
   await p.run(`$('#menu header button').click()`); must(await p.run(`return $('#name [data-sheet=wallet]').textContent`).then(t => t.startsWith('Wallet ' + ME.slice(0, 4))), 'the title names the wallet'); await shot('8-title'); await plays('')
   await p.until(`return Math.hypot(w.x-${was[0]},w.z-${was[1]})<3`, 20, 'the old place').then(() => must(true, 'it goes on where it was'), e => must(false, e.message)); must(await p.run('return s.lobby.name') === 'Rex' && await p.run('return s.closet.look.hat') === 'band', 'with its name and its hat'); await wait(1200); await shot('9-back')
 
