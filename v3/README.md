@@ -40,7 +40,7 @@ Edit `v3/`, run the build, and commit both.
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
 | Playing together, with names and nearby voices | new in v3; own referee in `server/`, voices straight between browsers; Trystero (MIT) only for copies without a referee |
-| Land to buy, rent and build on, Solana wallets, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
+| Land to buy, rent and build on, a Phantom wallet, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
 | Phones and tablets: sideways only; held upright, the page lies on its side by itself | new in v3 |
 | Woods and jungle with many kinds of trees and low plants, four hamlets, dark caves with a city, two sunken cities, a village in the sky | new in v3, all drawn by code |
 | Snow with drifts, wind marks, ice and trodden trails; ragged borders between grass, earth, rock and snow | new in v3 |
@@ -58,7 +58,7 @@ Edit `v3/`, run the build, and commit both.
 - `src/stick.js`: the thumb stick and its lock; `src/pedals.js`: gas and brake for the right thumb; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/first.js`: the title's list and the name, at work before the valley is loaded; `src/title.js`: the village behind it, and until that is there `title.webp`, a picture of the same view (`ONLY=still node check/title.mjs` makes it anew); `src/menu.js`: the start menu with its options and help; `faq.html`: questions and answers, a page of its own; `src/glyphs.js`: the drawings on the touch buttons
 - `src/world/plan.js` says where houses and streets are, `village.js` how the houses around the fountain are made, `quarter.js` those around the market, `upstairs.js` the flats above the older ones, `walls.js` walls, doors, windows, roofs, stairs
 - `src/audio/`: `sound.js`, `engines.js`, `bands.js` the music in the houses
-- `src/land.js`: the sheet of the land office, `src/wallet.js` the wallets, `src/account.js` the sheet of the player's wallet; `src/studio.js`: the Studio, `src/sketch.js` its small pictures, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
+- `src/land.js`: the sheet of the land office, `src/wallet.js` Phantom, `src/account.js` the sheet of the player's wallet; `src/studio.js`: the Studio, `src/sketch.js` its small pictures, `src/builder.js` what Claude is told and how its answer is read; `src/neighbours.js`: what stands on the plots around, `src/graphics/works.js` draws it. The rules are `src/game/land.js` (the book of land), `estate.js` and `works.js` (what a building is made of), see [the Studio](../docs/studio.md)
 - `src/wire.js`: the line to the referee, `src/voices.js` the voices between browsers; `src/net.js`: the microphone, and the connection of copies without a referee; `src/company.js`: ties the other players to the game; `src/lobby.js`: the list of players and the names above heads
 - `src/main.js`: input, on-screen texts, sound, the frame loop
 - `tests/`: same input on both versions, results compared
