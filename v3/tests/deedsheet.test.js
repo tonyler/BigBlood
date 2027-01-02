@@ -42,11 +42,13 @@ function page(office, who, bends = a => a) {
 }
 
 test('from the button to the chain: bought, offered, rented by another, given away', async () => {
-  const v = await village(), a = page(v.office, 'ANN'), b = page(v.office, 'BEN')
+  const v = await village(), a = page(v.office, 'ANN'), b = page(v.office, 'BEN'), at = await plotAt(P.id)
   await a.opens(); await b.opens(); a.uses()
   assert.ok(a.land.chained); assert.match(a.text(), /for test money/); assert.match(a.text(), /It is worth nothing/); assert.doesNotMatch(a.text(), /token/)
   assert.equal(a.b('buy').textContent, `Buy it for ${LIST.buy} test SOL`); a.press('buy'); assert.equal(wallets.ANN.asked, 0); assert.match(a.b('buy').textContent, /^Yes, buy it/); a.press('buy')
   await a.until('is yours. Welcome home'); assert.equal(v.net.plots[P.id].owner, ANN.at); assert.equal(wallets.ANN.asked, 1); assert.deepEqual(a.done, ['buy'])
+  // Anybody can look at what the chain has kept of it, at somebody else's.
+  assert.ok(a.root.querySelectorAll('a').some(l => l.href === `https://explorer.solana.com/address/${at}?cluster=devnet` && l.rel === 'noopener'))
   // Two prices, by hand. What is no price cannot be pressed; who writes writes on while the sheet is drawn anew.
   assert.equal(a.b('offer').textContent, 'Not on offer'); assert.ok(a.b('offer').disabled)
   for (const wrong of ['9', '0.0001', 'x', '-1', '1e3']) { a.writes('sale', wrong); assert.ok(a.b('offer').disabled, wrong); assert.match(a.text(), /0\.001 to 5/) }
@@ -95,7 +97,7 @@ test('two want the same, the purse is empty, Solana rests or is silent: it is sa
   const v = await village(), a = page(v.office, 'ANN'), b = page(v.office, 'BEN'), c = page(v.office, 'POOR')
   await a.opens(); await b.opens(); await c.opens()
   a.uses(); a.press('buy'); a.press('buy'); await a.until('Welcome home'); b.uses(); b.press('buy'); if (b.b('buy')) { b.press('buy'); await b.until('not on offer any more') }; assert.equal(v.net.plots[P.id].owner, ANN.at)
-  c.land.picks(PLOTS[1]); c.land.draw(); c.uses(); c.press('buy'); c.press('buy'); await c.until('not enough test SOL'); assert.equal(c.root.querySelector('a').href, 'https://faucet.solana.com')
+  c.land.picks(PLOTS[1]); c.land.draw(); c.uses(); c.press('buy'); c.press('buy'); await c.until('not enough test SOL'); assert.ok(c.root.querySelectorAll('a').some(l => l.href === 'https://faucet.solana.com'))
   v.net.paused = true; await v.later(20); await c.opens(PLOTS[1].id); assert.match(c.text(), /rest at the moment/); assert.equal(c.b('buy'), undefined); assert.match(c.text(), new RegExp(`To buy: ${PLOTS[1].buy / 1000} test SOL`))
   // Who lives somewhere already is told that the time can not be made longer now, and that it is not made shorter.
   v.net.paused = false; await v.later(20); assert.equal(await v.trades('BEN', { do: 'rent', plot: PLOTS[1].id, days: 2, price: PLOTS[1].day * 1e6 }), 'done'); v.net.paused = true; await v.later(20)
