@@ -1,8 +1,8 @@
 import { desk, keys, rest } from './sound.js'
 import { houseAt } from '../world/plan.js'
 
-// The village plays its own music: a beat in the club, swing in the cabaret, a soft waltz in
-// the café, a jukebox in the diner, and an old film score. All of it is written here as
+// The village plays its own music, all of it in major: a bright beat in the club, swing in the cabaret,
+// a lilting waltz in the café, a doo-wop jukebox in the diner, and a warm old film score. All of it is written here as
 // numbers and made by oscillators, noise and the seven piano notes of the recordings.
 const hz = m => 440 * 2 ** ((m - 69) / 12), { max, min, floor } = Math
 let noise
@@ -46,47 +46,55 @@ function piano(d, out, t, midi, loud) {
 const pick = (list, n) => list[((n % list.length) + list.length) % list.length]
 // Each tune: seconds per step, loudness, and what sounds on step n.
 const TUNES = {
-  // Four to the floor; the lights in the club follow the same beat.
+  // Four to the floor; the lights in the club follow the same beat. F, C, D minor, B flat: it never sinks.
   club: [1 / 2.0667 / 4, 0.42, (d, o, t, n) => {
-    const s = n % 16, bar = floor(n / 16), root = pick([45, 45, 41, 43], bar), part = floor(bar / 4) % 4
-    if (s % 4 === 0 && part !== 3) kick(d, o, t, 0.9)
-    if (s % 4 === 2) hit(d, o, t, 0.22, 0.07, 7000)
-    if (s % 8 === 4) hit(d, o, t, 0.35, 0.14, 1700, 0.8)
-    if ([0, 3, 6, 10, 11, 14].includes(s)) tone(d, o, t, root - 12 + (s === 11 ? 12 : 0), 0.3, 0.16, 'sawtooth', 700)
-    if (part > 0) { const a = pick([0, 7, 12, 15, 12, 7, 19, 15], n); if (s % 2 === 0 || part > 1) tone(d, o, t, root + 24 + a, 0.075, 0.11, 'square', 2600) }
-    if (part === 2 && s === 0) for (const a of [0, 3, 7]) tone(d, o, t, root + 12 + a, 0.05, 1.7, 'sawtooth', 1200)
+    const s = n % 16, bar = floor(n / 16), [root, third] = pick([[41, 4], [48, 4], [50, 3], [46, 4]], bar), part = floor(bar / 4) % 4
+    if (s % 4 === 0 && part !== 3) kick(d, o, t, 0.85)
+    if (s % 4 === 2) hit(d, o, t, 0.16, 0.07, 7000)
+    if (s % 8 === 4) hit(d, o, t, 0.28, 0.14, 1700, 0.8)
+    if ([0, 3, 6, 10, 11, 14].includes(s)) tone(d, o, t, root - (root > 45 ? 12 : 0) + (s === 11 ? 12 : 0), 0.34, 0.16, 'triangle', 900)
+    if ([0, 3, 6, 10].includes(s)) for (const a of [0, third, 7]) piano(d, o, t, root + 12 + a, s ? 0.1 : 0.15)
+    if (part > 0) { const a = pick([0, 7, 12, 12 + third, 12, 7, 19, 12 + third], n); if (s % 2 === 0 || part > 1) tone(d, o, t, root + 24 + a, 0.1, 0.13, 'triangle', 4200) }
+    const tune = pick([[81, 0, 0, 79, 0, 0, 77, 0, 79, 0, 0, 0, 72, 0, 0, 0], [79, 0, 0, 76, 0, 0, 79, 0, 84, 0, 0, 0, 82, 0, 0, 0], [81, 0, 0, 77, 0, 0, 81, 0, 79, 0, 77, 0, 74, 0, 0, 0], [74, 0, 0, 77, 0, 0, 82, 0, 81, 0, 79, 0, 77, 0, 0, 0]], bar)[s]
+    if (tune && part > 1) piano(d, o, t, tune, 0.26)
   }],
-  // A walking bass, brushes, and a piano that answers itself.
-  cabaret: [0.17, 0.5, (d, o, t, n) => {
-    const s = n % 12, bar = floor(n / 12), chord = pick([[48, 52, 55, 58], [53, 57, 60, 63], [48, 52, 55, 58], [55, 59, 62, 65]], bar)
-    if (s % 3 === 0) { tone(d, o, t, chord[pick([0, 1, 2, 3], s / 3)] - 12, 0.32, 0.3); hit(d, o, t, 0.09, 0.09, 5200) }
-    if (s % 3 === 2) hit(d, o, t, 0.06, 0.05, 6500)
-    if (s === 3 || s === 9) hit(d, o, t, 0.13, 0.12, 1500, 0.7)
-    if (s === 2 || s === 8) for (const c of chord.slice(1)) piano(d, o, t, c + 12, 0.17)
-    const tune = pick([[72, 0, 0, 75, 76, 0, 79, 0, 81, 0, 0, 79], [77, 0, 0, 0, 81, 0, 84, 0, 0, 82, 0, 0], [84, 0, 82, 79, 0, 76, 0, 0, 75, 0, 72, 0], [74, 0, 0, 77, 0, 79, 0, 83, 0, 0, 0, 0]], bar)[s]
-    if (tune && floor(bar / 8) % 3) piano(d, o, t, tune, 0.32)
+  // A walking bass, brushes, and a piano that answers itself: C, A7, D minor, G7, and round again.
+  cabaret: [0.16, 0.5, (d, o, t, n) => {
+    const s = n % 12, bar = floor(n / 12), chord = pick([[48, 52, 55, 57], [45, 49, 52, 55], [50, 53, 57, 60], [43, 47, 50, 53]], bar)
+    if (s % 3 === 0) { tone(d, o, t, pick(chord, s / 3) - (bar % 4 < 3 ? 12 : 0), 0.32, 0.3); hit(d, o, t, 0.08, 0.09, 5200) }
+    if (s % 3 === 2) hit(d, o, t, 0.05, 0.05, 6500)
+    if (s === 3 || s === 9) hit(d, o, t, 0.1, 0.12, 1500, 0.7)
+    if (s === 2 || s === 8) for (const c of chord.slice(1)) piano(d, o, t, c + 12, 0.16)
+    const tune = pick([[76, 0, 79, 81, 0, 79, 76, 0, 0, 72, 0, 74], [76, 0, 0, 73, 0, 76, 79, 0, 0, 0, 0, 0], [77, 0, 81, 84, 0, 81, 77, 0, 74, 0, 0, 77], [79, 0, 77, 74, 0, 71, 0, 0, 67, 0, 71, 74],
+      [72, 0, 76, 79, 0, 84, 0, 0, 81, 79, 0, 0], [81, 0, 79, 76, 0, 73, 0, 0, 0, 76, 0, 0], [74, 0, 77, 81, 0, 0, 84, 0, 81, 77, 0, 0], [79, 0, 0, 83, 0, 79, 84, 0, 0, 0, 0, 0]], bar)[s]
+    if (tune && floor(bar / 8) % 3 < 2) piano(d, o, t, tune, 0.32)
   }],
-  // A quiet waltz.
-  cafe: [0.42, 0.42, (d, o, t, n) => {
-    const s = n % 3, bar = floor(n / 3), chord = pick([[48, 64, 67], [45, 60, 64], [41, 60, 65], [43, 59, 65]], bar)
-    if (s === 0) piano(d, o, t, chord[0], 0.3); else for (const c of chord.slice(1)) piano(d, o, t, c, 0.13)
-    const tune = pick([76, 0, 79, 72, 0, 0, 77, 76, 74, 71, 0, 0, 79, 0, 76, 81, 0, 0, 77, 0, 74, 72, 0, 0], n)
-    if (tune) piano(d, o, t, tune, 0.26)
+  // A waltz with a tune one can hum: eight bars that ask, eight that answer.
+  cafe: [0.34, 0.42, (d, o, t, n) => {
+    const s = n % 3, bar = floor(n / 3), chord = pick([[48, 64, 67], [41, 60, 69], [48, 64, 67], [43, 62, 65], [48, 64, 67], [41, 60, 69], [43, 59, 65], [48, 64, 67], [48, 64, 67], [45, 60, 64], [41, 60, 69], [43, 62, 67], [48, 64, 67], [41, 60, 69], [43, 59, 65], [48, 64, 67]], bar)
+    if (s === 0) piano(d, o, t, chord[0], 0.3); else for (const c of chord.slice(1)) piano(d, o, t, c, 0.12)
+    const tune = pick([79, 0, 76, 77, 0, 81, 79, 76, 72, 74, 0, 0, 76, 0, 79, 81, 79, 77, 76, 74, 71, 72, 0, 0,
+      72, 76, 79, 84, 0, 79, 81, 0, 77, 79, 0, 0, 76, 77, 79, 81, 0, 84, 83, 81, 79, 84, 0, 0], n)
+    if (tune) piano(d, o, t, tune, 0.28)
   }],
-  // The diner's jukebox: twelve bars, over and over.
-  jukebox: [0.165, 0.3, (d, o, t, n) => {
-    const s = n % 8, bar = floor(n / 8) % 12, root = [45, 45, 45, 45, 50, 50, 45, 45, 52, 50, 45, 52][bar]
-    if (s % 2 === 0) { const a = pick([0, 0, 9, 9], s / 2); tone(d, o, t, root + 7 + (a ? 2 : 0), 0.13, 0.14, 'square', 1500); tone(d, o, t, root, 0.2, 0.15, 'sawtooth', 900) }
-    if (s === 0 || s === 5) kick(d, o, t, 0.6)
-    if (s === 2 || s === 6) hit(d, o, t, 0.3, 0.12, 1800, 0.8)
-    hit(d, o, t, s % 2 ? 0.05 : 0.1, 0.05, 7000)
-    const tune = pick([0, 69, 72, 74, 75, 74, 72, 69, 0, 0, 67, 69, 0, 72, 0, 0], n + (bar % 3 ? 0 : 3))
-    if (tune && floor(n / 96) % 2) tone(d, o, t, tune + 12, 0.09, 0.15, 'square', 3200)
+  // The diner's jukebox: C, A minor, F and G, as on a summer night in 1958.
+  jukebox: [0.165, 0.24, (d, o, t, n) => {
+    const s = n % 8, bar = floor(n / 8), [root, third] = pick([[48, 4], [48, 4], [45, 3], [45, 3], [41, 4], [41, 4], [43, 4], [43, 4]], bar)
+    if (s % 2 === 0) { const a = [0, third, 7, 9][s / 2]; tone(d, o, t, root - 12 + (a === 9 && third === 3 ? 7 : a), 0.3, 0.2); for (const c of [third, 7]) piano(d, o, t, root + 12 + c, s % 4 ? 0.22 : 0.12) }
+    if (s === 0 || s === 5) kick(d, o, t, 0.5)
+    if (s === 2 || s === 6) hit(d, o, t, 0.22, 0.12, 1800, 0.8)
+    hit(d, o, t, s % 2 ? 0.04 : 0.08, 0.05, 7000)
+    const tune = pick([76, 0, 0, 79, 0, 76, 0, 74, 72, 0, 74, 0, 76, 0, 0, 0, 72, 0, 0, 76, 0, 72, 0, 71, 69, 0, 71, 0, 72, 0, 0, 0,
+      69, 0, 0, 72, 0, 77, 0, 76, 74, 0, 72, 0, 69, 0, 0, 0, 71, 0, 0, 74, 0, 79, 0, 77, 76, 0, 74, 0, 71, 0, 74, 0], n)
+    if (tune && floor(n / 64) % 3) { piano(d, o, t, tune, 0.5); tone(d, o, t, tune - 12, 0.1, 0.25) }
   }],
-  cinema: [0.6, 0.34, (d, o, t, n) => {
-    const s = n % 8, chord = pick([[45, 60, 64, 71], [41, 60, 65, 69], [48, 64, 67, 74], [43, 62, 67, 71]], floor(n / 8))
-    if (s === 0) for (const c of chord) tone(d, o, t, c, 0.07, 4, 'sawtooth', 700)
-    piano(d, o, t, pick(chord, [1, 2, 3, 2, 1, 3, 2, 1][s]) + 12, 0.16)
+  // Slow strings, a harp of piano notes, and a tune above them that comes home.
+  cinema: [0.5, 0.24, (d, o, t, n) => {
+    const s = n % 8, bar = floor(n / 8), chord = pick([[48, 64, 67, 74], [47, 62, 67, 74], [45, 60, 67, 72], [41, 60, 65, 69], [48, 64, 67, 72], [41, 60, 65, 72], [43, 62, 65, 71], [48, 64, 67, 72]], bar)
+    if (s === 0) for (const c of chord) { tone(d, o, t, c, 0.05, 3.4, 'sawtooth', 800); tone(d, o, t, c, 0.06, 3.4) }
+    piano(d, o, t, pick(chord, [0, 1, 2, 3, 2, 3, 2, 1][s]), s ? 0.13 : 0.2)
+    const tune = pick([[79, 0, 0, 0, 76, 0, 77, 0], [79, 0, 0, 0, 74, 0, 0, 0], [76, 0, 0, 0, 72, 0, 74, 0], [77, 0, 76, 0, 72, 0, 0, 0], [79, 0, 0, 0, 84, 0, 83, 0], [81, 0, 0, 0, 77, 0, 0, 0], [79, 0, 77, 0, 74, 0, 71, 0], [72, 0, 0, 0, 0, 0, 0, 0]], bar)[s]
+    if (tune) piano(d, o, t, tune, 0.34)
   }]
 }
 const FAR = 16
