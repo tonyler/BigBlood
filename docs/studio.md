@@ -8,6 +8,11 @@ The panel goes step by step: **Examples** or **Ask Claude**, then **Place it** (
 only then the wallet. Until then nobody else sees it. Every work is shown with a picture, which `v3/src/sketch.js` works out on the processor,
 one after another, so that the valley behind it does not lose the graphics chip. The key has a page of its own, which opens when Claude needs one.
 
+Claude builds through the player's own page, so the page has to stay open meanwhile; the studio need not. `v3/src/bell.js` rings when
+it is ready: in the game, on the tab, and as a notification of the browser for whoever asked for one. Until then it keeps the screen on,
+and whoever closes the page is asked once more. The wish is remembered on the device from the first moment. A phone may still put a page
+to sleep that is out of sight for long; what Claude has not sent by then is lost.
+
 ## How it is made safe
 
 - **Data, never a program.** A work is a list of pieces in numbers: `box`, `drum`, `ball`, `lathe`, `bar`, `board`, `stairs`,

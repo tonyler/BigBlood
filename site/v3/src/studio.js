@@ -7,6 +7,7 @@ import { sketch } from './sketch.js'
 import { NO, button, cross, el, money, short } from './land.js'
 import { where } from './landmap.js'
 import { stepTo } from './menu.js'
+import { Bell } from './bell.js'
 
 // The studio: where one builds on one's own land. One takes an example, or says what it shall be and how large, and Claude
 // builds it, asked with the player's own key (builder.js). Then one puts it where it belongs. It stands on the land at once, but
@@ -36,10 +37,15 @@ const ICONS = {
 const IDEAS = ['A lighthouse with a red stripe', 'A giant teapot with a door', 'A tree house with a ladder', 'A small castle with four towers', 'A café with tables outside', 'A rocket ready to start']
 const area = ([w, , d]) => `${metres(w)} × ${metres(d)} m`
 
+// What the bell says once Claude is done, for somebody who did not look.
+export const ready = ({ title, list }, where, out) => {
+  const what = title ? `“${title}”` : 'Your building'
+  return out && !out.no && !out.cut && list.length ? `${what} is ready. Open the studio at ${where} to look at it.` : `Claude could not finish ${title ? what : 'your building'}. Open the studio at ${where} to go on.`
+}
 export class Studio {
   // `land`: the land office, which knows the book and speaks with the referee. `camera()`: what the valley is seen through.
-  constructor(root, { land, neighbours, works, camera, page, open, close, blink, base }) {
-    Object.assign(this, { root, land, neighbours, works, camera, page, told: open, closed: close, blink, base })
+  constructor(root, { land, neighbours, works, camera, page, open, close, blink, base, tells }) {
+    Object.assign(this, { root, land, neighbours, works, camera, page, told: open, closed: close, blink, base }); this.bell = new Bell(tells)
     this.open = false; this.k = 0; this.view = { turn: 0.5, tilt: 0.5, far: 30 }; this.hands = new Map()
     this.job = null; this.words = null; this.sure = ''; this.secret = read(KEY) ?? ''; this.keeps = !!this.secret; this.model = 'claude-opus-5-6'; this.at = 'home'; this.prints = new WeakMap(); this.queue = []
     this.stage = el('div', 'stage'); this.panel = el('div', 'panel'); root.append(this.stage, this.panel)
@@ -166,7 +172,7 @@ export class Studio {
     const [c, t] = [[1, 0], [0, 1], [-1, 0], [0, -1]][s.quarter]
     // How far the ground falls away below it, from the back left to the front right.
     const low = [-1, 0, 1].map(v => [-1, 0, 1].map(u => { const p = u * w / 2, q = v * b / 2; return max(0, y - ground(s.x + p * c + q * t, s.z - p * t + q * c)) }))
-    this.words = null; this.sure = ''; this.draw()
+    this.words = null; this.sure = ''; this.stores(); this.bell.wakes(); this.draw()
     let out = null
     try {
       const { builds: asks } = await import('./builder.js')
@@ -176,7 +182,7 @@ export class Studio {
         said: ({ list, thinking }) => { job.thinking = thinking; job.n = list.length; if (this.draft === d && list.length && !thinking) { d.list = list; this.plans() } }
       })
     } catch { /* the page could not even load what it needs */ }
-    this.job = null
+    this.job = null; this.bell.rests()
     if (out) {
       const { list, title, no, cut, dollars } = out
       d.list = list; d.dollars += dollars; d.last = dollars
@@ -185,8 +191,12 @@ export class Studio {
       if (this.draft === d) this.at = ['key', 'may not', 'model', 'money'].includes(cut) ? 'key' : !list.length ? 'claude' : no || cut ? 'change' : 'place'
       this.words = no ? [no, false] : cut ? [CUT[cut] ?? CUT.broken, false] : list.length ? ['There it is. Look at it from all sides.', true] : [CUT.broken, false]
     } else this.words = [CUT.line, false]
+    const told = ready(d, plot(id).name, out)
+    if (this.draft !== d) this.words = off.signal.aborted ? null : [told, !!out && !out.no && !out.cut]
     this.stores(d, id)
-    if (this.draft === d && this.open) { this.weighs(); this.draw(); this.plans() }
+    // Whoever stopped it knows. Whoever looks at it sees it.
+    if (!off.signal.aborted && !(this.open && this.draft === d && !document.hidden)) this.bell.rings(told)
+    if (this.draft === d && this.open) { this.weighs(); this.draw(); this.plans() } else if (this.open) this.draw()
   }
 
   // ---- To the office ----
@@ -447,7 +457,10 @@ export class Studio {
     return ask
   }
   // While Claude builds.
-  waits(all) { all.append(el('h3', '', 'You wished for'), el('p', 'wish', `“${this.draft.wish.trim()}”`), el('p', 'soft', 'It grows on your land while you watch. That takes a minute or two. You may close the studio meanwhile, Claude goes on.')) }
+  waits(all) {
+    all.append(el('h3', '', 'You wished for'), el('p', 'wish', `“${this.draft.wish.trim()}”`), el('p', 'soft', 'It grows on your land while you watch. That takes a minute or two. You may close the studio and walk around meanwhile: you hear when it is ready. Only keep the game open, Claude works through this page.'))
+    if (this.bell.asks) { const b = button('Tell me outside the game too', async () => { b.disabled = true; await this.bell.ask(); this.draw() }, 'plain', 'bell'); all.append(b) }
+  }
   // The player's own way to Claude. Only asked for when it is needed.
   keys(all) {
     const key = el('input'), keeps = el('input'), get = el('a', '', 'Get a key'), models = el('div', 'with'), line = el('div', 'line'), check = el('label', 'check'), { draft: d } = this

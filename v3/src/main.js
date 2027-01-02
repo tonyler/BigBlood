@@ -203,7 +203,7 @@ let studio = null
 async function builds(id) {
   try {
     const { Studio } = await import('./studio.js')
-    studio ??= window.sunvale.studio = new Studio($('#studio'), { land, neighbours, works: () => view.works, camera: () => view.camera, page, blink, ...over })
+    studio ??= window.sunvale.studio = new Studio($('#studio'), { land, neighbours, works: () => view.works, camera: () => view.camera, page, blink, tells: text => { tell('The studio', text, performance.now()); play('beep', { gain: 1.4, rate: 1.3 }) }, ...over })
     land.hide(true); studio.show(id, watch)
   } catch { land.words = ['The studio is closed at the moment. Try again in a minute.', false]; land.draw() }
 }
