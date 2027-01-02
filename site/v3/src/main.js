@@ -191,7 +191,7 @@ const account = new Account({
   told: () => first.wallet(account.name, !!account.address)
 })
 first.wallet(account.name, !!account.address)
-company.came = async () => { const no = await account.returns(); if (no) tell('Your wallet', no, performance.now()) }
+company.came = async () => { land.asks({}); const no = await account.returns(); if (no) tell('Your wallet', no, performance.now()) }
 // What players have built, see neighbours.js.
 const neighbours = new Neighbours({ blocks: walls.blocks, spots, asks: id => land.wants({ do: 'works', plot: id }, 20), works: () => view.works, haze: QUALITY[grade].haze })
 company.built = of => neighbours.hears(of)

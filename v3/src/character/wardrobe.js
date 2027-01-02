@@ -2,7 +2,6 @@ import { Vector3 } from 'three'
 import { GLOSSY, MATTE, ball, box, put, tube, turned } from './gear.js'
 import { EAR, EYE, arm, beneath, blend, carriers, carve, cut, egg, foot, hand, head, leg, limb, skin, skull, snout, swell, torso, BONE } from './huahua.js'
 import { CHOICES, POT } from './looks.js'
-import { finery } from './finery.js'
 
 // Everything the Huahua can wear, hair and faces included. A piece is a function that draws
 // itself on a mesh, either with the kit in gear.js or as a formula with `sew`. Its place in
@@ -33,21 +32,18 @@ function sew(mesh, field, room, name, { paint = MATTE, cell = 0.0125, hollow = n
 const strands = (list, soft = 0.018) => (x, y, z) => { let d = 9; for (const [a, b, r, s] of list) d = blend(d, limb(x, y, z, a, b, r, s), soft); return d }
 const both = f => (x, y, z) => f(abs(x), y, z)
 // Thin cloth that hangs, as a net of points: `at(u, v)` is a place on it for two numbers from 0 to 1. It has two
-// sides a little apart and a rim between them, and costs a fraction of what a formula does. Without a paint for the inside it
-// is a skin of one side, for where nobody can look behind it.
+// sides a little apart and a rim between them, and costs a fraction of what a formula does.
 function sheet(mesh, at, across, down, thick, outside, inside = outside) {
   const first = mesh.corners, wide = across + 1, e = 0.004, points = []
   for (let j = 0; j <= down; j++) for (let i = 0; i <= across; i++) {
     const u = i / across, v = j / down, p = at(u, v), a = at(u + e, v).sub(at(u - e, v)), n = at(u, v + e).sub(at(u, v - e)).cross(a).normalize()
     points.push([p, n])
   }
-  for (const [s, name] of [[1, outside], [-1, inside]]) if (name) for (const [p, n] of points) mesh.corner(p.clone().addScaledVector(n, s * thick / 2), n.clone().multiplyScalar(s), MATTE, POT[name], 0, s < 0 ? 0.6 : 0)
+  for (const [s, name] of [[1, outside], [-1, inside]]) for (const [p, n] of points) mesh.corner(p.clone().addScaledVector(n, s * thick / 2), n.clone().multiplyScalar(s), MATTE, POT[name], 0, s < 0 ? 0.6 : 0)
   for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
     const a = first + j * wide + i, b = a + wide, c = a + points.length, d = b + points.length
-    mesh.e.push(a, b, a + 1, a + 1, b, b + 1)
-    if (inside) mesh.e.push(c, c + 1, d, c + 1, d + 1, d)
+    mesh.e.push(a, b, a + 1, a + 1, b, b + 1, c, c + 1, d, c + 1, d + 1, d)
   }
-  if (!inside) return
   const rim = [...Array.from({ length: across }, (_, i) => i), ...Array.from({ length: down }, (_, j) => j * wide + across), ...Array.from({ length: across }, (_, i) => down * wide + across - i), ...Array.from({ length: down }, (_, j) => (down - j) * wide)]
   rim.forEach((a, k) => { const b = rim[(k + 1) % rim.length]; mesh.e.push(first + a, first + b, first + a + points.length, first + b, first + b + points.length, first + a + points.length) })
 }
@@ -86,8 +82,7 @@ const CLOTH = {
   boots: both((x, y, z) => cut(blend(leg(x, y, z) - 0.017, foot(x, y, z) - 0.013, 0.03), y - 0.135)),
   jumper: shirt(0.019, 0.298, toWrist), flowery: shirt(0.015, 0.292, toElbow),
   sneakers: both((x, y, z) => cut(blend(leg(x, y, z) - 0.015, foot(x, y, z) - 0.014, 0.03), y - 0.098 + z * 0.10)),
-  slippers: both((x, y, z) => cut(blend(leg(x, y, z) - 0.016, foot(x, y, z) - 0.021, 0.03), y - 0.088 + z * 0.12)),
-  parade: shirt(0.017, 0.290, toWrist)
+  slippers: both((x, y, z) => cut(blend(leg(x, y, z) - 0.016, foot(x, y, z) - 0.021, 0.03), y - 0.088 + z * 0.12))
 }
 
 const BACKED = [[BONE.chest, 1]], soft = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t) }
@@ -224,7 +219,7 @@ export const PIECES = {
       const at = put(0, 0.528, 0.128, PI / 2 - 0.2)
       turned(m, [[0, -0.005], [0.030, -0.005], [0.034, 0], [0.030, 0.005], [0, 0.005]], pot('brass'), at, { paint: GLOSSY, sides: 22 })
       // A paw on the tag.
-      for (const [x, z, r] of [[0, 0.008, 0.011], [-0.014, -0.006, 0.0055], [0, -0.013, 0.0055], [0.014, -0.006, 0.0055]]) turned(m, [[r, 0.0052], [r * 0.9, 0.0068], [0, 0.007]], pot('dark'), at.clone().multiply(put(x, 0, z)), { paint: GLOSSY, sides: 10 })
+      for (const [x, z, r] of [[0, 0.008, 0.011], [-0.014, -0.006, 0.0055], [0, -0.013, 0.0055], [0.014, -0.006, 0.0055]]) turned(m, [[r, 0.0052], [r * 0.9, 0.0068], [0, 0.007]], pot('dark'), at.clone().multiply(put(x, 0, z)), { sides: 10 })
     },
     scarf(m) {
       const ring = (x, y, z) => hypot(hypot(x, z) - 0.098, (y - 0.578 + z * 0.12) * 0.85) - 0.036
@@ -378,13 +373,8 @@ export const PIECES = {
     wingsOver(m) { PIECES.back.wings(m, 0.019) }
   }
 }
-// The special pieces stand in a file of their own. Some hang and swing like one of the others.
-for (const [part, list] of Object.entries(finery({ sew, sheet, both, cushion, soft, pot, skin, ROOMY, CLOTH, toWrist }))) Object.assign(PIECES[part], list)
-const LIKE = { medal: 'tag', royal: 'cape', dragon: 'wings' }, kind = name => { name = name.replace(/Over$/, ''); return LIKE[name] ?? name }
-// What the back of a dog has to carry, as its moves know it: '', 'cape', 'satchel' or 'wings'.
-export const bears = look => look.back === 'none' ? '' : kind(look.back)
-// Hats that sit over the hair hide what would come through them. Under a helmet no hair is seen at all.
-const COVERS = { cap: 0.955, beanie: 0.955, straw: 0.985, beret: 0.995, wizard: 0.985, astronaut: 0.3, pilot: 0.3 }
+// Hats that sit over the hair hide what would come through them.
+const COVERS = { cap: 0.955, beanie: 0.955, straw: 0.985, beret: 0.995, wizard: 0.985 }
 // What rides on one bone alone; everything else follows the skin under it.
 const RIDES = { eyes: 'head', nose: 'head', mouth: 'head', brows: 'head', beard: 'head', hair: 'head', hat: 'head', glasses: 'head' }
 // Give a share of a point to one more bone.
@@ -398,10 +388,10 @@ function worn(part, name, x, y, z, paint, loose) {
     const t = soft((0.352 - y) / 0.05), r = hypot(x, z - 0.01) || 1, a = t * abs(x) / r, b = t * abs(z - 0.01) / r
     return [[BONE.hips, 1 - a - b], [x > 0 ? BONE.hemL : BONE.hemR, a], [z > 0.01 ? BONE.hemF : BONE.hemB, b]]
   }
-  if (kind(name) === 'tag') return [[paint === GLOSSY ? BONE.bib : BONE.chest, 1]]
+  if (name === 'tag') return [[paint === GLOSSY ? BONE.bib : BONE.chest, 1]]
   if (part === 'back') {
-    if (kind(name) === 'wings') return lend([[BONE.chest, 1]], x > 0 ? 'wingL' : 'wingR', soft((abs(x) - 0.03) / 0.03))
-    if (kind(name) === 'cape') return lend([[BONE.chest, 1]], 'knot', soft((0.575 - y) / 0.22) * soft((0.02 - z) / 0.05))
+    if (name.startsWith('wings')) return lend([[BONE.chest, 1]], x > 0 ? 'wingL' : 'wingR', soft((abs(x) - 0.03) / 0.03))
+    if (name.startsWith('cape')) return lend([[BONE.chest, 1]], 'knot', soft((0.575 - y) / 0.22) * soft((0.02 - z) / 0.05))
   }
   const skinned = carriers(...beneath(x, y, z), true)
   if (part === 'pack' || part === 'back') return lend(skinned, 'chest', soft((-0.03 - z) / 0.04))
@@ -487,15 +477,13 @@ function plainer(part, name, hat, cell) {
 }
 
 // What is worn on the back needs more room over these.
-const THICK = ['hoodie', 'vest', 'jumper', 'parade']
+const THICK = ['hoodie', 'vest', 'jumper']
 // The whole dog of a look as one mesh, already as fat or thin as it should be.
 function outfit(look) {
   const wear = [['body', 'skin'], ['eyes', 'all'], ['nose', 'all']]
   for (const part of ['mouth', 'brows', 'beard', 'hair', 'hat', 'glasses', 'neck', 'top', 'bottom', 'shoes']) if (PIECES[part][look[part]]) wear.push([part, look[part]])
   const thick = THICK.includes(look.top), flowers = wear.find(([, name]) => name === 'daisies')
   if (flowers && PIECES.hair[look.hair]) flowers[1] += look.hair === 'curls' ? 'Curls' : 'Over'
-  const medal = thick && wear.find(([, name]) => name === 'medal')
-  if (medal) medal[1] += 'Over'
   if (look.pack) { wear.push(['pack', look.pack === 'chute' ? thick ? 'chuteOver' : 'chute' : thick ? 'over' : 'pack']) }
   else if (PIECES.back[look.back]) wear.push(['back', look.back + (thick ? 'Over' : '')])
   return wear
@@ -514,7 +502,7 @@ export function* dressing(look, cell = 0) {
   for (const [part, name] of wear) { all.push(cell ? plainer(part, name, look.hat, cell) : piece(part, name, look.hat)); yield }
   const n = all.reduce((s, p) => s + p.n, 0), m = all.reduce((s, p) => s + p.e.length, 0)
   const out = { position: new Float32Array(n * 3), rest: new Float32Array(n * 3), normal: new Float32Array(n * 3), info: new Float32Array(n * 4), bones: new Uint8Array(n * 4), share: new Float32Array(n * 4), index: new Uint32Array(m), pieces: wear.map(([p, k]) => p + ':' + k) }
-  const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), tmp = vec(0, 0, 0), e = 0.002, load = ['pack', 'back'].includes(wear.at(-1)[0]) && all.at(-1), cape = kind(wear.at(-1)[1]) === 'cape'
+  const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), tmp = vec(0, 0, 0), e = 0.002, load = ['pack', 'back'].includes(wear.at(-1)[0]) && all.at(-1), cape = wear.at(-1)[1].startsWith('cape')
   let o = 0, t = 0
   // Skin well under the clothes is left out, and drawn in a little towards their hems, so it
   // cannot come through.
@@ -522,31 +510,27 @@ export function* dressing(look, cell = 0) {
   for (const c of over) for (let i = 0; i < deep.length; i++) deep[i] = max(deep[i], c[all[0].pick?.[i] ?? i])
   // A bag keeps its shape on a round back: only its straps swell, it moves out as one.
   const back = swell(0, 0.5, -0.14, look.weight, [[BONE.chest, 1]], vec(0, 0, 0)).z + 0.14
-  // A badge on a chain stays round on a round chest: it moves out as one.
-  const badges = wear.map(([, name]) => { const c = { tag: [0.528, 0.128], medal: [0.446, 0.163] }[name.replace('Over', '')]; return c && swell(0, ...c, look.weight, BACKED, vec(0, 0, 0)).sub(vec(0, ...c)) })
-  const move = (x, y, z, carry, to, stiff, badge) => {
-    if (badge) return to.set(x, y, z).add(badge)
+  const move = (x, y, z, carry, to, stiff) => {
     swell(x, y, z, look.weight, carry, to)
     const part = stiff ? min(1, max(0, (-0.09 - z) / 0.03)) : 0
     // A cape lies on the whole back: at each height it is as far out as that is, and no wider than the arms leave room.
     if (part && cape) { const s = swell(x, y, -0.12, look.weight, BACKED, tmp).z + 0.12; return to.lerp(tmp.set(x + (tmp.x - x) * 0.5, y, z + s), part) }
     return part ? to.lerp(tmp.set(x, y, z + back), part) : to
   }
-  for (const [which, p] of all.entries()) {
-    const stiff = p === load, bare = p === all[0], hung = badges[which]
+  for (const p of all) {
+    const stiff = p === load, bare = p === all[0]
     for (let i = 0; i < p.n; i++, o++) {
       if (i % 1000 === 999) yield
       const v = p.v, k = i * 10, nx = v[k + 3], ny = v[k + 4], nz = v[k + 5], d = bare ? deep[i] * 0.012 : 0, x = v[k] - nx * d, y = v[k + 1] - ny * d, z = v[k + 2] - nz * d
       const carry = []
       for (let c = 0; c < 4; c++) if (p.share[i * 4 + c]) carry.push([p.bones[i * 4 + c], p.share[i * 4 + c]])
-      const badge = hung && v[k + 6] === GLOSSY ? hung : null
-      move(x, y, z, carry, at, stiff, badge).toArray(out.position, o * 3)
+      move(x, y, z, carry, at, stiff).toArray(out.position, o * 3)
       out.rest.set([v[k], v[k + 1], v[k + 2]], o * 3)
       // Two short steps along the skin show how it tilts once it swells.
       const l = abs(ny) < 0.8 ? hypot(nx, nz) : hypot(ny, nz), ux = abs(ny) < 0.8 ? -nz / l : 0, uy = abs(ny) < 0.8 ? 0 : nz / l, uz = abs(ny) < 0.8 ? nx / l : -ny / l
       const wx = ny * uz - nz * uy, wy = nz * ux - nx * uz, wz = nx * uy - ny * ux
-      move(x + ux * e, y + uy * e, z + uz * e, carry, a, stiff, badge).sub(at)
-      move(x + wx * e, y + wy * e, z + wz * e, carry, b, stiff, badge).sub(at)
+      move(x + ux * e, y + uy * e, z + uz * e, carry, a, stiff).sub(at)
+      move(x + wx * e, y + wy * e, z + wz * e, carry, b, stiff).sub(at)
       a.cross(b).normalize()
       if (a.x * nx + a.y * ny + a.z * nz < 0) a.negate()
       a.toArray(out.normal, o * 3)
