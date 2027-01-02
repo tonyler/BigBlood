@@ -68,8 +68,8 @@ test('when nobody answers it is not known, and never "no"', async () => {
   }
 })
 test('many at once are carried together, and all together never ask too often', async () => {
-  const c = chain(); c.sends = () => {}; const all = Array.from({ length: 64 }, (_, i) => c.on.send(paper(i + 1), 4150)); assert.equal((await c.on.send(paper(99), 4150)).err, 'too many')
-  setTimeout(() => { for (let i = 1; i <= 64; i++) c.states[name(i)] = stands(5050) }, 50); assert.ok((await Promise.all(all)).every(a => a.how === 'done'))
+  const c = chain(); let sent = 0; c.sends = () => { if (++sent === 64) for (let i = 1; i <= 64; i++) c.states[name(i)] = stands(5050) }; const all = Array.from({ length: 64 }, (_, i) => c.on.send(paper(i + 1), 4150)); assert.equal((await c.on.send(paper(99), 4150)).err, 'too many')
+  assert.ok((await Promise.all(all)).every(a => a.how === 'done'))
   const d = chain({ how: { clock: () => 1.8e9, sleep: async () => {} } }), many = await Promise.allSettled(Array.from({ length: 200 }, () => d.on.accounts([SYSTEM]))), fine = many.filter(a => a.status === 'fulfilled').length
   assert.ok(many.some(a => a.reason?.message === 'too many')); assert.equal(d.on.why, ''); assert.ok(fine >= 20 && fine <= 70, fine)
 })

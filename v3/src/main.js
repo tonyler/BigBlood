@@ -36,7 +36,6 @@ import { Doing } from './character/moves.js'
 import { hire, sewn, warm } from './character/wardrobe.js'
 import { tidy } from './character/looks.js'
 import { Closet } from './closet.js'
-import { STYLE } from './game/shelf.js'
 import { Bag } from './bag.js'
 import { Company } from './company.js'
 import { referee } from './referee.js'
@@ -142,7 +141,7 @@ const speed = ask.has('speed') && new Speed(view, grade)
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing(), round = new Round({ walker, rides, watch, traces: () => view.traces })
 let inside = false, named = false  // whether the player is in, and gave a name of its own
-const closet = new Closet($('#closet'), $('#moves'), { preview: look => view.dress(look, hand.wears), wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look: closet.wish }) }, close: () => dressing(false), behind: on => { watch.outside = on }, turns: back => watch.turns(back) })
+const closet = new Closet($('#closet'), $('#moves'), { wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look }) }, close: () => dressing(false), behind: on => { watch.outside = on }, turns: back => watch.turns(back) })
 // Seen from behind when the player likes that, and in a kart. Who aims looks through its own eyes
 // always, and who jumps from platform to platform does until V turns the view.
 const eyes = () => arcade.game?.inside || arcade.game === parkour
@@ -177,7 +176,7 @@ const over = {
   close() { document.body.classList.remove('paused'); catchMouse() }
 }
 const games = new Games($('#arcade'), { arcade, stages, ...over })
-const land = new Land($('#land'), { send: m => company.net.raw(JSON.stringify(m)), up: () => company.boss && company.net.up, trunks: () => records, heard: done => play(done === 'offer' ? 'stow' : 'beep', { gain: 1.4, rate: 1.3 }), learns: () => { account.learns(); closet.shop?.identify() }, builds, ...over })
+const land = new Land($('#land'), { send: m => company.net.raw(JSON.stringify(m)), up: () => company.boss && company.net.up, trunks: () => records, heard: done => play(done === 'offer' ? 'stow' : 'beep', { gain: 1.4, rate: 1.3 }), learns: () => account.learns(), builds, ...over })
 company.land = m => land.hears(m)
 // The player's wallet. The referee has put the dog where it was; looks, name and the way it faces are the page's.
 const account = new Account({
@@ -222,7 +221,7 @@ function playGames(t, dt) {
     if (what === 'calls' && !(arcade.away && arcade.together)) { const who = company.get(about[0])?.name || 'Somebody'; const { title, shop } = SHOPS[about[1]]; chat.firstChild.textContent = title; chat.lastChild.textContent = `${who} is waiting on “${about[2].name}”. Join in at the ${shop}.`; spoken = t + 7000; play('beep', { gain: 1.2, rate: 1.3 }) }
   }
   if (ending && t > ending) { ending = 0; if (arcade.phase === 'done' && !arcade.night && !menu.open) games.show('result') }
-  games.update(); land.update(); closet.shop?.update(t)
+  games.update(); land.update()
   const { game } = arcade
   if (company.sniff.phase === 'show' && company.sniff.in && !arcade.away) score.ranks(company.sniff.ranks(), false, true)
   else score.ranks(!game?.match && (arcade.together || game?.rivals) && ['count', 'play', 'done'].includes(arcade.phase) && !games.open ? arcade.ranks() : NONE, !!(game?.karts || game?.inside), game?.inside ? game.show : game?.live ? n => n : null)
@@ -343,7 +342,7 @@ function enter(name, talk = false) {
   lobby.close(plain(name))
   // Not all on one spot.
   const turn = Math.random() * 6.28, far = 0.4 + Math.random() * 1.4; walker.x += Math.cos(turn) * far; walker.z += Math.sin(turn) * far; walker.foot = ground(walker.x, walker.z, walker.foot)
-  company.net.open({ name: lobby.name, look: closet.wish }) // whose a special piece is the referee asks itself
+  company.net.open({ name: lobby.name, look: closet.look })
   lobby.microphone(false)
   if (talk) speak(true)
   catchMouse()
@@ -394,10 +393,6 @@ function pause(on) {
   if (on) document.exitPointerLock?.(); else { document.activeElement?.blur?.(); catchMouse() }
 }
 $('#gear').onclick = () => pause(true)
-if (STYLE) import('./boutique.js').then(({ Boutique }) => {
-  new Boutique(closet, land, () => { dressing(false); pause(true); menu.turn('wallet') })
-  closet.draw()
-}, () => tell('Fur & Thread', 'Special pieces could not load. The free wardrobe is ready.', performance.now()))
 // The same sheets lie over the title, each by itself.
 const front = sheet => { menu.strange = pad.strange; menu.show(!!sheet, sheet); document.body.classList.toggle('paused', !!sheet); if (!sheet) first.back() }
 const title = new Title(walker)
@@ -429,7 +424,7 @@ onkeydown = a => {
   // A button that was clicked must not take the space bar for itself.
   if (!watch.dressing && a.target?.matches?.('button,summary')) { a.target.blur(); if (a.code === 'Space' || a.code === 'Enter') a.preventDefault() }
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
-    if (a.code === 'Escape' && watch.dressing) { if (closet.shop?.id) closet.shop.back(); else dressing(false); return }
+    if (a.code === 'Escape' && watch.dressing) { dressing(false); return }
     if (a.code === 'KeyV' && !watch.dressing) turnView()
     if (a.code === 'KeyN') speak(!company.mic.on)
   }
@@ -995,11 +990,11 @@ function controller(dt, t) {
   if (sheet()) { if (pad.step) stepTo([sheet().root], pad.step); if (hit.has('a')) pressed(); if (hit.has('b')) sheet().hide(); return }
   if (menu.open || watch.dressing) {
     const tabs = [...(menu.open ? menu : closet).tabs.children], k = hit.has('rb') - hit.has('lb')
-    if (k && !closet.shop?.id && !(menu.open && menu.tabs.hidden)) { const at = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true'); const next = tabs[(at + k + tabs.length) % tabs.length]; next.click(); next.focus() }
+    if (k && !(menu.open && menu.tabs.hidden)) { const at = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true'); const next = tabs[(at + k + tabs.length) % tabs.length]; next.click(); next.focus() }
     if (pad.step) stepTo(menu.open ? [$('#menu')] : [$('#closet'), $('#moves')], pad.step)
     if (hit.has('a')) pressed()
     if (watch.dressing && pad.aside) { watch.goal = null; watch.turn += pad.aside * dt * 2.6 }
-    if (hit.has('b') && !menu.steps()) menu.open ? pause(false) : closet.shop?.id ? closet.shop.back() : dressing(false)
+    if (hit.has('b') && !menu.steps()) menu.open ? pause(false) : dressing(false)
     return
   }
   const k = menu.set.pad

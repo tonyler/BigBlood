@@ -23,13 +23,13 @@ fn only_who_may_replace_the_program_sets_it_up_and_only_once() {
     assert_eq!(s.go(&[lie]), Err(WRONG_PROGRAM));
     // A program nobody can replace any more.
     s.set_upgrader(None);
-    assert_eq!(s.go(&[good.clone()]), no(LandError::NotAllowed));
+    assert_eq!(s.go(std::slice::from_ref(&good)), no(LandError::NotAllowed));
     s.set_upgrader(Some(who(ADMIN)));
     // Before that nothing works.
     assert_eq!(s.go(&[make(who(ADMIN), HOME, SALE, RENT)]), Err(NOT_THERE));
     // Somebody sends money there first: that does not stop it.
     s.go(&[send(who(CLEO), config_at(), SOL)]).unwrap();
-    s.go(&[good.clone()]).unwrap();
+    s.go(std::slice::from_ref(&good)).unwrap();
     let c = s.config();
     assert_eq!((c.version, c.paused, c.admin, c.treasury, c.pending_admin), (1, false, pk(who(ADMIN)), pk(who(TREASURY)), pk(NOBODY)));
     assert!(s.go(&[good]).is_err());
@@ -101,7 +101,7 @@ fn only_an_ordinary_account_gets_the_money_of_the_game() {
 #[test]
 fn the_cheapest_deal_opens_an_empty_wallet() {
     // On the chain as it was when it was dearest to have an account.
-    assert!(sunvale_land::LEAST > 890_880);
+    const { assert!(sunvale_land::LEAST > 890_880) };
     let mut s = Stage::new();
     assert!(sunvale_land::LEAST >= s.least(0));
     s.go(&[set_treasury(who(ADMIN), who(FRESH))]).unwrap();
@@ -239,7 +239,7 @@ fn nobody_pays_more_than_they_said_or_for_something_else() {
     // Ann changes something in between, be it only back again: what Ben signed is worth nothing.
     let signed = buy(b, HOME, a, t, 5 * SOL);
     s.offers(ANN, HOME, 5 * SOL, RENT).unwrap();
-    assert_eq!(s.go(&[signed.clone()]), no(LandError::Changed));
+    assert_eq!(s.go(std::slice::from_ref(&signed)), no(LandError::Changed));
     s.offers(ANN, HOME, SOL, RENT).unwrap();
     assert_eq!(s.go(&[signed]), no(LandError::Changed));
     // More than enough said: still only the price is paid.

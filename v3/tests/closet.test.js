@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, stat } from 'node:fs/promises'
-import { CHOICES, SPECIAL, TABS } from '../src/character/looks.js'
+import { CHOICES, TABS } from '../src/character/looks.js'
 import { Closet, DYED, framed, placesOf } from '../src/closet.js'
 import { TILES, WIDE } from '../src/tiles.js'
 
-const words = key => Object.keys(CHOICES[key].options ?? {}).filter(word => word !== 'none' && !Object.hasOwn(SPECIAL, word))
+const words = key => Object.keys(CHOICES[key].options ?? {}).filter(word => word !== 'none')
 test('everything one can choose has its place in the shop, once', () => {
   const places = TABS.flatMap(placesOf), dyes = Object.values(DYED)
   for (const key of Object.keys(CHOICES)) assert.equal(places.filter(p => p === key).length + dyes.includes(key), 1, key)
