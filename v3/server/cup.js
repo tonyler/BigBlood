@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { bytes, isAddress } from '../src/game/chain.js'
-import { signs } from './chain.js'
+import { agreed as signs } from './chain.js'
 
 // The prizes of one Cup Night, as its valley knows them. It has no key and never speaks to Solana: it asks at the door (prizes.js),
 // and hears from there what the chain shows. What goes to the door is put together here, out of what the referee itself has seen;

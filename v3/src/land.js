@@ -9,7 +9,7 @@ import { stepTo } from './menu.js'
 const { ceil, max, min } = Math
 export const el = (tag, className = '', text = '') => { const e = document.createElement(tag); e.className = className; e.textContent = text; return e }
 export const button = (text, act, className = '', key = text) => { const b = el('button', className, text); b.onclick = act; b.dataset.key = key; return b }
-const days = n => n === 1 ? '1 day' : n + ' days'
+export const days = n => n === 1 ? '1 day' : n + ' days'
 export const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>'
 const paw = '<svg class="token" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 12.3q4.3 2.9 2.3 5-2.3 1-4.6 0-2-2.1 2.3-5zM7.3 11.2h.1M10.3 8.3h.1M13.7 8.3h.1M16.7 11.2h.1"/></svg>'
 export const costs = (n, after = '') => { const s = el('span', 'costs'); s.innerHTML = paw; s.append(n.toLocaleString('en-GB') + after); return s }
@@ -49,8 +49,8 @@ export class Land {
     if (p) { this.plot = p; this.tab = 'All plots' }
     this.open = true; this.root.hidden = false; this.words = null; this.fresh()
     this.purse = false; this.told(); this.asks({}); this.draw()
-    this.root.querySelector('.card[aria-pressed=true]')?.focus({ preventScroll: true })
-    this.root.querySelector('.card[aria-pressed=true]')?.scrollIntoView({ block: 'center' })
+    const card = this.root.querySelector('.card[aria-pressed=true]')
+    card?.focus({ preventScroll: true }); card?.scrollIntoView({ block: 'center' })
   }
   // `on`: another sheet comes in its place.
   hide(on) { if (!this.open) return; this.open = false; this.root.hidden = true; document.activeElement?.blur?.(); if (!on) this.closed() }
@@ -74,6 +74,8 @@ export class Land {
     if (what.do) { this.waits = { n: this.n, until: this.last + 6000 }; this.words = null; this.draw() }
   }
   hears(m) {
+    // Land on Solana has another sheet.
+    if (m.book?.chain && !this.chained) { import('./deedsheet.js').then(d => { d.turns(this); this.hears(m) }, () => {}); return }
     this.answers.get(m.n)?.(m); this.answers.delete(m.n)
     if (m.book) { this.book = m.book; this.read = performance.now(); this.learns() }
     if (this.waits?.n === m.n) {
@@ -86,7 +88,7 @@ export class Land {
   // Asks and waits for the answer; what the office refuses is thrown, as one word.
   wants(what, seconds = 8) {
     return new Promise((yes, no) => {
-      if (!this.up()) { no(Error('quiet')); return }
+      if (!this.up()) return no(Error('quiet'))
       let n, again = 0
       const late = setTimeout(() => { this.answers.delete(n); clearTimeout(again); no(Error('quiet')) }, seconds * 1000)
       // Whoever asks a lot at once is told to wait a little: that much the page does by itself.
@@ -104,7 +106,7 @@ export class Land {
   update() {
     if (!this.open) return
     const t = performance.now()
-    if (this.waits && t > this.waits.until) { this.waits = null; this.words = [NO.quiet, false]; this.draw() }
+    if (t > this.waits?.until) { this.waits = null; this.words = [NO.quiet, false]; this.draw() }
     if (t - this.last > 5000) this.asks({})
     if (this.seen !== this.sees()) this.draw()
     // The maps, a few lines at a time.
@@ -131,8 +133,7 @@ export class Land {
     } else list.append(el('p', 'none', 'The office is closed: this valley has no connection at the moment. All land stays with whoever has it. Come back in a while.'))
     body.append(list, this.box = this.purse ? this.shows() : this.detail())
     this.root.replaceChildren(head, body)
-    if (top) list.scrollTop = top
-    if (low) this.box.scrollTop = low
+    list.scrollTop = top; this.box.scrollTop = low
     if (this.words) this.box.querySelector('.said')?.scrollIntoView({ block: 'nearest' })
     if (key) [...this.root.querySelectorAll('button')].find(b => b.dataset.key === key && !b.disabled)?.focus({ preventScroll: true })
   }
@@ -190,10 +191,8 @@ export class Land {
   }
   // A number between less and more. Holding a button goes on.
   counter(text, key, turn) {
-    const row = el('div', 'counter'), less = button('−', null, '', key + ' less'), more = button('+', null, '', key + ' more')
-    less.setAttribute('aria-label', key + ': less'); more.setAttribute('aria-label', key + ': more')
-    for (const [b, way] of [[less, -1], [more, 1]]) b.onclick = () => { turn(way); this.words = null; this.sure = ''; this.draw() }
-    row.append(less, text, more)
+    const row = el('div', 'counter'), side = (sign, word, way) => { const b = button(sign, () => { turn(way); this.words = null; this.sure = ''; this.draw() }, '', key + word); b.setAttribute('aria-label', key + ':' + word); return b }
+    row.append(side('−', ' less', -1), text, side('+', ' more', 1))
     return row
   }
   // Tokens leave the purse only at the second word.
@@ -204,8 +203,9 @@ export class Land {
     return b
   }
   buys(go, s) {
-    const p = this.plot, short = this.tokens < s.sale, b = this.deal('buy', ['Buy it for ', costs(s.sale)], ['Yes, buy it for ', costs(s.sale)], () => ({ do: 'buy', plot: p.id, price: s.sale }), true)
-    if (short) { b.disabled = true; go.append(b, el('p', 'short', `You need ${(s.sale - this.tokens).toLocaleString('en-GB')} tokens more to buy it.`)) } else go.append(b)
+    const p = this.plot, b = this.deal('buy', ['Buy it for ', costs(s.sale)], ['Yes, buy it for ', costs(s.sale)], () => ({ do: 'buy', plot: p.id, price: s.sale }), true)
+    go.append(b)
+    if (this.tokens < s.sale) { b.disabled = true; go.append(el('p', 'short', `You need ${(s.sale - this.tokens).toLocaleString('en-GB')} tokens more to buy it.`)) }
   }
   rents(go, s) {
     const p = this.plot, most = s.here ? LONGEST - this.left(s) : LONGEST

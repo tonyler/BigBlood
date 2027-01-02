@@ -3,7 +3,7 @@ import { closeSync, fsyncSync, openSync, readFileSync, renameSync, statSync, wri
 import { join } from 'node:path'
 import { base58, base64, bytes, isAddress } from '../src/game/chain.js'
 import { CONFIG, MOST, PROGRAM, SYSTEM, nightAt, phase, readClaim, readConfig, readNight, readTransaction, say, sign, signers, toSign, transaction, trouble } from '../src/game/pot.js'
-import { signs } from './chain.js'
+import { agreed as signs } from './chain.js'
 
 // The prizes of the Cup Nights on Solana, for all valleys. Like the land office it sits at the door, in one process, and it has the
 // referee's key: no valley has it, and no page ever gets near it. Who won is what a valley says (cup.js), for it has seen the games.

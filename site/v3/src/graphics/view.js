@@ -289,7 +289,7 @@ export class View {
   // Put a look, and perhaps the backpack, on the walker's Huahua, and its coat on the paws the walker sees.
   dress(look, pack = false) {
     this.me.wear(look, pack)
-    this.small.wear(colours(this.me.look), CHOICES.marks.options[this.me.look.marks][1].socks, this.me.look.top === 'hoodie')
+    this.small.wear(colours(this.me.look), CHOICES.marks.options[this.me.look.marks][1].socks, ['hoodie', 'jumper'].includes(this.me.look.top))
   }
 
   resize(w, h) {

@@ -1,7 +1,7 @@
 import { createPublicKey, createPrivateKey, sign as put } from 'node:crypto'
 import { base58, unbase58 } from '../src/game/chain.js'
 import { CONFIG, PROGRAM, SYSTEM, readTransaction, share, sign, toSign } from '../src/game/pot.js'
-import { signs } from '../server/chain.js'
+import { agreed as signs } from '../server/chain.js'
 
 // A little Solana in a drawer, for tests: it knows the contract of the prizes (contracts/cup) as far as the referee and the host need it, and
 // its clock is the test's. The true contract has its own trials, and check/prizes.mjs plays against a true validator.

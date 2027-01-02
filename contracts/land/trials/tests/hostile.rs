@@ -56,14 +56,45 @@ fn wallets_that_went_wrong_block_only_themselves() {
     assert_eq!((s.sol(who(ANN)), s.stand(HOME).owner, s.sol(plot_at(HOME))), (FULL - SALE + RENT + SOL, who(BEN), has));
     // Somebody whose wallet belongs to a program cannot pay, and so cannot buy.
     assert!(s.buys(ANN, SHOP).is_err());
-    // A wallet that becomes a program: whether it can be paid is up to the chain, but it keeps its land, and the others do not notice.
+    // A wallet that becomes a program: whether it can be paid is up to the chain. It is paid in full or keeps its land, nothing
+    // in between, and the others do not notice.
     let mut a = s.svm.get_account(&id()).unwrap();
     assert!(a.executable);
     a.lamports = s.sol(who(BEN));
     s.offers(BEN, HOME, SOL, 0).unwrap();
     s.svm.set_account(who(BEN), a).unwrap();
-    let _ = s.buys(CLEO, HOME);
+    let (before, ben, cleo) = (s.stand(HOME), s.sol(who(BEN)), s.sol(who(CLEO)));
+    match s.buys(CLEO, HOME) {
+        Ok(_) => assert_eq!((s.stand(HOME).owner, s.sol(who(BEN)), s.sol(who(CLEO))), (who(CLEO), ben + SOL, cleo - SOL)),
+        Err(_) => assert_eq!((s.stand(HOME), s.sol(who(BEN)), s.sol(who(CLEO))), (before, ben, cleo)),
+    }
     s.buys(CLEO, SHOP).unwrap();
+}
+
+/// What belongs to this program has no way to give money out again. So nobody pays anything to it.
+#[test]
+fn an_account_owned_by_this_program_can_sell_nothing() {
+    let mut s = Stage::owned();
+    s.offers(ANN, HOME, SOL, RENT).unwrap();
+    s.go(&[assign(who(ANN), id())]).unwrap();
+    let (before, ann, cleo) = (s.stand(HOME), s.sol(who(ANN)), s.sol(who(CLEO)));
+    assert_eq!(s.buys(CLEO, HOME), Err(land(LandError::BadWallet)));
+    assert_eq!(s.rents(CLEO, HOME, 1), Err(land(LandError::BadWallet)));
+    assert_eq!((s.stand(HOME), s.sol(who(ANN)), s.sol(who(CLEO))), (before, ann, cleo));
+    // It is still hers: she takes the offer back and gives it to somebody with a wallet, and that one sells.
+    s.offers(ANN, HOME, 0, 0).unwrap();
+    s.gives(ANN, HOME, who(BEN)).unwrap();
+    s.offers(BEN, HOME, SOL, 0).unwrap();
+    s.buys(CLEO, HOME).unwrap();
+    // The purse of the game is an account that only later becomes a plot: then the game sells nothing, until it has another purse.
+    let later = plot_at("later");
+    s.go(&[send(who(CLEO), later, SOL)]).unwrap();
+    s.go(&[set_treasury(who(ADMIN), later), make(who(ADMIN), "later", SALE, RENT)]).unwrap();
+    assert_eq!(s.buys(CLEO, SHOP), Err(land(LandError::BadWallet)));
+    assert_eq!(s.rents(CLEO, SHOP, 1), Err(land(LandError::BadWallet)));
+    assert!(s.buys(CLEO, "later").is_err() && s.rents(CLEO, "later", 1).is_err());
+    s.go(&[set_treasury(who(ADMIN), who(TREASURY))]).unwrap();
+    s.buys(CLEO, "later").unwrap();
 }
 
 #[test]

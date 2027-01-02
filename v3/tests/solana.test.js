@@ -76,5 +76,8 @@ test('many at once are carried together, and all together never ask too often', 
 test('only Devnet, only behind https, and the address is never told', async () => {
   for (const rpc of ['http://api.devnet.solana.com', 'ftp://127.0.0.1', 'secret word', 'http://localhost.example/?key=secret']) assert.throws(() => new Solana({ rpc }), e => !/secret/.test(e.message + e.stack.split('\n')[0]) && /^solana: /.test(e.message))
   const c = chain({ how: { rpc: 'https://rpc.example/?key=secret' } }); c.turns.getMultipleAccounts = () => new Response('', { status: 500 }); await assert.rejects(c.on.accounts([BOOK]), { message: 'answers 500' }); assert.ok(!JSON.stringify(c.on).includes('secret')); assert.equal(c.asked[0].url, 'https://rpc.example/?key=secret')
-  await assert.rejects(c.on.accounts([BOOK]), { message: 'answers 500' }); assert.equal(c.many('getMultipleAccounts'), 1, 'it is left alone for a while')
+  const busy = () => new Response('', { status: 503, headers: { 'retry-after': '30' } })
+  // One that stumbles over one question hears the next one all the same: it may be somebody else's. Only one that says it is busy is left alone.
+  await assert.rejects(c.on.accounts([BOOK]), { message: 'answers 500' }); assert.equal(c.many('getMultipleAccounts'), 2); assert.equal(c.on.why, ''); assert.ok((await c.on.newest()).until)
+  c.turns.getLatestBlockhash = busy; await assert.rejects(c.on.newest(), { message: 'busy' }); await assert.rejects(c.on.accounts([BOOK]), { message: 'busy' }); assert.equal(c.many('getMultipleAccounts'), 2); c.turns = {}; c.time += 31; assert.ok(await c.on.accounts([BOOK]))
 })

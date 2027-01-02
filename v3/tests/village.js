@@ -1,0 +1,39 @@
+// A village whose land is kept on the made-up Devnet (devnet.js), for the tests of the office and of its sheet.
+import assert from 'node:assert/strict'
+import { base64, bytes } from '../src/game/chain.js'
+import { letter } from '../src/game/letter.js'
+import { PLOTS } from '../src/world/plots.js'
+import { Deeds } from '../server/deeds.js'
+import { Office } from '../server/land.js'
+import { Registry } from '../server/registry.js'
+import { Solana } from '../server/solana.js'
+import { devnet, purse } from './devnet.js'
+
+export const PAGE = 'http://localhost:8080', DAY = 86400, [ANN, BEN, CLEO, POOR] = [11, 12, 13, 14].map(purse), KEY = { ANN: '1'.repeat(32), BEN: '2'.repeat(32), CLEO: '3'.repeat(32), POOR: '4'.repeat(32), NONE: '5'.repeat(32) }, WHO = { ANN, BEN, CLEO, POOR }
+const P = PLOTS[0], ids = PLOTS.map(p => p.id)
+// The office with such a Devnet behind it, and four who have shown their wallets. POOR has no money in it.
+export async function village({ folder = null, seed = null, net, time = 1.8e9, joined = true } = {}) {
+  const v = { time, folder }, clock = () => v.time
+  v.net = net ?? await devnet({ clock: () => v.time, rich: [ANN, BEN, CLEO].map(w => w.at) }); if (net) v.time = net.time ?? time
+  // The loop that waits for the chain goes on by itself, and with it the time.
+  const sleep = async s => { v.time += s; await new Promise(r => setImmediate(r)) }
+  v.opens = () => {
+    const chain = new Solana({ fetch: (...a) => v.net.fetch(...a), clock, sleep, wait: .2 })
+    v.deeds = new Deeds({ registry: new Registry({ ids, chain, clock }), folder, clock }); v.office = new Office({ folder, seed, clock, deeds: v.deeds }); clearInterval(v.office.looks)
+  }
+  v.opens()
+  v.asks = (who, m) => v.office.hears({ key: KEY[who], ...m }, who[0] + who.slice(1).toLowerCase(), 'home of ' + who)
+  v.joins = async who => { const { once, now } = await v.asks(who, { do: 'once' }), at = Math.round(now), a = WHO[who].at; return v.asks(who, { do: 'sign', once, at, page: PAGE, address: a, signature: WHO[who].letter(letter({ page: PAGE, address: a, once, at })) }) }
+  v.sees = async (who, id = P.id) => (await v.asks(who, { do: 'look' })).book.plots[id]
+  // All of it: paper, wallet, sent, and how it ended.
+  v.trades = async (who, ask, bends = tx => tx) => {
+    const turn = (await v.sees(who, ask.plot)).turn, a = await v.asks(who, { do: 'paper', ask: { turn, ...ask } }); if (a.no) return a.no
+    const s = await v.asks(who, { do: 'send', tx: base64(bends(WHO[who].signs(bytes(a.paper.tx)))) }); if (s.no) return s.no
+    assert.equal(s.book.chain.deed.how, 'writing'); return v.ends(who)
+  }
+  v.ends = async who => { for (let i = 0; i < 3000; i++) { const { deed } = (await v.asks(who, { do: 'look' })).book.chain; if (deed?.how !== 'writing') return deed?.how; await new Promise(r => setImmediate(r)) } return 'never' }
+  v.later = async s => { v.time += s; return v.deeds.looks() }
+  await v.deeds.looks()
+  if (joined) for (const who of ['ANN', 'BEN', 'CLEO', 'POOR']) assert.ok(!(await v.joins(who)).no)
+  return v
+}

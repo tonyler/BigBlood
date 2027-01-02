@@ -3,51 +3,27 @@
 //   node trials/day.mjs http://127.0.0.1:8899 <throwaway key file that may upgrade the program>
 // It goes nowhere else: any other address is refused, and the keys of the players are made up and forgotten again.
 import assert from 'node:assert/strict'
-import { createPrivateKey, createPublicKey, randomBytes, sign } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { base58, base64, bytes } from '../../../v3/src/game/chain.js'
-import { SYSTEM, sign as put, signers, toSign, transaction } from '../../../v3/src/game/pot.js'
+import { bytes } from '../../../v3/src/game/chain.js'
 import { BOOK, DAY, LEAST, PROGRAM, handOver, holds, plotAt, readBook, readDeed, say, trouble } from '../../../v3/src/game/deeds.js'
 import { Registry } from '../../../v3/server/registry.js'
+import { Solana } from '../../../v3/server/solana.js'
+import { keyOf, near, stranger } from './near.mjs'
 
 const [url, file] = process.argv.slice(2)
-if (!['127.0.0.1', 'localhost'].includes(new URL(url).hostname)) throw Error('only on this computer')
-const person = seed => {
-  const key = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), seed]), format: 'der', type: 'pkcs8' })
-  return { at: base58(createPublicKey(key).export({ format: 'der', type: 'spki' }).subarray(12)), signs: m => sign(null, m, key) }
-}
-const ask = async (method, ...params) => {
-  const a = await (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json()
-  if (a.error) throw Object.assign(Error(a.error.message), { err: a.error.data?.err })
-  return a.result
-}
-const rest = ms => new Promise(r => setTimeout(r, ms)), fee = 5000
-const purse = async p => (await ask('getBalance', p.at, { commitment: 'confirmed' })).value
-// Sent without a look beforehand, so that it is the validators who refuse and not the one who is asked.
-async function sends(tx) {
-  const name = await ask('sendTransaction', base64(tx), { encoding: 'base64', skipPreflight: true })
-  for (let i = 0; i < 120; i++, await rest(250)) {
-    const s = (await ask('getSignatureStatuses', [name])).value[0]
-    if (s && s.confirmationStatus !== 'processed') return s.err
-  }
-  throw Error('never confirmed')
-}
-const signed = (tx, ...people) => signers(tx).reduce((t, a) => put(t, a, people.find(p => p.at === a).signs(toSign(t))), tx)
-const does = async (people, ...steps) => sends(signed(transaction({ payer: people[0].at, steps, blockhash: (await ask('getLatestBlockhash', { commitment: 'confirmed' })).value.blockhash }), ...people))
-const sendsMoney = (from, to, n) => { const d = new Uint8Array(12), v = new DataView(d.buffer); v.setUint32(0, 2, true); v.setBigUint64(4, BigInt(n), true); return { program: SYSTEM, keys: [{ address: from.at, signs: true, writes: true }, { address: to.at, signs: false, writes: true }], data: d } }
+const { ask, purse, sends, signed, does, sendsMoney, passes } = near(url), fee = 5000
 const ok = (what, err) => { assert.equal(err, null, `${what}: ${JSON.stringify(err)}`); console.log('ok   ', what) }
 const no = (what, err, why) => { assert.ok(err, what + ' went through'); assert.equal(trouble(err), why, `${what}: ${JSON.stringify(err)}`); console.log('no   ', what, '|', why) }
 
-const admin = person(Buffer.from(JSON.parse(readFileSync(file, 'utf8')).slice(0, 32))), [ann, bob, cat, treasury] = [1, 2, 3, 4].map(() => person(randomBytes(32)))
+const admin = keyOf(file), [ann, bob, cat, treasury] = [1, 2, 3, 4].map(stranger)
 const ids = ['sunvale-r-001', 'sunvale-r-002', 'sunvale-r-003', 'sunvale-r-004'], at = Object.fromEntries(await Promise.all(ids.map(async id => [id, await plotAt(id)])))
 ok('money for everybody', await does([admin], ...[ann, bob, cat, treasury].map(p => sendsMoney(admin, p, 3e9))))
 
 // A chain that is not Devnet is not listened to. For the rest of the day this one passes for it.
-assert.equal((await new Registry({ rpc: url, ids }).look()).known, false)
-const passes = async (u, o) => JSON.parse(o.body).method === 'getGenesisHash' ? Response.json({ jsonrpc: '2.0', id: JSON.parse(o.body).id, result: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG' }) : fetch(u, o)
-const registry = new Registry({ rpc: url, ids, fetch: passes })
+assert.equal((await new Registry({ chain: new Solana({ rpc: url }), ids }).look()).known, false)
+const registry = new Registry({ chain: new Solana({ rpc: url, fetch: passes }), ids })
 
-no('a stranger sets the book up', await does([ann], say.initialize({ admin: ann.at, treasury: ann.at })), 'not allowed')
+no('a stranger sets the book up', await does([ann], say.initialize({ admin: ann.at, treasury: treasury.at })), 'not allowed')
+no('the admin is the purse too', await does([admin], say.initialize({ admin: admin.at, treasury: admin.at })), 'no wallet')
 ok('the book is set up', await does([admin], say.initialize({ admin: admin.at, treasury: treasury.at })))
 assert.ok(await does([admin], say.initialize({ admin: admin.at, treasury: treasury.at })), 'twice')
 ok('three plots in one transaction', await does([admin], ...ids.slice(0, 3).map(id => say.make({ admin: admin.at, at: at[id], id, sale: 2e8, rent: 4e6 }))))
@@ -55,6 +31,8 @@ no('a stranger makes a plot', await does([ann], say.make({ admin: ann.at, at: at
 const book = readBook((await ask('getAccountInfo', BOOK, { encoding: 'base64', commitment: 'confirmed' })).value)
 assert.deepEqual(book, { paused: false, admin: admin.at, offeredTo: null, treasury: treasury.at })
 
+// The registry begins with what is settled for good, and that takes some seconds.
+for (let i = 0; i < 90; i++) { const { value } = await ask('getMultipleAccounts', [BOOK, ...ids.slice(0, 3).map(id => at[id])], { encoding: 'base64', commitment: 'finalized' }); if (value.every(Boolean)) break; await new Promise(r => setTimeout(r, 1000)) }
 const land = async id => { const p = await registry.fresh(); assert.ok(p, registry.why); return p.plots[id] }
 // What a player does: paper, signature, and the referee looks at it before it goes out.
 const paper = async (who, a) => { const p = await registry.paper(who.at, a); assert.equal(typeof p, 'object', `${a.do}: ${p} ${registry.why}`); return p }
@@ -96,7 +74,7 @@ ok('the game hands a plot over', await does([admin], ...handOver({ admin: admin.
 p = await land(two); assert.equal(p.owner, cat.at); assert.equal(p.turn, 3); assert.equal(await purse(treasury) - rich, LEAST)
 ok('and its new owner gives it on', (await plays(cat, { do: 'give', plot: two, to: ann.at, turn: 3 })).err)
 assert.equal((await land(two)).owner, ann.at)
-assert.equal(await registry.paper(ann.at, { do: 'give', plot: two, to: person(randomBytes(32)).at, turn: 4 }), 'no wallet')
+assert.equal(await registry.paper(ann.at, { do: 'give', plot: two, to: stranger().at, turn: 4 }), 'no wallet')
 
 ok('a pause', await does([admin], say.setPaused({ admin: admin.at, paused: true })))
 assert.equal(await registry.paper(bob.at, { do: 'buy', plot: three, price: 2e8, turn: 0 }), 'paused')
