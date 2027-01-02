@@ -59,7 +59,7 @@ export class Races {
     if (!game.together) { if (trails.size) trails.clear(); return }
     const { players } = this.judge
     let n = 0
-    for (const o of players.values()) if (o !== p && o.trail && o.game?.together && o.game.map === game.map) { trails.set(o.id, o.trail); n++ } else if (trails.has(o.id)) trails.delete(o.id)
+    for (const o of players.values()) if (o !== p && o.trail && o.game?.together && o.game.map === game.map && o.game.night === game.night) { trails.set(o.id, o.trail); n++ } else if (trails.has(o.id)) trails.delete(o.id)
     if (trails.size > n) for (const id of trails.keys()) if (!players.has(id)) trails.delete(id)
   }
   tells(p) {
