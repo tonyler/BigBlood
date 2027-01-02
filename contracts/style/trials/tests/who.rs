@@ -92,12 +92,12 @@ fn the_money_goes_to_the_purse_or_nowhere() {
     for at in [1, 2, 4] {
         let mut ix = buy(who(BEN), CLOAK, who(TREASURY), PRICE);
         ix.accounts[at].is_writable = false;
-        assert_eq!(stage().go(&[ix]), Err(NOT_WRITABLE), "{at}");
+        assert_eq!(stage().go(&[ix]), Err(if at == 2 { No::ReadOnlyInit } else { NOT_WRITABLE }), "{at}");
     }
     for at in [0, 3] {
         let mut ix = give(who(ANN), CLOAK, who(CLEO));
         ix.accounts[at].is_writable = false;
-        assert_eq!(stage().go(&[ix]), Err(NOT_WRITABLE), "{at}");
+        assert_eq!(stage().go(&[ix]), Err(if at == 3 { No::ReadOnlyInit } else { NOT_WRITABLE }), "{at}");
     }
 }
 
