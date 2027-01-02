@@ -33,13 +33,16 @@ Rules: everybody starts with 1000 tokens. A plot costs what its zone and size sa
 
 ## With a wallet
 
-Nobody needs a wallet to play, nor to buy land with play tokens. Whoever connects Phantom has their land, name, looks and last place on every device.
+Nobody needs a wallet to play, nor to buy land with play tokens. Whoever connects a Solana wallet has their land, name, looks and last place on every device.
 
-1. **Connecting** (`src/wallet.js`, `src/account.js`): the wallet signs a letter with the address of the page, a print of this browser's number, and the time. The referee checks the signature itself (`server/chain.js`) and takes a letter only for its own pages and for ten minutes. What the browser had so far goes along to the wallet, once. No payment can come of it.
-2. **What is kept** (`server/saves.js`): name, looks and the last place, written by the referee from what it saw, never from what a page says. It goes back only to its owner. Where something was built in the meantime, one comes back right beside it (`server/places.js`).
-3. **Going home**: the list of one's land in the menu brings one to the gate of each plot, though not out of a running game.
+1. **Connecting** (`src/wallet.js`, `src/account.js`): every common Solana wallet works. They introduce themselves through the [Wallet Standard](https://github.com/wallet-standard/wallet-standard), two events that `src/wallet.js` speaks by itself; Phantom is also found the old way. With several the player chooses, and the one used last comes first. Who has none is told where to get one, or on a phone how to open the game in the wallet's own browser. Name and picture come from the wallet, so they are only ever shown as text and as a picture.
+2. **The letter** follows "Sign in with Solana", for wallets warn of any other form. It names the page, the time, and a number the referee has drawn for this one browser and this one letter (`Numbers` in `server/chain.js`). The number lives ten minutes and is used up by the first letter that brings it, good or bad, in whichever valley. The referee checks the signature itself and takes letters only for its own pages. On the title, where there is no line to a valley yet, the page asks for the number over a short line of its own (`/valley/letter`, `server/serve.js`). What the browser had so far goes along to the wallet, once. No payment can come of it.
+3. **What is kept** (`server/saves.js`): name, looks and the last place, written by the referee from what it saw, never from what a page says. It goes back only to its owner. Where something was built in the meantime, one comes back right beside it (`server/places.js`).
+4. **Going home**: the list of one's land in the menu brings one to the gate of each plot, though not out of a running game.
 
-`node check/wallet.mjs` goes through all of it with a stand-in for Phantom that signs for real.
+`node check/wallet.mjs` goes through all of it with stand-ins for wallets that sign for real.
+
+**Ready, and used by nothing yet:** `agrees(bytes, from)` in `src/wallet.js` has the connected wallet sign a finished transaction, for Devnet and nothing else, and gives it back. The referee sends it, with `server/solana.js`: its one line to Solana, without a key, which asks carefully and says for certain whether something happened. So the page itself never talks to Solana.
 
 **No real money.** Owning and paying move to a contract on Solana's Devnet next, with test SOL. Another network needs the word of the owner first.
 
