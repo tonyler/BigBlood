@@ -2,17 +2,14 @@ import { QUIZZES, lacks, missing, ready, tidy } from './game/quizzes.js'
 import { button, cross, el } from './land.js'
 import { stepTo } from './menu.js'
 
-// What the stage of the Town Howl shall be: whoever finds it free chooses here between a talk, a quiz and a Cup Night, and
-// brings the questions for it. Quizzes are written here and kept in this browser; the referee gets one when it is opened.
-// What belongs to a Cup Night is in evening.js, which only comes with the first who plans one.
+// What the stage of the Town Howl shall be: whoever finds it free chooses here between a talk and a quiz, and brings the
+// questions for it. Quizzes are written here and kept in this browser; the referee gets one when it is opened.
 const KEY = 'sunvale.quizzes', fresh = () => ({ q: '', a: ['', '', '', ''], right: 0 })
-export const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
-const back = icon('M14.5 5l-7 7 7 7'), tick = icon('M5 12.5l5 5L19 7')
-export const SIGNS = {
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+const back = icon('M14.5 5l-7 7 7 7'), tick = icon('M5 12.5l5 5L19 7'), SIGNS = {
   Edit: icon('M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5'), Copy: icon('M9 9h11v11H9zM5.5 15H4V4h11v1.5'), Delete: icon('M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5'),
   Earlier: icon('M12 20V5M5.5 11.5L12 5l6.5 6.5'), Later: icon('M12 4v15M5.5 12.5L12 19l6.5-6.5'),
-  Stage: icon('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M8 21h8'), Quiz: icon('M4 4h16v12h-9l-5 4v-4H4zM9.8 8.5a2.2 2.2 0 1 1 2.9 2.1q-.7.3-.7 1.2M12 13.8v.1'),
-  'Cup Night': icon('M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.8q-.2 4.5 3.7 4.9M17 5.5h3.2q.2 4.5-3.7 4.9M12 14v3.5M9 17.5h6M7.5 20.5h9')
+  Stage: icon('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M8 21h8'), Quiz: icon('M4 4h16v12h-9l-5 4v-4H4zM9.8 8.5a2.2 2.2 0 1 1 2.9 2.1q-.7.3-.7 1.2M12 13.8v.1')
 }
 const many = n => n === 1 ? '1 question' : `${n} questions`
 const empty = ({ q, a }) => !q && !a.some(Boolean)
@@ -32,27 +29,18 @@ export class Plan {
     // In a field the keys write; only these two do something else.
     root.addEventListener('keydown', a => { if (!a.target.matches?.('textarea,input')) return; if (a.code === 'Escape') { a.stopPropagation(); a.target.blur() } else if (/Enter$/.test(a.code)) { a.preventDefault(); this.goesOn(a.target) } })
   }
-  // 'pick': the choice; 'quizzes'; 'night': the Cup Night this player leads, or the plans for one.
-  show(at = 'pick') { this.all ??= read(); this.open = true; this.root.hidden = false; this.told(); this.first = at === 'night' ? 'wait' : at; this.goes(this.first); if (at === 'night') this.nights() }
-  async nights() {
-    if (!this.evening) {
-      try { const { Evening } = await import('./evening.js'); this.evening ??= new Evening(this) } catch { this.line.textContent = 'The plans cannot be fetched right now. Try again in a minute.'; return }
-      if (!this.open || !['wait', 'pick'].includes(this.at)) return
-    }
-    const at = this.evening.begins(); if (this.first === 'wait') this.first = at; this.goes(at)
-  }
+  show(at = 'pick') { this.all ??= read(); this.open = true; this.root.hidden = false; this.told(); this.first = at; this.goes(at) }
   // `on`: something was chosen, and the mouse stays free for it.
-  hide(on = false) { if (!this.open) return; this.saves(); this.evening?.saves(); this.open = false; this.root.hidden = true; document.activeElement?.blur?.(); this.closed(on) }
+  hide(on = false) { if (!this.open) return; this.saves(); this.open = false; this.root.hidden = true; document.activeElement?.blur?.(); this.closed(on) }
   key(a) {
     if (a.code === 'Escape') { a.preventDefault(); if (!a.repeat) this.back(); return }
     const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[a.code]
     if (step) { a.preventDefault(); stepTo([this.root], step) }
   }
-  back() { if (this.at === this.first) this.hide(); else this.goes(this.at === 'edit' ? 'quizzes' : this.evening?.up(this.at) ?? 'pick') }
-  goes(at) { if (this.at === 'edit') this.saves(); this.at = at; this.sure = null; this.draw(); if (this.evening?.pages[at]) { this.evening.aims(); return } (at === 'edit' ? this.quiz.title || document.body.classList.contains('by-touch') ? null : this.root.querySelector('input') : this.root.querySelector('.scroll button'))?.focus({ preventScroll: true }) }
+  back() { if (this.at === this.first) this.hide(); else if (this.at === 'edit') this.goes('quizzes'); else this.goes('pick') }
+  goes(at) { if (this.at === 'edit') this.saves(); this.at = at; this.sure = null; this.draw(); (at === 'edit' ? this.quiz.title || document.body.classList.contains('by-touch') ? null : this.root.querySelector('input') : this.root.querySelector('.scroll button'))?.focus({ preventScroll: true }) }
   // Enter: the next field, and after the last one the next question, a new one if this was the last.
   goesOn(field) {
-    if (this.at !== 'edit') { field.blur(); return }
     const all = [...this.root.querySelectorAll('textarea,input')], next = all[all.indexOf(field) + 1], { list } = this.quiz
     if (next) { next.focus(); return }
     if (this.n + 1 < list.length) this.turnsTo(this.n + 1, true); else if (!missing(list[this.n])) this.adds()
@@ -66,17 +54,12 @@ export class Plan {
   }
   // Every frame while it is open: somebody else may have taken the stage meanwhile.
   update() {
-    if (!this.open) return
-    if (this.evening?.pages[this.at]) { this.evening.update(); return }
-    if (this.free === this.may) return
-    this.free = this.may; this.says()
+    if (!this.open || this.free === this.hall.may) return
+    this.free = this.hall.may; this.says()
   }
-  // While a Cup Night is on, only who leads it may go up and talk in between, and there is no quiz.
-  get may() { const { night } = this.hall.company; return this.hall.may && (!night.on || this.at === 'pick' && night.leads) }
   says() {
-    if (this.evening?.pages[this.at]) { this.evening.says(); return }
     for (const b of this.needs) b.disabled = !this.free
-    this.line.textContent = this.free ? { pick: 'The stage is free. What shall it be?', quizzes: 'Your own questions, asked from the stage' }[this.at] ?? '' : this.hall.open ? this.hall.company.night.on ? 'A Cup Night is on.' : 'Somebody else has the stage now.' : 'There is no connection right now.'
+    this.line.textContent = this.free ? { pick: 'The stage is free. What shall it be?', quizzes: 'Your own questions, asked from the stage', edit: '' }[this.at] : this.hall.open ? 'Somebody else has the stage now.' : 'There is no connection right now.'
   }
   only(b) { this.needs.push(b); return b }
   talks() { this.hide(true); this.up() }
@@ -89,22 +72,16 @@ export class Plan {
 
   draw() {
     const { root } = this, head = el('header'), name = el('div', 'name'), body = el('div', 'scroll ' + this.at), list = root.querySelector('.list')?.scrollTop ?? 0
-    const held = document.activeElement?.dataset?.key
-    this.needs = []; this.tells = null; this.free = this.may; this.line = el('span')
-    const more = this.evening?.pages[this.at]
+    this.needs = []; this.free = this.hall.may; this.line = el('span')
     if (this.at === 'edit') name.append(this.field('input', this.quiz.title, QUIZZES.title, 'Name of your quiz', t => { this.quiz.title = t }))
-    else if (more) this.evening.names(name)
-    else name.append(el('strong', '', { pick: 'The Town Howl', quizzes: 'Your quizzes' }[this.at] ?? 'Cup Night'), this.line)
+    else name.append(el('strong', '', { pick: 'The Town Howl', quizzes: 'Your quizzes' }[this.at]), this.line)
     if (this.at !== 'pick') { const b = button('', () => this.back(), 'close', 'back'); b.innerHTML = back; b.setAttribute('aria-label', 'Back'); head.append(b) }
     const shut = button('', () => this.hide(), 'close', 'close'); shut.innerHTML = cross; shut.setAttribute('aria-label', 'Close')
-    head.append(name, shut); root.dataset.at = this.at; root.replaceChildren(head, body); if (more) more.call(this.evening, body); else this[this.at](body); this.says()
+    head.append(name, shut); root.dataset.at = this.at; root.replaceChildren(head, body); this[this.at](body); this.says()
     // The list of questions stays where it was, as long as the one that is open can be seen.
     const all = root.querySelector('.list'), on = all?.querySelector('[aria-pressed=true]')
     if (on) { all.scrollTop = Math.max(Math.min(list, on.offsetTop - 4), on.offsetTop + on.offsetHeight + 4 - all.clientHeight); all.scrollLeft = on.offsetLeft - all.clientWidth / 2 + on.offsetWidth / 2 }
-    // Whoever plays with keys goes on where they were.
-    if (held) [...root.querySelectorAll('[data-key]')].find(b => b.dataset.key === held)?.focus({ preventScroll: true })
   }
-  wait(body) { body.append(el('p', '', 'One moment…')) }
   field(tag, value, most, hint, writes) { const f = el(tag); if (tag === 'input') f.type = 'text'; f.value = value; f.maxLength = most; f.placeholder = hint; f.setAttribute('aria-label', hint); f.autocomplete = 'off'; f.oninput = () => { writes(f.value); this.tells?.() }; return f }
   // A small deed with its sign. What cannot be had back is only done at the second word.
   tool(word, does, sure, of = this) {
@@ -112,10 +89,9 @@ export class Plan {
     b.innerHTML = SIGNS[word]; b.append(el('span', '', on ? 'Sure?' : word)); b.title = word; return b
   }
   pick(body) {
-    const { night } = this.hall.company, mine = night.leads && night.now.phase !== 'end', card = (title, what, does) => { const b = button('', does, 'kind', title); b.innerHTML = `<i>${SIGNS[title]}</i>`; b.append(el('strong', '', title), el('span', '', what)); return b }
+    const card = (title, what, does) => { const b = button('', does, 'kind', title); b.innerHTML = `<i>${SIGNS[title]}</i>`; b.append(el('strong', '', title), el('span', '', what)); return b }
     body.append(this.only(card('Stage', 'Talk to the whole hall. Everybody up there can invite others, and whoever sits below raises a paw to say something.', () => this.talks())),
-      card('Quiz', 'Ask your own questions. Everybody in the seats plays along, and it starts when you say so.', () => this.goes('quizzes')),
-      card('Cup Night', mine ? 'Yours is on. Change what is still to come.' : 'Several games in one evening for everybody who joins, one table for all of them, and the winners up on the stage.', () => this.nights()))
+      card('Quiz', 'Ask your own questions. Everybody in the seats plays along, and it starts when you say so.', () => this.goes('quizzes')))
   }
   quizzes(body) {
     const makes = () => { this.quiz = { title: '', time: 20, list: [fresh()] }; this.all.push(this.quiz); this.n = 0; this.goes('edit') }, full = this.all.length >= QUIZZES.kept

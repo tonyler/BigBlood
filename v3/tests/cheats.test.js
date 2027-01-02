@@ -4,7 +4,7 @@ import { wallet } from './wallets.js'
 import { Lines, valley } from './lines.js'
 import { RULES } from '../server/judge.js'
 import { LIMITS } from '../server/rooms.js'
-import { Office, who } from '../server/land.js'
+import { Office } from '../server/land.js'
 import { MOST, builds, press, weigh } from '../src/game/works.js'
 import { START } from '../src/game/land.js'
 import { PLOTS } from '../src/world/plots.js'
@@ -129,7 +129,7 @@ test('one address begins only so often with new tokens, and whoever has begun go
   now += 86401; o.tidies(); assert.equal(rents(11, 14, 'here').done, 'rent'); assert.ok(!o.text().includes('here'))
 })
 test('a new wallet is a beginning like any other, and whoever has begun changes wallets as it likes', () => {
-  const o = new Office({ clock: () => 1.8e9 }), signs = (n, w, home = 'here') => o.hears({ key: KEY(n), do: 'sign', ...w(who(KEY(n)), 1.8e9) }, 'P', home), all = Array.from({ length: 13 }, (_, n) => wallet(n + 1))
+  const o = new Office({ clock: () => 1.8e9 }), signs = (n, w, home = 'here') => o.hears({ key: KEY(n), do: 'sign', ...w(o.hears({ key: KEY(n), do: 'once' }, 'P', home).once, 1.8e9) }, 'P', home), all = Array.from({ length: 13 }, (_, n) => wallet(n + 1))
   const sum = () => Object.values(o.book.owners).reduce((s, { tokens }) => s + tokens, 0)
   for (let n = 0; n < 10; n++) assert.equal(signs(1, all[n]).done, 'sign')
   assert.equal(signs(1, all[10]).no, 'purses'); assert.equal(signs(2, all[10]).no, 'purses'); assert.equal(sum(), 10 * START)

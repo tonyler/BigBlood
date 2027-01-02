@@ -163,7 +163,7 @@ function dressing(on) {
 // The valley waits behind a name: whoever gives one, any one, is in. ?valley=word is a
 // valley of one's own, for whoever knows the word.
 const company = new Company({ walker, hand, items, rides, spots, course, guests: view.guests, room, status() {}, referee: judge, floorAt: f => surface(f) ?? (Math.abs(f.z) < 54 ? 'grass' : 'dirt') })
-view.sniff = company.sniff; view.pie = company.pie; view.quiz = company.hall.quiz; view.night = company.night; view.fishing = company.fishing
+view.sniff = company.sniff; view.pie = company.pie; view.quiz = company.hall.quiz; view.fishing = company.fishing
 company.door = left => { heart.until = heart.time + left }
 // ---- Mini games ------------------------------------------------------------------------
 // Each has a shop in the village and its places far above the lands, see game/arcade.js.
