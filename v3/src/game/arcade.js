@@ -29,7 +29,7 @@ export class Arcade {
   constructor({ walker, games, send = () => {}, friends = () => [], id = () => '', store = shop, now = () => Date.now() / 1000 }) {
     Object.assign(this, { walker, games, send, friends, id, store, now })
     this.game = this.map = null; this.kind = ''
-    this.phase = ''; this.together = this.night = false; this.round = 0; this.until = 0
+    this.phase = ''; this.together = false; this.round = 0; this.until = 0
     this.events = []                                          // [what, ...] for eyes and ears
     this.others = new Map()                                   // friend's id -> what it plays
     this.tops = {}                                            // 'kind/map' or 'kind/map/day' -> { friend's id: [time, name] }
@@ -83,7 +83,7 @@ export class Arcade {
 
   // ---- Others --------------------------------------------------------------
   // Who is on the same map with this player; of its round only, once it has begun.
-  mates(round = false) { return this.friends().filter(f => { const o = this.others.get(f.id); return o && this.game && o.kind === this.kind && o.map === this.map && o.night === this.night && (!(round || this.night) || this.round && o.round === this.round) }) }
+  mates(round = false) { return this.friends().filter(f => { const o = this.others.get(f.id); return o && this.game && o.kind === this.kind && o.map === this.map && (!round || this.round && o.round === this.round) }) }
   // Who waits for company, for the shop: [[friend, kind, map]].
   waiting() { return this.friends().flatMap(f => { const o = this.others.get(f.id); return o?.phase === 'wait' ? [[f, o.kind, o.map]] : [] }) }
   // Side by side, in the order of their ids, which is the same for all.
@@ -96,7 +96,7 @@ export class Arcade {
     if (what === 'on') {
       const [key, phase, together, far, time, number] = rest, map = game.maps.find(m => m.key === key), was = this.others.get(id)
       if (!map || !PHASES[phase] || ![far, time, number].every(Number.isFinite)) return
-      const now = { kind, map, phase: PHASES[phase], together: !!together, night: together === 2, far: min(1, max(0, far)), time: min(3600, max(0, time)), round: number, at: this.now() }
+      const now = { kind, map, phase: PHASES[phase], together: !!together, far: min(1, max(0, far)), time: min(3600, max(0, time)), round: number, at: this.now() }
       this.others.set(id, now)
       if (now.phase === 'wait' && (was?.phase !== 'wait' || was.map !== map)) this.events.push(['calls', id, kind, map])
     }

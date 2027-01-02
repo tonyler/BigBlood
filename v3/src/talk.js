@@ -1,6 +1,5 @@
 // The Town Howl on the screen. While nothing is on it offers the choice; during a talk it shows who is on the stage, who
 // has a paw up and who can be invited; during a quiz the question, its answers and who is ahead, and nothing else.
-// On a Cup Night it has the table, what comes next, and for the host the buttons to lead it.
 // Names and quizzes come from strangers and are only ever plain text.
 import { device } from './prompts.js'
 
@@ -9,8 +8,8 @@ const make = (tag, text = '', className = '') => { const e = document.createElem
 const place = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'), points = n => n === 1 ? '1 point' : `${n} points`
 
 export class Talk {
-  // `goes()` takes this player up to the stage, `plans()` opens the plan of a Cup Night.
-  constructor(root, hall, goes, plans) { Object.assign(this, { root, hall, goes, plans, shown: '', names: [], bar: null, count: null, people: false, sure: ['', 0] }) }
+  // `goes()` takes this player up to the stage.
+  constructor(root, hall, goes) { Object.assign(this, { root, hall, goes, shown: '', names: [], bar: null, count: null }) }
   button(text, does, className) { const b = make('button', text, className); b.type = 'button'; b.onclick = () => { b.blur(); does() }; return b }
   // A name, and what the host can do with it.
   row(id, ...deeds) {
@@ -22,26 +21,26 @@ export class Talk {
   list(title, rows) { if (!rows.length) return []; const ul = make('ul'); ul.append(...rows); return [make('h3', title), ul] }
   // Built again only when something changed: a button must not go away under a finger.
   draw() {
-    const { hall, root } = this, { now, id, open, quiz } = hall, { night } = hall.company, evening = night.on && !quiz.on
+    const { hall, root } = this, { now, id, open, quiz } = hall
     // The list of all players gives way to it at the door.
     if (hall.inside && root.hidden) document.querySelector('#crowd').open = false
     root.hidden = !hall.inside
     if (root.hidden) return
-    root.classList.toggle('seated', hall.panel || hall.below); root.classList.toggle('quiz', open && quiz.on); root.classList.toggle('night', evening)
+    root.classList.toggle('seated', hall.panel || hall.below); root.classList.toggle('quiz', open && quiz.on)
     const others = hall.company.friends.filter(f => f.hall && ![...now.up, ...now.hands, ...now.word].includes(f.id)).map(f => f.id)
     const { count, ...asked } = quiz.now
-    const key = JSON.stringify([night.now, this.people, this.sure[1] > Date.now() && this.sure[0], asked, quiz.chosen, quiz.asks, quiz.leads, device.by, now, id, open, others, hall.listening, hall.below, hall.panel, hall.speaks, hall.company.mic.on, hall.company.friends.map(f => f.name)])
+    const key = JSON.stringify([asked, quiz.chosen, quiz.asks, quiz.leads, device.by, now, id, open, others, hall.listening, hall.below, hall.panel, hall.speaks, hall.company.mic.on, hall.company.friends.map(f => f.name)])
     if (key !== this.shown) { this.shown = key; this.fill(others) }
     for (const [id, name] of this.names) name.classList.toggle('talks', hall.loud(id))
     // How many have answered and how long there still is change all the time; the buttons stay as they are.
-    if (this.bar) { const share = `scaleX(${Math.min(1, evening ? night.left * 1000 / night.whole : quiz.left / quiz.whole).toFixed(3)})`; if (this.bar.style.transform !== share) this.bar.style.transform = share }
-    if (this.count) { const text = evening ? this.waits(night) : quiz.now.phase === 'ask' ? `${count} answered` : count === 1 ? '1 plays along' : `${count} play along`; if (this.count.textContent !== text) this.count.textContent = text }
+    if (this.bar) { const share = `scaleX(${Math.min(1, quiz.left / quiz.whole).toFixed(3)})`; if (this.bar.style.transform !== share) this.bar.style.transform = share }
+    if (this.count) { const text = quiz.now.phase === 'ask' ? `${count} answered` : count === 1 ? '1 plays along' : `${count} play along`; if (this.count.textContent !== text) this.count.textContent = text }
   }
   fill(others) {
     const { hall, root } = this, foot = make('div', '', 'foot')
     this.names = []; this.bar = this.count = null
-    const all = !hall.open ? [make('h2', 'The stage is closed'), make('p', 'There is no connection right now.')] : hall.quiz.on ? this.quiz(foot) : hall.company.night.on ? this.night(foot, others) : hall.now.host ? this.stage(foot, others) : this.nothing(foot)
-    if (foot.firstChild && !all.includes(foot)) all.push(foot)
+    const all = !hall.open ? [make('h2', 'The stage is closed'), make('p', 'There is no connection right now.')] : hall.quiz.on ? this.quiz(foot) : hall.now.host ? this.stage(foot, others) : this.nothing(foot)
+    if (foot.firstChild) all.push(foot)
     root.replaceChildren(...all)
   }
   nothing(foot) {
@@ -60,63 +59,6 @@ export class Talk {
     if (hall.below && !hall.asked) foot.append(this.button(hall.worded ? 'I am done' : hall.raised ? 'Paw down' : 'Raise a paw', () => hall.key(), hall.worded || hall.raised ? '' : 'lead'))
     else if (!hall.panel && !hosts && !hall.asked) foot.append(make('p', 'Sit down to raise a paw.'))
     if (hosts) foot.append(this.button('End the talk', () => hall.wants('end')))
-    return all
-  }
-  // How long still, or for whom one waits.
-  waits({ now, left, next, game }) {
-    const s = Math.ceil(left)
-    if (now.phase === 'open') return now.count === 1 ? '1 is in' : `${now.count} are in`
-    if (now.phase === 'call') return `in ${s}`
-    if (now.phase === 'play') return now.left === 1 ? '1 still plays' : `${now.left} still play`
-    return now.phase === 'table' ? now.held ? 'waiting' : `in ${s}` : ''
-  }
-  // A button that wants to be pressed twice, for what cannot be taken back.
-  twice(text, again, does) { const sure = this.sure[0] === text && this.sure[1] > Date.now(); return this.button(sure ? again : text, () => { this.sure = [text, sure ? 0 : Date.now() + 4000]; if (sure) does() }, sure ? 'on' : '') }
-  night(foot, others) {
-    const { hall } = this, { night } = hall.company, { now, game, next, leads } = night, { phase, n, me } = now, of = now.games.length, all = [], line = make('div', '', 'line')
-    const note = text => make('p', text, 'note'), time = () => { const e = make('div', '', 'time'); this.bar = make('i'); e.append(this.bar); return e }, named = (id, name) => id === hall.id ? 'You' : name || 'Somebody'
-    if (leads && this.people) {
-      const ul = make('ul', '', 'people')
-      ul.append(...now.all.map(([id, name, here]) => { const li = make('li'); li.append(make('span', named(id, name) + (here ? '' : ' (away)')), ...id === hall.id ? [make('small', 'host')] : [...here ? [this.button('Make host', () => { this.people = false; night.wants('host', { id }) })] : [], this.button('Send off', () => night.wants('off', { id }))]); return li }))
-      foot.append(this.button('Back', () => { this.people = false }, 'lead'))
-      return [make('h2', 'Who plays tonight'), ul]
-    }
-    this.count = make('p')
-    const head = text => { line.append(make('h2', text), this.count); all.push(line) }
-    if (phase === 'open') {
-      head(now.title)
-      all.push(make('p', `${of === 1 ? 'One game' : `${of} games`}, hosted by ${leads ? 'you' : now.host || 'somebody'}. First: ${next.sort}, ${next.name}.`))
-      if (now.soon && night.left !== null) all.push(note(night.left > 0 ? `Meant to begin in about ${Math.ceil(night.left / 60)} min.` : 'It may begin any moment.'))
-      if (leads && now.count < 2) all.push(note('It takes two to play. The others can join right here or from their menu.'))
-      else if (me && !leads) all.push(note('You are in. Until it begins you can go where you like.'))
-    } else if (phase === 'call') { head(`${game.sort}: ${game.name}`); all.push(time(), make('p', `Game ${n} of ${of}. ${me ? 'You are taken there.' : ''}`)) }
-    else if (phase === 'play') { head(`Game ${n} of ${of}`); all.push(make('p', `${game.sort}: ${game.name}`)) }
-    else if (phase === 'table') {
-      head(next ? `Next: ${next.name}` : 'That was the last game')
-      if (!now.held) all.push(time())
-      all.push(make('p', next ? `${next.sort}, game ${n + 1} of ${of}${now.double && n + 1 === of ? '. It counts twice!' : '.'}` : 'The winners are called onto the stage.'))
-    } else {
-      const first = now.top.filter(([, , sum, , at]) => sum && at === 1); this.count = null
-      line.append(make('h2', !first.length ? 'That was the night' : first.length > 1 ? `${first.some(([id]) => id === hall.id) ? 'You share' : `${first.length} share`} the first place!` : first[0][0] === hall.id ? 'You win the night!' : `${first[0][1] || 'Somebody'} wins the night!`)); all.push(line)
-    }
-    if (n && now.top.length) {
-      const ul = make('ul', '', 'best'), touch = device.by === 'touch'
-      ul.append(...now.top.map(([id, name, sum, gain, at]) => { const li = make('li', '', id === hall.id ? 'you' : ''); li.append(make('b', `${at}.`), make('span', named(id, name)), ...gain && phase === 'table' ? [make('small', `+${gain}`)] : [], make('b', String(sum))); return li }))
-      all.push(ul)
-      if (me && !now.top.slice(0, touch ? 3 : 8).some(([id]) => id === hall.id)) all.push(note(`You are ${place(me[4])} with ${points(me[2])}.`))
-    }
-    if (night.invites) foot.append(this.button(phase === 'open' ? 'Join the night' : 'Join from the next game', () => night.wants('join'), 'lead'))
-    if (leads) {
-      if (phase === 'open') { const b = this.button('Start the night', () => night.goes(), 'lead'); b.disabled = now.count < 2; foot.append(b) }
-      if (phase === 'call') foot.append(this.button('Go in now', () => night.goes(), 'lead'))
-      if (phase === 'play') foot.append(this.twice('End this game', 'End it for all?', () => night.wants('settle')))
-      if (phase === 'table') foot.append(this.button(next ? 'Next game' : 'Call the winners', () => night.goes(), 'lead'), this.button(now.held ? 'Go on by itself' : 'Wait', () => night.wants('wait')))
-      if (phase !== 'end' && phase !== 'call') foot.append(this.button('Plan', () => this.plans()), this.button('Players', () => { this.people = true }))
-      if (phase === 'end') foot.append(this.button('Another night', () => this.plans(), 'lead'), this.button('Close', () => night.wants('end')))
-      else foot.append(this.twice(n ? 'End the night' : 'Call it off', n ? 'Really end it?' : 'Really?', () => night.wants('end')))
-    } else if (me && phase !== 'end') foot.append(this.twice('Leave the night', 'Really leave?', () => night.wants('quit')))
-    // Its host may speak from the stage.
-    if (hall.now.host) { if (foot.firstChild) all.push(foot); const more = make('div', '', 'foot'), talk = this.stage(more, others); if (more.firstChild) talk.push(more); return [...all, ...talk] }
     return all
   }
   invites(id) { return this.hall.now.asked.includes(id) ? ['Invited', 'take', 'on'] : ['Invite', 'up'] }
