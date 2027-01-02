@@ -89,15 +89,22 @@ fn the_money_goes_to_the_purse_or_nowhere() {
         assert_eq!((s.sol(who(BEN)), s.stand(CLOAK).sold), (1000 * SOL, 1));
     }
     // What has to be written to must be open for it.
+    let unchanged = |ix: Instruction, why| {
+        let mut s = stage();
+        let reads = |s: &Stage| ix.accounts.iter().map(|a| s.svm.get_account(&a.pubkey)).collect::<Vec<_>>();
+        let before = reads(&s);
+        assert_eq!(s.go(std::slice::from_ref(&ix)), Err(why));
+        assert!(reads(&s) == before);
+    };
     for at in [1, 2, 4] {
         let mut ix = buy(who(BEN), CLOAK, who(TREASURY), PRICE);
         ix.accounts[at].is_writable = false;
-        assert_eq!(stage().go(&[ix]), Err(NOT_WRITABLE), "{at}");
+        unchanged(ix, if at == 2 { No::ReadOnlyInit } else { NOT_WRITABLE });
     }
     for at in [0, 3] {
         let mut ix = give(who(ANN), CLOAK, who(CLEO));
         ix.accounts[at].is_writable = false;
-        assert_eq!(stage().go(&[ix]), Err(NOT_WRITABLE), "{at}");
+        unchanged(ix, if at == 3 { No::ReadOnlyInit } else { NOT_WRITABLE });
     }
 }
 

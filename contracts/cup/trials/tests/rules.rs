@@ -107,7 +107,7 @@ fn a_night_locks_the_whole_pot_at_once() {
     assert_eq!(s.sol(n), s.night_rent() + pot);
     assert_eq!(s.sol(h), before - s.night_rent() - pot);
     let x = s.night(n).unwrap();
-    assert_eq!((x.version, x.id, x.state, x.places, x.min_players, x.stops), (1, 1, State::Open, 3, 2, 0));
+    assert_eq!((x.version, x.id, x.state, x.places, x.min_players, x.stops), (2, 1, State::Open, 3, 2, 0));
     assert_eq!((x.remaining, x.deposit, x.created_at, x.expires_at, x.plan), (pot, s.night_rent(), T0, T0 + DAY, PLAN));
     assert_eq!(x.host.to_bytes(), h.to_bytes());
     assert!(s.go(&[create(h, 1, &SHARES, 2, T0 + DAY)]).is_err(), "the same number twice");

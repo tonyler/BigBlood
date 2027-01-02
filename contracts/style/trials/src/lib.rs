@@ -80,6 +80,7 @@ pub fn pk(a: Address) -> anchor_lang::prelude::Pubkey {
 #[derive(Debug, PartialEq, Clone)]
 pub enum No {
     Code(u32),
+    ReadOnlyInit,
     Other(String),
 }
 pub fn shop(e: StyleError) -> No {
@@ -167,6 +168,8 @@ impl Stage {
             Ok(done) => Ok(done.compute_units_consumed),
             Err(e) => Err(match e.err {
                 TransactionError::InstructionError(_, InstructionError::Custom(n)) => No::Code(n),
+                // A new account is created through the system program before Anchor checks the other writable accounts.
+                TransactionError::InstructionError(_, InstructionError::PrivilegeEscalation) => No::ReadOnlyInit,
                 e => No::Other(format!("{e:?}")),
             }),
         }
