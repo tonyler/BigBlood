@@ -141,6 +141,7 @@ impl Stage {
         a.data[13..45].copy_from_slice(&key.unwrap_or(NOBODY).to_bytes());
         self.svm.set_account(program_data(), a).unwrap();
     }
+    pub fn becomes_a_program(&mut self, a: Address) { self.svm.add_program_with_loader(a, &file("CORE_SO", "core.so"), loader()).unwrap(); }
     pub fn fill(&mut self, a: Address, lamports: u64) { self.svm.set_account(a, Account { lamports, ..Account::default() }).unwrap(); }
     pub fn now(&self) -> i64 { self.svm.get_sysvar::<Clock>().unix_timestamp }
     pub fn to(&mut self, t: i64) {

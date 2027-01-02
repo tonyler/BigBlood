@@ -202,11 +202,12 @@ fn deposits_go_only_to_whoever_paid_them() {
     }
     assert_eq!(s.go(&[scrap(who(ANN), a, turn, Some((1, who(ANN))), Some((2, who(ANN))))]), Err(no(E::WrongBack)));
     // A wallet that has become a program in the meantime is not in the way of anybody.
+    s.becomes_a_program(who(BEN));
     let (ben, had) = (who(BEN), s.sol(who(CLEO)));
-    s.svm.set_account(ben, solana_account::Account { lamports: SOL, executable: true, ..Default::default() }).unwrap();
+    let has = s.sol(ben);
     s.seals(a).unwrap();
     s.scraps(ANN, a).unwrap();
-    assert_eq!((s.sol(ben), s.sol(who(CLEO))), (SOL, had));
+    assert_eq!((s.sol(ben), s.sol(who(CLEO))), (has, had));
 }
 
 #[test]
