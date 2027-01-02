@@ -125,10 +125,10 @@ pub struct Initialize<'info> {
     /// And the admin's own key is another one: what the admin buys for somebody has to cost something.
     #[account(constraint = !treasury.executable && treasury.key() != config.key() && treasury.key() != admin.key() @ StyleError::BadWallet)]
     pub treasury: SystemAccount<'info>,
-    #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ StyleError::NotAllowed)]
     pub program: Program<'info, program::SunvaleStyle>,
-    #[account(constraint = program_data.upgrade_authority_address == Some(admin.key()) @ StyleError::NotAllowed)]
-    pub program_data: Account<'info, ProgramData>,
+    /// CHECK: `upgrader` only believes the one that the loader keeps for this program.
+    #[account(constraint = upgrader(&program_data) == Some(admin.key()) @ StyleError::NotAllowed)]
+    pub program_data: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
 }
 

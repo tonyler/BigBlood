@@ -4109,6 +4109,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sunvale_style_view"
+version = "1.0.0"
+dependencies = [
+ "anchor-lang",
+]
+
+[[package]]
 name = "syn"
 version = "1.0.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4288,7 +4295,7 @@ dependencies = [
  "solana-signer",
  "solana-transaction",
  "solana-transaction-error",
- "sunvale_style",
+ "sunvale_style_view",
 ]
 
 [[package]]

@@ -109,6 +109,12 @@ pub struct Stage {
     ring: HashMap<Address, Keypair>,
 }
 
+impl Default for Stage {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Stage {
     /// The program is there, and may be replaced by ADMIN. Nothing is set up yet.
     pub fn bare() -> Self {

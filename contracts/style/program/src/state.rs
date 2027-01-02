@@ -1,6 +1,7 @@
 //! What is written down, the hard limits, and what is told.
 
 use anchor_lang::prelude::*;
+use anchor_lang::solana_program::bpf_loader_upgradeable as loader;
 
 pub const VERSION: u8 = 1;
 pub const ID_LEN: usize = 16;
@@ -75,6 +76,20 @@ pub fn proper(id: &[u8; ID_LEN]) -> bool {
     let long = id.iter().take_while(|b| **b != 0).count();
     let (name, rest) = id.split_at(long);
     long > 0 && name.iter().all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-')) && rest.iter().all(|b| *b == 0)
+}
+
+/// Who may replace this program, as the loader has it written down; nobody, once it can never be replaced again.
+/// Read by hand, for the reader that comes with Anchor makes the whole program a third bigger. What lies there is the number 3 for
+/// this kind of account, the slot, whether there is somebody, and who.
+pub fn upgrader(data: &AccountInfo) -> Option<Pubkey> {
+    if *data.key != loader::get_program_data_address(&crate::ID) || *data.owner != loader::ID {
+        return None;
+    }
+    let data = data.try_borrow_data().ok()?;
+    match (data.get(..4)?, data.get(12)?) {
+        ([3, 0, 0, 0], 1) => Pubkey::try_from(data.get(13..45)?).ok(),
+        _ => None,
+    }
 }
 
 // Good for a history; what counts are the accounts, for the chain may cut long logs short.

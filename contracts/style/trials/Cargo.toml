@@ -6,7 +6,7 @@ edition = "2021"
 publish = false
 
 [dependencies]
-sunvale_style = { path = "../program", features = ["no-entrypoint"] }
+sunvale_style = { package = "sunvale_style_view", path = "view" }
 anchor-lang = "=1.2.2"
 litesvm = "=0.18.6"
 rand = { version = "0.9", features = ["small_rng"] }

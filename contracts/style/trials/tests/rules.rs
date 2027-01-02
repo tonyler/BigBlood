@@ -1,5 +1,7 @@
 //! Every rule of the contract, to the last piece and to the lamport.
 
+use solana_account::Account;
+use std::slice::from_ref;
 use trials::*;
 
 const FULL: u64 = 1000 * SOL;
@@ -23,13 +25,23 @@ fn only_who_may_replace_the_program_sets_it_up_and_only_once() {
     assert_eq!(s.go(&[lie]), Err(WRONG_PROGRAM));
     // A program nobody can replace any more.
     s.set_upgrader(None);
-    assert_eq!(s.go(&[good.clone()]), no(StyleError::NotAllowed));
+    assert_eq!(s.go(from_ref(&good)), no(StyleError::NotAllowed));
     s.set_upgrader(Some(who(ADMIN)));
+    // What the loader wrote down is read by hand. Of another kind, cut short, of another program or with a strange mark it says nothing.
+    let right = s.svm.get_account(&program_data()).unwrap();
+    let bends: [fn(&mut Account); 8] = [|a| a.data[0] = 1, |a| a.data[0] = 2, |a| a.data[3] = 1, |a| a.data.truncate(44), |a| a.data.clear(), |a| a.data[12] = 2, |a| a.owner = SYSTEM, |a| a.owner = id()];
+    for bend in bends {
+        let mut odd = right.clone();
+        bend(&mut odd);
+        s.svm.set_account(program_data(), odd).unwrap();
+        assert_eq!(s.go(from_ref(&good)), no(StyleError::NotAllowed));
+    }
+    s.svm.set_account(program_data(), right).unwrap();
     // Before that nothing works.
     assert_eq!(s.go(&[make(who(ADMIN), CLOAK, FEW, PRICE, true)]), Err(NOT_THERE));
     // Somebody sends money there first: that does not stop it.
     s.go(&[send(who(CLEO), config_at(), SOL)]).unwrap();
-    s.go(&[good.clone()]).unwrap();
+    s.go(from_ref(&good)).unwrap();
     let c = s.config();
     assert_eq!((c.version, c.paused, c.admin, c.treasury, c.pending_admin), (1, false, pk(who(ADMIN)), pk(who(TREASURY)), pk(NOBODY)));
     assert!(s.go(&[good]).is_err());
@@ -191,7 +203,7 @@ fn the_number_goes_down_and_never_up() {
 fn off_sale_and_paused_stop_buying_and_nothing_else() {
     for stop in [set_paused(who(ADMIN), true), set_offer(who(ADMIN), CLOAK, PRICE, false)] {
         let mut s = Stage::owned();
-        s.go(&[stop.clone()]).unwrap();
+        s.go(from_ref(&stop)).unwrap();
         let why = if s.config().paused { StyleError::Paused } else { StyleError::NotOnSale };
         assert_eq!(s.buys(BEN, CLOAK), no(why));
         s.gives(ANN, CLOAK, who(BEN)).unwrap();

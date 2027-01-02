@@ -2,6 +2,7 @@
 //! everything else against a simple model.
 
 use rand::{rngs::SmallRng, Rng, SeedableRng};
+use std::slice::from_ref;
 use trials::*;
 
 const FULL: u64 = 1000 * SOL;
@@ -13,7 +14,7 @@ fn two_want_the_last_one() {
     let (one, two) = (buy(who(BEN), CLOAK, who(TREASURY), PRICE), buy(who(CLEO), CLOAK, who(TREASURY), PRICE));
     assert!(s.go(&[one.clone(), two.clone()]).is_err(), "one after the other in one transaction");
     assert_eq!(s.stand(CLOAK).sold, 1);
-    s.go(&[one.clone()]).unwrap();
+    s.go(from_ref(&one)).unwrap();
     assert_eq!(s.go(&[two]), Err(shop(StyleError::SoldOut)));
     assert!(s.go(&[one]).is_err(), "the same once more");
     assert_eq!((s.has(CLOAK, who(BEN)), s.has(CLOAK, who(CLEO)), s.sol(who(CLEO)), s.sol(who(TREASURY))), (Some(2), None, FULL, FULL + 2 * PRICE));
@@ -33,7 +34,7 @@ fn the_admin_changes_everything_in_front_of_the_buyer() {
         let mut s = Stage::owned();
         assert_eq!(s.go(&[before.clone(), signed.clone()]), Err(shop(why)));
         s.go(&[before]).unwrap();
-        assert!(s.go(&[signed.clone()]).is_err());
+        assert!(s.go(from_ref(&signed)).is_err());
         assert_eq!(s.sol(who(BEN)), FULL);
     }
 }
