@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { LOOKS, MOST, piece, weigh } from './game/works.js'
+import { LOOKS, LOW, MOST, piece, weigh } from './game/works.js'
 import { SAMPLES } from './world/samples.js'
 import { finds } from './pictures.js'
 
@@ -43,6 +43,7 @@ If you cannot build it: only {"do":"no","why":"…"}, one friendly sentence to t
 Metres. x to the right, z to the front, y up. x = 0, z = 0 is the middle of the building site; the front, +z, is where visitors come from. y = 0 is the highest ground on the site. The ground may fall away from there, so whatever stands on it needs a foundation that reaches down far enough; you are told how far. You may dig down to y = -${MOST.below}. The grass of the valley grows on by itself wherever nothing covers it.
 "at" is always the middle of the bottom of a piece, also of a ball. Angles are degrees: "turn" goes round the upright axis (90 turns what faced +z towards +x), then "tip" leans it to the front, then "roll" to its left.
 A dog is 0.95 m tall and 0.55 m wide. It climbs steps of up to 0.3 m, sits at 0.4 to 0.5 m, and its tables are 0.75 to 0.85 m high. Doorways are 1.3 to 1.5 m wide and at least 1.8 m high, rooms at least 2.4 m high, stairs at least 1.2 m wide and no steeper than 45 degrees.
+The site may be very high. Then build a real tower up to its top: storeys that repeat are one group with a "step" upwards, no piece is higher than 70 m, and who wants to get up needs stairs. Every metre above ${LOW} costs the player extra, so go to the top only when the wish or the site asks for it.
 
 # Pieces
 {"do":"box","at":[x,y,z],"size":[wide,high,deep],"paint":"…"} with soft edges; "sharp":true for thin or tiny ones, which costs a quarter of the triangles

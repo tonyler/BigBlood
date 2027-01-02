@@ -39,6 +39,7 @@ to sleep that is out of sight for long; what Claude has not sent by then is lost
 | | |
 | --- | --- |
 | Something new | 0.01, and what its pieces cost: more for what is bigger and more detailed |
+| Its height | nothing up to 10 m; above that every metre costs a little more than the one below it: 20 m add 0.012, 50 m 0.057, 100 m 0.172, 200 m 0.553, 600 m 4.077 |
 | A change | 0.005, the new pieces, and a quarter of what is taken away; never more than building it anew |
 | Moving, packing away, putting up again, throwing away | nothing, and no signature |
 
@@ -51,6 +52,10 @@ deposit of a receipt.
 When a rent ends, the building is packed away for whoever built it. The next one starts on empty land.
 
 ## Limits
+
+**As high as one likes**, and higher costs more. The only end is 600 m up (`TOP` in `works.js`), on every plot: a little higher the planes fly,
+and the mini games of the sky begin. What counts is the top of the highest piece, not the box round it. No single piece is
+higher than 70 m, so towers are made of storeys. The widest and deepest is the plot itself.
 
 Six works on a plot, 24 for one owner, and per work 1500 pieces and 450 walls (`MOST`, `STAND`, `HAVE`). How many
 triangles a plot may show follows its size, at most 36,000. A plot far away shows plainer shapes, and one out of reach is

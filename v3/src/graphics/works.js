@@ -6,8 +6,10 @@ import { Plainer } from './plainer.js'
 
 // What players have built on their plots: a shape for each plot, in the paints of the village, laid by mason.js.
 // Close by it is drawn as it was built, further away with fewer triangles, like the village itself (plainer.js). There
-// may be many of them, so computers do the same, only three times as far off.
+// may be many of them, so computers do the same, only three times as far off. Something tall is as near as its nearest wall:
+// whoever stands at the foot of a tower is not as far away as its middle.
 const LATER = 3
+const TALL = 20            // metres
 const MOWN = 90             // metres up to which the grass knows where there is a floor
 const { abs, hypot, min } = Math
 export class Works {
@@ -31,7 +33,7 @@ export class Works {
     valley.solids.push(solid); valley.sunAt = null
     // Whether something lies on the ground there, so that no grass grows through it.
     const [x0, z0, x1, z1] = at, wide = (x1 - x0) * HALVES, on = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1 && bare[((z - z0) * HALVES | 0) * wide + ((x - x0) * HALVES | 0)] > 0
-    this.all.set(id, { mesh, shade, solid, veils, on, ball: g.boundingSphere, far: 0 })
+    this.all.set(id, { mesh, shade, solid, veils, on, ball: g.boundingSphere, box: g.boundingBox, tall: e - b > TALL, far: 0 })
   }
   clears(id) {
     const h = this.all.get(id)
@@ -65,7 +67,7 @@ export class Works {
     valley.mown.length = 0
     for (const h of this.all.values()) {
       const { mesh, shade, ball: { center: c, radius: r } } = h, { plainer } = this
-      h.far = hypot(eye.x - c.x, eye.y - c.y, eye.z - c.z) - r * 0.7
+      h.far = h.tall ? h.box.distanceToPoint(eye) : hypot(eye.x - c.x, eye.y - c.y, eye.z - c.z) - r * 0.7
       mesh.visible = shade.visible = false
       if (deep || !haze.shows(h.ball, eye)) continue
       if (h.far < MOWN) valley.mown.push(h)

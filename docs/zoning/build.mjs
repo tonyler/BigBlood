@@ -36,8 +36,8 @@ export function text(registry) {
 
 // What the game itself needs of it, as a file of the game: src/world/plots.js.
 export function forGame(registry) {
-  const rows = registry.plots.filter(p => p.status !== 'retired').map(p => `  ${JSON.stringify({ id: p.id, name: p.name, zone: p.zone, at: rect(p), gate: p.access.route.at(-1), floor: p.heightDatumY, high: p.maxBuildingHeight, buy: p.price.buy, day: p.price.day }).replace(/"(\w+)":/g, '$1: ').replace(/,(?=\w+: )/g, ', ').replaceAll('"', "'").replace(/^\{|\}$/g, b => b === '{' ? '{ ' : ' }')}`)
-  return `// Written by docs/zoning/build.mjs from docs/zoning/sunvale.json; change it there. Every plot of land that can\n// have an owner: where it lies (x0, z0, x1, z1), its gate, how high one may build above its floor, and what the\n// game asks for it, to keep or for a day, in thousandths of a SOL. All other land belongs to everybody and is never for sale.\nexport const PLOTS = [\n${rows.join(',\n')}\n]\n`
+  const rows = registry.plots.filter(p => p.status !== 'retired').map(p => `  ${JSON.stringify({ id: p.id, name: p.name, zone: p.zone, at: rect(p), gate: p.access.route.at(-1), floor: p.heightDatumY, buy: p.price.buy, day: p.price.day }).replace(/"(\w+)":/g, '$1: ').replace(/,(?=\w+: )/g, ', ').replaceAll('"', "'").replace(/^\{|\}$/g, b => b === '{' ? '{ ' : ' }')}`)
+  return `// Written by docs/zoning/build.mjs from docs/zoning/sunvale.json; change it there. Every plot of land that can\n// have an owner: where it lies (x0, z0, x1, z1), its gate, how high its floor lies, and what the game asks for\n// it, to keep or for a day, in thousandths of a SOL. One may build as high as one likes. All other land belongs to everybody and is never for sale.\nexport const PLOTS = [\n${rows.join(',\n')}\n]\n`
 }
 
 // ---- The map ---------------------------------------------------------------------------
@@ -90,7 +90,7 @@ function part({ key, title, at, put, names }, { plots, protected: areas }) {
   for (const [name, x, z, turn = 0] of names) { const [a, b] = spot(x, z); g += `<text class="name" transform="translate(${a} ${b}) rotate(${turn})">${esc(name)}</text>` }
   for (const p of here) {
     const [a, b, c, d] = rect(p), [x, y] = spot((a + c) / 2, (b + d) / 2)
-    g += `<g class="plot"><title>${p.id}</title><text class="fact" x="${x}" y="${y - 19}">${p.planetId}-</text><text class="id" x="${x}" y="${y - 2}">${p.id.slice(p.planetId.length + 1)}</text><text class="fact" x="${x}" y="${y + 13}">${c - a} × ${d - b} m</text><text class="fact" x="${x}" y="${y + 26}">up to ${p.maxBuildingHeight} m</text></g>`
+    g += `<g class="plot"><title>${p.id}</title><text class="fact" x="${x}" y="${y - 19}">${p.planetId}-</text><text class="id" x="${x}" y="${y - 2}">${p.id.slice(p.planetId.length + 1)}</text><text class="fact" x="${x}" y="${y + 13}">${c - a} × ${d - b} m</text></g>`
   }
   g += `</g><rect width="${wide}" height="${high}" fill="none" stroke="#333" stroke-width="1.5"/>`
   g += `<text class="small" y="${high + 17}">x ${x0} to ${x1}, z ${z0} to ${z1}</text>${ruler(wide - 100, high + 12, 100, '20 m')}</g>`
@@ -130,7 +130,7 @@ function draw(registry) {
   for (const [zone, z] of Object.entries(zones)) {
     const own = plots.filter(p => p.zone === zone)
     row(tile(LOOK[zone][0], LOOK[zone][1], `<g transform="scale(5)"><rect width="9.2" height="6" fill="url(#${zone})"/></g><text class="line" x="23" y="21" text-anchor="middle" font-weight="700">${LETTERS[zone]}</text>`),
-      `${z.name}: ${own.length} plots, IDs with -${LETTERS[zone]}-`, `${own.reduce((n, p) => n + p.areaSquareMetres, 0)} m² together, buildings up to ${z.maxBuildingHeight} m`)
+      `${z.name}: ${own.length} plots, IDs with -${LETTERS[zone]}-`, `${own.reduce((n, p) => n + p.areaSquareMetres, 0)} m² together, buildings as high as one likes`)
   }
   row(tile('#d3ebd2', '#2f7d46', '<g transform="scale(5)"><rect width="9.2" height="6" fill="url(#green)"/></g>'), 'Protected public land', 'village, roads with a strip on both sides, landmarks, caves, runway, beach')
   row(tile('#f4eedd', '#8b8371'), 'Other public land', 'not in a plot, so nobody may build there')

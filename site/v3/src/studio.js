@@ -1,6 +1,6 @@
 import { Vector3 } from '../vendor/three.core.js'
 import { plot } from './game/land.js'
-import { MOST, beds, builds, changes, fits, lot, press, skyline, stands, triangles, unfold, weigh } from './game/works.js'
+import { LOW, MOST, TOP, beds, builds, changes, fits, lot, press, rises, stands, triangles, unfold, weigh } from './game/works.js'
 import { SAMPLES } from './world/samples.js'
 import { ground } from './world/terrain.js'
 import { sketch } from './sketch.js'
@@ -61,7 +61,7 @@ export class Studio {
     this.plot = plot(id); this.lot = lot(this.plot); this.open = true; this.root.hidden = false; this.standing = null; this.of = null; this.words = null; this.sure = ''
     this.draft = this.job?.plot === id ? this.job.draft : null; this.at = this.draft?.list.length ? 'change' : 'claude'
     const wide = max(this.lot.wide, this.lot.deep), { x, z } = this.lot
-    this.view = { turn: 0.45, tilt: 0.5, far: wide * 1.25 + 8 }; this.mid = null
+    this.view = { turn: 0.45, tilt: 0.5, far: wide * 1.25 + 8 }; this.mid = this.off = null
     // What is far off is not flown to, one is there.
     if (hypot(from.x - x, from.z - z) > 60) { this.k = 1; this.blink() }
     this.told(); this.draw(); this.loads(); this.land.asks({})
@@ -99,7 +99,7 @@ export class Studio {
   // ---- A plan ----
   // `had`: the work it changes, as it is now, with its pieces.
   async begins(had, kept, at) {
-    const { lot: l } = this, size = [min(8, floor(l.wide - 1)), min(6, l.high), min(8, floor(l.deep - 1))]
+    const { lot: l } = this, size = [min(8, floor(l.wide - 1)), 6, min(8, floor(l.deep - 1))]
     const d = { work: had?.work ?? null, title: had?.title ?? '', wish: '', at: had?.plot === null ? [0, 0] : [...had?.at ?? [0, 0]], turn: had?.turn ?? 0, size: [...had?.size ?? size], list: [], dollars: 0, ...kept }
     this.words = null; this.sure = ''
     if (had) {
@@ -111,20 +111,19 @@ export class Studio {
     }
     this.draft = d; this.at = d.list.length ? at ?? 'place' : d.wish || !this.ready().length ? 'claude' : 'examples'; this.clamps(); this.weighs(); this.draw(); this.plans()
   }
-  // Keeps it on the land: never over the rope, and as long as nothing is built also never too high.
+  // Keeps it on the land: never over the rope.
   clamps() {
     const { draft: d, lot: l } = this, across = d.turn % 2
     if (!d.list.length) { d.size[0] = min(d.size[0], (across ? l.deep : l.wide) - 2 * SAFE); d.size[2] = min(d.size[2], (across ? l.wide : l.deep) - 2 * SAFE) }
     const [w, , b] = d.size, [a, c] = across ? [b, w] : [w, b], u = max(0, l.wide / 2 - SAFE - a / 2), v = max(0, l.deep / 2 - SAFE - c / 2)
     d.at = [neat(max(-u, min(u, d.at[0]))), neat(max(-v, min(v, d.at[1])))]
-    if (!d.list.length) d.size[1] = min(d.size[1], skyline(this.plot, d))
     d.size = d.size.map(v => max(0.5, neat(v)))
   }
   // What it comes to: the pieces, whether they fit, and the price.
   weighs() {
     const { draft: d } = this, { room, walls } = this.room(d.work), { old } = d
     d.good = fits(this.plot, d); d.made = null; d.price = null; d.why = ''
-    if (!d.good) d.why = d.size[1] > skyline(this.plot, d) ? `It is too high here. Up to ${metres(skyline(this.plot, d))} m are allowed.` : 'It does not fit on the plot like that.'
+    if (!d.good) d.why = d.size[1] > TOP ? `The sky belongs to the planes from ${TOP} m up. Build a little lower.` : 'It does not fit on the plot like that.'
     if (!d.list.length) return
     const made = d.made = weigh(d.list, d.size, room), kept = d.kept = !!old && same(d.list, old.list) && same(d.size, old.size), moved = !old || old.packed || !same(d.at, old.at) || d.turn !== old.turn || d.title !== old.title
     d.much = max(made.triangles / room, made.solids / walls, made.pieces.length / MOST.pieces)
@@ -229,6 +228,9 @@ export class Studio {
   wrecks(w) { return this.deed(async () => { await this.land.wants({ do: 'clear', work: w.work }); return `${w.title} is gone.` }) }
 
   // ---- The view ----
+  // How much further off something tall is looked at; and close to it, from above one sees its top and from below its foot.
+  get tall() { return max(1, (this.draft?.size[1] ?? 0) / 16) }
+  get share() { const { tilt, far } = this.view; return 0.35 + (this.tall > 1 ? max(0, 1 - far / 24) * max(-0.33, min(0.62, (tilt - 0.35) * 1.2)) : 0) }
   // Every picture: a look round the plot from above, over the shoulder of whoever plans.
   update(watch, dt, calm) {
     if (this.open) this.minds()
@@ -236,16 +238,16 @@ export class Studio {
     this.k = calm ? to : to ? min(1, this.k + dt / 0.9) : max(0, this.k - dt / 0.6)
     watch.over = this.k
     if (!this.k) return
-    const { lot: l, view: v, draft: d } = this, spot = d && this.open ? stands(this.plot, d) : l, aim = [spot.x, (d ? beds(this.plot, d)[0] : l.low) + (d ? d.size[1] * 0.35 : 1.5), spot.z], soon = 1 - Math.exp(-dt * 6)
-    const mid = this.mid = this.mid ? this.mid.map((m, i) => m + (aim[i] - m) * soon) : aim, yaw = v.turn - l.quarter * PI / 2, side = this.aside * v.far
-    const c = cos(v.tilt), x = mid[0] - sin(yaw) * c * v.far + cos(yaw) * side, z = mid[2] + cos(yaw) * c * v.far + sin(yaw) * side, y = max(mid[1] + sin(v.tilt) * v.far, ground(x, z) + 0.6)
+    const { lot: l, view: v, draft: d } = this, spot = d && this.open ? stands(this.plot, d) : l, aim = [spot.x, (d ? beds(this.plot, d)[0] : l.low) + (d ? d.size[1] * this.share : 1.5), spot.z], soon = 1 - Math.exp(-dt * 6)
+    const mid = this.mid = this.mid ? this.mid.map((m, i) => m + (aim[i] - m) * soon) : aim, yaw = v.turn - l.quarter * PI / 2, off = this.off = (this.off ?? v.far * this.tall) + (v.far * this.tall - (this.off ?? v.far * this.tall)) * soon, side = this.aside * off
+    const c = cos(v.tilt), x = mid[0] - sin(yaw) * c * off + cos(yaw) * side, z = mid[2] + cos(yaw) * c * off + sin(yaw) * side, y = max(mid[1] + sin(v.tilt) * off, ground(x, z) + 0.6)
     const s = this.k * this.k * (3 - 2 * this.k), go = (a, b) => a + (b - a) * s, turn = ((yaw - watch.yaw) % (2 * PI) + 3 * PI) % (2 * PI) - PI
     this.eye ??= {}; Object.assign(this.eye, { x: watch.x, z: watch.z })
     Object.assign(watch, { x: go(watch.x, x), eye: go(watch.eye, y), z: go(watch.z, z), yaw: watch.yaw + turn * s, pitch: go(watch.pitch, -v.tilt), roll: go(watch.roll, 0) })
   }
   // The panel covers a part of the picture; the middle of the rest is where one looks.
   get aside() { const wide = this.panel.offsetWidth; return wide / this.page.high * Math.tan(this.camera().fov * PI / 360) }
-  goes(k) { this.view.far = max(5, min(90, this.view.far * k)) }
+  goes(k) { this.view.far = max(5 / this.tall, min(90, this.view.far * k)) }
   // Now and then: is it still ours, does something else stand there, how far is Claude?
   minds() {
     const t = performance.now()
@@ -425,7 +427,7 @@ export class Studio {
     else foot.hidden = true
   }
   // The examples for which there is room here.
-  ready() { return SAMPLES.filter(({ size: [w, h, b] }) => h <= skyline(this.plot, { at: [0, 0], turn: 0, size: [w, h, b] }) && [[w, b], [b, w]].some(([u, v]) => u <= this.lot.wide - 2 * SAFE && v <= this.lot.deep - 2 * SAFE)) }
+  ready() { return SAMPLES.filter(({ size: [w, h, b] }) => [[w, b], [b, w]].some(([u, v]) => u <= this.lot.wide - 2 * SAFE && v <= this.lot.deep - 2 * SAFE)) }
   takes(all) {
     const { draft: d } = this, row = el('div', 'samples')
     for (const s of this.ready()) {
@@ -448,9 +450,10 @@ export class Studio {
     }
     asks.append(row)
     if (some && d.looks?.length) asks.append(this.sources(d.looks))
-    const sizes = el('div', 'numbers'), own = i => [() => d.size[i], v => { d.size[i] = min(70, v) }, 0.5], large = el('div', 'part')
+    const sizes = el('div', 'numbers'), own = i => [() => d.size[i], v => { d.size[i] = min(i === 1 ? TOP : 70, v) }, 0.5], large = el('div', 'part')
     sizes.append(this.number('Wide', ...own(0)), this.number('Deep', ...own(2)), this.number('High', ...own(1)))
-    large.append(el('h3', 'metres', some ? 'Room for it, in metres' : 'How large, in metres'), sizes); all.append(large)
+    const sky = el('p', 'soft'); this.lives.push(() => { const more = rises(d.list.length ? d.made?.parts ?? [] : d.size[1]); sky.textContent = more ? `As high as you like. Above ${LOW} m every metre costs a little more than the one below it: ${d.list.length ? 'its height makes' : `${metres(d.size[1])} m make`} ${money(more)} of the price.` : `As high as you like. Above ${LOW} m every metre costs extra.` })
+    large.append(el('h3', 'metres', some ? 'Room for it, in metres' : 'How large, in metres'), sizes, sky); all.append(large)
   }
   // Pictures to build after. They stay in this page until Claude gets them with the wish.
   brings(row) {
