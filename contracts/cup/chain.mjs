@@ -11,10 +11,11 @@ export function person(seed) {
 export const fromFile = file => person(Buffer.from(JSON.parse(readFileSync(file, 'utf8')).slice(0, 32)))
 
 export class Chain {
-  constructor(url) { this.url = url }
+  // `patience`: seconds until nobody waits any more to hear how something ended.
+  constructor(url, patience = 60) { Object.assign(this, { url, patience }) }
   async ask(method, ...params) {
     const a = await (await fetch(this.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json()
-    if (a.error) throw Object.assign(Error(pot.trouble(a.error.data?.err) ?? a.error.message), { err: a.error.data?.err, logs: a.error.data?.logs })
+    if (a.error) throw Object.assign(Error(pot.trouble(a.error.data?.err) ?? a.error.message), { said: true, err: a.error.data?.err, logs: a.error.data?.logs })
     return a.result
   }
   account = async at => (await this.ask('getAccountInfo', at, { encoding: 'base64', commitment: 'confirmed' })).value
@@ -25,14 +26,18 @@ export class Chain {
     for (const a of pot.signers(tx)) tx = pot.sign(tx, a, people.find(p => p.at === a).signs(pot.toSign(tx)))
     return this.sends(tx)
   }
+  // Answers with the signature, by which anybody can look it up. An error with a `reference`: nobody knows yet whether it is in, so look for
+  // it before you try again. Any other error: it is not done.
   async sends(tx) {
-    const name = await this.ask('sendTransaction', base64(tx), { encoding: 'base64', preflightCommitment: 'confirmed' })
-    for (let i = 0; i < 120; i++) {
-      const s = (await this.ask('getSignatureStatuses', [name])).value[0]
-      if (s?.err) throw Object.assign(Error(pot.trouble(s.err) ?? 'failed'), { err: s.err })
-      if (s && s.confirmationStatus !== 'processed') return name
+    const name = base58(pot.readTransaction(tx).signatures[0]), ends = Date.now() + this.patience * 1000
+    // No answer is not a no: it may have arrived.
+    try { await this.ask('sendTransaction', base64(tx), { encoding: 'base64', preflightCommitment: 'confirmed' }) } catch (e) { if (e.said) throw e }
+    while (Date.now() < ends) {
+      const s = await this.ask('getSignatureStatuses', [name]).then(a => a.value[0], () => null)
+      // Seen by one is not enough, it can still vanish.
+      if (['confirmed', 'finalized'].includes(s?.confirmationStatus)) { if (s.err) throw Object.assign(Error(pot.trouble(s.err) ?? 'failed'), { err: s.err }); return name }
       await new Promise(r => setTimeout(r, 500))
     }
-    throw Error('not confirmed: look for ' + name + ' before you try again')
+    throw Object.assign(Error('not known yet, reference ' + name), { reference: name })
   }
 }
