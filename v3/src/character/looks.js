@@ -45,17 +45,19 @@ export const CHOICES = {
   nose: { tab: 'Face', label: 'Nose', colours: { ink: ['Black', '373636'], brown: ['Brown', '7d4a38'], pink: ['Pink', 'ec7f86'] } },
   cheeks: { tab: 'Face', label: 'Cheeks', options: { none: ['Plain', 0], blush: ['Blush', 1], freckles: ['Freckles', 2] } },
   // ---- Clothes ----  the shapes are in wardrobe.js, under the same words
-  hat: { tab: 'Clothes', label: 'Hat', options: { none: ['None'], cap: ['Cap'], beanie: ['Beanie'], band: ['Headband'], straw: ['Straw hat'], crown: ['Crown'] } },
+  hat: { tab: 'Clothes', label: 'Hat', options: { none: ['None'], cap: ['Cap'], beanie: ['Beanie'], band: ['Headband'], straw: ['Straw hat'], crown: ['Crown'], beret: ['Beret'], daisies: ['Daisy chain'], wizard: ['Wizard hat'] } },
   hatColour: dye('Clothes', 'Hat colour', 'hat'),
-  glasses: { tab: 'Clothes', label: 'Glasses', options: { none: ['None'], shades: ['Shades'], round: ['Round'] } },
-  neck: { tab: 'Clothes', label: 'Neck', options: { none: ['None'], tag: ['Dog tag'], scarf: ['Scarf'], bandana: ['Bandana'] } },
+  glasses: { tab: 'Clothes', label: 'Glasses', options: { none: ['None'], shades: ['Shades'], round: ['Round'], hearts: ['Hearts'] } },
+  neck: { tab: 'Clothes', label: 'Neck', options: { none: ['None'], tag: ['Dog tag'], scarf: ['Scarf'], bandana: ['Bandana'], bow: ['Bow tie'] } },
   neckColour: dye('Clothes', 'Neck colour', 'neck'),
-  top: { tab: 'Clothes', label: 'Top', options: { none: ['None'], tee: ['T-shirt'], stripes: ['Stripes'], hoodie: ['Hoodie'], vest: ['Puffer vest'] } },
+  top: { tab: 'Clothes', label: 'Top', options: { none: ['None'], tee: ['T-shirt'], stripes: ['Stripes'], hoodie: ['Hoodie'], vest: ['Puffer vest'], jumper: ['Jumper'], flowery: ['Flower shirt'] } },
   topColour: dye('Clothes', 'Top colour', 'top'),
   bottom: { tab: 'Clothes', label: 'Bottoms', options: { none: ['None'], shorts: ['Shorts'], trousers: ['Trousers'], skirt: ['Skirt'] } },
   bottomColour: dye('Clothes', 'Bottoms colour', 'bottom'),
-  shoes: { tab: 'Clothes', label: 'Shoes', options: { none: ['None'], boots: ['Boots'] } },
+  shoes: { tab: 'Clothes', label: 'Shoes', options: { none: ['None'], boots: ['Boots'], sneakers: ['Sneakers'], slippers: ['Bunny slippers'] } },
   shoesColour: dye('Clothes', 'Shoe colour', 'shoes'),
+  back: { tab: 'Clothes', label: 'Back', options: { none: ['None'], cape: ['Cape'], satchel: ['Rucksack'], wings: ['Wings'] } },
+  backColour: dye('Clothes', 'Back colour', 'back'),
   // ---- Weight ----  a number: -1 skinny, 0 the logo, 1 very round
   weight: { tab: 'Weight', label: 'Weight', range: [-1, 1], ends: ['Slim', 'Round'] }
 }
@@ -64,7 +66,7 @@ export const TABS = [...new Set(Object.values(CHOICES).map(c => c.tab))]
 // The Huahua of the logo, in yellow. Everybody starts as this one.
 export const LOGO = {
   coat: 'yellow', marks: 'logo', hair: 'none', hairColour: 'bark', eyes: 'logo', eyeColour: 'ink', ears: 'up', brows: 'none', mouth: 'smile', beard: 'none', nose: 'ink', cheeks: 'none',
-  hat: 'none', hatColour: 'coral', glasses: 'none', neck: 'none', neckColour: 'coral', top: 'none', topColour: 'sky', bottom: 'none', bottomColour: 'navy', shoes: 'none', shoesColour: 'coral', weight: 0
+  hat: 'none', hatColour: 'coral', glasses: 'none', neck: 'none', neckColour: 'coral', top: 'none', topColour: 'sky', bottom: 'none', bottomColour: 'navy', shoes: 'none', shoesColour: 'coral', back: 'none', backColour: 'coral', weight: 0
 }
 
 // Any object in, a complete look out: unknown words fall back to the logo's.
@@ -81,19 +83,19 @@ export function surprise(random = Math.random) {
   const pick = list => list[Math.floor(random() * list.length)]
   const look = Object.fromEntries(Object.entries(CHOICES).map(([key, c]) => [key, c.range ? random() * 2 - 1 : pick(Object.keys(c.colours ?? c.options))]))
   // Half of everything stays off, so the dog can still be seen under it.
-  for (const key of ['hair', 'brows', 'beard', 'hat', 'glasses', 'neck', 'bottom', 'shoes']) if (random() < 0.5) look[key] = 'none'
+  for (const key of ['hair', 'brows', 'beard', 'hat', 'glasses', 'neck', 'bottom', 'shoes', 'back']) if (random() < 0.5) look[key] = 'none'
   return tidy(look)
 }
 
 // The paint pots of a look. Each has a lit and a shaded colour.
-export const POTS = ['coat', 'light', 'rim', 'nose', 'eye', 'hair', 'top', 'bottom', 'hat', 'neck', 'shoes', 'dark', 'brass', 'straw', 'pack', 'flap', 'leather', 'chute', 'sash']
+export const POTS = ['coat', 'light', 'rim', 'nose', 'eye', 'hair', 'top', 'bottom', 'hat', 'neck', 'shoes', 'dark', 'brass', 'straw', 'pack', 'flap', 'leather', 'chute', 'sash', 'back', 'ruby', 'stem']
 export const POT = Object.fromEntries(POTS.map((name, i) => [name, i]))
 const under = c => [c[0] * 0.66, c[1] * 0.56, c[2] * 0.68]
 export function colours(look) {
   const [, coat, shade, rim] = CHOICES.coat.colours[look.coat], of = key => rgb(CHOICES[key].colours[look[key]][1])
   const lit = {
     coat: rgb(coat), light: [1, 1, 0.97], rim: rgb(rim), nose: of('nose'), eye: of('eyeColour'), hair: of('hairColour'), top: of('topColour'),
-    bottom: of('bottomColour'), hat: of('hatColour'), neck: of('neckColour'), shoes: of('shoesColour'), dark: rgb('3a3740'), brass: rgb('f2b84a'), straw: rgb('f0cf83'), pack: rgb('e0704a'), flap: rgb('9e4a3d'), leather: rgb('80503a'), chute: rgb('2b8d94'), sash: rgb('ffc83c')
+    bottom: of('bottomColour'), hat: of('hatColour'), neck: of('neckColour'), shoes: of('shoesColour'), dark: rgb('3a3740'), brass: rgb('f2b84a'), straw: rgb('f0cf83'), pack: rgb('e0704a'), flap: rgb('9e4a3d'), leather: rgb('80503a'), chute: rgb('2b8d94'), sash: rgb('ffc83c'), back: of('backColour'), ruby: rgb('e8465f'), stem: rgb('6fa04c')
   }
   const dim = { coat: rgb(shade), light: rgb('d9cbd6') }
   return { lit: POTS.map(p => lit[p]), dim: POTS.map(p => dim[p] ?? under(lit[p])) }
