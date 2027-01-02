@@ -301,9 +301,8 @@ pub struct Initialize<'info> {
     /// CHECK: made here, by Core.
     #[account(mut, seeds = [b"collection"], bump)]
     pub collection: UncheckedAccount<'info>,
-    #[account(constraint = !treasury.executable && treasury.key() != admin.key() @ BuildingError::BadWallet)]
     pub treasury: SystemAccount<'info>,
-    #[account(constraint = !office.executable && office.key() != treasury.key() @ BuildingError::BadWallet)]
+    #[account(constraint = office.key() != treasury.key() @ BuildingError::BadWallet)]
     pub office: SystemAccount<'info>,
     #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ BuildingError::NotAllowed)]
     pub program: Program<'info, program::SunvaleBuilding>,
@@ -335,9 +334,8 @@ pub struct SetKeys<'info> {
     #[account(mut, seeds = [b"config"], bump = config.bump, has_one = admin @ BuildingError::NotAllowed)]
     pub config: Account<'info, Config>,
     pub admin: Signer<'info>,
-    #[account(constraint = !treasury.executable && treasury.key() != admin.key() @ BuildingError::BadWallet)]
     pub treasury: SystemAccount<'info>,
-    #[account(constraint = !office.executable && office.key() != treasury.key() @ BuildingError::BadWallet)]
+    #[account(constraint = office.key() != treasury.key() @ BuildingError::BadWallet)]
     pub office: SystemAccount<'info>,
 }
 

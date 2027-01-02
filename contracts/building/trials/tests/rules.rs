@@ -86,6 +86,9 @@ fn moved_named_and_packed_away_for_nothing() {
     let moved = Place { at: [-5_000, 20], turn: 3, ..place(HOME, "Élan 🏰") };
     println!("altering: {} units", s.alters(ANN, a, moved.clone()).unwrap());
     assert_eq!(s.record(a).unwrap().place, moved);
+    // Every change is counted, so a deed signed for what was there before is void.
+    assert_eq!(s.turn(a), 2);
+    assert_eq!(s.go(&[alter(who(ANN), a, 1, place(HOME, "Back"))]), Err(no(E::Changed)));
     assert!(s.card(a).contains("Élan 🏰") && s.card(a).contains("-5.00 m") && s.card(a).contains("270 degrees"));
     s.alters(ANN, a, packed("In the store")).unwrap();
     assert!(s.card(a).contains("packed away"));

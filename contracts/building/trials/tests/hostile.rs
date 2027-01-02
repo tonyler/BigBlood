@@ -221,6 +221,12 @@ fn land_and_designs_of_others_do_not_count() {
     let mut d = alter(who(ANN), a, s.turn(a), place(SHOP, "x"));
     d.accounts[1].pubkey = plot_at(HOME);
     assert_eq!(s.go(&[d]), Err(no(E::NotYourLand)));
+    // Who owns one building has no say about the list of another.
+    s.land(SHOP, who(BEN), None);
+    s.builds(BEN, 5, SHOP, plan).unwrap();
+    let mut d = set_editors(who(BEN), asset_at(5), s.turn(a), &[who(BEN)]);
+    d.accounts[1].pubkey = record_at(a);
+    assert_eq!(s.go(&[d]), Err(no(E::WrongAsset)));
     // Two buildings with a design on its way: each brings its own along, and the unfinished one.
     s.builds(ANN, 3, HOME, plan).unwrap();
     s.rebuilds(ANN, a, place(HOME, "x"), plan).unwrap();

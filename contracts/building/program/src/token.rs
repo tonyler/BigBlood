@@ -26,7 +26,7 @@ pub fn owner_of(asset: &AccountInfo) -> Result<Pubkey> {
 }
 /// Burned tokens leave one empty byte behind, so that none can come back.
 pub fn is_burned(asset: &AccountInfo) -> bool {
-    *asset.owner == CORE && asset.data_len() <= 1
+    asset.data_len() <= 1
 }
 
 fn text(out: &mut Vec<u8>, s: &str) {

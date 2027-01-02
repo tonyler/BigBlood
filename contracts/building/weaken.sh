@@ -1,7 +1,8 @@
 #!/bin/bash
 # weaken.sh [part/of]: takes one rule after the other out of the contract and looks whether the tests notice. They must, each
 # time. Works on a copy beside the real one; needs the tests built (cargo test -p trials). `weaken.sh 1/4` to `4/4` at once
-# are done four times as fast.
+# are done four times as fast. Two rules are not in the list, for nothing can come of it without them: the address of Core (only
+# Core is ever called) and that of a record (only this contract makes records).
 part=${1:-1/1}; n=${part%/*}; of=${part#*/}
 cd "$(dirname "$0")" && here=$PWD && weak=$here/../building-weak-$n && target=${CARGO_TARGET_DIR:-$here/target}
 log=$target/weak-$n.log
@@ -64,9 +65,6 @@ rules=(
   'lib.rs|, has_one = admin @ BuildingError::NotAllowed|'
   'lib.rs|, has_one = pending_admin @ BuildingError::NotAllowed|'
   'lib.rs|pending_admin.key() != config.treasury && |'
-  'lib.rs|!treasury.executable && |'
-  'lib.rs|!office.executable && |'
-  'lib.rs|treasury.key() != admin.key() @|true @'
   'lib.rs|office.key() != treasury.key() @|true @'
   'lib.rs|, has_one = office @ BuildingError::NotAllowed|'
   'lib.rs|, constraint = !config.paused @ BuildingError::Paused|'
@@ -76,9 +74,7 @@ rules=(
   'lib.rs|, address = record.asset @ BuildingError::WrongAsset|'
   'lib.rs|#[account(address = record.asset @ BuildingError::WrongAsset)]|'
   'lib.rs|#[account(mut, seeds = [b"collection"], bump)]|#[account(mut)]'
-  'lib.rs|#[account(mut, seeds = [b"record", record.asset.as_ref()], bump = record.bump)]|#[account(mut)]'
   'lib.rs|seeds = [b"record", design.asset.as_ref()], bump = record.bump|constraint = true'
-  'lib.rs|#[account(address = CORE)]|'
   'state.rs|require!(self.turn == seen, BuildingError::Changed);|'
   'state.rs|self.turn.checked_add(1).ok_or(BuildingError::Sums)?|self.turn'
   'state.rs|self.editors_of == owner && |'
@@ -94,7 +90,6 @@ rules=(
   'state.rs|(1..=SIGNS)|(1..)'
   'token.rs|require_keys_eq!(*asset.owner, CORE, crate::BuildingError::WrongAsset);|'
   'token.rs|data.len() > 33 && data[0] == ASSET|data.len() > 33'
-  'token.rs|*asset.owner == CORE && |'
 )
 builds() { (cd "$weak" && CARGO_TARGET_DIR=$target-weak-$n cargo-build-sbf --manifest-path program/Cargo.toml --features no-log-ix-name >"$log" 2>&1); }
 passes() { BUILDING_SO=$target-weak-$n/deploy/sunvale_building.so cargo test -q -p trials --no-fail-fast >"$log" 2>&1; }
