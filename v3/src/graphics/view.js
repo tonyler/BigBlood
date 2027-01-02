@@ -173,7 +173,7 @@ export class View {
         this.under = village && new Under(this.valley, this.built.paint, village.glows ?? [])
         this.folk = village && new Folk(this.valley.scene, this.valley, village, quality.folk)
         this.guests = new Guests(this.live, this.valley)
-        this.rivals = new Guests(this.live, this.valley)      // who drives against the player, see game/race.js
+        this.rivals = new Guests(this.live, this.valley, [1, 8])      // who drives against the player, see game/race.js: a whole field close ahead, seen for a moment
       },
       () => { this.machines = rides && new Machines(this.valley, this.built.signs, rides); this.rally = this.built && new Rally(this.valley, this.built) },
       () => {

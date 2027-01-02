@@ -12,8 +12,9 @@ const FAR = 260, FINE = [3, 8]
 export const lie = (dog, { tumble, dive, support }, { at: [x, y, z], turn } = tumble ?? dive) => dog.stand(x, y, z, Math.PI, Math.min(y, support > -50 ? support : ground(x, z, y)), turn)
 
 export class Guests {
-  constructor(scene, valley) {
-    this.scene = scene; this.valley = valley
+  // `fine`: how many at once are of the finest, and how many at least fine.
+  constructor(scene, valley, fine = FINE) {
+    this.scene = scene; this.valley = valley; this.fine = fine
     this.list = new Map()            // friend -> { dog, wears }
     this.spare = []                  // bodies of those who left, for the next ones
     this.talkers = []                // everybody who can be heard, the walker as well
@@ -32,7 +33,7 @@ export class Guests {
   update(dt, pen, eye, traces, lens = 1) {
     // However many stand around one: a few are of the finest, some more are fine, all others plain.
     this.wait = (this.wait ?? 0) - 1
-    if (this.wait <= 0 && this.list.size) { this.wait = 10; let k = 0; for (const [, g] of [...this.list].map(([f, g]) => [f.here ? hypot(f.x - eye.x, f.foot - eye.y, f.z - eye.z) : Infinity, g]).sort((a, b) => a[0] - b[0])) { g.least = k < FINE[0] ? 0 : k < FINE[1] ? 1 : 2; k++ } }
+    if (this.wait <= 0 && this.list.size) { this.wait = 10; let k = 0; for (const [, g] of [...this.list].map(([f, g]) => [f.here ? hypot(f.x - eye.x, f.foot - eye.y, f.z - eye.z) : Infinity, g]).sort((a, b) => a[0] - b[0])) { g.least = k < this.fine[0] ? 0 : k < this.fine[1] ? 1 : 2; k++ } }
     let made = false; const until = performance.now() + 3 * (this.valley.quality?.prep ?? 1)
     for (const [f, g] of this.list) {
       const want = f.look && JSON.stringify(f.look) + (f.pack ?? '')

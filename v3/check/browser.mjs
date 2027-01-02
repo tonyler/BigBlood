@@ -3,12 +3,13 @@
 // for those are the same on every computer; how fast that is can only be told on real devices.
 // Each place is measured once all of it is there: land still being made finer, or a dog of the village
 // whose clothes are still being sewn, counts too little. In a mini game the village stands still and is not waited for.
-// SAY=1 only tells and never fails; for CHROME and SITE see chrome.mjs.
+// ONLY=sleds measures nothing but the sled runs, ONLY=sleds1 the second of them, for who works on them. SAY=1 only tells and never fails; for CHROME and SITE see chrome.mjs.
 import { readFileSync } from 'node:fs'
 import { end, page, within } from './chrome.mjs'
 import { open } from './proof.js'
 
 const budget = JSON.parse(readFileSync(new URL('budget.json', import.meta.url), 'utf8')), levels = process.argv[2]?.split(',') ?? Object.keys(budget.levels)
+const [, sleds, run] = process.env.ONLY?.match(/^(sleds)(\d*)$/) ?? []
 const wrong = [], begun = Date.now(), say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a)
 const must = (fine, what) => { if (!fine) { wrong.push(what); say('  TOO MUCH OR BROKEN:', what) } }
 
@@ -28,10 +29,10 @@ try {
     await p.run(`await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='Check';f.requestSubmit();await __step(3)`)
     must(await p.run(`return !document.body.classList.contains('failed')&&!!s.company`), `${level}: one can go in with a name`)
     await p.run('blind(true)')
-    await p.until('await __step(1);return s.view.under.done', 200, 'Carving the caves')
+    if (!sleds) await p.until('await __step(1);return s.view.under.done', 200, 'Carving the caves')
     say('  inside, and the caves are carved')
     const ready = `while(s.view.rest?.length)await __step(1);return __paints`, paints = await p.run(ready)
-    for (const [name, spot] of Object.entries(PLACES)) {
+    for (const [name, spot] of Object.entries(sleds ? {} : PLACES)) {
       const [calls, triangles, missing, odd] = await p.run(`await go(${spot});return[...await cost(),...missing()]`), [c, k] = most.places[name] ?? [0, 0]
       say(`  ${name}: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})${odd ? `; ${odd} dots the chip itself got wrong, see proof.js` : ''}`)
       must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
@@ -39,16 +40,19 @@ try {
     }
     // The races through open country, on the grid: the whole field, whoever watches, and the land behind them.
     for (const [i, name] of (await p.run(`return s.arcade.games.race.maps.filter(m=>m.wild).map(m=>m.name)`)).entries()) {
+      if (sleds) break
       const [c, k] = most.races, [calls, triangles, laid] = await p.run(`s.arcade.play('race',s.arcade.games.race.maps.filter(m=>m.wild)[${i}]);await __step(4);await calmed(()=>{});s.arcade.again();await __step(2);const r=[...await cost(),!!s.view.rally.stage];s.arcade.leave();await __step(3);return r`)
       say(`  ${name}: ${calls} calls (at most ${c}), ${Math.round(triangles / 1000)} thousand triangles (at most ${k})`)
       must(laid, `${level}, ${name}: the road is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`)
     }
     // The sled runs: the start with the whole field, the wood halfway with the snow close behind, and the houses at the end.
     for (const [i, name] of (await p.run(`return s.arcade.games.sled.maps.map(m=>m.name)`)).entries()) {
+      if (run && i !== +run) continue
       const [c, k] = most.slopes, seen = await p.run(`const g=s.arcade.games.sled,m=g.maps[${i}];await s.stages.want('sled',m);s.arcade.play('sled',m);await __step(4);const r=[];for(const part of [0,.5,.93]){const at=90+(g.all-90)*part;let gone=null;await calmed(()=>{if(!part)return;g.racing=true;g.t=s.arcade.now();if(gone===null)for(gone=0,g.since=g.t;g.snow<at-25&&gone<200;gone+=.25)g.since=g.t-gone;g.since=g.t-gone;g.kart.sit(at);g.racers.forEach((o,n)=>o.kart.sit(at+4+n*3,n-2))});r.push([...await cost(),!!s.view.arena.stage])}s.arcade.leave();await __step(3);return r`)
       say(`  ${name}: ${seen.map(([calls, triangles]) => `${calls} calls, ${Math.round(triangles / 1000)} thousand triangles`).join('; ')} (at most ${c} and ${k})`)
       for (const [calls, triangles, laid] of seen) { must(laid, `${level}, ${name}: the run is not there`); must(calls <= c, `${level}, ${name}: ${calls} calls, at most ${c}`); must(triangles <= k * 1000, `${level}, ${name}: ${Math.round(triangles / 1000)} thousand triangles, at most ${k}`) }
     }
+    if (sleds) { await p.close(); continue }
     // The rounds of Air Mail at four places each: over the strip, over the roofs, and where somebody waits.
     for (const [i, name] of (await p.run(`return s.mailing.maps.map(m=>m.name)`)).entries()) {
       const [c, k] = most.rounds, seen = await p.run(`const g=s.mailing,m=g.maps[${i}];await s.stages.want('mail',m);s.arcade.play('mail',m);await __step(4);const r=[],put=(k,at,q)=>{k.sit(at,q);k.h=k.high=6;k.blades=.95;k.goes(0);k.pose()};for(const part of [0,.2,.45,.7]){await calmed(()=>{if(!part)return;const at=g.all*part;put(g.kart,at,0);g.racers.forEach((o,n)=>put(o.kart,at+9+n*6,n%2?4:-4))});r.push([...await cost(),!!s.view.rally.stage])}s.arcade.leave();await __step(3);return r`)
