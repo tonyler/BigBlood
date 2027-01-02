@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { base64, bytes } from '../src/game/chain.js'
+import { BUDGET, base64, bytes } from '../src/game/chain.js'
 import { transaction } from '../src/game/pot.js'
 import { plotAt, readDeed, say } from '../src/game/deeds.js'
 import { PLOTS } from '../src/world/plots.js'
@@ -20,7 +20,7 @@ const wallets = Object.fromEntries(Object.entries(WHO).map(([name, w]) => {
     it.asked++; it.seen = tx; assert.equal(chain, 'solana:devnet')
     if (it.how === 'no') throw Error('User rejected the request.')
     if (it.how === 'mute') await new Promise(r => { it.wakes = r })
-    return [{ signedTransaction: it.how === 'other' ? w.signs(it.others) : w.signs(tx) }]
+    return [{ signedTransaction: it.how === 'other' ? w.signs(typeof it.others === 'function' ? it.others(it.tip) : it.others) : w.signs(tx) }]
   }
   it.wallet = { name, chains, accounts: [account], features: { 'standard:connect': { connect: async () => ({ accounts: [account] }) }, 'solana:signMessage': { signMessage() {} }, 'solana:signTransaction': { signTransaction: signs } } }
   window.addEventListener('wallet-standard:app-ready', ({ detail }) => detail.register(it.wallet))
@@ -66,16 +66,20 @@ test('a wallet that says no, is silent, or signs something else: nothing is sent
   w.how = 'no'; buys(); await a.until('You said no in the wallet')
   w.how = 'mute'; buys(); await a.until('Your wallet asks you now'); assert.ok(a.b('buy').disabled); a.press('Stop waiting'); assert.equal(a.said(), ''); w.how = 'good'; w.wakes(); await wait(50); assert.equal(a.said(), '')
   const at = await plotAt(P.id), { blockhash } = readDeed(w.seen)
-  w.how = 'other'; w.others = transaction({ payer: ANN.at, steps: [say.buy({ buyer: ANN.at, at, seller: v.net.TREASURY, turn: 0, most: P.buy * 1e6 + 1 })], blockhash }); buys(); await a.until('signed something else')
-  w.how = 'good'; assert.equal(v.net.sent.length, 0); buys(); await a.until('Welcome home'); assert.equal(v.net.sent.length, 1)
+  w.how = 'other'; w.others = transaction({ payer: ANN.at, steps: [say.buy({ buyer: ANN.at, at, seller: v.net.TREASURY, turn: 0, most: P.buy * 1e6 + 1 })], blockhash }); buys(); await a.until('Your wallet changed the paper')
+  // A tip that costs more than the whole village, and one of a size that is usual.
+  const buy = say.buy({ buyer: ANN.at, at, seller: v.net.TREASURY, turn: 0, most: P.buy * 1e6 }), pays = n => ({ program: BUDGET, keys: [], data: Uint8Array.of(3, ...new Uint8Array(new BigUint64Array([BigInt(n)]).buffer)) })
+  v.time += 61; w.others = n => { const { blockhash } = readDeed(w.seen); return transaction({ payer: ANN.at, steps: [pays(n), buy], blockhash }) }
+  w.tip = 1e9; buys(); await a.until('too high a priority fee')
+  w.tip = 4e5; assert.equal(v.net.sent.length, 0); buys(); await a.until('Welcome home'); assert.equal(v.net.sent.length, 1); w.how = 'good'
 })
 
 test('an office that lies never gets its paper to the wallet', async () => {
   const v = await village(), at = await plotAt(P.id), other = await plotAt(PLOTS[1].id), good = { buyer: ANN.at, at, seller: v.net.TREASURY, turn: 0, most: P.buy * 1e6 }
-  const papers = [say.buy({ ...good, most: 4e9 }), say.buy({ ...good, at: other }), say.buy({ ...good, turn: 1 }), say.give({ owner: ANN.at, at, turn: 0, to: BEN.at }), say.rent({ ...good, days: 30 })]
+  const papers = [say.buy({ ...good, most: 4e9 }), say.buy({ ...good, at: other }), say.buy({ ...good, turn: 1 }), say.give({ owner: ANN.at, at, turn: 0, to: BEN.at }), say.rent({ ...good, days: 30 }), [{ program: BUDGET, keys: [], data: Uint8Array.of(2, 64, 13, 3, 0) }, say.buy(good)]] // and the right one with a word about its work beside it, which is the wallet's own to say
   let lie = null; const a = page(v.office, 'ANN', (x, m) => { if (m.do === 'paper' && x.paper) x.paper.tx = base64(transaction({ payer: ANN.at, steps: lie, blockhash: readDeed(bytes(x.paper.tx)).blockhash })); return x })
   await a.opens(); a.uses(); const { asked } = wallets.ANN
-  for (const step of papers) { v.deeds.asked = []; lie = [step]; a.press('buy'); a.press('buy'); await a.until('signed something else') }
+  for (const step of papers) { v.deeds.asked = []; lie = [step].flat(); a.press('buy'); a.press('buy'); await a.until('your wallet never saw it') }
   assert.equal(wallets.ANN.asked, asked); assert.equal(v.net.sent.length, 0)
 })
 
@@ -85,6 +89,9 @@ test('two want the same, the purse is empty, Solana rests or is silent: it is sa
   a.uses(); a.press('buy'); a.press('buy'); await a.until('Welcome home'); b.uses(); b.press('buy'); if (b.b('buy')) { b.press('buy'); await b.until('not on offer any more') }; assert.equal(v.net.plots[P.id].owner, ANN.at)
   c.land.picks(PLOTS[1]); c.land.draw(); c.uses(); c.press('buy'); c.press('buy'); await c.until('not enough test SOL'); assert.equal(c.root.querySelector('a').href, 'https://faucet.solana.com')
   v.net.paused = true; await v.later(20); await c.opens(PLOTS[1].id); assert.match(c.text(), /rest at the moment/); assert.equal(c.b('buy'), undefined); assert.match(c.text(), new RegExp(`To buy: ${PLOTS[1].buy / 1000} test SOL`))
+  // Who lives somewhere already is told that the time can not be made longer now, and that it is not made shorter.
+  v.net.paused = false; await v.later(20); assert.equal(await v.trades('BEN', { do: 'rent', plot: PLOTS[1].id, days: 2, price: PLOTS[1].day * 1e6 }), 'done'); v.net.paused = true; await v.later(20)
+  b.uses(); await b.opens(PLOTS[1].id); b.land.asks({}); await wait(30); b.land.update(); assert.match(b.text(), /nobody can stay longer just now. What you have paid for stays yours/); assert.equal(b.b('rent'), undefined); assert.equal(await v.trades('BEN', { do: 'rent', plot: PLOTS[1].id, days: 1, price: PLOTS[1].day * 1e6 }), 'paused')
   v.net.silent = true; v.time += 61; await a.opens(); assert.match(a.text(), /Solana does not answer/); assert.match(a.text(), /Yours/); assert.equal(a.b('offer'), undefined)
   v.net.silent = v.net.paused = false; await v.later(700); await a.opens(); assert.ok(a.b('offer')); assert.doesNotMatch(a.text(), /does not answer/)
 })
@@ -99,7 +106,7 @@ test('without a wallet there is the way to one, and who was here before is told 
   const v = await village({ joined: false }), a = page(v.office, 'NONE'); await a.opens()
   assert.equal(a.b('buy'), undefined); assert.match(a.text(), /To buy/); a.press('connect'); assert.ok(a.connects)
   Object.assign(v.office.book, { owners: {}, plots: {} }); const o = new Office({ clock: () => v.time }); clearInterval(o.looks); o.hears({ key: KEY.NONE, do: 'buy', plot: P.id, price: P.buy }, 'None'); Object.assign(v.office.book, { owners: o.book.owners, plots: o.book.plots })
-  v.net.plots[P.id] = { turn: 0, owner: null, guest: null, until: 0, sale: 0, rent: 0 }; await v.later(20); a.land.purse = false; await a.opens()
+  v.net.plots[P.id] = { turn: 1, owner: null, guest: null, until: 0, sale: 0, rent: 0 }; await v.later(20); a.land.purse = false; await a.opens()
   assert.match(a.text(), /from the time of the play tokens/); assert.equal(a.b('connect').textContent, 'Connect a wallet to keep it'); assert.equal(a.b('offer'), undefined)
 })
 

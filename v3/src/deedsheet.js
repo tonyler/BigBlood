@@ -1,7 +1,7 @@
 import { Land, NO, button, days, el } from './land.js'
 import { LONGEST, plot } from './game/land.js'
 import { base64, bytes, isAddress } from './game/chain.js'
-import { LEAST, MOST, lamports, plotAt, readDeed, sol } from './game/deeds.js'
+import { LEAST, MOST, deedSigned, deedToSign, lamports, plotAt, sol } from './game/deeds.js'
 
 // The land office when land is kept on Solana (server/deeds.js). Only then it is fetched, and what stands in land.js already is
 // used again: the same sheet, with other money and another way to pay. The office makes a paper, here it is read and shown to the
@@ -13,7 +13,7 @@ const short = a => `${a.slice(0, 4)}…${a.slice(-4)}`
 const SAYS = {
   'not known': 'Solana does not answer at the moment. Your land is safe there. Try again in a while.', paused: 'Buying and renting rest at the moment.',
   poor: 'There is not enough test SOL in your wallet.', nobody: 'Nobody uses that address yet. Look at it once more.', writing: 'Solana is still writing down your last deed. Wait for that first.', slowly: 'That was a lot at once. Wait a minute, then go on.',
-  late: 'That took too long, so nothing happened. Try it once more.', 'other paper': 'Your wallet signed something else than it was shown, so it was not sent. Nothing happened.', 'not signed': 'Your wallet did not sign it, so it was not sent. Nothing happened.',
+  late: 'That took too long, so nothing happened. Try it once more.', 'other paper': 'That paper was not what you asked for, so your wallet never saw it. Nothing happened.', 'wallet changed': 'Your wallet changed the paper, or added too high a priority fee. So it was not sent, and nothing happened.', 'not signed': 'Your wallet did not sign it, so it was not sent. Nothing happened.',
   'not sure': 'Nobody can say yet whether it went through. Look at the plot again in some minutes, before you try once more.', 'said no': 'Solana said no. No land and no price has changed hands.', gone: 'It is not on offer any more.', changed: 'Somebody was faster, or the price has just changed. Have another look.',
   'no devnet': 'This wallet cannot use Devnet. In Phantom, switch on Testnet mode: Settings, Developer.', 'no pay': 'This wallet cannot sign for land. Try another one.'
 }
@@ -46,13 +46,13 @@ export class Deeds extends Land {
     try {
       const who = this.wallet, wallet = import('./wallet.js'), { paper } = await this.wants({ do: 'paper', ask }, 30), tx = bytes(paper.tx)
       // The office is believed no more than anybody: only what was asked for is shown to the wallet, to the last digit.
-      const is = readDeed(tx), same = { ...ask, who, at: await plotAt(ask.plot), most: ask.price && ask.price * (ask.days ?? 1) }
-      if (!is || ['do', 'who', 'at', 'turn', 'most', 'days', 'sale', 'rent', 'to'].some(k => is[k] !== same[k])) throw Error('other paper')
+      const wanted = { ...ask, who, at: await plotAt(ask.plot), most: ask.price && ask.price * (ask.days ?? 1) }, is = deedToSign(tx, wanted)
+      if (!is) throw Error('other paper')
       if (!still()) return
       step('Your wallet asks you now…')
       const signed = await (await wallet).agrees(tx, who)
       if (!still()) return
-      if (JSON.stringify(readDeed(signed)) !== JSON.stringify(is)) throw Error('other paper')
+      if (JSON.stringify(deedSigned(signed, wanted)) !== JSON.stringify(is)) throw Error('wallet changed')
       step('One moment…'); this.sends = { do: ask.do, plot: ask.plot, to: ask.to, how: 'writing' }
       // When the line breaks here it may be on its way already: then the book says so as soon as it is heard again.
       try { await this.wants({ do: 'send', tx: base64(signed) }, 20) } catch (e) { if (e.message !== 'quiet') { this.deed = null; throw e } this.deed ??= this.sends }
@@ -110,7 +110,7 @@ export class Deeds extends Land {
     if (old) says(s.here && !s.mine ? 'You rented it with play tokens, and it stays yours for that time.' : this.wallet ? 'You have it from the time of the play tokens. The village hands it over to your wallet soon.' : 'You have it from the time of the play tokens. Connect a wallet to keep it.')
     if (!this.wallet) go.insertBefore(button(old && s.mine ? 'Connect a wallet to keep it' : 'Connect a wallet to own land', () => { this.purse = true; this.words = null; this.account.opens(); this.draw() }, 'lead', 'connect'), said)
     else if (!this.chain.known) says(SAYS['not known'])
-    else if (this.chain.paused && !s.mine) says(SAYS.paused)
+    else if (this.chain.paused && !s.mine) says(s.here ? 'Renting rests at the moment, so nobody can stay longer just now. What you have paid for stays yours to its end.' : SAYS.paused)
     says('Test money of Solana’s Devnet. It is worth nothing.')
     return box
   }
