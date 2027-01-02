@@ -790,7 +790,7 @@ function happenings() {
 const ouch = new WeakMap()
 function cry({ x, z, oof }) {
   if (oof === KO.stars) playAt('crash', x, z, 0.8, 1.25)
-  else if (oof === KO.splat) { playAt('land', x, z, 1.3, 0.7); playAt('wade', x, z, 1, 0.6) }
+  else if (oof === KO.splat) { playAt('land', x, z, 1.3, 0.7); playAt('wade', x, z, 1.9, 0.6) }
   for (let i = 0; i < (oof === KO.swear ? 7 : 1); i++) setTimeout(() => playAt('yap', x, z, 1.3, oof === KO.swear ? 0.75 + Math.random() * 0.5 : 0.55), 90 + i * 105)
 }
 let puff = 0
@@ -813,7 +813,8 @@ function noise(cue) {
     [CUE.bite]: use?.sound, [CUE.start]: use?.sound, [CUE.stop]: use?.ends, [CUE.caught]: 'wood', [CUE.loose]: 'grass', [CUE.climb]: 'creak',
     [CUE.equip]: 'stow', [CUE.swap]: 'pickup'
   }[cue]
-  if (sound) playAt(sound, x, z)
+  // The steps are soft; what drops in the grass, or a rope that catches, is louder than they are.
+  if (sound) playAt(sound, x, z, { wood: 1.6, grass: 1.8 }[sound])
 }
 // What the first touch button does now: its word and the wish behind it.
 function action() {
