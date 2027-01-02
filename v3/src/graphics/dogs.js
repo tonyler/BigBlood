@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDra
 import { BONE, BONES, EAR, EYE, chin } from '../character/huahua.js'
 import { Body } from '../character/moves.js'
 import { CHOICES, LOGO, POT, POTS, colours, tidy } from '../character/looks.js'
-import { STRANDS, dressing } from '../character/wardrobe.js'
+import { FLOWERY, NORDIC, STRANDS, dressing } from '../character/wardrobe.js'
 import { FLAME, partOf } from '../character/paws.js'
 import { AWAY } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
@@ -13,7 +13,7 @@ import { mood } from '../world/plan.js'
 
 // Huahuas in the valley. One mesh wears everything; bones bend it and the coat, its
 // markings and the face are painted here, so a new colour costs nothing.
-const FINE = 2048                   // steps to one in `info`, see `short`
+const FINE = 2048                   // steps to one in `info`, half as many for its paint and pot, which are whole numbers up to 31; see `short`
 const vert = /* glsl */`
 in vec3 rest;
 in vec4 info,carry,share;
@@ -30,7 +30,7 @@ out vec3 still,placed,facing;
 out vec4 mark;
 flat out float gloom;
 void main(){
- still=rest;mark=info/${FINE}.;
+ still=rest;mark=info/${FINE}.;mark.xy*=2.;
  mat4 m=stand*(bones[int(carry.x)]*share.x+bones[int(carry.y)]*share.y+bones[int(carry.z)]*share.z+bones[int(carry.w)]*share.w);
  placed=(m*vec4(position,1)).xyz;
  facing=normalize(mat3(m)*normal);
@@ -180,6 +180,21 @@ void main(){
    if(abs(y-(z*1.5-.75))<.42){a=lit[1];b=dim[1];}
   }else if(kind==${5}){
    v+=.34*(paint(vec2(atan(p.x,p.z)*13.,p.y*9.+2.))-.5);
+  }else if(kind==${FLOWERY}){
+   // Flowers in rows, laid round the body and round the sleeves. All is worked out from one smooth
+   // place, so the rows have no seams of dots.
+   vec2 q=X>.165?vec2(p.z+.02,dot(vec2(X,p.y),vec2(.55,-.835))):vec2(atan(p.x,p.z)*.135,p.y);
+   float w=1.2*max(length(dFdx(p)),length(dFdy(p)))+.0006;q/=.062;q.x+=.5*mod(floor(q.y),2.);
+   vec2 g=fract(q)-.5,s=floor(q);g+=.12*vec2(sin(s.x*5.+s.y*3.),cos(s.x*3.-s.y*7.));
+   float r=length(g)*.062,turn=atan(g.x,g.y)+s.x*2.+s.y;
+   a=mix(a,lit[1],1.-smoothstep(-w,w,r-.0145-.0065*cos(turn*5.)));b=mix(b,dim[1],1.-smoothstep(-w,w,r-.0145-.0065*cos(turn*5.)));
+   float heart=1.-smoothstep(-w,w,r-.0062);a=mix(a,lit[18],heart);b=mix(b,dim[18],heart);
+  }else if(kind==${NORDIC}){
+   // Ribs all over and a row of white zigzags across the chest and round the sleeves.
+   float down=X>.165?dot(vec2(X,p.y),vec2(.738,-.674))+.285:p.y-.475,round_=X>.165?p.z*14.:atan(p.x,p.z)*2.55;
+   v+=.22*(abs(fract(round_*3.)-.5)-.25);
+   float z=abs(fract(round_+.5)-.5)*2.,y=down/.024;
+   if(abs(y-(z*1.5-.75))<.40||abs(abs(y)-1.75)<.22){a=lit[1];b=dim[1];}
   }
   c=mix(b,a,smoothstep(-.01,.03,v));
   c=mix(c,min(a*1.12+.05,vec3(1)),smoothstep(.66,.70,v));
@@ -232,11 +247,11 @@ export class Discs {
 
 // Beards go with the chin; the rest of the face stays with the head. A backpack
 // swings a little, all but the front of its straps.
-const BAG = ['pack', 'flap', 'leather', 'straw', 'chute', 'sash'].map(name => POT[name])
+const BAG = ['pack', 'flap', 'leather', 'straw', 'chute', 'sash', 'back'].map(name => POT[name])
 function jawed(d) {
   for (let i = 0; i < d.info.length; i += 4) {
     const kind = Math.round(d.info[i]), at = i / 4 * 3
-    if (d.pieces.at(-1).startsWith('pack') && d.bones[i] === BONE.chest && d.share[i] > 0.999 && BAG.includes(Math.round(d.info[i + 1]))) {
+    if (/^pack|^back:satchel/.test(d.pieces.at(-1)) && d.bones[i] === BONE.chest && d.share[i] > 0.999 && BAG.includes(Math.round(d.info[i + 1]))) {
       const w = Math.min(1, Math.max(0, (-0.07 - d.rest[at + 2]) / 0.05))
       d.bones[i + 1] = BONE.pack; d.share[i] = 1 - w; d.share[i + 1] = w
       continue
@@ -263,7 +278,7 @@ export const short = d => {
     let left = 32767, most = 0
     for (let k = 0; k < 4; k++) {
       const j = i * 4 + k
-      info[j] = Math.round(d.info[j] * FINE); left -= share[j] = Math.round(d.share[j] * 32767)
+      info[j] = Math.round(d.info[j] * (k < 2 ? FINE / 2 : FINE)); left -= share[j] = Math.round(d.share[j] * 32767)
       if (d.share[j] > d.share[i * 4 + most]) most = k
     }
     share[i * 4 + most] += left
@@ -331,6 +346,7 @@ export class Dog {
     for (const f of ['blaze', 'belly', 'socks', 'spots']) u[f].value = !!flags[f]
     u.patched.value = !!flags.patch
     for (const k of ['eyes', 'mouth', 'cheeks']) u[k].value = CHOICES[k].options[look[k]][1]
+    this.body.bears = pack ? '' : look.back === 'none' ? '' : look.back
     this.body.fit(look.weight, CHOICES.ears.options[look.ears][1])
     const shape = Object.entries(CHOICES).filter(([, c]) => !c.colours).map(([k]) => look[k]).join() + pack
     if (shape === this.shape) return

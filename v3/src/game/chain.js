@@ -22,7 +22,7 @@ export const isAddress = a => typeof a === 'string' && a.length >= 32 && a.lengt
 export const base64 = bytes => { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s) }
 export const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0))
 
-// "Sign in with Solana": wallets know a letter of this form, show it as a sign-in, and only on the page that is named in it.
-// Any other form gets a warning. `page`: where the game runs, as 'https://tonyler.github.io'; `once`: a number the referee has
-// drawn for this one letter and this one browser, letters and digits only; `at`: seconds.
-export const letter = ({ page, address, once, at }) => `${new URL(page).host} wants you to sign in with your Solana account:\n${address}\n\nYour land, your looks and your place in Sunvale stay with this wallet. Signing costs nothing and moves nothing.\n\nURI: ${page}\nVersion: 1\nNonce: ${once}\nIssued At: ${new Date(at * 1000).toISOString()}`
+// "Sign in with Solana": Phantom knows a letter of this form and shows it only on the page that is named in it. `page`: where
+// the game runs, as 'https://tonyler.github.io'; `you`: the fingerprint of the browser's own number, so that the letter is
+// worth nothing in any other browser; `at`: seconds.
+export const letter = ({ page, address, you, at }) => `${new URL(page).host} wants you to sign in with your Solana account:\n${address}\n\nYour land, your looks and your place in Sunvale stay with this wallet. Signing costs nothing and moves nothing.\n\nURI: ${page}\nVersion: 1\nNonce: ${you}\nIssued At: ${new Date(at * 1000).toISOString()}`

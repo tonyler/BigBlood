@@ -85,25 +85,43 @@ button,.key,strong,h1,h2,h3{font-variant-numeric:lining-nums!important}
 :is(#menu,#closet) input[type=range]{appearance:none;box-sizing:border-box;height:32px;margin:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;cursor:pointer;touch-action:pan-y}
 :is(#menu,#closet) input[type=range]::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:20px;height:20px;border:1.5px solid var(--ink);border-radius:50%;background:var(--sun)}
 :is(#menu,#closet) input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border:1.5px solid var(--ink);border-radius:50%;background:var(--sun)}
-/* Dressing the Huahua: the dog stands on the left, the panel on the right. */
-#closet{position:fixed;top:0;bottom:0;right:0;width:min(calc(47*var(--w)),430px);padding:8px max(16px,var(--sr)) max(12px,var(--sb)) 18px;display:flex;flex-direction:column;gap:10px;border-width:0 0 0 2px;border-radius:0}
-#closet .tabs{justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+/* Dressing the Huahua: the dog stands on the left, the panel on the right. Tabs, places, pictures, colours, and the way out. */
+body{--closet:min(max(calc(47*var(--w)),320px),430px)}
+#closet{position:fixed;top:0;bottom:0;right:0;width:var(--closet);padding:8px max(16px,var(--sr)) max(12px,var(--sb)) 18px;display:flex;flex-direction:column;gap:10px;border-width:0 0 0 2px;border-radius:0}
+#closet .tabs{flex:none;gap:0;border-bottom:1px solid var(--line)}
+#closet .tabs button{flex:1 1 auto;min-height:44px}
+#closet .places{flex:none;display:flex;gap:4px}
+#closet .places button{flex:1 1 0;min-width:0;min-height:52px;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-color:#2e1e1a40;color:var(--soft);font-size:12px;line-height:1;overflow:hidden}
+#closet .places [aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+#closet svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #closet .body{flex:1;min-height:0;margin:0 -8px;padding:0 8px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
-#closet .group{display:flex;flex-wrap:wrap;gap:7px;padding:3px 0 15px}
-#closet .group button{min-height:36px;padding:0 13px;border-color:#2e1e1a80;touch-action:pan-y}
-#closet .group [aria-pressed=true]{border-color:var(--ink)}
-#closet h3{flex:0 0 100%;font-size:18px}
-#closet .group .dye{width:34px;min-height:34px;height:34px;padding:0;border-color:var(--ink);border-radius:50%;background:var(--dye)!important}
-#closet .dye[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 5.5px var(--ink)}
-#closet .group:has(.dye){gap:12px}
-#closet .range{display:flex;flex:1;align-items:center;gap:12px}
-#closet input{flex:1;min-width:0}
-#closet .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
-#closet .foot button{padding:0 6px}
+#closet h3{display:flex;align-items:baseline;gap:9px;margin:0 0 7px;font-size:19px}
+#closet h3 span{color:var(--soft);font:700 15px/1.1 var(--text)}
+#closet .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px;padding:3px}
+#closet .tile{position:relative;min-width:0;min-height:0;padding:0 0 5px;display:flex;flex-direction:column;align-items:center;border-color:#2e1e1a66;overflow:hidden;touch-action:pan-y}
+#closet .tile[aria-pressed=true]{border-color:var(--ink);background:#ffeaa0!important;box-shadow:0 0 0 3px var(--sun)}
+#closet .tile :is(i,svg){flex:none;width:100%;aspect-ratio:1;height:auto;box-sizing:border-box;pointer-events:none}
+#closet .tile svg{padding:24%;color:#2e1e1a80}
+#closet .pic{background:url(./wear.webp) no-repeat}
+#closet .paint{border:9px solid #0000;background-clip:padding-box!important;border-radius:17px}
+#closet .tile span{max-width:100%;padding:0 3px;box-sizing:border-box;font-size:13px;line-height:1.1}
+#closet .tile .alone{margin:auto}
+#closet .strip{flex:none;display:flex;padding:2px 1px}
+#closet .dye{flex:1 1 0;min-width:0;min-height:44px;margin-left:-1.5px;padding:0;border-radius:0;background:var(--dye)!important;touch-action:manipulation}
+#closet .dye:first-child{margin-left:0;border-radius:8px 0 0 8px}#closet .dye:last-child{border-radius:0 8px 8px 0}
+#closet .dye[aria-pressed=true]{z-index:1;border-width:2.5px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--paper),0 0 0 2px var(--sun);transform:scaleY(1.1)}
+#closet .range{display:flex;align-items:center;gap:12px;padding:10px 0}
+#closet input{flex:1;min-width:0;height:44px}
+#closet input::-webkit-slider-thumb{width:28px;height:28px}#closet input::-moz-range-thumb{width:28px;height:28px}
+#closet .foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+#closet .foot button{min-height:44px;padding:0 6px}
 body.dressing>nav,body.dressing>#stick,body.dressing>aside,body.dressing>#gear,body.dressing>#bag{display:none!important}
-#moves{position:fixed;left:max(10px,var(--sl));bottom:max(10px,var(--sb));right:calc(min(calc(47*var(--w)),430px) + 14px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-#moves button{min-height:34px;padding:0 12px;font-size:15px}
-@container(max-height:430px){#closet{gap:6px;padding-bottom:max(8px,var(--sb))}#closet .foot{grid-template-columns:repeat(4,auto);gap:6px;padding-top:8px}#closet .foot button{min-height:36px;padding:0 5px;font-size:14px}#closet .group{padding-bottom:11px}#moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#moves button{flex:0 0 auto;touch-action:pan-x}}
+#moves{position:fixed;left:max(10px,var(--sl));bottom:max(10px,var(--sb));right:calc(var(--closet) + 14px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#moves button{min-height:40px;padding:0 12px;font-size:15px}
+/* On a phone the pictures are small enough for all of them to be seen, and their names go to the line above. */
+@container(max-height:430px){#closet{gap:6px;padding-top:4px;padding-bottom:max(7px,var(--sb))}#closet .tabs button,#closet .foot button{min-height:40px}#closet .places button{min-height:44px}#closet .tiles{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;padding:2px}#closet .tile{padding:0}#closet .tile span:not(.alone){display:none}#closet .tile .alone{font-size:11px}#closet h3{margin:0 0 4px;font-size:16px}#closet h3 span{font-size:14px}#closet .paint{border-width:5px;border-radius:12px}#closet .dye{min-height:40px}#closet .foot{grid-template-columns:repeat(4,1fr);gap:5px;padding-top:6px}#closet .foot button{padding:0 3px;font-size:14px;line-height:1}#moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}#moves button{flex:0 0 auto;touch-action:pan-x}}
+@container(max-height:430px) and (max-width:800px){#closet .places span{display:none}#closet .places button{min-height:40px}}
+@container(max-height:350px){#closet h3{display:none}}
 /* While the valley is made. Only what the browser can move by itself moves here, for the page is busy. */
 #load{background:var(--hills) center bottom/max(100%,900px) auto no-repeat,linear-gradient(#7fc0d6,#cfe6d3 70%);--hills:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 420'%3E%3Cpath fill='%239cc3b4' d='M0 190C120 110 210 70 330 130S540 200 650 130 860 50 960 120 1130 190 1240 110 1450 60 1600 150v270H0z'/%3E%3Cpath fill='%23a9b75a' d='M0 250Q230 130 470 230T930 200t380 30 290-50v240H0z'/%3E%3Cpath fill='%237f9a45' d='M0 330Q300 210 640 300t520-10 440-20v150H0z'/%3E%3Cpath fill='%234f7239' d='M0 390Q420 300 860 366t740-26v80H0z'/%3E%3C/svg%3E")}
 #load{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(4*var(--h));text-align:center;color:var(--ink);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility .5s}
@@ -241,11 +259,7 @@ body.away>:is(aside,#bag){display:none!important}
 .account{display:flex;flex-direction:column;gap:11px;font-size:16px;line-height:1.35}#menu .account{padding-bottom:20px}.account :is(p,h3){margin:0}#menu .account :is(h3,h3:not(:first-child),.fine){padding:0}.account .fine{color:var(--soft);font-size:15px}
 .account .lands{display:grid;gap:8px}.account .lands button{display:flex;align-items:center;gap:8px;text-align:left}.account .lands b{margin-left:auto;color:var(--leaf)}.account small{color:var(--soft);font-weight:500}.account button{min-height:46px}.account button:disabled{opacity:.5}
 .account .costs{display:inline-flex;align-items:center;gap:4px}.account .said{min-height:21px;font-weight:700;color:#a33a24}.account .said.good{color:#2f653d}.account .said.wait{color:var(--soft)}
-.account .wallets{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.account .ways{grid-template-columns:repeat(3,1fr)}.account .wallets button{display:flex;align-items:center;gap:11px;min-width:0;padding:0 14px 0 9px;text-align:left}.account .wallets span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account .wallets small{flex:none;margin-left:auto;color:inherit;opacity:.8}.account .wallets :only-child:is(button){justify-content:center}
-.account .face{flex:none;display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;overflow:hidden;border-radius:8px;background:#fffdf7;box-shadow:0 0 0 1.5px var(--ink)}.account .face img{display:block;width:32px;height:32px;object-fit:contain}.account .face svg{width:23px;fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.account .stop{align-self:center;min-height:40px;padding:0 18px;font-size:16px}
-/* On a low screen the office keeps the wallets in sight, and leaves out what the title has said already. */
-@container(max-height:430px){#land .account{gap:8px;font-size:15px}#land .account>.free{display:none}}
-.account .get{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:46px;border:1.5px solid var(--ink);border-radius:8px;background:#fffaf0;color:var(--ink);font-weight:700;text-decoration:none}@media(hover:hover){.account .get:hover{background:var(--shade)}}
+.account .get{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:46px;border:1.5px solid var(--ink);border-radius:8px;background:var(--leaf);color:#fffaf0;font-weight:700;text-decoration:none}
 #land button:disabled{opacity:.5;cursor:default}
 /* What the stage of the Town Howl shall be, and the quizzes one writes (src/host.js). */
 /* The book of fish, and what has just been caught. */
@@ -418,7 +432,7 @@ body.dressing>#crowd,body.dressing>#mic,body.dressing>#talk,body.dressing>#case{
 @media(pointer:coarse) and (orientation:portrait){
 /* A phone held upright: the page lies on its side. Its top is the right edge of the screen. */
 :root>body{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--w:1dvh;--h:1vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
-:root :is(#closet .body,#closet .group button,#moves,#moves button,#crowd ul,#talk,#talk button,#case,#case button,#menu .body,#arcade .cards,#arcade .card,#arcade canvas,#arcade .detail,#land .cards,#land .card,#land canvas,#land .detail,#plan .scroll,#plan button,#studio .body,#studio button){touch-action:pan-x pan-y}
+:root :is(#closet .body,#closet .tile,#moves,#moves button,#crowd ul,#talk,#talk button,#case,#case button,#menu .body,#arcade .cards,#arcade .card,#arcade canvas,#arcade .detail,#land .cards,#land .card,#land canvas,#land .detail,#plan .scroll,#plan button,#studio .body,#studio button){touch-action:pan-x pan-y}
 }
 .failed>aside{opacity:1!important;display:block!important;white-space:normal;bottom:auto;top:40%;width:70%;text-align:center}
 </style>
