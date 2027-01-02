@@ -24,7 +24,7 @@ export class Refereed extends Arcade {
     if (first) at.forEach((v, i) => { this.home[i] = v })
     this.ask('play', { kind, key: map.key, together, at: this.at })
   }
-  leave() { const { judged } = this; if (judged) { this.company.caller.flush(); this.left = true } super.leave(); this.night = false; if (judged) this.ask('leave') }
+  leave() { const { judged } = this; if (judged) { this.company.caller.flush(); this.left = true } super.leave(); if (judged) this.ask('leave') }
   // Back on the line. Whoever left while it was down has left, although the referee could not hear it.
   parts() { const { left } = this; this.left = false; if (left && this.judged) this.leave() }
   again() {
@@ -45,23 +45,20 @@ export class Refereed extends Arcade {
   heard(id, data) { if (id === this.id()) return; super.heard(id, data); if (data?.[0] === 'out') this.game?.gone?.(id) }
   greet() { this.next = 0 }
 
-  // This is how it stands, says the referee: see `keeps` there. Null: it is in no game. Answers which way one looks then, when that is new.
+  // This is how it stands, says the referee: see `keeps` there. Null: it is in no game.
   plays(kept) {
     const { walker } = this
-    if (!kept) { if (this.judged) { this.game.leave(walker); home(walker, this.home); this.game = this.map = null; this.kind = ''; this.together = this.night = false; this.turn(''); this.events.push(['leave']); return this.home[3] } return }
-    const { kind, key, together, night = 0, yaw, phase, round, until, at, state, more } = kept, game = this.games[kind], map = game.maps.find(m => m.key === key), { phase: was, until: then } = this; let faces
+    if (!kept) { if (this.judged) { this.game.leave(walker); home(walker, this.home); this.game = this.map = null; this.kind = ''; this.together = false; this.turn(''); this.events.push(['leave']) } return }
+    const { kind, key, together, phase, round, until, at, state, more } = kept, game = this.games[kind], map = game.maps.find(m => m.key === key), { phase: was, until: then } = this
     if (this.game !== game || this.map !== map) {
       this.game?.leave(walker)
       Object.assign(this, { kind, game, map, result: null }); game.chance = this.chance(this.company.net.id)
       game.enter(map, walker); this.events.push(['enter'])
-      // Into a game of a Cup Night one is taken, and did not turn towards it itself.
-      if (night) faces = yaw
     }
-    Object.assign(this, { home: at, together, night: !!night, round }); game.together = together
+    Object.assign(this, { home: at, together, round }); game.together = together
     game.put(state); Object.assign(game, more)
     if (phase === 'count') { if (was !== 'count' || until !== then) { this.result = null; const { over } = game; this.counted(until); game.over = over } }
     else if (phase !== was && phase !== 'done') { this.result = null; this.turn(phase) }
-    return faces
   }
   // The result, as the referee has it.
   over({ q, time, place }) {
