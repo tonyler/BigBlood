@@ -1,5 +1,6 @@
 //! Every rule of the contract, to the second and to the lamport.
 
+use solana_account::Account;
 use trials::*;
 
 const FULL: u64 = 1000 * SOL;

@@ -4,6 +4,7 @@ import { base64, bytes } from '../src/game/chain.js'
 import { letter } from '../src/game/letter.js'
 import { PLOTS } from '../src/world/plots.js'
 import { Deeds } from '../server/deeds.js'
+import { press } from '../src/game/works.js'
 import { Office } from '../server/land.js'
 import { Registry } from '../server/registry.js'
 import { Solana } from '../server/solana.js'
@@ -32,6 +33,11 @@ export async function village({ folder = null, seed = null, net, time = 1.8e9, j
     const s = await v.asks(who, { do: 'send', tx: base64(bends(WHO[who].signs(bytes(a.paper.tx)))) }); if (s.no) return s.no
     assert.equal(s.book.chain.deed.how, 'writing'); return v.ends(who)
   }
+  // And all of it for a building: its pieces in parts, and then the same. `pays`: another price than the office would say.
+  v.parts = async (who, data) => { const of = Math.ceil(data.length / 3500); for (let i = 0; i < of; i++) assert.deepEqual(await v.asks(who, { do: 'part', i, of, text: data.slice(i * 3500, i * 3500 + 3500) }), { got: i }) }
+  v.orders = async (who, { parts, data = null, ...ask }) => { data ??= await press(parts); await v.parts(who, data); return v.asks(who, { do: 'paper', ask: { do: 'build', plot: P.id, at: [0, 0], turn: 0, ...ask } }) }
+  v.signs = (who, paper, bends = tx => tx) => v.asks(who, { do: 'send', tx: base64(bends(WHO[who].signs(bytes(paper.tx)))) })
+  v.builds = async (who, ask) => { const a = await v.orders(who, ask); if (a.no) return a.no; const s = await v.signs(who, a.paper); return s.no ?? v.ends(who) }
   v.ends = async who => { for (let i = 0; i < 3000; i++) { const { deed } = (await v.asks(who, { do: 'look' })).book.chain; if (deed?.how !== 'writing') return deed?.how; await new Promise(r => setImmediate(r)) } return 'never' }
   v.later = async s => { v.time += s; return v.deeds.looks() }
   await v.deeds.looks()
