@@ -22,5 +22,21 @@ Rust 1.97, Agave 4.5 (`cargo-build-sbf`), Anchor 1.2.2.
 
 `cargo test -p trials --test papers -- --nocapture` prints what `v3/tests/deeds.test.js` compares with.
 
+`trials/day.mjs` plays a day of land against a real validator **on this computer**, through `deeds.js` and `registry.js`. It refuses any other address:
+
+    solana-test-validator --bind-address 127.0.0.1 --mint <address of a throwaway key>
+    # deploy as below with http://127.0.0.1:8899 and the throwaway key, then
+    node trials/day.mjs http://127.0.0.1:8899 <throwaway key file>
+
+## Deploy
+Only after outside reviewers have said yes. You need the key file of the program (`PROGRAM_KEY`; the one that a build writes to `target/deploy` is another one and worth nothing), a wallet file with test SOL (`ADMIN_KEY`) and a Devnet RPC (`RPC`).
+
+    solana -u $RPC genesis-hash        # Devnet: EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG
+    solana -u $RPC rent 235493         # what the program will cost, today
+    solana-keygen pubkey $PROGRAM_KEY  # must be 4XuKUAU3Sc39LAyc5K2K728X3Gt9vNhr6VHwJGffizfp
+    solana -u $RPC -k $ADMIN_KEY program deploy --program-id $PROGRAM_KEY target/deploy/sunvale_land.so
+
+Then `say.initialize` and `say.make` from `deeds.js`, signed by the same wallet. Only whoever holds the upgrade key can do the first.
+
 ## What it costs
-Every deed takes 6,000 to 21,000 compute units. A plot needs a deposit of 0.00064 SOL, the program of 235 kB about 0.61 SOL (Devnet, January 2027).
+Every deed takes 6,000 to 21,000 compute units. Devnet asked 2,575 lamports a byte in January 2027: 0.00064 SOL for a plot, about 0.61 SOL for the program of 235 kB. At the older price of 6,960, which a validator of your own still asks, it is 0.0017 and 1.64 SOL. An upgrade needs as much again for a moment and gives it back.
