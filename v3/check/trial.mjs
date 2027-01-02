@@ -1,5 +1,5 @@
 // node check/trial.mjs keys|land|night [folder]: the published game with real papers on Solana's test network. Wallets made for this only lie in `folder`.
-//  land: rents a plot for a day, pays for a small building on it, and throws it away. night: a Cup Night with prizes, from the plan to the wallets.
+//  land: rents a plot, pays for a small building on it, and throws it away. night: a Cup Night with prizes, from the plan to the wallets.
 // Two whole pages in a valley of their own. It costs test SOL and needs up to ten minutes. Not part of npm test.
 process.env.FLAGS = '--host-resolver-rules= --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows ' + (process.env.FLAGS ?? '')
 const { existsSync, mkdirSync, readFileSync, writeFileSync } = await import('node:fs'), { randomBytes } = await import('node:crypto'), { purse } = await import('../tests/devnet.js'), { unbase58 } = await import('../src/game/chain.js')
@@ -32,20 +32,20 @@ const all = {
     const PLOT = process.env.PLOT ?? 'sunvale-r-009', before = await sol(tenant), p = await enters('Tenant', tenant); say('has', before, 'test SOL')
     await joins(p, PLOT); await looks(p, PLOT); say(await p.run('return about().slice(0,260)'))
     await p.until(`return !!finds('Rent for')`, 20, 'it can be rented'); await p.run(`press('Rent for')`); await wait(500); say('then', await p.run(`return [...document.querySelectorAll('#land .detail button')].map(b=>b.textContent).join(' | ')`))
-    await p.run(`press('Yes, rent')`).catch(e => say(e.message.split('\n')[0]))
+    await p.run(`press('Yes, for')`)
     for (let i = 0, last = ''; i < 90; i++) { const now = await p.run('return word()'); if (now !== last) say('reads:', last = now); if (/yours/.test(now)) break; await wait(700) }
     must(await p.run(`const v=s.land.book.plots['${PLOT}'];return !!v&&v.until>0&&!v.owner||/yours/.test(word())`), 'rented'); const rented = await sol(tenant); say('paid', (before - rented).toFixed(6))
     const list = [{ do: 'box', at: [0, 0, 0], size: [2, 0.5, 1], paint: 'planks b98a58' }], size = [3, 1.5, 3], made = weigh(list, size), price = builds(made.parts), text = await press(list); say('a building for', price / 1e9, made.wrong)
     const how = await p.run(`try{const text=${JSON.stringify(text)};await s.land.wants({do:'part',i:0,of:1,text});window.told=[];await s.land.pays({plot:'${PLOT}',title:'Trial bench',at:[0,0],turn:0,size:${JSON.stringify(size)},price:${price},data:text},t=>told.push(t));return 'done'}catch(e){return e.message+' '+told}`)
     must(how === 'done', `paid building: ${how}`); await wait(3000); const built = await sol(tenant); say('paid', (rented - built).toFixed(6)); must(rented - built > price / 1e9 && rented - built < price / 1e9 + .002, 'the price and the receipt, nothing else')
-    const works = await (await fetch('https://tonyler.is-not-a.dev/sunvale/land')).json(), mineNow = Object.entries(works.works).find(([, v]) => v.title === 'Trial bench' || v.plot === PLOT); must(!!mineNow, 'it stands in the book ' + JSON.stringify(mineNow)?.slice(0, 200))
-    if (mineNow) must(await p.run(`return s.land.wants({do:'clear',work:${JSON.stringify(mineNow[1].work ?? mineNow[0])}}).then(()=>'gone',e=>e.message)`) === 'gone', 'thrown away again')
+    const mineNow = JSON.parse(await p.run(`return JSON.stringify((await s.land.wants({do:'works',plot:'${PLOT}'})).standing.find(w=>w.title==='Trial bench')??null)`)); must(!!mineNow, 'it stands in the book ' + JSON.stringify(mineNow)?.slice(0, 200))
+    if (mineNow) must(await p.run(`return s.land.wants({do:'clear',work:${JSON.stringify(mineNow.work)}}).then(()=>'gone',e=>e.message)`) === 'gone', 'thrown away again')
     must(!p.errors.length, 'errors: ' + (p.errors.slice(0, 3).join(' | ') || 'none'))
   },
   async night() {
     const before = [await sol(host), await sol(guest)], [a, b] = await Promise.all([enters('Host', host), enters('Guest', guest)]); say('have', before)
     await joins(a); await a.run(`document.querySelector('#land header [data-key=close]')?.click()`)
-    for (const [p, z] of [[a, 103.4], [b, 104.6]]) for (let n = 0; n < 4 && !await p.run('return s.company.hall.inside'); n++) { await p.run('return walks(-19,103.4,1.2,60)'); await p.run(`return walks(-31,${z},1.2,15)`) }
+    for (const [p, z] of [[a, 103.4], [b, 104.6]]) for (let n = 0; n < 4 && !await p.run('return s.company.hall.inside'); n++) { await p.run('return walks(-19,103.4,1.2,60)'); await p.run(`return walks(-31,${z},1.2,15)`); await p.run(`return walks(-38,${z},1.2,15)`) }
     if (!must(await a.run('return s.company.hall.inside') && await b.run('return s.company.hall.inside'), 'both are in the town hall')) { for (const p of [a, b]) say(p.name, await p.run('return[w.x,w.foot,w.z]')); return }
     await a.run('for(let i=0;i<100&&!s.company.night.prizes;i++){s.company.night.purses?.();await new Promise(r=>setTimeout(r,100))}'); await a.run('await s.company.night.prizes.plans(()=>{})'); say('may', JSON.stringify(await a.run('return s.company.night.prizes.may')), await a.run('return s.company.night.prizes.bars'))
     await a.run(`const n=s.company.night,plan={title:'Trial Cup',games:[['race','harvest']],points:'all',double:false,soon:0};n.prizes.deals.set(plan,{split:'own',pot:3e7,places:2,own:['0.02','0.01']});n.prizes.opening(plan);n.opens(plan)`)
