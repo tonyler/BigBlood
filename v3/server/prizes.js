@@ -1,5 +1,5 @@
 import { createHash, createPrivateKey, createPublicKey, randomBytes, sign as put } from 'node:crypto'
-import { readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, fsyncSync, openSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { base58, base64, bytes, isAddress } from '../src/game/chain.js'
 import { CONFIG, MOST, PROGRAM, SYSTEM, nightAt, phase, readClaim, readConfig, readNight, readTransaction, say, sign, signers, toSign, transaction, trouble } from '../src/game/pot.js'
@@ -22,7 +22,10 @@ export const PRIZES = {
   open: { host: 1, home: 3, all: 20 }, day: { host: 10, home: 20, all: 200 },
   asks: [12, 0.05]                     // questions of one address that reach the chain, at once and more in a second
 }
-const HOT = 2, CALM = 8, COLD = 120, AT_ONCE = 90, CLOCK = 4    // seconds between two looks, pots in one look, seconds the clock of the chain may be behind
+const HOT = 2, CALM = 8, COLD = 120, AT_ONCE = 90               // seconds between two looks, pots in one look
+// The contract goes by the clock of the chain, which is rarely the one on the wall. So it is asked for with every look. And nothing is begun
+// right at an edge: so many seconds after it, for what has to be later, and so many before it, for what has to be in by then.
+const TIME = 'SysvarC1ock11111111111111111111111111111111', CLOCK = 4, EDGE = 15
 const { floor, max, min } = Math
 const fine = prizes => Array.isArray(prizes) && prizes.length > 0 && prizes.length <= MOST.places && prizes.every((p, i) => Number.isSafeInteger(p) && p >= MOST.prize && p <= (prizes[i - 1] ?? p)) && prizes.reduce((a, b) => a + b, 0) <= MOST.pot
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -44,16 +47,21 @@ export function keyOf(text) {
     return addressOf(key) === base58(all.slice(32)) ? key : null
   } catch { return null }
 }
+// The time in the account of the chain's clock, or 0.
+const timeOf = a => { try { const t = Number(Buffer.from(a.data[0], 'base64').readBigInt64LE(32)); return a.owner.startsWith('Sysvar1') && Number.isSafeInteger(t) && t > 1.6e9 ? t : 0 } catch { return 0 } }
 const addressOf = key => base58(createPublicKey(key).export({ format: 'der', type: 'spki' }).subarray(12))
 
 export class Prizes {
   #key; #from = 0; #bell = null
   // `chain`: the line to Solana (solana.js); `wallet(key)`: the address a browser has shown, or nothing (land.js).
   constructor({ key, chain, wallet = () => null, folder = null, log = () => {}, clock = () => Date.now() / 1000 }) {
-    Object.assign(this, { chain, wallet, log, clock, me: addressOf(key), file: folder && join(folder, 'pots.json'), pots: new Map(), made: [], asked: new Map(), config: null, purse: 0, at: -Infinity }); this.#key = key
+    Object.assign(this, { chain, wallet, log, clock, me: addressOf(key), file: folder && join(folder, 'pots.json'), pots: new Map(), made: [], asked: new Map(), config: null, purse: 0, at: -Infinity, skew: 0, kept: true }); this.#key = key
     if (!folder) log('trouble', 'the pots are not written down: there is no folder that lasts')
     this.reads()
   }
+  // What the clock of the chain says by now; and a time of the chain on our own.
+  get time() { return this.clock() + this.skew }
+  here(t) { return Math.round(t - this.skew) }
   // What was under way when this stopped: a pot with its result goes on, any other goes back, for the evening it belonged to is gone.
   reads() {
     if (!this.file) return
@@ -61,22 +69,27 @@ export class Prizes {
     try {
       for (const p of JSON.parse(text).pots) {
         if (!isAddress(p.at) || !isAddress(p.host) || !/^\d{1,20}$/.test(p.id) || !fine(p.prizes) || !Array.isArray(p.players) || !Number.isSafeInteger(p.until)) throw Error('odd')
-        this.adds({ ...p, want: p.want === 'result' ? 'result' : 'off', made: this.clock() })
+        this.adds({ ...p, want: p.want === 'result' ? 'result' : 'off', made: this.clock(), claims: new Map((p.claims ?? []).map(([slot, tx, until]) => [slot, { tx: bytes(tx), until }])) })
       }
     } catch { this.log('trouble', `${this.file} holds no pots; it is kept beside`); try { renameSync(this.file, `${this.file}.broken-${Date.now()}`) } catch { /* it may not be ours */ } }
   }
-  adds(p) { const pot = { token: null, home: null, players: [], ranks: null, spent: 0, n: null, slot: 0, seen: 0, next: 0, rest: 0, tries: 0, fails: {}, went: {}, claims: new Set(), heard: this.clock(), busy: false, sending: false, gone: 0, over: 0, why: '', ...p }; this.pots.set(pot.at, pot); return pot }
+  adds(p) { const pot = { token: null, home: null, players: [], ranks: null, spent: 0, n: null, slot: 0, seen: 0, next: 0, rest: 0, tries: 0, fails: {}, went: {}, claims: new Map(), heard: this.clock(), busy: false, sending: false, gone: 0, over: 0, why: '', ...p }; this.pots.set(pot.at, pot); return pot }
   // Written at once and as a whole beside the old one: what is not written is forgotten money.
   writes() {
-    if (!this.file) return
-    const pots = [...this.pots.values()].filter(p => !p.over).map(({ at, id, host, prizes, plan, until, want, players, ranks, result, spent, went }) => ({ at, id, host, prizes, plan, until, want, players, ranks, result, spent, went }))
-    try { writeFileSync(this.file + '.new', JSON.stringify({ pots }) + '\n', { mode: 0o600 }); renameSync(this.file + '.new', this.file) } catch (e) { this.log('trouble', 'the pots: ' + e.message) }
+    if (!this.file) return true
+    const pots = [...this.pots.values()].filter(p => !p.over).map(({ at, id, host, prizes, plan, until, want, players, ranks, result, spent, went, claims }) => ({ at, id, host, prizes, plan, until, want, players, ranks, result, spent, went, claims: [...claims].map(([slot, c]) => [slot, base64(c.tx), c.until]) }))
+    try {
+      const file = openSync(this.file + '.new', 'w', 0o600); try { writeFileSync(file, JSON.stringify({ pots }) + '\n'); fsyncSync(file) } finally { closeSync(file) }
+      renameSync(this.file + '.new', this.file); this.kept = true
+    } catch (e) { if (this.kept) this.log('trouble', 'the pots: ' + e.message); this.kept = false }
+    return this.kept
   }
 
   // ---- What the chain shows ----
   async looks(pots = []) {
-    const { slot, all: [config, purse, ...lies] } = await this.chain.accounts([CONFIG, this.me, ...pots.map(p => p.at)], { from: this.#from || undefined }), now = this.clock(), c = readConfig(config)
-    this.#from = max(this.#from, slot); this.config = c; this.purse = purse?.owner === SYSTEM ? purse.lamports : 0; this.at = now
+    const { slot, all: [config, purse, time, ...lies] } = await this.chain.accounts([CONFIG, this.me, TIME, ...pots.map(p => p.at)], { from: this.#from || undefined }), now = this.clock(), c = readConfig(config), t = timeOf(time)
+    if (!t) throw Error('odd')
+    this.#from = max(this.#from, slot); this.config = c; this.skew = t - now; this.purse = purse?.owner === SYSTEM ? purse.lamports : 0; this.at = now
     pots.forEach((p, i) => { if (slot >= p.slot) this.sees(p, lies[i], slot, now) })
   }
   sees(p, lies, slot, now) {
@@ -92,36 +105,52 @@ export class Prizes {
     // It lies there, but nobody can read it: then nothing is said about it and nothing done.
     if (!n) { if (!p.odd) this.log('trouble', `the pot ${p.at} cannot be read`); p.odd = true; return }
     const was = p.n?.state
+    if (n.stops > (p.n?.stops ?? 0)) this.log('trouble', `a host has stopped a result, for the ${n.stops}. time, of ${p.at}`)
     Object.assign(p, { n, slot, seen: now, gone: 0, odd: false })
     // A host could make a night at this address that is another one than was agreed on.
     if (n.host !== p.host || n.id !== p.id || n.until !== p.until && !n.stops || n.plan !== p.plan || n.least !== PRIZES.least || !same(n.prizes, p.prizes)) { if (p.want !== 'off') { p.why = 'other'; this.wishes(p, 'off') } }
     else if (p.want === 'draft') { this.log('prize', 'a pot of', p.n.pot / 1e9); p.why = ''; this.wishes(p, 'open') }
+    // Nobody but us puts somebody on the list, in our order. If there is anybody else on it, it is not our list.
+    if (n.players.some((a, i) => a.key !== p.players[i]?.key || a.wallet !== p.players[i].wallet) && p.want !== 'off') { this.log('trouble', `others are on the list of ${p.at}`); p.why = 'other'; this.wishes(p, 'off') }
     if (was && was !== n.state) this.log('prize', n.state)
   }
+  // Is the result that lies there the one we have sent?
+  ours(p) { return !!p.ranks && p.n.result === p.result && same(p.n.winners.map(w => [w.key, w.place]), p.ranks.map(r => [r.key, r.place])) }
   ends(p) { p.over = this.clock(); this.log('prize', 'a pot is done'); this.writes() }
   wishes(p, want) { if (p.want === want) return; p.want = want; p.next = p.rest = p.tries = 0; this.writes(); this.soon() }
 
   // ---- What is done next ----
   // Everything follows from the wish and from what lies there. One thing after the other for each pot; what fails is tried again, later and later.
-  async acts(p, now = this.clock()) {
+  async acts(p, now = this.time) {
     const { n, host, at: night } = p, server = this.me
-    if (!n || p.odd || p.gone || p.over || p.busy || now < p.rest || p.slot < (p.from ?? 0)) return
-    const is = phase(n, now - CLOCK), born = n.born
+    if (!n || p.odd || p.gone || p.over || p.busy || this.clock() < p.rest || p.slot < (p.from ?? 0)) return
+    const is = phase(n, now - CLOCK), born = n.born, may = this.config?.server === server
+    for (const [slot, c] of p.claims) if (!c.busy) this.brings(p, slot, c)
     if (is === 'late') return this.does(p, 'refund', [say.refund({ night, host })])
     if (n.state === 'result') {
+      // A result from the key before this one, and not the one we know of: who changes the key wants such a pot to go back, and that can be done for as long as it waits.
+      if (!this.ours(p) && now < n.stopUntil) {
+        if (!p.strange) this.log('trouble', `a result that did not come from here: ${p.at}`); p.strange = true
+        if (may && n.resultBy !== server && now < n.stopUntil - EDGE) return this.does(p, 'off', [say.callOff({ server, night, born, host })])
+      }
       if (is === 'over') return this.does(p, 'close', [say.close({ night, host })])
       // Everybody with a wallet gets theirs for itself: if it does not work for one of them, it still does for the others.
       if (is === 'pay') { const open = n.winners.filter(w => !w.paid && w.wallet && (p.fails[w.slot] ?? 0) < 6); if (open.length) return this.does(p, 'pay', ...open.map(w => Object.assign([say.pay({ night, slot: w.slot, to: w.key })], { slot: w.slot }))) }
       return
     }
+    // Too late to be in in time, and not late enough to go back. And with another key in the settings there is nothing for us to do.
+    if (!may || now > n.until - EDGE) return
     if (p.want === 'off' || p.want === 'result' && n.state === 'open') { if (now > born + CLOCK) return this.does(p, 'off', [say.callOff({ server, night, born, host })]); return }
     if (p.want === 'start' && n.state === 'open') {
+      if (n.least > p.players.length) return
       const add = p.players.filter(a => !n.players.some(b => b.key === a.key)).slice(0, min(MOST.atOnce, MOST.players - n.players.length)), start = say.start({ server, night, born })
       if (!add.length) return this.does(p, 'start', [start])
       const adds = say.add({ server, night, born, players: add.map(({ key, wallet }) => ({ key, wallet })) })
       return this.does(p, 'add', n.players.length + add.length >= p.players.length ? [adds, start] : [adds])
     }
     if (p.want === 'result') {
+      // First it is written down. Whoever forgets a result cannot send it again if a host stops it.
+      if (!this.kept && !this.writes()) return
       const list = p.ranks.map(({ key, place }) => ({ who: n.players.findIndex(a => a.key === key), place }))
       if (!list.length || list.some(k => k.who < 0)) { this.log('trouble', 'a result that does not fit its list'); this.wishes(p, 'off'); return }
       return this.does(p, 'result', [say.result({ server, night, born, stops: n.stops, ranks: list, result: p.result })])
@@ -164,11 +193,11 @@ export class Prizes {
     for (const p of due) this.acts(p).catch(e => this.log('trouble', 'prizes: ' + e.message))
   }
   again(p, now) {
-    const { n, want } = p
+    const { n, want } = p, time = this.time
     if (!n) return p.sending || now - p.made < 60 ? HOT : CALM
     if (n.state !== 'result') return want === 'open' || want === 'start' && n.state === 'started' ? CALM : HOT
-    if (now < n.stopUntil) return n.stopUntil - now < 15 ? HOT : CALM
-    return n.winners.some(w => !w.paid && w.wallet) && !p.tired ? CALM : n.winners.every(w => w.paid) || now < n.stopUntil + 300 ? CALM : COLD
+    if (time < n.stopUntil + CLOCK) return n.stopUntil - time < 15 ? HOT : CALM
+    return n.winners.some(w => !w.paid && w.wallet) && !p.tired ? CALM : n.winners.every(w => w.paid) || time < n.stopUntil + 300 ? CALM : COLD
   }
   begins() { this.running = true; this.soon() }
   soon() { if (!this.running) return; clearTimeout(this.#bell); this.#bell = setTimeout(() => this.rounds(), 50); this.#bell.unref() }
@@ -228,7 +257,7 @@ export class Prizes {
       if (!(purse?.owner === SYSTEM && purse.lamports >= need)) return { no: 'too little', need, has: purse?.lamports ?? 0 }
       if (!again) {
         const id = String(randomBytes(8).readBigUInt64LE())
-        p = this.adds({ at: await nightAt(host, id), id, host, prizes, plan, until: floor(now) + PRIZES.long, want: 'draft', made: now, token, home })
+        p = this.adds({ at: await nightAt(host, id), id, host, prizes, plan, until: floor(this.time) + PRIZES.long, want: 'draft', made: now, token, home })
         // The one before may be signed already. If it comes after all, it goes back.
         if (had) { had.token = null; this.wishes(had, 'off') }
         this.made.push({ host, home, at: now }); this.writes()
@@ -265,7 +294,7 @@ export class Prizes {
     const list = [...p.players]
     for (const { who, key, ticket } of players) {
       const wallet = this.wallet(key) ?? null, one = wallet ?? (isAddress(ticket) ? ticket : null)
-      if (!one || one === p.at || one === SYSTEM || list.length >= MOST.players || list.some(a => a.key === one || a.who === who)) continue
+      if (!one || [p.at, SYSTEM, this.me].includes(one) || list.length >= MOST.players || list.some(a => a.key === one || a.who === who)) continue
       list.push({ who, key: one, wallet: !!wallet })
     }
     if (list.length < PRIZES.least) return { no: 'few', n: list.length }
@@ -283,26 +312,26 @@ export class Prizes {
 
   // How it stands, for everybody. What is not known is not said: `known` is false when the chain has been silent for a while.
   look({ night: token }) {
-    const p = this.of(token), now = this.clock()
+    const p = this.of(token), now = this.clock(), time = this.time
     if (!p) return { pot: null }
     p.heard = now
     const { n, want, over, prizes, why, sending, players } = p, known = now - p.seen < PRIZES.known && !p.odd, back = want === 'off'
-    const is = !n ? back ? over ? 'back' : 'off' : over ? 'none' : sending ? 'sent' : 'draft' : over ? n.state === 'result' ? 'over' : back ? 'back' : 'gone' : n.state === 'result' ? phase(n, now) === 'over' ? 'over' : phase(n, now) : back ? 'off' : want === 'result' ? 'ranks' : n.state === 'started' ? 'on' : want
-    return { pot: { is, known, why, prizes, sum: prizes.reduce((a, b) => a + b, 0), at: p.at, list: n && n.state !== 'open' ? players.filter(a => n.players.some(b => b.key === a.key)).map(a => a.who) : [], ...n?.state === 'result' && { pays: n.stopUntil, take: n.takeUntil, won: n.winners.map(w => ({ who: players.find(a => a.key === w.key)?.who ?? null, place: w.place, sum: w.sum, paid: w.paid || over > 0, wallet: w.wallet })) } } }
+    const is = !n ? back ? over ? 'back' : 'off' : over ? 'none' : sending ? 'sent' : 'draft' : over ? n.state === 'result' ? 'over' : back ? 'back' : 'gone' : n.state === 'result' ? phase(n, time) === 'over' ? 'over' : phase(n, time) : back ? 'off' : want === 'result' ? 'ranks' : n.state === 'started' ? 'on' : want
+    return { pot: { is, known, why, prizes, sum: prizes.reduce((a, b) => a + b, 0), at: p.at, list: n && n.state !== 'open' ? players.filter(a => n.players.some(b => b.key === a.key)).map(a => a.who) : [], ...n?.state === 'result' && { pays: this.here(n.stopUntil), take: this.here(n.takeUntil), won: n.winners.map(w => ({ who: players.find(a => a.key === w.key)?.who ?? null, place: w.place, sum: w.sum, paid: w.paid || over > 0, wallet: w.wallet })) } } }
   }
   // What waits for this browser, perhaps for days.
   async mine({ key, ticket }) {
-    const wallet = this.wallet(key), now = this.clock()
-    return { wallet: !!wallet, won: [...this.pots.values()].filter(p => p.n?.state === 'result' && !p.over && phase(p.n, now) !== 'over').flatMap(p => p.n.winners.filter(w => w.key === (w.wallet ? wallet : ticket)).map(({ slot, place, sum, paid, wallet }) => ({ night: p.at, slot, place, sum, paid, wallet, pays: p.n.stopUntil, take: p.n.takeUntil }))) }
+    const wallet = this.wallet(key), now = this.time
+    return { wallet: !!wallet, won: [...this.pots.values()].filter(p => p.n?.state === 'result' && !p.over && phase(p.n, now) !== 'over').flatMap(p => p.n.winners.filter(w => w.key === (w.wallet ? wallet : ticket)).map(({ slot, place, sum, paid, wallet }) => ({ night: p.at, slot, place, sum, paid, wallet, pays: this.here(p.n.stopUntil), take: this.here(p.n.takeUntil) }))) }
   }
   // A prize of a ticket: the page signs with the ticket, the referee pays the fee and sends it. One prize of a night for one wallet.
   claimed({ key, night, slot, ticket }) {
-    const p = this.pots.get(night), w = p?.n?.winners[slot], to = this.wallet(key), now = this.clock()
-    if (!w || w.wallet || w.key !== ticket) return { no: 'nonsense' }
+    const p = this.pots.get(night), w = p?.n?.winners[slot], to = this.wallet(key), now = this.time
+    if (!w || w.wallet || w.key !== ticket || ticket === this.me) return { no: 'nonsense' }
     if (!to) return { no: 'no wallet' }
     if (w.paid) return { no: 'already paid' }
     if (now < p.n.stopUntil + CLOCK) return { no: 'too early' }
-    if (phase(p.n, now) !== 'pay') return { no: 'too late' }
+    if (now > p.n.takeUntil - EDGE || phase(p.n, now) !== 'pay') return { no: 'too late' }
     if (p.n.winners.some(x => x.key === to) || Object.entries(p.went).some(([s, a]) => +s !== slot && a === to && p.n.winners[s].paid)) return { no: 'one each' }
     return { p, to }
   }
@@ -311,25 +340,40 @@ export class Prizes {
     if (!this.spares(home)) return { no: 'busy' }
     try { const { blockhash } = await this.chain.newest(this.#from || undefined), claim = { winner, night, slot, to }; return { tx: base64(transaction({ payer: this.me, steps: [say.claim(claim)], blockhash })), claim: { ...claim, payer: this.me } } } catch { return { no: 'quiet' } }
   }
-  async pays({ key, tx: text }) {
+  // The referee pays the fee for somebody it does not know, so this is looked at twice: the paper is this one claim and nothing else, signed by who
+  // has won; and the night is read again, just now. For each prize there is one on its way, until it is certain how that ended.
+  async pays({ key, tx: text }, home) {
     let c = null, t; try { c = readClaim(t = bytes(text)) } catch { /* then it is none */ }
-    if (!c || c.payer !== this.me || !signs(c.winner, c.message, readTransaction(t).signatures[signers(t).indexOf(c.winner)])) return { no: 'nonsense' }
-    const { no, p, to } = this.claimed({ key, night: c.night, slot: c.slot, ticket: c.winner }); if (no) return { no }
-    if (to !== c.to) return { no: 'other wallet' }
+    if (!c || c.payer !== this.me || c.winner === this.me || !signs(c.winner, c.message, c.signatures[1])) return { no: 'nonsense' }
+    const asks = () => { const a = this.claimed({ key, night: c.night, slot: c.slot, ticket: c.winner }); return a.no || a.to === c.to ? a : { no: 'other wallet' } }, { no, p } = asks(); if (no) return { no }
     if (p.claims.has(c.slot) || (p.fails[c.slot] ?? 0) > 30) return { no: 'busy' }
-    p.claims.add(c.slot)
+    if (!this.spares(home)) return { no: 'busy' }
+    const claim = { busy: true, tx: null, until: 0 }; p.claims.set(c.slot, claim)
     try {
-      const { until } = await this.chain.newest(), r = await this.chain.send(this.seals(t), until)
-      p.next = 0; this.soon()
-      if (r.how !== 'done') { p.fails[c.slot] = (p.fails[c.slot] ?? 0) + 1; this.log('prize', 'claim', r.how, trouble(r.err) ?? ''); return { no: r.how === 'refused' ? trouble(r.err) ?? 'refused' : 'slow' } }
-      p.from = max(p.from ?? 0, r.slot); p.went[c.slot] = to; p.n = { ...p.n, winners: p.n.winners.map(w => w.slot === c.slot ? { ...w, paid: true } : w) }; this.writes()
-      return { paid: true }
-    } catch { return { no: 'quiet' } } finally { p.claims.delete(c.slot) }
+      await this.looks([p])
+      const { no } = p.odd || p.gone || p.over || p.slot < (p.from ?? 0) ? { no: 'quiet' } : asks(), { until } = no ? {} : await this.chain.newest(this.#from || undefined)
+      if (no) { p.claims.delete(c.slot); return { no } }
+      Object.assign(claim, { tx: this.seals(t), until }); this.writes()
+    } catch { p.claims.delete(c.slot); return { no: 'quiet' } }
+    return this.brings(p, c.slot, claim)
   }
-  // For the health page. No address and no sum of anybody.
+  // Nobody can say how it ended? Then it stays the one for this prize, and the same paper goes out again (acts), until it is in or too old.
+  async brings(p, slot, claim) {
+    claim.busy = true
+    try {
+      const r = await this.chain.send(claim.tx, claim.until)
+      p.next = 0; this.soon()
+      if (r.how === 'not known') return { no: 'slow' }
+      p.claims.delete(slot)
+      if (r.how !== 'done') { p.fails[slot] = (p.fails[slot] ?? 0) + 1; this.log('prize', 'claim', r.how, trouble(r.err) ?? ''); this.writes(); return { no: r.how === 'refused' ? trouble(r.err) ?? 'refused' : 'slow' } }
+      p.from = max(p.from ?? 0, r.slot); p.went[slot] = readClaim(claim.tx)?.to; p.n &&= { ...p.n, winners: p.n.winners.map(w => w.slot === slot ? { ...w, paid: true } : w) }; this.writes()
+      return { paid: true }
+    } finally { claim.busy = false }
+  }
+  // For the health page. No address and no sum of anybody. `stopped`: pots whose host has stopped a result; `strange`: with one that did not come from here.
   counts() {
-    const fresh = this.clock() - this.at < 900
-    return { on: true, chain: this.chain.why || 'answers', key: fresh ? !!this.config && this.config.server === this.me : null, balance: fresh ? this.purse >= PRIZES.poor ? 'enough' : 'low' : null, open: [...this.pots.values()].filter(p => !p.over && p.n).length, paid: this.config ? this.config.paid / 1e9 : null, prizes: this.config?.prizes ?? null }
+    const fresh = this.clock() - this.at < 900, open = [...this.pots.values()].filter(p => !p.over && p.n)
+    return { on: true, chain: this.chain.why || 'answers', key: fresh ? !!this.config && this.config.server === this.me : null, balance: fresh ? this.purse >= PRIZES.poor ? 'enough' : 'low' : null, kept: !!this.file && this.kept, open: open.length, stopped: open.filter(p => p.n.stops).length, strange: open.filter(p => p.strange).length, paid: this.config ? Number(this.config.paid) / 1e9 : null, prizes: this.config ? Number(this.config.prizes) : null }
   }
 }
 

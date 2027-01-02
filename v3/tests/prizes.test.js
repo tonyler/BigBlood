@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { base64, bytes, unbase58 } from '../src/game/chain.js'
 import { PROGRAM, claimToSign, readNight, readTransaction, say, transaction } from '../src/game/pot.js'
 import { PRIZES, Prizes, keyOf, opens, ranks } from '../server/prizes.js'
-import { Drawer, address, puts, secret } from './purses.js'
+import { DEPOSIT, Drawer, address, puts, secret } from './purses.js'
 
 const SERVER = secret(1), HOST = secret(2), H = address(HOST), PLAN = '07'.repeat(32), key = n => String(n).padStart(32, '0'), ticket = n => address(secret(100 + n)), rest = () => new Promise(r => setImmediate(r))
 function desk(more = {}) {
@@ -73,6 +73,65 @@ test('a host who stops a result hears the same again, and after three times it s
   // Also long after: a stopped result puts off the day on which the pot runs out.
   const e = desk(), { paper: q } = await e.opens(); await e.starts(THREE); await e.runs(6); e.now = q.until - 100; await e.ends([['a', 1]]); await e.runs(6); await e.chain.send(puts(transaction({ payer: H, steps: [say.stop({ host: H, night: q.night, stops: 0 })], blockhash: PROGRAM }), HOST)); await e.runs(14); assert.equal(e.is(), 'wait')
 })
+const stops = (d, night, n) => d.chain.send(puts(transaction({ payer: H, steps: [say.stop({ host: H, night, stops: n })], blockhash: PROGRAM }), HOST))
+const inFolder = async f => { const folder = mkdtempSync(join(tmpdir(), 'pots-')); try { await f(folder) } finally { rmSync(folder, { recursive: true }) } }
+const won = async (more = {}) => { const d = desk(more), { paper } = await d.opens(); await d.starts(THREE); await d.runs(6); await d.ends([['a', 5], ['b', 9]]); await d.runs(6); return { d, paper } }
+test('a result is on the disk before it is sent, and is watched over a restart for as long as it can be stopped', () => inFolder(async folder => {
+  const file = join(folder, 'pots.json'), d = desk({ folder }), { paper } = await d.opens(), send = d.chain.send.bind(d.chain); let seen = null
+  d.chain.send = (tx, until) => { if (d.p.pots.get(paper.night).want === 'result') seen ??= JSON.parse(readFileSync(file, 'utf8')).pots[0]; return send(tx, until) }
+  await d.starts(THREE); await d.runs(6); await d.ends([['a', 5], ['b', 9]]); await d.runs(6); assert.equal(seen.want, 'result'); assert.deepEqual(seen.ranks.map(r => r.place), [1, 2]); assert.equal(d.p.counts().stopped, 0); d.p.stops()
+  // Stopped while nobody was there, and stopped again with one second left of the wait, which is four times as long by now.
+  await stops(d, paper.night, 0); let e = desk({ folder, old: { now: d.now + 200, chain: d.chain } }); await e.runs(10, null); let n = d.chain.nights.get(paper.night); assert.equal(n.state, 2); assert.equal(n.stops, 1); assert.equal(n.stop - n.born > 1200, true); assert.equal(e.p.counts().stopped, 1); assert.ok(e.log.some(l => l.startsWith('trouble') && l.includes('stopped a result'))); e.p.stops()
+  e = desk({ folder, old: { now: n.stop - 1, chain: d.chain } }); await stops(e, paper.night, 1); await e.runs(10, null); n = d.chain.nights.get(paper.night); assert.equal(n.state, 2); assert.equal(n.stops, 2); assert.deepEqual(n.won.map(w => w.place), [1, 2])
+  assert.equal(d.kinds().filter(k => k === 'result').length, 3)
+}))
+test('what cannot be written down is not sent: it waits for the disk, and the health page says so', () => inFolder(async folder => {
+  const d = desk({ folder }); await d.opens(); await d.starts(THREE); await d.runs(6); assert.equal(d.p.counts().kept, true); const { file } = d.p; d.p.file = join(folder, 'no', 'pots.json')
+  await d.ends([['a', 5]]); await d.runs(20); assert.ok(!d.kinds().includes('result')); assert.equal(d.p.counts().kept, false); assert.equal(d.is(), 'ranks'); assert.equal(d.log.filter(l => l.startsWith('trouble the pots')).length, 1, 'said once'); d.p.file = file; await d.runs(8); assert.equal(d.is(), 'wait'); assert.equal(d.p.counts().kept, true)
+}))
+test('all goes by the clock of the chain, however wrong it is', async () => {
+  for (const skew of [-900, -40, 40, 900]) {
+    const d = desk(); d.chain.skew = skew; d.wallets[key(3)] = address(secret(3)); d.wallets[key(4)] = address(secret(4)); const { paper } = await d.opens(); assert.equal(paper.until, Math.floor(d.now - 6 + skew) + 86400); d.wallets[key(4)] = undefined
+    await d.starts(THREE); await d.runs(8); await d.ends([['a', 5], ['b', 9]]); await d.runs(6); const { pot } = d.p.look({ night: 'n1' }); assert.ok(Math.abs(pot.pays - d.now - 300) < 12, 'said in our time'); d.wallets[key(4)] = address(secret(4))
+    const take = () => d.p.hears({ do: 'take', key: key(4), ticket: ticket(2), night: paper.night, slot: 0 }, 'Ben', 'b'); await d.runs(280); assert.equal((await take()).no, 'too early'); await d.runs(30); assert.ok((await take()).tx); assert.equal(d.chain.has(address(secret(3))), 3e8); assert.equal(d.chain.sent.filter(s => s.err).length, 0, 'nothing too early, nothing too late')
+  }
+  // No clock, no deeds; and nothing is sent when it could come in too late.
+  const d = desk(); await d.opens(); await d.starts(THREE); await d.runs(6); const ticks = d.chain.ticks; d.chain.ticks = () => null; await d.ends([['a', 1]]); await d.runs(10); assert.ok(!d.kinds().includes('result')); d.chain.ticks = ticks; d.now = d.chain.nights.values().next().value.until - 10; await d.runs(8); assert.ok(!d.kinds().includes('result')); await d.runs(20); assert.ok(d.kinds().includes('refund')); assert.equal(d.chain.sent.filter(s => s.err).length, 0)
+})
+test('for each prize of a ticket one paper is on its way, and the referee pays only for the winner', async () => {
+  const { d, paper } = await won(), two = address(secret(4)); d.wallets[key(4)] = two; await d.runs(320)
+  const take = (more = {}) => d.p.hears({ do: 'take', key: key(4), ticket: ticket(2), night: paper.night, slot: 0, ...more }, 'Ben', 'b' + Math.random()), took = (tx, k = 4) => d.p.hears({ do: 'took', key: key(k), tx: base64(tx) }, 'Ben', 'b' + Math.random()), count = () => d.chain.sent.length, { tx, claim } = await take(), good = puts(bytes(tx), secret(102)), had = count()
+  const made = (c, more = {}, ...also) => transaction({ payer: claim.payer, steps: [say.claim({ ...claim, ...c }), ...also], blockhash: readTransaction(bytes(tx)).blockhash, ...more })
+  for (const [why, bad] of [['the referee as the winner', made({ winner: address(SERVER) })], ['signed by somebody else', (() => { const t = puts(made({ winner: ticket(3) }), secret(103)), b = bytes(tx); b.set(t.subarray(65, 129), 65); return b })()], ['a step more', puts(made({}, {}, say.claim({ ...claim, slot: 1 })), secret(102))], ['somebody else pays', puts(made({}, { payer: ticket(2) }), secret(102))], ['another slot', puts(made({ slot: 1 }), secret(102))], ['another night', puts(made({ night: H }), secret(102))]]) assert.equal((await took(bad)).no, 'nonsense', why)
+  assert.equal((await took(puts(made({ to: H }), secret(102)))).no, 'other wallet'); assert.equal(count(), had)
+  // Two at the same moment, and then the chain says nothing for a while. It is the first paper that goes in, not another one.
+  d.chain.slow = 40; const silent = took(good), second = await took(good); assert.equal(second.no, 'busy'); for (let i = 0; i < 4; i++) await rest(); d.chain.silent = true; assert.equal((await silent).no, 'slow'); assert.equal((await took(good)).no, 'busy'); d.chain.silent = false; assert.equal((await took(puts(bytes((await take()).tx), secret(102)))).no, 'busy'); assert.equal(count(), had)
+  d.chain.slow = 0; await d.runs(70); assert.equal(d.chain.has(two), 5e8); assert.equal(count(), had + 1); assert.equal((await took(good)).no, 'already paid')
+  // Too old is over, and then there can be another.
+  const e = (await won()).d, [night] = e.chain.nights.keys(); e.wallets[key(4)] = two; await e.runs(320); const go = async () => e.p.hears({ do: 'took', key: key(4), tx: base64(puts(bytes((await e.p.hears({ do: 'take', key: key(4), ticket: ticket(2), night, slot: 0 }, '', 'b')).tx), secret(102))) }, '', 'b'), { send } = e.chain
+  e.chain.send = async () => ({ how: 'old' }); assert.equal((await go()).no, 'slow'); e.chain.send = send; assert.deepEqual(await go(), { paid: true })
+})
+test('the night is read again before a claim is paid for', async () => {
+  const { d, paper } = await won(); d.wallets[key(4)] = address(secret(4)); await d.runs(320); const { tx } = await d.p.hears({ do: 'take', key: key(4), ticket: ticket(2), night: paper.night, slot: 0 }), took = () => d.p.hears({ do: 'took', key: key(4), tx: base64(puts(bytes(tx), secret(102))) }), had = d.chain.sent.length
+  const n = d.chain.nights.get(paper.night); n.won[0].paid = true; n.left -= 5e8; assert.equal((await took()).no, 'already paid'); n.won[0].paid = false; n.left += 5e8; await d.runs(10); d.chain.silent = true; assert.equal((await took()).no, 'quiet'); assert.equal(d.chain.sent.length, had); d.chain.silent = false; await d.runs(70); assert.deepEqual(await took(), { paid: true })
+})
+test('a paper on its way is not forgotten over a restart', () => inFolder(async folder => {
+  const { d, paper } = await won({ folder }); d.wallets[key(4)] = address(secret(4)); await d.runs(320); const { tx } = await d.p.hears({ do: 'take', key: key(4), ticket: ticket(2), night: paper.night, slot: 0 }), good = { do: 'took', key: key(4), tx: base64(puts(bytes(tx), secret(102))) }, { send } = d.chain
+  d.chain.send = async () => ({ how: 'not known' }); assert.equal((await d.p.hears(good)).no, 'slow'); d.p.stops(); const e = desk({ folder, old: { now: d.now + 5, chain: d.chain, wallets: d.wallets } }); await e.runs(2, null); assert.equal((await e.p.hears(good)).no, 'busy'); d.chain.send = send; await e.runs(12, null); assert.equal(d.chain.has(address(secret(4))), 5e8)
+}))
+test('a changed key brings back a pot whose result did not come from here, and leaves alone what did', () => inFolder(async folder => {
+  const NEW = secret(8), old = address(SERVER), fresh = (d, more) => { const e = { now: d.now + 20, log: [] }; d.chain.clock = () => e.now; d.chain.purses.set(address(NEW), 1e9); e.p = new Prizes({ key: NEW, chain: d.chain, clock: () => e.now, folder, log: (...a) => e.log.push(a.join(' ')) }); e.runs = async s => { for (let t = 0; t < s; t += 2) { e.now += 2; await e.p.turn(); for (let i = 0; i < 12; i++) await rest() } }; return e }
+  const d = desk({ folder }), { paper } = await d.opens(); await d.starts(THREE); await d.runs(6); const lies = d.chain.nights.get(paper.night)
+  await d.chain.send(puts(transaction({ payer: old, steps: [say.result({ server: old, night: paper.night, born: lies.born, stops: 0, ranks: [{ who: 2, place: 1 }], result: PLAN })], blockhash: PROGRAM }), SERVER)); await d.runs(10); assert.equal(d.p.counts().strange, 1); assert.ok(d.chain.nights.size, 'the same key cannot'); d.p.stops()
+  d.chain.config.server = address(NEW); const e = fresh(d); await e.runs(10); assert.equal(d.chain.nights.size, 0); assert.equal(d.chain.has(H), 9e9 - 5000)
+  rmSync(join(folder, 'pots.json')); const { d: f } = await won({ folder }); f.p.stops(); f.chain.config.server = address(NEW); const g = fresh(f); await g.runs(10); assert.equal(f.chain.nights.size, 1); assert.equal(g.p.counts().strange, 0)
+}))
+test('a list with others on it does not start, nor one that grew while it was open', async () => {
+  for (const early of [true, false]) {
+    const d = desk(), { paper } = await d.opens(), lies = d.chain.nights.get(paper.night); if (!early) await d.starts(THREE); lies.players.push({ key: ticket(9), wallet: false }); if (early) await d.runs(4); await d.runs(30); assert.ok(!d.kinds().some(k => k.includes('start')), d.kinds().join()); assert.equal(d.chain.nights.size, 0); assert.equal(d.chain.has(H), 9e9 - 5000)
+  }
+  const d = desk(); await d.opens(); d.wallets[key(3)] = address(SERVER); assert.deepEqual(await d.starts([THREE[0], { ...THREE[1], ticket: address(SERVER) }]), { no: 'few', n: 0 }, 'the referee does not play')
+})
 test('nobody with a point: the pot goes back', async () => { const d = desk(); await d.opens(); await d.starts(THREE); await d.runs(6); assert.deepEqual(await d.ends([['a', 0], ['x', 9]]), { ok: 0 }); await d.runs(30); assert.equal(d.is(), 'back'); assert.equal(d.chain.has(H), 9e9 - 5000) })
 test('a valley that fell silent, and a pot nobody finished: it goes back', async () => {
   const d = desk(); await d.opens(); await d.starts(THREE); await d.runs(6); await d.runs(140, null); assert.equal(d.chain.nights.size, 0); assert.equal(d.chain.has(H), 9e9 - 5000)
@@ -89,7 +148,7 @@ test('the chain is silent in between: nothing untrue is said, and all follows wh
 })
 test('a paper that comes late for other prizes goes back', async () => {
   const d = desk(), a = await d.make(), b = await d.make({ prizes: [1e8] }); assert.notEqual(a.paper.night, b.paper.night); await d.chain.send(puts(bytes(a.tx), HOST)); await d.made(puts(bytes(b.tx), HOST)); await d.runs(20)
-  assert.equal(d.is(), 'open'); assert.equal(d.p.look({ night: 'n1' }).pot.sum, 1e8); assert.equal(d.chain.nights.size, 1); assert.equal(d.chain.has(H), 9e9 - 1e8 - 1.25e7 - 10000)
+  assert.equal(d.is(), 'open'); assert.equal(d.p.look({ night: 'n1' }).pot.sum, 1e8); assert.equal(d.chain.nights.size, 1); assert.equal(d.chain.has(H), 9e9 - 1e8 - DEPOSIT - 10000)
   // A draft nobody signs is forgotten.
   const e = desk(); await e.make(); await e.runs(320); assert.equal(e.is(), 'none'); await e.runs(200); assert.equal(e.p.pots.size, 0)
 })
@@ -100,7 +159,7 @@ test('after a restart a pot with a result is finished, and one without goes back
     const text = readFileSync(join(folder, 'pots.json'), 'utf8'); assert.ok(!text.includes('home') && !text.includes(key(2)), 'neither addresses of houses nor the secret numbers of browsers')
     const e = desk({ folder, old: { now: d.now + 100, chain: d.chain, wallets: d.wallets } }); await e.runs(8, null); assert.equal((await e.p.hears({ do: 'mine', ticket: ticket(2) })).won[0].sum, 5e8)
     const f = desk({ folder: folder + '/x' }); assert.equal(f.p.pots.size, 0)
-    const g = mkdtempSync(join(tmpdir(), 'pots-')); const h = desk({ folder: g }); await h.opens(); await h.starts(THREE); await h.runs(6); h.p.stops(); const i = desk({ folder: g, old: { now: h.now + 60, chain: h.chain } }); i.chain.purses.set(H, 0); await i.runs(30, null); assert.equal(i.chain.nights.size, 0); assert.equal(i.chain.has(H), 1e9 + 1.25e7); rmSync(g, { recursive: true })
+    const g = mkdtempSync(join(tmpdir(), 'pots-')); const h = desk({ folder: g }); await h.opens(); await h.starts(THREE); await h.runs(6); h.p.stops(); const i = desk({ folder: g, old: { now: h.now + 60, chain: h.chain } }); i.chain.purses.set(H, 0); await i.runs(30, null); assert.equal(i.chain.nights.size, 0); assert.equal(i.chain.has(H), 1e9 + DEPOSIT); rmSync(g, { recursive: true })
     writeFileSync(join(folder, 'pots.json'), '{"pots":[{}]}'); const j = desk({ folder }); assert.equal(j.p.pots.size, 0); assert.ok(readdirSync(folder).some(f => f.includes('.broken-')))
   } finally { rmSync(folder, { recursive: true }) }
 })
