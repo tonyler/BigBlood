@@ -80,6 +80,8 @@ export class FetchPart {
   }
   // By how many goals, for the best list; and how much of it is over.
   get time() { const s = this.round?.match.score, { team } = this.o ?? {}; return s ? max(0, s[team] - s[1 - team]) : 0 }
+  // The same for both teams, less than nothing for who is behind.
+  get margin() { const s = this.round?.match.score, { team } = this.o ?? {}; return s ? s[team] - s[1 - team] : 0 }
   get far() { const m = this.round?.match; return !m || m.phase === 'off' ? 0 : m.over ? 1 : min(0.99, m.golden ? 0.95 : 1 - m.left / LONG) }
   get kart() { return this.map?.buggies ? this.buggy : null }
   karts() { return this.kart ? [this.kart] : [] }
