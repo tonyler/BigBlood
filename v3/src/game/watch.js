@@ -47,7 +47,7 @@ export class Watch {
     this.back = 2.2           // how far behind there is room
     this.tight = 0            // 1 where there is none
     this.facing = 0           // which way the dog looks while it is dressed
-    this.turn = 0; this.near = 0
+    this.turn = 0; this.near = 0; this.aim = 0.6; this.goal = null; this.share = 0.47
     this.bank = 0
     this.wide = 0; this.mid = [0, 0, 0]   // a tumbling dog is followed loosely, and from farther off
     this.x = this.eye = this.z = this.yaw = this.pitch = this.roll = 0
@@ -55,15 +55,33 @@ export class Watch {
     this.clock = 0; this.pace = 0; this.steady = 0; this.drift = 0; this.lean = 0
     this.dip = 0; this.dipping = 0; this.fall = 0; this.was = null
   }
-  // Pick a side with the sun on the face and nothing in between.
+  // The eye before a dog that looks towards `facing`, `far` from it, `high` over the floor and moved aside, so the dog stands
+  // beside the shop's screen and not behind it. Curtains hang before walls and nobody bumps into them: so it keeps AIR from
+  // all that is solid. Last comes how good the place is: how much room there is, back and aside, and that nothing is in between.
+  before(walker, facing, far, high, pitch = -0.07) {
+    const AIR = 0.38, face = facing + PI, d = [-sin(face) * cos(pitch), -sin(pitch), cos(face) * cos(pitch)], from = [walker.x, high, walker.z]
+    const aside = (0.17 * far + 0.02) * clamp(this.aspect ?? 1.8, 1, 2.6) * this.share / 0.47
+    const back = room(this.walls, ...from, ...d, far + AIR), clear = max(min(back, 0.5), min(far, back - AIR)), at = from.map((v, i) => v + d[i] * clear)
+    const wide = free(this.walls, ...at, cos(face), 0, sin(face), aside + AIR), side = clamp(wide - AIR, 0, aside)
+    const eye = [at[0] + side * cos(face), at[1], at[2] + side * sin(face)], to = from.map((v, i) => v - eye[i]), l = hypot(...to), sight = l - 0.5
+    return [...eye, clear / far + side / aside + 2 * min(1, free(this.walls, ...eye, ...to.map(v => v / l), sight, 0.3) / sight)]
+  }
+  // Pick a side with nothing in between, and of those the one with the sun on the face.
   open(walker) {
-    this.dressing = true; this.turn = 0; this.near = 0
+    this.dressing = true; this.turn = 0; this.near = 0; this.aim = 0.6; this.goal = null
     let best = -9
     for (let k = 0; k < 16; k++) {
-      const yaw = SUNNY + k * PI / 8, clear = room(this.walls, walker.x, walker.foot + 0.7, walker.z, sin(yaw), 0.06, -cos(yaw), 2.2)
-      const score = clear * 1.5 + cos(yaw - SUNNY)
+      const yaw = SUNNY + k * PI / 8, score = this.before(walker, yaw, 2, walker.foot + 0.7)[3] * 9 + cos(yaw - SUNNY)
       if (score > best) { best = score; this.facing = yaw }
     }
+  }
+  // Before the mirror: the dog turns round to show its back, 1, or its face, 0, the short way; and the eye goes to what is
+  // chosen there, so near and so high, see `sight` in closet.js.
+  turns(back) { const to = back * (PI - 0.5); this.goal = to + 2 * PI * Math.round((this.turn - to) / (2 * PI)) }
+  sees([near, aim], dt) {
+    const k = min(1, dt * 6)
+    this.near += (near * this.dressing - this.near) * k; this.aim += (aim - this.aim) * k
+    if (this.goal !== null) { this.turn += (this.goal - this.turn) * k; if (abs(this.goal - this.turn) < 0.01) this.goal = null }
   }
   // Seen from outside at all, so the dog is drawn instead of its paws. With its back to a wall
   // there is no room behind it, and one looks out of its own eyes.
@@ -116,16 +134,15 @@ export class Watch {
       pitch += (tilt - pitch) * o
     }
     if (f > 0) {
-      const face = this.facing + PI + this.turn, [dx, dy, dz] = look(face, -0.07 + 0.03 * this.near), far = 2.15 - 0.95 * this.near, high = walker.foot + 0.60 + 0.24 * this.near, side = (0.17 * far + 0.02) * clamp(this.aspect ?? 1.8, 1, 2.2)
-      const clear = room(this.walls, walker.x, high, walker.z, -dx, -dy, -dz, far)
-      const [sx, sy, sz] = this.toward([walker.x - dx * clear, high - dy * clear, walker.z - dz * clear], [walker.x - dx * clear + side * cos(face), high - dy * clear, walker.z - dz * clear + side * sin(face)])
+      const face = this.facing + PI, [sx, sy, sz] = this.before(walker, this.facing, 2.15 - 0.95 * this.near, walker.foot + this.aim, -0.07 + 0.03 * this.near)
       let turn = (face - yaw) % (2 * PI)
       if (turn > PI) turn -= 2 * PI; else if (turn < -PI) turn += 2 * PI
       x += (sx - x) * f; y += (sy - y) * f; z += (sz - z) * f
       yaw += turn * f; pitch += (-0.07 - pitch) * f
     }
-    // The dog turns to its place in front of the mirror, so to say.
-    let swivel = (this.facing - walker.yaw) % (2 * PI)
+    // The dog turns to its place in front of the mirror, so to say, and turns there to be seen from all sides: would the eye
+    // go round it, it would bump into the wall behind.
+    let swivel = (this.facing - this.turn - walker.yaw) % (2 * PI)
     if (swivel > PI) swivel -= 2 * PI; else if (swivel < -PI) swivel += 2 * PI
     this.swivel = swivel * f
     // In a ride the view leans along with it; from outside only a little.
