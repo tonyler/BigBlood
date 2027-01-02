@@ -38,12 +38,18 @@ rules=(
   'state.rs|self.sale = 0;|'
   'state.rs|        self.rent = 0;\n|'
 )
+# Builds the copy as it stands, and puts it through everything.
+builds() { (cd "$weak" && CARGO_TARGET_DIR=$target-weak cargo-build-sbf --manifest-path program/Cargo.toml --features no-log-ix-name >"$target/weak.log" 2>&1); }
+passes() { LAND_SO=$target-weak/deploy/sunvale_land.so cargo test -q -p trials --no-fail-fast >"$target/weak.log" 2>&1; }
+copy() { rm -rf "$weak"; mkdir -p "$weak"; cp -r Cargo.toml Cargo.lock program trials "$weak"; }
+# Untouched it has to pass, or else what follows would mean nothing.
+copy; builds && passes || { echo "FAILS UNTOUCHED"; tail -20 "$target/weak.log"; exit 1; }
+echo "passes untouched"
 missed=0
 for rule in "${rules[@]}"; do
-  rm -rf "$weak"; mkdir -p "$weak"; cp -r Cargo.toml Cargo.lock program trials "$weak"
+  copy
   RULE=$rule perl -0777 -i -pe 'BEGIN { ($f, $a, $b) = split /(?<!\\)\|/, $ENV{RULE}, 3; s/\\\|/|/g, s/\\n/\n/g for $a, $b } $n += s/\Q$a\E/$b/g; END { exit !$n }' "$weak/program/src/${rule%%|*}" || { echo "NOT FOUND $rule"; missed=1; continue; }
-  (cd "$weak" && CARGO_TARGET_DIR=$target-weak cargo-build-sbf --manifest-path program/Cargo.toml --features no-log-ix-name >"$target/weak.log" 2>&1) || { echo "DOES NOT BUILD $rule"; grep -m3 '^error' "$target/weak.log"; continue; }
-  if LAND_SO=$target-weak/deploy/sunvale_land.so cargo test -q -p trials --no-fail-fast >"$target/weak.log" 2>&1; then echo "NOT NOTICED $rule"; missed=1
-  else echo "noticed by $(grep -c ' FAILED$\|^---- ' "$target/weak.log") | $rule"; fi
+  builds || { echo "DOES NOT BUILD $rule"; grep -m3 '^error' "$target/weak.log"; missed=1; continue; }
+  if passes; then echo "NOT NOTICED $rule"; missed=1; else echo "noticed by $(grep -c '^---- ' "$target/weak.log") | $rule"; fi
 done
-rm -rf "$weak"; exit $missed
+rm -rf "$weak"; echo "${#rules[@]} rules"; exit $missed

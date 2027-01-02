@@ -7,6 +7,9 @@ sunvale_land = "4XuKUAU3Sc39LAyc5K2K728X3Gt9vNhr6VHwJGffizfp"
 [programs.devnet]
 sunvale_land = "4XuKUAU3Sc39LAyc5K2K728X3Gt9vNhr6VHwJGffizfp"
 
+[workspace]
+members = ["program"]
+
 [provider]
 cluster = "localnet"
 wallet = "./keys/none.json"

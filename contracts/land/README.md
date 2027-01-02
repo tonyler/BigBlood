@@ -17,6 +17,7 @@ Rust 1.97, Agave 4.5 (`cargo-build-sbf`), Anchor 1.2.2.
     cargo test -p trials
     RUNS=4000 STEPS=400 SEED=7 cargo test -p trials --test hostile chance -- --nocapture
     cargo test -p trials --test cost -- --nocapture
+    anchor idl build -p sunvale_land -o sunvale_land.json
     bash weaken.sh    # takes one rule after the other away; the tests must notice each time
 
 `cargo test -p trials --test papers -- --nocapture` prints what `v3/tests/deeds.test.js` compares with.
