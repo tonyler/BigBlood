@@ -102,7 +102,8 @@ export class Watch {
     let swivel = (this.facing - this.turn - walker.yaw) % (2 * PI)
     if (swivel > PI) swivel -= 2 * PI; else if (swivel < -PI) swivel += 2 * PI
     this.swivel = swivel * f
-    // In a ride the view leans along with it.
+    // In a ride the view leans along with it, and in the mail plane, which is flown without looking, it climbs along as well.
+    if (car?.mail) pitch += car.pitch * 0.85 * (1 - f) * a
     this.bank = car ? (-car.roll * cos(yaw - car.yaw) + car.pitch * sin(yaw - car.yaw) * 0.8) * 0.9 * (1 - f) * a : 0
     Object.assign(this, { x, z, yaw, pitch, eye: max(y, ground(x, z, walker.foot + 0.5) + 0.12) })
   }
