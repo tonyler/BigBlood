@@ -21,13 +21,14 @@ const { max, min } = Math
 export const LIMITS = { all: 60, rounds: 16, busy: 0.75, valleys: 4, own: 12, opens: 4, bytes: 4096, messages: 150, burst: 1500, home: 12, knocks: 30, again: 2, behind: 262144, quiet: 20, parcel: 15, saves: 10, desk: 10 }
 // Under this name the door tells the valleys which address somebody comes from.
 export const HOME = 'x-home'
-// Why it closes a line: the page is older or newer than this; it went on too long with nonsense; no room.
-export const CLOSES = { old: 4001, rude: 1008, full: 1013 }
+// Why it closes a line: the page is older or newer than this; it went on too long with nonsense; no room; another referee goes on, dial at once.
+export const CLOSES = { old: 4001, rude: 1008, full: 1013, next: 1012 }
 // Some valleys and all who are in them, in one process. `numbers`: which ones; `most`: players in one valley.
 // `office`: whom to ask about land, see land.js.
 // `folder`: where it is kept in which valley which ride was left, if there is a place that lasts.
+// `stays`: who was in which valley, and where, when the referee before ended (`ends`).
 // `slow`: a page may ask for a slow line, `?lag=150&shake=40` in thousandths of a second; for tests only.
-export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS.valleys }, (_, n) => n), slow = false, valley = world(), log = () => {}, changed = () => {}, office = null, folder = null } = {}) {
+export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS.valleys }, (_, n) => n), slow = false, valley = world(), log = () => {}, changed = () => {}, office = null, folder = null, stays = [] } = {}) {
   const lines = new Map(), owns = new Map(), makes = () => Object.assign(new Judge(valley, (id, m) => {
     const line = lines.get(id)
     if (!line) return
@@ -54,6 +55,8 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
   const savings = folder && setInterval(saves, LIMITS.saves * 1000)
   const savesNow = () => { if (folder) for (const [i, n] of numbers.entries()) try { writeFileSync(file(n) + '.last', JSON.stringify(judges[i].road.keeps())); renameSync(file(n) + '.last', file(n)) } catch (e) { log('trouble', `${file(n)}: ${e.message}`) } }
   lays(valley)
+  // Who was in a valley with a word comes back when somebody opens it again.
+  const expects = n => { const now = Date.now(), list = stays.filter(s => s?.n === n); if (list.length && now - list[0].when < RULES.nap * 1000) judgeOf(n).expects(list) }
   // What players have built stands in all valleys alike. One plot after the other, so that no game waits long for it.
   const estate = valley.estate = new Estate(valley.walls.blocks)
   let built = {}, busy = Promise.resolve()
@@ -88,7 +91,7 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
       if (n === null) { closes(CLOSES.full); return }
       // Page and referee must play the very same game.
       if ((ask.get('v') ?? String(SPEAKS)) !== String(SPEAKS) || (ask.get('s') ?? STAMP) !== STAMP) { closes(CLOSES.old); return }
-      if (typeof n === 'string' && !owns.has(n)) { const j = makes(); j.fleet.held = held; j.road.loads(words.get(n)); owns.set(n, j) }
+      if (typeof n === 'string' && !owns.has(n)) { const j = makes(); j.fleet.held = held; j.road.loads(words.get(n)); owns.set(n, j); expects(n) }
       const judge = judgeOf(n), late = k => slow ? max(0, min(2000, +ask.get(k) || 0)) : 0, lag = late('lag') / 2, shake = late('shake')
       // Words keep their order, however late they are.
       const way = does => { const queue = []; let last = 0; return lag + shake ? what => { last = max(last, Date.now() + lag + Math.random() * shake); queue.push(what); setTimeout(() => does(queue.shift()), last - Date.now()) } : does }
@@ -131,12 +134,21 @@ export function rooms({ most = RULES.most, numbers = Array.from({ length: LIMITS
       line.on('close', () => { clearInterval(tick); piled.delete(line); if (lines.get(id) === line) { try { judge.leave(id, back) } catch (e) { log('trouble', e.stack); judge.players.delete(id) } lines.delete(id) } log('out', named, judge.players.size); changed() })
     })
   }
+  for (const n of numbers) expects(n)
   const beat = setInterval(() => { for (const [word, j] of owns) if (!j.players.size && !j.naps.size) { words.delete(word); words.set(word, j.road.keeps()); if (words.size > 50) words.delete(words.keys().next().value); owns.delete(word) } for (const j of [...judges, ...owns.values()]) if (j.players.size || j.naps.size) { try { j.step() } catch (e) { log('trouble', e.stack) } } else j.last = null }, 50)
+  const stops = () => { savesNow(); clearInterval(savings); clearInterval(beat); clearInterval(parcels); clearInterval(weighs) }, close = () => { stops(); for (const l of wires.clients) l.terminate() }
   return {
     numbers, judges, owns, enters, stands, crowded, saves: savesNow, busy: () => load.is,
     // Places for somebody new. Whoever lost the line a moment ago finds its own still free.
     room: n => { const j = judgeOf(n); return j ? most - j.players.size - j.naps.size : most }, size: n => judgeOf(n)?.players.size ?? 0,
     knows: key => key ? [...owns.keys(), ...numbers].find(n => judgeOf(n).knows(key)) ?? null : null,
-    close: () => { savesNow(); clearInterval(savings); clearInterval(beat); clearInterval(parcels); clearInterval(weighs); for (const l of wires.clients) l.terminate() }
+    close,
+    // The same, and for whoever goes on here: who was in which valley, and where.
+    ends: () => {
+      const all = [], when = Date.now()
+      for (const n of [...numbers, ...owns.keys()]) try { for (const s of judgeOf(n).packs()) all.push({ n, when, ...s }) } catch (e) { log('trouble', e.stack) }
+      for (const l of wires.clients) l.close(CLOSES.next)
+      stops(); return all
+    }
   }
 }

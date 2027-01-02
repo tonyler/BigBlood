@@ -44,6 +44,8 @@ export class Wire {
     // Of two that do not fit the referee may be the older one: then it is made new in a moment.
     if (code === 4001) { this.say('old'); this.wait = setTimeout(() => this.dial(), 45000); return }
     if (code === 1013) { this.say('full'); this.wait = setTimeout(() => this.dial(), 20000); return }
+    // A new version of the referee goes on (server/gate.js): it is there already. Not all in the same moment.
+    if (code === 1012) { this.say('looking'); this.wait = setTimeout(() => this.dial(), 100 + Math.random() * 300); return }
     this.say('offline')
     this.wait = setTimeout(() => this.dial(), AGAIN[Math.min(this.tries++, AGAIN.length - 1)] * 1000)
   }

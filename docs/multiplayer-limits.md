@@ -40,7 +40,8 @@ own dog at once and does the last steps again after a correction.
 | `server/rooms.js` | the valleys of one process and the lines of all who are in them; `LIMITS` |
 | `server/crews.js` | more than one process, one for each core the server gives it (`CORES` says another number); the door hands each line to the right one |
 | `server/copy.js` | the test copy: the built game and a referee on one port, on this computer only; `?lag=150&shake=40` imitates a slow, uneven line |
-| `server/update.sh` | puts this version on the server, with the libraries it was tested with and the book of land of the running one; it counts as up when `/health` names this version, else the version before comes back. Played through by `tests/update.test.js` |
+| `server/gate.js` | what the service really runs: it stands before the referee, so that a new version takes over without a break (below). Played through by `tests/gate.test.js` |
+| `server/update.sh` | puts this version on the server, with the libraries it was tested with and the book of land of the running one; it counts as up when `/health` names this version, else the version before goes on. Played through by `tests/update.test.js` |
 | `server/nginx.conf` | the way from the internet, for the web server in front of it |
 | `src/wire.js`, `src/referee.js` | the page's side of the wire, and where the referee is |
 | `tests/judge`, `games`, `races`, `sleds`, `mail`, `fights`, `drive`, `ropes`, `voices` | honest players on good and bad lines, and the cheats |
@@ -60,6 +61,14 @@ own dog at once and does the last steps again after a correction.
 **Page and referee must be the very same version** (`SPEAKS`, `STAMP`): a page that is older reads that it
 should reload. So every change of the game goes to the server as well: `npm run build`, commit,
 `server/update.sh`, push.
+
+**An update never takes the game away.** The valley takes most of a start to build, about twenty seconds and more. So the gate
+(`gate.js`) lets the next version build its valleys beside the one that plays, one after the other so that nobody feels it. Then the
+old one writes everything down and ends, the new one reads it and goes on. Whoever knocks in between waits at the gate. Who was
+playing dials again at once and stands where it stood; only a round that was being played is over. Measured with two processes on the server:
+116 ms, and every one of 1944 questions was answered; before, a restart took 23 to 41 seconds. On the server each version has a
+folder of its own, `v/<version>`; `NOW` names the one that plays and `NEXT` the one that gets ready. A version that does not start
+changes nothing. Only a change of `gate.js` itself, or of the service's settings, still needs a full start, so keep that file small and leave it alone.
 
 **Rules for changes:** what moves a dog, a ride or a ball happens inside the shared ticks, with nothing
 from `Math.random`, the clock or the picture. Otherwise both sides end up in different places and the

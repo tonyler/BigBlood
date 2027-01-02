@@ -121,3 +121,9 @@ test('a backpack: on the back, something in it, and out again, the same for all'
   assert.equal(b.items[n].state, STOWED); assert.ok(net.judge.item(i).inn === n || net.judge.item(i).by === a.net.id)
   assert.deepEqual(net.at(a).refused, {})
 })
+test('when a new version of the referee goes on, a page is back at once and nobody reads that it is offline', () => {
+  const net = setup(), a = net.page('Rex'); net.run(1); assert.ok(net.at(a)); const was = a.net.id, said = a.states.length
+  net.lines.get(was).breaks(1012); assert.equal(net.at(a), undefined)
+  net.run(0.7); assert.ok(net.at(a), 'it plays again'); assert.notEqual(a.net.id, was)
+  assert.ok(!a.states.slice(said).includes('offline'), a.states.slice(said).join())
+})
