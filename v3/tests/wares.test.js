@@ -119,7 +119,9 @@ test('a tip is small, and said once', () => {
 
 test('the page signs only what was clicked', async () => {
   const buy = wrap(STEPS.buy), give = wrap(STEPS.give), yes = (tx, ask, who = ANN) => fits(tx, ask, who)
-  assert.ok(await yes(buy, BUYS)); assert.ok(await yes(give, GIVES)); assert.ok(await yes(wrap([limit(2e5), tip(100), STEPS.buy]), BUYS))
+  assert.ok(await yes(buy, BUYS)); assert.ok(await yes(give, GIVES));
+  // A limit and a small tip are the wallet's business, and there is no wallet before it is asked.
+  const tipped = wrap([limit(2e5), tip(100), STEPS.buy]); assert.ok(!await yes(tipped, BUYS)); assert.ok(await fits(tipped, BUYS, ANN, true)); assert.ok(await fits(buy, BUYS, ANN, true)); assert.ok(!await fits(tipped, { ...BUYS, price: PRICE - 1 }, ANN, true))
   assert.ok(!await yes(buy, GIVES)); assert.ok(!await yes(give, BUYS)); assert.ok(!await yes(buy, { ...BUYS, price: PRICE - 1 })); assert.ok(!await yes(buy, { ...BUYS, id: 'pilot' })); assert.ok(!await yes(buy, BUYS, BEN))
   assert.ok(!await yes(give, { ...GIVES, to: BEN })); assert.ok(!await yes(give, { ...GIVES, id: 'pilot' })); assert.ok(!await yes(new Uint8Array(9), BUYS))
   // The place of another piece or another wallet, smuggled in.

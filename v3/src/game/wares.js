@@ -1,4 +1,4 @@
-import { base58, bytes as unbase64, isAddress, unbase58 } from './chain.js'
+import { BUDGET, base58, bytes as unbase64, isAddress, tip, unbase58 } from './chain.js'
 import { SYSTEM, findAt, readTransaction } from './pot.js'
 
 // The special clothes of Fur & Thread on Solana: what page and referee say to the contract (contracts/style) and how they read
@@ -11,7 +11,8 @@ import { SYSTEM, findAt, readTransaction } from './pot.js'
 //   deal(ask, who, ...)         one wish of a player as a step for `transaction`, or in one word why it cannot be
 //   say.buy({ ... })            every step of the contract is in `say`, with what it needs beside it
 //   readWare(tx)                what a transaction does; null unless it is one purchase or one gift of a player and nothing else
-//   fits(tx, ask, who)          for the page (await): is this what was clicked, to the last lamport? Before the wallet is asked, and after
+//   fits(tx, ask, who, signed)  for the page (await): is this what was clicked, to the last lamport? Before the wallet is asked there may be
+//                               nothing beside it; `signed`, when it comes back, the wallet may have put its limit and a small tip there
 //   trouble(err)                the contract's own word for a refusal, from the `err` of the JSON-RPC
 // Prices as people write them, `sol` and `lamports`, are in deeds.js.
 
@@ -122,29 +123,12 @@ export function deal(ask, who, { shop, p, mine, has }, at) {
   return shop.paused ? 'paused' : { step: say.buy({ buyer: who, piece: at.piece, owned: at.owned, treasury: shop.treasury, most: p.price }), sum: p.price }
 }
 
-// Wallets like to add how much work a transaction may be and a tip for being quick. Both are fine, each once and within reason:
-// else a page could have all of somebody's money go into the tip. Anything else of that program is not.
-const BUDGET = 'ComputeBudget111111111111111111111111111111', WORK = 2e5, UNSAID = 22e4
-export const TIP = 1e5 // lamports
-function modest(steps) {
-  const had = {}
-  for (const { keys, data } of steps) {
-    const kind = data[0], view = new DataView(data.buffer, data.byteOffset, data.length)
-    if (keys.length || had[kind] !== undefined) return false
-    if (kind === 2 && data.length === 5) had[2] = view.getUint32(1, true)
-    else if (kind === 3 && data.length === 9) had[3] = view.getBigUint64(1, true)
-    else return false
-  }
-  // Who names no limit gets that of the chain for one step and a few small ones, at most UNSAID.
-  return (had[2] ?? 0) <= WORK && (had[3] ?? 0n) * BigInt(had[2] ?? UNSAID) <= BigInt(TIP) * 1000000n
-}
-
-// What a transaction does that came back from a wallet: one purchase or one gift, signed and paid for by the player alone. For
-// anything else the referee is no postman. The step itself has to be, byte for byte, what this file would make of it.
+// What a transaction does that came back from a wallet: one purchase or one gift, signed and paid for by the player alone. Beside
+// it may only be how much work it is and a small tip, `tip` in chain.js; for anything else the referee is no postman. The step itself has to be, byte for byte, what this file would make of it.
 const PLAYS = { [KINDS.buy]: 'buy', [KINDS.give]: 'give' }
 export const readWare = calm(tx => {
-  const t = readTransaction(tx), mine = t?.steps.filter(s => s.program === PROGRAM), rest = t?.steps.filter(s => s.program !== PROGRAM)
-  if (mine?.length !== 1 || t.signatures.length !== 1 || !rest.every(s => s.program === BUDGET) || !modest(rest)) return null
+  const t = readTransaction(tx), mine = t?.steps.filter(s => s.program === PROGRAM)
+  if (mine?.length !== 1 || t.signatures.length !== 1 || t.steps.some(s => s.program !== PROGRAM && s.program !== BUDGET) || tip(t.steps) === null) return null
   const [s] = mine, does = PLAYS[hex(s.data.subarray(0, 8))], a = s.keys.map(k => k.address), who = t.payer
   const d = does === 'buy' ? { piece: a[1], owned: a[2], treasury: a[4], most: Number(new DataView(s.data.buffer, s.data.byteOffset, s.data.length).getBigUint64(8, true)) } : does === 'give' ? { owned: a[0], to: a[2], theirs: a[3] } : null
   if (!d) return null
@@ -155,9 +139,9 @@ export const readWare = calm(tx => {
   return fine ? { do: does, who, ...d, blockhash: t.blockhash } : null
 })
 // The page believes neither the referee nor the wallet: this piece, this price, this wallet, and this friend.
-export const fits = async (tx, ask, who) => {
+export const fits = async (tx, ask, who, signed = false) => {
   const d = readWare(tx)
-  if (!d || d.do !== ask.do || d.who !== who || d.owned !== await ownedAt(ask.id, who)) return false
+  if (!d || !signed && readTransaction(tx).steps.length > 1 || d.do !== ask.do || d.who !== who || d.owned !== await ownedAt(ask.id, who)) return false
   return d.do === 'buy' ? d.most === ask.price && d.piece === await pieceAt(ask.id) : d.to === ask.to && d.theirs === await ownedAt(ask.id, ask.to)
 }
 

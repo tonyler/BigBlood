@@ -73,7 +73,7 @@ export const LOGO = {
 
 // The special pieces of Fur & Thread: where each is worn and what it is called. They are for show and help nobody in any
 // game. Who owns one is written on Solana, see contracts/style, and the referee asks there before anybody else sees it. The
-// place in this list is the number of the piece in the contract, so one may be added at the end, and none may ever move.
+// word is the name of the piece in the contract, so one may be added, and none may ever get another word.
 export const SPECIAL = { astronaut: ['hat', 'Space helmet'], pilot: ['hat', 'Pilot cap'], medal: ['neck', 'Gold medal'], parade: ['top', 'Parade coat'], royal: ['back', 'Royal cloak'], dragon: ['back', 'Dragon wings'] }
 // While they are not for sale no look knows their words. This puts them among the others, or takes them out.
 export function opens(on = true) { for (const [word, [key, name]] of Object.entries(SPECIAL)) if (on) CHOICES[key].options[word] = [name]; else delete CHOICES[key].options[word] }
