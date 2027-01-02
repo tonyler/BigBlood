@@ -28,7 +28,9 @@ export class Howl {
   // Whoever is up may invite the others.
   get invites() { return !!this.now.host && (this.hosts || this.panel) }
   // Nothing is on, and this player may choose what it shall be.
-  get free() { return this.open && this.inside && !this.now.host && !this.quiz.on }
+  get free() { return this.open && this.inside && !this.now.host && !this.quiz.on && !this.barred }
+  // During a Cup Night the stage belongs to its host, and at the end to the winners.
+  get barred() { const { night } = this.company; return !!night?.on && !night.leads }
   // The right to be heard by the whole hall.
   get speaks() { return this.inside && (this.worded || this.panel && this.now.up.includes(this.id)) }
   // The same for another quiz, when one's own is over.
@@ -50,6 +52,7 @@ export class Howl {
     if (!this.open) return 'Without a connection nobody would hear you up there. Come back when the line is good again.'
     if (quiz.on && !quiz.leads) return `${this.name(quiz.now.by)} has a quiz on. Take a seat and play along.`
     if (now.host && !this.hosts && !now.asked.includes(this.id)) return `${this.name(now.host)} has the stage. Take a seat, and raise a paw if you want to say something. Everybody up there can invite you.`
+    if (this.barred && !now.host) return 'A Cup Night is on. The stage is for its host, and for the winners at the end.'
     return this.empty() ? '' : 'All six armchairs are taken.'
   }
   empty() { const i = FIRST.find(i => !this.now.up[i] && !this.company.spots.taken(this.chairs[i])); return this.chairs[i] ?? null }
