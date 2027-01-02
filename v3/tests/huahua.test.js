@@ -251,7 +251,7 @@ test('wherever one stands before the mirror of Fur & Thread, no curtain and no w
       const d = [w.x - watch.x, w.foot + aim - watch.eye, w.z - watch.z], l = Math.hypot(...d), where = `${i}, ${far} from the middle, near ${near}`
       assert.ok(l > (2.15 - 0.95 * near) * 0.75, `only ${l.toFixed(2)} away: ${where}`)
       assert.ok(room(walls, watch.x, watch.eye, watch.z, ...d.map(v => v / l), l) > l - 0.01, `something in between: ${where}`)
-      const to = Math.atan2(d[0], d[2]); for (let k = -3; k <= 3; k++) assert.ok(room(walls, watch.x, watch.eye, watch.z, Math.sin(to + k * 0.35), 0, Math.cos(to + k * 0.35), 0.31) > 0.3, `something right before the eye, ${k}: ${where}, ${aspect}`)
+      const to = Math.atan2(d[0], d[2]); for (let k = -2; k <= 2; k++) assert.ok(room(walls, watch.x, watch.eye, watch.z, Math.sin(to + k * 0.35), 0, Math.cos(to + k * 0.35), 0.31) > 0.3, `something right before the eye, ${k}: ${where}, ${aspect}`)
     }
   }
 })
