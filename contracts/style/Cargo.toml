@@ -1,0 +1,15 @@
+[workspace]
+members = ["program", "trials", "trials/view"]
+resolver = "2"
+
+# Sums that run over stop the instruction instead of starting again at zero. The rest makes the program small: every
+# byte of it has to be paid for when it is put on the chain.
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+opt-level = "z"
+strip = true
+
+[profile.dev]
+opt-level = 1

@@ -1,6 +1,6 @@
 import './older.js'
 import { MOST, plain } from './game/friends.js'
-import { tidy } from './character/looks.js'
+import { tidy, without } from './character/looks.js'
 
 // Players find each other through public Nostr relays and then talk directly, browser to
 // browser (WebRTC, by the library Trystero). There is no server of our own and no account.
@@ -44,7 +44,8 @@ export class Net {
       action.onMessage(now((data, { peerId }) => {
         if (!this.friends.has(peerId)) return
         if (kind !== 'card') this.on.heard(kind, peerId, data)
-        else if (data && typeof data === 'object') this.on.hello(peerId, { name: plain(data.name), look: tidy(data.look) })
+        // Here is no referee who could ask whose a special piece is, so nobody is seen in one.
+        else if (data && typeof data === 'object') this.on.hello(peerId, { name: plain(data.name), look: without(tidy(data.look)) })
       }))
     }
     room.onPeerJoin(now(({ peerId }) => {

@@ -30,8 +30,9 @@ export class Office {
   // Of the two, the one in which more was done is the newer.
   // `pages`: where the game runs (chain.js). `stands` is told when something else stands on the land.
   // `deeds`: land is kept on Solana (deeds.js), and this book has only what is built. `watches`: only looked at there, for the health page.
-  constructor({ folder = null, seed = null, pages = [], log = () => {}, clock = () => Date.now() / 1000, stands = () => {}, deeds = null, watches = deeds } = {}) {
-    Object.assign(this, { file: folder && join(folder, 'land.json'), pages, log, clock, due: null, saves: new Saves({ folder, log }), parts: new Map(), purses: new Map(), numbers: new Numbers(), stands, deeds, watches })
+  // `tailor`: the special clothes (tailor.js); there is none while they are not for sale.
+  constructor({ folder = null, seed = null, pages = [], log = () => {}, clock = () => Date.now() / 1000, stands = () => {}, deeds = null, watches = deeds, tailor = null } = {}) {
+    Object.assign(this, { file: folder && join(folder, 'land.json'), pages, log, clock, due: null, saves: new Saves({ folder, log }), parts: new Map(), purses: new Map(), numbers: new Numbers(), stands, deeds, watches, tailor })
     const books = [this.file, seed].filter(Boolean).map(f => this.reads(f)).filter(Boolean)
     this.book = books.sort((a, b) => b.n - a.n)[0] ?? new Book()
     if (deeds) { this.book = deeds.takes(this.book); deeds.changed = () => this.tidies() }
@@ -68,6 +69,7 @@ export class Office {
   answers(you, m, name, now, wallet, home) {
     name = plain(name)
     const id = this.book.links[you] ?? you
+    if (m.do === 'style') return this.tailor ? this.tailor.hears(this.book.links[you] ?? null, m, home) : { no: 'nonsense' }
     if (this.deeds && (m.do === 'paper' || m.do === 'send')) return this.trades(you, m, name, home)
     if (DOES.has(m.do)) return this.says(you, m.do, this.deeds ? 'nonsense' : this.book.does(id, name, m, now))
     if (m.do === 'part') return this.takes(you, m, now)
@@ -159,5 +161,5 @@ export class Office {
   }
   text() { const { n, owners, plots, deeds, links, works } = this.book; return JSON.stringify({ n, owners, plots, deeds, links, works }) + '\n' }
   // For the health page: how many plots are in which list.
-  counts() { const all = this.book.archive(this.clock()); return { kept: !!this.file, saved: this.saves.all.size, deeds: this.book.n, game: all.B.length, players: all.C.length, taken: all.D.length, works: Object.keys(this.book.works).length, ...this.watches && { chain: this.watches.health() } } }
+  counts() { const all = this.book.archive(this.clock()); return { kept: !!this.file, saved: this.saves.all.size, deeds: this.book.n, game: all.B.length, players: all.C.length, taken: all.D.length, works: Object.keys(this.book.works).length, ...this.watches && { chain: this.watches.health() }, ...this.tailor && { style: this.tailor.health() } } }
 }
