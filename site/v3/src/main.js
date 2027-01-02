@@ -221,7 +221,7 @@ function playGames(t, dt) {
   for (const [what, ...about] of arcade.events.splice(0)) {
     if (what === 'enter' || what === 'leave') { blink(); document.body.classList.toggle('away', arcade.away); play('whoosh', { gain: 1.4 }); watch.outside = outside(); ending = 0; score.clear(); hand.near = null; stick.lock(false); dancing = false; if (what === 'leave') result = 0 }
     if (what === 'count') { score.tell(about[0]); play('beep', { gain: 2.2 }); ending = 0 }
-    if (what === 'go') { score.tell('GO!', true); play('horn', { gain: 0.6, rate: 1.5 }) }
+    if (what === 'go') { score.tell('GO!', true); play('call', { gain: 0.6, rate: 1.5 }) }
     if (what === 'done') { ending = t + 2200; if (about[0].record) setTimeout(() => play('cheer', { gain: 1.4 }), 700) }
     if (what === 'calls' && !(arcade.away && arcade.together)) { const who = company.get(about[0])?.name || 'Somebody'; const { title, shop } = SHOPS[about[1]]; chat.firstChild.textContent = title; chat.lastChild.textContent = `${who} is waiting on “${about[2].name}”. Join in at the ${shop}.`; spoken = t + 7000; play('beep', { gain: 1.2, rate: 1.3 }) }
   }
@@ -245,7 +245,7 @@ function playGames(t, dt) {
     if (what === 'flag') { play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130); party(x, y + 0.6, z, 6) }
     if (what === 'back') { play('whoosh'); view.traces.cloud('pale', x, y + 0.3, z, 8, { wide: 0.25, size: 0.2, rise: 0.7, life: 0.6 }) }
     if (what === 'hit') play('bounce', { gain: 0.9 })
-    if (what === 'finish') { play('cheer', { gain: 2 }); play('horn', { gain: 0.6, rate: 1.5 }); party(x, y + 0.4, z, 22) }
+    if (what === 'finish') { play('cheer', { gain: 2 }); play('call', { gain: 0.6, rate: 1.5 }); party(x, y + 0.4, z, 22) }
   }
 }
 // What happens where they paint each other.
@@ -269,7 +269,7 @@ function fights(what, x, y, z, n) {
   if (what === 'got' && n === 'ball') play('pickup', { gain: 1 })
   else if (what === 'got') { play('beep', { gain: 1.4, rate: 1.5 }); score.tell({ sponge: 'All clean!', rapid: 'Rapid fire!', three: 'Three at once!' }[n] ?? n, true) }
   if (what === 'reload') play('clack', { gain: 1.2 })
-  if (what === 'over') { play('horn', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
+  if (what === 'over') { play('call', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
 }
 // What happens on a pitch of the Fetch Club. `n`: how hard, or who and for whom; `own`: it was the player's own kick.
 function cups(what, x, y, z, n, own) {
@@ -277,12 +277,12 @@ function cups(what, x, y, z, n, own) {
   if (what === 'bounce' || what === 'board' || what === 'touch') { playAt('bounce', x, z, Math.min(1, 0.15 + n * 0.9), what === 'board' ? 0.62 : 0.85); if (own) feel(0.3 * n) }
   if (what === 'goal') {
     score.tell(n.own && n.mine ? 'Own goal!' : n.mine ? 'GOAL!' : n.name ? `${n.name} scores!` : n.ours ? 'Goal!' : 'Their goal', true)
-    play('horn', { gain: n.ours ? 0.8 : 0.5, rate: n.ours ? 1.2 : 0.8 }); if (n.ours) { play('cheer', { gain: 1.8 }); feel(0.8) }
+    play('call', { gain: n.ours ? 0.8 : 0.5, rate: n.ours ? 1.2 : 0.8 }); if (n.ours) { play('cheer', { gain: 1.8 }); feel(0.8) }
     party(x, y + 0.5, z, n.ours ? 26 : 10)
   }
   if (what === 'kickoff') { play('beep', { gain: 1.8, rate: 1.5 }) }
-  if (what === 'golden') { score.tell('Golden goal!', true); play('horn', { gain: 0.7, rate: 1.5 }) }
-  if (what === 'over') { play('horn', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
+  if (what === 'golden') { score.tell('Golden goal!', true); play('call', { gain: 0.7, rate: 1.5 }) }
+  if (what === 'over') { play('call', { gain: 0.8, rate: 1.2 }); score.tell('Time!', true) }
 }
 // What happens to a kart, the player's own or another one.
 const KARTS = { crash: ['crash', 0.35], bump: ['bounce', 0.5], land: ['land', 0.45], push: ['whoosh', 0.8, 1.35], pad: ['whoosh', 0.9, 1.6], start: ['whoosh', 1.1, 1.2], back: ['whoosh', 0.7], hop: ['bounce', 0.3, 1.5], trick: ['whoosh', 0.8, 1.9], hit: ['bounce', 1], horn: ['horn', 0.4, 1.25], smoke: ['thud', 0.6], scrape: ['skid', 0.12], swept: ['crash', 0.9, 0.55], drop: ['whoosh', 0.6, 0.8], parcel: ['thud', 0.9, 1.2], stamp: ['pickup', 1, 1.2] }
@@ -637,10 +637,10 @@ let result = 0
 const party = (x, y, z, n) => { for (const c of PARTY) view.traces.spray(c, x, y + 0.4, z, n, 4.5, { size: 0.035, wide: 0.5, floor: y }) }
 function race(t) {
   for (const [what, x, y, z, n] of course.events.splice(0)) {
-    if (what === 'start') { play('horn', { gain: 0.6, rate: 1.5 }); result = 0 }
+    if (what === 'start') { play('call', { gain: 0.6, rate: 1.5 }); result = 0 }
     if (what === 'flag') { play('beep', { gain: 2 }); setTimeout(() => play('beep', { gain: 2, rate: 1.35 }), 130); party(...at(n), 5) }
     if (what === 'back') { play('whoosh'); view.traces.cloud('pale', x, y + 0.3, z, 8, { wide: 0.25, size: 0.2, rise: 0.7, life: 0.6 }) }
-    if (what === 'finish') { play('cheer', { gain: 2 }); play('horn', { gain: 0.6, rate: 1.5 }); party(x, y, z, 22); result = t + 9000 }
+    if (what === 'finish') { play('cheer', { gain: 2 }); play('call', { gain: 0.6, rate: 1.5 }); party(x, y, z, 22); result = t + 9000 }
   }
 }
 const at = n => { const { at: [x, y, z] } = FLAGS[n]; return [x, y + 1, z] }
@@ -690,8 +690,8 @@ function baking(t) {
     if (what === 'joined') { if (pie.phase === 'wait') says('My pies vanish, and I name no names. Help me find out who it is!'); play('yap', { gain: 1.1, rate: 1.2 }) }
     if (what === 'phase') {
       if (!pie.in) { if (a === 'wait' && pie.invites) { says(`${pie.name(pie.now.all[0]?.[0])} wants to know who ate the pie. Come along!`); play('beep', { gain: 1.2, rate: 1.3 }) } continue }
-      if (a === 'jobs' && b === 'wait') { score.tell(pie.guilty ? 'You are the thief!' : 'To work!', true); play('horn', { gain: 0.5, rate: 1.5 }); says(pie.guilty ? 'Somebody is after my pies. Nobody suspects you. Yet.' : pie.now.file ? 'Somebody in the village eats my pies. Do your jobs and listen to what the others saw.' : 'Golden paws show where there is something to do. And keep an eye on my pies!') }
-      if (a === 'talk') { letGo(); hand.near = null; dancing = false; blink(); play('horn', { gain: 0.7, rate: 1.2 }); score.tell('Who was it?', true) }
+      if (a === 'jobs' && b === 'wait') { score.tell(pie.guilty ? 'You are the thief!' : 'To work!', true); play('call', { gain: 0.5, rate: 1.5 }); says(pie.guilty ? 'Somebody is after my pies. Nobody suspects you. Yet.' : pie.now.file ? 'Somebody in the village eats my pies. Do your jobs and listen to what the others saw.' : 'Golden paws show where there is something to do. And keep an eye on my pies!') }
+      if (a === 'talk') { letGo(); hand.near = null; dancing = false; blink(); play('call', { gain: 0.7, rate: 1.2 }); score.tell('Who was it?', true) }
       if (a === 'told') play(pie.now.told?.who ? 'creak' : 'beep', { gain: 1.3 })
       if (a === 'end') { const { won, why, who } = pie.now.over, good = won && (won === 'thief') === (who === pie.id && pie.now.kind === 'town'); play(good ? 'cheer' : 'creak', { gain: 1.2 }); if (won) score.tell(won !== 'town' ? 'The thief wins!' : why === 'named' ? 'Caught!' : why === 'ran' ? 'The thief ran away!' : 'The village wins!', true) }
     }
@@ -734,7 +734,7 @@ function asking() {
     if (what === 'picked') play('pop', { gain: 1.1, rate: 1.2 })
     if (what === 'right') play('beep', { gain: 1.3, rate: 1.9 })
     if (what === 'wrong') play('creak')
-    if (what === 'end') play('horn', { gain: 0.4, rate: 1.5 })
+    if (what === 'end') play('call', { gain: 0.4, rate: 1.5 })
   }
 }
 // What one hears of a Cup Night. Nobody claps here either.
@@ -751,11 +751,11 @@ function evening(t) {
     // Everybody has ten seconds, and the next map is laid out meanwhile.
     if (what === 'call' && me && game) { stages.want(game.kind, game.map); away(`${game.sort}: ${game.name}.${now.double && night.last ? ' The last game counts twice!' : ''}`, `Game ${now.n} of ${now.games.length}`); play('beep', { gain: 1.4, rate: 1.3 }) }
     if (what === 'play' && me) { if (watch.dressing) dressing(false); sheet()?.hide(); if (menu.open) pause(false) }
-    if (what === 'table' && me && was.phase) play('horn', { gain: 0.5, rate: 1.5 })
+    if (what === 'table' && me && was.phase) play('call', { gain: 0.5, rate: 1.5 })
     if (what === 'end' && (me || hall.inside)) {
       const first = now.top.filter(([, , all, , at]) => all && at === 1)
       if (first.length) away(first.length > 1 ? 'A shared first place!' : first[0][0] === night.id ? 'You win the night!' : `${first[0][1]} wins the night!`)
-      play('horn', { gain: 0.7, rate: 1.2 }); if (hall.inside && first.length) party(...STAGE, 7)
+      play('call', { gain: 0.7, rate: 1.2 }); if (hall.inside && first.length) party(...STAGE, 7)
     }
     if (!what && was.me && was.phase !== 'end') shout('The night was called off.')
     // The winners look at the others.

@@ -6,58 +6,28 @@ const KEY = 'bigblood-muted'
 // Public-domain (CC0) field recordings; sources in audio/CREDITS.md.
 const files = {shots: './audio/shots.mp3', piano: './audio/piano.mp3', leaves: './audio/leaves.mp3', water: './audio/water.mp3'}
 // Every one-shot lives in shots.mp3: [start, length] in seconds.
-const shots = {"grass":[[0.2,0.2],[0.55,0.2],[0.9,0.2],[1.25,0.2],[1.6,0.2],[1.95,0.2]],"dirt":[[2.3,0.1653],[2.6153,0.0961],[2.8615,0.073],[3.0845,0.1192],[3.3537,0.1577],[3.6613,0.1461]],"rock":[[3.9575,0.08],[4.1874,0.065],[4.4024,0.085],[4.6374,0.05],[4.8373,0.04]],"wood":[[5.0273,0.0889],[5.2663,0.0678],[5.484,0.1059],[5.7399,0.0805],[5.9703,0.0889]],"wade":[[6.2093,0.265],[6.6242,0.255],[7.0292,0.235],[7.4142,0.265],[7.8292,0.2]],"splash":[[8.1791,1.1],[9.4291,1.2]],"jump":[[10.7791,0.1739],[11.103,0.1538],[11.4068,0.1904]],"land":[[11.7472,0.3],[12.1973,0.3],[12.6472,0.3]],"corn":[[13.0973,0.18],[13.4272,0.26],[13.8372,0.5],[14.4872,0.255],[14.8922,0.5]],"pickup":[[15.5422,0.2458],[15.9379,0.1041]],"stow":[[16.1921,0.35],[16.6921,0.35]],"throw":[[17.1921,0.4073],[17.7494,0.343]],"thud":[[18.2424,0.22],[18.6124,0.1499],[18.9123,0.1571]],"bite":[[19.2194,0.15],[19.5194,0.145],[19.8144,0.2],[20.1643,0.185]],"bird":[[20.4993,0.43],[21.0793,1.39],[22.6193,0.35],[23.1192,0.365]]}
+const shots = {"grass":[[0.1,0.2],[0.4,0.2],[0.7,0.2],[0.9999,0.2],[1.2999,0.2],[1.5999,0.2]],"dirt":[[1.8999,0.17],[2.1698,0.17],[2.4398,0.17],[2.7098,0.17],[2.9798,0.17],[3.2498,0.17]],"rock":[[3.5197,0.09],[3.7097,0.09],[3.8997,0.09],[4.0897,0.09],[4.2796,0.09]],"wood":[[4.4696,0.12],[4.6896,0.12],[4.9096,0.12],[5.1295,0.12],[5.3495,0.12]],"snow":[[5.5695,0.24],[5.9095,0.24],[6.2495,0.24],[6.5894,0.24],[6.9294,0.24],[7.2694,0.24]],"wade":[[7.6094,0.32],[8.0293,0.32],[8.4493,0.32],[8.8693,0.32],[9.2893,0.32]],"splash":[[9.7093,1.5],[11.3092,1.4]],"jump":[[12.8092,0.17],[13.0792,0.17],[13.3491,0.17]],"land":[[13.6191,0.36],[14.0791,0.36],[14.5391,0.36],[14.999,0.36]],"corn":[[15.459,0.34],[15.899,0.34],[16.339,0.34],[16.779,0.34],[17.2189,0.34],[17.6589,0.34]],"pickup":[[18.0989,0.18],[18.3789,0.18],[18.6588,0.18]],"stow":[[18.9388,0.36],[19.3988,0.36],[19.8588,0.36]],"throw":[[20.3188,0.34],[20.7587,0.27],[21.1287,0.28]],"thud":[[21.5087,0.28],[21.8887,0.28],[22.2686,0.28]],"bite":[[22.6486,0.24],[22.9886,0.24],[23.3286,0.24],[23.6685,0.24]],"bird":[[24.0085,0.85],[24.9585,0.85],[25.9085,1.2],[27.2085,1.05],[28.3584,0.36],[28.8184,0.95]],"hiss":[[29.8684,0.9]],"beep":[[30.8684,0.8]],"strike":[[31.7683,0.85],[32.7183,1.1]],"click":[[33.9183,0.1],[34.1183,0.1],[34.3183,0.1],[34.5182,0.1]],"creak":[[34.7182,0.78],[35.5982,0.8],[36.4982,0.52]],"stroke":[[37.1181,0.62],[37.8381,0.62],[38.5581,0.62],[39.2781,0.62]],"bubble":[[39.998,0.28],[40.378,0.42],[40.898,0.42]],"horn":[[41.418,0.5]],"call":[[42.018,0.64]],"skid":[[42.7579,0.42],[43.2779,0.42],[43.7979,0.42]],"crash":[[44.3179,0.5],[44.9178,0.5],[45.5178,0.5],[46.1178,0.5]],"door":[[46.7178,0.4],[47.2178,0.42],[47.7377,0.42],[48.2577,0.34]],"tick":[[48.6977,0.09]],"cheer":[[48.8877,2.0],[50.9876,2.1]],"yap":[[53.1876,0.2],[53.4876,0.2],[53.7876,0.2],[54.0876,0.22]],"open":[[54.4075,0.95]],"flap":[[55.4575,0.34],[55.8975,0.34],[56.3375,0.34],[56.7774,0.34]],"bounce":[[57.2174,0.3],[57.6174,0.3],[58.0174,0.3],[58.4173,0.3]],"whoosh":[[58.8173,0.42],[59.3373,0.42],[59.8573,0.42]],"pop":[[60.3773,0.1765],[60.6537,0.1765],[60.9302,0.1765]],"splat":[[61.2066,0.3],[61.6066,0.32]],"clack":[[62.0266,0.17],[62.2966,0.17],[62.5666,0.17],[62.8365,0.17]],"drip":[[63.1065,0.3],[63.5065,0.3],[63.9065,0.3],[64.3064,0.3],[64.7064,0.3]],"sneeze":[[65.1064,0.86]],"sniff":[[66.0664,0.35],[66.5163,0.35],[66.9663,0.35]]}
+// Engines and wind in rides.mp3: looped pieces, fetched when the first ride or storm comes near.
+const RIDES = './audio/rides.mp3'
+const turns = {"truck":[0.3,1.9426],"buggy":[2.8426,4.6483],"kart":[8.0909,4.2953],"jet":[12.9862,4.6593],"boat":[18.2455,5.884],"plane":[24.7295,4.3939],"wind":[29.7234,5.8],"rush":[36.1234,5.0],"gale":[41.7234,4.6],"roar":[46.9234,6.0],"whistle":[53.5234,3.4]}
 // Loops carry a little of their other end, so MP3 padding cannot make a seam.
 const loopPoints = {"leaves":[0.5,10],"water":[0.5,10]}
 const address = path => path.startsWith('data:') ? path : new URL(path, import.meta.url).href + new URL(import.meta.url).search
-const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) =>
-  [name, fetch(address(path)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)]))
+const fetched = path => fetch(address(path)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)
+const downloads = Object.fromEntries(Object.entries(files).map(([name, path]) => [name, fetched(path)]))
 
 // ---- Playback --------------------------------------------------------------
 // Loudness of each voice before distance is applied.
-export const level = {grass: .3, dirt: .3, rock: .22, wood: .3, wade: .3, splash: .5, jump: .2, land: .45,
-  corn: .35, bird: .14, music: .16, leaves: .35, water: .28, pickup: .25, throw: .3, thud: .4, bite: .35, stow: .25,
-  hiss: .1, beep: .1, strike: .3, click: .3, creak: .22,
-  snow: .34, stroke: .3, bubble: .22, horn: .34, skid: .3, crash: .6, door: .35, tick: .2, cheer: .2, yap: .13, open: .5, flap: .3, bounce: .4, whoosh: .22, pop: .26, splat: .3, clack: .3, drip: .2, sneeze: .3, sniff: .2}
-// Short sounds made from numbers: seconds, then the wave at a moment t with fresh noise n.
-const {sin, exp, PI} = Math
-const made = {
-  hiss: [.95, (t, n) => n * (.55 + .25 * sin(t * 41) * sin(t * 17)) * Math.min(1, t * 40, (.95 - t) * 12)],
-  beep: [.16, t => sin(2 * PI * (t < .07 ? 1240 : 930) * t) * Math.min(1, t * 200, (.16 - t) * 40)],
-  strike: [.42, (t, n) => t < .1 ? n * (.35 + .65 * (sin(t * 900) > 0)) * Math.min(1, t * 90) : n * .3 * exp(-(t - .1) * 11)],
-  click: [.06, (t, n) => (n * .5 + sin(2 * PI * 2300 * t)) * exp(-t * 110)],
-  // Fibres slip one after another, each a tiny knock.
-  creak: [.5, (t, n) => { const p = (t * (46 + 34 * t)) % 1; return (sin(p * 34) * exp(-p * 7) + n * .06) * sin(PI * t / .5) }],
-  // Snow gives way in many small crunches.
-  snow: [.2, (t, n) => n * (.35 + .65 * (sin(t * 310 + sin(t * 97) * 3) > .1)) * Math.min(1, t * 60) * exp(-t * 15)],
-  stroke: [.55, (t, n) => n * .8 * sin(PI * t / .55) ** 2 * (.7 + .3 * sin(t * 44))],
-  bubble: [.3, t => [0, .09, .17].reduce((sum, at, k) => t < at ? sum : sum + sin(2 * PI * (420 + k * 130 + 900 * (t - at)) * (t - at)) * exp(-(t - at) * 38), 0)],
-  horn: [.55, t => (Math.sign(sin(2 * PI * 392 * t)) * .3 + Math.sign(sin(2 * PI * 494 * t)) * .3) * Math.min(1, t * 60, (.55 - t) * 18)],
-  skid: [.35, (t, n) => (n * .5 + sin(2 * PI * (700 + 60 * sin(t * 90)) * t) * .25) * sin(PI * t / .35)],
-  crash: [.8, (t, n) => (n * exp(-t * 7) + sin(2 * PI * 70 * t) * exp(-t * 9) + .4 * sin(2 * PI * 531 * t) * exp(-t * 12))],
-  door: [.22, (t, n) => (n * .5 + sin(2 * PI * 95 * t)) * exp(-t * 26)],
-  // Air drawn in, and out it comes; and two short sniffs.
-  sneeze: [.52, (t, n) => { const u = t - .3; return u < 0 ? n * .16 * (t / .3) ** 2 + .12 * sin(2 * PI * (560 + 900 * t) * t) * (t / .3) ** 2 : (n * .8 * exp(-u * 22) + (sin(2 * PI * (900 * u - 1300 * u * u)) + .4 * sin(4 * PI * (900 * u - 1300 * u * u))) * .55 * exp(-u * 15)) * Math.min(1, u * 300) }],
-  sniff: [.34, (t, n) => { const u = t % .17 / .13; return u < 1 ? n * .55 * sin(PI * u) ** 2 : 0 }],
-  yap: [.12, t => { const u = t / .12, f = 520 + 360 * sin(PI * u); return (sin(2 * PI * f * t) + .5 * sin(4 * PI * f * t) + .25 * sin(6 * PI * f * t)) * .5 * sin(PI * u) }],
-  // A canopy: the cloth rustles out of its bag and claps open.
-  open: [.75, (t, n) => t < .3 ? n * .45 * (t / .3) * (.5 + .5 * sin(t * 190)) : n * exp(-(t - .3) * 9) + sin(2 * PI * 62 * (t - .3)) * exp(-(t - .3) * 11)],
-  flap: [.3, (t, n) => n * .7 * sin(PI * t / .3) * (.4 + .6 * (sin(t * 120) > 0))],
-  bounce: [.42, t => sin(2 * PI * (150 * t + 210 * t * t + 5 * sin(t * 60) / 60)) * Math.min(1, t * 90) * exp(-t * 8)],
-  whoosh: [.28, (t, n) => n * .8 * sin(PI * t / .28) ** 2],
-  // A paint marker: a puff of air behind a wooden knock; the ball bursts; a hopper clicks home.
-  pop: [.13, (t, n) => (sin(2 * PI * (330 * t - 900 * t * t)) * exp(-t * 34) + n * .5 * exp(-t * 60)) * Math.min(1, t * 600)],
-  splat: [.2, (t, n) => (n * .8 * exp(-t * 30) + sin(2 * PI * (190 * t - 300 * t * t)) * .7 * exp(-t * 22) + n * .3 * (sin(t * 260) > .2) * exp(-t * 14)) * Math.min(1, t * 300)],
-  clack: [.3, (t, n) => [0, .17].reduce((sum, at, k) => t < at ? sum : sum + (n * .5 + sin(2 * PI * (900 - k * 260) * t)) * exp(-(t - at) * 70), 0)],
-  // A drop falls into a pool.
-  drip: [.26, t => sin(2 * PI * (900 * t + 2600 * t * t)) * exp(-t * 26) * Math.min(1, t * 400) + .4 * (t > .07 ? sin(2 * PI * 1750 * (t - .07)) * exp(-(t - .07) * 40) : 0)],
-  tick: [.05, t => sin(2 * PI * 880 * t) * exp(-t * 90)],
-  cheer: [1.1, (t, n) => n * sin(PI * t / 1.1) * (.6 + .4 * sin(t * 26 + 2 * sin(t * 9)))]
-}
-function make(name) {
-  const [seconds, wave] = made[name], rate = ctx.sampleRate, buffer = ctx.createBuffer(1, seconds * rate | 0, rate), out = buffer.getChannelData(0)
-  for (let i = 0, soft = 0; i < out.length; i++) out[i] = soft += (wave(i / rate, Math.random() * 2 - 1) - soft) * .55
-  return buffers[name] = buffer
+export const level = {grass: .44, dirt: .31, rock: .33, wood: .3, snow: .38, wade: .52, splash: .53, jump: .21, land: .45,
+  corn: .37, pickup: .25, stow: .27, throw: .31, thud: .4, bite: .44, bird: .24, hiss: .58, beep: .21,
+  strike: .92, click: .53, creak: .22, stroke: .35, bubble: .25, horn: .4, call: .36, skid: .3, crash: 1.3,
+  door: .4, tick: .33, cheer: .32, yap: .19, open: .67, flap: .33, bounce: 1.1, whoosh: .27, pop: .26,
+  splat: 1, clack: .42, drip: .53, sneeze: .3, sniff: .21, music: .16, leaves: .35, water: .28}
+// What has a pitch stays in tune: its rates go to the nearest note of one major five-note scale.
+const tuned = ['beep', 'call'], scale = [0, 2, 4, 7, 9, 12]
+function intune(rate) {
+  const note = 12 * Math.log2(rate), octave = Math.floor(note / 12) * 12
+  return 2 ** ((octave + scale.reduce((a, b) => Math.abs(octave + b - note) < Math.abs(octave + a - note) ? b : a)) / 12)
 }
 const loops = ['leaves', 'water']
 let ctx, master, game, dull, stone, drop = 2, tune, meter, playing = 0, muted = false
@@ -114,14 +84,14 @@ function start() {
   if (ctx.state !== 'running') ctx.resume().catch(() => {})
 }
 
-export function play(name, {gain = 1, pan = 0, rate = .94 + Math.random() * .12} = {}) {
-  if (!live() || playing >= 14 || !(made[name] || buffers.shots && shots[name])) return false
-  const list = shots[name] ?? [[0, made[name][0]]]
+export function play(name, {gain = 1, pan = 0, rate = tuned.includes(name) ? 1 : .94 + Math.random() * .12} = {}) {
+  if (!live() || playing >= 14 || !buffers.shots || !shots[name]) return false
+  const list = shots[name]
   let i = Math.random() * list.length | 0
   if (list.length > 1 && i === previous[name]) i = (i + 1) % list.length
   previous[name] = i
   const source = ctx.createBufferSource(), volume = ctx.createGain(), side = ctx.createStereoPanner()
-  source.buffer = made[name] ? buffers[name] ?? make(name) : buffers.shots; source.playbackRate.value = rate
+  source.buffer = buffers.shots; source.playbackRate.value = tuned.includes(name) ? intune(rate) : rate
   volume.gain.value = level[name] * gain
   side.pan.value = Math.max(-1, Math.min(1, pan))
   source.connect(volume).connect(side).connect(game)
@@ -140,8 +110,24 @@ export function ambience(name, amount, pan = 0) {
   mix[name].pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), ctx.currentTime, .15)
 }
 
+// Engines and wind. `warm` fetches them; a loop that is not there yet is null, and one asks again.
+let asked = false
+function warm() {
+  if (asked || buffers.rides) return
+  asked = true
+  downloads.rides = fetched(RIDES)
+  load('rides').then(() => { if (!buffers.rides) setTimeout(() => { asked = false }, 10000) })
+}
+function loop(name) {
+  if (!buffers.rides) { warm(); return null }
+  const source = ctx.createBufferSource(), [from, length] = turns[name]
+  source.buffer = buffers.rides; source.loop = true
+  source.loopStart = from; source.loopEnd = from + length
+  source.start(0, from + Math.random() * length)
+  return source
+}
 // For what keeps sounding: engines, wind and the bands in the village, see bands.js.
-export const desk = () => live() ? {ctx, out: game, piano: buffers.piano, at} : null
+export const desk = () => live() ? {ctx, out: game, piano: buffers.piano, at, warm, loop} : null
 // Under water everything is dull.
 export const sink = deep => { if (ctx) dull.frequency.setTargetAtTime(deep > .5 ? 520 : 20000, ctx.currentTime, .08) }
 
@@ -155,16 +141,18 @@ export function vault(deep, dt) {
 }
 
 // ---- Music ----------------------------------------------------------------
-// Original slow piano phrases with long quiet gaps, played from a few sampled
+// Original piano phrases in G major with quiet gaps, played from a few sampled
 // notes. Each sample is [MIDI note, start, length] in piano.mp3.
 export const keys = [[45,0.2,3.2],[53,3.55,3.2],[57,6.9,3.2],[65,10.25,3.2],[69,13.6,3.2],[77,16.95,3.2],[81,20.3,3.2]]
-// [beat, MIDI note, loudness]; a beat is .85 s.
+// The left hand breaks one chord a bar, the right hand sings: [beat, MIDI note, loudness].
+const BEAT = .66
+const chords = {G: [43, 50, 59], C: [48, 55, 64], D: [50, 57, 66], Em: [52, 59, 67], Am: [45, 52, 60], B: [47, 55, 62]}
 const phrases = [
-  [[0,48,.7],[0,55,.5],[1,76,.8],[2,79,.6],[3.5,74,.7],[5,45,.7],[5,52,.5],[6,72,.8],[8,71,.5],[9,67,.6]],
-  [[0,53,.7],[0,60,.4],[.5,69,.6],[1.5,72,.7],[2.5,76,.8],[5,48,.6],[5,55,.4],[6,74,.6],[7,72,.7]],
-  [[0,45,.7],[1,57,.4],[2,64,.5],[3,71,.7],[4.5,72,.8],[7,41,.7],[8,53,.4],[9,69,.7],[11,67,.5]],
-  [[0,79,.6],[1,76,.5],[2,72,.7],[2,48,.6],[4.5,74,.6],[5.5,69,.7],[5.5,53,.5],[8,67,.6],[8,43,.6]],
-  [[0,52,.6],[0,59,.4],[2,67,.6],[2.5,71,.5],[3,74,.7],[6,53,.6],[6,57,.4],[7,72,.8],[10,76,.5]],
+  ['G C D G', [[0,74,.7],[1.5,76,.55],[2,79,.8],[4,76,.7],[5.5,74,.5],[6,71,.65],[8,69,.65],[9.5,71,.5],[10,74,.75],[12,71,.65],[14,67,.6]]],
+  ['C G D G', [[0,79,.75],[1,76,.55],[2,74,.6],[3,76,.55],[4,74,.7],[6,71,.6],[8,69,.6],[9,71,.55],[10,72,.6],[11,69,.55],[12,71,.7],[14,74,.5]]],
+  ['G B C D G', [[0,71,.65],[1,74,.6],[2,79,.75],[4,78,.65],[5,74,.55],[6,79,.7],[8,76,.7],[9.5,79,.55],[10,81,.75],[12,78,.65],[13,76,.5],[14,74,.6],[16,79,.7]]],
+  ['C D B Em C D G', [[0,76,.65],[2,79,.7],[4,78,.65],[6,74,.6],[8,79,.7],[9.5,78,.5],[10,74,.6],[12,71,.6],[14,74,.55],[16,76,.65],[17,74,.5],[18,72,.6],[20,74,.65],[22,69,.55],[24,71,.6],[25,74,.5],[26,79,.6]]],
+  ['G Am D G', [[0,67,.6],[1,71,.6],[2,74,.7],[3,71,.5],[4,72,.7],[5,76,.6],[6,79,.75],[8,78,.65],[9,76,.5],[10,74,.65],[11,69,.5],[12,71,.65],[13,74,.5],[14,79,.6]]],
 ]
 let echo, nextMusic = 0, lastPhrase = -1
 // Schedule one phrase and return how many seconds it lasts.
@@ -173,7 +161,7 @@ export function phrase() {
   if (!echo) {
     echo = ctx.createGain()
     const delay = ctx.createDelay(1), soft = ctx.createBiquadFilter(), feedback = ctx.createGain()
-    delay.delayTime.value = .43; soft.type = 'lowpass'; soft.frequency.value = 1800; feedback.gain.value = .38
+    delay.delayTime.value = BEAT * .75; soft.type = 'lowpass'; soft.frequency.value = 1800; feedback.gain.value = .28
     echo.connect(tune)
     echo.connect(delay).connect(soft).connect(feedback).connect(delay)
     feedback.connect(tune)
@@ -182,18 +170,20 @@ export function phrase() {
   if (i === lastPhrase) i = (i + 1) % phrases.length
   lastPhrase = i
   const start = ctx.currentTime + .1
-  for (const [beat, midi, loudness] of phrases[i]) {
+  const [bars, song] = phrases[i], names = bars.split(' ')
+  const hand = names.flatMap((name, bar) => chords[name].map((midi, k) => [bar * 4 + k, midi, [.5, .3, .34][k]]))
+  for (const [beat, midi, loudness] of [...hand, ...song]) {
     const [root, from, length] = keys.reduce((a, b) => Math.abs(b[0] - midi) < Math.abs(a[0] - midi) ? b : a)
     const source = ctx.createBufferSource(), volume = ctx.createGain()
     source.buffer = buffers.piano; source.playbackRate.value = 2 ** ((midi - root) / 12)
     volume.gain.value = level.music * loudness
     source.connect(volume).connect(echo)
     source.onended = () => volume.disconnect()
-    source.start(start + beat * .85, from, length)
+    source.start(start + beat * BEAT + Math.random() * .018, from, length)
   }
   if (events.length >= 300) events.shift()
   events.push({name: 'music', gain: 1, pan: 0, at: +start.toFixed(3)})
-  return Math.max(...phrases[i].map(n => n[0])) * .85 + 3
+  return names.length * 4 * BEAT + 2
 }
 
 // ---- Controls -------------------------------------------------------------
@@ -400,7 +390,7 @@ export function hear(state, records, dt, floor = null, crop = false) {
   // A phrase shortly after starting, then silence for a while.
   if (ctx.currentTime >= nextMusic && !quiet) {
     const length = phrase()
-    nextMusic = ctx.currentTime + (length ? length + 8 + Math.random() * 14 : 1)
+    nextMusic = ctx.currentTime + (length ? length + 6 + Math.random() * 12 : 1)
   }
   around -= dt
   if (around <= 0) {
