@@ -60,6 +60,14 @@ test('from the button to the chain: bought, offered, rented by another, given aw
   a.writes('to', CLEO.at); assert.match(a.text(), /Nobody can bring it back/); assert.ok(a.text().includes(CLEO.at)); a.press('hand'); a.press('hand'); await a.until('in other hands'); assert.equal(v.net.plots[P.id].owner, CLEO.at); assert.equal(a.b('offer'), undefined)
 })
 
+test('a yes holds for the price it was said to, not for the next one', async () => {
+  const v = await village(), a = page(v.office, 'ANN'), { ANN: w } = wallets, before = w.asked; await a.opens(); a.uses()
+  a.press('buy'); assert.match(a.b('buy').textContent, /^Yes, buy it/)
+  const s = a.land.book.plots[P.id]
+  a.land.book.plots[P.id] = { ...a.land.state(P), ...s, sale: 15e8, turn: (s?.turn ?? 0) + 1 }; a.land.draw()
+  assert.equal(a.b('buy').textContent, 'Buy it for 1.5 test SOL'); a.press('buy'); assert.equal(a.b('buy').textContent, 'Yes, buy it for 1.5 test SOL'); assert.equal(w.asked, before)
+})
+
 test('a wallet that says no, is silent, or signs something else: nothing is sent', async () => {
   const v = await village(), a = page(v.office, 'ANN'), { ANN: w } = wallets; await a.opens(); a.uses()
   const buys = () => { a.press('buy'); a.press('buy') }
