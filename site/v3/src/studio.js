@@ -9,6 +9,7 @@ import { where } from './landmap.js'
 import { stepTo } from './menu.js'
 import { Bell } from './bell.js'
 import { drafts, may } from './plans.js'
+import { MANY, brings } from './pictures.js'
 
 // The studio: where one builds on one's own land. One takes an example, or says what it shall be and how large, and Claude
 // builds it, asked with the player's own key (builder.js). Then one puts it where it belongs. It stands on the land at once, but
@@ -175,17 +176,18 @@ export class Studio {
     try {
       const { builds: asks } = await import('./builder.js')
       out = await asks({
-        key: this.secret.trim(), model: this.model, wish: d.wish.trim().slice(0, 4000), list: d.list, signal: off.signal, base: this.base,
+        key: this.secret.trim(), model: this.model, wish: d.wish.trim().slice(0, 4000), list: d.list, pictures: d.pictures ?? [], signal: off.signal, base: this.base,
         site: { size: [...d.size], ...this.room(d.work), ground: low, zone: { residential: 'a plot for a home', commercial: 'a plot for a shop, a café or a stage', community: 'a plot for everybody: a hall, a team, a garden' }[this.plot.zone], near: `, ${where(this.plot)}` },
-        said: ({ list, thinking }) => { job.thinking = thinking; job.n = list.length; if (this.draft === d && list.length && !thinking) { d.list = list; this.plans() } }
+        said: ({ list, thinking, looks }) => { job.thinking = thinking; job.looks = looks; job.n = list.length; if (this.draft === d && list.length && !thinking) { d.list = list; this.plans() } }
       })
     } catch { /* the page could not even load what it needs */ }
     this.job = null; this.bell.rests()
     if (out) {
-      const { list, title, no, cut, dollars } = out
+      const { list, title, no, cut, dollars, looks } = out, links = [...new Map(looks.filter(l => l.page).map(l => [l.page, l])).values()].slice(0, 8)
       d.list = list; d.dollars += dollars; d.last = dollars
       if (title && !d.title) d.title = title
-      if (!no && !cut) d.wish = ''
+      if (!no && !cut) { d.wish = ''; d.pictures = [] }
+      if (links.length) d.looks = links
       if (this.draft === d) this.at = ['key', 'may not', 'model', 'money'].includes(cut) ? 'key' : !list.length ? 'claude' : no || cut ? 'change' : 'place'
       this.words = no ? [no, false] : cut ? [CUT[cut] ?? CUT.broken, false] : list.length ? ['There it is. Look at it from all sides.', true] : [CUT.broken, false]
     } else this.words = [CUT.line, false]
@@ -321,7 +323,7 @@ export class Studio {
   word() {
     const { job, draft: d } = this
     if (!this.land.up()) return ['There is no connection to the land office at the moment.', false]
-    if (job) { const s = floor((performance.now() - job.since) / 1000), of = job.draft === d ? '' : `, for ${plot(job.plot).name}`; return [job.thinking ? `Claude is thinking${of}, ${s} s…` : `Claude is building${of}: ${job.n} pieces so far…`, null] }
+    if (job) { const s = floor((performance.now() - job.since) / 1000), of = job.draft === d ? '' : `, for ${plot(job.plot).name}`; return [job.looks ? `Claude is looking up “${job.looks}”${of}, ${s} s…` : job.thinking ? `Claude is thinking${of}, ${s} s…` : `Claude is building${of}: ${job.n} pieces so far…`, null] }
     if (this.busy) return [this.says || 'One moment…', null]
     return this.words ?? (d?.why ? [d.why, false] : ['', null])
   }
@@ -437,14 +439,42 @@ export class Studio {
     wish.placeholder = some ? 'A blue roof, and a bench beside the door' : 'A round tower with a pointed roof, a bakery on the ground floor and a balcony full of flowers'
     wish.setAttribute('aria-label', some ? 'What should be different?' : 'What shall it be?')
     const asks = el('div', 'part'), over = el('div', 'line'); over.append(el('h3', '', wish.getAttribute('aria-label'))); if (this.secret) over.append(button('Your key', () => this.turnsTo('key'), 'plain', 'key settings')); asks.append(over, wish); all.append(asks)
+    wish.onpaste = a => { const files = [...a.clipboardData?.files ?? []]; if (files.length) { a.preventDefault(); this.brought(files, row) } }
+    const row = el('div', 'brought'); this.seen(row)
     if (!some) {
       const row = el('div', 'chips'), from = this.idea ??= floor(Math.random() * IDEAS.length)
       for (const t of [0, 1, 2].map(i => IDEAS[(from + i) % IDEAS.length])) row.append(button(t, () => { d.wish = wish.value = t; this.words = null; this.tells(); wish.focus() }, '', t))
       asks.append(row)
     }
+    asks.append(row)
+    if (some && d.looks?.length) asks.append(this.sources(d.looks))
     const sizes = el('div', 'numbers'), own = i => [() => d.size[i], v => { d.size[i] = min(70, v) }, 0.5], large = el('div', 'part')
     sizes.append(this.number('Wide', ...own(0)), this.number('Deep', ...own(2)), this.number('High', ...own(1)))
     large.append(el('h3', 'metres', some ? 'Room for it, in metres' : 'How large, in metres'), sizes); all.append(large)
+  }
+  // Pictures to build after. They stay in this page until Claude gets them with the wish.
+  seen(row) {
+    const { draft: d } = this, has = d.pictures ??= [], file = el('input'); Object.assign(file, { type: 'file', accept: 'image/*', multiple: true, hidden: true }); file.onchange = () => this.brought([...file.files], row)
+    row.replaceChildren(...has.map((p, i) => {
+      const b = button('', () => { has.splice(i, 1); this.seen(row) }, 'picture', 'picture ' + i), img = el('img'); img.src = p.view; img.alt = ''; b.append(img, el('span', '', '×')); b.title = 'Without this picture'; b.setAttribute('aria-label', b.title); return b
+    }))
+    if (has.length < MANY) row.append(file, button(has.length ? 'One more' : 'Add a picture', () => file.click(), '', 'add picture'))
+    if (!has.length) row.append(el('span', 'soft', 'Or paste a link, or name something real: Claude looks it up.'))
+  }
+  async brought(files, row) {
+    const { draft: d } = this
+    this.words = null
+    for (const f of files) {
+      if (d.pictures.length >= MANY) { this.words = [`Up to ${MANY} pictures for one wish.`, false]; break }
+      try { const p = await brings(f); if (d.pictures.length < MANY) d.pictures.push(p) } catch { this.words = ['This file could not be read as a picture.', false] }
+    }
+    if (this.draft === d) { this.seen(row); this.tells() }
+  }
+  // What Claude looked at, for whoever wants to see it too.
+  sources(looks) {
+    const p = el('p', 'soft', 'Claude looked at: ')
+    looks.forEach(({ title, page }, i) => { const a = el('a', '', title); Object.assign(a, { href: page, target: '_blank', rel: 'noopener noreferrer' }); p.append(i ? ', ' : '', a) })
+    return p
   }
   asker() {
     const { draft: d } = this, some = !!d.list.length, ask = button('', () => this.job ? this.job.off.abort() : this.claude(), '', 'ask')
@@ -472,7 +502,7 @@ export class Studio {
     this.lives.push(() => { forget.hidden = !this.secret })
     check.append(keeps, el('span', '', 'Keep it on this device')); line.append(check, forget)
     const first = el('p', '', 'Claude builds with a key of your own. '); first.append(get)
-    part.append(first, key, line); all.append(part, models, el('p', 'soft', 'The key goes to Anthropic only, never to the game. Anthropic bills every wish to your account there, for a house perhaps some tens of cents. Kept on this device, whoever uses this browser after you can use it too.'))
+    part.append(first, key, line); all.append(part, models, el('p', 'soft', 'The key goes to Anthropic only, never to the game. Anthropic bills every wish to your account there, for a house perhaps some tens of cents; each search of the web adds one cent, and pictures a little more. Kept on this device, whoever uses this browser after you can use it too.'))
     if (d.dollars) all.append(el('p', 'soft', `So far about ${d.dollars < 0.015 ? 'one cent' : '$' + d.dollars.toFixed(2)} for this one.`))
   }
   // Where it stands. The arrows go as one sees it, however the view is turned.

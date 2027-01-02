@@ -14,11 +14,16 @@ const HEADS = { 'access-control-allow-origin': '*', 'access-control-allow-header
 const claude = async (q, r) => {
   if (q.method === 'OPTIONS') { r.writeHead(204, HEADS).end(); return }
   let body = ''; for await (const c of q) body += c
-  const m = JSON.parse(body), last = m.messages.at(-1).content; asked.push({ key: q.headers.authorization, text: last })
+  const m = JSON.parse(body), has = m.messages.at(-1).content, last = Array.isArray(has) ? has.map(b => b.text ?? '').join('') : has; asked.push({ key: q.headers.authorization, text: last, has })
   if (/wrong/.test(q.headers.authorization)) { r.writeHead(401, { ...HEADS, 'content-type': 'application/json' }).end('{"type":"error","error":{"type":"authentication_error","message":"no"}}'); return }
   r.writeHead(200, { ...HEADS, 'content-type': 'text/event-stream' })
   const e = (type, more) => r.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...more })}\n\n`), lines = /flag/.test(last) ? [{ do: 'bar', from: [0, 5.6, 0], to: [0, 5.78, 0], r: 0.04, paint: 'metal 8a8f96' }, { do: 'ball', at: [0, 4.7, 4], r: 0.12, paint: 'metal f3bf2b' }] : [{ do: 'title', text: 'Red cottage' }, ...SAMPLES[0].list]
   e('message_start', { message: { id: 'm', type: 'message', role: 'assistant', model: m.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 900, output_tokens: 1 } } }); await wait(1500)
+  // First it looks for pictures: the page asks the real library for them.
+  if (/red roof/.test(last)) {
+    e('content_block_start', { index: 0, content_block: { type: 'tool_use', id: 't1', name: 'find_pictures', input: {} } }); e('content_block_delta', { index: 0, delta: { type: 'input_json_delta', partial_json: '{"words":"thatched cottage"}' } }); e('content_block_stop', { index: 0 }); await wait(1200)
+    e('message_delta', { delta: { stop_reason: 'tool_use', stop_sequence: null }, usage: { output_tokens: 60 } }); e('message_stop', {}); r.end(); return
+  }
   e('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })
   for (const p of lines) { e('content_block_delta', { index: 0, delta: { type: 'text_delta', text: JSON.stringify(p) + '\n' } }); await wait(60) }
   e('content_block_stop', { index: 0 }); e('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 6000 } }); e('message_stop', {}); r.end()
@@ -51,8 +56,12 @@ try {
   await a.run(`s.studio.base=location.origin+'/claude';press('new');press('by claude');s.studio.draft.size=[8.4,5.8,8.4];s.studio.changed();press('ask')`); must(/Say first/.test(await a.run('return said()')), 'it asks what it shall be')
   await a.run("writes('textarea','A cottage with a red roof');press('ask')"); must(/need a key/.test(await a.run('return said()')), 'it asks for the key')
   await a.run("writes('input[type=password]','wrong');press('ask')"); await a.until("return/does not know this key/.test(said())", 120, 'the wrong key'); must(true, 'a wrong key is named')
-  await a.run("writes('input[type=password]','sk-test');press('ask')"); await a.until('return s.studio.job?.n>12||/There it is/.test(said())', 120, 'the first pieces'); await a.shot('2-grows')
-  await a.until("return/There it is/.test(said())", 120, 'all pieces'); must((await a.run('return s.studio.draft.list.length')) === SAMPLES[0].list.length, 'all of its pieces are there'); must(asked.at(-1).key === 'Bearer sk-test' && asked.at(-1).text.includes('red roof'), 'with the player’s own key')
+  // A picture of one's own goes along, and Claude may look for more.
+  await a.run("press('back')").catch(() => a.run("s.studio.backs()")); await a.until("return !!document.querySelector('#studio .brought input')", 20, 'the place for pictures')
+  await a.run("const b=await(await fetch('title.webp')).blob(),t=new DataTransfer();t.items.add(new File([b],'mine.webp',{type:b.type}));const i=document.querySelector('#studio .brought input');i.files=t.files;i.onchange()"); await a.until("return !!document.querySelector('#studio .picture img')?.naturalWidth", 20, 'the picture'); must(true, 'a picture is brought along'); await a.shot('1b-picture'); await a.run('s.studio.turnsTo("key")')
+  await a.run("writes('input[type=password]','sk-test');press('ask')"); await a.until('return/looking up “thatched/.test(said())', 60, 'it looks something up'); must(true, 'it says: ' + await a.run('return said()')); await a.shot('1c-looks')
+  await a.until('return s.studio.job?.n>12||/There it is/.test(said())', 120, 'the first pieces'); await a.shot('2-grows')
+  await a.until("return/There it is/.test(said())", 120, 'all pieces'); must((await a.run('return s.studio.draft.list.length')) === SAMPLES[0].list.length, 'all of its pieces are there'); must(asked.at(-1).key === 'Bearer sk-test' && asked.at(-2).text.includes('red roof'), 'with the player’s own key'); must(asked.at(-2).has[0]?.source?.media_type === 'image/jpeg', 'with the player’s picture'); const seen1 = [asked.at(-1).has[0].content].flat().filter(b => b.type === 'image').length; must(seen1 === 3, `and ${seen1} pictures from the library`); must((await a.run('return s.studio.draft.looks?.length')) > 0, 'what it looked at is known')
   must((await b.run('return Object.keys(s.neighbours.of).length')) === 0, 'nobody else sees the plan')
   // A hand on the house pulls it, a hand beside it turns the view.
   await a.ask('Page.bringToFront'); await a.run("window.hand=[];for(const t of ['down','move','up','cancel'])s.studio.stage.addEventListener('pointer'+t,e=>hand.push(t+' '+e.clientX+' '+e.clientY+(s.studio.hands.get(e.pointerId)?.takes?' holds':'')))")

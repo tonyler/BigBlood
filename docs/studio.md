@@ -24,6 +24,11 @@ to sleep that is out of sight for long; what Claude has not sent by then is lost
   Pages and referee make the same walls from the same list.
 - **The key stays in the browser.** The page speaks with Anthropic itself (`v3/src/builder.js`). The referee never sees the key,
   and it is only remembered if the player ticks the box for it.
+- **Claude may look things up** before it builds: it searches the web and reads pages (Anthropic does that, a cent a search),
+  and it looks at pictures, which the page (`v3/src/pictures.js`) fetches from Wikimedia Commons or else from Wikipedia. So
+  Wikimedia hears what is searched for, but nothing about the player. A link in the wish is followed too. Up to three
+  pictures of one's own can go along; they are drawn anew and small in the page, so what else the file tells (such as
+  where it was taken) stays behind, and they go to Anthropic only. Nothing of a picture gets into the game.
 - **How it should look and what is never built** is told to Claude together with the wish (`RULES` in `builder.js`). The page
   does not show those words, but they are not a secret: anyone can read them in their own browser. They cannot
   stop somebody who sends a list by hand, so the referee can be told to put a work away:
