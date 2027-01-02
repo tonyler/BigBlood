@@ -87,7 +87,7 @@ export class Account {
   // Opened anew: what was said before is old.
   opens() {
     this.words = null; if (this.up) this.land.asks({}); this.draws()
-    this.looks()
+    this.looks(); this.rewards?.()
   }
   // Who is there; told again when another wallet wakes up.
   looks() {

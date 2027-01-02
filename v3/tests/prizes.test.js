@@ -44,10 +44,10 @@ test('a whole evening: one wallet is paid by itself, a ticket takes its prize la
   await d.runs(200); assert.equal(d.chain.nights.size, 0); assert.equal(d.chain.has(H), before - 8e8 - 5000, 'what nobody won is back, and the deposit too'); await d.runs(200, null); assert.equal(d.p.pots.size, 0)
   assert.deepEqual(d.kinds(), ['create', 'add+start', 'result', 'pay', 'claim', 'close'])
 })
-test('a paper that came back changed is not sent, and what the host puts beside it is the host\'s affair', async () => {
+test('a wallet can add a small fee, but cannot change the pot', async () => {
   const d = desk(), a = await d.make(), t = readTransaction(bytes(a.tx)), { paper } = a, H2 = secret(9)
   const again = (steps, payer = H, who = HOST) => puts(transaction({ payer, steps, blockhash: t.blockhash }), who), limit = { program: 'ComputeBudget111111111111111111111111111111', keys: [], data: Uint8Array.of(2, 64, 13, 3, 0) }
-  for (const bad of [bytes(a.tx), again([say.create({ ...paper, prizes: [6e8, 3e8, 1e8] })]), again([say.create({ ...paper, until: paper.until + 1 })]), again([limit]), again([say.create(paper), say.create(paper)]), again([say.create(paper), say.cancel({ host: H, night: paper.night })]), again([say.create({ ...paper, host: address(H2) })], address(H2), H2)]) assert.equal((await d.made(bad)).no, 'changed')
+  for (const bad of [bytes(a.tx), again([say.create({ ...paper, prizes: [6e8, 3e8, 1e8] })]), again([say.create({ ...paper, until: paper.until + 1 })]), again([limit]), again([{ ...limit, data: Uint8Array.of(3, ...Array(8).fill(255)) }, say.create(paper)]), again([say.create(paper), say.create(paper)]), again([say.create(paper), say.cancel({ host: H, night: paper.night })]), again([say.create({ ...paper, host: address(H2) })], address(H2), H2)]) assert.equal((await d.made(bad)).no, 'changed')
   assert.equal((await d.p.hears({ do: 'made', key: key(2), night: 'n1', tx: '!' })).no, 'changed'); assert.equal((await d.made(puts(bytes(a.tx), HOST), { key: key(3) })).no, 'changed'); assert.equal((await d.made(puts(bytes(a.tx), HOST), { night: 'n2' })).no, 'nonsense')
   assert.equal(d.chain.sent.length, 0); assert.deepEqual(await d.made(again([limit, say.create(paper)])), { ok: true }); assert.equal((await d.made(again([limit, say.create(paper)]))).no, 'busy'); await d.runs(4); assert.equal(d.is(), 'open')
   assert.equal((await d.make()).no, 'has one'); assert.equal((await d.made(again([say.create(paper)]))).no, 'has one')
@@ -190,3 +190,12 @@ test('without both settings there are no prizes, and the log never says what is 
     assert.equal(log.length, 6); assert.ok(!log.join().includes(all.slice(0, 32).join(','))); for (const bad of ['', '[]', 'null', '{"a":1}', JSON.stringify(Array(64).fill(300))]) assert.equal(keyOf(bad), null)
   } finally { rmSync(folder, { recursive: true }) }
 })
+test('the last complete table survives a restart and only pays after play has stopped', () => inFolder(async folder => {
+  const d = desk({ folder }), { paper } = await d.opens(); await d.starts(THREE); await d.runs(6)
+  const scores = points => d.p.hears({ do: 'scores', night: 'n1', points, text: JSON.stringify(points) })
+  await scores([['a', 1], ['b', 5]]); await scores([['a', 8], ['b', 5]]); await d.runs(10)
+  assert.equal(d.is(), 'on'); assert.ok(!d.kinds().includes('result'))
+  const e = desk({ folder, old: { now: d.now, chain: d.chain } }); await e.runs(12, null)
+  const n = d.chain.nights.get(paper.night); assert.equal(n.state, 2)
+  assert.deepEqual(e.p.pots.get(paper.night).n.winners.map(w => [w.key, w.place]), [[ticket(1), 1], [ticket(2), 2]])
+}))

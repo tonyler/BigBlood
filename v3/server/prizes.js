@@ -2,7 +2,7 @@ import { createHash, createPrivateKey, createPublicKey, randomBytes, sign as put
 import { closeSync, fsyncSync, openSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { base58, base64, bytes, isAddress } from '../src/game/chain.js'
-import { CONFIG, MOST, PROGRAM, SYSTEM, nightAt, phase, readClaim, readConfig, readNight, readTransaction, say, sign, signers, toSign, transaction, trouble } from '../src/game/pot.js'
+import { CONFIG, MOST, PROGRAM, SYSTEM, nightAt, phase, readClaim, readConfig, readNight, readTransaction, say, sign, signedPot, toSign, transaction, trouble } from '../src/game/pot.js'
 import { agreed as signs } from './chain.js'
 
 // The prizes of the Cup Nights on Solana, for all valleys. Like the land office it sits at the door, in one process, and it has the
@@ -69,7 +69,7 @@ export class Prizes {
     try {
       for (const p of JSON.parse(text).pots) {
         if (!isAddress(p.at) || !isAddress(p.host) || !/^\d{1,20}$/.test(p.id) || !fine(p.prizes) || !Array.isArray(p.players) || !Number.isSafeInteger(p.until)) throw Error('odd')
-        this.adds({ ...p, want: p.want === 'result' ? 'result' : 'off', made: this.clock(), claims: new Map((p.claims ?? []).map(([slot, tx, until]) => [slot, { tx: bytes(tx), until }])) })
+        this.adds({ ...p, want: p.want === 'result' || p.want === 'start' && p.ranks?.length ? 'result' : 'off', made: this.clock(), claims: new Map((p.claims ?? []).map(([slot, tx, until]) => [slot, { tx: bytes(tx), until }])) })
       }
     } catch { this.log('trouble', `${this.file} holds no pots; it is kept beside`); try { renameSync(this.file, `${this.file}.broken-${Date.now()}`) } catch { /* it may not be ours */ } }
   }
@@ -77,7 +77,7 @@ export class Prizes {
   // Written at once and as a whole beside the old one: what is not written is forgotten money.
   writes() {
     if (!this.file) return true
-    const pots = [...this.pots.values()].filter(p => !p.over).map(({ at, id, host, prizes, plan, until, want, players, ranks, result, spent, went, claims }) => ({ at, id, host, prizes, plan, until, want, players, ranks, result, spent, went, claims: [...claims].map(([slot, c]) => [slot, base64(c.tx), c.until]) }))
+    const pots = [...this.pots.values()].filter(p => !p.over).map(({ at, id, host, prizes, plan, until, want, players, ranks, result, spent, went, claims }) => ({ at, id, host, prizes, plan, until, want, players, ranks, result, spent, went, claims: [...claims].filter(([, c]) => c.tx).map(([slot, c]) => [slot, base64(c.tx), c.until]) }))
     try {
       const file = openSync(this.file + '.new', 'w', 0o600); try { writeFileSync(file, JSON.stringify({ pots }) + '\n'); fsyncSync(file) } finally { closeSync(file) }
       renameSync(this.file + '.new', this.file); this.kept = true
@@ -182,7 +182,7 @@ export class Prizes {
     const now = this.clock()
     for (const [at, p] of this.pots) {
       if (p.over && now - p.over > PRIZES.kept) this.pots.delete(at)
-      else if (!p.over && ['draft', 'open', 'start'].includes(p.want) && now - p.heard > PRIZES.silent) { this.log('prize', 'its valley is silent'); this.wishes(p, 'off') }
+      else if (!p.over && ['draft', 'open', 'start'].includes(p.want) && now - p.heard > PRIZES.silent) { this.log('prize', 'its valley is silent'); this.wishes(p, p.want === 'start' && p.ranks?.length ? 'result' : 'off') }
     }
     this.made = this.made.filter(m => now - m.at < 86400); for (const [home, a] of this.asked) if (now - a.at > 600) this.asked.delete(home)
     const due = [...this.pots.values()].filter(p => !p.over && p.next <= now).sort((a, b) => a.next - b.next).slice(0, AT_ONCE)
@@ -213,7 +213,7 @@ export class Prizes {
   // ---- What is asked ----
   // `m` comes from a valley (cup.js), which has put it together itself: a page cannot say `night`, `players` or `points`.
   async hears(m, name, home = null) {
-    const d = { may: 'may', make: 'makes', made: 'takes', look: 'look', start: 'starts', result: 'ranks', off: 'off', mine: 'mine', take: 'claims', took: 'pays' }[m.do]
+    const d = { may: 'may', make: 'makes', made: 'takes', look: 'look', start: 'starts', scores: 'ranks', result: 'ranks', off: 'off', mine: 'mine', take: 'claims', took: 'pays' }[m.do]
     return d ? this[d](m, home) : { no: 'nonsense' }
   }
   // Questions that reach the chain: so many for one address. Everything else costs nothing.
@@ -260,22 +260,22 @@ export class Prizes {
         p = this.adds({ at: await nightAt(host, id), id, host, prizes, plan, until: floor(this.time) + PRIZES.long, want: 'draft', made: now, token, home })
         // The one before may be signed already. If it comes after all, it goes back.
         if (had) { had.token = null; this.wishes(had, 'off') }
-        this.made.push({ host, home, at: now }); this.writes()
+        this.made.push({ host, home, at: now })
       }
+      if (!this.writes()) return { no: 'quiet' }
       p.made = this.clock(); p.why = ''
       const step = { host, night: p.at, id: p.id, prizes, least: PRIZES.least, until: p.until, plan }, { blockhash } = await this.chain.newest(this.#from || undefined)
       return { tx: base64(transaction({ payer: host, steps: [say.create(step)], blockhash })), paper: step }
     } catch { return { no: 'quiet' } }
   }
-  // Second part: it is signed. A wallet may add steps of its own (they are the host's affair: nobody else signs), but ours has to be in it as it was.
+  // Second part: it is signed, for the exact pot the host chose. Only a small fee may have been added.
   async takes({ key, night: token, tx: text }, home) {
     const p = this.of(token); let tx = null; try { tx = bytes(text) } catch { /* then it is none */ }
     const t = tx && readTransaction(tx)
     if (!p || p.want !== 'draft') return { no: p ? 'has one' : 'nonsense' }
     if (p.sending) return { no: 'busy' }
-    if (!t || !same(signers(tx), [p.host]) || this.wallet(key) !== p.host) return { no: 'changed' }
-    const ours = t.steps.filter(s => s.program === PROGRAM), is = say.create({ host: p.host, night: p.at, id: p.id, prizes: p.prizes, least: PRIZES.least, until: p.until, plan: p.plan })
-    if (ours.length !== 1 || !same([...ours[0].data], [...is.data]) || !same(ours[0].keys.map(k => k.address), is.keys.map(k => k.address)) || !signs(p.host, t.message, t.signatures[0])) return { no: 'changed' }
+    const paper = { host: p.host, night: p.at, id: p.id, prizes: p.prizes, least: PRIZES.least, until: p.until, plan: p.plan }
+    if (!t || this.wallet(key) !== p.host || !signedPot(tx, paper) || !signs(p.host, t.message, t.signatures[0])) return { no: 'changed' }
     if (!this.spares(home)) return { no: 'busy' }
     p.sending = true; p.made = this.clock(); p.why = ''; this.carries(p, tx)
     return { ok: true }
@@ -301,11 +301,13 @@ export class Prizes {
     p.players = list; p.heard = this.clock(); if (p.want === 'start') p.next = 0; else this.wishes(p, 'start'); this.writes()
     return { ok: true }
   }
-  async ranks({ night: token, points, text }) {
+  async ranks({ do: deed, night: token, points, text }) {
     const p = this.of(token); if (!p || p.want !== 'start') return { no: 'not now' }
     const on = p.players.filter(a => p.n?.players.some(b => b.key === a.key)), list = p.n?.state === 'started' ? ranks(on.map(a => [a.who, points.find(([who]) => who === a.who)?.[1] ?? 0]), p.prizes.length) : []
     p.ranks = list.map(({ who, place }) => ({ key: on.find(a => a.who === who).key, place })); p.result = createHash('sha256').update(String(text)).digest('hex')
-    this.wishes(p, p.ranks.length ? 'result' : 'off')
+    // Keep each finished game. If the valley goes away, the last complete table decides the prizes.
+    if (deed === 'scores') this.writes()
+    else this.wishes(p, p.ranks.length ? 'result' : 'off')
     return { ok: p.ranks.length }
   }
   async off({ night: token }) { const p = this.of(token); if (p && ['draft', 'open', 'start'].includes(p.want)) this.wishes(p, 'off'); return { ok: true } }
@@ -353,7 +355,8 @@ export class Prizes {
       await this.looks([p])
       const { no } = p.odd || p.gone || p.over || p.slot < (p.from ?? 0) ? { no: 'quiet' } : asks(), { until } = no ? {} : await this.chain.newest(this.#from || undefined)
       if (no) { p.claims.delete(c.slot); return { no } }
-      Object.assign(claim, { tx: this.seals(t), until }); this.writes()
+      Object.assign(claim, { tx: this.seals(t), until })
+      if (!this.writes()) { p.claims.delete(c.slot); return { no: 'quiet' } }
     } catch { p.claims.delete(c.slot); return { no: 'quiet' } }
     return this.brings(p, c.slot, claim)
   }
@@ -388,5 +391,6 @@ export function opens({ program, file, chain, log = () => {}, ...more }) {
   let text; try { if (statSync(file).mode & 0o007) return no('everybody can read the key'); text = readFileSync(file, 'utf8') } catch (e) { return no('the key: ' + (e.code ?? 'trouble')) }
   const key = keyOf(text)
   if (!key) return no('that is no key')
+  if (!more.folder) return no('no folder to keep the pots in')
   try { return new Prizes({ key, log, chain: chain(), ...more }) } catch (e) { return no(e.message) }
 }

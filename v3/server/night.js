@@ -50,7 +50,7 @@ export class Night {
       // With prizes it stays as it was announced. What was played or is being played stays as it is, and so do the points once there are any.
       const all = plan(m)
       if (!all || all.games.length < max(1, this.n)) return judge.strikes(p, 'nonsense')
-      if (this.cup.live) return no('there are prizes')
+      if (this.cup.token && !this.cup.dropped) return no('there are prizes')
       if (this.phase !== 'end' && !(n !== undefined && n !== this.n)) this.takes({ ...all, games: [...this.games.slice(0, this.n), ...all.games.slice(this.n)], points: this.n ? this.points : all.points }, now)
     } else if (deed === 'off') { if (id !== p.id) this.quits(id) }
     else if (deed === 'host') { const o = this.all.get(id); if (o && this.here(o.p)) this.by = id }

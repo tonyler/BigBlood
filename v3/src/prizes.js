@@ -1,5 +1,5 @@
 import { base58, base64, bytes } from './game/chain.js'
-import { MOST, claimToSign, nightAt, readTransaction, say, sign, transaction } from './game/pot.js'
+import { MOST, claimToSign, nightAt, readTransaction, say, sign, signedPot, transaction } from './game/pot.js'
 import { NO, button, el } from './land.js'
 
 // The prizes of a Cup Night, from this player's side. They come with the first night that has some, or with its plan. The page never
@@ -75,7 +75,7 @@ export class Prizes {
   // `night`: night.js, with `account` and `sheet()` from main.js; `drawer` and `wallet` are others in the tests.
   constructor(night, { drawer = DRAWER, wallet = () => import('./wallet.js') } = {}) {
     Object.assign(this, { night, drawer, wallet, q: 0, asked: new Map(), was: null, ticket: null, line: '', getting: false, none: false, days: 7, won: [], seen: new Set(), wish: null, busy: false, turn: 0, no: '', gave: false, may: { no: 'off' }, deals: new WeakMap(), bell: null })
-    if (night.account) night.account.prize = one => this.sheet(one)
+    if (night.account) { night.account.prize = one => this.sheet(one); night.account.rewards = () => { if (this.ticket || this.won.length) this.looks() } }
     dresses()
   }
   get pot() { return this.night.on ? this.night.now.pot ?? null : null }
@@ -106,12 +106,13 @@ export class Prizes {
   // Finds the ticket, or makes one, and shows the referee that it is this browser's: once for every line.
   async gets(makes) {
     const { id } = this.night
-    if (this.getting || this.line === id) return
+    if (this.getting || this.line === id || !id) return
     this.getting = true
     try {
       if (!(this.ticket ??= await ticket(this.drawer, makes))) return
       if (makes) try { localStorage.setItem(MARK, Date.now()) } catch { /* then it is only found when a night has prizes */ }
-      await this.asks('ticket', { ticket: this.ticket.address, s: base64(await this.ticket.signs(new TextEncoder().encode(`Sunvale prize ticket for ${id}`))) })
+      const s = base64(await this.ticket.signs(new TextEncoder().encode(`Sunvale prize ticket for ${id}`)))
+      if (this.night.id !== id || !(await this.asks('ticket', { ticket: this.ticket.address, s })).ok || this.night.id !== id) return
       this.line = id; this.none = false
       if (makes) { const { claim } = await this.asks('may').catch(e => e.m ?? {}); if (claim) this.days = Math.round(claim / DAY) }
     } catch (e) { if (!e.m && e.message !== 'quiet') this.none = true } finally { this.getting = false; this.draws() }
@@ -134,7 +135,7 @@ export class Prizes {
     this.was = pot
     if (!night.on || now.phase !== 'open' || !leads) { this.wish = null; if (this.busy) { this.turn++; this.busy = false } this.no = '' }
     // It is open and led by this player: now the prizes that were planned for it.
-    else if (this.wish && !this.busy && !this.no && !pot?.live && !pot?.dropped) this.makes()
+    else if (this.wish && !this.gave && !this.busy && !this.no && !pot?.live && !pot?.dropped) this.makes()
     if (!pot) return
     const lies = p => p?.known && ['open', 'start', 'on', 'ranks', 'wait', 'pay'].includes(p.is), ends = p => !p || p.dropped || ['off', 'back', 'gone'].includes(p.is)
     if (pot.live && now.me && !this.purse && !this.none && this.line !== night.id && now.phase !== 'end') this.gets(true)
@@ -154,30 +155,33 @@ export class Prizes {
   // `prizes`: lamports for each place. The referee writes the paper, the wallet signs it, and the referee sends it on.
   async makes(prizes = this.wish ?? this.pot?.prizes) {
     const { night } = this, turn = ++this.turn, host = this.purse, still = () => turn === this.turn
-    if (!prizes) return
+    if (!prizes || !this.opens) return
     this.wish = prizes; this.busy = true; this.no = ''
     try {
       const { agrees } = await this.wallet(); if (!host) throw Error('no wallet')
       const { tx, paper } = await this.asks('make', { prizes }, 30), paperTx = bytes(tx); if (!still()) return
-      if (!await agreed(paperTx, paper, { host, prizes, night: night.now })) throw Object.assign(Error('changed'), { m: {} })
+      if (!await agreed(paperTx, paper, { host, prizes, night: night.now, now: this.now })) throw Object.assign(Error('changed'), { m: {} })
       const signed = await agrees(paperTx, host); if (!still()) return
-      await this.asks('made', { tx: base64(signed) }); this.gave = true
+      if (!signedPot(signed, paper) || this.purse !== host) throw Object.assign(Error('changed'), { m: {} })
+      await this.asks('made', { tx: base64(signed) }); if (still()) this.gave = true
     } catch (e) { if (still()) this.no = told(e) } finally { if (still()) this.busy = false }
   }
-  drops() { this.turn++; this.busy = false; this.wish = null; this.no = ''; if (this.pot) this.asks('drop').catch(e => { this.no = told(e) }) }
+  drops() { this.turn++; this.busy = false; this.gave = false; this.wish = null; this.no = ''; if (this.opens) this.asks('drop').catch(e => { this.no = told(e) }) }
   // While a paper is under way nothing begins: with a key pressed too early there would be no prizes.
   get opens() { return this.night.leads && this.night.now.phase === 'open' }
-  get holds() { const { pot } = this; return this.opens && (this.busy || !!pot?.live && !['open'].includes(pot.is)) }
+  get holds() { const { pot } = this; return this.opens && (this.busy || this.gave && !pot || !!pot?.live && !['open', 'on'].includes(pot.is)) }
   // What the button to begin says instead, when there are to be prizes and there are none.
   get starts() { return this.opens && !this.pot?.live && !this.pot?.dropped && (this.wish || this.pot?.is === 'draft') ? 'start without prizes' : '' }
 
   // ---- In the hall (talk.js) ----
   // All that is to be seen of it, so that it is drawn again when something of it changes.
-  get stand() { const { pot } = this; return [this.busy, this.no, this.line === this.night.id, this.none, !!this.purse, this.wish?.length, this.now > (pot?.take ?? 0), pot?.pays ? Math.ceil((pot.pays - this.now) / 60) : 0] }
+  get stand() { const { pot } = this; return [this.busy, this.gave, this.no, this.line === this.night.id, this.none, !!this.purse, this.wish?.length, this.now > (pot?.take ?? 0), pot?.pays ? Math.ceil((pot.pays - this.now) / 60) : 0] }
   get says() {
     const { pot, night } = this, { now, leads } = night, { is, known, live } = pot ?? {}
+    if (this.gave && !pot) return 'The prizes are on their way to Solana.'
     if (this.busy) return 'Your wallet asks you now. When you agree, the prizes are locked for this night.'
     if (this.no) return this.no
+    if (!pot && !this.wish) return ''
     if (!pot || is === 'draft') return leads && pot?.why ? words(pot.why === 'refused' ? 'chain' : pot.why) : leads ? 'The prizes are not locked yet.' : ''
     if (!live) return is === 'back' ? 'There are no prizes this time. The pot is back with its host.' : pot.dropped || is === 'off' ? 'There are no prizes this time. The pot goes back to its host.' : is === 'gone' ? 'The pot was taken back.' : ''
     if (is === 'sent') return 'The prizes are on their way to Solana.'
@@ -203,8 +207,8 @@ export class Prizes {
     }
     if (text) box.append(el('p', 'note', text))
     const deeds = []
-    if (this.opens && this.starts && !this.busy) deeds.push(talk.button('Lock the prizes', () => this.makes(), 'lead'))
-    if (this.opens && (pot?.live || this.busy)) deeds.push(talk.twice('Play without prizes', 'The pot goes back?', () => this.drops()))
+    if (this.opens && this.starts && !this.busy && this.purse) deeds.push(talk.button('Lock the prizes', () => this.makes(), 'lead'))
+    if (this.opens && (pot?.live || this.busy || this.gave)) deeds.push(talk.twice('Play without prizes', 'The pot goes back?', () => this.drops()))
     if (pot?.my && !pot.my[2] && !pot.my[3] || this.opens && this.starts && !this.purse) deeds.push(talk.button(pot?.my ? 'Take your prize' : 'Connect wallet', () => this.night.sheet?.(), 'lead'))
     return { lines: [box], deeds }
   }
@@ -219,7 +223,7 @@ export class Prizes {
   // ---- In the plan (evening.js) ----
   // Are there prizes here at all? Asked anew with every plan.
   async plans(draws) { const m = await this.asks('may').catch(e => e.m ?? { no: 'quiet' }), is = JSON.stringify(m); if (is === JSON.stringify(this.may)) return; this.may = m; draws() }
-  get there() { return this.may.no !== 'off' }
+  get there() { return this.may.wallet !== undefined }
   // What was planned for this night, as the referee wants it, or nothing.
   of(z) { const d = this.deals.get(z), s = d && shares(d, this.may.pot); return s && !s.no ? s : null }
   row(z, opens) {
@@ -229,7 +233,7 @@ export class Prizes {
   }
   get bars() { const { no, wallet } = this.may; return no ? words(no) : wallet && this.purse ? '' : words('no wallet') }
   // The night is opened: its prizes follow as soon as it is there.
-  opening(z) { const d = this.there && !this.bars && this.of(z); this.wish = d ? d.prizes : null; this.no = '' }
+  opening(z) { const d = this.there && !this.bars && this.of(z); this.wish = d ? d.prizes : null; this.no = ''; this.gave = false; this.deals.delete(z) }
   page(body, evening) {
     const { z } = evening, { bars } = this, end = el('div', 'end'), said = el('p', 'said'), done = button('Done', () => evening.plan.goes('night'), 'lead', 'done')
     if (bars) { end.append(said, this.may.wallet && this.purse || this.may.no ? done : button('Connect wallet', () => this.night.sheet?.(), 'lead', 'connect')); body.append(el('p', '', bars), end); return }

@@ -1,4 +1,4 @@
-import { base58, bytes as unbase64, isAddress, unbase58 } from './chain.js'
+import { BUDGET, base58, bytes as unbase64, isAddress, tip, unbase58 } from './chain.js'
 
 // The prizes of a Cup Night on Solana: what page and referee must say to the contract (contracts/cup) and how they read it.
 // Nothing here sends anything or knows a secret key. Addresses are base58, sums whole lamports, times seconds, `plan` and
@@ -158,6 +158,20 @@ export function sign(tx, address, signature) {
   must(i >= 0, 'not asked to sign: ' + address); must(signature?.length === 64, 'no signature')
   out.set(signature, 1 + 64 * i) // one byte says how many there are: more than 127 never fit
   return out
+}
+
+// The host's wallet can set a work limit and a small tip, as for a plot. Everything else must agree with the night the host chose.
+export function signedPot(tx, paper) {
+  try {
+    const t = readTransaction(tx), expected = say.create(paper), steps = t?.steps.filter(s => s.program !== BUDGET)
+    if (steps?.length !== 1 || steps[0].program !== PROGRAM || t.signatures.length !== 1 || t.payer !== paper.host || tip(t.steps) === null) return false
+    const [s] = steps
+    if (!same(s.data, expected.data) || !same(s.keys.map(k => k.address), expected.keys.map(k => k.address))) return false
+    return t.keys.every(k => {
+      const want = expected.keys.find(a => a.address === k.address)
+      return want ? want.signs === k.signs && want.writes === k.writes : !k.signs && !k.writes && t.steps.some(x => x.program === k.address)
+    })
+  } catch { return false }
 }
 
 // A claim and nothing but a claim: it has to be, byte for byte, the transaction this file itself would make of it. So there

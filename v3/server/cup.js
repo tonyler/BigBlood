@@ -57,6 +57,7 @@ export class Cup {
     if (!this.token || this.dropped) return true
     const is = this.pot?.is
     if (is === 'on') return true
+    if (this.starting) return false
     // The host has thought better of it, or the paper lies in their wallet still: it is played without.
     if (!this.live) { this.drops(); return true }
     if (is !== 'open' && is !== 'start') return false
@@ -78,12 +79,13 @@ export class Cup {
     if (!this.list) return
     this.games++; const had = new Set()
     for (const o of this.night.all.values()) { const r = this.of(o); if (r && !had.has(r)) { had.add(r); r.points += o.gain } }
+    this.ends(false)
   }
-  ends() {
+  ends(final = true) {
     if (!this.token || this.dropped || this.sent || !this.games || !this.listed) return
     const points = this.list.filter(r => this.on(r)).map(({ who, points }) => [who, points]), { title, games, points: how, double, n } = this.night
-    this.sent = true; this.asked = 0
-    this.door({ do: 'result', night: this.token, points, text: JSON.stringify({ title, games: games.slice(0, n), points: how, double, all: points.map(([, n]) => n) }) })
+    if (final) { this.sent = true; this.asked = 0 }
+    this.door({ do: final ? 'result' : 'scores', night: this.token, points, text: JSON.stringify({ title, games: games.slice(0, n), points: how, double, all: points.map(([, n]) => n) }) })
   }
   // The night is over, or it never was one. Without a single game nobody has won.
   stops() { if (this.token && !this.sent) { this.ends(); if (!this.sent) this.drops() } this.clear() }
