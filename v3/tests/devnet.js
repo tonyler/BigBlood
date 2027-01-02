@@ -1,5 +1,7 @@
 // A small Devnet, made up, for tests and checks: it knows the land contract as far as players use it, and keeps the same rules.
 // `net.fetch` is for solana.js. `net.silent`: nobody answers. `net.holds`: what is sent waits until it is false.
+// `net.lag`: so many seconds its clock is before ours.
+// `net.firm`: the plots as they are settled for good, when that is something else; `net.odd`: what lies there instead.
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto'
 import { base58, base64, bytes, unbase58 } from '../src/game/chain.js'
 import { SYSTEM, readTransaction, toSign } from '../src/game/pot.js'
@@ -14,26 +16,30 @@ export const purse = n => {
 }
 const u64 = n => [...new Uint8Array(new BigUint64Array([BigInt(n)]).buffer)], key = a => a ? [...unbase58(a)] : Array(32).fill(0), unhex = h => [...Buffer.from(h, 'hex')]
 const lies = (...d) => ({ owner: PROGRAM, lamports: 643750, executable: false, data: [base64(Uint8Array.from(d.flat())), 'base64'] })
+const CLOCK = 'SysvarC1ock11111111111111111111111111111111'
 const no = Custom => { throw { InstructionError: [0, { Custom }] } }
 
 export async function devnet({ clock = () => Date.now() / 1000, rich = [], price = p => ({ sale: p.buy * 1e6, rent: p.day * 1e6 }) } = {}) {
   const ADMIN = purse(201).at, TREASURY = purse(202).at, at = Object.fromEntries(await Promise.all(PLOTS.map(async p => [p.id, await plotAt(p.id)]))), begun = clock()
   const net = {
-    ADMIN, TREASURY, at, silent: false, holds: false, paused: false, asked: 0, sent: [], ends: new Map(), base: 1000, queue: [],
+    ADMIN, TREASURY, at, silent: false, holds: false, lag: 0, firm: null, odd: {}, paused: false, asked: 0, sent: [], ends: new Map(), base: 1000, queue: [],
     plots: Object.fromEntries(PLOTS.map(p => [p.id, { turn: 0, owner: null, guest: null, until: 0, ...price(p) }])), has: new Map([[TREASURY, 1e9], ...rich.map(a => [a, 5e9])]),
     get slot() { return this.base + Math.floor((clock() - begun) * 2.5) },
-    account(a) {
+    get now() { return Math.floor(clock() + this.lag) },
+    account(a, firm) {
+      if (a in net.odd) return net.odd[a]
+      if (a === CLOCK) return { owner: 'Sysvar1111111111111111111111111111111111111', lamports: 1169280, executable: false, data: [base64(Uint8Array.from([...Array(32).fill(0), ...u64(net.now)])), 'base64'] }
       if (a === BOOK) return lies(unhex('9b0caae01efacc82'), 1, 254, net.paused ? 1 : 0, key(ADMIN), key(), key(TREASURY))
-      const id = Object.keys(at).find(id => at[id] === a), p = net.plots[id]
+      const id = Object.keys(at).find(id => at[id] === a), p = (firm && net.firm || net.plots)[id]
       if (p) return lies(unhex('535206fe2e04cee6'), 1, 255, [...Buffer.from(id.padEnd(16, '\0'))], u64(p.turn), key(p.owner), u64(p.sale), u64(p.rent), key(p.guest), u64(p.until))
       return net.has.has(a) ? { owner: SYSTEM, lamports: net.has.get(a), executable: false, data: ['', 'base64'] } : null
     },
     // One deed, as the contract does it, in its order and with its numbers.
     does(d) {
-      const p = net.plots[Object.keys(at).find(id => at[id] === d.at)], now = clock(), guest = p.guest && p.until > now ? p.guest : null, pays = (to, sum) => { if (!(net.has.get(d.who) >= sum + 5000)) no(1); net.has.set(d.who, net.has.get(d.who) - sum); net.has.set(to, (net.has.get(to) ?? 0) + sum) }
+      const p = net.plots[Object.keys(at).find(id => at[id] === d.at)], now = net.now, guest = p.guest && p.until > now ? p.guest : null, pays = (to, sum) => { if (!(net.has.get(d.who) >= sum + 5000)) no(1); net.has.set(d.who, net.has.get(d.who) - sum); net.has.set(to, (net.has.get(to) ?? 0) + sum) }
       if (d.do === 'offer' || d.do === 'give') {
         if (p.owner !== d.who) no(6000); if (p.turn !== d.turn) no(6004)
-        if (d.do === 'offer') Object.assign(p, { sale: d.sale, rent: d.rent }); else { if (guest) no(6006); if (!net.has.has(d.to)) no(6012); Object.assign(p, { owner: d.to, sale: 0, rent: 0, guest: null, until: 0 }) }
+        if (d.do === 'offer') Object.assign(p, { sale: d.sale, rent: d.rent }); else { if (guest) no(6006); if (!(net.has.get(d.to) >= 890880)) no(6012); Object.assign(p, { owner: d.to, sale: 0, rent: 0, guest: null, until: 0 }) }
       } else {
         const each = d.do === 'buy' ? p.sale : p.rent, to = p.owner ?? TREASURY
         if (net.paused) no(6001); if (p.turn !== d.turn) no(6004); if (p.owner === d.who) no(6010); if (guest && !(d.do === 'rent' && guest === d.who)) no(6006); if (!each) no(6007); if (d.seller !== to) no(6009); if (each * (d.days ?? 1) > d.most) no(6008)
@@ -46,7 +52,7 @@ export async function devnet({ clock = () => Date.now() / 1000, rich = [], price
   const answers = {
     getGenesisHash: () => 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG', getEpochInfo: () => ({ absoluteSlot: net.slot, blockHeight: net.slot }),
     getLatestBlockhash: () => ({ context: { slot: net.slot }, value: { blockhash: base58(createHash('sha256').update('block ' + net.slot).digest()), lastValidBlockHeight: net.slot + 150 } }),
-    getMultipleAccounts: ([all]) => ({ context: { slot: net.slot }, value: all.map(net.account) }),
+    getMultipleAccounts: ([all, { commitment }]) => ({ context: { slot: net.slot }, value: all.map(a => net.account(a, commitment === 'finalized')) }),
     sendTransaction: ([text]) => { const tx = bytes(text), name = base58(readTransaction(tx).signatures[0]); net.sent.push(name); if (!net.ends.has(name) && !net.queue.some(q => q[0] === name)) net.queue.push([name, tx]); if (!net.holds) net.runs(); return name },
     getSignatureStatuses: ([names]) => { if (!net.holds) net.runs(); return { context: { slot: net.slot }, value: names.map(n => net.ends.get(n) ?? null) } },
   }
