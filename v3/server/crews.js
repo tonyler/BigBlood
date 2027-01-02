@@ -1,5 +1,8 @@
 import { fork } from 'node:child_process'
+import { setTimeout as rests } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { LIMITS, rooms } from './rooms.js'
 import { world } from './world.js'
 
@@ -21,6 +24,9 @@ if (process.env.CREW) {
   // First what takes long and concerns nobody; then it waits until it may read what is written down.
   const valley = world(), ends = () => process.exit(0), waits = new Promise(yes => process.once('message', yes))
   process.once('disconnect', ends); process.once('SIGTERM', ends); process.once('SIGINT', ends)
+  // What building leaves behind is swept away now, while nobody waits: a third of the memory, and when a version gets ready
+  // beside the one that plays, both have to fit. It takes two goes, and big pieces kept apart (MALLOC_… below).
+  setFlagsFromString('--expose-gc'); const sweeps = runInNewContext('gc'); sweeps(); await rests(300); sweeps()
   says({ built: true })
   const { go: { stays } } = await waits
   for (const end of ['disconnect', 'SIGTERM', 'SIGINT']) process.off(end, ends)
@@ -52,7 +58,7 @@ class Crew {
   starts() {
     const { numbers, how, how: { most, log, file = fileURLToPath(import.meta.url), args = [] } } = this
     return new Promise(yes => {
-      const p = this.process = fork(file, args, { env: { ...process.env, CREW: JSON.stringify({ numbers, most, limits: LIMITS }) } })
+      const p = this.process = fork(file, args, { env: { ...process.env, MALLOC_MMAP_THRESHOLD_: '65536', CREW: JSON.stringify({ numbers, most, limits: LIMITS }) } })
       let ended = false
       // What it said last may still arrive after its end; by then it no longer counts.
       p.on('message', m => {

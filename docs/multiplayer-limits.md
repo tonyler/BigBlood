@@ -65,8 +65,10 @@ should reload. So every change of the game goes to the server as well: `npm run 
 **An update never takes the game away.** The valley takes most of a start to build, about twenty seconds and more. So the gate
 (`gate.js`) lets the next version build its valleys beside the one that plays, one after the other so that nobody feels it. Then the
 old one writes everything down and ends, the new one reads it and goes on. Whoever knocks in between waits at the gate. Who was
-playing dials again at once and stands where it stood; only a round that was being played is over. Measured with two processes on the server:
-116 ms, and every one of 1944 questions was answered; before, a restart took 23 to 41 seconds. On the server each version has a
+playing dials again at once and stands where it stood; only a round that was being played is over. Measured with three processes on the
+server: 150 ms, all of 2307 questions answered, and two players were back after 0.2 and 0.4 seconds; before, a restart took 23 to
+41 seconds. While both versions are there they need 1021 MB (453 MB once one is alone) of the 1800 MB the service may have; that is
+why the crews let go of the picture of the village and sweep up before they play. On the server each version has a
 folder of its own, `v/<version>`; `NOW` names the one that plays and `NEXT` the one that gets ready. A version that does not start
 changes nothing. Only a change of `gate.js` itself, or of the service's settings, still needs a full start, so keep that file small and leave it alone.
 

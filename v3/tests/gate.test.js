@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { Agent, get } from 'node:http'
-import { createServer } from 'node:net'
+import { connect, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -24,8 +24,8 @@ async function gate(t, versions) {
   let out = ''; const p = spawn(process.execPath, [join(dir, 'server/serve.js')], { env: { ...process.env, PORT: port, HOST: '127.0.0.1', STATE: join(dir, 'state') } }); p.stdout.on('data', d => { out += d }); p.stderr.on('data', d => { out += d })
   const ended = new Promise(yes => p.once('exit', code => yes(code)))
   t.after(async () => { p.kill('SIGKILL'); await ended; await sleep(100); rmSync(dir, { recursive: true, force: true }) })
-  const ask = (path = '/health') => new Promise(yes => get({ port, path, agent: new Agent() }, r => { let s = ''; r.on('data', d => { s += d }).on('end', () => { try { yes(JSON.parse(s)) } catch { yes(s) } }) }).on('error', () => yes(null)))
-  return { dir, p, ended, says, ask, plays: v => until(async () => (await ask())?.version === v && v, `${v} plays:\n${out}`), out: () => out }
+  const ask = (path = '/health') => new Promise(yes => get({ port, path, agent: new Agent(), timeout: 20000 }, r => { let s = ''; r.on('data', d => { s += d }).on('end', () => { try { yes(JSON.parse(s)) } catch { yes(s) } }) }).on('error', () => yes(null)).on('timeout', function () { this.destroy() }))
+  return { dir, port, p, ended, says, ask, plays: v => until(async () => (await ask())?.version === v && v, `${v} plays:\n${out}`), out: () => out }
 }
 
 test('the next one gets ready beside the one that plays; then it goes on with what that one knew, and every question is answered', async t => {
@@ -50,6 +50,12 @@ test('one that breaks is started again; one that breaks soon after it took over 
   const g = await gate(t, { one: {}, two: {} })
   await g.plays('one'); await g.ask('/breaks'); await until(async () => !await g.ask(), 'gone: then nobody waits for nothing'); await g.plays('one')
   g.says('NOW', 'two'); await g.plays('two'); await g.ask('/breaks'); await until(() => /two broke/.test(g.out()), 'it breaks'); await g.plays('one')
+})
+test('whoever knocks in the moment it breaks is sent away and does not hang', async t => {
+  const g = await gate(t, { one: {} }); await g.plays('one')
+  const knocks = path => new Promise(yes => { const s = connect(g.port, '127.0.0.1'), late = setTimeout(() => { s.destroy(); yes('hangs') }, 6000); s.on('error', () => {}).on('close', () => { clearTimeout(late); yes('away') }).on('data', () => {}); s.write(`GET ${path} HTTP/1.1\r\nhost: x\r\nconnection: close\r\n\r\n`) })
+  const all = [knocks('/breaks')]; for (let n = 0; n < 60; n++) { all.push(knocks('/health'), knocks('/health')); await sleep(1) }
+  assert.deepEqual([...new Set(await Promise.all(all))], ['away'])
 })
 test('when the service stops, what was played is written down', async t => {
   const g = await gate(t, { one: {} }); await g.plays('one')

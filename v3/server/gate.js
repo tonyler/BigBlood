@@ -20,14 +20,20 @@ const within = (ms, does) => new Promise(yes => { const late = setTimeout(yes, m
 // One version of the referee, in a process of its own.
 class Turn {
   constructor(version, gently, gone) {
-    Object.assign(this, { version, ready: false, up: 0, ended: false, hears: () => {} })
+    Object.assign(this, { version, ready: false, up: 0, ended: false, hears: () => {}, lines: new Set() })
     const at = join(ROOT, 'v', version), p = this.process = fork(join(at, 'server/serve.js'), [], { cwd: at, env: { ...process.env, GATE: gently ? 'gently' : 'now' } })
-    const ends = why => { if (this.ended) return; this.ended = true; clearTimeout(this.late); this.hears({ gone: true }); gone(this, why) }
+    const ends = why => { if (this.ended) return; this.ended = true; clearTimeout(this.late); for (const line of this.lines) line.destroy(); p._pendingMessage?.handle.close(); this.hears({ gone: true }); gone(this, why) }
     p.on('message', m => { if (m.ready) { this.ready = true; clearTimeout(this.late) } this.hears(m) })
     p.on('error', e => { ends(e.message); p.kill('SIGKILL') }); p.once('exit', (code, signal) => ends(code ?? signal))
     this.late = setTimeout(() => { log(version, 'takes too long'); p.kill('SIGKILL') }, BUILDS)
   }
-  says(m, line) { if (this.process.connected) this.process.send(m, line, e => { if (e) line?.destroy() }); else line?.destroy() }
+  // Lines go over one by one. Those on their way when this one breaks would hang for ever: the one that Node has in hand, and
+  // those that wait behind it, which are remembered.
+  says(m, line) {
+    if (!this.process.connected) { line?.destroy(); return }
+    if (line) this.lines.add(line)
+    this.process.send(m, line, e => { this.lines.delete(line); if (e) line?.destroy() })
+  }
   // It reads what the one before has written, and plays.
   goes(stays) { return within(GOES, yes => { this.hears = m => { if (m.up) yes(true); else if (m.gone) yes(false) }; if (this.ended) yes(false); else this.says({ go: { stays } }) }) }
   // Who was in which valley, and where.
