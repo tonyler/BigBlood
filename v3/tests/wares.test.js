@@ -67,6 +67,7 @@ test('what lies on the chain is read, and nothing odd is', () => {
   assert.deepEqual(readShop(lies(shopBytes())), { paused: false, admin: ADMIN, offeredTo: null, treasury: TREASURY })
   assert.deepEqual(readShop({ owner: PROGRAM, data: Uint8Array.from(shopBytes({ paused: true, next: BEN })) }), { paused: true, admin: ADMIN, offeredTo: BEN, treasury: TREASURY })
   assert.equal(left(readPiece(lies(pieceBytes()))), 44); assert.equal(left(readPiece(lies(pieceBytes({ most: PLENTY })))), Infinity)
+  assert.equal(left(readPiece(lies(pieceBytes({ most: PLENTY, sold: PLENTY })))), 0)
   for (const [name, d, f] of [['piece', pieceBytes(), a => readPiece(a, ID)], ['owned', ownedBytes(), a => readOwned(a, ID, ANN)], ['shop', shopBytes(), readShop]]) {
     assert.ok(f(lies(d)), name)
     for (const bad of [null, undefined, {}, lies(d, SYSTEM), lies(d.slice(1)), lies([...d, 0]), lies(d.with(0, 0)), lies(d.with(8, 2)), lies([]), { owner: PROGRAM, data: 'x' }, { owner: PROGRAM, data: [base64(d), 'base58'] }, { owner: PROGRAM, data: ['%%', 'base64'] }]) assert.equal(f(bad), null, name)

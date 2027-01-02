@@ -15,7 +15,7 @@ test('while the switch is off no look knows a special piece, and the shop has no
   for (const word of words) { const [key] = SPECIAL[word]; assert.ok(!(word in CHOICES[key].options)); assert.equal(tidy(of(word))[key], 'none') }
   const before = JSON.stringify(CHOICES); opens(); assert.notEqual(JSON.stringify(CHOICES), before); opens(false); assert.equal(JSON.stringify(CHOICES), before)
 })
-test('the number of a special piece is its place in the list, so the list only grows at its end', () => {
+test('the names of the first six special pieces are permanent', () => {
   assert.deepEqual(words.slice(0, 6), ['astronaut', 'pilot', 'medal', 'parade', 'royal', 'dragon'])
   for (const [key, name] of Object.values(SPECIAL)) { assert.equal(LOGO[key], 'none'); assert.ok(name.length < 16) }
 })

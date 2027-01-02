@@ -103,7 +103,7 @@ export const readShop = calm(account => {
 })
 
 // So many are left; Infinity for a piece without a number.
-export const left = p => p.most === PLENTY ? Infinity : p.most - p.sold
+export const left = p => p.most === PLENTY && p.sold < PLENTY ? Infinity : p.most - p.sold
 // `ask`: { do: 'buy', id, price } with the price as it was shown, or { do: 'give', id, to }. `shop`, `p`, `mine` and `has`: the
 // settings, the piece, what `who` has of it and what `to` has of it, as they were read, null where there is none. `at`: { piece, owned, theirs }.
 export function deal(ask, who, { shop, p, mine, has }, at) {
