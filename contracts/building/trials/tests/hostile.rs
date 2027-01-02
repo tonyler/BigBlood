@@ -211,6 +211,41 @@ fn deposits_go_only_to_whoever_paid_them() {
 }
 
 #[test]
+fn land_and_designs_of_others_do_not_count() {
+    let (mut s, a, c) = (Stage::built(), asset_at(1), asset_at(3));
+    let plan = design(700, 7).1;
+    // Her own plot beside the name of another.
+    let mut d = build(who(ANN), 2, place(SHOP, "x"), plan, PRICE);
+    d.accounts[1].pubkey = plot_at(HOME);
+    assert_eq!(s.go(&[d]), Err(no(E::NotYourLand)));
+    let mut d = alter(who(ANN), a, s.turn(a), place(SHOP, "x"));
+    d.accounts[1].pubkey = plot_at(HOME);
+    assert_eq!(s.go(&[d]), Err(no(E::NotYourLand)));
+    // Two buildings with a design on its way: each brings its own along, and the unfinished one.
+    s.builds(ANN, 3, HOME, plan).unwrap();
+    s.rebuilds(ANN, a, place(HOME, "x"), plan).unwrap();
+    let turn = s.turn(a);
+    let (one, two) = (Some((1, who(ANN))), Some((2, who(ANN))));
+    assert_eq!(s.go(&[rebuild(who(ANN), a, turn, 3, None, place(HOME, "x"), plan, PRICE)]), Err(no(E::NotOpen)));
+    assert_eq!(s.go(&[rebuild(who(ANN), a, turn, 3, one, place(HOME, "x"), plan, PRICE)]), Err(no(E::NotOpen)));
+    let mut d = rebuild(who(ANN), c, s.turn(c), 2, one, place(HOME, "x"), plan, PRICE);
+    d.accounts[6].pubkey = design_at(a, 1);
+    assert_eq!(s.go(&[d]), Err(no(E::NotOpen)));
+    let mut d = scrap(who(ANN), a, turn, one, two);
+    d.accounts[3].pubkey = design_at(c, 1);
+    assert_eq!(s.go(&[d]), Err(no(E::NotOpen)));
+    // One that is whole is not sealed again, which would throw it out as the old one.
+    let mut s = Stage::built();
+    assert_eq!(s.go(&[seal(a, 1, one, who(CLEO))]), Err(no(E::NotOpen)));
+    // Who built it has become a program: whoever sweeps gets what is left.
+    s.go(&[burns(who(ANN), a)]).unwrap();
+    s.becomes_a_program(who(ANN));
+    let (ann, cleo) = (s.sol(who(ANN)), s.sol(who(CLEO)));
+    s.go(&[sweep(who(CLEO), a, who(ANN), one, None)]).unwrap();
+    assert!(s.sol(who(ANN)) == ann && s.sol(who(CLEO)) > cleo + s.least(HEAD + 2000));
+}
+
+#[test]
 fn nobody_builds_for_nothing() {
     let mut s = Stage::new();
     let plan = design(300, 1).1;
@@ -241,6 +276,7 @@ fn only_whoever_may_replace_the_program_opens_it_and_once() {
     assert_eq!(s.go(&[accept(who(CLEO))]), Err(no(E::NotAllowed)));
     s.go(&[accept(who(ADMIN2))]).unwrap();
     assert_eq!(s.go(&[set_paused(who(ADMIN), true)]), Err(no(E::NotAllowed)));
+    assert_eq!(at(s.config().pending_admin), NOBODY);
     s.go(&[set_site(who(ADMIN2), "https://new.example/")]).unwrap();
     assert_eq!(s.go(&[set_site(who(ADMIN2), "http://new.example/")]), Err(no(E::BadTitle)));
     assert_eq!(s.go(&[set_keys(who(ADMIN2), who(OFFICE), who(OFFICE))]), Err(no(E::BadWallet)));
