@@ -26,10 +26,20 @@ const PATCH = {
   royal: '<path d="M8 7Q5 7 3 20q9 3 18 0Q19 7 16 7M7 3l2 5h6l2-5-3 2-2-3-2 3zM10 11l-2 7m6-7 2 7"/>',
   dragon: '<path d="M12 18Q10 7 2 4l1 11q3-4 5 2l4 3 4-3q2-6 5-2l1-11Q14 7 12 18zM3 5l5 12m13-12-5 12"/>'
 }
+const sewn = id => '<svg aria-hidden="true" viewBox="0 0 24 24">' + PATCH[id] + '</svg>'
 const CSS = `#closet.trying>:not(.boutique){display:none}
 #closet .boutique{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1;padding:8px 0}
 #closet .boutique :is(header,.actions){display:flex;align-items:center;justify-content:space-between;gap:8px}
-#closet .boutique h3{display:block;margin:0;font-size:23px}
+#closet .boutique h3{display:block;flex:1;margin:0;font-size:23px}
+#closet .boutique .patch{flex:none;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;border:1.5px solid #9c6520;border-radius:10px;background:radial-gradient(#fffaf0,#ffdf85);color:#774214}
+#closet .boutique .patch svg{width:72%;height:72%;stroke-width:1.5}
+#closet .boutique .price{display:flex;align-items:center;gap:12px;font-weight:800}
+#closet .boutique .price b{flex:none;padding:6px 12px;border:1.5px solid var(--ink);border-radius:99px;background:var(--sun);color:var(--ink)}
+#closet .boutique .price span{white-space:nowrap}
+#closet .boutique progress{flex:1;min-width:30px;height:10px;appearance:none;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden;background:#fffaf0}
+#closet .boutique progress::-webkit-progress-bar{background:#fffaf0}
+#closet .boutique progress::-webkit-progress-value{background:var(--leaf)}
+#closet .boutique progress::-moz-progress-bar{background:var(--leaf)}
 #closet .boutique .details{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;flex:1;min-height:0;font:600 16px/1.35 var(--text);padding:10px 0;border-block:1px solid var(--line)}
 #closet .boutique p{overflow-wrap:anywhere;margin:8px 0;color:var(--soft)}
 #closet .boutique .status{color:var(--leaf);font-weight:800}
@@ -41,6 +51,7 @@ const CSS = `#closet.trying>:not(.boutique){display:none}
 #closet .tile.special svg{padding:18%;color:#774214;stroke-width:1.45}
 #closet .tile.special::after{content:'✦';position:absolute;right:4px;top:2px;color:#885117;font-size:13px}
 #closet .tile.special.mine::after{content:'✓';color:var(--leaf)}
+@container(min-height:600px){#closet .boutique header{flex-wrap:wrap}#closet .boutique .patch{order:3;width:100%;height:min(210px,26vh);margin-top:4px}}
 @container(max-height:430px){#closet .boutique{gap:7px;padding:2px 0}#closet .boutique .details{font-size:15px;padding:5px 0}#closet .boutique p{margin:5px 0}}`
 
 export class Boutique {
@@ -54,9 +65,10 @@ export class Boutique {
   tile(b, id, name) {
     b.className += ' special' + (this.owns[id] ? ' mine' : '')
     b.setAttribute('aria-label', name + (this.owns[id] ? ', yours' : ', try on'))
-    b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24">' + PATCH[id] + '</svg>'
+    b.innerHTML = sewn(id)
     b.onclick = () => this.show(id)
   }
+  patch(id) { const e = el('i', 'patch'); e.innerHTML = sewn(id); return e }
   // The account the referee knows, never an address remembered on this device.
   identify() {
     const wallet = this.land.book?.wallet ?? null
@@ -153,13 +165,18 @@ export class Boutique {
     const p = shelf?.pieces[id], serial = this.owns[id], owned = !!serial, [place, name] = SPECIAL[id]
     const note = text => el('p', 'note', text), actions = el('div', 'actions'), detail = el('div', 'details')
     const back = button('Back', () => this.back(), '', 'back')
-    const heading = el('header'); heading.append(el('h3', '', name), back)
+    const heading = el('header'); heading.append(this.patch(id), el('h3', '', name), back)
     root.replaceChildren(heading, detail, actions)
     const status = el('p', 'status', this.busy || this.message || (this.waiting ? SAYS.writing : ''))
     status.setAttribute('role', 'status')
     if (status.textContent) detail.append(status)
     if (owned) detail.append(el('strong', '', 'Yours · No. ' + serial + (p?.most ? ' of ' + p.most : '')))
-    else if (p) detail.append(el('strong', '', money(p.price) + (p.most ? ' · ' + p.left + ' of ' + p.most + ' left' : '')))
+    else if (p) {
+      const line = el('div', 'price'); line.append(el('b', '', money(p.price)))
+      // How many are left is a bar too: one sees at a glance that there are not many.
+      if (p.most) line.append(Object.assign(el('progress'), { max: p.most, value: p.left }), el('span', '', p.left + ' of ' + p.most + ' left'))
+      detail.append(line)
+    }
     if (this.waiting || this.busy) return
     const act = (text, fn, key, lead = true) => actions.append(button(text, fn, lead ? 'lead' : '', key))
     if (input) {
