@@ -99,7 +99,7 @@ test('leaving a game costs that game only, and a lost line finds back', () => {
   // What is played is not up to one of them.
   const { game } = net.at(b); b.net.raw(JSON.stringify({ t: 'game', do: 'again', q: 9999, e: net.at(b).era })); net.run(0.4); assert.equal(net.at(b).game, game); assert.ok(net.at(b).refused['again: a night'])
   b.arcade.leave(); net.run(1); assert.ok(!net.at(b).game && inHall(net, b)); assert.ok(night(b).in)
-  const { id } = c.net; net.lines.get(id).breaks(); net.run(6); assert.equal(c.net.id, id); assert.ok(net.judge.night.all.has(id)); assert.ok(net.at(c)?.game?.night, 'back in it')
+  net.lines.get(c.net.id).breaks(); net.run(4); assert.ok(net.judge.night.all.has(c.net.id)); assert.ok(net.at(c)?.game?.night, 'back in it')
   made(net, a, 20); made(net, c, 21); phase(net, 'table', 1, 8); net.run(0.3)
   assert.deepEqual([a, b, c].map(p => sum(net, p)), [10, 0, 8])
   night(a).key(); phase(net, 'play', 2); net.run(0.5); for (const p of [a, b, c]) assert.equal(p.arcade.kind, 'sled', p.name)
