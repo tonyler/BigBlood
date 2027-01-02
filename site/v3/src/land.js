@@ -23,7 +23,7 @@ export const NO = {
   crowd: 'So many new wallets have come from your internet connection today that no more can. Tomorrow it goes on.',
   nonsense: 'That did not work. Try it once more.', yours: 'It is yours already.', let: 'Somebody rents it at the moment.', gone: 'It is not on offer any more.', changed: 'The price has just changed. Have another look.',
   long: `Nobody can rent for more than ${LONGEST} days ahead.`, 'not yours': 'It is not yours.',
-  'no room': 'There is no room for it there: it goes over the rope, or too high.', full: 'Six things stand there already. Pack one of them away first.', many: 'You have built as much as anybody may. Throw something away first.', 'too much': 'That is more than this plot can hold. Make it simpler.', faulty: 'The office could not read some of its pieces.',
+  'no room': 'There is no room for it there: it goes over the rope.', full: 'Six things stand there already. Pack one of them away first.', many: 'You have built as much as anybody may. Throw something away first.', 'too much': 'That is more than this plot can hold. Make it simpler.', faulty: 'The office could not read some of its pieces.',
   'no wallet': 'Connect your wallet first.', 'not signed': 'The office could not read the signature. Connect once more.', 'old letter': 'That letter was used already, or waited too long. Connect once more.', 'old page': 'There is a newer Sunvale. Load this page again, then connect.', refused: 'You said no in the wallet. Nothing happened.', wallet: 'The wallet did not answer. Open it and try again.', open: 'Your wallet has a window open already. Look there first.',
   'no wallets': '', 'no account': 'This wallet showed no Solana account. Choose one in it and try again.', 'other letter': 'This wallet signed another text than ours, so it does not count. Try another wallet.',
   'no devnet': 'This wallet does not know Devnet, the play network of Solana.', 'no pay': 'This wallet cannot do that here. Try another one.', 'other wallet': 'The wallet shows another account now. Connect once more.', 'not now': 'Not from here. Leave the game you are in first.', busy: 'One thing after the other, please. Try again in a moment.', quiet: 'The office does not answer. Try again in a moment.'
@@ -170,7 +170,7 @@ export class Land {
   said() { const said = el('p', 'said' + (this.words?.[1] ? ' good' : ''), this.waits ? 'One moment…' : this.words?.[0] ?? ''); said.setAttribute('role', 'status'); return said }
   detail() {
     const p = this.plot, s = this.state(p), box = el('div', 'detail'), [a, b, c, d] = p.at, facts = el('ul', 'facts')
-    for (const f of [USES[p.zone], `${c - a} × ${d - b} m, up to ${p.high} m high`, where(p)]) facts.append(el('li', '', f))
+    for (const f of [USES[p.zone], `${c - a} × ${d - b} m, as high as you like`, where(p)]) facts.append(el('li', '', f))
     const held = s.mine ? s.guest !== undefined ? `Yours. ${s.guest || 'Somebody'} rents it for ${days(this.left(s))} more.` : s.sale === null && s.rent === null ? 'Yours, and not on offer.' : 'Yours, and on offer.'
       : s.here ? `Yours to use for ${days(this.left(s))} more.` : s.guest !== undefined ? `${s.guest || 'Somebody'} rents it for ${days(this.left(s))} more.` : s.owner === null ? s.sale === null && s.rent === null ? 'The village has not put it on offer yet.' : 'Offered by the village.' : s.kind === 'D' ? `Belongs to ${s.owner || 'somebody'}, and is not on offer.` : `Offered by ${s.owner || 'its owner'}.`
     box.append(this.map(p), el('h2', '', p.name), facts, el('p', 'held', held))

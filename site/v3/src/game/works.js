@@ -8,6 +8,8 @@ import { ground } from '../world/terrain.js'
 //
 // Metres. x to the right and z to the front, where the gate is; y up from the highest ground below the work.
 // `at` is the middle of a piece's bottom. `turn` round the upright axis, then `tip` to the front, then `roll` to its left, in degrees.
+// As high as one likes; only far up, before the planes and the games in the sky begin, there is an end to it.
+export const TOP = 600
 export const MOST = { pieces: 1500, solids: 450, text: 60000, below: 3, depth: 3 }
 // How many triangles a plot may show in all: what a graphics chip can take when a whole street is built up.
 export const triangles = ([a, b, c, d]) => Math.min(36000, Math.round((4000 + (c - a) * (d - b) * 30) / 100) * 100)
@@ -33,17 +35,19 @@ function look(v, name) {
   const [u, w, least, most] = SIZED[kind], own = i => { const n = +size[i]; return size[i] === undefined ? [u, w][i] : n >= least && n <= most ? tidy(n) : wrong(`the sizes of "${kind}" go from ${least} to ${most}`) }
   return `${kind} ${hex} ${own(0)} ${own(1)}`
 }
-const PLACE = { at: three(-70, 70) }, LEANS = { turn: number(-360, 360, 0), tip: number(-360, 360, 0), roll: number(-360, 360, 0) }, SKIN = { paint: look, solid: flag }
+// A place in a work: as far to the sides as a plot is wide, and up as high as anybody builds.
+const spot = or => (v, name) => v === undefined && or ? or : Array.isArray(v) && v.length === 3 ? v.map((n, i) => number(-70, i === 1 ? TOP : 70)(n, name)) : wrong(`"${name}" has to be three numbers`)
+const PLACE = { at: spot() }, LEANS = { turn: number(-360, 360, 0), tip: number(-360, 360, 0), roll: number(-360, 360, 0) }, SKIN = { paint: look, solid: flag }
 const FIELDS = {
   box: { ...PLACE, size: three(0.01, 70), ...LEANS, ...SKIN, sharp: flag },
   drum: { ...PLACE, r: number(0.01, 35), h: number(0.01, 70), top: (v, n) => v === undefined ? v : number(0, 35)(v, n), sides: count(3, 32), ...LEANS, ...SKIN },
   ball: { ...PLACE, r: number(0.01, 35), tall: number(0.05, 10, 1), sides: count(4, 24), ...LEANS, ...SKIN },
   lathe: { ...PLACE, line: pairs(2, 32, [0, 35], [-70, 70]), sides: count(3, 32), smooth: flag, ...LEANS, ...SKIN },
-  bar: { from: three(-70, 70), to: three(-70, 70), r: number(0.005, 3), sides: count(3, 16), ...SKIN },
+  bar: { from: spot(), to: spot(), r: number(0.005, 3), sides: count(3, 16), ...SKIN },
   board: { ...PLACE, points: pairs(3, 48, [-70, 70], [-70, 70]), holes: (v, name) => v === undefined ? v : Array.isArray(v) && v.length <= 24 ? v.map(h => pairs(3, 32, [-70, 70], [-70, 70])(h, name)) : wrong(`"${name}" has to be a list of outlines`), thick: number(0.01, 40), ...LEANS, ...SKIN },
   stairs: { ...PLACE, size: three(0.1, 40), turn: number(-360, 360, 0), ...SKIN },
   seat: { ...PLACE, turn: number(-360, 360, 0) },
-  group: { at: three(-70, 70, [0, 0, 0]), ...LEANS, size: number(0.05, 20, 1), n: count(1, 200, 1), step: three(-70, 70, [0, 0, 0]), spin: number(-360, 360, 0), of: null }
+  group: { at: spot([0, 0, 0]), ...LEANS, size: number(0.05, 20, 1), n: count(1, 200, 1), step: three(-70, 70, [0, 0, 0]), spin: number(-360, 360, 0), of: null }
 }
 FIELDS.group.of = (v, name, depth) => {
   if (depth >= MOST.depth) wrong('groups go three deep at most')
@@ -191,7 +195,7 @@ export function weigh(list, size, room = 36000, most = 10 * room) {
   const wrong = [], pieces = [], parts = [], g = new Gauge(most), long = [-1, `it has more than ${MOST.pieces} pieces`]
   if (!Array.isArray(list) || !list.length) return { wrong: [[-1, 'there is nothing in it']], pieces, parts, triangles: 0, solids: 0 }
   if (list.length > MOST.pieces) return { wrong: [long], pieces, parts, triangles: 0, solids: 0 }
-  let all = 0, sum = 0
+  let all = 0, sum = 0, high = 0
   for (const [i, raw] of list.entries()) {
     let p
     try { p = piece(raw) } catch (e) { wrong.push([i, e.message]); continue }
@@ -201,21 +205,27 @@ export function weigh(list, size, room = 36000, most = 10 * room) {
     try { lay(g, [p]) } catch (e) { if (e !== OVER) throw e; sum = most + 1; break }
     const { low, top } = g, count = g.index.length / 3, says = [['x', 0, -size[0] / 2, size[0] / 2], ['y', 1, -MOST.below, size[1]], ['z', 2, -size[2] / 2, size[2] / 2]].filter(([, a, from, to]) => count && (low[a] < from - 0.06 || top[a] > to + 0.06)).map(([name, a, from, to]) => `it reaches from ${name} ${low[a].toFixed(2)} to ${top[a].toFixed(2)}, allowed is ${from.toFixed(2)} to ${to.toFixed(2)}`)
     if (says.length) { wrong.push([i, says.join('; ')]); continue }
-    sum += count; pieces.push(p); parts.push({ text: JSON.stringify(p), cost: 0.5 * n + count / 100 + (count ? hypot(...low.map((v, a) => top[a] - v)) ** 2 / 40 : 0) })
+    sum += count; if (count) high = max(high, top[1]); pieces.push(p); parts.push({ text: JSON.stringify(p), cost: 0.5 * n + count / 100 + (count ? hypot(...low.map((v, a) => a === 1 ? min(LOW, top[a] - v) : top[a] - v)) ** 2 / 40 : 0) })
   }
   if (sum > room) wrong.push([-1, `it has ${sum > most ? 'more than ' + most : sum} triangles, there is room for ${room}`])
   if (g.solids.length > MOST.solids) wrong.push([-1, `it has ${g.solids.length} walls to bump into, there is room for ${MOST.solids}: turned, round and leaning pieces cost most, "solid": false costs none`])
   if (parts.reduce((s, p) => s + p.text.length + 1, 1) > MOST.text) wrong.push([-1, `its list is longer than ${MOST.text} signs`])
+  for (let m = LOW + 1; m <= ceil(high - 0.06); m++) parts.push({ text: `metre ${m}`, cost: metre(m), high: true })
   return { wrong, pieces, parts, triangles: sum, solids: g.solids.length }
 }
 
 // ---- What it costs ----
 // In lamports of Solana, whole thousandths of a SOL. Something new costs by how many pieces and triangles it has and how large
-// they are. A change costs what is new in it and a quarter of what goes, and never more than building it all anew. To move it, to
-// pack it away, to put it up again and to clear it away costs nothing. The contract takes no more than `DEAREST` at once.
-export const NEW = 10, CHANGE = 5, GONE = 0.25, DEAREST = 5e9
+// they are, and every metre above the first `LOW` costs extra, each a little more than the one below it. How large a piece is
+// counts no more than `LOW` of its height, so that a tower costs the same in one piece or in storeys. A change costs what is
+// new in it and a quarter of what goes, and never more than building it all anew. To move it, to pack it away, to put it up
+// again and to clear it away costs nothing. The contract takes no more than `DEAREST` at once.
+export const LOW = 10, NEW = 10, CHANGE = 5, GONE = 0.25, DEAREST = 5e9
+const metre = m => 1 + (m - LOW) / 50
 const price = n => min(DEAREST, ceil(n) * 1e6)
 export const total = parts => parts.reduce((s, p) => s + p.cost, 0)
+// What only the height costs: of a list of parts, or of something so many metres high.
+export const rises = of => { let s = 0; if (Array.isArray(of)) for (const p of of) s += p.high ? p.cost : 0; else for (let m = LOW + 1; m <= ceil(of); m++) s += metre(m); return ceil(s) * 1e6 }
 export const builds = parts => price(NEW + total(parts))
 export function changes(old, parts) {
   const left = new Map(); for (const p of old) left.set(p.text, (left.get(p.text) ?? 0) + 1)
@@ -228,9 +238,9 @@ export function changes(old, parts) {
 
 // ---- On the land ----
 // A plot has its own directions: its middle is 0, 0 and its gate lies to the front. `quarter`: how often that is turned.
-export function lot({ at: [a, b, c, d], gate: [x, z], floor: low, high }) {
+export function lot({ at: [a, b, c, d], gate: [x, z], floor: low }) {
   const quarter = z === d ? 0 : x === c ? 1 : z === b ? 2 : 3, [w, l] = quarter % 2 ? [d - b, c - a] : [c - a, d - b]
-  return { x: (a + c) / 2, z: (b + d) / 2, quarter, wide: w, deep: l, low, high }
+  return { x: (a + c) / 2, z: (b + d) / 2, quarter, wide: w, deep: l, low }
 }
 const TURNS = [[1, 0], [0, 1], [-1, 0], [0, -1]]        // cosine and sine of the quarters
 const EDGE = 0.2                                        // metres free along the rope
@@ -244,15 +254,12 @@ export function beds(plot, work) {
   return [ceil(most * 100) / 100, least]
 }
 const real = (v, least, most) => typeof v === 'number' && v >= least && v <= most
-// Is there room for it, inside the rope and below the sky of the plot? `at` its middle, `turn` in quarters, `size` [wide, high, deep].
+// Is there room for it, inside the rope? `at` its middle, `turn` in quarters, `size` [wide, high, deep].
 export function fits(plot, { at, turn, size }) {
-  if (!Array.isArray(at) || at.length !== 2 || !Array.isArray(size) || size.length !== 3 || !Number.isInteger(turn) || turn < 0 || turn > 3 || !size.every(v => real(v, 0.5, 70))) return false
+  if (!Array.isArray(at) || at.length !== 2 || !Array.isArray(size) || size.length !== 3 || !Number.isInteger(turn) || turn < 0 || turn > 3 || !size.every((v, i) => real(v, 0.5, i === 1 ? TOP : 70))) return false
   const l = lot(plot), [a, b] = turn % 2 ? [size[2], size[0]] : [size[0], size[2]]
   return real(at[0], a / 2 + EDGE - l.wide / 2, l.wide / 2 - EDGE - a / 2) && real(at[1], b / 2 + EDGE - l.deep / 2, l.deep / 2 - EDGE - b / 2)
-    && size[1] <= skyline(plot, { at, turn, size })
 }
-// How high a work may be there: the ground may lie higher than where the plot is measured from.
-export const skyline = (plot, work) => floor((plot.floor + plot.high - beds(plot, work)[0]) * 10 + 1e-6) / 10
 // Puts it there, into a kit that is drawn or one that only knows its walls.
 export function raise(k, plot, work, list) { const { x, z, quarter } = stands(plot, work); return k.within(x, work.y, z, quarter * 90, () => lay(k, list)) }
 

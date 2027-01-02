@@ -8,7 +8,7 @@ The game sells and lets these plots for test SOL of Solana's Devnet, in the land
 
 | Where | Homes | Businesses | Community | What it is like |
 | --- | --- | --- | --- | --- |
-| Village | 2 | | | the last free level corners of the village: one between the cinema and the Zoomie Run, one in the west, up to 6 m high like the houses there |
+| Village | 2 | | | the last free level corners of the village: one between the cinema and the Zoomie Run, one in the west |
 | East Gate | 8 | 4 | 2 | where the east road leaves the hills, before the beach |
 | West Gate | 5 | 3 | 2 | where the west road leaves the hills, before the rope bridge |
 
@@ -23,7 +23,7 @@ Every piece of land is one of these, and the referee can say at any moment which
 | C | offered by a player, to buy, to rent or both | kind `C` |
 | D | owned or rented by a player and not offered | kind `D` |
 
-- **`sunvale.json` is the ground:** where a plot lies, how high one may build, its price from the game, in thousandths of a SOL. `v3/src/world/plots.js` is made from it, for the page and the referee.
+- **`sunvale.json` is the ground:** where a plot lies, its price from the game, in thousandths of a SOL. `v3/src/world/plots.js` is made from it, for the page and the referee.
 - **The book** (`Book` in `v3/src/game/land.js`) is what happens on it: who owns, who rents until when and who offers for how much, as Solana says, what is built there, and the last 500 deeds. Rules and book are one file without any drawing or network in it, so the same rules run in tests, on the page and in the referee.
 - **Only the referee writes** (`v3/server/land.js`). A page asks, the answer is the book as that player may see it. `/health` counts the plots of each kind.
 
@@ -85,7 +85,7 @@ cd v3 && node --test tests/zoning.test.js tests/land.test.js
 1. **An ID is for ever.** `sunvale-r-001` is planet, kind (`r` home, `c` business, `h` community headquarters) and number. It is never changed or used again. A plot that is given up stays in the file as `retired`; its land may come back under a new ID.
 2. **A new planet is a new file** and a new line in `planets.json`. No existing plot changes.
 3. **Boundaries are rectangles in metres**, x east and z south, like the game's walls. Everything built must lie inside, also its roof and steps.
-4. **Height** counts from `heightDatumY`, a fixed number: the highest ground of the plot when it was measured. Nothing may rise above `highestY` or go below `lowestY`, 1 m under the lowest ground.
+4. **Height** counts from `heightDatumY`, a fixed number: the highest ground of the plot when it was measured. One may build as high as one likes (the owner's decision of 2 January 2027; before that it was 6 to 18 m). `maxBuildingHeight` and `highestY` only say where the sky of the planes begins, 600 m up, the same everywhere. Nothing goes below `lowestY`, 1 m under the lowest ground.
 5. **Protected areas are there to be explicit.** Land that is in no plot is public even if no protected area names it.
 
 ## Owners and members

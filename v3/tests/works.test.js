@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Book, DAY, HAVE, STAND } from '../src/game/land.js'
 import { printOf, workAt } from '../src/game/deeds.js'
-import { MOST, beds, builds, fits, lay, lot, press, raise, stands, triangles, unfold, weigh, changes } from '../src/game/works.js'
+import { DEAREST, LOW, MOST, TOP, beds, builds, fits, lay, lot, press, raise, rises, stands, triangles, unfold, weigh, changes } from '../src/game/works.js'
 import { Kit, Plan } from '../src/world/kit.js'
 import { Blocks, topAt } from '../src/world/blocks.js'
 import { PLOTS } from '../src/world/plots.js'
@@ -48,6 +48,20 @@ test('what is no piece stays out, and says why', () => {
   assert.match(weigh([1, 2, 3].map(z => ({ do: 'group', at: [-15, 0, z], n: 200, step: [0.1, 0, 0], of: [box] })), [40, 20, 40]).wrong.at(-1)[1], /walls/)
   assert.deepEqual(only({ ...box, run: 'alert(1)', of: 3 }).pieces, [box], 'fields nobody knows are left out')
 })
+test('as high as one likes, and every metre higher costs more', () => {
+  const tower = (n, more = {}) => [{ do: 'group', n, step: [0, 5, 0], of: [{ do: 'box', at: [0, 0, 0], size: [8, 5, 8], paint: 'plaster fff6e0' }], ...more }], of = n => weigh(tower(n), [10, TOP, 10])
+  const parts = Array.from({ length: 120 }, (_, i) => of(i + 1)); assert.ok(parts.every(w => !w.wrong.length), 'up to the top')
+  const sums = parts.map(w => builds(w.parts)), steps = sums.slice(1).map((s, i) => s - sums[i])
+  assert.ok(steps.every(s => s > 0), 'higher is always dearer'); assert.ok(steps[100] > 3 * steps[10], 'and more so far up')
+  assert.ok(sums.at(-1) < DEAREST, `the highest tower costs ${sums.at(-1) / 1e9}, which the contract takes`)
+  // Low houses cost what they did before, and what is said beside the height is what it comes to.
+  assert.equal(rises(parts[1].parts), 0); assert.equal(rises(LOW), 0); for (const i of [2, 9, 19, 119]) assert.equal(rises(parts[i].parts), rises(5 * (i + 1)))
+  // A plain flagpole is as high as a tower; the box round it does not count, only what stands in it.
+  const pole = weigh([{ do: 'bar', from: [0, 0, 0], to: [0, 60, 0], r: 0.1, paint: 'metal c0c0c0' }], [10, 70, 10]); assert.equal(rises(pole.parts), rises(60))
+  // To add a storey costs that storey, not the whole tower again; to take some away never costs more than they did.
+  const up = changes(of(20).parts, weigh([...tower(20), { do: 'box', at: [0, 100, 0], size: [8, 5, 8], paint: 'plaster fff6e0' }], [10, TOP, 10]).parts); assert.ok(up < 0.04e9, `a storey more: ${up / 1e9}`)
+  const wide = { do: 'box', at: [0, 0, 0], size: [8, 1, 8], paint: 'ffffff' }; assert.match(weigh([{ ...wide, at: [0, TOP, 0] }], [10, TOP, 10]).wrong[0][1], /reaches/); assert.match(weigh([{ ...wide, at: [0, TOP + 1, 0] }], [10, TOP, 10]).wrong[0][1], /from -70 to 600/); assert.match(weigh([{ ...wide, at: [100, 0, 0] }], [10, TOP, 10]).wrong[0][1], /from -70 to 70/)
+})
 test('walls stand where the pieces are', () => {
   const inside = (list, x, y, z) => { const k = new Plan(); lay(k, list.map(p => only(p).pieces[0])); return new Blocks(k.solids).near(x, z).some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3] && y > b[4] && y < topAt(b, x, z)) }
   // Through the door, and against the wall beside it.
@@ -80,7 +94,8 @@ test('every plot has its front at the gate, and room for a hut', () => {
     const l = lot(p), w = stands(p, { at: [0, l.deep / 2], turn: 0 }), gate = Math.hypot(w.x - p.gate[0], w.z - p.gate[1])
     assert.ok(gate <= l.wide / 2, p.id + ': the front is at the gate')
     const place = { at: [0, 0], turn: 1, size: SIZE }
-    assert.ok(fits(p, place), p.id); assert.ok(!fits(p, { ...place, at: [l.wide / 2, 0] }), p.id); assert.ok(!fits(p, { ...place, size: [6, 40, 5] }), p.id)
+    assert.ok(fits(p, place), p.id); assert.ok(!fits(p, { ...place, at: [l.wide / 2, 0] }), p.id)
+    assert.ok(fits(p, { ...place, size: [6, TOP, 5] }), p.id + ': as high as one likes'); assert.ok(!fits(p, { ...place, size: [6, TOP + 1, 5] }), p.id)
     const [y, least] = beds(p, place); assert.ok(y - least < MOST.below, `${p.id}: the ground below falls ${(y - least).toFixed(2)} m`)
     const k = new Plan(); raise(k, p, { ...place, y }, weigh(HUT, SIZE).pieces)
     for (const b of k.solids) assert.ok(b[0] > p.at[0] && b[1] > p.at[1] && b[2] < p.at[2] && b[3] < p.at[3], p.id)

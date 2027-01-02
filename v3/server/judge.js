@@ -369,9 +369,9 @@ export class Judge {
   site(id, works) {
     const p = plot(id), spots = works.map(w => { const { x, z, quarter } = stands(p, w), [wide, , deep] = w.size; return [x, z, (quarter % 2 ? deep : wide) / 2 + 0.4, (quarter % 2 ? wide : deep) / 2 + 0.4] })
     let n = 0
-    const [x0, z0, x1, z1] = p.at, { blocks } = this.world.walls
+    const [x0, z0, x1, z1] = p.at, { blocks } = this.world.walls, over = p.floor + 3 + Math.max(0, ...works.map(w => w.size[1]))
     // In the middle of it, or with no way out any more.
-    const shut = at => at.foot < p.floor + p.high + 3 && at.x > x0 - 1 && at.x < x1 + 1 && at.z > z0 - 1 && at.z < z1 + 1 && spots.length > 0 && (spots.some(([x, z, a, b]) => abs(at.x - x) < a && abs(at.z - z) < b) || penned(blocks, at, p.at))
+    const shut = at => at.foot < over && at.x > x0 - 1 && at.x < x1 + 1 && at.z > z0 - 1 && at.z < z1 + 1 && spots.length > 0 && (spots.some(([x, z, a, b]) => abs(at.x - x) < a && abs(at.z - z) < b) || penned(blocks, at, p.at))
     const gate = () => gateway(p, n++)
     // Who is in a mini game comes back to where it was, and who only lost the line too: there has to be room.
     const naps = [...this.naps.values()].map(nap => nap.p)

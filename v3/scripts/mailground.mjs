@@ -21,8 +21,9 @@ const put = (x0, z0, x1, z1, y) => { for (let i = floor(x0 / CELL); i <= x1 / CE
 const crowns = v => { for (let a = 0; a < v.length; a += 8) if (v[a + 6] === KIND.crown || v[a + 6] === KIND.palm) put(v[a] - v[a + 3] * 0.8, v[a + 2] - v[a + 5] * 0.8, v[a] + v[a + 3] * 0.8, v[a + 2] + v[a + 5] * 0.8, v[a + 1] + v[a + 4]) }
 for (const b of village().solids) if (b[2] - b[0] < 200) put(b[0], b[1], b[2], b[3], b[5])
 crowns(records)
-// On somebody's land a house may stand one day, as high as the rules allow.
-for (const { at: [a, b, c, d], floor, high } of PLOTS) put(a, b, c, d, floor + high)
+// On somebody's land a house may stand one day. The post stays above an ordinary one; round a tower nobody can plan ahead.
+const ORDINARY = { residential: 8, commercial: 12, community: 18 }, LOWER = { 'sunvale-r-003': 6, 'sunvale-r-017': 6, 'sunvale-c-003': 10, 'sunvale-c-004': 10, 'sunvale-h-002': 14 }
+for (const { at: [a, b, c, d], floor, zone, id } of PLOTS) put(a, b, c, d, floor + (LOWER[id] ?? ORDINARY[zone]))
 const tiles = new Set()
 const top = (x, z) => max(land(x, z), shore(x, z) < 1 ? pool(x, z) : -99, tops.get(key(floor(x / CELL), floor(z / CELL))) ?? -99)
 const write = v => round((max(0, v + 5)) * 10).toString(36).padStart(2, '0')

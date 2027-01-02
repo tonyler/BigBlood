@@ -62,7 +62,7 @@ test('the check does find what is wrong', () => {
   finds(r => { r.plots[1].id = 'sunvale-c-101' }, 'does not fit its planet and zone')
   finds(r => { r.plots[1].planetId = 'elsewhere' }, 'is on elsewhere')
   finds(r => { r.plots[1].boundary.max[0] = r.plots[1].boundary.min[0] }, 'no valid boundary')
-  finds(r => { r.plots[1].maxBuildingHeight = 9 }, 'too high')
+  finds(r => { r.plots[1].maxBuildingHeight = 601 }, 'too high')
   finds(r => { r.plots[1].permissions = [{ member: 'x', role: 'builder' }] }, 'permissions that do not fit')
   // Over the seam of the round planet, too.
   assert.equal(distance([1590, 0, 1600, 10], { rect: [-1598, 0, -1590, 10] }, round), 2)
