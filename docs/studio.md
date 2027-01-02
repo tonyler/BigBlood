@@ -41,13 +41,23 @@ to sleep that is out of sight for long; what Claude has not sent by then is lost
 | Something new | 0.01, and what its pieces cost: more for what is bigger and more detailed |
 | Its height | nothing up to 10 m; above that every metre costs a little more than the one below it: 20 m add 0.012, 50 m 0.057, 100 m 0.172, 200 m 0.553, 600 m 4.077 |
 | A change | 0.005, the new pieces, and a quarter of what is taken away; never more than building it anew |
-| Moving, packing away, putting up again, throwing away | nothing, and no signature |
+| Moving, packing away, putting up again, taking down, the list | nothing but the fee of Solana, with a signature |
 
-It is paid like land: the office reads the list, says the price and makes a paper, and the wallet signs it. The money goes straight to
-the purse of the game, and the [contract](../contracts/land/README.md) writes a **receipt** with the fingerprint of the building, who paid
-it, for which plot and how much. When the referee sees that receipt the building stands. An order is written down before it is sent, so
-what was paid for also stands after a restart; if the land is gone by then, it waits in the store. Solana keeps about 0.0006 SOL as the
-deposit of a receipt.
+It is paid like land: the office reads the list, says the price and makes a paper, the page makes the same paper itself and compares,
+and the wallet signs it. One signature does all of it: the money goes to the purse of the game, and the building becomes an **NFT** in
+the wallet of whoever built it ([contract](../contracts/building/README.md)). On the chain lie its title, place, measures and every piece
+of it, who built it and when. Solana asks for a deposit for that room, 0.005 to 0.03 SOL as a rule; the studio says how much. It comes
+back when the building is taken down, except for about 0.002 SOL.
+
+The building stands as soon as Solana has the payment. Its pieces follow within a minute or so, brought by the server, and until then they
+are in the book of the office, which writes an order down before it is sent. So what was paid for also stands after a restart; if
+the land is gone by then, it waits in the store.
+
+**Who may change it**: the owner, and up to eight wallets the owner puts on its list (studio, "More"). They pay for what they change.
+They cannot sell it, pack it away or take it down. **"Check on Solana"**, there and on the sheet of the plot, asks Solana itself and not
+our server, and compares it piece for piece with what the game shows (`src/proof.js`).
+
+The NFT can be sold or given away in any wallet, with or without the land. Whoever gets it finds it in their store in the studio.
 
 When a rent ends, the building is packed away for whoever built it. The next one starts on empty land.
 

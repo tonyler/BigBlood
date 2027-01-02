@@ -6,7 +6,7 @@ Whose each plot of Sunvale is, who rents it until when, and what it is offered f
 - `trials/`: everything it is put through, in a small Solana inside the test.
 - Page and server read and write for it with `v3/src/game/deeds.js`; `v3/server/registry.js` reads the plots.
 
-Whoever holds a plot can also pay the game for a building (`build`). The contract keeps a receipt for it: the fingerprint of the building, who paid, for which plot, how much and when. Each fingerprint is paid for once by one builder, and the game builds nothing without its receipt. Receipts are never closed.
+Whoever holds a plot can also pay the game for a building (`build`). The contract keeps a receipt for it: the fingerprint of the building, who paid, for which plot, how much and when. Each fingerprint is paid for once by one builder, and the game builds nothing without its receipt. Receipts are never closed. Since buildings are NFTs ([sunvale_building](../building/README.md)) the game does not use this any more.
 
 Three rules stand above all others: a plot with an owner changes hands only by that owner's offer or signature, and no admin can touch it; until the last paid second a rented plot stays with its guest; nobody pays more than they said, or for anything else than what they saw.
 

@@ -7,7 +7,7 @@ import { beds, builds, changes, fits, triangles, MOST } from './works.js'
 // what time it is, in seconds, and who asks.
 // Whose a plot is and what it costs stands on Solana (server/deeds.js), and everything there is to pay is paid there, from wallet
 // to wallet. This book knows no money: it is only told that something has been paid.
-export const DAY = 86400, LONGEST = 30, KEPT = 500
+export const DAY = 86400, LONGEST = 30
 export const HOUSE = 'sunvale'                 // the game itself, as an owner
 export const plot = id => PLOTS.find(p => p.id === id) ?? null
 // Of every piece of land one of four things is true.
@@ -27,9 +27,12 @@ export class Book {
   // `owners`: { id: { name } }, only those who ever did something here.
   // `plots`: { id: { owner, guest, until } }, only land that somebody had before there was a contract.
   // `links`: which browser belongs to which wallet; a wallet's address is its owner's id.
-  // `works`: { id: { by, title, plot, at, turn, y, size, data, many, walls, v, print, once } }, what was built (works.js); `plot` is null
-  // while it is packed away, `print` and `once` are those of its receipt on Solana (deeds.js).
-  // `orders`: { print: { ...work, work, sum, time } }, signed by their wallets and not yet seen on Solana. `work`: what is changed.
+  // `works`: { id: { by, title, plot, at, turn, y, size, data, many, walls, v, print } }, what was built (works.js); `plot` is null
+  // while it is packed away, `print` is the fingerprint of its design.
+  // Each is an NFT on Solana (server/buildings.js) and has more: `asset`, its address; `by`, whoever has the token; `turns`, how often it has
+  // changed there; `edition`, its newest design, and `whole`, the newest that is complete there; `lies`, its plot there, also
+  // when it cannot stand on it; `editors`, the wallets that may change it where it stands; `maker` and `made`; `away`: taken away by hand until it looks different. Solana has the say about it.
+  // `orders`: { key: { ...work, asset, edition, work, sum, time } }, signed by their wallets and not yet seen on Solana. `work`: what is changed.
   constructor({ n = 0, owners = {}, plots = {}, deeds = [], links = {}, works = {}, orders = {} } = {}) { Object.assign(this, { n, owners, plots, deeds, links, works, orders }) }
   // How it stands with a plot at this moment. `sale` and `rent`: what it costs, for good and for a day; null: not on offer.
   at(id, now) {
@@ -67,8 +70,12 @@ export class Book {
   room(who, { plot: on, at, turn, size, many, walls }, id, now) {
     const p = plot(on), had = own(this.works, id)
     if (!p || !this.holds(who, on, now) || had && (had.by !== who || had.plot && had.plot !== on)) return 'not yours'
+    return this.space({ plot: on, at, turn, size, many, walls }, id)
+  }
+  // The same, whoever has the land.
+  space({ plot: on, at, turn, size, many, walls }, id) {
+    const p = plot(on), others = this.on(on).filter(([other]) => other !== id)
     if (!fits(p, { at, turn, size })) return 'no room'
-    const others = this.on(on).filter(([other]) => other !== id)
     if (others.length >= STAND) return 'full'
     return others.reduce((s, [, w]) => s + w.many, many) > triangles(p.at) || others.reduce((s, [, w]) => s + w.walls, walls) > MOST.solids * 2 ? 'too much' : null
   }
@@ -85,52 +92,36 @@ export class Book {
     if (sum !== ask.price) return 'changed'
     return { sum, work: { by: who, title: ask.title || had?.title || 'Something new', ...w, at: [...w.at], size: [...w.size], data: made?.data ?? had.data } }
   }
-  // Moves what is there or puts up what was packed away, for nothing. In one word why not, or null.
-  build(who, name, ask, now) {
-    const p = this.plan(who, ask, null, null, now)
-    if (typeof p === 'string') return p
-    const w = Object.assign(this.works[ask.work], p.work)
-    w.y = beds(plot(w.plot), w)[0]; w.v = this.n + 1
-    this.knows(who, name); this.notes(now, who, 'move', w.plot, 0, null, ask.work)
-    return null
-  }
-  // An order has been paid on Solana. What was paid for is there, whatever has happened meanwhile: if the land is somebody
-  // else's by now, or there is no room left on it, it waits in the store.
-  paid(print, now) {
-    const { work, sum, time, over, ...w } = this.orders[print], had = own(this.works, work)?.by === w.by, id = had ? work : 'w' + (this.n + 1), stands = !this.room(w.by, w, had ? work : undefined, now)
-    delete this.orders[print]
-    this.works[id] = { ...w, plot: stands ? w.plot : null, y: beds(plot(w.plot), w)[0], v: this.n + 1, print }
-    this.notes(now, w.by, had ? 'change' : 'build', w.plot, sum, HOUSE, id)
+  // A building as it is on Solana now. `w`: { asset, by, title, lies, at, turn, size, data, many, walls, ... }. It stands on its plot as
+  // long as that belongs or is let to its owner and there is room for it; else it waits in the store.
+  sets(w, now) {
+    const [id, had] = this.nft(w.asset) ?? ['w' + (this.n + 1), null], p = plot(w.lies), s = p && this.at(w.lies, now), here = !!p && !w.away && (s.owner === w.by || s.guest === w.by) && !this.space({ ...w, plot: w.lies }, id)
+    const is = { ...w, plot: here ? w.lies : null, y: p ? beds(p, w)[0] : had?.y ?? 0 }, looks = o => JSON.stringify([o.plot, o.plot && [o.at, o.turn, o.y], o.print, o.by])
+    this.owners[w.by] ??= { name: '' }
+    this.works[id] = { ...is, v: had && looks(had) === looks(is) ? had.v : this.n + 1 }
+    if (!had || JSON.stringify(had) !== JSON.stringify(this.works[id])) this.n++
     return id
   }
-  // Into the store, or gone for good.
-  clear(who, name, { do: does, work }, now) {
-    const w = own(this.works, work)
-    if (!w || who === HOUSE) return 'nonsense'
-    // While the land is let everything on it stays as it was when it was rented.
-    if (w.by !== who || w.plot && !this.holds(who, w.plot, now)) return 'not yours'
-    const at = w.plot
-    if (does !== 'pack') delete this.works[work]; else { if (!at) return 'nonsense'; w.plot = null; w.v = this.n + 1 }
-    this.knows(who, name); this.notes(now, who, does, at, 0, null, work)
-    return null
-  }
+  nft(asset) { return Object.entries(this.works).find(([, w]) => w.asset === asset) ?? null }
+  // Whose building may this wallet change, as it is there now?
+  edits(who, w) { return !!w && w.by !== who && !!w.plot && !!w.editors?.includes(who) }
   // For the pages: which plots have something on them, and a word that changes when that does.
   built() { const all = {}; for (const [id, w] of Object.entries(this.works)) if (w.plot) all[w.plot] = (all[w.plot] ? all[w.plot] + ' ' : '') + id + '.' + w.v; return all }
-  // Everything that stands on a plot, with its pieces.
-  standing(id, who) { return this.on(id).map(([work, { at, turn, y, size, data, many, walls, v, by, title }]) => ({ work, at, turn, y, size, data, many, walls, v, ...by === who && { mine: 1, title } })) }
+  // Everything that stands on a plot, with its pieces, or `brief` without.
+  standing(id, who, brief) { return this.on(id).map(([work, w]) => { const { at, turn, y, size, data, many, walls, v, by, title, asset } = w; return { work, at, turn, y, size, ...!brief && { data }, many, walls, v, ...by === who && { mine: 1 }, ...this.edits(who, w) && { may: 1 }, ...(asset || by === who || who && this.edits(who, w)) && { title }, ...asset && { asset } } }) }
 
   knows(who, name) { (this.owners[who] ??= { name }).name = name }
-  notes(...deed) { this.n++; this.deeds.push(deed); if (this.deeds.length > KEPT) this.deeds.splice(0, this.deeds.length - KEPT) }
 
   // What one player may see: names, never who is behind them.
   shows(who, now) {
     const name = id => id === HOUSE ? null : this.owners[id]?.name ?? ''
+    const lent = new Set(Object.values(this.works).filter(w => this.edits(who, w)).map(w => w.plot))
     return {
       now, wallet: isAddress(who) ? who : null,
-      works: this.owned(who).map(([work, { title, plot, at, turn, size, many }]) => ({ work, title, plot, at, turn, size, many })),
+      works: this.owned(who).map(([work, { title, plot, at, turn, size, many, asset, edition, whole, editors, lies, away }]) => ({ work, title, plot, at, turn, size, many, ...asset && { asset, editors, ...whole !== edition && { writing: 1 }, ...lies && !plot && { lies }, ...away && { away } } })),
       plots: Object.fromEntries(Object.keys(this.plots).map(id => {
         const s = this.at(id, now)
-        return [id, { kind: this.kind(id, now), sale: s.sale, rent: s.rent, owner: name(s.owner), ...s.owner === who && { mine: 1 }, ...s.guest && { guest: name(s.guest), until: s.until, ...s.guest === who && { here: 1 } } }]
+        return [id, { kind: this.kind(id, now), sale: s.sale, rent: s.rent, owner: name(s.owner), ...s.owner === who && { mine: 1 }, ...s.guest && { guest: name(s.guest), until: s.until, ...s.guest === who && { here: 1 } }, ...lent.has(id) && { lent: 1 } }]
       }))
     }
   }

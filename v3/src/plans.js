@@ -9,8 +9,9 @@ export const drafts = {
   read() { try { return JSON.parse(localStorage.getItem(DRAFTS)) ?? {} } catch { return {} } },
   write(all) { turn++; try { localStorage.setItem(DRAFTS, JSON.stringify(all)) } catch { /* private windows may refuse */ } }
 }
-// Is it this player's to build on?
-export const may = s => s.mine ? s.guest === undefined : !!s.here
+// Is it this player's to build on? And is there anything for them to do: somebody else may have let them change a building there.
+export const holds = s => s.mine ? s.guest === undefined : !!s.here
+export const may = s => holds(s) || !!s.lent
 export class Plans {
   // `tells(text)`: says it to whoever comes close, once.
   constructor({ land, neighbours, works, tells }) {

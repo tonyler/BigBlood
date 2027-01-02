@@ -36,10 +36,10 @@ const all = {
     for (let i = 0, last = ''; i < 90; i++) { const now = await p.run('return word()'); if (now !== last) say('reads:', last = now); if (/yours/.test(now)) break; await wait(700) }
     must(await p.run(`const v=s.land.book.plots['${PLOT}'];return !!v&&v.until>0&&!v.owner||/yours/.test(word())`), 'rented'); const rented = await sol(tenant); say('paid', (before - rented).toFixed(6))
     const list = [{ do: 'box', at: [0, 0, 0], size: [2, 0.5, 1], paint: 'planks b98a58' }], size = [3, 1.5, 3], made = weigh(list, size), price = builds(made.parts), text = await press(list); say('a building for', price / 1e9, made.wrong)
-    const how = await p.run(`try{const text=${JSON.stringify(text)};await s.land.wants({do:'part',i:0,of:1,text});window.told=[];await s.land.pays({plot:'${PLOT}',title:'Trial bench',at:[0,0],turn:0,size:${JSON.stringify(size)},price:${price},data:text},t=>told.push(t));return 'done'}catch(e){return e.message+' '+told}`)
-    must(how === 'done', `paid building: ${how}`); await wait(3000); const built = await sol(tenant); say('paid', (rented - built).toFixed(6)); must(rented - built > price / 1e9 && rented - built < price / 1e9 + .002, 'the price and the receipt, nothing else')
+    const how = await p.run(`try{const text=${JSON.stringify(text)};await s.land.wants({do:'part',i:0,of:1,text});window.told=[];await s.land.pays({do:'build',plot:'${PLOT}',title:'Trial bench',at:[0,0],turn:0,size:${JSON.stringify(size)},price:${price},data:text},t=>told.push(t));return 'done'}catch(e){return e.message+' '+told}`)
+    must(how === 'done', `paid building: ${how}`); await wait(3000); const built = await sol(tenant); say('paid', (rented - built).toFixed(6)); must(rented - built > price / 1e9 && rented - built < price / 1e9 + .02, 'the price and the room on the chain, nothing else')
     const mineNow = JSON.parse(await p.run(`return JSON.stringify((await s.land.wants({do:'works',plot:'${PLOT}'})).standing.find(w=>w.title==='Trial bench')??null)`)); must(!!mineNow, 'it stands in the book ' + JSON.stringify(mineNow)?.slice(0, 200))
-    if (mineNow) must(await p.run(`return s.land.wants({do:'clear',work:${JSON.stringify(mineNow.work)}}).then(()=>'gone',e=>e.message)`) === 'gone', 'thrown away again')
+    if (mineNow) { const down = await p.run(`try{await s.land.pays({do:'scrap',work:${JSON.stringify(mineNow.work)},asset:${JSON.stringify(mineNow.asset)}},()=>{});return 'gone'}catch(e){return e.message}`); must(down === 'gone', 'taken down again: ' + down); await wait(3000); say('that gave back', (await sol(tenant) - built).toFixed(6)) }
     must(!p.errors.length, 'errors: ' + (p.errors.slice(0, 3).join(' | ') || 'none'))
   },
   async night() {

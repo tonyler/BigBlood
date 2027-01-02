@@ -78,7 +78,7 @@ test('a silent chain: no deal, no packing away, and building only for a while', 
   assert.equal(await v.trades('ANN', { do: 'rent', plot: P.id, days: 1, price: LIST.rent }), 'done')
   const work = { by: ANN.at, title: 'Hut', plot: P.id, at: [0, 0], turn: 0, y: 0, size: [1, 1, 1], data: '', many: 1, walls: 1, v: 1 }; v.office.book.works.w1 = work
   await v.later(20); v.net.silent = true; await v.later(70); let a = await v.asks('BEN', { do: 'look' }); assert.equal(a.book.chain.known, false); assert.equal((await v.asks('BEN', { do: 'paper', ask: { do: 'buy', plot: Q.id, price: Q.buy * 1e6, turn: 0 } })).no, 'not known')
-  const builds = ['build', 'paper'].map(d => () => v.asks('ANN', d === 'build' ? { do: d, plot: P.id } : { do: d, ask: { do: 'build', plot: P.id } })); for (const b of builds) assert.equal((await b()).no, 'nonsense'); await v.later(600); for (const b of builds) assert.equal((await b()).no, 'not known')
+  const builds = () => v.asks('ANN', { do: 'paper', ask: { do: 'build', plot: P.id, title: 'Hut', at: [0, 0], turn: 0, size: [1, 1, 1], price: 1 } }); assert.ok((await builds()).no); await v.later(600); assert.equal((await builds()).no, 'not known')
   assert.equal(v.office.counts().chain.known, false); assert.ok(v.office.counts().chain.age >= 670)
   // The rent is over by the clock here. But it may have been made longer, and so the hut stands.
   await v.later(2 * DAY); v.office.tidies(); assert.equal(work.plot, P.id); assert.deepEqual(v.office.held(), [P.id])

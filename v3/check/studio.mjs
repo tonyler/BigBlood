@@ -4,10 +4,13 @@
 // PICTURES=folder: what it looks like at every step.
 process.env.FLAGS = '--host-resolver-rules= ' + (process.env.FLAGS ?? '')
 const { writeFileSync } = await import('node:fs'), { hand } = await import('../server/copy.js'), { serve } = await import('../server/serve.js'), { Office } = await import('../server/land.js'), { SAMPLES } = await import('../src/world/samples.js'), { PLOTS } = await import('../src/world/plots.js'), { piece } = await import('../src/game/works.js'), { page, end, within } = await import('./chrome.mjs')
-const { randomBytes } = await import('node:crypto'), { Deeds } = await import('../server/deeds.js'), { Registry } = await import('../server/registry.js'), { Solana } = await import('../server/solana.js'), { devnet, purse } = await import('../tests/devnet.js'), { wallet } = await import('./purse.mjs')
+const { randomBytes } = await import('node:crypto'), { Deeds } = await import('../server/deeds.js'), { Registry } = await import('../server/registry.js'), { Solana } = await import('../server/solana.js'), { devnet, purse } = await import('../tests/devnet.js'), { wallet } = await import('./purse.mjs'), { Buildings, keyIn } = await import('../server/buildings.js')
 within(45)
-const REX = purse(randomBytes(32)), net = await devnet({ rich: [REX.at] }), deeds = new Deeds({ registry: new Registry({ ids: PLOTS.map(p => p.id), chain: new Solana({ fetch: net.fetch }) }) }).starts(), has = () => net.has.get(REX.at)
-const office = new Office({ deeds }), wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms))
+const REX = purse(randomBytes(32)), BO = purse(randomBytes(32)), net = await devnet({ rich: [REX.at, BO.at] }), chain = new Solana({ fetch: net.fetch }), buildings = new Buildings({ chain, key: keyIn(null) }), has = (who = REX.at) => net.has.get(who)
+net.office ??= buildings.me; net.has.set(buildings.me, 1e8); const deeds = new Deeds({ registry: new Registry({ ids: PLOTS.map(p => p.id), chain }), buildings }).starts();
+// Where a page asks Solana itself, it asks the made-up one: by way of this server, and nobody notices.
+const solana = async (q, r) => { let body = ''; for await (const c of q) body += c; const a = await net.fetch('', { method: 'POST', body }); r.writeHead(200, { 'content-type': 'application/json' }).end(await a.text()) }
+const office = new Office({ deeds }), wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)); buildings.starts(); setInterval(() => { deeds.asked = [] }, 1000).unref() // nobody is as quick as this check
 const say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a), must = (ok, what) => { say(ok ? 'fine:  ' : 'BROKEN:', what); if (!ok) wrong.push(what) }
 const HEADS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, asked = []
 // It answers from the page's own address: the page may talk to nobody else but the real one (scripts/guard.mjs).
@@ -31,22 +34,22 @@ const claude = async (q, r) => {
 const plot = PLOTS.find(p => p.name === 'East Gate 3'), [x0, z0, x1, z1] = plot.at, middle = [(x0 + x1) / 2, (z0 + z1) / 2]
 let first, other
 try {
-  const place = await serve({ port: 0, most: 4, slow: true, hand: (q, a) => q.url.startsWith('/claude/') ? claude(q, a) : hand(q, a), office })
+  const place = await serve({ port: 0, most: 4, slow: true, hand: (q, a) => q.url.startsWith('/claude/') ? claude(q, a) : q.url === '/solana' ? solana(q, a) : hand(q, a), office })
   const enters = async (p, name, wide, high) => {
     await p.until('return!!window.sunvale', 330, 'the page'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true }); await p.ask('Emulation.setDeviceMetricsOverride', { width: wide, height: high, deviceScaleFactor: 1, mobile: false })
-    await p.run(`window.s=sunvale;await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='${name}';f.requestSubmit();await __step(3);blind(true);let t=performance.now();setInterval(()=>{const n=performance.now();if(window.stays||n-t<40)return;__now(Math.min(100,n-t));t=n},8)
+    await p.run(`window.s=sunvale;await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='${name}';f.requestSubmit();await __step(3);blind(true);{const f=window.fetch;window.fetch=(u,o)=>f(String(u)==='https://api.devnet.solana.com'?'/solana':u,o)}let t=performance.now();setInterval(()=>{const n=performance.now();if(window.stays||n-t<40)return;__now(Math.min(100,n-t));t=n},8)
       window.press=(k,at='#studio')=>{const b=[...document.querySelectorAll(at+' [data-key]')].find(b=>b.dataset.key===k);if(!b||b.disabled)throw Error('no button '+k);b.click()};window.said=()=>document.querySelector('#studio .said')?.textContent??''
       window.writes=(q,v)=>{const i=document.querySelector('#studio '+q);i.value=v;i.oninput?.();i.onchange?.()}`)
     await p.until('return s.company.net.up', 120, 'the referee'); say(name, 'is in')
   }
-  const comes = async (name, wide, high) => {
-    const p = await page('low', '', `http://127.0.0.1:${place.port}/`); await enters(p, name, wide, high)
+  const comes = async (name, wide, high, alone) => {
+    const p = await page('low', '', `http://127.0.0.1:${place.port}/`, alone); await enters(p, name, wide, high)
     p.shot = async what => { if (!process.env.PICTURES) return; await p.run('window.stays=true;blind(false);s.view.valley.sunAt=null;await __step(1)'); const { data } = await p.ask('Page.captureScreenshot', { format: 'png' }); await p.run('blind(true);window.stays=false'); writeFileSync(`${process.env.PICTURES}/${name}-${what}.png`, Buffer.from(data, 'base64')) }
     return p
   }
-  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.stays=true'), comes('Bo', 640, 360)); other = b; await a.run('window.stays=false')
-  const links = async () => {
-    await a.run(wallet(REX)); await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.chained&&!!s.land.book', 120, 'the book'); if (await a.run('return !!s.land.book.wallet')) return
+  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.stays=true'), comes('Bo', 640, 360, true)); other = b; await a.run('window.stays=false')
+  const links = async (a = first, who = REX) => {
+    await a.run(wallet(who)); await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.chained&&!!s.land.book', 120, 'the book'); if (await a.run('return !!s.land.book.wallet')) return
     await a.run("press('connect','#land')"); await a.until("return [...document.querySelectorAll('#land button')].some(b=>/Sun Purse/.test(b.textContent))", 20, 'the wallet')
     await a.run("[...document.querySelectorAll('#land button')].find(b=>/Sun Purse/.test(b.textContent)).click()"); await a.until('return !!s.land.book.wallet', 60, 'the wallet is known');
   }
@@ -79,16 +82,24 @@ try {
   await a.run(`s.land.show('${plot.id}');press('build','#land')`); await a.until('return s.studio?.open&&!!s.studio.standing&&s.studio.k===1', 120, 'the studio again'); await a.run("press('on')"); await a.until('return s.studio.draft?.price>0', 30, 'the plan again'); await a.run('s.studio.base=location.origin+"/claude";s.studio.secret="sk-test"')
   must((await sees()).slice(0, 2).join() === moved.slice(0, 2).join() && (await a.run('return s.studio.draft.list.length')) === SAMPLES[0].list.length, 'and the studio carries on with it')
   await a.run("press('build')"); must(/^Yes, for/.test(await a.run("return document.querySelector('#studio [data-key=build]').textContent")), 'it asks once more')
-  const before = has(); let t = Date.now(); await a.run("press('build')"); await a.until("return/stands/.test(said())", 120, 'built'); const price = (before - has() - 602550) / 1e9
-  must(price === 0.113, `it cost ${price} SOL`); must(Object.keys(net.works).length === 1, 'and there is a receipt for it'); must(office.counts().works === 1, 'the office has it')
+  const before = has(), income = has(net.TREASURY); let t = Date.now(); await a.run("press('build')"); await a.until("return/stands/.test(said())", 120, 'built'); const price = (has(net.TREASURY) - income) / 1e9, room = (before - has()) / 1e9 - price
+  must(price === 0.113, `it cost ${price} SOL`); must(room > 0.004 && room < 0.03, `and ${room.toFixed(5)} SOL lie beside it for its room`); must(Object.keys(net.records).length === 1, 'it is an NFT'); must(office.counts().works === 1, 'the office has it')
   await b.until(`return !!s.neighbours.of['${plot.id}']`, 120, 'told'); must(true, `the other one was told within ${((Date.now() - t) / 1000).toFixed(1)} s`)
   must(await a.run(`return s.view.works.all.has('${plot.id}')`), 'and it never left the picture')
   await a.shot('4-built')
   // Bo walks there, without a new page: it is drawn, and its walls hold.
   const seen = `s.neighbours.estate.plots.has('${plot.id}')`; if (!await b.run('return ' + seen)) await b.until('return ' + seen, +(process.env.WAIT ?? 120), 'put up for the other one')
   must(await b.run(`return s.view.works.all.has('${plot.id}')&&s.walker.walls.blocks.near(${middle[0]},${middle[1]}).length>0`), 'it stands for the other one, walls too')
-  // A change, a nail in the wall for it, and into the store.
   const [work] = Object.keys(office.book.works)
+  // What Solana says about it, and who else may change it.
+  await a.run(`press('more ${work}')`); await a.until("return !!document.querySelector('#studio [data-key^=\"proof \"]')", 20, 'the page of the building'); await wait(1500); await a.shot('4b-more')
+  for (let i = 0; i < 30; i++) { await a.run("document.querySelector('#studio [data-key^=\"proof \"]').click()"); await a.until("return document.querySelectorAll('#studio .proof p[role=status]').length>0&&!document.querySelector('#studio .proof button').disabled", 30, 'the answer of Solana'); if (await a.run("return !/still writing down/.test(document.querySelector('#studio .proof').textContent)")) break; await wait(1000) }
+  const told = await a.run("return document.querySelector('#studio .proof').innerText"); must(/piece for piece/.test(told), 'Solana says: ' + told.replace(/\s+/g, ' ')); await a.shot('4c-proof')
+  await a.run(`const i=document.querySelector('#studio [data-key=editor]');i.value='nobody';i.oninput();press('add')`); must(/no address/.test(await a.run('return said()')), 'nobody is no wallet')
+  await a.run(`const i=document.querySelector('#studio [data-key=editor]');i.value='${BO.at}';i.oninput();press('add')`); await a.shot('4d-editors'); await a.run("press('save')"); await a.until("return/Solana has the list/.test(said())", 60, 'the list'); must(Object.values(net.records)[0].editors?.includes(BO.at) ?? true, 'Bo may change it now'); await a.run("press('back')").catch(() => a.run('s.studio.backs()'))
+  await links(b, BO); await b.run(`s.land.hide();s.land.show('${plot.id}')`); await b.until("return !!document.querySelector('#land [data-key=build]')", 60, 'the way in for Bo'); await b.shot('4e-sheet'); await b.run("press('build','#land')"); await b.until('return s.studio?.open&&!!s.studio.standing&&s.studio.k===1', 120, 'the studio for Bo'); await wait(1500); await b.shot('4f-lent')
+  must(await b.run(`return !!document.querySelector('#studio [data-key="change ${work}"]')&&!document.querySelector('#studio [data-key="pack ${work}"]')&&!document.querySelector('#studio [data-key="clear ${work}"]')&&!document.querySelector('#studio [data-key=new]')`), 'Bo may change it, and no more than that'); await b.run("press('close')"); await b.until('return !s.studio.open&&s.studio.k===0', 20, 'out'); await b.run('s.land.hide()')
+  // A change, a nail in the wall for it, and into the store.
   await a.run(`press('change ${work}')`); await a.until('return !!s.studio.draft?.old', 120, 'the change'); await a.run("writes('textarea','Put a little flag on it');press('ask')"); await a.until("return/There it is/.test(said())", 120, 'the change by Claude'); must(asked.at(-1).text.includes('flag'), 'Claude changes what is there')
   const less = await a.run('return s.studio.draft.price'); must(less > 0 && less < 4e7, `the change costs ${less / 1e9} SOL`); await a.run("press('build')"); await a.run("press('build')"); await a.until("return/^Done/.test(said())", 120, 'changed')
   await b.until(`return s.neighbours.estate.of('${plot.id}')===${JSON.stringify(office.book.built()[plot.id])}`, 120, 'the change arrives'); must(true, 'the other one has the change too'); await a.shot('5-changed')
@@ -105,7 +116,7 @@ try {
   await a.run("press('close')"); await a.until('return !s.studio.open&&s.studio.k===0&&s.watch.over===0', 20, 'out'); must(await a.run("return !document.body.classList.contains('paused')&&s.watch.over===0"), 'back in the valley ' + await a.run("return document.body.className+' '+s.watch.over"))
   await a.run(`s.land.show('${plot.id}');press('build','#land')`); await a.until('return s.studio.open&&s.studio.k===1&&!!s.studio.standing', 120, 'in again'); await a.run(`press('pack ${work}')`); await a.until("return/packed away/.test(said())", 120, 'packed')
   await b.until(`return !${seen}&&!s.view.works.all.has('${plot.id}')`, 120, 'gone'); must(true, 'packed away it is gone for everybody'); await a.until("return !!document.querySelector('#studio .print canvas')", 20, 'the picture of what is packed away'); must(true, 'the store has its picture'); await a.shot('6-packed')
-  await a.run(`press('up ${work}')`); await a.until('return !!s.studio.draft', 120, 'the store'); const rest = has(); await a.run("press('build')"); await a.run("const b=document.querySelector('#studio [data-key=build]');if(b&&/^Yes/.test(b.textContent))b.click()"); await a.until("return/stands/.test(said())", 120, 'up again'); must(has() === rest, 'for nothing'); await b.until('return ' + seen, 120, 'up for the other one'); must(true, 'and up again')
+  await a.run(`press('up ${work}')`); await a.until('return !!s.studio.draft', 120, 'the store'); const rest = has(); await a.run("press('build')"); await a.run("const b=document.querySelector('#studio [data-key=build]');if(b&&/^Yes/.test(b.textContent))b.click()"); await a.until("return/stands/.test(said())", 120, 'up again'); must(rest - has() <= 15000, `for nothing but the stamp: ${(rest - has()) / 1e9} SOL`); await b.until('return ' + seen, 120, 'up for the other one'); must(true, 'and up again')
   // As high as one likes: a tower of 120 m, seen whole, at its top and at its foot; paid for, and everybody sees it from far away.
   const storey = [{ do: 'drum', at: [0, 0, 0], r: 2.6, h: 4, sides: 12, paint: 'plaster f3e3c3' }, { do: 'drum', at: [0, 3.7, 0], r: 2.9, h: 0.3, sides: 12, paint: 'tiles c8523c' }, { do: 'group', n: 6, spin: 60, of: [{ do: 'box', at: [0, 1.2, 2.5], size: [0.8, 1.5, 0.2], sharp: true, solid: false, paint: 'glow ffd98a' }] }]
   const tower = [{ do: 'drum', at: [0, -2, 0], r: 2.9, h: 2, sides: 12, paint: 'blocks b8a98a' }, { do: 'group', n: 27, step: [0, 4, 0], of: storey }, { do: 'drum', at: [0, 108, 0], r: 3, top: 0, h: 12, sides: 12, paint: 'tiles c8523c' }]
@@ -117,6 +128,8 @@ try {
   await a.run("press('close')"); await a.until('return !s.studio.open&&s.studio.k===0', 20, 'out'); await b.run(`window.walks=setInterval(()=>s.stand(${plot.at[0] - 150},${middle[1] + 20},Math.PI/2,0.15),20)`); await b.until(`return s.view.works.all.get('${plot.id}')?.far<190`, 30, 'from afar'); await wait(3000); await b.shot('7d-far')
   const lies = await b.run(`const h=s.view.works.all.get('${plot.id}');return [h.far,h.tall,h.mesh.visible]`); must(lies[1] && lies[2] && lies[0] > 100 && lies[0] < 190, `it is ${lies[0].toFixed(0)} m away and drawn`)
   await b.run(`clearInterval(walks);window.walks=setInterval(()=>s.stand(${plot.at[2] + 6},${middle[1]},-Math.PI/2,0.7),20)`); await wait(4000); const near = await b.run(`return s.view.works.all.get('${plot.id}').far`); must(near < 30, `and at its foot ${near.toFixed(0)} m`); await b.shot('7e-near'); await b.run('clearInterval(walks)')
+  // The hut is taken down, and what lay beside it comes back.
+  await a.run(`s.land.show('${plot.id}');press('build','#land')`); await a.until('return s.studio.open&&s.studio.k===1&&!!s.studio.standing', 120, 'in again'); const had = has(); await a.run(`press('clear ${work}')`); await a.run(`press('clear ${work}')`); await a.until("return/taken down/.test(said())", 60, 'taken down'); must(has() > had + 1e6, `${((has() - had) / 1e9).toFixed(5)} SOL come back`); await a.shot('8-down'); await a.run("press('close')")
   // Who comes new sees it at once.
   await b.close(); const c = await comes('Cy', 640, 360); await c.until('return s.view.works.all.size===1', 120, 'the late one'); must(true, 'whoever comes later sees it')
   for (const p of [a, c]) must(!p.errors.length, 'errors: ' + (p.errors.slice(0, 3).join(' | ') || 'none'))

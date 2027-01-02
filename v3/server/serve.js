@@ -36,6 +36,7 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
       if (away ? !office.away(away) : q.url !== '/land') { a.writeHead(404).end(); return }
       a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(away ? '{"away":true}\n' : office.text()); return
     }
+    if (office?.deeds?.buildings?.hand(q, a)) return          // what the token of a building says about itself
     if (q.url !== '/health') { if (hand) hand(q, a); else a.writeHead(404).end(); return }
     a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: crews.every(c => c.up !== false), version: VERSION, players: numbers.map(n => crewOf(n).size(n)), most, busy: Math.round(max(...crews.map(c => c.busy())) * 100), cores: crews.length, ...office && { land: office.counts() }, prizes: prizes?.counts() ?? { on: false }, ...lines && { next: lines.next } }))
   })
@@ -120,11 +121,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const told = new Promise(yes => { goes = yes })
   const opens = async () => {
     if (gate) tells({ ready: true })
-    const { stays = [] } = gate ? await told : {}, deeds = LAND === 'off' ? null : (await import('./deeds.js')).deeds({ rpc: RPC, folder, log })
+    const { stays = [] } = gate ? await told : {}, deeds = LAND === 'off' ? null : (await import('./deeds.js')).deeds({ rpc: RPC, folder, log, buildings: (await import('./buildings.js')).buildings })
     // One line to Solana for all the desks. The special clothes have one when their contract is there (src/game/shelf.js). Without both prize settings no prizes are offered.
     const { PRIZES, PRIZES_KEY } = process.env; let line = deeds?.chain; const chain = () => line ??= new Solana({ rpc: RPC })
     const tailor = STYLE ? new (await import('./tailor.js')).Tailor({ chain: chain(), log }) : null
-    const office = how.office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds, tailor })
+    const office = how.office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds, tailor }); deeds?.buildings?.starts()
     const prizes = how.prizes = prizesOf({ program: PRIZES, file: PRIZES_KEY, log, folder, wallet: key => office.book.links[who(key)], chain })
     return { office: asks(office, prizes), stays }
   }
