@@ -42,7 +42,7 @@ Nobody needs a wallet to play, nor to buy land with play tokens. Whoever connect
 
 `node check/wallet.mjs` goes through all of it with stand-ins for wallets that sign for real.
 
-**Ready, and used by nothing yet:** `pays(bytes)` in `src/wallet.js` hands a finished transaction to the connected wallet, which shows it, signs it and sends it, on Devnet and nowhere else. A wallet that only signs needs somebody who sends; for that, and to ask the chain anything, the page rules (`connect-src` in `scripts/guard.mjs`) will need the address of a Devnet RPC server.
+**Ready, and used by nothing yet:** `agrees(bytes, from)` in `src/wallet.js` has the connected wallet sign a finished transaction, for Devnet and nothing else, and gives it back. The referee sends it, with `server/solana.js`: its one line to Solana, without a key, which asks carefully and says for certain whether something happened. So the page itself never talks to Solana.
 
 **No real money.** Owning and paying move to a contract on Solana's Devnet next, with test SOL. Another network needs the word of the owner first.
 

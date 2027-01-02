@@ -1,10 +1,10 @@
-// The page and the wallets in it: who is shown, what is signed, what is paid, and the short line for the number of a letter.
+// The page and the wallets in it: who is shown, what is signed, and the short line for the number of a letter.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { WebSocket } from 'ws'
 import { valley } from './lines.js'
 import { PAGE, wallet } from './wallets.js'
-import { base58, base64, letter } from '../src/game/chain.js'
+import { base64, letter } from '../src/game/chain.js'
 import { CLOSES, LIMITS, serve } from '../server/serve.js'
 
 // As much of a browser as src/wallet.js needs.
@@ -23,7 +23,7 @@ const makes = (m = {}, does = {}) => {
 }
 const early = makes({ name: 'Early' })
 win.addEventListener('wallet-standard:app-ready', ({ detail }) => { detail.register(early) })
-const { leaves, number, pays, reads, signs, wallets, ways } = await import('../src/wallet.js')
+const { agrees, leaves, number, reads, signs, wallets, ways } = await import('../src/wallet.js')
 const comes = w => { let goes; const e = new Event('wallet-standard:register-wallet'); e.detail = api => { goes = api.register(w) }; win.dispatchEvent(e); return goes }
 const no = (p, word) => assert.rejects(p, { message: word })
 const names = async () => (await wallets()).map(w => w.name)
@@ -60,7 +60,7 @@ test('the letter is the one the referee reads, and the wallet used last comes fi
 test('Phantom from before the standard is found too, and only once', async () => {
   let gone = 0; const key = { toString: () => ANN.at }, old = { isPhantom: true, connect: async () => ({ publicKey: key }), signMessage: async () => ({ signature: new Uint8Array(64), publicKey: key }), disconnect: async () => { gone++ } }
   win.phantom = { solana: old }; assert.ok((await names()).includes('Phantom')); assert.equal((await signs('Phantom', { once: 'abc', now: 5 })).address, ANN.at); assert.equal((await names())[0], 'Phantom')
-  await no(pays(new Uint8Array(9)), 'no pay'); await leaves(); assert.equal(gone, 1)
+  await no(agrees(new Uint8Array(9), ANN.at), 'no pay'); await leaves(); assert.equal(gone, 1)
   win.phantom.solana = { ...old, signMessage: async () => ({ signature: new Uint8Array(64), publicKey: { toString: () => wallet(2).at } }) }; await no(signs('Phantom', { once: 'abc', now: 5 }), 'other wallet')
   const goes = comes(makes({ name: 'Phantom' })); assert.equal((await wallets()).find(w => w.name === 'Phantom').icon, PNG); assert.equal((await names()).filter(n => n === 'Phantom').length, 1); goes(); delete win.phantom
 })
@@ -69,23 +69,19 @@ test('who has no wallet is shown the way: to its maker on a computer, into its o
   const here = encodeURIComponent(PAGE + '/sunvale/'), ref = encodeURIComponent(PAGE)
   assert.deepEqual(ways(true).map(w => w.at), [`https://phantom.com/ul/browse/${here}?ref=${ref}`, `https://solflare.com/ul/v1/browse/${here}?ref=${ref}`, `https://backpack.app/ul/v1/browse/${here}?ref=${ref}`])
 })
-test('a payment goes to Devnet or nowhere', async () => {
-  const sent = [], send = { 'solana:signAndSendTransaction': { signAndSendTransaction: async q => { sent.push(q); return [{ signature: new Uint8Array(64).fill(9) }] } } }, sig = base58(new Uint8Array(64).fill(9)), tx = Uint8Array.of(1, 2, 3)
+test('a transaction is signed for Devnet or not at all, and comes back to be sent', async () => {
+  const sent = [], tx = Uint8Array.of(1, 2, 3), out = Uint8Array.of(1, 2, 3, 4), does = f => ({ 'solana:signTransaction': { signTransaction: async q => { sent.push(q); return f(q) } } }), signs = does(() => [{ signedTransaction: out }])
   const using = async (m, does, then) => { const goes = comes(makes({ name: 'Pay', ...m }, does)); kept.set('sunvale.wallet.name', 'Pay'); try { await then() } finally { goes() } }
-  kept.delete('sunvale.wallet.name'); await no(pays(tx), 'no wallet')
-  await using({}, send, async () => {
-    assert.equal(await pays(tx), sig); assert.equal(await pays(tx, { from: ANN.at }), sig); assert.equal(sent[0].chain, 'solana:devnet'); assert.equal(sent[0].transaction, tx); assert.equal(sent[0].account.address, ANN.at); sent.length = 0
-    for (const chain of ['solana:mainnet', 'solana:testnet', 'mainnet-beta', null]) await no(pays(tx, { chain }), 'real money')
-    for (const bad of [null, 'AQID', [1, 2], new Uint8Array(0), new Uint8Array(1233)]) await no(pays(bad), 'nonsense'); await no(pays(tx, { from: wallet(2).at }), 'other wallet')
+  kept.delete('sunvale.wallet.name'); await no(agrees(tx, ANN.at), 'no wallet')
+  await using({}, { ...signs, 'solana:signAndSendTransaction': { signAndSendTransaction: () => assert.fail('the wallet must not send') } }, async () => {
+    assert.equal(await agrees(tx, ANN.at), out); assert.equal(sent.length, 1); assert.deepEqual(Object.keys(sent[0]), ['account', 'transaction', 'chain']); assert.equal(sent[0].chain, 'solana:devnet'); assert.equal(sent[0].transaction, tx); assert.equal(sent[0].account.address, ANN.at); sent.length = 0
+    for (const bad of [null, 'AQID', [1, 2], new Uint8Array(0), new Uint8Array(1233)]) await no(agrees(bad, ANN.at), 'nonsense'); await no(agrees(tx, wallet(2).at), 'other wallet'); await no(agrees(tx), 'other wallet')
   })
   // A wallet or an account that only knows the network with real money is never asked.
-  await using({ chains: ['solana:mainnet'] }, send, () => no(pays(tx), 'no devnet')); await using({ account: { address: ANN.at, chains: ['solana:mainnet'], features: ['solana:signAndSendTransaction'] } }, send, () => no(pays(tx), 'no devnet')); assert.equal(sent.length, 0)
-  const says = f => ({ 'solana:signAndSendTransaction': { signAndSendTransaction: f } })
-  await using({}, says(async () => { throw { code: 4001 } }), () => no(pays(tx), 'refused')); for (const bad of [undefined, [], [{ signature: 'x' }], [{ signature: new Uint8Array(10) }]]) await using({}, says(async () => bad), () => no(pays(tx), 'wallet'))
-  // One that only signs needs somebody who sends.
-  const only = { 'solana:signTransaction': { signTransaction: async q => { assert.equal(q.chain, 'solana:devnet'); return [{ signedTransaction: Uint8Array.of(...q.transaction, 4) }] } } }
-  await using({}, only, async () => { await no(pays(tx), 'no pay'); let got; assert.equal(await pays(tx, { sends: async b => { got = [...b]; return sig } }), sig); assert.deepEqual(got, [1, 2, 3, 4]); await no(pays(tx, { sends: async () => 'nothing' }), 'wallet') })
-  await using({}, {}, () => no(pays(tx), 'no pay'))
+  await using({ chains: ['solana:mainnet'] }, signs, () => no(agrees(tx, ANN.at), 'no devnet')); await using({ account: { address: ANN.at, chains: ['solana:mainnet'], features: ['solana:signTransaction'] } }, signs, () => no(agrees(tx, ANN.at), 'no devnet')); assert.equal(sent.length, 0)
+  await using({ account: { address: ANN.at, chains: ALL, features: ['solana:signMessage'] } }, signs, () => no(agrees(tx, ANN.at), 'no account')); await using({}, {}, () => no(agrees(tx, ANN.at), 'no pay'))
+  await using({}, does(() => { throw { code: 4001 } }), () => no(agrees(tx, ANN.at), 'refused')); await using({}, does(() => { throw { code: -32002 } }), () => no(agrees(tx, ANN.at), 'open'))
+  for (const bad of [undefined, [], [{}], [{ signedTransaction: 'x' }], [{ signedTransaction: new Uint8Array(0) }], [{ signedTransaction: new Uint8Array(1233) }]]) await using({}, does(() => bad), () => no(agrees(tx, ANN.at), 'wallet'))
 })
 test('on the title the number of the letter comes over a short line of its own, and nothing else does', async () => {
   const s = await serve({ port: 0, valley }), at = `ws://127.0.0.1:${s.port}/valley/`, KEY = n => String(n).padStart(32, '0')

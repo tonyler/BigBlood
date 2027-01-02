@@ -1,11 +1,10 @@
 // node check/wallet.mjs: a player with a wallet in a real Chrome, and a referee. Instead of real wallets the page holds
 // stand-ins with a key of their own that sign for real: Phantom as it was before the Wallet Standard, and others that follow it. PICTURES=folder (it has to be there) for pictures.
 import { createPrivateKey, createPublicKey, randomBytes } from 'node:crypto'; import { writeFileSync } from 'node:fs'
-const { base58, unbase58 } = await import('../src/game/chain.js'), { hand } = await import('../server/copy.js'), { serve } = await import('../server/serve.js'), { PLOTS } = await import('../src/world/plots.js'), { page, end, within } = await import('./chrome.mjs')
+const { base58 } = await import('../src/game/chain.js'), { hand } = await import('../server/copy.js'), { serve } = await import('../server/serve.js'), { PLOTS } = await import('../src/world/plots.js'), { page, end, within } = await import('./chrome.mjs')
 within(8)
 const begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0
 const must = (ok, what) => { console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ok ? 'fine:  ' : 'BROKEN:', what); if (!ok) bad++ }
-const isSign = s => typeof s === 'string' && s.length > 80 && unbase58(s)?.length === 64
 const secret = Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), randomBytes(32)]), ME = base58(createPublicKey(createPrivateKey({ key: secret, format: 'der', type: 'pkcs8' })).export({ format: 'der', type: 'spki' }).subarray(-32))
 const PHANTOM = `{const key=crypto.subtle.importKey('pkcs8',Uint8Array.from(${JSON.stringify([...secret])}),'Ed25519',false,['sign']),who={toString:()=>'${ME}'};window.__asked=0
 const asks=()=>{window.__asked++;if(window.__no)throw Object.assign(Error('User rejected the request.'),{code:4001})}
@@ -15,11 +14,11 @@ const face = (colour, d) => 'data:image/svg+xml;base64,' + Buffer.from(`<svg xml
 const GOOD = { name: 'Sun Purse', icon: face('#e2703a', 'M16 40l8-20h24l-8 20z'), how: 'good' }, NO = { name: 'Moon Wallet', icon: face('#5b4bc4', 'M40 14a20 20 0 1 0 10 30 17 17 0 0 1-10-30z'), how: 'no' }, MUTE = { name: 'Quiet Box', icon: 'data:image/png;base64,AAAA', how: 'mute' }
 const EVIL = { name: '<img src=x onerror="window.__evil=1">\u202e An extremely long name that never ends', icon: 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" onload="top.__evil=1"><script>top.__evil=1</script><image href="https://elsewhere.example/a.png"/><circle cx="4" cy="4" r="4" fill="red"/></svg>').toString('base64'), how: 'good' }, OTHER = { name: 'Other Chain', icon: GOOD.icon, how: 'good', chains: ['sui:mainnet'] }
 const standard = list => `window.__asked=0;window.__sent=[];for(const {name,icon,how,chains=['solana:mainnet','solana:devnet']} of ${JSON.stringify(list)}){
-const key=crypto.subtle.importKey('pkcs8',Uint8Array.from(${JSON.stringify([...secret])}),'Ed25519',false,['sign']),account={address:'${ME}',publicKey:new Uint8Array(32),chains,features:['solana:signMessage','solana:signAndSendTransaction']}
+const key=crypto.subtle.importKey('pkcs8',Uint8Array.from(${JSON.stringify([...secret])}),'Ed25519',false,['sign']),account={address:'${ME}',publicKey:new Uint8Array(32),chains,features:['solana:signMessage','solana:signTransaction']}
 const asks=async()=>{window.__asked++;if(how==='no')throw Error('User rejected the request.');if(how==='mute')await new Promise(()=>{})}
 const w={version:'1.0.0',name,icon,chains,accounts:[],features:{'standard:connect':{version:'1.0.0',async connect(){await asks();return{accounts:[account]}}},'standard:disconnect':{version:'1.0.0',async disconnect(){window.__left=name}},
 'solana:signMessage':{version:'1.1.0',async signMessage({message}){window.__letter=new TextDecoder().decode(message);return[{signedMessage:message,signature:new Uint8Array(await crypto.subtle.sign('Ed25519',await key,message))}]}},
-'solana:signAndSendTransaction':{version:'1.0.0',supportedTransactionVersions:['legacy',0],async signAndSendTransaction({transaction,chain}){window.__sent.push([chain,[...transaction]]);return[{signature:new Uint8Array(await crypto.subtle.sign('Ed25519',await key,transaction))}]}}}}
+'solana:signTransaction':{version:'1.0.0',supportedTransactionVersions:['legacy',0],async signTransaction({transaction,chain}){window.__sent.push([chain,[...transaction]]);return[{signedTransaction:Uint8Array.of(...transaction,9)}]}}}}}
 const e=()=>new CustomEvent('wallet-standard:register-wallet',{detail:({register})=>register(w)});addEventListener('wallet-standard:app-ready',({detail})=>detail.register(w));dispatchEvent(e())}`
 try {
   const place = await serve({ port: +(process.env.PORT ?? 0), most: 4, slow: true, hand }), judge = place.judges[0], { office } = place, p = await page('low', '', `http://127.0.0.1:${place.port}/`)
@@ -79,9 +78,9 @@ try {
   // The same browser once more: nobody is asked again.
   await again(false); await plays('Rexo'); await p.until(`return Math.hypot(w.x-${was[0]},w.z-${was[1]})<3`, 20, 'the old place again').then(() => must(true, 'the next visit too'), e => must(false, e.message)); must(await p.run('return __asked') === 0, 'without a question of the wallet'); must(await p.run('return s.lobby.name') === 'Rexo', 'a name typed anew counts')
   await p.run('sheet()'); await wait(400); 
-  // A payment, with the stand-in: to Devnet, or not at all.
-  const paid = await p.run(`const {pays}=await import('/v3/src/wallet.js'),word=f=>f.then(x=>x,e=>e.message),b=Uint8Array.of(1,2,3);return [await word(pays(b)),await word(pays(b,{chain:'solana:mainnet'})),await word(pays(b,{from:'somebody'})),JSON.stringify(__sent)]`)
-  must(isSign(paid[0]) && paid.slice(1).join(' ') === 'real money other wallet [["solana:devnet",[1,2,3]]]', 'a payment goes to Devnet or nowhere: ' + paid)
+  // A transaction, with the stand-in: for Devnet, or not at all.
+  const agreed = await p.run(`const {agrees}=await import('/v3/src/wallet.js'),word=f=>f.then(x=>[...x].join(),e=>e.message),b=Uint8Array.of(1,2,3);return [await word(agrees(b,'${ME}')),await word(agrees(b,'somebody')),JSON.stringify(__sent)]`)
+  must(agreed.join(' ') === '1,2,3,9 other wallet [["solana:devnet",[1,2,3]]]', 'a transaction is signed for Devnet, and for nobody else: ' + agreed)
   await p.run('press("Disconnect")'); await says('Disconnected'); await shot('10-out'); must(await p.run('return window.__left') === GOOD.name, 'the wallet that was used is told'); await wait(1300); must(await p.run(`return $('.account .wallets button')?.textContent`) === GOOD.name + 'Used last', 'and comes first the next time'); await all('10-again', '.wallets button', [[740, 340], [1100, 620]])
   await p.run(`s.land.show('${plot.id}');$('#land .purse').click()`); await wait(600); await shot('11-office'); await size(740, 340); await wait(300); await shot('11-office-small'); must(await p.run(`const b=$('#land .wallets button').getBoundingClientRect(),l=$('#land').getBoundingClientRect();return b.height>=40&&b.bottom<=l.bottom`), 'the land office shows the wallets on a low screen'); await size(1100, 620); await p.run('s.land.hide()'); must(await p.run('return !s.land.book.wallet&&!s.account.address'), 'then the browser knows no wallet'); must(office.book.at(plot.id, office.clock()).owner === ME && office.book.at(other.id, office.clock()).owner !== ME, 'and the land stays its owner’s')
   must(!p.errors.length, 'errors: ' + (p.errors.slice(0, 3).join(' | ') || 'none'))
