@@ -35,3 +35,6 @@ export function tip(steps) {
   const sum = Math.ceil((said[2] ?? Math.min(units, 14e5)) * (said[3] ?? 0) / 1e6)
   return said[2] > 2e5 || sum > 1e5 ? null : sum
 }
+
+// A price as people write it: 0.25 and not 0.25000000.
+export const sol = n => { const t = String(Math.floor(n / 1e9)), rest = String(n % 1e9).padStart(9, '0').replace(/0+$/, ''); return rest ? t + '.' + rest : t }

@@ -210,21 +210,20 @@ export function weigh(list, size, room = 36000, most = 10 * room) {
 }
 
 // ---- What it costs ----
-// In tokens. Something new costs by how many pieces and triangles it has and how large they are. A change costs what is new
-// in it and a quarter of what goes, and never more than building it all anew. To clear it away costs a quarter.
-export const NEW = 10, CHANGE = 5, GONE = 0.25, AGAIN = 0.25
+// In lamports of Solana, whole thousandths of a SOL. Something new costs by how many pieces and triangles it has and how large
+// they are. A change costs what is new in it and a quarter of what goes, and never more than building it all anew. To move it, to
+// pack it away, to put it up again and to clear it away costs nothing. The contract takes no more than `DEAREST` at once.
+export const NEW = 10, CHANGE = 5, GONE = 0.25, DEAREST = 5e9
+const price = n => min(DEAREST, ceil(n) * 1e6)
 export const total = parts => parts.reduce((s, p) => s + p.cost, 0)
-export const builds = parts => ceil(NEW + total(parts))
-// `worth`: what all its parts cost together.
-export const clears = worth => ceil(CHANGE + GONE * worth)
-export const puts = worth => ceil(CHANGE + AGAIN * worth)       // out of the store, onto the land again
+export const builds = parts => price(NEW + total(parts))
 export function changes(old, parts) {
   const left = new Map(); for (const p of old) left.set(p.text, (left.get(p.text) ?? 0) + 1)
   let fresh = 0
   for (const p of parts) { const n = left.get(p.text); if (n) left.set(p.text, n - 1); else fresh += p.cost }
   let gone = 0
   for (const p of old) { const n = left.get(p.text); if (n) { left.set(p.text, n - 1); gone += p.cost } }
-  return min(builds(parts), ceil(CHANGE + fresh + GONE * gone))
+  return min(builds(parts), price(CHANGE + fresh + GONE * gone))
 }
 
 // ---- On the land ----

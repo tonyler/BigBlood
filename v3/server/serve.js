@@ -109,10 +109,9 @@ export async function serve({ slow, valley, log, most, folder, stays, office = n
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // As many processes as the server gives it cores; with one, all is done here.
-  const { HOST: host, PORT, PAGES, MOST, CORES, LAND = 'tokens', RPC } = process.env, log = (...a) => console.log(new Date().toISOString(), ...a), cores = max(1, min(8, +CORES || availableParallelism())), most = MOST ? +MOST : undefined
-  // Where land is kept. `tokens`: in the office's own book, for play tokens. `chain`: on Solana's Devnet, for its test money. `watch`:
-  // as with tokens, and the health page tells how well Solana answers. `RPC`: who answers for it, if not its own public server.
-  if (!['tokens', 'watch', 'chain'].includes(LAND)) throw Error('LAND is tokens, watch or chain')
+  const { HOST: host, PORT, PAGES, MOST, CORES, LAND, RPC } = process.env, log = (...a) => console.log(new Date().toISOString(), ...a), cores = max(1, min(8, +CORES || availableParallelism())), most = MOST ? +MOST : undefined
+  // Land is kept on Solana's Devnet, for its test money. `RPC`: who answers for it, if not its own public server. With LAND=off nobody is asked:
+  // for tests and for a village without a net. Then no land is for sale.
   const folder = process.env.STATE_DIRECTORY || null, pages = PAGES?.split(',') ?? [], how = { host, port: PORT ? +PORT : undefined, most, pages, log }
   // Behind the gate (gate.js) it first builds its valleys and says so. Only when it is told to go on it reads what the referee before it
   // has written, and the gate brings the lines. Without a gate it does all that at once.
@@ -121,11 +120,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const told = new Promise(yes => { goes = yes })
   const opens = async () => {
     if (gate) tells({ ready: true })
-    const { stays = [] } = gate ? await told : {}, watches = LAND === 'tokens' ? null : (await import('./deeds.js')).deeds({ rpc: RPC, folder, log })
+    const { stays = [] } = gate ? await told : {}, deeds = LAND === 'off' ? null : (await import('./deeds.js')).deeds({ rpc: RPC, folder, log })
     // One line to Solana for all the desks. The special clothes have one when their contract is there (src/game/shelf.js). Without both prize settings no prizes are offered.
-    const { PRIZES, PRIZES_KEY } = process.env; let line = watches?.chain; const chain = () => line ??= new Solana({ rpc: RPC })
+    const { PRIZES, PRIZES_KEY } = process.env; let line = deeds?.chain; const chain = () => line ??= new Solana({ rpc: RPC })
     const tailor = STYLE ? new (await import('./tailor.js')).Tailor({ chain: chain(), log }) : null
-    const office = how.office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds: LAND === 'chain' ? watches : null, watches, tailor })
+    const office = how.office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds, tailor })
     const prizes = how.prizes = prizesOf({ program: PRIZES, file: PRIZES_KEY, log, folder, wallet: key => office.book.links[who(key)], chain })
     return { office: asks(office, prizes), stays }
   }

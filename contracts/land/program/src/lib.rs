@@ -52,7 +52,7 @@ pub mod sunvale_land {
         Ok(())
     }
 
-    /// Stops buying and renting and nothing else: whoever has land keeps it, takes offers back and gives it away as before.
+    /// Stops everything that is paid and nothing else: whoever has land keeps it, takes offers back and gives it away as before.
     pub fn set_paused(ctx: Context<Admin>, paused: bool) -> Result<()> {
         ctx.accounts.config.paused = paused;
         emit!(ConfigChanged::of(&ctx.accounts.config));
@@ -301,7 +301,7 @@ pub struct Build<'info> {
     #[account(mut, constraint = builder.key() != purse.key() @ LandError::Yours)]
     pub builder: Signer<'info>,
     /// CHECK: it only receives, it is the purse of the game, and money does not lie in it for ever.
-    #[account(mut, constraint = purse.key() == config.treasury @ LandError::WrongPurse, constraint = purse.owner != &crate::ID @ LandError::BadWallet)]
+    #[account(mut, constraint = purse.key() == config.treasury @ LandError::WrongPurse, constraint = purse.owner != &crate::ID && purse.key() != work.key() @ LandError::BadWallet)]
     pub purse: UncheckedAccount<'info>,
     /// It must not be there yet: nobody pays twice for the same.
     #[account(init, payer = builder, space = 8 + Work::INIT_SPACE, seeds = [b"work", builder.key().as_ref(), print.as_ref()], bump)]

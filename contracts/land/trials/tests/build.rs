@@ -111,9 +111,11 @@ fn a_receipt_lies_only_where_it_belongs() {
     let mut ix = good.clone();
     ix.accounts[5].pubkey = id();
     assert!(s.go(&[ix]).is_err());
-    let mut ix = good.clone();
-    ix.accounts[3].is_writable = false;
-    assert_eq!(s.go(&[ix]), Err(NOT_WRITABLE));
+    for at in [3, 4] {
+        let mut ix = good.clone();
+        ix.accounts[at].is_writable = false;
+        assert!(s.go(&[ix]).is_err(), "{at}");
+    }
     // Money that lies there already does not stop anybody.
     for (k, gift) in [SOL / 1000, SOL].into_iter().enumerate() {
         let print = [20 + k as u8; 32];
@@ -130,4 +132,13 @@ fn a_receipt_lies_only_where_it_belongs() {
     let mut ix = set_paused(who(ADMIN), true);
     ix.accounts[0].pubkey = w;
     assert_eq!(s.go(&[ix]), Err(WRONG_KIND));
+}
+
+/// Money that lay in a receipt would lie there for ever.
+#[test]
+fn no_receipt_is_the_purse_it_pays_into() {
+    let mut s = Stage::owned();
+    s.go(&[set_treasury(who(ADMIN), work_at(who(ANN), PRINT))]).unwrap();
+    assert_eq!(s.builds(ANN, HOME, PRINT, SOL), no(LandError::BadWallet));
+    assert!(s.work(ANN, PRINT).is_none());
 }

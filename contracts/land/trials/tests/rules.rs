@@ -108,6 +108,13 @@ fn the_cheapest_deal_opens_an_empty_wallet() {
     s.prices(HOME, sunvale_land::LEAST, sunvale_land::LEAST).unwrap();
     s.rents(ANN, HOME, 1).unwrap();
     assert_eq!(s.sol(who(FRESH)), sunvale_land::LEAST);
+    // And when a player sells, also less the part of the game.
+    const { assert!(rest(sunvale_land::LEAST) > 890_880) };
+    let mut s = Stage::owned();
+    s.offers(ANN, HOME, sunvale_land::LEAST, 0).unwrap();
+    s.fill(who(ANN), 0);
+    s.buys(BEN, HOME).unwrap();
+    assert_eq!(s.sol(who(ANN)), rest(sunvale_land::LEAST));
 }
 
 #[test]
@@ -444,4 +451,11 @@ fn an_empty_purse_of_the_game_stops_nobody() {
         let fee = if gets { part(price) } else { 0 };
         assert_eq!((s.sol(who(BEN)), s.sol(who(ANN)), s.sol(who(TREASURY))), (FULL - price, ann + price - fee, has + fee), "{price} {has}");
     }
+    // And neither does one that has become a program.
+    let mut s = Stage::owned();
+    s.offers(ANN, HOME, SOL, 0).unwrap();
+    s.svm.set_account(who(TREASURY), Account { lamports: FULL, executable: true, ..Account::default() }).unwrap();
+    let ann = s.sol(who(ANN));
+    s.buys(BEN, HOME).unwrap();
+    assert_eq!((s.sol(who(ANN)), s.sol(who(TREASURY))), (ann + SOL, FULL));
 }
