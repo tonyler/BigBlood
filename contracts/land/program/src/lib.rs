@@ -164,7 +164,8 @@ pub struct Initialize<'info> {
     pub admin: Signer<'info>,
     #[account(init, payer = admin, space = 8 + Config::INIT_SPACE, seeds = [b"config"], bump)]
     pub config: Account<'info, Config>,
-    #[account(constraint = !treasury.executable @ LandError::BadWallet)]
+    /// Before this step the settings are an empty account like any other, and money in them would be lost.
+    #[account(constraint = !treasury.executable && treasury.key() != config.key() @ LandError::BadWallet)]
     pub treasury: SystemAccount<'info>,
     #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ LandError::NotAllowed)]
     pub program: Program<'info, program::SunvaleLand>,

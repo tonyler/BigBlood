@@ -105,7 +105,7 @@ fn accounts_that_are_not_what_they_seem() {
         (1, 0, set_price(who(ADMIN), SHOP, 0, SALE, RENT)),
     ];
     for (plot, config, ix) in deals() {
-        let mut tries = |s: &mut Stage, at: usize, key: Address, want: No| {
+        let tries = |s: &mut Stage, at: usize, key: Address, want: No| {
             let mut ix = ix.clone();
             ix.accounts[at].pubkey = key;
             assert_eq!(s.go(&[ix]), Err(want), "{at} {key}");

@@ -60,8 +60,10 @@ fn only_an_ordinary_account_gets_the_money_of_the_game() {
     let mut s = Stage::new();
     for (bad, why) in [(config_at(), NOT_SYSTEM), (plot_at(HOME), NOT_SYSTEM), (id(), NOT_SYSTEM), (loader(), NOT_SYSTEM), (SYSTEM, NOT_SYSTEM)] {
         assert_eq!(s.go(&[set_treasury(who(ADMIN), bad)]), Err(why.clone()), "{bad}");
-        let mut t = Stage::bare();
-        assert!(t.go(&[initialize(who(ADMIN), bad)]).is_err());
+    }
+    // At the very beginning the settings do not exist yet, and would look like somebody's empty wallet.
+    for (bad, why) in [(config_at(), land(LandError::BadWallet)), (id(), NOT_SYSTEM), (loader(), NOT_SYSTEM), (SYSTEM, NOT_SYSTEM)] {
+        assert_eq!(Stage::bare().go(&[initialize(who(ADMIN), bad)]), Err(why), "{bad}");
     }
     // An empty one is fine, and the first sale opens it. From then on the old one gets nothing.
     s.go(&[set_treasury(who(ADMIN), who(FRESH))]).unwrap();
