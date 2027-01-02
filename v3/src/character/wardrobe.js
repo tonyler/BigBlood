@@ -9,7 +9,7 @@ import { CHOICES, POT } from './looks.js'
 // middle at 0.845, top of the skull 1.08, looking along +z.
 const { sin, cos, abs, max, min, sqrt, hypot, PI, atan2 } = Math
 const vec = (x, y, z) => new Vector3(x, y, z)
-export const SKIN = 0, EYEBALL = 1, STRIPED = 2, KNIT = 3, ZIGZAG = 4, STRANDS = 5, VISOR = 6, FLOWERY = 7, NORDIC = 8
+export const SKIN = 0, EYEBALL = 1, STRIPED = 2, KNIT = 3, ZIGZAG = 4, STRANDS = 5, VISOR = 6
 
 // A pot of paint as the kit wants a colour.
 const pot = name => [POT[name], 0, 0]
@@ -31,43 +31,10 @@ function sew(mesh, field, room, name, { paint = MATTE, cell = 0.0125, hollow = n
 // Strands of hair: each [from, to, thickness there, thickness here]; `both` mirrors them.
 const strands = (list, soft = 0.018) => (x, y, z) => { let d = 9; for (const [a, b, r, s] of list) d = blend(d, limb(x, y, z, a, b, r, s), soft); return d }
 const both = f => (x, y, z) => f(abs(x), y, z)
-// Thin cloth that hangs, as a net of points: `at(u, v)` is a place on it for two numbers from 0 to 1. It has two
-// sides a little apart and a rim between them, and costs a fraction of what a formula does.
-function sheet(mesh, at, across, down, thick, outside, inside = outside) {
-  const first = mesh.corners, wide = across + 1, e = 0.004, points = []
-  for (let j = 0; j <= down; j++) for (let i = 0; i <= across; i++) {
-    const u = i / across, v = j / down, p = at(u, v), a = at(u + e, v).sub(at(u - e, v)), n = at(u, v + e).sub(at(u, v - e)).cross(a).normalize()
-    points.push([p, n])
-  }
-  for (const [s, name] of [[1, outside], [-1, inside]]) for (const [p, n] of points) mesh.corner(p.clone().addScaledVector(n, s * thick / 2), n.clone().multiplyScalar(s), MATTE, POT[name], 0, s < 0 ? 0.6 : 0)
-  for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
-    const a = first + j * wide + i, b = a + wide, c = a + points.length, d = b + points.length
-    mesh.e.push(a, b, a + 1, a + 1, b, b + 1, c, c + 1, d, c + 1, d + 1, d)
-  }
-  const rim = [...Array.from({ length: across }, (_, i) => i), ...Array.from({ length: down }, (_, j) => j * wide + across), ...Array.from({ length: across }, (_, i) => down * wide + across - i), ...Array.from({ length: down }, (_, j) => (down - j) * wide)]
-  rim.forEach((a, k) => { const b = rim[(k + 1) % rim.length]; mesh.e.push(first + a, first + b, first + a + points.length, first + b, first + b + points.length, first + a + points.length) })
-}
 
 const body = both((x, y, z) => blend(torso(x, y, z), leg(x, y, z), 0.045))
 const sleeve = (x, y, z, long) => cut(arm(x, y, z), (x - 0.088) * 0.738 - (y - 0.54) * 0.674 - long)
 const ROOMY = [-0.36, 0.0, -0.24, 0.36, 0.66, 0.24]
-// The eye's frame as a closed line round it: [out to the side, up] for each of `n` steps.
-const rimmed = (m, line, thick, colour, n = 33) => {
-  for (const s of [1, -1]) {
-    const at = put(EYE.at[0] * s, EYE.at[1], EYE.at[2] + 0.035, 0, EYE.turn * s)
-    tube(m, Array.from({ length: n }, (_, i) => vec(...line(i / (n - 1) * PI * 2), 0)), thick, colour, at, { paint: GLOSSY })
-    tube(m, [vec(s * 0.238, 0.82, 0.132), vec(s * 0.262, 0.83, 0.06), vec(s * 0.258, 0.84, -0.03)], 0.0075, colour)
-  }
-  tube(m, [-1, -0.5, 0, 0.5, 1].map(t => vec(t * 0.070, 0.817 + 0.012 * (1 - t * t), 0.203 + 0.02 * (1 - t * t))), 0.0085, colour, undefined, { paint: GLOSSY })
-}
-// Straps over the shoulders and back under the arms; `over` lays them on thick clothes.
-const straps = over => both((x, y, z) => {
-  const front = max(abs(x - 0.064 - max(0, 0.6 - y) * 0.2) - 0.016, 0.44 - y, min(0.012 - z, 0.605 - y))
-  const side = max(abs(y - 0.456) - 0.015, 0.078 - x, z - 0.10)
-  return cut(torso(x, y, z) - over, max(min(front, side), -0.13 - z), 0.006)
-})
-const STRAPS = [-0.22, 0.40, -0.2, 0.22, 0.76, 0.22]
-const cushion = (cy, cz, w, h, d, r, cx = 0) => (x, y, z) => hypot(max(0, abs(x - cx) - w / 2 + r), max(0, abs(y - cy) - h / 2 + r), max(0, abs(z - cz) - d / 2 + r)) - r
 // A top: the body from hem to collar and as much of the arms as asked, `thick` over the skin.
 const shirt = (thick, hem, long) => both((x, y, z) => blend(
   cut(torso(x, y, z) - thick, max(hem - y, y - 0.592 - z * 0.12)), long ? cut(sleeve(x, y, z, 9) - thick, long(x, y, z)) : 9, 0.03))
@@ -79,13 +46,9 @@ const CLOTH = {
   tee: shirt(0.013, 0.315, toElbow), stripes: shirt(0.013, 0.305, toElbow), hoodie: shirt(0.021, 0.30, toWrist),
   vest: both((x, y, z) => cut(torso(x, y, z) - 0.020, max(0.306 - y, y - 0.606))),
   skirt: legs(0.012, 0.205), shorts: legs(0.017, 0.155), trousers: legs(0.015, 0.082),
-  boots: both((x, y, z) => cut(blend(leg(x, y, z) - 0.017, foot(x, y, z) - 0.013, 0.03), y - 0.135)),
-  jumper: shirt(0.019, 0.298, toWrist), flowery: shirt(0.015, 0.292, toElbow),
-  sneakers: both((x, y, z) => cut(blend(leg(x, y, z) - 0.015, foot(x, y, z) - 0.014, 0.03), y - 0.098 + z * 0.10)),
-  slippers: both((x, y, z) => cut(blend(leg(x, y, z) - 0.016, foot(x, y, z) - 0.021, 0.03), y - 0.088 + z * 0.12))
+  boots: both((x, y, z) => cut(blend(leg(x, y, z) - 0.017, foot(x, y, z) - 0.013, 0.03), y - 0.135))
 }
 
-const BACKED = [[BONE.chest, 1]], soft = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t) }
 export const PIECES = {
   body: { skin(m) { sew(m, skin, [-0.38, -0.01, -0.30, 0.38, 1.24, 0.28], 'coat', { paint: SKIN, hollow: skin }) } },
   // ---- The face ----
@@ -162,51 +125,17 @@ export const PIECES = {
     crown(m) {
       sew(m, (x, y, z) => { const r = hypot(x, z + 0.005), a = atan2(x, z) / PI * 3.5, t = abs(a - Math.floor(a) - 0.5) * 2; return cut(abs(r - 0.103 - (y - 1.06) * 0.22) - 0.0095, max(1.05 - y, (y - 1.105 - 0.055 * (1 - t)) * 0.6), 0.006) }, [-0.14, 1.03, -0.14, 0.14, 1.19, 0.14], 'brass', { paint: GLOSSY, cell: 0.0085 })
       for (let k = 0; k < 7; k++) { const a = k / 7 * PI * 2 ; ball(m, 0.0125, pot(k % 2 ? 'light' : 'hat'), put(0.121 * sin(a), 1.088, 0.121 * cos(a) - 0.005), { paint: GLOSSY, sides: 9 }) }
-    },
-    // It leans over one ear, like a painter's.
-    beret(m) {
-      const line = (x, y, z) => 0.992 - y - z * 0.14
-      sew(m, (x, y, z) => { const h = y - 0.24 * x - 0.10 * z; return blend(cut(egg(x, h, z, 0.030, 1.060, -0.022, 0.222, 0.082, 0.200), 1.030 - h, 0.03), cut(skull(x, y, z) - 0.014, max(line(x, y, z), -0.055 - line(x, y, z))), 0.016) }, [-0.25, 0.94, -0.27, 0.30, 1.25, 0.23], 'hat', { cell: 0.0115 })
-      tube(m, [vec(0.030, 1.140, -0.024), vec(0.026, 1.166, -0.024), vec(0.036, 1.184, -0.026)], 0.0105, pot('hat'))
-    },
-    // Nine daisies on a green string round the head.
-    daisies(m, over = 0) {
-      const many = 9, high = z => 0.985 + z * 0.16, ring = (a, out) => { const z = 0.19 * cos(a), y = high(z), r = sqrt(1 - ((y - 0.845) / 0.2375) ** 2), w = out + over * soft((0.17 - z) / 0.08); return vec((0.25 * r + w) * sin(a), y, (0.215 * r + w) * cos(a)) }
-      tube(m, Array.from({ length: 49 }, (_, i) => ring(i / 48 * PI * 2, 0.008)), 0.0095, pot('stem'), undefined, { sides: 6 })
-      for (let k = 0; k < many; k++) {
-        const a = k / many * PI * 2, at = ring(a, 0.016), face = put(at.x, at.y, at.z, 0, a).multiply(put(0, 0, 0, -0.42))
-        // A flat flower with eight petals: a wheel whose rim goes in and out.
-        const first = m.corners, n = 48, petal = t => 0.034 + 0.0105 * cos(t * 8), name = k % 2 ? 'hat' : 'light'
-        for (const [r, z, tilt] of [[0.2, 0.010, 0.1], [1, 0.006, 0.5], [0.96, -0.002, 2.6], [0.2, -0.003, 3.0]]) for (let i = 0; i <= n; i++) {
-          const t = i / n * PI * 2, d = petal(t) * r
-          m.corner(vec(d * cos(t), d * sin(t), z).applyMatrix4(face), vec(sin(tilt) * cos(t), sin(tilt) * sin(t), cos(tilt)).transformDirection(face), MATTE, POT[name], 0, r < 0.5 ? 0.3 : 0)
-        }
-        for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const o = first + j * (n + 1) + i, w = n + 1; m.e.push(o, o + w, o + 1, o + 1, o + w, o + w + 1) }
-        turned(m, [[0.0145, 0.002], [0.0135, 0.010], [0.008, 0.0145], [0, 0.016]], pot('sash'), face.clone().multiply(put(0, 0, 0, PI / 2)), { round: true, sides: 10 })
-      }
-    },
-    // Further out over hair, and over curls still more.
-    daisiesOver(m) { PIECES.hat.daisies(m, 0.014) },
-    daisiesCurls(m) { PIECES.hat.daisies(m, 0.040) },
-    // Tall, a little tired at the tip, with stars on it.
-    wizard(m) {
-      const at = put(0, 0.992, 0, -0.06), knots = [[0, 1.00, -0.004], [0.004, 1.12, -0.018], [0.022, 1.235, -0.045], [0.068, 1.318, -0.075], [0.132, 1.338, -0.095]], r = [0.212, 0.140, 0.082, 0.042, 0.013]
-      turned(m, [[0.20, 0], [0.28, -0.010], [0.352, 0.010], [0.360, 0.017], [0.352, 0.024], [0.28, 0.008], [0.208, 0.016]], pot('hat'), at, { round: true, sides: 40 })
-      const tall = (x, y, z) => { let d = 9; for (let k = 0; k < 4; k++) d = blend(d, limb(x, y, z, knots[k], knots[k + 1], r[k], r[k + 1]), 0.02); return cut(d, 1.0 - y - z * 0.06) }
-      sew(m, tall, [-0.25, 0.97, -0.25, 0.25, 1.38, 0.24], 'hat', { cell: 0.0125 })
-      turned(m, [[0.214, 0.006], [0.218, 0.010], [0.196, 0.046], [0.190, 0.050]], pot('sash'), at, { sides: 40 })
-      // A star is a flat fan of ten corners, every one laid on the cloth.
-      for (const [a, y, size, roll] of [[0.42, 1.115, 0.044, 0.2], [-0.62, 1.175, 0.034, 0.5], [2.1, 1.12, 0.042, 0], [3.5, 1.165, 0.040, 0.4], [-1.75, 1.10, 0.036, 0.9]]) {
-        const first = m.corners, face = put(0.3 * sin(a), y + 0.12, 0.3 * cos(a), 0, a).multiply(put(0, 0, 0, 0.5, 0, roll)), into = vec(0, 0, -1).transformDirection(face), out = into.clone().negate()
-        const lay = (u, v) => { const p = vec(u, v, 0).applyMatrix4(face); for (let k = 0; k < 24; k++) p.addScaledVector(into, tall(p.x, p.y, p.z) * 0.9); return p.addScaledVector(out, 0.005) }
-        m.corner(lay(0, 0), out, MATTE, POT.sash, 0, 0)
-        for (let i = 0; i < 10; i++) { const t = i / 10 * 2 * PI, d = size * (i % 2 ? 0.46 : 1); m.corner(lay(d * sin(t), d * cos(t)), out, MATTE, POT.sash, 0, 0); m.e.push(first, first + 1 + (i + 1) % 10, first + 1 + i) }
-      }
     }
   },
   glasses: {
-    round(m) { rimmed(m, a => [0.093 * cos(a), 0.093 * sin(a)], 0.0085, pot('dark')) },
-    hearts(m) { rimmed(m, a => [0.107 * sin(a) ** 3, 0.0068 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) + 0.012], 0.0115, pot('ruby'), 41) },
+    round(m) {
+      for (const s of [1, -1]) {
+        const at = put(EYE.at[0] * s, EYE.at[1], EYE.at[2] + 0.035, 0, EYE.turn * s)
+        tube(m, Array.from({ length: 33 }, (_, i) => vec(0.093 * cos(i / 32 * PI * 2), 0.093 * sin(i / 32 * PI * 2), 0)), 0.0085, pot('dark'), at, { paint: GLOSSY })
+        tube(m, [vec(s * 0.238, 0.82, 0.132), vec(s * 0.262, 0.83, 0.06), vec(s * 0.258, 0.84, -0.03)], 0.0075, pot('dark'))
+      }
+      tube(m, [-1, -0.5, 0, 0.5, 1].map(t => vec(t * 0.070, 0.817 + 0.012 * (1 - t * t), 0.203 + 0.02 * (1 - t * t))), 0.0085, pot('dark'), undefined, { paint: GLOSSY })
+    },
     shades(m) {
       const shell = (x, y, z) => abs(egg(x, y, z, 0, 0.80, 0.02, 0.292, 0.30, 0.215)) - 0.009
       sew(m, both((x, y, z) => cut(shell(x, y, z), max(y - 0.892, 0.722 - y + 0.055 * max(0, 1 - x / 0.075), 0.035 - z), 0.008)), [-0.32, 0.70, 0.02, 0.32, 0.92, 0.27], 'dark', { paint: VISOR, cell: 0.0105 })
@@ -229,12 +158,6 @@ export const PIECES = {
     bandana(m) {
       sew(m, both((x, y, z) => blend(cut(torso(x, y, z) - 0.024, max(y - 0.602, 0.445 - y + x * 1.15, 0.0 - z), 0.008), cut(torso(x, y, z) - 0.024, max(y - 0.604, 0.562 - y), 0.008), 0.008)), [-0.19, 0.42, -0.18, 0.19, 0.64, 0.20], 'neck', { cell: 0.0105 })
       sew(m, strands([[[0, 0.585, -0.115], [0.045, 0.535, -0.155], 0.020, 0.016], [[0, 0.585, -0.115], [-0.035, 0.525, -0.150], 0.020, 0.015]]), [-0.08, 0.49, -0.19, 0.08, 0.62, -0.07], 'neck', { cell: 0.0095 })
-    },
-    bow(m) {
-      sew(m, both((x, y, z) => cut(torso(x, y, z) - 0.020, abs(y - 0.583 - z * 0.06) - 0.012, 0.006)), [-0.16, 0.54, -0.16, 0.16, 0.63, 0.18], 'neck', { cell: 0.0095 })
-      // Two wings with a fold in each, and the knot that holds them.
-      sew(m, both((x, y, z) => { const t = min(1, max(0, (x - 0.014) / 0.085)), h = 0.014 + 0.042 * t ** 0.7, w = z - 0.142 + x * x * 2.4; return cut(hypot(max(0, abs(y - 0.557) - h + 0.013), max(0, abs(w) - 0.006 - 0.010 * abs(sin((y - 0.557) * 50)) * t)) - 0.013, x - 0.102 + abs(y - 0.557) * 0.25, 0.012) }), [-0.13, 0.47, 0.07, 0.13, 0.64, 0.19], 'neck', { cell: 0.0088 })
-      sew(m, cushion(0.557, 0.149, 0.042, 0.050, 0.040, 0.016), [-0.04, 0.51, 0.11, 0.04, 0.60, 0.19], 'neck', { cell: 0.0088 })
     }
   },
   top: {
@@ -248,20 +171,6 @@ export const PIECES = {
     vest(m) {
       sew(m, both((x, y, z) => cut(torso(x, y, z) - 0.020 - 0.016 * sqrt(abs(sin((y - 0.30) * PI / 0.058))) + 0.012 * max(0, 1 - x / 0.008) * (z > 0 ? 1 : 0), max(0.306 - y, y - 0.606), 0.016)), ROOMY, 'top', { cell: 0.0105, hollow: skin })
       tube(m, [0, 1, 2, 3, 4, 5].map(i => { const y = 0.335 + i * 0.048; return vec(0, y, 0.030 + (y < 0.37 ? 0.142 : 0.142 - (y - 0.37) * 0.24)) }), 0.0048, pot('brass'), undefined, { paint: GLOSSY })
-    },
-    // Thick wool with a roll neck, cuffs and a hem.
-    jumper(m) {
-      const base = CLOTH.jumper, hem = both((x, y, z) => cut(torso(x, y, z) - 0.027, max(0.290 - y, y - 0.328), 0.01)), cuffs = both((x, y, z) => cut(arm(x, y, z) - 0.026, max(toWrist(x, y), -toWrist(x, y) - 0.032), 0.01))
-      sew(m, (x, y, z) => min(base(x, y, z), cuffs(x, y, z)), ROOMY, 'top', { paint: NORDIC, hollow: skin })
-      sew(m, hem, [-0.22, 0.27, -0.2, 0.22, 0.35, 0.22], 'top', { paint: KNIT, cell: 0.0115 })
-      sew(m, (x, y, z) => hypot((hypot(x, z - 0.004) - 0.094) * 0.9, max(0, abs(y - 0.590 + z * 0.10) - 0.016)) - 0.021, [-0.14, 0.53, -0.14, 0.14, 0.66, 0.15], 'top', { paint: KNIT, cell: 0.0110 })
-    },
-    // Short sleeves, an open collar and flowers all over.
-    flowery(m) {
-      sew(m, CLOTH.flowery, ROOMY, 'top', { paint: FLOWERY, hollow: skin })
-      // The collar lies on the shoulders and ends in two points in front.
-      sew(m, both((x, y, z) => cut(torso(x, y, z) - 0.027, max(y - 0.604 - z * 0.10, 0.566 - y - max(0, z - 0.03) * 0.36 + max(0, 0.042 - x) * (z > 0 ? 1.5 : 0)), 0.008)), [-0.17, 0.48, -0.16, 0.17, 0.66, 0.18], 'top', { cell: 0.0100 })
-      for (const y of [0.50, 0.445, 0.39, 0.335]) turned(m, [[0.0085, 0], [0.0085, 0.004], [0, 0.0055]], pot('light'), put(0, y, 0.029 + (y < 0.37 ? 0.142 : 0.142 - (y - 0.37) * 0.24) - 0.006, PI / 2 - 0.1), { sides: 10 })
     }
   },
   bottom: {
@@ -273,12 +182,18 @@ export const PIECES = {
   // Not a choice of looks: it is on while the player carries it. The same as `backpack` in gear.js.
   pack: {
     pack(m, over = 0.024) {
-      const box = cushion, room = [-0.17, 0.38, -0.31, 0.17, 0.76, -0.08]
+      const box = (cy, cz, w, h, d, r) => (x, y, z) => hypot(max(0, abs(x) - w / 2 + r), max(0, abs(y - cy) - h / 2 + r), max(0, abs(z - cz) - d / 2 + r)) - r
+      const room = [-0.17, 0.38, -0.31, 0.17, 0.76, -0.08]
       sew(m, box(0.545, -0.180, 0.25, 0.26, 0.13, 0.045), room, 'pack')
       sew(m, box(0.647, -0.184, 0.262, 0.115, 0.146, 0.045), room, 'flap')
       sew(m, box(0.490, -0.248, 0.17, 0.105, 0.06, 0.026), room, 'flap', { cell: 0.0105 })
       sew(m, box(0.529, -0.249, 0.176, 0.036, 0.066, 0.016), room, 'pack', { cell: 0.009 })
-      sew(m, straps(over), STRAPS, 'leather', { cell: 0.0095 })
+      // Straps over the shoulders and back under the arms; `over` lays them on thick clothes.
+      sew(m, both((x, y, z) => {
+        const front = max(abs(x - 0.064 - max(0, 0.6 - y) * 0.2) - 0.016, 0.44 - y, min(0.012 - z, 0.605 - y))
+        const side = max(abs(y - 0.456) - 0.015, 0.078 - x, z - 0.10)
+        return cut(torso(x, y, z) - over, max(min(front, side), -0.13 - z), 0.006)
+      }), [-0.22, 0.40, -0.2, 0.22, 0.76, 0.22], 'leather', { cell: 0.0095 })
       const roll = put(0, 0.730, -0.184, 0, 0, PI / 2)
       turned(m, [[0, -0.145], [0.030, -0.145], [0.043, -0.138], [0.043, 0.138], [0.030, 0.145], [0, 0.145]], pot('straw'), roll)
       for (const s of [-1, 1]) {
@@ -290,7 +205,8 @@ export const PIECES = {
     over(m) { PIECES.pack.pack(m, 0.041) },
     // Slim and high, with a yellow flap and a red ring to pull; the same as `parachute` in gear.js.
     chute(m, over = 0.024) {
-      const box = cushion, room = [-0.17, 0.36, -0.31, 0.17, 0.76, -0.08]
+      const box = (cy, cz, w, h, d, r) => (x, y, z) => hypot(max(0, abs(x) - w / 2 + r), max(0, abs(y - cy) - h / 2 + r), max(0, abs(z - cz) - d / 2 + r)) - r
+      const room = [-0.17, 0.36, -0.31, 0.17, 0.76, -0.08]
       sew(m, box(0.550, -0.172, 0.23, 0.31, 0.105, 0.040), room, 'chute')
       sew(m, box(0.628, -0.178, 0.238, 0.085, 0.116, 0.036), room, 'sash', { cell: 0.0105 })
       sew(m, box(0.470, -0.178, 0.238, 0.075, 0.116, 0.034), room, 'sash', { cell: 0.0105 })
@@ -311,72 +227,14 @@ export const PIECES = {
       sew(m, both((x, y, z) => cut(CLOTH.boots(x, y, z), max(0.018 - y, 0.012 - x))), [-0.20, -0.01, -0.12, 0.20, 0.17, 0.19], 'shoes', { cell: 0.0115 })
       // Two soles, not one plank: each stays on its own side.
       sew(m, both((x, y, z) => cut(foot(x, 0.042, z) - 0.020, max(y - 0.026, 0.001 - y, 0.012 - x), 0.006)), [-0.20, -0.02, -0.12, 0.20, 0.05, 0.20], 'light', { cell: 0.0105 })
-    },
-    sneakers(m) {
-      sew(m, both((x, y, z) => cut(CLOTH.sneakers(x, y, z), max(0.022 - y, 0.012 - x))), [-0.20, -0.01, -0.12, 0.20, 0.13, 0.19], 'shoes', { cell: 0.0110 })
-      // The sole comes up a little in front and the toes have a cap; four laces lie across.
-      sew(m, both((x, y, z) => min(cut(foot(x, 0.042, z) - 0.021, max(y - 0.030 - max(0, z - 0.06) * 0.14, 0.001 - y, 0.012 - x), 0.006), cut(foot(x, y, z) - 0.0185, max(0.112 - z + (x - 0.09) ** 2 * 6, 0.01 - y, 0.012 - x), 0.006))), [-0.20, -0.02, -0.12, 0.20, 0.11, 0.20], 'light', { cell: 0.0100 })
-      sew(m, both((x, y, z) => cut(blend(leg(x, y, z) - 0.015, foot(x, y, z) - 0.014, 0.03) - 0.006, max(abs(((z - 0.046) / 0.018 % 1 + 1) % 1 - 0.5) * 0.018 - 0.0042, 0.046 - z, z - 0.100, abs(x - 0.089) - 0.030, 0.05 - y), 0.003)), [-0.14, 0.04, 0.03, 0.14, 0.13, 0.13], 'light', { cell: 0.0075 })
-    },
-    // Two rabbits who never complain.
-    slippers(m) {
-      sew(m, both((x, y, z) => cut(CLOTH.slippers(x, y, z), max(0.010 - y, 0.012 - x))), [-0.20, -0.01, -0.12, 0.20, 0.13, 0.20], 'shoes', { cell: 0.0115 })
-      const long = (x, y, z, o) => { const s = abs(x - 0.089); return egg(s - 0.027 - (y - 0.09) * 0.42, y, z + (y - 0.09) * 0.30, 0, 0.134 - o, 0.092 + o * 1.5, 0.0225 - o * 1.3, 0.056 - o * 1.6, 0.0125) }
-      sew(m, both((x, y, z) => long(x, y, z, 0)), [-0.19, 0.06, 0.02, 0.19, 0.21, 0.14], 'shoes', { cell: 0.0086 })
-      sew(m, both((x, y, z) => long(x, y, z, 0.0062)), [-0.19, 0.06, 0.02, 0.19, 0.21, 0.14], 'light', { cell: 0.0076 })
-      for (const s of [1, -1]) {
-        for (const k of [-1, 1]) ball(m, 0.0098, pot('dark'), put(s * 0.090 + k * 0.022, 0.066, 0.146), { paint: GLOSSY, sides: 8 })
-        ball(m, 0.0090, pot('light'), put(s * 0.090, 0.053, 0.161), { paint: GLOSSY, sides: 8 })
-        ball(m, 0.021, pot('light'), put(s * 0.090, 0.056, -0.062), { sides: 10 })
-      }
     }
-  },
-  // What hangs on the back, unless the player carries a pack there. `Over` lies on thick clothes.
-  back: {
-    cape(m, over = 0) {
-      // Round the neck from one collarbone to the other, over the shoulders, then down behind the arms.
-      const at = (u, v) => {
-        const t = soft(v / 0.45), a = (u * 2 - 1) * (2.05 - 1.02 * t - 0.10 * v), y = 0.604 - 0.335 * v - 0.030 * soft(1 - v / 0.25) * abs(u * 2 - 1) ** 2, fold = 0.011 * v * cos(a * 10), r = 0.104 + over * (1 - 0.5 * v) + 0.034 * soft(v / 0.2) + 0.028 * v + fold
-        return vec(sin(a) * (r + 0.040 * t), y, -cos(a) * (r + 0.062 * v))
-      }
-      sheet(m, at, 40, 14, 0.010, 'back')
-      tube(m, Array.from({ length: 25 }, (_, i) => at(i / 24, 0).add(vec(0, 0.003, 0))), 0.0125, pot('back'), undefined, { sides: 7 })
-      const [a, b] = [at(0, 0), at(1, 0)]
-      tube(m, [a, vec(a.x * 0.5, 0.560, 0.116 + over), vec(0, 0.552, 0.124 + over), vec(b.x * 0.5, 0.560, 0.116 + over), b], 0.0055, pot('brass'), undefined, { paint: GLOSSY })
-      for (const p of [a, b]) ball(m, 0.0175, pot('brass'), put(p.x, p.y, p.z + 0.006), { paint: GLOSSY, sides: 14 })
-    },
-    capeOver(m) { PIECES.back.cape(m, 0.019) },
-    satchel(m, over = 0.024) {
-      const room = [-0.16, 0.36, -0.28, 0.16, 0.66, -0.06]
-      sew(m, cushion(0.500, -0.168, 0.190, 0.200, 0.100, 0.040), room, 'back')
-      // A flap with a round lip and a pocket. A bedroll is for bigger bags.
-      sew(m, (x, y, z) => cut(cushion(0.515, -0.172, 0.200, 0.190, 0.112, 0.044)(x, y, z), max(0.512 - y + 1.6 * x * x, z + 0.118 - (y - 0.57) * 2), 0.008), room, 'leather', { cell: 0.0105 })
-      sew(m, cushion(0.448, -0.222, 0.115, 0.070, 0.034, 0.016), room, 'back', { cell: 0.0100 })
-      sew(m, straps(over), STRAPS, 'leather', { cell: 0.0095 })
-      tube(m, [-1, -0.6, 0, 0.6, 1].map(t => vec(t * 0.030, 0.606 + 0.024 * (1 - t * t), -0.160)), 0.0075, pot('leather'))
-      ball(m, 0.0145, pot('brass'), put(0, 0.518, -0.231), { paint: GLOSSY, sides: 12 })
-    },
-    satchelOver(m) { PIECES.back.satchel(m, 0.041) },
-    // Small ones, for show. Every feather is a limb pressed flat.
-    wings(m, over = 0) {
-      const root = [0.030, 0.500], rows = [[[[0.10, 0.590], [0.300, 0.655]], [[0.105, 0.580], [0.312, 0.590]], [[0.10, 0.565], [0.300, 0.528]], [[0.090, 0.548], [0.268, 0.474]], [[0.075, 0.530], [0.222, 0.434]], [[0.055, 0.512], [0.168, 0.412]]], [[[0.09, 0.590], [0.215, 0.628]], [[0.09, 0.575], [0.218, 0.572]], [[0.08, 0.555], [0.196, 0.518]], [[0.06, 0.535], [0.155, 0.474]]]]
-      const flat = (x, y, a, b, r, s) => limb(x, y, 0, [...a, 0], [...b, 0], r, s), sweep = x => -0.122 - over - x * 0.30
-      const wing = both((x, y, z) => {
-        const w = z - sweep(x)
-        let d = 9
-        for (const [a, b] of rows[0]) d = blend(d, hypot(max(0, flat(x, y, a, b, 0.016, 0.020) + 0.006), w) - 0.0105, 0.004)
-        for (const [a, b] of rows[1]) d = blend(d, hypot(max(0, flat(x, y, a, b, 0.014, 0.019) + 0.007), w + 0.012) - 0.0115, 0.004)
-        return blend(d, limb(x, y, z, [root[0], root[1], sweep(root[0])], [0.105, 0.590, sweep(0.105) - 0.006], 0.019, 0.024), 0.012)
-      })
-      sew(m, wing, [-0.35, 0.37, -0.27, 0.35, 0.70, -0.09], 'back', { cell: 0.0095 })
-    },
-    wingsOver(m) { PIECES.back.wings(m, 0.019) }
   }
 }
 // Hats that sit over the hair hide what would come through them.
-const COVERS = { cap: 0.955, beanie: 0.955, straw: 0.985, beret: 0.995, wizard: 0.985 }
+const COVERS = { cap: 0.955, beanie: 0.955, straw: 0.985 }
 // What rides on one bone alone; everything else follows the skin under it.
 const RIDES = { eyes: 'head', nose: 'head', mouth: 'head', brows: 'head', beard: 'head', hair: 'head', hat: 'head', glasses: 'head' }
+const soft = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t) }
 // Give a share of a point to one more bone.
 const lend = (list, bone, t) => t <= 0 ? list : t >= 1 ? [[BONE[bone], 1]] : [...list.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b, w], _, l) => [b, w * (1 - t) / l.reduce((s, e) => s + e[1], 0)]), [BONE[bone], t]]
 // Cloth moves exactly like the skin beneath it, so the two never part. What hangs has a
@@ -389,12 +247,8 @@ function worn(part, name, x, y, z, paint, loose) {
     return [[BONE.hips, 1 - a - b], [x > 0 ? BONE.hemL : BONE.hemR, a], [z > 0.01 ? BONE.hemF : BONE.hemB, b]]
   }
   if (name === 'tag') return [[paint === GLOSSY ? BONE.bib : BONE.chest, 1]]
-  if (part === 'back') {
-    if (name.startsWith('wings')) return lend([[BONE.chest, 1]], x > 0 ? 'wingL' : 'wingR', soft((abs(x) - 0.03) / 0.03))
-    if (name.startsWith('cape')) return lend([[BONE.chest, 1]], 'knot', soft((0.575 - y) / 0.22) * soft((0.02 - z) / 0.05))
-  }
   const skinned = carriers(...beneath(x, y, z), true)
-  if (part === 'pack' || part === 'back') return lend(skinned, 'chest', soft((-0.03 - z) / 0.04))
+  if (part === 'pack') return lend(skinned, 'chest', soft((-0.03 - z) / 0.04))
   if (name === 'scarf') return lend(skinned, 'bib', z > 0.06 ? soft((0.56 - y) / 0.05) : 0)
   if (name === 'bandana') return lend(skinned, 'knot', z < -0.08 ? soft((0.575 - y) / 0.03) : 0)
   return skinned
@@ -456,7 +310,7 @@ function plainer(part, name, hat, cell) {
   const { v, bones } = full, seat = new Uint32Array(full.n), cells = new Map(), pick = [], sum = [], many = []
   for (let i = 0; i < full.n; i++) {
     const o = i * 10, kind = v[o + 6], c = kind === EYEBALL ? cell * 0.4 : cell, q = [0, 1, 2].map(a => Math.round(v[o + a] / c) + 128)
-    const id = (((q[0] * 512 + q[1]) * 512 + q[2]) * 32 + bones[i * 4]) * 1024 + ((v[o + 5] > 0 ? 1 : 0) * 16 + kind) * 32 + v[o + 7]
+    const id = (((q[0] * 512 + q[1]) * 512 + q[2]) * 32 + bones[i * 4]) * 512 + ((v[o + 5] > 0 ? 1 : 0) * 16 + kind) * 16 + v[o + 7]
     let k = cells.get(id)
     if (k === undefined) { cells.set(id, k = pick.length); pick.push(i); many.push(0); for (let a = 0; a < 10; a++) sum.push(0) }
     seat[i] = k; many[k]++
@@ -476,16 +330,11 @@ function plainer(part, name, hat, cell) {
   return out
 }
 
-// What is worn on the back needs more room over these.
-const THICK = ['hoodie', 'vest', 'jumper']
 // The whole dog of a look as one mesh, already as fat or thin as it should be.
 function outfit(look) {
   const wear = [['body', 'skin'], ['eyes', 'all'], ['nose', 'all']]
   for (const part of ['mouth', 'brows', 'beard', 'hair', 'hat', 'glasses', 'neck', 'top', 'bottom', 'shoes']) if (PIECES[part][look[part]]) wear.push([part, look[part]])
-  const thick = THICK.includes(look.top), flowers = wear.find(([, name]) => name === 'daisies')
-  if (flowers && PIECES.hair[look.hair]) flowers[1] += look.hair === 'curls' ? 'Curls' : 'Over'
-  if (look.pack) { wear.push(['pack', look.pack === 'chute' ? thick ? 'chuteOver' : 'chute' : thick ? 'over' : 'pack']) }
-  else if (PIECES.back[look.back]) wear.push(['back', look.back + (thick ? 'Over' : '')])
+  if (look.pack) { const thick = ['hoodie', 'vest'].includes(look.top); wear.push(['pack', look.pack === 'chute' ? thick ? 'chuteOver' : 'chute' : thick ? 'over' : 'pack']) }
   return wear
 }
 // Makes one missing piece of a look at a time, or has them all made, so that nobody waits. True when all are there.
@@ -502,7 +351,7 @@ export function* dressing(look, cell = 0) {
   for (const [part, name] of wear) { all.push(cell ? plainer(part, name, look.hat, cell) : piece(part, name, look.hat)); yield }
   const n = all.reduce((s, p) => s + p.n, 0), m = all.reduce((s, p) => s + p.e.length, 0)
   const out = { position: new Float32Array(n * 3), rest: new Float32Array(n * 3), normal: new Float32Array(n * 3), info: new Float32Array(n * 4), bones: new Uint8Array(n * 4), share: new Float32Array(n * 4), index: new Uint32Array(m), pieces: wear.map(([p, k]) => p + ':' + k) }
-  const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), tmp = vec(0, 0, 0), e = 0.002, load = ['pack', 'back'].includes(wear.at(-1)[0]) && all.at(-1), cape = wear.at(-1)[1].startsWith('cape')
+  const at = vec(0, 0, 0), a = vec(0, 0, 0), b = vec(0, 0, 0), tmp = vec(0, 0, 0), e = 0.002, bag = look.pack && all.at(-1)
   let o = 0, t = 0
   // Skin well under the clothes is left out, and drawn in a little towards their hems, so it
   // cannot come through.
@@ -513,12 +362,10 @@ export function* dressing(look, cell = 0) {
   const move = (x, y, z, carry, to, stiff) => {
     swell(x, y, z, look.weight, carry, to)
     const part = stiff ? min(1, max(0, (-0.09 - z) / 0.03)) : 0
-    // A cape lies on the whole back: at each height it is as far out as that is, and no wider than the arms leave room.
-    if (part && cape) { const s = swell(x, y, -0.12, look.weight, BACKED, tmp).z + 0.12; return to.lerp(tmp.set(x + (tmp.x - x) * 0.5, y, z + s), part) }
     return part ? to.lerp(tmp.set(x, y, z + back), part) : to
   }
   for (const p of all) {
-    const stiff = p === load, bare = p === all[0]
+    const stiff = p === bag, bare = p === all[0]
     for (let i = 0; i < p.n; i++, o++) {
       if (i % 1000 === 999) yield
       const v = p.v, k = i * 10, nx = v[k + 3], ny = v[k + 4], nz = v[k + 5], d = bare ? deep[i] * 0.012 : 0, x = v[k] - nx * d, y = v[k + 1] - ny * d, z = v[k + 2] - nz * d
