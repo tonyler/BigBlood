@@ -22,11 +22,10 @@ export class Games {
   // The game a player is in: its own running of it, on places that are there for all.
   of(p) { return p.game?.plays ?? null }
   // How it stands with one, for its page.
-  kept(p) {
-    const { game } = p
+  kept({ game }) {
     if (!game) return null
-    const { kind, map, together, night, phase, round, until, home, plays: g } = game
-    return { kind, key: map.key, together, ...night && { night: 1, yaw: p.w.yaw }, phase, round, until, at: home, state: g.keep(), more: { begins: g.begins, over: g.over, now: g.now, lay: g.lay } }
+    const { kind, map, together, phase, round, until, home, plays: g } = game
+    return { kind, key: map.key, together, phase, round, until, at: home, state: g.keep(), more: { begins: g.begins, over: g.over, now: g.now, lay: g.lay } }
   }
   fine(m) { return ASKS.includes(m.do) && Number.isInteger(m.q) && (m.at === undefined || Number.isFinite(m.at)) }
 
@@ -34,8 +33,7 @@ export class Games {
   asks(p, m, now) {
     const { judge } = this, { game } = p, late = m.at === undefined || abs(m.at - now) > 1.5, at = late ? now : m.at
     p.asked = m.q
-    // In a Cup Night who plays what and when is not up to one of them, see night.js. Everybody may leave.
-    const no = game?.night && !['leave', 'look'].includes(m.do) ? 'a night' : this[m.do](p, m, at, now)
+    const no = this[m.do](p, m, at, now)
     if (no) judge.note(p, m.do + ': ' + no)
     // Where the page could not know it itself, it is told.
     if (no || late && m.do !== 'leave' || m.e !== p.era || m.do === 'look' || p.game?.together && m.do !== 'leave') judge.fix(p, no ? 'game' : '', 0, true)
@@ -57,7 +55,7 @@ export class Games {
     judge.seats.rises(p)
     const at0 = was?.home ?? [w.x, w.foot, w.z, w.yaw], g = p.games[kind]
     was?.plays.leave(w)
-    p.game = { kind, map, together: !!together, night: 0, phase: 'wait', round: 0, until: 0, since: now, full: 0, home: at0, plays: g }
+    p.game = { kind, map, together: !!together, phase: 'wait', round: 0, until: 0, since: now, full: 0, home: at0, plays: g }
     g.chance = dice(p.id, () => g); g.together = !!together
     g.enter(map, w); this.anew(p, at)
   }
@@ -88,33 +86,13 @@ export class Games {
   }
 
   // ---- Together ----
-  // A round of a Cup Night and others on the same map have nothing to do with each other.
-  with({ kind, map, night = 0 }) { return [...this.judge.players.values()].filter(({ game: o }) => o?.together && o.kind === kind && o.map === map && o.night === night) }
+  with({ kind, map }) { return [...this.judge.players.values()].filter(({ game: o }) => o?.together && o.kind === kind && o.map === map) }
   // One round more beside the one that others play there already needs room too.
   opens(game) { return !(this.with(game).some(o => o.game.phase === 'count' || o.game.phase === 'play') && this.judge.tight(game.kind)) }
   // All who wait there begin in the same moment, side by side.
   starts(game, now, number = ++this.rounds) {
     for (const p of this.with(game)) if (p.game.phase === 'wait') { this.ready(p); this.counts(p, now + COUNT, number); this.judge.fix(p, '', 0, true); this.says(p); this.stood(p) }
   }
-  // A Cup Night takes them in from wherever they are, all in the same moment. `home(p)`: where one is afterwards. Answers the number of their round.
-  calls(list, kind, map, now, home) {
-    const { judge } = this, number = ++this.rounds, until = now + COUNT + 2
-    for (const p of list) {
-      const { w } = p
-      if (p.game) this.leaves(p)
-      judge.hide.leaves(p); judge.pie.leaves(p); judge.fishing.leaves(p); if (p.cord) judge.cords.drops(p, now)
-      judge.seats.rises(p); judge.out(p); p.run.ends(); p.run.fallen = false; w.tumble = w.dive = w.climb = w.vault = w.slip = null
-      const g = (p.games ??= {})[kind] ??= KINDS[kind](judge, p)
-      p.game = { kind, map, together: true, night: number, phase: 'wait', round: 0, until: 0, since: now, full: 0, home: home(p), walked: p.walked, plays: g }
-      g.chance = dice(p.id, () => g); g.together = true; g.begins = 0; g.over = null
-      g.enter(map, w)
-    }
-    for (const p of list) { this.ready(p); this.counts(p, until, number) }
-    for (const p of list) { judge.fix(p, '', 0, true); this.says(p); this.stood(p) }
-    return number
-  }
-  // Out of its game, and it did not ask for that.
-  out(p) { this.judge.fix(p, '', 0, true); this.judge.all({ t: 'say', k: 'game', id: p.id, d: ['out'] }, p.id) }
   // Twenty times a second.
   step(now) {
     for (const p of this.judge.players.values()) {
@@ -134,8 +112,8 @@ export class Games {
   }
   // How far one is, for the others.
   says(p, to) {
-    const { kind, map, phase, together, night, round: number, time, plays: g } = p.game
-    const m = { t: 'say', k: 'game', id: p.id, d: ['on', kind, map.key, PHASES.indexOf(phase), night ? 2 : together ? 1 : 0, round(g.far * 1000) / 1000, round((time ?? g.time) * 100) / 100, number] }
+    const { kind, map, phase, together, round: number, time, plays: g } = p.game
+    const m = { t: 'say', k: 'game', id: p.id, d: ['on', kind, map.key, PHASES.indexOf(phase), together ? 1 : 0, round(g.far * 1000) / 1000, round((time ?? g.time) * 100) / 100, number] }
     if (to) this.judge.tell(to, m); else this.judge.all(m, p.id)
   }
 
@@ -159,7 +137,7 @@ export class Games {
     if (game.phase === 'done') return
     game.phase = 'done'; game.time = round(g.over * 100) / 100
     if (this.judge.players.get(p.id) === p) this.says(p)
-    this.best(p, now); this.judge.night.ended(p, now)
+    this.best(p, now)
     this.judge.tell(p.id, { t: 'over', q: p.asked, time: g.over, ...g.kart && !g.round && { place: this.judge.races.places(p) } })
   }
   // How a fight stands, for one who has just come or asks; and the result, when it is over.
