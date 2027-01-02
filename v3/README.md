@@ -53,7 +53,7 @@ Edit `v3/`, run the build, and commit both.
 - `src/game/`: walker, plant springs, `kinds.js` the list of items, `goods.js` the small things of the village and their two grips, `items.js` picking up, using and throwing, `rope.js` the thrown rope, `pair.js` what friends do with it together, `ride.js` what all vehicles share, `cars.js` how cars drive, `boats.js` how the jet skis and the motorboat float, lean and jump, `rides.js` the plane and who sits where, `sky.js` how a dog comes down from high up, `ragdoll.js` the tumbling dog, `race.js` and `kart.js` the kart races, `sled.js` the same on sleds with the avalanche behind, `course.js` the Zoomie Run, `mount.js` the way in and out of them, `spots.js` seats, mirrors and dogs to talk to, `friends.js` what players tell each other and how it is shown smoothly, `watch.js` where the camera stands and how the running body shakes it
 - `src/character/`: `shapes.js` paws and first items, `gear.js` the newer items and the kit to draw more, `goods.js` the small things of the village, `paws.js` paw poses, `huahua.js` the dog's body, `looks.js` everything one can choose, `wardrobe.js` hair, faces and clothes, `moves.js` how it moves, `limbs.js` its skeleton and poses, `carry.js` how it holds each item
 - `src/slopemap.js`: the drawings of the sled runs in their shop
-- `src/closet.js`: the screen for dressing the Huahua, opened only before the mirror in Fur & Thread (owner); `src/bag.js`: the backpack's bar
+- `src/closet.js`: the screen for dressing the Huahua, opened only before the mirror in Fur & Thread (owner), and `src/tiles.js` what is where on `wear.webp`, the sheet of pictures on its buttons; `src/bag.js`: the backpack's bar
 - `src/graphics/`: `valley.js` scenery and shadows, `lands.js` the far land and the sea in tiles that are built while one walks, `greenery.js` whole trees and plants of the woods and the jungle, `skytown.js` what moves in the sky village, `small.js` paws and items, `dogs.js` draws a Huahua, `folk.js` the village's dogs, `guests.js` the other players, `built.js` houses, `machines.js` cars, boats and plane, `rally.js` a kart race through the open country, `karts.js` the karts, `sleds.js` the sleds and the avalanche, `boats.js` the drawings of the boats, `truck.js` the drawing of the truck, `traces.js` tracks, mud, spray and snow, `comic.js` the comic clouds, bursts and stars, `signs.js` what a sign is made of and how it is painted, `letters.js` its letters (`../fonts/sign-*`), `doodles.js`, `posters.js` and `pictures.js` what is drawn on it, `signwriter.js` paints all of them in a thread of its own, `closer.js` once more and larger when one stands before it, `icons.js` the little pictures in the backpack's bar, `view.js` the camera and paper pass, `textures.js` the drawn leaves and surfaces, `models.js` the plant and rock shapes, `*.glsl.js` the paint
 - `src/stick.js`: the thumb stick and its lock; `src/pedals.js`: gas and brake for the right thumb; `src/pad.js`: controllers, and crouching by a tap; `src/prompts.js`: which device is in use and what its buttons are called; `src/first.js`: the title's list and the name, at work before the valley is loaded; `src/title.js`: the village behind it, and until that is there `title.webp`, a picture of the same view (`ONLY=still node check/title.mjs` makes it anew); `src/menu.js`: the start menu with its options and help; `faq.html`: questions and answers, a page of its own; `src/glyphs.js`: the drawings on the touch buttons
 - `src/world/plan.js` says where houses and streets are, `village.js` how the houses around the fountain are made, `quarter.js` those around the market, `upstairs.js` the flats above the older ones, `walls.js` walls, doors, windows, roofs, stairs
@@ -296,12 +296,20 @@ item needs none. Nothing falls when you open the menu. Whoever leaves the valley
 ## Your Huahua
 
 The mirror in Fur & Thread, the styling shop in the village, opens the wardrobe (E, X on a controller, or its button): colour, hair, face, clothes and weight. Drag to turn the dog.
+The tabs are on top, below them the places of the dog (hat, glasses, neck, top, bottoms, shoes, back), then one picture for
+each piece, then the colours of what is worn. The dog turns and the eye goes near to what is being chosen.
 V shows it from behind while you walk, and the pond mirrors it. The look is kept in the browser.
 In your own eyes the paws wear the coat's colour.
 
 Every choice is one line in `CHOICES` in `src/character/looks.js`; buttons, saving and "Random look" follow from it.
 A colour needs no more than that. A new shape, for example a hat called `fez`, also needs a drawing under the same
-word in `PIECES.hat` in `src/character/wardrobe.js`. `npm test` fails when one is missing.
+word in `PIECES.hat` in `src/character/wardrobe.js`. `npm test` fails when one is missing. Its picture on the button comes
+from `node check/dress.mjs tiles`, which writes `wear.webp` and `src/tiles.js` anew; `node check/dress.mjs <folder>` shows
+pieces from all sides and in motion, `node check/shop.mjs` the shop's screen and `node check/mirror.mjs` the dog before the
+mirror, both on screens of all sizes. No piece may add more triangles than the skirt does (`tests/huahua.test.js`).
+
+Whoever still has an older page does not know a new piece and sees the dog without it: `tidy` in `looks.js` drops what it
+does not know, and so does the referee, which has to be as new as the page.
 
 A look is a small plain object of words and one number, and what the other players receive.
 `new Dog(scene, valley)`, `dog.wear(look)`, `dog.stand(...)` and `dog.update(...)` put any Huahua anywhere.
