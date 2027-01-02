@@ -48,6 +48,7 @@ clip. Only clips marked CC0 were used. Downloaded 2027-01-02.
 | bubbles | Bubbles.wav | vjoe1985 | https://freesound.org/s/332658/ |
 | car horn | car-horn.wav | krissyeliot | https://freesound.org/s/125520/ |
 | tyres | Tires Squeaking.aif | RutgerMuller | https://freesound.org/s/104026/ |
+| crash | metal bang.mp3 | Link-Boy | https://freesound.org/s/414848/ |
 | crash | Rubber Metal Wood Impact Collision Bang | qubodup | https://freesound.org/s/54850/ |
 | car door | closing_car_Door.wav | rnl | https://freesound.org/s/335092/ |
 | car door | Open & Close Car Door in Large Shed.wav | theneedle.tv | https://freesound.org/s/379916/ |
