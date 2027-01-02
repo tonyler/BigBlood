@@ -91,6 +91,8 @@ rules=(
   'token.rs|require_keys_eq!(*asset.owner, CORE, crate::BuildingError::WrongAsset);|'
   'token.rs|data.len() > 33 && data[0] == ASSET|data.len() > 33'
 )
+# A word as second: only the rules with it.
+[ -z "$2" ] || { some=(); for r in "${rules[@]}"; do [[ $r =~ $2 ]] && some+=("$r"); done; rules=("${some[@]}"); }
 builds() { (cd "$weak" && CARGO_TARGET_DIR=$target-weak-$n cargo-build-sbf --manifest-path program/Cargo.toml --features no-log-ix-name >"$log" 2>&1); }
 passes() { BUILDING_SO=$target-weak-$n/deploy/sunvale_building.so cargo test -q -p trials --no-fail-fast >"$log" 2>&1; }
 copy() { rm -rf "$weak"; mkdir -p "$weak"; cp -r Cargo.toml Cargo.lock program trials "$weak"; }
