@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
+import { STYLE } from '../src/game/shelf.js'
 import { SPEAKS } from '../src/game/steps.js'
 import { STAMP } from '../src/game/stamp.js'
 import { RULES } from './judge.js'
@@ -109,9 +110,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // as with tokens, and the health page tells how well Solana answers. `RPC`: who answers for it, if not its own public server.
   if (!['tokens', 'watch', 'chain'].includes(LAND)) throw Error('LAND is tokens, watch or chain')
   const folder = process.env.STATE_DIRECTORY || null, watches = LAND === 'tokens' ? null : (await import('./deeds.js')).deeds({ rpc: RPC, folder, log })
-  const pages = PAGES?.split(',') ?? [], office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds: LAND === 'chain' ? watches : null, watches })
-  // One line to Solana for all the desks. Without both prize settings no prizes are offered.
-  const { PRIZES, PRIZES_KEY } = process.env, chain = () => watches?.chain ?? new Solana({ rpc: RPC })
+  // One line to Solana for all the desks. The special clothes have one when their contract is there (src/game/shelf.js). Without both prize settings no prizes are offered.
+  const { PRIZES, PRIZES_KEY } = process.env; let line = watches?.chain; const chain = () => line ??= new Solana({ rpc: RPC })
+  const tailor = STYLE ? new (await import('./tailor.js')).Tailor({ chain: chain(), log }) : null
+  const pages = PAGES?.split(',') ?? [], office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds: LAND === 'chain' ? watches : null, watches, tailor })
   const prizes = prizesOf({ program: PRIZES, file: PRIZES_KEY, log, folder, wallet: key => office.book.links[who(key)], chain })
   const all = cores > 1 && await (await import('./crews.js')).crews(cores, { most, log, office: asks(office, prizes) })
   if (all) office.stands = () => { for (const c of all) c.stands() }
