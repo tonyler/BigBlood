@@ -6,13 +6,14 @@ import { NO, button, costs, el } from './land.js'
 // (server/saves.js), and playing needs none of it.
 const MARK = 'sunvale.wallet', OUT = 'none'       // the address this browser is known by, or that it signed out on the title
 const short = a => `${a.slice(0, 4)}…${a.slice(-4)}`
+const purse = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h14V8H6.5M20 11.5h-4.5a2 2 0 0 0 0 4H20"/></svg>'
 const read = () => { try { return localStorage.getItem(MARK) } catch { return null } }
 
 export class Account {
   // `inside()`: does one play already? `comes(saved)`: put these looks on and turn that way; `went()`: it stands somewhere else
   // now; `close()` shuts the sheet; `told()`: the name on the buttons is another one.
   constructor({ land, inside, comes, went, close, told }) {
-    Object.assign(this, { land, inside, comes, went, close, told, busy: '', words: null, there: null, link: '', proof: null, mark: read() })
+    Object.assign(this, { land, inside, comes, went, close, told, busy: '', words: null, there: null, turn: 0, proof: null, mark: read() })
     this.root = el('div', 'own account'); this.root.tabIndex = -1
     land.account = this
   }
@@ -24,14 +25,20 @@ export class Account {
   // One thing after the other: says what it waits for, then how it went.
   async doing(word, does) {
     if (this.busy) return
+    const turn = ++this.turn
     this.busy = word; this.words = null; this.draws()
-    try { this.words = [await does(await import('./wallet.js')), true] } catch (e) { this.words = [NO[e.message] ?? NO.nonsense, false] }
-    this.busy = ''; this.draws()
+    let words
+    try { words = [await does(await import('./wallet.js'), () => turn === this.turn), true] } catch (e) { words = [NO[e.message] ?? NO.nonsense, false] }
+    if (turn !== this.turn) return
+    this.words = words; this.busy = ''; this.draws()
   }
-  connects() {
-    return this.doing('Phantom asks you now…', async wallet => {
-      if (!await wallet.there()) { this.there = false; this.link = wallet.inside(); throw Error('no phantom') }
-      const { land } = this, proof = await wallet.signs(land.number, Math.round(land.book ? land.now : Date.now() / 1000))
+  // Some wallets say nothing when their window is shut. What one of them still answers after this counts no more.
+  stops() { this.turn++; this.busy = ''; this.words = null; this.draws() }
+  // `name`: one of the wallets that are there. First the number for the letter: without the referee nobody needs to be asked.
+  connects(name) {
+    return this.doing(`${name} asks you now…`, async (wallet, still) => {
+      const { land } = this, proof = await wallet.signs(name, this.inside() ? await land.wants({ do: 'once' }) : await wallet.number(land.number))
+      if (!still()) return
       this.proof = proof
       // On the title there is nobody to show it to yet: it goes along when the game begins.
       if (!this.inside()) { this.told(); return 'Connected. Press Play, and it goes on where you were.' }
@@ -42,7 +49,7 @@ export class Account {
   leaves() {
     return this.doing('One moment…', async wallet => {
       if (this.up) await this.land.wants({ do: 'leave' })
-      this.proof = null; this.marks(this.up ? null : OUT); await wallet.leaves()
+      this.proof = null; this.marks(this.up ? null : OUT); await wallet.leaves(); this.looks()
       return 'Disconnected. Everything waits with your wallet.'
     })
   }
@@ -51,7 +58,13 @@ export class Account {
   // To the referee: first the proof, then the question what was kept.
   async shows() {
     const { land, proof } = this
-    if (proof) { try { await land.wants({ do: 'sign', ...proof }) } catch (e) { if (e.message !== 'quiet') this.proof = null; throw e } this.proof = null }
+    if (proof) {
+      let no = null
+      try { await land.wants({ do: 'sign', ...proof }) } catch (e) { if (e.message === 'quiet') throw e; no = e }
+      this.proof = null
+      // A letter counts once. When only the answer to it was lost with the line, the wallet is there already.
+      if (no && !(no.message === 'old letter' && (await land.wants({ do: 'look' })).book?.wallet === proof.address)) throw no
+    }
     const m = await land.wants({ do: 'back' })
     this.marks(m.book.wallet)
     if (m.fish) this.land.fishes?.(m.fish)
@@ -74,7 +87,15 @@ export class Account {
   // Opened anew: what was said before is old.
   opens() {
     this.words = null; if (this.up) this.land.asks({}); this.draws()
-    if (this.there === null && !this.address) import('./wallet.js').then(async w => { this.there = await w.there(); this.link = w.inside(); this.draws() }, () => {})
+    this.looks()
+  }
+  // Who is there; told again when another wallet wakes up.
+  looks() {
+    if (this.address) return
+    import('./wallet.js').then(async w => {
+      const sees = list => { const is = JSON.stringify(list = list.map(({ name, icon, last }) => ({ name, icon, last }))); if (is === this.list) return; this.list = is; this.there = list; this.ways = w.ways(); this.phone = w.phone(); if (!this.busy) this.draws() }
+      sees(await w.wallets(async () => sees(await w.wallets())))
+    }, () => { this.there ??= []; this.words = [NO.quiet, false]; this.draws() })
   }
   sees() { const { land } = this; return JSON.stringify([this.up, this.address, land.tokens, PLOTS.map(p => { const s = land.state(p); return s.mine ? 1 : s.here ? land.left(s) : 0 })]) }
   // The book was read again: drawn only when it says something else, so that no button goes away under a finger.
@@ -86,8 +107,7 @@ export class Account {
     root.replaceChildren()
     if (!address) {
       root.append(el('p', '', 'Playing is free and needs no wallet, a name is enough.'), el('p', '', 'With a wallet your land, your looks and the place where you stopped are there again on every device. Connecting costs nothing and moves nothing.'))
-      if (this.there === false) { const a = el('a', 'get', 'Open in Phantom'); a.href = this.link; a.rel = 'noopener'; a.dataset.key = 'link'; root.append(a, el('p', 'fine', 'There is no Phantom in this browser. On a phone this opens the game inside the Phantom app. On a computer, add Phantom from phantom.com and come back.')) }
-      else root.append(one('Connect Phantom', () => this.connects(), 'lead', 'connect'))
+      this.picks(one)
     } else {
       const title = el('h3', '', short(address)); title.title = address; root.append(title)
       root.append(el('p', 'fine', this.inside() ? 'Your looks, your place and your land are kept with this wallet.' : 'Press Play, and it goes on where you were. Your land is in the menu of the game.'))
@@ -101,6 +121,31 @@ export class Account {
       root.append(one('Disconnect wallet', () => this.leaves(), '', 'leave'))
     }
     const said = el('p', 'said' + (this.words?.[1] ? ' good' : this.busy ? ' wait' : ''), this.busy || (this.words?.[0] ?? '')); said.setAttribute('role', 'status'); root.append(said)
+    if (said.textContent) said.scrollIntoView({ block: 'nearest' })
     if (key) [...root.querySelectorAll('button,a')].find(b => b.dataset.key === key && !b.disabled)?.focus({ preventScroll: true })
+  }
+  // The wallets to choose from, or how to come by one.
+  picks(one) {
+    const { root, there, busy } = this
+    if (!there) { root.append(el('p', 'fine', 'Looking for your wallet…')); return }
+    const list = el('div', there.length ? 'wallets' : 'wallets ways'), many = there.length > 1
+    if (many) root.append(el('h3', '', 'Which wallet?'))
+    for (const w of there) {
+      const b = one('', () => this.connects(w.name), !many || w.last ? 'lead' : '', 'wallet ' + w.name)
+      b.append(this.face(w), el('span', '', many ? w.name : 'Connect ' + w.name), ...many && w.last ? [el('small', '', 'Used last')] : []); list.append(b)
+    }
+    if (!there.length) {
+      root.append(el('p', '', this.phone ? 'Wallets on a phone have a browser of their own. Open the game in yours:' : 'There is no Solana wallet in this browser yet. Add one from its maker, it is free, then load this page again:'))
+      for (const w of this.ways) { const a = el('a', 'get', w.name); Object.assign(a, { href: w.at, rel: 'noopener' }); if (!this.phone) a.target = '_blank'; a.dataset.key = 'way ' + w.name; list.append(a) }
+    }
+    root.append(list)
+    if (busy) root.append(button('Stop waiting', () => this.stops(), 'stop', 'stop'))
+  }
+  // Its picture comes from the wallet itself: it is only ever shown as a picture, in a place of one size, and one that is none gets ours.
+  face({ icon }) {
+    const box = el('i', 'face'), plain = () => { box.innerHTML = purse }
+    if (!icon) { plain(); return box }
+    const img = el('img'); img.alt = ''; img.decoding = 'async'; img.onerror = plain; img.src = icon; box.append(img)
+    return box
   }
 }
