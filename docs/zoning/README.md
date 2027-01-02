@@ -42,12 +42,12 @@ Nobody needs a wallet to play, only to own something. Whoever connects a Solana 
 
 ## Land on Solana
 
-Land is kept in the [contract](../../contracts/land/README.md) on Solana's Devnet, for test SOL. What is built stays in the book, and each building has its receipt in the contract. `LAND=off` asks nobody, for a server without a network.
+Land is kept in the [contract](../../contracts/land/README.md) on Solana's Devnet, for test SOL. Every building is an NFT in a [contract of its own](../../contracts/building/README.md); the book is kept as the chain is. `LAND=off` asks nobody, for a server without a network.
 
 `RPC` is the address of whoever answers for Devnet, if not its own public server.
 
 1. **The page asks for a paper**, `server/deeds.js` makes it, and `src/deedsheet.js` compares it with what was clicked, to the last digit, before the wallet ever sees it. `agrees()` in `src/wallet.js` has it signed, for Devnet and nothing else. What comes back is compared once more, here and by the referee: a wallet may add how much work it can be and a tip of at most 0.0001 SOL (`tip` in `src/game/chain.js`), and nothing else.
-2. **The referee sends it**, with `server/solana.js`: its one line to Solana, without a key, which says for certain whether something happened. So no page talks to Solana itself. Every deed shows the sheet "Solana is writing it down", also after the page was loaded anew.
+2. **The referee sends it**, with `server/solana.js`: its one line to Solana, without a key, which says for certain whether something happened. So no page talks to Solana itself, except for the button "Check on Solana". Every deed shows the sheet "Solana is writing it down", also after the page was loaded anew.
 3. **Whose land it is** the referee reads every 15 seconds (`server/registry.js`), all plots in one question. Rents end by the clock of the chain. Only what is settled for good is written down (`deeds.json`).
 4. **When Solana is silent** everybody plays on. After a minute no land changes hands, after ten nothing new is built, and nothing that stands is packed away.
 5. **A pause** of the contract stops buying and renting, staying longer too; the sheet says so.
