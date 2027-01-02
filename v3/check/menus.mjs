@@ -31,7 +31,7 @@ try {
   await sees('menu', 's.menu.show(true)', '#menu')
   for (const k of ['wallet', 'people', 'options', 'help']) await sees(`menu-${k}`, `s.menu.show(true);s.menu.turn('${k}');await __step(10)`, '#menu')
   await p.run('s.menu.close();await __step(3)')
-  for (const k of Object.keys(await p.run('return s.arcade.games'))) await sees(`arcade-${k}`, `s.games.show('${k}')`, '#arcade')
+  for (const k of await p.run('return Object.keys(s.arcade.games)')) await sees(`arcade-${k}`, `s.games.show('${k}')`, '#arcade')
   await p.run(`for(const m of[s.games,s.land])m.hide();s.stand(0,80);await __step(10)`)
   await sees('book', `s.book.show('Hello.')`, '#book'); await p.run('s.book.hide()')
   if (!parts || parts.some(o => 'closet'.startsWith(o) || o.startsWith('closet'))) {
