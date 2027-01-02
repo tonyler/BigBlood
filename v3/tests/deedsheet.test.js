@@ -97,9 +97,9 @@ test('two want the same, the purse is empty, Solana rests or is silent: it is sa
 })
 
 test('the page goes while Solana writes, and comes back to the end of it', async () => {
-  const v = await village(), a = page(v.office, 'ANN'); await a.opens(); a.uses(); v.net.holds = true
+  const v = await village(), a = page(v.office, 'ANN'); await a.opens(); a.uses(); v.net.holds = v.slow = true
   a.press('buy'); a.press('buy'); await a.until('Solana is writing it down'); assert.ok(a.b('buy').disabled)
-  const again = page(v.office, 'ANN'); await again.opens(); await again.until('Solana is writing it down'); v.net.holds = false; await again.until('Welcome home')
+  const again = page(v.office, 'ANN'); await again.opens(); await again.until('Solana is writing it down'); v.net.holds = v.slow = false; await again.until('Welcome home')
 })
 
 test('without a wallet there is the way to one, and who was here before is told what becomes of their land', async () => {
