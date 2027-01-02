@@ -1,6 +1,6 @@
 # sunvale_land
 
-Whose each plot of Sunvale is, who rents it until when, and what it is offered for. Solana **Devnet** and test SOL only. Not deployed.
+Whose each plot of Sunvale is, who rents it until when, and what it is offered for. Solana **Devnet** and test SOL only. On Devnet since 2 January 2027; it has not been looked at by anybody outside the project.
 
 - `program/src/lib.rs`: what can be done, and by whom. `state.rs`: what is written down, and the hard limits.
 - `trials/`: everything it is put through, in a small Solana inside the test.
