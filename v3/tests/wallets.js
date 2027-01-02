@@ -1,5 +1,6 @@
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto'
-import { base58, base64, letter } from '../src/game/chain.js'
+import { base58, base64 } from '../src/game/chain.js'
+import { letter } from '../src/game/letter.js'
 
 // Wallets for the tests: `wallet(n)(once, at)` is what a page sends when that wallet has signed a letter with the number `once`.
 export const PAGE = 'http://localhost:8080'

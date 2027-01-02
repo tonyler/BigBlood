@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { WebSocket } from 'ws'
 import { valley } from './lines.js'
 import { PAGE, wallet } from './wallets.js'
-import { base64, letter } from '../src/game/chain.js'
+import { base64 } from '../src/game/chain.js'
+import { letter } from '../src/game/letter.js'
 import { CLOSES, LIMITS, serve } from '../server/serve.js'
 
 // As much of a browser as src/wallet.js needs.

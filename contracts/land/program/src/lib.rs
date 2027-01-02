@@ -164,8 +164,9 @@ pub struct Initialize<'info> {
     pub admin: Signer<'info>,
     #[account(init, payer = admin, space = 8 + Config::INIT_SPACE, seeds = [b"config"], bump)]
     pub config: Account<'info, Config>,
-    /// Before this step the settings are an empty account like any other, and money in them would be lost.
-    #[account(constraint = !treasury.executable && treasury.key() != config.key() @ LandError::BadWallet)]
+    /// Before this step the settings are an empty account like any other, and money in them would be lost. And nobody buys
+    /// from themselves: an admin who is the purse as well could not hand land over.
+    #[account(constraint = !treasury.executable && treasury.key() != config.key() && treasury.key() != admin.key() @ LandError::BadWallet)]
     pub treasury: SystemAccount<'info>,
     #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ LandError::NotAllowed)]
     pub program: Program<'info, program::SunvaleLand>,
@@ -185,6 +186,8 @@ pub struct Admin<'info> {
 pub struct AcceptAdmin<'info> {
     #[account(mut, seeds = [b"config"], bump = config.bump, has_one = pending_admin @ LandError::NotAllowed)]
     pub config: Account<'info, Config>,
+    /// The purse of the game cannot be its admin too; it has to be another one first.
+    #[account(constraint = pending_admin.key() != config.treasury @ LandError::BadWallet)]
     pub pending_admin: Signer<'info>,
 }
 
@@ -193,7 +196,7 @@ pub struct SetTreasury<'info> {
     #[account(mut, seeds = [b"config"], bump = config.bump, has_one = admin @ LandError::NotAllowed)]
     pub config: Account<'info, Config>,
     pub admin: Signer<'info>,
-    #[account(constraint = !treasury.executable @ LandError::BadWallet)]
+    #[account(constraint = !treasury.executable && treasury.key() != admin.key() @ LandError::BadWallet)]
     pub treasury: SystemAccount<'info>,
 }
 
@@ -229,8 +232,9 @@ pub struct Deal<'info> {
     #[account(mut, constraint = buyer.key() != seller.key() @ LandError::Yours)]
     pub buyer: Signer<'info>,
     /// CHECK: it only receives, and it is the owner of this plot, or the treasury for a plot of the game. It is not asked
-    /// to be an ordinary account: an owner who hands the wallet to some program is still paid.
-    #[account(mut, constraint = seller.key() == seller_of(&plot, &config) @ LandError::WrongSeller)]
+    /// to be an ordinary account: an owner who hands the wallet to some program is still paid. Only not to this one, where
+    /// money would lie for ever.
+    #[account(mut, constraint = seller.key() == seller_of(&plot, &config) @ LandError::WrongSeller, constraint = seller.owner != &crate::ID @ LandError::BadWallet)]
     pub seller: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
 }

@@ -11,12 +11,12 @@ fn no<T>(e: LandError) -> Result<T, No> {
 fn only_who_may_replace_the_program_sets_it_up_and_only_once() {
     let mut s = Stage::bare();
     let good = initialize(who(ADMIN), who(TREASURY));
-    assert_eq!(s.go(&[initialize(who(CLEO), who(CLEO))]), no(LandError::NotAllowed));
+    assert_eq!(s.go(&[initialize(who(CLEO), who(TREASURY))]), no(LandError::NotAllowed));
     // With data of another program in the place of ours, where the stranger is the one who may replace it.
     let mut theirs = s.svm.get_account(&program_data()).unwrap();
     theirs.data[13..45].copy_from_slice(who(CLEO).as_ref());
     s.svm.set_account(who(99), theirs).unwrap();
-    let mut lie = initialize(who(CLEO), who(CLEO));
+    let mut lie = initialize(who(CLEO), who(TREASURY));
     lie.accounts[4].pubkey = who(99);
     assert_eq!(s.go(&[lie.clone()]), no(LandError::NotAllowed));
     lie.accounts[3].pubkey = who(99);
@@ -53,6 +53,27 @@ fn a_new_admin_has_to_say_yes() {
     }
     s.go(&[set_paused(new, true), make(new, "sunvale-r-004", SALE, RENT), set_price(new, HOME, 0, SALE, RENT)]).unwrap();
     assert_eq!(s.go(&[accept(new)]), no(LandError::NotAllowed), "once is enough");
+}
+
+/// Nobody buys from themselves, so an admin who is the purse as well could not hand land over.
+#[test]
+fn the_admin_and_the_purse_of_the_game_are_two() {
+    let (a, t, new) = (who(ADMIN), who(TREASURY), who(ADMIN2));
+    let mut s = Stage::bare();
+    assert_eq!(s.go(&[initialize(a, a)]), no(LandError::BadWallet));
+    s.go(&[initialize(a, t)]).unwrap();
+    assert_eq!(s.go(&[set_treasury(a, a)]), no(LandError::BadWallet));
+    // Nor by the back door: the purse becomes admin, or the next admin the purse.
+    s.go(&[propose(a, t)]).unwrap();
+    assert_eq!(s.go(&[accept(t)]), no(LandError::BadWallet));
+    s.go(&[propose(a, new), set_treasury(a, new)]).unwrap();
+    assert_eq!(s.go(&[accept(new)]), no(LandError::BadWallet));
+    let c = s.config();
+    assert_eq!((c.admin, c.pending_admin, c.treasury), (pk(a), pk(new), pk(new)));
+    // With another purse they may, and then the old admin may be the purse.
+    s.go(&[set_treasury(a, t), accept(new), set_treasury(new, a)]).unwrap();
+    assert_eq!(s.go(&[set_treasury(new, new)]), no(LandError::BadWallet));
+    assert_eq!((s.config().admin, s.config().treasury), (pk(new), pk(a)));
 }
 
 #[test]
