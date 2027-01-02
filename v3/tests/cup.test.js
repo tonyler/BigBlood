@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { opens, document } from './page.js'
 import { DEPOSIT, Drawer, address, puts, secret } from './purses.js'
+import { sign } from 'node:crypto'
+import { Cup, shows } from '../server/cup.js'
 import { Night as Referee } from '../server/night.js'
 import { Night } from '../src/night.js'
 import { Prizes as Desk } from '../server/prizes.js'
@@ -70,4 +72,16 @@ test('the host locks the plan once, a guest joins without a wallet, reloads and 
   const to = address(secret(3)); keys.set('c'.repeat(32), to); back.account.address = to
   assert.match(await back.prizes.takes(back.prizes.won[0]), /in your wallet/)
   assert.equal(chain.has(to), 5e8); await run(25); assert.equal(chain.nights.size, 0)
+})
+
+test('a ticket counts only for who can sign with it, and for this visit: nobody plays under the address of somebody else', () => {
+  const bad = [], said = [], night = { tells() {}, all: new Map() }, a = { id: 'a' }, b = { id: 'b' }, players = new Map([['a', a], ['b', b]])
+  night.judge = { players, office: () => {}, spares: () => true, note() {}, strikes: (p, why) => { bad.push(p.id + ' ' + why) }, tell: (id, m) => said.push(m.ok) }
+  const cup = new Cup(night), mine = secret(7), hers = secret(8), signs = (key, id) => sign(null, Buffer.from(shows(id)), key).toString('base64')
+  const asks = (p, ticket, s) => cup.asks(p, { do: 'ticket', q: 1, key: p.id.repeat(32), ticket, s }, 0)
+  for (const s of [undefined, '', 'AAAA', signs(mine, 'a'), signs(hers, 'b')]) asks(a, address(hers), s)
+  assert.equal(a.ticket, undefined); assert.deepEqual(bad, Array(5).fill('a nonsense')); assert.deepEqual(said, [])
+  asks(a, address(mine), signs(mine, 'a')); assert.equal(a.ticket, address(mine)); asks(b, address(mine), signs(mine, 'a')); assert.equal(b.ticket, undefined)
+  // And it stays the one of this visit.
+  asks(a, address(hers), signs(hers, 'a')); assert.equal(a.ticket, address(mine)); assert.deepEqual(said, [true, false])
 })

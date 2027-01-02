@@ -43,7 +43,9 @@ test('bought, worn, given away: and the money is where it belongs', async () => 
   assert.deepEqual((await v.asks(ANN, { what: 'owns' })), { wallet: ANN.at, known: true, owns: { royal: 7 }, deed: { do: 'buy', id: 'royal', how: 'done' } }); assert.equal((await v.asks(ANN, { what: 'shelf' })).shelf.pieces.royal.left, 43)
   assert.equal(await v.deals(ANN, ROYAL), 'have'); v.time += 61; assert.deepEqual((await v.asks(BEN, { what: 'owns' })).owns, {})
   assert.equal(await v.deals(ANN, { do: 'give', id: 'royal', to: NEW.at }), 'nobody'); assert.equal(await v.deals(ANN, { do: 'give', id: 'royal', to: SHOP }), 'nobody'); assert.equal(await v.deals(BEN, { do: 'give', id: 'royal', to: CLEO.at }), 'not yours')
-  assert.equal(await v.deals(ANN, { do: 'give', id: 'royal', to: BEN.at }), 'done'); assert.deepEqual((await v.asks(ANN, { what: 'owns' })).owns, {}); assert.deepEqual((await v.asks(BEN, { what: 'owns' })).owns, { royal: 7 })
+  // Who has just opened a wallet can be given something too.
+  for (const [has, no] of [[890879, 'nobody'], [890880, undefined]]) { v.net.has.set(NEW.at, has); assert.equal((await v.asks(ANN, { what: 'paper', ask: { do: 'give', id: 'royal', to: NEW.at } })).no, no) }
+  v.time += 61; assert.equal(await v.deals(ANN, { do: 'give', id: 'royal', to: BEN.at }), 'done'); assert.deepEqual((await v.asks(ANN, { what: 'owns' })).owns, {}); assert.deepEqual((await v.asks(BEN, { what: 'owns' })).owns, { royal: 7 })
   v.time += 61; assert.equal(await v.deals(CLEO, ROYAL), 'done'); assert.equal(await v.deals(CLEO, { do: 'give', id: 'royal', to: BEN.at }), 'has one')
 })
 
