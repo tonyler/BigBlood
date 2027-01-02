@@ -9,7 +9,7 @@ It has not been looked at by anybody outside the project. It is not meant for re
 ## An evening
 
 1. **Create.** The host's wallet locks the pot: one to eight prizes, 5 SOL at most together, 0.01 SOL at least each.
-2. **List.** The server adds the players, 40 at most. A player is either a wallet or a *ticket*: a key the browser made for this evening, for people without a wallet.
+2. **List.** The server adds the players, 40 at most. A player is either a wallet or a *ticket*: a key kept by this browser for people without a wallet.
 3. **Start.** Now the list stands, and the host can no longer take the night back.
 4. **Result.** The server sends places, never sums. With equal places the prizes of the places they cover are shared (1, 1, 3); what cannot be divided stays with the host.
 5. **Wait.** For a few minutes the host can stop a wrong result. That gives the host no money: the server sends a corrected one, or the pot goes back when the night runs out. After three stops the next result stands. Each stop makes the next wait four times as long, a day at most.
@@ -106,6 +106,14 @@ If the deploy breaks off, its money is in a *buffer*: go on with the words it pr
 **If the server's key is lost:** `node admin.mjs server <new address> $ADMIN_KEY`. The old one is worth nothing from that moment, also for nights that are on. A result that the old key handed in can be called off by the new one for as long as its host could stop it, and the whole pot goes back; so change the key at once. The game server does that by itself for every pot it knows, if the result is not the one it has written down. After that time nobody can. `pause` stops new nights and nothing else.
 
 ## From JavaScript
+
+**The game keeps prizes switched off by default.** The server needs `PRIZES` set to the program address, `PRIZES_KEY` pointing to the private server key file, a writable and persistent `STATE_DIRECTORY` for `pots.json` and a connection to Devnet (`RPC`). The server key is for filing results and paying network fees. It must be separate from the admin and upgrade keys. Without these settings a Cup Night still works for points.
+
+The host chooses prizes in the planner. The game checks what the host picked before the wallet opens and checks the signed transaction for the same pot and fee limits as a land purchase. The server saves the last full table after each game. After a restart or 90 seconds of silence from a valley it settles that table if there are scores, otherwise it calls the night off. Keep the server running through the claim period. It watches the result, resubmits after a stop and pays wallet prizes.
+
+Guests need the same browser profile to collect under Wallet. The browser keeps a non-exportable signing key in IndexedDB and a reminder in local storage. Clearing that storage can lose a prize. Claims in the game need the server. There is no independent claim page or in-game button for stopping a result yet.
+
+For the page, valley and prize desk together, run `node --test tests/cup.test.js tests/prizes.test.js tests/pot.test.js` in `v3`. These tests use an in-memory chain. The validator trial above checks the program separately.
 
 Page and server use `v3/src/game/pot.js`, which needs no library; the head of the file says what there is. `chain.mjs` shows how the server signs and sends, `trials/evening.mjs` a whole evening. What to watch:
 
