@@ -192,6 +192,8 @@ const account = new Account({
   told: () => first.wallet(account.name, !!account.address)
 })
 first.wallet(account.name, !!account.address)
+company.night.account = account
+company.night.sheet = () => { if (plan.open) plan.hide(true); pause(true); if (menu.open) menu.turn('wallet') }
 company.came = async () => { land.asks({}); const no = await account.returns(); if (no) tell('Your wallet', no, performance.now()) }
 // What players have built, see neighbours.js.
 const neighbours = new Neighbours({ blocks: walls.blocks, spots, asks: id => land.wants({ do: 'works', plot: id }, 20), works: () => view.works, haze: QUALITY[grade].haze })
@@ -739,6 +741,7 @@ function evening(t) {
   // In the hall the panel says it, and the board.
   const { night } = company, shout = text => tell(night.now.title || 'Cup Night', text, t), away = (text, big) => { if (hall.inside) return; shout(text); if (big) score.tell(big, true) }
   for (const [what, now, was] of night.events.splice(0)) {
+    if (what === 'pot') { shout(now); if (was) play('beep', { gain: 1.4 }); continue }
     const { me } = now, mine = now.by === night.id, { game } = night
     if (what === 'open' && !was.n && !mine && !me) { away(`${now.host || 'Somebody'} hosts a Cup Night: ${now.games.length === 1 ? 'one game' : `${now.games.length} games, one table`}. Come along!`); play('beep', { gain: 1.2, rate: 1.3 }) }
     if (what === 'joined' || what === 'open' && mine) { away(now.phase === 'open' ? 'You are in. Until it begins you can go where you like.' : 'You are in from the next game on.'); play('yap', { gain: 1.1, rate: 1.2 }) }

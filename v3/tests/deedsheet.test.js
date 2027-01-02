@@ -115,5 +115,7 @@ test('with tokens it is the sheet it was, and nothing of Solana is fetched at th
   assert.equal(a.land.chained, undefined); assert.match(a.text(), /for play tokens/); a.press('buy'); a.press('buy'); await a.until('Welcome home'); assert.ok(a.b('sale')); assert.match(a.text(), /Kept in this browser only/)
   // Only the one place in land.js fetches it, and only when the office speaks of a chain.
   const src = new URL('../src/', import.meta.url), names = readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js')), who = names.filter(f => /['/](deedsheet|deeds|pot)\.js'/.test(readFileSync(new URL(f, src), 'utf8')))
-  assert.deepEqual(who.sort(), ['boutique.js', 'deedsheet.js', 'game/deeds.js', 'game/wares.js', 'land.js']); assert.doesNotMatch(readFileSync(new URL('land.js', src), 'utf8'), /^import .*deed/m)
+  // The prizes of a Cup Night read the same kind of paper; they come the same way, and only when a night has some.
+  assert.deepEqual(who.sort(), ['boutique.js', 'deedsheet.js', 'game/deeds.js', 'game/wares.js', 'land.js', 'prizes.js']); assert.doesNotMatch(readFileSync(new URL('land.js', src), 'utf8'), /^import .*deed/m)
+  assert.ok(names.every(f => !/^import .*['/]prizes\.js'/m.test(readFileSync(new URL(f, src), 'utf8'))))
 })

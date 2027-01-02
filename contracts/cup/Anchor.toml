@@ -1,0 +1,18 @@
+[toolchain]
+anchor_version = "1.2.2"
+
+[programs.localnet]
+sunvale_cup = "43GVZJtgcS2i7h8SWggbjQbnYDJSvdyUkoPFqYspYovG"
+
+[programs.devnet]
+sunvale_cup = "43GVZJtgcS2i7h8SWggbjQbnYDJSvdyUkoPFqYspYovG"
+
+[provider]
+cluster = "localnet"
+wallet = "./keys/none.json"
+
+[scripts]
+test = "cargo test -p trials"
+
+[workspace]
+members = ["program"]

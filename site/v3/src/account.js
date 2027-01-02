@@ -1,5 +1,5 @@
 import { PLOTS } from './world/plots.js'
-import { NO, button, costs, el } from './land.js'
+import { NO, button, costs, days, el } from './land.js'
 
 // The player's wallet: connect it, see what it holds, go there, sign out. One sheet for the menu, the title and the
 // land office. Who has a wallet finds its looks, its place and its land again in every browser; the referee keeps them
@@ -28,7 +28,7 @@ export class Account {
     const turn = ++this.turn
     this.busy = word; this.words = null; this.draws()
     let words
-    try { words = [await does(await import('./wallet.js'), () => turn === this.turn), true] } catch (e) { words = [NO[e.message] ?? NO.nonsense, false] }
+    try { words = [await does(await import('./wallet.js'), () => turn === this.turn), true] } catch (e) { words = [e.words ?? NO[e.message] ?? NO.nonsense, false] }
     if (turn !== this.turn) return
     this.words = words; this.busy = ''; this.draws()
   }
@@ -87,7 +87,7 @@ export class Account {
   // Opened anew: what was said before is old.
   opens() {
     this.words = null; if (this.up) this.land.asks({}); this.draws()
-    this.looks()
+    this.looks(); this.rewards?.()
   }
   // Who is there; told again when another wallet wakes up.
   looks() {
@@ -104,7 +104,8 @@ export class Account {
     this.seen = this.sees()
     const { root, address, land } = this, at = document.activeElement, key = root.contains(at) ? at.dataset.key : null, own = el('div', 'lands')
     const one = (text, act, className, k) => { const b = button(text, act, className, k); b.disabled = !!this.busy; return b }
-    root.replaceChildren()
+    // What was won on a Cup Night comes first (prizes.js).
+    root.replaceChildren(...this.prize?.(one) ?? [])
     if (!address) {
       root.append(el('p', 'free', 'Playing is free and needs no wallet, a name is enough.'), el('p', '', 'With a wallet your land, your looks and the place where you stopped are there again on every device. Connecting costs nothing and moves nothing.'))
       this.picks(one)
@@ -114,7 +115,7 @@ export class Account {
       if (this.up) {
         const mine = PLOTS.filter(p => { const s = land.state(p); return s.mine || s.here })
         root.append(el('h3', '', 'Your land'), own)
-        for (const p of mine) { const s = land.state(p), b = one('', () => this.goes(p), '', p.id), go = el('b', '', 'Teleport'); b.append(el('span', '', p.name), ...s.here ? [el('small', '', s.until ? `for ${land.left(s) === 1 ? '1 day' : land.left(s) + ' days'}` : 'rented')] : [], go); own.append(b) }
+        for (const p of mine) { const s = land.state(p), b = one('', () => this.goes(p), '', p.id), go = el('b', '', 'Teleport'); b.append(el('span', '', p.name), ...s.here ? [el('small', '', s.until ? 'for ' + days(land.left(s)) : 'rented')] : [], go); own.append(b) }
         if (!mine.length) own.append(el('p', 'fine', 'No land yet. Home Turf, the land office in the village, has some.'))
         const has = el('p', 'fine'); has.append(costs(land.tokens, ' play tokens')); own.append(has)
       }

@@ -23,7 +23,7 @@ export const merged = (z, { games, n, points }) => ({ ...z, games: [...games.sli
 export class Evening {
   constructor(plan) {
     Object.assign(this, { plan, all: null, z: null, n: 0, live: false, due: 0, seen: '', kind: 'parkour', level: 'All', swaps: null, left: 0, todo: [], busy: false })
-    this.pages = { nights: this.nights, night: this.night, sorts: this.sorts, maps: this.maps }
+    this.pages = { prizes: body => this.on.prizes.page(body, this), nights: this.nights, night: this.night, sorts: this.sorts, maps: this.maps }
   }
   get hall() { return this.plan.hall }
   get on() { return this.hall.company.night }
@@ -45,7 +45,7 @@ export class Evening {
     this.opens(first()); return 'night'
   }
   opens(z, n = 0) { this.z = z; this.n = n; this.left = 0 }
-  up(at) { return { maps: this.swaps === null ? 'sorts' : 'night', sorts: 'night', night: this.live || !this.all?.length ? 'pick' : 'nights', nights: 'pick' }[at] }
+  up(at) { return { prizes: 'night', maps: this.swaps === null ? 'sorts' : 'night', sorts: 'night', night: this.live || !this.all?.length ? 'pick' : 'nights', nights: 'pick' }[at] }
 
   // ---- What one changes ----
   changed(draws = true) {
@@ -70,7 +70,7 @@ export class Evening {
   plays(z) {
     if (lacks(z) || this.bars()) return
     if (!this.all.includes(z)) this.all.push(z)
-    this.saves(); this.plan.hide(true); this.on.opens(mended(z))
+    this.saves(); this.on.prizes?.opening(z); this.plan.hide(true); this.on.opens(mended(z))
   }
 
   // ---- Every frame while it is open ----
@@ -100,7 +100,7 @@ export class Evening {
   names(name) {
     const { at, line } = this.plan
     if (at === 'night') { name.append(this.plan.field('input', this.z.title, NIGHTS.title, 'Name of the night', t => { this.z.title = t; this.changed(false) })); return }
-    name.append(el('strong', '', { nights: 'Your Cup Nights', sorts: 'What shall be played?', maps: SORTS[this.kind] }[at]), line)
+    name.append(el('strong', '', { prizes: 'Prizes for the winners', nights: 'Your Cup Nights', sorts: 'What shall be played?', maps: SORTS[this.kind] }[at]), line)
   }
   // Where the keys begin.
   aims() {
@@ -154,8 +154,8 @@ export class Evening {
         tool('Once more', full, () => this.adds(at, n + 1), 'Play another round of it'), tool('Other map', n < done, () => { this.swaps = n; this.kind = at[0]; this.level = 'All'; plan.goes('maps') }, 'Play it on another map'), tool('Remove', n < done, () => this.drops(), 'Take it out of the night'))
     } else { about.append(el('strong', '', 'No games yet'), el('span', '', 'Add the first one.')); tools.append(about) }
     const twice = button('', () => { z.double = !z.double; this.changed() }, 'switch', 'double'); twice.append(el('i'), el('span', '', 'The last game counts double')); twice.setAttribute('role', 'switch'); twice.setAttribute('aria-checked', z.double)
-    // There is room for one more rule in this row.
-    rules.append(this.choice('Points for', Object.entries(WORTH).map(([k, word]) => [k, word, POINTS[k].join(', ')]), z.points, k => { z.points = k }, done > 0), twice, el('p', 'worth', worths(z.points)))
+    const prizes = this.live ? [] : this.on.prizes?.row(z, () => plan.goes('prizes')) ?? []
+    rules.append(this.choice('Points for', Object.entries(WORTH).map(([k, word]) => [k, word, POINTS[k].join(', ')]), z.points, k => { z.points = k }, done > 0), twice, ...prizes.length ? prizes : [el('p', 'worth', worths(z.points))])
     this.said = el('p', 'said'); this.go = this.live ? button('Done', () => plan.hide(), 'lead', 'go') : button('Open the night', () => this.plays(z), 'lead', 'go')
     if (!this.live || phase === 'open') end.append(this.choice('Starts', NIGHTS.soon.map(m => [m, m ? String(m) : 'When I say so', m ? `${m} minutes after you open it` : '']), z.soon, m => { z.soon = m }), el('span', 'unit', 'minutes'))
     end.append(this.said, this.go); body.append(strip, tools, rules, end)

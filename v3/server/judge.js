@@ -13,6 +13,7 @@ import { Voices } from './voices.js'
 import { QUIZ, Quiz } from './quiz.js'
 import { STAGE, Stage } from './stage.js'
 import { NIGHT, Night } from './night.js'
+import { CUP } from './cup.js'
 import { Hide } from './hide.js'
 import { Pie } from './pie.js'
 import { Fishing } from './fishing.js'
@@ -55,7 +56,7 @@ export const RULES = {
   throws: 9.5,                         // metres a second, the hardest throw
   lands: 0.5,                          // metres a thing may come down from where it does here; 60 honest throws: 0.17 at most
   strikes: 20,                         // nonsense until the door closes
-  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], home: [2, 0.1], stage: STAGE.words, hide: [12, 4], pie: [12, 4], fish: [8, 3], quiz: QUIZ.words, write: QUIZ.writes, night: NIGHT.words }, // how many at once, and how many more in a second; what is over that is not done
+  words: { thing: [120, 20], game: [15, 2], acts: [30, 6], land: [12, 1.5], ride: [3, 0.5], home: [2, 0.1], stage: STAGE.words, hide: [12, 4], pie: [12, 4], fish: [8, 3], quiz: QUIZ.words, write: QUIZ.writes, night: NIGHT.words, prize: CUP.words }, // how many at once, and how many more in a second; what is over that is not done
   dresses: 1,                          // seconds between two looks that others are told
   sees: 60,                            // metres; who is farther away than this is told less often
   owns: [120, 15],                     // seconds until it is asked again whether a special piece is still its own; and after no answer
@@ -178,6 +179,7 @@ export class Judge {
     else if (m.t === 'fish') return this.fishing.asks(p, m, now)
     else if (m.t === 'quiz') return this.quiz.asks(p, m, now)
     else if (m.t === 'night') return this.night.asks(p, m, now)
+    else if (m.t === 'prize') return this.night.cup.asks(p, m, now)
     else if (m.t === 'say') return this.says(p, m, now)
     else if (m.t === 'home') return this.rescues(p, now)
     else if (m.t === 'land') {
