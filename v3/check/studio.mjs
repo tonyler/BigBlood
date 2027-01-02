@@ -41,7 +41,8 @@ try {
   }
   const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.stays=true'), comes('Bo', 640, 360)); other = b; await a.run('window.stays=false')
   const links = async () => {
-    await a.run(wallet(REX)); await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.chained&&!!s.land.book', 120, 'the book'); await a.run("press('connect','#land')"); await a.until("return [...document.querySelectorAll('#land button')].some(b=>/Sun Purse/.test(b.textContent))", 20, 'the wallet')
+    await a.run(wallet(REX)); await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.chained&&!!s.land.book', 120, 'the book'); if (await a.run('return !!s.land.book.wallet')) return
+    await a.run("press('connect','#land')"); await a.until("return [...document.querySelectorAll('#land button')].some(b=>/Sun Purse/.test(b.textContent))", 20, 'the wallet')
     await a.run("[...document.querySelectorAll('#land button')].find(b=>/Sun Purse/.test(b.textContent)).click()"); await a.until('return !!s.land.book.wallet', 60, 'the wallet is known');
   }
   await links(); await a.run(`s.land.hide();s.land.show('${plot.id}')`); await a.until("return !!document.querySelector('#land [data-key=buy]')", 60, 'the offer'); await a.run("press('buy','#land')"); await a.run("press('buy','#land')")
