@@ -188,8 +188,8 @@ pub struct Buy<'info> {
     /// The purse of the game would pay itself, and so get everything for nothing.
     #[account(mut, constraint = buyer.key() != treasury.key() @ StyleError::Yours)]
     pub buyer: Signer<'info>,
-    /// CHECK: it only receives, and it is the one of the settings.
-    #[account(mut)]
+    /// CHECK: it only receives, and it is the one of the settings. Not one of this program, where money would lie for ever.
+    #[account(mut, constraint = treasury.owner != &crate::ID @ StyleError::BadWallet)]
     pub treasury: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
 }

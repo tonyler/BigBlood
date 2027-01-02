@@ -188,7 +188,7 @@ fn land_is_bought_offered_and_sold_on_and_the_money_goes_to_the_seller() {
     assert_eq!(s.rents(BEN, HOME, 1), no(LandError::NotOffered));
     s.buys(BEN, HOME).unwrap();
     assert_eq!(s.stand(HOME), Stand { turn: 3, owner: b, sale: 0, rent: 0, guest: NOBODY, until: 0 });
-    assert_eq!((s.sol(a), s.sol(b), s.sol(t), s.sol(plot_at(HOME))), (FULL - SALE + 2 * SOL, FULL - 2 * SOL, FULL + SALE, own));
+    assert_eq!((s.sol(a), s.sol(b), s.sol(t), s.sol(plot_at(HOME))), (FULL - SALE + rest(2 * SOL), FULL - 2 * SOL, FULL + SALE + part(2 * SOL), own));
     // Ann has nothing to say here any more.
     assert_eq!(s.offers(ANN, HOME, 0, 0), no(LandError::NotAllowed));
     assert_eq!(s.gives(ANN, HOME, a), no(LandError::NotAllowed));
@@ -262,7 +262,7 @@ fn a_rent_is_paid_at_once_and_ends_to_the_second() {
             s.rents(BEN, HOME, 7).unwrap();
             let p = s.stand(HOME);
             assert_eq!(p, Stand { turn: 3, owner: who(ANN), sale: SOL, rent: RENT, guest: who(BEN), until: T0 + 7 * DAY });
-            assert_eq!((s.sol(who(BEN)), s.sol(who(ANN))), (FULL - 7 * RENT, FULL - SALE + 7 * RENT));
+            assert_eq!((s.sol(who(BEN)), s.sol(who(ANN))), (FULL - 7 * RENT, FULL - SALE + rest(7 * RENT)));
             s.to(p.until + late);
             s
         };
@@ -399,4 +399,49 @@ fn the_game_hands_over_a_plot_in_one_go() {
     s.go(&[make(a, SHOP, 0, 0)]).unwrap();
     assert!(s.go(&[set_price(a, SHOP, 0, l, 0), buy(a, SHOP, who(TREASURY), 1, l), give(a, SHOP, 2, who(FRESH))]).is_err());
     assert_eq!(s.stand(SHOP), Stand { turn: 0, owner: NOBODY, sale: 0, rent: 0, guest: NOBODY, until: 0 });
+}
+
+/// 2.5 % of what players pay each other is the game's, and it comes out of the price: the buyer pays not a lamport more.
+#[test]
+fn the_game_gets_its_part_when_players_deal() {
+    assert_eq!((part(SOL), part(sunvale_land::LEAST), part(5 * SOL), part(1_000_039), part(1_000_040)), (SOL / 40, 25_000, SOL / 8, 25_000, 25_001));
+    for price in [sunvale_land::LEAST, 1_000_039, 123_456_789, 5 * SOL] {
+        let mut s = Stage::owned();
+        let (ann, t) = (s.sol(who(ANN)), s.sol(who(TREASURY)));
+        s.offers(ANN, HOME, price, price.min(SOL / 10)).unwrap();
+        s.rents(CLEO, HOME, 3).unwrap();
+        let paid = 3 * price.min(SOL / 10);
+        assert_eq!((s.sol(who(CLEO)), s.sol(who(ANN)), s.sol(who(TREASURY))), (FULL - paid, ann + rest(paid), t + part(paid)));
+        s.to(T0 + 3 * DAY);
+        s.buys(BEN, HOME).unwrap();
+        assert_eq!((s.sol(who(BEN)), s.sol(who(ANN)), s.sol(who(TREASURY))), (FULL - price, ann + rest(paid) + rest(price), t + part(paid) + part(price)));
+    }
+    // Of its own sales it gets everything once, and nothing twice.
+    let mut s = Stage::new();
+    s.rents(ANN, SHOP, 2).unwrap();
+    s.buys(ANN, HOME).unwrap();
+    assert_eq!((s.sol(who(ANN)), s.sol(who(TREASURY))), (FULL - SALE - 2 * RENT, FULL + SALE + 2 * RENT));
+    // When it buys from a player it pays the price, and its part comes back to it.
+    s.offers(ANN, HOME, SOL, 0).unwrap();
+    s.buys(TREASURY, HOME).unwrap();
+    assert_eq!((s.sol(who(ANN)), s.sol(who(TREASURY))), (FULL - SALE - 2 * RENT + rest(SOL), FULL + SALE + 2 * RENT - rest(SOL)));
+    // And when it owns land like a player, it gets all of it.
+    s.offers(TREASURY, HOME, SOL, 0).unwrap();
+    s.buys(CLEO, HOME).unwrap();
+    assert_eq!((s.sol(who(CLEO)), s.sol(who(TREASURY))), (FULL - SOL, FULL + SALE + 2 * RENT + part(SOL)));
+}
+
+/// An empty purse of the game is no reason to stop a deal between two players: then it gets nothing, and the seller all.
+#[test]
+fn an_empty_purse_of_the_game_stops_nobody() {
+    let least = Stage::new().least(0);
+    for (price, has, gets) in [(SOL / 1000, 0, false), (SOL / 1000, least - 25_001, false), (SOL / 1000, least - 25_000, true), (SOL / 1000, least, true), (SOL, 0, true), (SOL / 100, 0, false)] {
+        let mut s = Stage::owned();
+        s.offers(ANN, HOME, price, 0).unwrap();
+        s.fill(who(TREASURY), has);
+        let ann = s.sol(who(ANN));
+        s.buys(BEN, HOME).unwrap();
+        let fee = if gets { part(price) } else { 0 };
+        assert_eq!((s.sol(who(BEN)), s.sol(who(ANN)), s.sol(who(TREASURY))), (FULL - price, ann + price - fee, has + fee), "{price} {has}");
+    }
 }

@@ -74,6 +74,36 @@ fn the_admin_cannot_touch_land_with_an_owner() {
 }
 
 #[test]
+fn the_part_of_the_game_goes_to_its_purse_or_nowhere() {
+    for wrong in [who(CLEO), who(ANN), who(BEN), who(ADMIN), config_at(), plot_at(HOME), id(), SYSTEM, who(FRESH)] {
+        let mut s = stage();
+        for ix in [buy(who(BEN), HOME, who(ANN), 2, SOL), rent(who(BEN), HOME, who(ANN), 2, 1, RENT), buy(who(BEN), SHOP, who(TREASURY), 0, SALE), build(who(ANN), HOME, wrong, [1; 32], SOL)] {
+            let ix = with_purse_of(ix, wrong);
+            let got = s.go(&[ix]);
+            // What only may be read cannot be opened for writing, and Ann is no purse for herself.
+            assert!(got.is_err(), "{wrong}");
+            if [who(CLEO), who(ADMIN), who(FRESH)].contains(&wrong) { assert_eq!(got, Err(land(LandError::WrongPurse))) }
+        }
+        assert_eq!((s.sol(who(BEN)), s.sol(who(ANN)), s.stand(HOME).turn, s.stand(SHOP).turn), (1000 * SOL, 1000 * SOL - SALE, 2, 0));
+    }
+    // The old purse, once there is a new one.
+    let mut s = stage();
+    s.go(&[set_treasury(who(ADMIN), who(TREASURY2))]).unwrap();
+    for ix in [buy(who(BEN), HOME, who(ANN), 2, SOL), rent(who(BEN), HOME, who(ANN), 2, 1, RENT), build(who(ANN), HOME, who(TREASURY), [1; 32], SOL)] {
+        assert_eq!(s.go(&[ix]), Err(land(LandError::WrongPurse)));
+    }
+    let mut ix = buy(who(BEN), HOME, who(ANN), 2, SOL);
+    ix.accounts[4].is_writable = false;
+    assert_eq!(stage().go(&[ix]), Err(NOT_WRITABLE));
+}
+/// `build` has its purse one place further to the front.
+fn with_purse_of(mut ix: Instruction, purse: Address) -> Instruction {
+    let at = if ix.accounts[5].pubkey == SYSTEM && ix.accounts[4].pubkey == who(TREASURY) { 4 } else { 3 };
+    ix.accounts[at].pubkey = purse;
+    ix
+}
+
+#[test]
 fn the_money_goes_to_the_seller_or_nowhere() {
     for wrong in [who(CLEO), who(TREASURY), who(ADMIN), config_at(), plot_at(HOME), plot_at(SHOP), id(), SYSTEM, who(FRESH)] {
         let mut s = stage();
@@ -103,6 +133,7 @@ fn accounts_that_are_not_what_they_seem() {
         (0, 9, offer(who(ANN), HOME, 2, 0, 0)),
         (0, 9, give(who(ANN), HOME, 2, who(PAYER))),
         (1, 0, set_price(who(ADMIN), SHOP, 0, SALE, RENT)),
+        (1, 0, build(who(ANN), HOME, who(TREASURY), [1; 32], SOL)),
     ];
     for (plot, config, ix) in deals() {
         let tries = |s: &mut Stage, at: usize, key: Address, want: No| {
@@ -138,7 +169,7 @@ fn accounts_that_are_not_what_they_seem() {
     }
     // Another program where the system should be: it could say "paid" and pay nothing.
     for mut ix in [buy(who(BEN), HOME, who(ANN), 2, SOL), rent(who(BEN), HOME, who(ANN), 2, 1, RENT)] {
-        ix.accounts[4].pubkey = id();
+        ix.accounts[5].pubkey = id();
         assert_eq!(stage().go(&[ix]), Err(WRONG_PROGRAM));
     }
     let mut ix = make(who(ADMIN), "x", 0, 0);

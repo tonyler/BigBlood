@@ -85,6 +85,22 @@ fn strangers_cannot_stand_in_the_way() {
     assert_eq!((s.sol(who(CLEO)), s.stand(CLOAK).sold), (PRICE, 2));
 }
 
+/// The purse is an empty address that only later becomes a piece: money would lie there for ever, so nothing is sold.
+#[test]
+fn nobody_pays_into_an_account_of_this_program() {
+    let mut s = Stage::new();
+    let later = piece_at("later");
+    s.go(&[send(who(CLEO), later, SOL)]).unwrap();
+    s.go(&[set_treasury(who(ADMIN), later)]).unwrap();
+    s.go(&[make(who(ADMIN), "later", 1, PRICE, true)]).unwrap();
+    let has = s.sol(who(ANN));
+    for what in [CLOAK, CAP, "later"] { assert!(s.buys(ANN, what).is_err()) }
+    assert_eq!(s.buys(ANN, CLOAK), Err(shop(StyleError::BadWallet)));
+    assert_eq!((s.sol(who(ANN)), s.stand(CLOAK).sold), (has, 0));
+    s.go(&[set_treasury(who(ADMIN), who(TREASURY))]).unwrap();
+    s.buys(ANN, CLOAK).unwrap();
+}
+
 // ---- Chance ----
 
 const PEOPLE: [u8; 7] = [ANN, BEN, CLEO, TREASURY, TREASURY2, ADMIN, ADMIN2];

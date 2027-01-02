@@ -18,6 +18,7 @@ fn every_deed_is_cheap() {
     does(&mut s, "offer", offer(who(ANN), HOME, 4, SOL, RENT));
     does(&mut s, "buy (player)", buy(who(BEN), HOME, who(ANN), 5, SOL));
     does(&mut s, "give", give(who(BEN), HOME, 6, who(CLEO)));
+    does(&mut s, "build", build(who(CLEO), HOME, t, [1; 32], SOL));
     does(&mut s, "set_paused", set_paused(a, true));
     does(&mut s, "set_treasury", set_treasury(a, who(TREASURY2)));
     does(&mut s, "propose_admin", propose(a, who(ADMIN2)));
@@ -26,5 +27,5 @@ fn every_deed_is_cheap() {
         println!("{what}: {units} units");
         assert!(*units < 40_000, "{what}: {units}");
     }
-    println!("plot {} lamports, config {} lamports", s.least(122), s.least(107));
+    println!("plot {} lamports, config {} lamports, receipt {} lamports", s.least(122), s.least(107), s.least(106));
 }

@@ -30,6 +30,7 @@ fn papers() {
         ("rent", rent(who(BEN), HOME, who(ANN), 300, 30, 30 * RENT)),
         ("offer", offer(who(ANN), HOME, u64::MAX - 1, 5 * SOL, RENT)),
         ("give", give(who(ANN), HOME, 4, who(CLEO))),
+        ("build", build(who(ANN), HOME, t, who(50).to_bytes(), 60 * SOL / 1000)),
     ] {
         println!("PAPER {what} {}", paper(&[ix]));
     }
@@ -49,6 +50,8 @@ fn papers() {
     s.offers(ANN, HOME, SOL, RENT).unwrap();
     s.rents(CLEO, HOME, 30).unwrap();
     lies(&s, "letByAnn", plot_at(HOME));
+    s.builds(CLEO, HOME, who(50).to_bytes(), 60 * SOL / 1000).unwrap();
+    lies(&s, "work", work_at(who(CLEO), who(50).to_bytes()));
     s.go(&[propose(a, who(ADMIN2)), set_paused(a, true)]).unwrap();
     lies(&s, "asked", config_at());
     lies(&s, "shop", plot_at(SHOP));

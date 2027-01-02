@@ -13,6 +13,8 @@ pub const LEAST: u64 = 1_000_000;
 pub const MOST_SALE: u64 = 5_000_000_000;
 /// 30 days of it are 4.5 SOL, so no deal moves more than 5.
 pub const MOST_RENT: u64 = 150_000_000;
+/// The part of the game when players deal with each other, in ten-thousandths of the price: 2.5 %.
+pub const FEE: u64 = 250;
 
 /// One for all plots.
 #[account]
@@ -24,7 +26,7 @@ pub struct Config {
     pub admin: Pubkey,
     /// All zeros: nobody is asked.
     pub pending_admin: Pubkey,
-    /// Where the game's own sales go.
+    /// Where the game's own sales go, what is built, and the part of the game when players deal.
     pub treasury: Pubkey,
 }
 
@@ -72,6 +74,11 @@ impl Plot {
         self.guest != Pubkey::default()
     }
 
+    /// Who has it at this moment: the guest to the last paid second, and otherwise the owner.
+    pub fn held_by(&self, now: i64) -> Pubkey {
+        if now < self.rented_until { self.guest } else { self.owner }
+    }
+
     pub fn asks(&mut self, sale: u64, rent: u64) -> Result<()> {
         require!(sale == 0 || (LEAST..=MOST_SALE).contains(&sale), LandError::BadPrice);
         require!(rent == 0 || (LEAST..=MOST_RENT).contains(&rent), LandError::BadPrice);
@@ -90,6 +97,22 @@ impl Plot {
     pub fn told(&self, why: Why, by: Pubkey, paid: u64) {
         emit!(Deed { id: self.id, turn: self.turn, why, by, paid, owner: self.owner, sale: self.sale, rent: self.rent, guest: self.guest, rented_until: self.rented_until });
     }
+}
+
+/// The receipt for something built: who paid how much, on which plot. It is never closed, or the same could be paid twice.
+/// The server reads it byte by byte: nothing in here may move.
+#[account]
+#[derive(InitSpace)]
+pub struct Work {
+    pub version: u8,
+    pub bump: u8,
+    /// SHA-256 over the order as the game wrote it down: the pieces, the plot and the place.
+    pub print: [u8; 32],
+    pub builder: Pubkey,
+    pub id: [u8; ID_LEN],
+    pub paid: u64,
+    /// Seconds.
+    pub time: i64,
 }
 
 /// Small letters, digits and lines, then only zeros: one way to write each name, and one plot for it.
@@ -123,6 +146,14 @@ pub struct Deed {
     pub rent: u64,
     pub guest: Pubkey,
     pub rented_until: i64,
+}
+
+#[event]
+pub struct Built {
+    pub id: [u8; ID_LEN],
+    pub print: [u8; 32],
+    pub builder: Pubkey,
+    pub paid: u64,
 }
 
 #[event]
@@ -169,4 +200,6 @@ pub enum LandError {
     BadWallet,
     #[msg("The sums do not add up")]
     Sums,
+    #[msg("Not the purse of the game")]
+    WrongPurse,
 }
