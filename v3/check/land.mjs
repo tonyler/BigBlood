@@ -112,7 +112,7 @@ try {
   line.silent = true; await ann.sees('Solana does not answer', 100); must(await ann.p.run(`return !finds('Buy it')&&s.company.net.up`), 'no deals, but the game goes on'); await ann.all('11-silent'); await ben.sees('Build on it'); line.silent = false; await ann.sees('Buy it for', 100)
 
   // An empty wallet, in a browser of its own.
-  await ben.holds(POOR); await ben.comes(true); await ben.looks(THREE); await ben.joins(); await ben.looks(THREE); await ben.does('Buy it', 'Yes, buy it'); await ben.says('not enough test SOL'); must(await ben.p.run(`return document.querySelector('#land .deal a').href`) === 'https://faucet.solana.com/', 'and where there is some'); await ben.all('12-poor')
+  await ben.holds(POOR); await ben.comes(true); await ben.looks(THREE); await ben.joins(); await ben.looks(THREE); await ben.does('Buy it', 'Yes, buy it'); await ben.says('not enough test SOL'); must(await ben.p.run(`return document.querySelector('#land .said~a').href`) === 'https://faucet.solana.com/', 'and where there is some'); await ben.all('12-poor')
   for (const a of [ann, ben]) must(!a.p.errors.length, `errors at ${a.name}: ` + (a.p.errors.slice(0, 3).join(' | ') || 'none'))
 } catch (e) { must(false, e.stack) }
 console.log(bad ? 'Broken: ' + bad : 'All fine.'); await end(bad ? 1 : 0)

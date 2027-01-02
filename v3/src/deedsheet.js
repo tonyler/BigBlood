@@ -29,7 +29,7 @@ export function turns(land) {
   // The studio speaks of it too, when nobody knows whose the land is.
   NO['not known'] = SAYS['not known']
   Object.setPrototypeOf(land, Deeds.prototype)
-  Object.assign(land, { trade: null, turn: 0, deed: null, gives: null, fields: new Map(), chained: true })
+  Object.assign(land, { trade: null, turn: 0, deed: null, gives: null, fields: new Map(), where: {}, chained: true })
 }
 
 export class Deeds extends Land {
@@ -112,6 +112,10 @@ export class Deeds extends Land {
     else if (!this.chain.known) says(SAYS['not known'])
     else if (this.chain.paused && !s.mine) says(s.here ? 'Renting rests at the moment, so nobody can stay longer just now. What you have paid for stays yours to its end.' : SAYS.paused)
     says('Test money of Solana’s Devnet. It is worth nothing.')
+    // Everything that was ever done with this plot, kept by the chain and shown by somebody else than us.
+    const { id } = this.plot, at = this.where[id]
+    if (at) { const a = el('a', '', 'See this land on Solana'); Object.assign(a, { href: `https://explorer.solana.com/address/${at}?cluster=devnet`, target: '_blank', rel: 'noopener' }); go.insertBefore(a, said) }
+    else plotAt(id).then(at => { this.where[id] = at; if (this.plot.id === id) this.draw() })
     return box
   }
   // The price stands there for everybody; who can do nothing about it at the moment has no button.
