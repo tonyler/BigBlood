@@ -1,6 +1,6 @@
 // node check/trial.mjs keys|land|night [folder]: the published game with real papers on Solana's test network. Wallets made for this only lie in `folder`.
 //  land: rents a plot, pays for a small building on it, and throws it away. night: a Cup Night with prizes, from the plan to the wallets.
-// Two whole pages in a valley of their own. It costs test SOL and needs up to ten minutes. Not part of npm test.
+// Two whole pages in a valley of their own. It costs test SOL and needs up to fifteen minutes. Not part of npm test.
 process.env.FLAGS = '--host-resolver-rules= --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows ' + (process.env.FLAGS ?? '')
 const { existsSync, mkdirSync, readFileSync, writeFileSync } = await import('node:fs'), { randomBytes } = await import('node:crypto'), { purse } = await import('../tests/devnet.js'), { unbase58 } = await import('../src/game/chain.js')
 const [what, folder = `${process.env.HOME}/sunvale/devnet/trial`] = process.argv.slice(2), HOME = 'https://tonyler.github.io/BigBlood/'
@@ -8,7 +8,7 @@ mkdirSync(folder, { recursive: true, mode: 0o700 })
 const mine = name => { const at = `${folder}/${name}.json`; if (!existsSync(at)) { const seed = randomBytes(32); writeFileSync(at, JSON.stringify([...seed, ...unbase58(purse(seed).at)]), { mode: 0o600 }) } return purse(Buffer.from(JSON.parse(readFileSync(at)).slice(0, 32))) }
 const host = mine('host'), guest = mine('guest'), tenant = mine('tenant')
 if (what === 'keys') { for (const [n, w] of Object.entries({ host, guest, tenant })) console.log(n, w.at); process.exit(0) }
-const { page, end, within } = await import('./chrome.mjs'), { wallet } = await import('./purse.mjs'), { builds, press, weigh } = await import('../src/game/works.js'); within(14)
+const { page, end, within } = await import('./chrome.mjs'), { wallet } = await import('./purse.mjs'), { builds, press, weigh } = await import('../src/game/works.js'); within(18)
 const begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)), say = (...a) => console.log(((Date.now() - begun) / 1000).toFixed(0).padStart(4) + 's', ...a)
 let bad = 0; const must = (ok, w) => { say(ok ? 'fine:  ' : 'BROKEN:', w); if (!ok) bad++; return ok }
 const sol = async w => { for (let i = 0; i < 6; i++) { try { const r = await (await fetch('https://api.devnet.solana.com', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [w.at, { commitment: 'confirmed' }] }) })).json(); if (r.result) return r.result.value / 1e9 } catch { /* again */ } await wait(2000) } return NaN }
@@ -56,8 +56,9 @@ const all = {
     must(await pot(b, n => /ticket is in this browser/.test(n.says), 30), 'the guest plays with a ticket, without a wallet'); say('host paid', (before[0] - await sol(host)).toFixed(6))
     if (!await a.run('return!!s.company.night.now.me')) await a.run("s.company.night.wants('join')"); await wait(1500); await a.until('return !s.company.night.prizes.holds', 60, 'the host may begin')
     say('before', await a.run('const n=s.company.night;return JSON.stringify([n.now.phase,n.now.count,n.now.by,n.now.pot,n.hosts])')); await a.run('s.company.night.goes()'); await pot(a, n => n.phase === 'play', 75); say('then', await a.run('const n=s.company.night;return JSON.stringify([n.now.phase,n.now.count,n.now.pot,s.arcade.kind,s.arcade.phase,!!s.arcade.away])'))
-    for (const p of [a, b]) { await p.until('return s.company.night.now.phase==="play"&&!!s.arcade.away', 90, p.name + ' plays'); await p.run(`const {driver}=await import('${HOME}v3/src/game/kart.js'),r=s.arcade.games.race;window.drives=setInterval(()=>{if(r.stage?.way&&!r.kart.pilot)r.kart.pilot=driver({way:r.stage.way,lane:0,skill:${p === a ? .8 : 1}})},200)`) }
-    must(await pot(a, n => n.phase !== 'play', 330), 'the race is over'); for (const p of [a, b]) await p.run('clearInterval(drives)'); say('points', await a.run('return JSON.stringify(s.company.night.now.top)'))
+    for (const p of [a, b]) { await p.until('return s.company.night.now.phase==="play"&&!!s.arcade.away', 90, p.name + ' plays'); await p.run(`const {driver}=await import('${HOME}v3/src/game/kart.js'),r=s.arcade.games.race;let to,way;const now={},hold=(k,on)=>{if(!!now[k]!==on)key(k,now[k]=on)};window.drives=setInterval(()=>{if(!r.stage?.way)return;if(way!==r.stage.way)to=driver({way:way=r.stage.way,lane:0,skill:${p === a ? .8 : 1},forks:false});const {gas,steer,brake}=to(r.kart,.03);hold('KeyW',s.arcade.phase==='play'&&gas>0);hold('KeyD',steer>.3);hold('KeyA',steer<-.3);hold('Space',!!brake)},30)`) }
+    for (let i = 0; i < 2; i++) { await wait(12000); for (const p of [a, b]) say(p.name, 'is at', await p.run('const r=s.arcade.games.race;return JSON.stringify([r.kart.at,r.kart.falls,s.arcade.phase])')) }
+    must(await pot(a, n => n.phase !== 'play', 490), 'the race is over'); for (const p of [a, b]) await p.run('clearInterval(drives)'); say('points', await a.run('return JSON.stringify(s.company.night.now.top)'))
     if (await a.run("return s.company.night.now.phase==='table'")) await a.run('s.company.night.goes()')
     must(await pot(a, n => ['wait', 'pay'].includes(n.pot?.is), 90), 'the result is on Solana'); await pot(b, n => n.pot?.my, 20)
     await joins(b); await b.run('await s.company.night.prizes.looks()'); say('guest has won', JSON.stringify(await b.run('return s.company.night.prizes.won')))
