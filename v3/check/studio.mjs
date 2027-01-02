@@ -10,7 +10,7 @@ const REX = purse(randomBytes(32)), BO = purse(randomBytes(32)), net = await dev
 net.office ??= buildings.me; net.has.set(buildings.me, 1e8); const deeds = new Deeds({ registry: new Registry({ ids: PLOTS.map(p => p.id), chain }), buildings }).starts();
 // Where a page asks Solana itself, it asks the made-up one: by way of this server, and nobody notices.
 const solana = async (q, r) => { let body = ''; for await (const c of q) body += c; const a = await net.fetch('', { method: 'POST', body }); r.writeHead(200, { 'content-type': 'application/json' }).end(await a.text()) }
-const office = new Office({ deeds }), wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)); buildings.starts()
+const office = new Office({ deeds }), wrong = [], begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)); buildings.starts(); setInterval(() => { deeds.asked = [] }, 1000).unref() // nobody is as quick as this check
 const say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ...a), must = (ok, what) => { say(ok ? 'fine:  ' : 'BROKEN:', what); if (!ok) wrong.push(what) }
 const HEADS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, asked = []
 // It answers from the page's own address: the page may talk to nobody else but the real one (scripts/guard.mjs).
@@ -42,12 +42,12 @@ try {
       window.writes=(q,v)=>{const i=document.querySelector('#studio '+q);i.value=v;i.oninput?.();i.onchange?.()}`)
     await p.until('return s.company.net.up', 120, 'the referee'); say(name, 'is in')
   }
-  const comes = async (name, wide, high) => {
-    const p = await page('low', '', `http://127.0.0.1:${place.port}/`); await enters(p, name, wide, high)
+  const comes = async (name, wide, high, alone) => {
+    const p = await page('low', '', `http://127.0.0.1:${place.port}/`, alone); await enters(p, name, wide, high)
     p.shot = async what => { if (!process.env.PICTURES) return; await p.run('window.stays=true;blind(false);s.view.valley.sunAt=null;await __step(1)'); const { data } = await p.ask('Page.captureScreenshot', { format: 'png' }); await p.run('blind(true);window.stays=false'); writeFileSync(`${process.env.PICTURES}/${name}-${what}.png`, Buffer.from(data, 'base64')) }
     return p
   }
-  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.stays=true'), comes('Bo', 640, 360)); other = b; await a.run('window.stays=false')
+  const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.stays=true'), comes('Bo', 640, 360, true)); other = b; await a.run('window.stays=false')
   const links = async (a = first, who = REX) => {
     await a.run(wallet(who)); await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.chained&&!!s.land.book', 120, 'the book'); if (await a.run('return !!s.land.book.wallet')) return
     await a.run("press('connect','#land')"); await a.until("return [...document.querySelectorAll('#land button')].some(b=>/Sun Purse/.test(b.textContent))", 20, 'the wallet')
