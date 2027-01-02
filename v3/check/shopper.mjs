@@ -1,5 +1,5 @@
 // node shopper.mjs <folder of the game> <key file that pays> <file of the purse>: a made-up customer buys a medal on Devnet in the real page, wears it, and another player sees it. Then the medal is given to a second throwaway address through the page. What is left comes back.
-import { randomBytes } from 'node:crypto'; import { readFileSync, writeFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path'
+import { randomBytes } from 'node:crypto'; import { connect, createServer } from 'node:net'; import { readFileSync, writeFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path'
 const [game, key, purseFile] = process.argv.slice(2), get = f => import(pathToFileURL(resolve(game, f))), wait = ms => new Promise(r => setTimeout(r, ms))
 const { page, end, within } = await get('v3/check/chrome.mjs'), { hand } = await get('v3/server/copy.js'), { serve } = await get('v3/server/serve.js'), { Office } = await get('v3/server/land.js'), { Deeds } = await get('v3/server/deeds.js'), { Registry } = await get('v3/server/registry.js'), { Solana } = await get('v3/server/solana.js'), { Tailor } = await get('v3/server/tailor.js')
 const { PLOTS } = await get('v3/src/world/plots.js'), { purse } = await get('v3/tests/devnet.js'), { keyOf, near } = await get('contracts/land/trials/near.mjs'), { sign, toSign, transaction } = await get('v3/src/game/pot.js')
@@ -15,6 +15,8 @@ try {
   for (let i = 0; i < 30 && !deeds.known; i++) { await wait(1000); await deeds.looks() }
   must(deeds.known, 'the land book on Devnet can be read')
   const place = await serve({ port: +(process.env.PORT ?? 0), most: 6, slow: true, hand, office }), at = `http://127.0.0.1:${place.port}/`
+  // A second door to the same game: for the browser another place, with a memory of its own.
+  const pipe = createServer(a => { const b = connect(place.port, '127.0.0.1'); for (const [x, y] of [[a, b], [b, a]]) { x.pipe(y); x.on('error', () => y.destroy()) } }); await new Promise(r => pipe.listen(0, '127.0.0.1', r))
   const comes = async (p, name) => {
     await p.until('return!!window.sunvale', 200, 'the page'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true }); await p.ask('Emulation.setDeviceMetricsOverride', { width: 1100, height: 620, deviceScaleFactor: 1, mobile: false })
     await p.run(`window.s=sunvale;window.$=q=>document.querySelector(q);await __step(3);blind(true);let t=performance.now();setInterval(()=>{const n=performance.now();if(n-t<30)return;__now(Math.min(100,n-t));t=n},8)
@@ -32,8 +34,8 @@ try {
   await ann.run(`window.__how='no'`); await press('Buy for 0.01'); await press('Confirm 0.01'); await sees('You said no'); must(await has(to) === before, 'a no costs nothing')
   await ann.run(`window.__how='yes'`); await press('Buy for 0.01'); await press('Confirm 0.01'); await sees('Bought!', 90); await sees('Yours · No.'); must(await has(to) - before === 1e7, 'the purse got exactly the price'); await shot(ann, '2-bought')
   await press('Wear it'); must(await ann.run('return s.closet.look.neck') === 'medal', 'the buyer wears it'); await shot(ann, '3-worn')
-  const ben = await page('low', '', `${at.replace('127.0.0.1', '127.0.0.1')}`); await ben.run('localStorage.clear()'); await ben.ask('Page.reload'); await wait(1500); await comes(ben, 'Ben')
-  const dog = name => place.judges().flatMap(j => [...j.players.values()]).find(p => p.name === name)
+  const ben = await page('low', '', `http://127.0.0.1:${pipe.address().port}/`); await ben.run('localStorage.clear()'); await ben.ask('Page.reload'); await wait(1500); await comes(ben, 'Ben')
+  const dog = name => [...place.judges, ...place.owns.values()].flatMap(j => [...j.players.values()]).find(p => p.name === name)
   await ben.until('return s.company.friends.length>0', 40, 'they are together').catch(e => must(false, e.message))
   for (let i = 0; i < 40 && dog('Ann')?.look?.neck !== 'medal'; i++) await wait(500)
   must(dog('Ann')?.look?.neck === 'medal', 'the referee believes it'); await ben.until(`return s.company.friends.some(f=>f.look?.neck==='medal')`, 20, 'x').then(() => must(true, 'the other player sees it'), async () => must(false, 'the other player sees ' + await ben.run('return JSON.stringify(s.company.friends.map(f=>f.look??Object.keys(f)))')))
