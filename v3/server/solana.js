@@ -54,7 +54,7 @@ export class Solana {
     this.#free = at + 1 / RATE
     if (at > now) await this.sleep(at - now)
   }
-  async #asks(method, params) {
+  async #asks(method, params, most = LONG) {
     await this.#turn()
     const id = ++this.#n, stop = new AbortController()
     let bell; const late = new Promise((_, no) => { bell = setTimeout(() => { no(Error('slow')); stop.abort() }, this.wait * 1000) })
@@ -63,7 +63,7 @@ export class Solana {
       if (r.status === 429 || r.status === 503) { const s = Number(r.headers.get('retry-after')); throw Object.assign(Error('busy'), { rest: s > 0 ? Math.min(s, 300) : 5 }) }
       if (r.status !== 200) throw Error('answers ' + r.status)
       const parts = []; let size = 0
-      for await (const part of r.body) { if ((size += part.length) > LONG) throw Error('endless'); parts.push(part) }
+      for await (const part of r.body) { if ((size += part.length) > most) throw Error('endless'); parts.push(part) }
       const a = JSON.parse(Buffer.concat(parts).toString())
       if (a?.jsonrpc !== '2.0' || a.id !== id) throw Error('odd')
       if (a.error !== undefined) throw Object.assign(Error(a.error?.code === LAGS ? 'behind' : 'refuses'), { code: a.error?.code, err: a.error?.data?.err })
@@ -74,11 +74,11 @@ export class Solana {
   }
   // Like all that follows: first it has to be Devnet. All share this line, so it rests only when the server asks for it (429, 503)
   // or is none of Devnet. What else went wrong is the affair of whoever asked.
-  async #ask(method, params, reads = x => x) {
+  async #ask(method, params, reads = x => x, most = LONG) {
     if (this.#rest.rests) throw Error(this.why || 'rests')
     try {
       await (this.#right ??= this.#asks('getGenesisHash', []).then(first => { if (first !== GENESIS) throw Object.assign(Error('wrong chain'), { rest: REST[1] }) }).catch(e => { this.#right = null; throw e }))
-      const a = reads(await this.#asks(method, params))
+      const a = reads(await this.#asks(method, params, most))
       this.#rest.fine()
       return a
     } catch (e) { if (e.rest) this.#rest.fails(e); throw e }
@@ -92,6 +92,16 @@ export class Solana {
       if (!all.every(x => x === null || typeof x === 'object' && isAddress(x.owner) && whole(x.lamports) && Array.isArray(x.data))) throw Error('odd')
       return { slot, all }
     })
+  }
+  // What an account of so many bytes has to hold so that it stays.
+  rent(bytes) { return this.#ask('getMinimumBalanceForRentExemption', [bytes], n => { if (!whole(n)) throw Error('odd'); return n }) }
+  // 32 bytes out of every account of a kind: `kind`, its first eight bytes in hex, `at`, where they are. Much work for whoever answers, so rarely.
+  kin(program, kind, at) {
+    const filters = [{ memcmp: { offset: 0, bytes: base58(Uint8Array.from(Buffer.from(kind, 'hex'))) } }]
+    return this.#ask('getProgramAccounts', [program, { commitment: 'finalized', encoding: 'base64', filters, dataSlice: { offset: at, length: 32 } }], all => {
+      if (!Array.isArray(all) || !all.every(a => Array.isArray(a?.account?.data) && typeof a.account.data[0] === 'string')) throw Error('odd')
+      return all.map(a => base58(Uint8Array.from(Buffer.from(a.account.data[0], 'base64')))).filter(isAddress)
+    }, LONG * 8)
   }
   newest(from) {
     return this.#ask('getLatestBlockhash', [{ commitment: 'confirmed', ...from && { minContextSlot: from } }], a => {

@@ -19,6 +19,8 @@ import { plotAt } from './deeds.js'
 //                               tip? `plain`: without a tip too, as the page wants it before the wallet sees it
 //   parts(bytes)                the design in pieces that fit into a transaction: [{ offset, bytes }]
 //   carriage(length)            what the office gets to bring it there
+//   lays(length, rate, fresh)   about what has to lie on the chain for it, which comes back one day, and the little that does not. `rate`:
+//                               { none, byte }, the deposit of an empty account and for each of its bytes; `fresh`: with a token of its own
 //   trouble(err)                the contract's own word for a refusal, from the `err` of the JSON-RPC
 //
 // A record changes its `turn` with every deed, and who signs says which turn they saw. So what is signed fits this building
@@ -49,6 +51,7 @@ const print16 = id => { must(typeof id === 'string' && /^[0-9a-f]{32}$/.test(id)
 const mm = m => Math.round(m * 1000) || 0
 export const planOf = async (data, [w, h, d]) => { const b = unbase64(data); return { print: hex(await web(b)), length: b.length, size: [mm(w), mm(h), mm(d)] } }
 export const placeOf = ({ plot, at: [x, z], turn, title }) => ({ plot: plot ?? null, at: plot ? [mm(x), mm(z)] : [0, 0], turn: plot ? turn : 0, title })
+export const standsAt = ({ plot, at, turn, title }) => ({ plot, at: at.map(v => v / 1000), turn, title })
 const proper = id => /^[a-z0-9-]{1,16}$/.test(id), fine = t => { const n = [...t].length; return n > 0 && n <= TITLE && !/\p{Cc}/u.test(t) && text.encode(t).length <= 160 }
 const plan = ({ print, length, size }) => {
   must(whole(length, 1, LONGEST) && whole(size[0], 1, SIDE) && whole(size[1], 1, HIGH) && whole(size[2], 1, SIDE), 'no such design')
@@ -94,8 +97,9 @@ export const say = {
 }
 export const parts = bytes => Array.from({ length: Math.ceil(bytes.length / PART) }, (_, i) => ({ offset: i * PART, bytes: bytes.subarray(i * PART, (i + 1) * PART) }))
 export const carriage = length => (Math.ceil(length / PART) + 4) * 5000
-// What lies on the chain for a building with a design of so many bytes besides the token, in bytes: that much is a deposit.
-export const room = length => HEAD + length
+// The design; for a new one the record and the token too, which takes some 600 bytes, and what Metaplex takes for each.
+const TOKEN = 600, RECORD = 643, METAPLEX = 15e5
+export const lays = (length, { none, byte }, fresh) => Math.ceil(none + (HEAD + length) * byte + carriage(length) + (fresh ? 2 * none + (RECORD + TOKEN) * byte + METAPLEX : 0))
 
 // ---- What lies there ----
 // Whoever asks a server of somebody else gets what that server says, so everything that can be checked is: owner, kind,
@@ -114,7 +118,7 @@ function reader(account, program, most) {
     plan: () => { const p = { print: hex(take(32)), length: u32(), size: [u32(), u32(), u32()] }; plan(p); return p }
   }
 }
-const CONFIG_KIND = '9b0caae01efacc82', RECORD = 'fee975fc4ca6928b', DESIGN = 'd4cb17d30dcd1936'
+const CONFIG_KIND = '9b0caae01efacc82', RECORD_KIND = 'fee975fc4ca6928b', DESIGN = 'd4cb17d30dcd1936'
 const ours = (account, kind, most, least = most) => { const g = reader(account, PROGRAM, most); return g && g.d.length >= least && hex(g.take(8)) === kind && g.take(2)[0] === 1 ? g : null }
 const calm = reads => (...a) => { try { return reads(...a) } catch { return null } }
 export const readConfig = calm(account => {
@@ -124,20 +128,20 @@ export const readConfig = calm(account => {
 })
 // `whole`: the edition whose design is complete on the chain, 0 if none is yet; `place.plot`: null is packed away.
 export const readRecord = calm((account, asset) => {
-  const g = ours(account, RECORD, 643); if (!g) return null
+  const g = ours(account, RECORD_KIND, RECORD); if (!g) return null
   const b = { asset: g.key(), maker: g.key(), made: g.num(), changed: g.num(), turn: g.num(), edition: g.u32(), whole: g.u32(), paid: g.num(), plan: g.plan() }
   const plot = String.fromCharCode(...g.take(16)).replace(/\0+$/, '') || null
   b.place = { plot, at: [g.i32(), g.i32()], turn: g.take(1)[0], title: g.said() }; place(b.place)
   b.editorsOf = g.key(); b.editors = Array.from({ length: Math.min(g.u32(), EDITORS + 1) }, () => g.key())
   return b.asset && b.maker && (asset === undefined || b.asset === asset) && b.edition > 0 && b.whole <= b.edition && b.editors.length <= EDITORS && b.editors.every(Boolean) ? b : null
 })
-// `bytes`: the design, or null as long as it is not complete or is not what its fingerprint says (await).
+// `raw`: as much as is there; `bytes`: the design, or null as long as it is not complete or is not what its fingerprint says (await).
 export async function readDesign(account, asset, edition) {
   try {
     const g = ours(account, DESIGN, HEAD + LONGEST, HEAD); if (!g) return null
     const d = { asset: g.key(), edition: g.u32(), payer: g.key(), plan: g.plan() }, bytes = g.d.slice(HEAD)
     if (d.asset !== asset || d.edition !== edition || !d.payer || bytes.length > d.plan.length) return null
-    return { ...d, has: bytes.length, bytes: bytes.length === d.plan.length && hex(await web(bytes)) === d.plan.print ? bytes : null }
+    return { ...d, raw: bytes, bytes: bytes.length === d.plan.length && hex(await web(bytes)) === d.plan.print ? bytes : null }
   } catch { return null }
 }
 // The token of Metaplex Core: its first byte says what it is, and then comes its owner. One byte is what is left of a burned one.

@@ -1,8 +1,8 @@
 #!/bin/bash
 # weaken.sh [part/of]: takes one rule after the other out of the contract and looks whether the tests notice. They must, each
 # time. Works on a copy beside the real one; needs the tests built (cargo test -p trials). `weaken.sh 1/4` to `4/4` at once
-# are done four times as fast. Two rules are not in the list, for nothing can come of it without them: the address of Core (only
-# Core is ever called) and that of a record (only this contract makes records).
+# are done four times as fast. Three rules are not in the list, for nothing can come of it without them: the address of Core (only
+# Core is ever called), that of a record (only this contract makes records) and that of the collection (Core finds ours in no other).
 part=${1:-1/1}; n=${part%/*}; of=${part#*/}
 cd "$(dirname "$0")" && here=$PWD && weak=$here/../building-weak-$n && target=${CARGO_TARGET_DIR:-$here/target}
 log=$target/weak-$n.log
@@ -73,7 +73,6 @@ rules=(
   'lib.rs|, constraint = purse.key() == config.treasury @ BuildingError::WrongPurse|'
   'lib.rs|, address = record.asset @ BuildingError::WrongAsset|'
   'lib.rs|#[account(address = record.asset @ BuildingError::WrongAsset)]|'
-  'lib.rs|#[account(mut, seeds = [b"collection"], bump)]\n    pub collection: UncheckedAccount<'"'"'info>,\n    /// CHECK: looked|#[account(mut)]\n    pub collection: UncheckedAccount<'"'"'info>,\n    /// CHECK: looked'
   'lib.rs|seeds = [b"record", design.asset.as_ref()], bump = record.bump|constraint = true'
   'state.rs|require!(self.turn == seen, BuildingError::Changed);|'
   'state.rs|self.turn.checked_add(1).ok_or(BuildingError::Sums)?|self.turn'

@@ -1,13 +1,15 @@
 // A small Devnet, made up, for tests and checks: it knows the land contract as far as players use it, and keeps the same rules.
 // `net.fetch` is for solana.js. `net.silent`: nobody answers. `net.holds`: what is sent waits until it is false.
 // `net.lag`: so many seconds its clock is before ours.
-// `net.works`: the receipts for paid buildings, by their address.
+// What stands there is the affair of masons.js; `office`: the address of whoever signs beside the players.
 // `net.firm`: the plots as they are settled for good, when that is something else; `net.odd`: what lies there instead.
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto'
 import { base58, base64, bytes, unbase58 } from '../src/game/chain.js'
 import { SYSTEM, readTransaction, toSign } from '../src/game/pot.js'
-import { BOOK, DAY, FEE, PROGRAM, plotAt, readDeed, workAt } from '../src/game/deeds.js'
+import { PROGRAM as WORKS } from '../src/game/buildings.js'
+import { BOOK, DAY, FEE, PROGRAM, plotAt, readDeed } from '../src/game/deeds.js'
 import { PLOTS } from '../src/world/plots.js'
+import { masons, rent } from './masons.js'
 
 // A wallet: its address, and how it signs a transaction or a letter.
 export const purse = n => {
@@ -20,10 +22,10 @@ const lies = (...d) => ({ owner: PROGRAM, lamports: 643750, executable: false, d
 const CLOCK = 'SysvarC1ock11111111111111111111111111111111'
 const no = Custom => { throw { InstructionError: [0, { Custom }] } }
 
-export async function devnet({ clock = () => Date.now() / 1000, rich = [], price = p => ({ sale: p.buy * 1e6, rent: p.day * 1e6 }) } = {}) {
+export async function devnet({ clock = () => Date.now() / 1000, rich = [], price = p => ({ sale: p.buy * 1e6, rent: p.day * 1e6 }), office = null } = {}) {
   const ADMIN = purse(201).at, TREASURY = purse(202).at, at = Object.fromEntries(await Promise.all(PLOTS.map(async p => [p.id, await plotAt(p.id)]))), begun = clock()
   const net = {
-    ADMIN, TREASURY, at, silent: false, holds: false, lag: 0, firm: null, odd: {}, paused: false, asked: 0, sent: [], ends: new Map(), base: 1000, queue: [], works: {},
+    ADMIN, TREASURY, at, silent: false, holds: false, lag: 0, firm: null, odd: {}, paused: false, asked: 0, sent: [], ends: new Map(), base: 1000, queue: [],
     plots: Object.fromEntries(PLOTS.map(p => [p.id, { turn: 0, owner: null, guest: null, until: 0, ...price(p) }])), has: new Map([[TREASURY, 1e9], ...rich.map(a => [a, 5e9])]),
     get slot() { return this.base + Math.floor((clock() - begun) * 2.5) },
     get now() { return Math.floor(clock() + this.lag) },
@@ -33,17 +35,12 @@ export async function devnet({ clock = () => Date.now() / 1000, rich = [], price
       if (a === BOOK) return lies(unhex('9b0caae01efacc82'), 1, 254, net.paused ? 1 : 0, key(ADMIN), key(), key(TREASURY))
       const id = Object.keys(at).find(id => at[id] === a), p = (firm && net.firm || net.plots)[id]
       if (p) return lies(unhex('535206fe2e04cee6'), 1, 255, [...Buffer.from(id.padEnd(16, '\0'))], u64(p.turn), key(p.owner), u64(p.sale), u64(p.rent), key(p.guest), u64(p.until))
-      const w = net.works[a]; if (w) return { ...lies(unhex('8c0450e61fe955af'), 1, 255, unhex(w.print), key(w.builder), [...Buffer.from(w.id.padEnd(16, '\0'))], u64(w.paid), u64(w.time)), lamports: 602550 }
+      const b = net.building(a); if (b) return b
       return net.has.has(a) ? { owner: SYSTEM, lamports: net.has.get(a), executable: false, data: ['', 'base64'] } : null
     },
     // One deed, as the contract does it, in its order and with its numbers.
     does(d) {
       const p = net.plots[Object.keys(at).find(id => at[id] === d.at)], now = net.now, guest = p.guest && p.until > now ? p.guest : null, pays = (to, sum) => { if (!(net.has.get(d.who) >= sum + 5000)) no(1); net.has.set(d.who, net.has.get(d.who) - sum); net.has.set(to, (net.has.get(to) ?? 0) + sum) }
-      if (d.do === 'build') {
-        if (net.works[d.work]) no(0); if (net.paused) no(6001); if (d.who === d.purse) no(6010); if (d.purse !== TREASURY) no(6014)
-        if ((guest ?? p.owner) !== d.who) no(6000); if (!(d.sum >= 1e6 && d.sum <= 5e9)) no(6003); if (!(net.has.get(d.who) >= d.sum + 602550 + 5000)) no(1)
-        pays(TREASURY, d.sum); net.has.set(d.who, net.has.get(d.who) - 602550); net.works[d.work] = { print: d.print, builder: d.who, id: Object.keys(at).find(id => at[id] === d.at), paid: d.sum, time: now }; net.base++; return
-      }
       if (d.do === 'offer' || d.do === 'give') {
         if (p.owner !== d.who) no(6000); if (p.turn !== d.turn) no(6004)
         if (d.do === 'offer') Object.assign(p, { sale: d.sale, rent: d.rent }); else { if (guest) no(6006); if (!(net.has.get(d.to) >= 890880)) no(6012); Object.assign(p, { owner: d.to, sale: 0, rent: 0, guest: null, until: 0 }) }
@@ -69,19 +66,31 @@ export async function devnet({ clock = () => Date.now() / 1000, rich = [], price
         }
       } catch (e) { [net.plots, net.has] = was; throw e }
     },
-    runs() { for (const [name, tx] of net.queue.splice(0)) { let err = null; try { const d = readDeed(tx); if (d) net.does(d); else net.rules(tx) } catch (e) { if (e instanceof Error) throw e; err = e } net.ends.set(name, { slot: net.slot, err, confirmationStatus: 'confirmed' }) } },
+    // One after the other, whoever asks. A step that fails leaves nothing behind; a letter without all its signatures is a mistake of ours.
+    runs() { return net.going = (net.going ?? Promise.resolve()).then(async () => { for (const [name, tx] of net.queue.splice(0)) net.ends.set(name, { slot: net.slot, err: await net.tries(tx), confirmationStatus: 'confirmed' }) }) },
+    async tries(tx) {
+      const was = structuredClone([net.tokens, net.records, net.designs, net.has])
+      try {
+        const d = readDeed(tx), { payer, steps, keys, signatures } = readTransaction(tx), signers = keys.filter(k => k.signs).map(k => k.address)
+        if (signatures.some(s => !s.some(Boolean))) throw Error('a signature is missing')
+        if (d) net.does(d); else { const ours = steps.filter(s => s.program === WORKS); if (!ours.length) net.rules(tx); else { if (!(net.has.get(payer) >= 5000 * signers.length)) no(1); net.has.set(payer, net.has.get(payer) - 5000 * signers.length); for (const s of ours) await net.lays(s, signers) } }
+        return null
+      } catch (e) { if (e instanceof Error) { net.broke = e; throw e } [net.tokens, net.records, net.designs, net.has] = was; return e }
+    },
   }
+  masons(net, { office, treasury: TREASURY })
   const answers = {
     getGenesisHash: () => 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG', getEpochInfo: () => ({ absoluteSlot: net.slot, blockHeight: net.slot }),
     getLatestBlockhash: () => ({ context: { slot: net.slot }, value: { blockhash: base58(createHash('sha256').update('block ' + net.slot).digest()), lastValidBlockHeight: net.slot + 150 } }),
     getMultipleAccounts: ([all, { commitment }]) => ({ context: { slot: net.slot }, value: all.map(a => net.account(a, commitment === 'finalized')) }),
-    sendTransaction: ([text]) => { const tx = bytes(text), name = base58(readTransaction(tx).signatures[0]); net.sent.push(name); if (!net.ends.has(name) && !net.queue.some(q => q[0] === name)) net.queue.push([name, tx]); if (!net.holds) net.runs(); return name },
-    getSignatureStatuses: ([names]) => { if (!net.holds) net.runs(); return { context: { slot: net.slot }, value: names.map(n => net.ends.get(n) ?? null) } },
+    getMinimumBalanceForRentExemption: ([n]) => rent(n), getProgramAccounts: () => net.kin(),
+    sendTransaction: async ([text]) => { const tx = bytes(text), name = base58(readTransaction(tx).signatures[0]); if (!net.sent.includes(name)) net.queue.push([name, tx]); net.sent.push(name); if (!net.holds) await net.runs(); return name },
+    getSignatureStatuses: async ([names]) => { if (!net.holds) await net.runs(); return { context: { slot: net.slot }, value: names.map(n => net.ends.get(n) ?? null) } },
   }
   net.fetch = async (url, { body }) => {
     const { id, method, params } = JSON.parse(body); net.asked++
     if (net.silent) throw TypeError('fetch failed')
-    return new Response(JSON.stringify({ jsonrpc: '2.0', id, result: answers[method](params) }))
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id, result: await answers[method](params) }))
   }
   return net
 }
