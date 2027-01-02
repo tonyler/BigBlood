@@ -24,6 +24,7 @@ const OUT = 64, AGAIN = 4, LATE = 240                         // transactions on
 export const whole = n => Number.isSafeInteger(n) && n >= 0
 // What these mean for a transaction is final; anything else a server says about it is its own trouble, and it is tried again.
 const FINAL = new Set([-32002, -32003, -32602])
+const LAGS = -32016                                           // it has not got as far as the block that was asked for
 
 // After a failure: how long it is left alone. Longer each time, and for as long as it asks for.
 export class Patience {
@@ -65,13 +66,14 @@ export class Solana {
       for await (const part of r.body) { if ((size += part.length) > LONG) throw Error('endless'); parts.push(part) }
       const a = JSON.parse(Buffer.concat(parts).toString())
       if (a?.jsonrpc !== '2.0' || a.id !== id) throw Error('odd')
-      if (a.error !== undefined) throw Object.assign(Error('refuses'), { code: a.error?.code, err: a.error?.data?.err })
+      if (a.error !== undefined) throw Object.assign(Error(a.error?.code === LAGS ? 'behind' : 'refuses'), { code: a.error?.code, err: a.error?.data?.err })
       if (a.result === undefined || a.result === null) throw Error('odd')
       return a.result
     }
     try { return await Promise.race([answer(), late]) } finally { clearTimeout(bell); stop.abort() }
   }
-  // Like all that follows: first it has to be Devnet. That it says no to a transaction is no failure of the server's.
+  // Like all that follows: first it has to be Devnet. All share this line, so it rests only when the server asks for it (429, 503)
+  // or is none of Devnet. What else went wrong is the affair of whoever asked.
   async #ask(method, params, reads = x => x) {
     if (this.#rest.rests) throw Error(this.why || 'rests')
     try {
@@ -79,7 +81,7 @@ export class Solana {
       const a = reads(await this.#asks(method, params))
       this.#rest.fine()
       return a
-    } catch (e) { if (e.message !== 'too many' && !(method === 'sendTransaction' && 'code' in e)) this.#rest.fails(e); throw e }
+    } catch (e) { if (e.rest) this.#rest.fails(e); throw e }
   }
 
   accounts(at, { from, settled = false } = {}) {

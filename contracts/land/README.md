@@ -8,7 +8,9 @@ Whose each plot of Sunvale is, who rents it until when, and what it is offered f
 
 Three rules stand above all others: a plot with an owner changes hands only by that owner's offer or signature, and no admin can touch it; until the last paid second a rented plot stays with its guest; nobody pays more than they said, or for anything else than what they saw.
 
-Money never stays in the contract. There is no fee, and no way to close or delete a plot. The admin makes new plots, prices those that are still the game's, names the purse its sales go to, and can pause buying and renting. Whoever holds the upgrade key of the program can replace it, as with every program on Solana whose key was not given up.
+Money never stays in the contract. There is no fee, and no way to close or delete a plot. The admin makes new plots, prices those that are still the game's, names the purse its sales go to, and can pause buying and renting. Admin and purse are always two different wallets.
+
+A pause is for emergencies. It also stops a guest from staying longer: what is paid for stays theirs to its end, but a rent that runs out in a pause is over, and afterwards the plot is free for anybody. Offers, taking them back and giving away go on. An account that belongs to this program can sell nothing, as money would lie there for ever; any other seller is paid in full, or the deal is off as a whole. Whoever holds the upgrade key of the program can replace it, as with every program on Solana whose key was not given up.
 
 ## Build and test
 Rust 1.97, Agave 4.5 (`cargo-build-sbf`), Anchor 1.2.2.
@@ -36,7 +38,19 @@ Only after outside reviewers have said yes. You need the key file of the program
     solana-keygen pubkey $PROGRAM_KEY  # must be 4XuKUAU3Sc39LAyc5K2K728X3Gt9vNhr6VHwJGffizfp
     solana -u $RPC -k $ADMIN_KEY program deploy --program-id $PROGRAM_KEY target/deploy/sunvale_land.so
 
-Then `say.initialize` and `say.make` from `deeds.js`, signed by the same wallet. Only whoever holds the upgrade key can do the first.
+Then `say.initialize` and `say.make` from `deeds.js`, signed by the same wallet, with another wallet as the purse. Only whoever holds the upgrade key can do the first.
+
+## Land from the time of the play tokens
+`early.mjs` is for the admin, by hand; the game never runs it. Without a key it only writes its list: every plot, and what would happen to it.
+
+    node early.mjs land.json --key $ADMIN_KEY              # 1. before the switch: makes all plots, none on offer
+    # LAND=chain, a fresh copy of land.json (curl http://127.0.0.1:8090/land on the server)
+    node early.mjs land.json --switched                    # 2. look at the list
+    node early.mjs land.json --switched --key $ADMIN_KEY   #    the game's plots go on offer, owners with a wallet get theirs
+    # 3. again with a fresh copy now and then, until nothing waits
+    node early.mjs land.json --switched --over --key $ADMIN_KEY   # the last day is over: who never showed a wallet loses the plot
+
+It can be run as often as one likes. A plot that somebody still rents with tokens waits until that is over, so nothing of theirs is packed away. Who gets land needs a wallet that exists on Devnet, with a little test SOL in it. After `--over` was said once, say it each time, or those plots are taken off the market again. And never put a plot that had an owner in the old book back to no price by hand: then the old book would count for it again.
 
 ## What it costs
 Every deed takes 6,000 to 21,000 compute units. Devnet asked 2,575 lamports a byte in January 2027: 0.00064 SOL for a plot, about 0.61 SOL for the program of 235 kB. At the older price of 6,960, which a validator of your own still asks, it is 0.0017 and 1.64 SOL. An upgrade needs as much again for a moment and gives it back.

@@ -1,4 +1,4 @@
-import { base58, bytes as unbase64, isAddress, unbase58 } from './chain.js'
+import { BUDGET, base58, bytes as unbase64, isAddress, tip, unbase58 } from './chain.js'
 import { SYSTEM, findAt, readTransaction } from './pot.js'
 
 // Whose land is whose, on Solana: what page and referee say to the contract (contracts/land) and how they read its plots.
@@ -13,6 +13,10 @@ import { SYSTEM, findAt, readTransaction } from './pot.js'
 //                               the words are those of the play book (land.js)
 //   say.buy({ ... })            every step of the contract is in `say`, with what it needs beside it
 //   readDeed(tx)                what a transaction that came in does; null unless it is one deed of a player and nothing else
+//   deedToSign(tx, wanted)      for the page: the same, but null unless it is just what the player asked for, to the last digit, with
+//                               nothing beside it. `wanted`: { do, who, at, turn } and, by what is done, { most }, { days, most },
+//                               { sale, rent } or { to }. Nothing else is ever shown to a wallet
+//   deedSigned(tx, wanted)      for what comes back from it: there the wallet may have put its limit and a small tip (`tip` in chain.js)
 //   trouble(err)                the contract's own word for a refusal, from the `err` of the JSON-RPC
 //   sol(lamports), lamports(text)    a price as people write it, and back, without rounding
 //
@@ -25,7 +29,6 @@ export const BOOK = 'DnTCYcAA2JRV6e3HxcbmSP59snQsij6XM2Fhz4aDAXBK', PROGRAM_DATA
 export const DAY = 86400, LONGEST = 30
 // The bounds of a price, for good and for a day.
 export const LEAST = 1e6, MOST = { sale: 5e9, rent: 15e7 }
-const BUDGET = 'ComputeBudget111111111111111111111111111111' // how much work a transaction may be; wallets like to add it
 
 const must = (ok, what) => { if (!ok) throw Error('deeds: ' + what) }
 const key = a => { must(isAddress(a), 'no address: ' + a); return unbase58(a) }
@@ -67,9 +70,11 @@ export const say = {
 }
 // How the game gives land away in one transaction: for the least price the admin buys it and hands it on. The price goes to
 // the purse of the game, and nobody can come in between.
-export const handOver = ({ admin, at, treasury, turn, to }) => [
-  say.setPrice({ admin, at, turn, sale: LEAST, rent: 0 }), say.buy({ buyer: admin, at, seller: treasury, turn: turn + 1, most: LEAST }), say.give({ owner: admin, at, turn: turn + 2, to }),
-]
+// Nobody buys from themselves, so the admin and the purse are two wallets.
+export const handOver = ({ admin, at, treasury, turn, to }) => {
+  must(admin !== treasury, 'admin and purse are the same')
+  return [say.setPrice({ admin, at, turn, sale: LEAST, rent: 0 }), say.buy({ buyer: admin, at, seller: treasury, turn: turn + 1, most: LEAST }), say.give({ owner: admin, at, turn: turn + 2, to })]
+}
 
 // What lies on the chain. Whoever asks a server of somebody else gets what that server says, so everything that can be
 // checked is: owner, kind, length, version, and that what it says can be at all.
@@ -128,12 +133,12 @@ export function deal(ask, who, p, book, at, now) {
 }
 
 // What a transaction does that a page sent back from its wallet: one deed of a player, signed and paid for by themselves. Only
-// what says how much work it may be can stand beside it; for anything else the referee is no postman. The step itself has to
+// what says how much work it may be, with a small tip at most, can stand beside it; for anything else the referee is no postman. The step itself has to
 // be, byte for byte, what this file would make of it.
 const PLAYS = { [KINDS.buy]: 'buy', [KINDS.rent]: 'rent', [KINDS.offer]: 'offer', [KINDS.give]: 'give' }
 export const readDeed = calm(tx => {
   const t = readTransaction(tx), mine = t?.steps.filter(s => s.program === PROGRAM)
-  if (mine?.length !== 1 || t.steps.length > 4 || t.signatures.length !== 1 || !t.steps.every(s => s.program === PROGRAM || s.program === BUDGET && !s.keys.length)) return null
+  if (mine?.length !== 1 || t.signatures.length !== 1 || tip(t.steps) === null || t.steps.some(s => s.program !== PROGRAM && s.program !== BUDGET)) return null
   const [s] = mine, does = PLAYS[hex(s.data.subarray(0, 8))], a = s.keys.map(k => k.address), view = new DataView(s.data.buffer, s.data.byteOffset, s.data.length)
   const num = i => { const v = Number(view.getBigUint64(i, true)); must(Number.isSafeInteger(v), 'too large'); return v }
   const sells = does === 'buy' || does === 'rent', who = a[sells ? 2 : 1], at = a[sells ? 1 : 0], turn = num(8)
@@ -145,6 +150,12 @@ export const readDeed = calm(tx => {
   const fine = t.keys.every(k => k.signs === (k.address === who) && k.writes === (k.address === who || again.keys.some(x => x.address === k.address && x.writes)) && (a.includes(k.address) || t.steps.some(x => x.program === k.address)))
   return fine ? { do: does, who, at, turn, ...d, blockhash: t.blockhash } : null
 })
+const ASKS = { buy: ['most'], rent: ['days', 'most'], offer: ['sale', 'rent'], give: ['to'] }
+export function deedSigned(tx, wanted) {
+  const d = readDeed(tx)
+  return d && ['do', 'who', 'at', 'turn', ...ASKS[d.do]].every(k => d[k] === wanted?.[k]) ? d : null
+}
+export const deedToSign = (tx, wanted) => readTransaction(tx)?.steps.length === 1 ? deedSigned(tx, wanted) : null
 
 // Why it was refused, in the order of the contract, which counts from 6000. 1 is the word of Solana itself for too little money.
 const WORDS = ['not allowed', 'paused', 'bad name', 'bad price', 'changed', 'owned', 'let', 'gone', 'changed', 'changed', 'yours', 'long', 'no wallet', 'sums']

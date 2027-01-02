@@ -1,4 +1,5 @@
-import { base64, isAddress, letter } from './game/chain.js'
+import { base64, isAddress } from './game/chain.js'
+import { letter } from './game/letter.js'
 import { SPEAKS } from './game/steps.js'
 import { STAMP } from './game/stamp.js'
 import { referee } from './referee.js'

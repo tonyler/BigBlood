@@ -40,7 +40,7 @@ Edit `v3/`, run the build, and commit both.
 | Loose, bouncy driving, arcade flying, tumbling dogs and comic pictures | new in v3, own code, no physics library |
 | Parachute, roofs to walk on, trampolines, pulling up, diving, and the Zoomie Run | new in v3, own code |
 | Playing together, with names and nearby voices | new in v3; own referee in `server/`, voices straight between browsers; Trystero (MIT) only for copies without a referee |
-| Land to buy, rent and build on, a Phantom wallet, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
+| Land to buy, rent and build on, Solana wallets, the Studio | new in v3; Claude builds through Anthropic's own library (Apache 2.0) |
 | Phones and tablets: sideways only; held upright, the page lies on its side by itself | new in v3 |
 | Woods and jungle with many kinds of trees and low plants, four hamlets, dark caves with a city, two sunken cities, a village in the sky | new in v3, all drawn by code |
 | Snow with drifts, wind marks, ice and trodden trails; ragged borders between grass, earth, rock and snow | new in v3 |
@@ -120,7 +120,7 @@ and a slide. From outside those two are hills like the others, with trees and gr
 floor, the ceiling and the rock of all of them; feet, wheels and wings all read it, so whatever fits may drive or fly in.
 A plane wedged between stones works itself free after a moment.
 
-In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` connects a wallet and comes back with it in another browser,
+In the land office, also in the village, plots are bought, rented and offered. `node check/wallet.mjs` connects a wallet and comes back with it in another browser, `node check/land.mjs` trades land on Solana with two (`LAND`, see `docs/zoning/README.md`),
 `node check/studio.mjs` builds on one. `node check/title.mjs` goes every way through the title, `node check/drive.mjs` drives with two thumbs. `node check/fishing.mjs` catches a fish by touch and by mouse. `node check/live.mjs` has two players meet in the published game. `node check/look.mjs` takes pictures of places in the valley.
 
 In the village are the houses for the small games: parkour (32 maps), kart racing (four roads through the country, 16 tracks), sled runs down three mountains with an avalanche behind, paintball (8 fields) and

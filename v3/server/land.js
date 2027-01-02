@@ -7,6 +7,7 @@ import { Saves } from './saves.js'
 import { plain } from '../src/game/friends.js'
 import { plot } from '../src/game/land.js'
 import { triangles, unfold, weigh } from '../src/game/works.js'
+import { PLOTS } from '../src/world/plots.js'
 
 // The land office: the one book of land for all valleys. It is kept at the door, in one process, and
 // does one thing after the other, so no plot is ever sold twice.
@@ -28,10 +29,12 @@ export class Office {
   // `folder`: where the book is kept, if there is a place that lasts. `seed`: the book as it was before an update (update.sh).
   // Of the two, the one in which more was done is the newer.
   // `pages`: where the game runs (chain.js). `stands` is told when something else stands on the land.
-  constructor({ folder = null, seed = null, pages = [], log = () => {}, clock = () => Date.now() / 1000, stands = () => {} } = {}) {
-    Object.assign(this, { file: folder && join(folder, 'land.json'), pages, log, clock, due: null, saves: new Saves({ folder, log }), parts: new Map(), purses: new Map(), numbers: new Numbers(), stands })
+  // `deeds`: land is kept on Solana (deeds.js), and this book has only what is built. `watches`: only looked at there, for the health page.
+  constructor({ folder = null, seed = null, pages = [], log = () => {}, clock = () => Date.now() / 1000, stands = () => {}, deeds = null, watches = deeds } = {}) {
+    Object.assign(this, { file: folder && join(folder, 'land.json'), pages, log, clock, due: null, saves: new Saves({ folder, log }), parts: new Map(), purses: new Map(), numbers: new Numbers(), stands, deeds, watches })
     const books = [this.file, seed].filter(Boolean).map(f => this.reads(f)).filter(Boolean)
     this.book = books.sort((a, b) => b.n - a.n)[0] ?? new Book()
+    if (deeds) { this.book = deeds.takes(this.book); deeds.changed = () => this.tidies() }
     // When a rent ends nobody asks for anything, so the office looks by itself.
     this.looks = setInterval(() => this.tidies(), 20000); this.looks.unref()
   }
@@ -55,17 +58,18 @@ export class Office {
     if (m.do === 'sign' && !this.numbers.takes(you, m.once, now)) return this.says(you, 'sign', 'old letter')
     // A wallet nobody has seen yet is a beginning too, unless the tokens of this browser's own go along to it.
     const wallet = m.do === 'sign' ? signed(m, now, this.pages) : null, purse = owners[wallet ? you : links[you] ?? you], began = purse && !purse.been || wallet && owners[wallet]
-    if (began || !home || !BEGINS.has(m.do)) return this.answers(you, m, name, now, wallet)
+    if (began || !home || !BEGINS.has(m.do)) return this.answers(you, m, name, now, wallet, home)
     const day = this.purses.get(home) ?? { n: 0, at: now }
     if (day.n >= PURSES) return this.says(you, m.do, 'purses')
-    const answer = this.answers(you, m, name, now, wallet)
+    const answer = this.answers(you, m, name, now, wallet, home)
     if (answer.done) { day.n++; this.purses.set(home, day) }
     return answer
   }
-  answers(you, m, name, now, wallet) {
+  answers(you, m, name, now, wallet, home) {
     name = plain(name)
     const id = this.book.links[you] ?? you
-    if (DOES.has(m.do)) return this.says(you, m.do, this.book.does(id, name, m, now))
+    if (this.deeds && (m.do === 'paper' || m.do === 'send')) return this.trades(you, m, name, home)
+    if (DOES.has(m.do)) return this.says(you, m.do, this.deeds ? 'nonsense' : this.book.does(id, name, m, now))
     if (m.do === 'part') return this.takes(you, m, now)
     if (m.do === 'build') return this.builds(you, id, name, m)
     if (m.do === 'pack' || m.do === 'clear') return this.says(you, m.do, this.book.clear(id, name, m, now))
@@ -81,20 +85,30 @@ export class Office {
     if (m.do === 'go') { const s = plot(m.plot) && this.book.at(m.plot, now); return s && (s.owner === id || s.guest === id) ? { done: 'go' } : { no: 'not yours' } }
     return this.says(you)
   }
+  // Land on Solana: first a paper for the wallet to sign, then the signed one. How it ends stands in the book a while later.
+  async trades(you, m, name, home) {
+    const wallet = this.book.links[you]
+    if (!wallet) return this.says(you, m.do, 'no wallet')
+    if (m.do === 'paper') return this.deeds.paper(wallet, m.ask, home)
+    this.book.knows(wallet, name)
+    const no = this.deeds.send(wallet, m.tx)
+    return { ...this.says(you, m.do, no), ...!no && { sent: 1 } }
+  }
   says(you, done, no) {
     if (done && !no) { this.log('land', done); this.keeps(); this.tidies(STANDS.has(done)) }
-    return { ...no ? { no } : done && { done }, book: { ...this.book.shows(this.book.links[you] ?? you, this.clock()), you } }
+    return { ...no ? { no } : done && { done }, book: { ...this.book.shows(this.book.links[you] ?? you, this.clock()), you, ...this.deeds && { chain: this.deeds.shows(this.book.links[you]) } } }
   }
   // Land that has changed hands, or whose rent is over, is cleared for whoever comes next.
   tidies(changed = false) {
     for (const [home, { at }] of this.purses) if (this.clock() - at > DAY) this.purses.delete(home)
     this.numbers.tidies(this.clock())
-    const seen = this.book.tidies(this.clock()), held = this.held().join()
+    // While nobody knows what Solana says nothing is packed away.
+    const when = !this.deeds ? this.clock() : this.deeds.known ? this.deeds.when : null, seen = when === null ? new Set() : this.book.tidies(when), held = String(this.held())
     if (seen.size) this.keeps()
     if (changed || seen.size || held !== this.told) { this.told = held; this.stands() }
   }
-  // The plots that somebody owns or rents: rides left there stay (src/game/keepers.js).
-  held() { const now = this.clock(); return Object.keys(this.book.plots).filter(id => { const s = this.book.at(id, now); return s.guest || s.owner !== HOUSE }).sort() }
+  // The plots that somebody owns or rents: rides left there stay (src/game/keepers.js). Null: nobody knows yet.
+  held() { const now = this.deeds ? this.deeds.when : this.clock(); return now === null ? null : PLOTS.map(p => p.id).filter(id => { const s = this.book.at(id, now); return s.guest || s.owner !== HOUSE }).sort() }
   // One part of a list of pieces, until all of them are there.
   takes(you, { i, of, text }, now) {
     for (const [k, p] of this.parts) if (now - p.at > WAITS) this.parts.delete(k)
@@ -107,6 +121,7 @@ export class Office {
   }
   // Builds what came in parts, or, without parts, moves what is there. The office reads every piece itself: what a page says it costs is only compared.
   async builds(you, id, name, m) {
+    if (this.deeds && !this.deeds.near) return this.says(you, 'build', 'not known')
     const kept = this.parts.get(you), read = async text => weigh(await unfold(text), [1e3, 1e3, 1e3])
     this.parts.delete(you)
     let made = null, old = null
@@ -130,7 +145,7 @@ export class Office {
   news(sent) {
     const of = this.book.built(), plots = {}
     for (const id of new Set([...Object.keys(sent), ...Object.keys(of)])) if (sent[id] !== of[id]) { plots[id] = this.book.standing(id); if (of[id]) sent[id] = of[id]; else delete sent[id] }
-    const held = this.held(); this.told = held.join()
+    const held = this.held(); this.told = String(held)
     return { of, plots, held }
   }
   // Takes a work away that should not stand there, without a word about money.
@@ -144,5 +159,5 @@ export class Office {
   }
   text() { const { n, owners, plots, deeds, links, works } = this.book; return JSON.stringify({ n, owners, plots, deeds, links, works }) + '\n' }
   // For the health page: how many plots are in which list.
-  counts() { const all = this.book.archive(this.clock()); return { kept: !!this.file, saved: this.saves.all.size, deeds: this.book.n, game: all.B.length, players: all.C.length, taken: all.D.length, works: Object.keys(this.book.works).length } }
+  counts() { const all = this.book.archive(this.clock()); return { kept: !!this.file, saved: this.saves.all.size, deeds: this.book.n, game: all.B.length, players: all.C.length, taken: all.D.length, works: Object.keys(this.book.works).length, ...this.watches && { chain: this.watches.health() } } }
 }

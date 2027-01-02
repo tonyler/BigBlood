@@ -1,5 +1,6 @@
 import { createPublicKey, randomBytes, verify } from 'node:crypto'
-import { bytes, isAddress, letter, unbase58 } from '../src/game/chain.js'
+import { bytes, isAddress, unbase58 } from '../src/game/chain.js'
+import { letter } from '../src/game/letter.js'
 
 // Whether a wallet really signed. The referee has no key of any wallet and pays nothing.
 const HEAD = Buffer.from('302a300506032b6570032100', 'hex')       // what an Ed25519 key is wrapped in for Node
@@ -9,13 +10,18 @@ const weak = key => { const k = Buffer.from(key); k[31] &= 127; return WEAK.has(
 // `pages`: where the game may run; none given: only on this computer.
 const ours = (page, pages) => pages.length ? pages.includes(page) : ['localhost', '127.0.0.1'].includes(new URL(page).hostname) && new URL(page).origin === page
 
+// Did the wallet at this address sign just that?
+export function agreed(address, message, signature) {
+  try {
+    const key = unbase58(address)
+    return signature.length === 64 && !weak(key) && verify(null, message, createPublicKey({ key: Buffer.concat([HEAD, key]), format: 'der', type: 'spki' }), signature)
+  } catch { return false }
+}
 // Does the letter come from this wallet, with the number drawn for it, for a page of ours, and is it fresh? Then its address, or else null.
 export function signed({ address, signature, at, page, once }, now, pages = []) {
   try {
     if (!Number.isInteger(at) || Math.abs(now - at) > 600 || typeof page !== 'string' || !ours(page, pages) || !isAddress(address)) return null
-    const key = unbase58(address), s = bytes(signature)
-    if (s.length !== 64 || weak(key)) return null
-    return verify(null, Buffer.from(letter({ page, address, once, at })), createPublicKey({ key: Buffer.concat([HEAD, key]), format: 'der', type: 'spki' }), s) ? address : null
+    return agreed(address, Buffer.from(letter({ page, address, once, at })), bytes(signature)) ? address : null
   } catch { return null }
 }
 

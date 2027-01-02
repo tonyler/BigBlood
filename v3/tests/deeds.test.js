@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, createPublicKey, createPrivateKey } from 'node:crypto'
-import { base58, base64, unbase58 } from '../src/game/chain.js'
+import { BUDGET, base58, base64, tip, unbase58 } from '../src/game/chain.js'
 import { PLOTS } from '../src/world/plots.js'
 import { PROGRAM_DATA as CUP_DATA, PROGRAM as CUP, SYSTEM, findAt, readTransaction, signers, transaction } from '../src/game/pot.js'
 import * as deeds from '../src/game/deeds.js'
@@ -128,7 +128,7 @@ test('the referee passes on one deed of a player and nothing else', () => {
   assert.deepEqual(read(steps.offer), { do: 'offer', who: ANN, at, turn: 9, sale: 0, rent: RENT, blockhash: HASH }); assert.deepEqual(read(steps.give), { do: 'give', who: ANN, at, turn: 4, to: CLEO, blockhash: HASH })
   // A wallet may say how much work it is, and order the addresses in its own way.
   const budget = { program: 'ComputeBudget111111111111111111111111111111', keys: [], data: Uint8Array.from([2, 64, 13, 3, 0]) }
-  assert.equal(read([budget, budget, steps.buy]).do, 'buy')
+  assert.equal(read([budget, steps.buy]).do, 'buy')
   const tx = wrap(steps.buy, ANN), other = tx.slice(), swap = 65 + 4 + 32; other.copyWithin(swap, swap + 32, swap + 64); other.set(tx.subarray(swap, swap + 32), swap + 32)
   const keys = readTransaction(tx).keys.map(k => k.address), i = tx.length - 24 - 1 - 5; assert.deepEqual([...tx.subarray(i, i + 5)], ['DnTCYcAA2JRV6e3HxcbmSP59snQsij6XM2Fhz4aDAXBK', at, ANN, TREASURY, SYSTEM].map(a => keys.indexOf(a)))
   for (let k = i; k < i + 5; k++) other[k] = { 1: 2, 2: 1 }[tx[k]] ?? tx[k]
@@ -141,6 +141,35 @@ test('the referee passes on one deed of a player and nothing else', () => {
   assert.equal(read([{ ...budget, keys: [{ address: CLEO, signs: false, writes: true }] }, steps.buy]), null)
   for (const x of [null, '', new Uint8Array(0), tx.slice(0, -1), Uint8Array.from([...tx, 0]), new Uint8Array(2000)]) assert.equal(deeds.readDeed(x), null)
   assert.deepEqual(signers(tx), [ANN])
+})
+
+test('what a wallet adds: one limit, one tip, and never more than 0.0001 SOL', () => {
+  const says = (kind, n, size = kind === 3 ? 8 : 4, keys = []) => ({ program: BUDGET, keys, data: Uint8Array.from([kind, ...new Uint8Array(new BigUint64Array([BigInt(n)]).buffer)].slice(0, size + 1)) }), limit = n => says(2, n), price = n => says(3, n), step = STEPS.buy
+  for (const [steps, sum] of [[[step], 0], [[step, step, step], 0], [[limit(2e5), step], 0], [[limit(4e4), step], 0], [[price(0), step], 0], [[limit(2e5), price(5e5), step], 1e5], [[step, price(5e5), limit(2e5)], 1e5], [[limit(4e4), price(25e5), step], 1e5], [[limit(0), price(2 ** 50), step], 0], [[limit(1), price(1), step], 1],
+    // Without a limit it is so many units for each step, and some for the one that says it.
+    [[price(1e6 * 1e5 / 203000 | 0), step], 1e5], [[price(1e5), step, step, step], 60300], [[price(5e4), ...Array(9).fill(step)], 7e4]]) assert.equal(tip(steps), sum)
+  for (const steps of [[limit(2e5 + 1), step], [limit(2 ** 32 - 1), step], [limit(2e5), price(500001), step], [price(492612), step], [price(2n ** 64n - 1n), step], [limit(4e4), limit(4e4), step], [price(1), price(1), step], [says(0, 1), step], [says(1, 262144), step], [says(4, 1), step], [says(255, 1), step],
+    [says(2, 1, 3), step], [says(2, 1, 5), step], [says(3, 1, 4), step], [{ ...limit(1), data: new Uint8Array(0) }, step], [says(2, 1, 4, [{ address: CLEO, signs: false, writes: false }]), step]]) { assert.equal(tip(steps), null); assert.equal(deeds.readDeed(wrap(steps, ANN)), null) }
+  assert.equal(deeds.readDeed(wrap([limit(4e4), price(25e5), step], ANN)).do, 'buy')
+})
+
+test('a wallet is only shown what the player asked for, and only that is taken back from it', () => {
+  const limit = { program: BUDGET, keys: [], data: Uint8Array.from([2, 64, 13, 3, 0]) }, high = { ...limit, data: Uint8Array.from([3, 0, 0, 0, 1, 0, 0, 0, 0]) }
+  const all = {
+    buy: [say.buy({ buyer: ANN, at, seller: BEN, turn: 9, most: 1e9 }), { most: 1e9 }, { most: 1e9 - 1 }], rent: [say.rent({ buyer: ANN, at, seller: BEN, turn: 9, days: 2, most: 1e7 }), { days: 2, most: 1e7 }, { most: 5e6 }, { days: 3 }, { days: '2' }],
+    offer: [say.offer({ owner: ANN, at, turn: 9, sale: 0, rent: 5e6 }), { sale: 0, rent: 5e6 }, { sale: 5e6 }, { rent: 0 }, { sale: null }], give: [say.give({ owner: ANN, at, turn: 9, to: CLEO }), { to: CLEO }, { to: BEN }, { to: undefined }],
+  }
+  for (const [does, [step, more, ...others]] of Object.entries(all)) {
+    const wanted = { do: does, who: ANN, at, turn: 9, ...more }, tx = wrap(step, ANN); assert.deepEqual(deeds.deedToSign(tx, wanted), deeds.readDeed(tx)); assert.deepEqual(deeds.deedSigned(tx, wanted), deeds.readDeed(tx))
+    for (const other of [{ do: 'x' }, { do: does === 'buy' ? 'rent' : 'buy' }, { who: BEN }, { at: BEN }, { turn: 8 }, { turn: '9' }, ...others]) for (const reads of [deeds.deedToSign, deeds.deedSigned]) assert.equal(reads(tx, { ...wanted, ...other }), null, does + JSON.stringify(other))
+    // A word about the work is the wallet's own, so it can not be there before.
+    assert.equal(deeds.deedToSign(wrap([limit, step], ANN), wanted), null); assert.equal(deeds.deedSigned(wrap([limit, step], ANN), wanted).do, does); assert.equal(deeds.deedSigned(wrap([limit, high, step], ANN), wanted), null)
+    for (const bad of [null, undefined, {}]) assert.equal(deeds.deedToSign(tx, bad), null); assert.equal(deeds.deedToSign(tx.slice(1), wanted), null); assert.equal(deeds.deedToSign(null, wanted), null)
+  }
+})
+
+test('the admin and the purse of the game are two wallets', () => {
+  const all = { admin: ADMIN, at, treasury: TREASURY, turn: 0, to: ANN }; assert.equal(deeds.handOver(all).length, 3); assert.throws(() => deeds.handOver({ ...all, treasury: ADMIN }), /the same/)
 })
 
 test('refusals and prices in words', () => {
