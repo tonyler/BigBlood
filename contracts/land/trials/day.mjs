@@ -22,7 +22,8 @@ ok('money for everybody', await does([admin], ...[ann, bob, cat, treasury].map(p
 assert.equal((await new Registry({ chain: new Solana({ rpc: url }), ids }).look()).known, false)
 const registry = new Registry({ chain: new Solana({ rpc: url, fetch: passes }), ids })
 
-no('a stranger sets the book up', await does([ann], say.initialize({ admin: ann.at, treasury: ann.at })), 'not allowed')
+no('a stranger sets the book up', await does([ann], say.initialize({ admin: ann.at, treasury: treasury.at })), 'not allowed')
+no('the admin is the purse too', await does([admin], say.initialize({ admin: admin.at, treasury: admin.at })), 'no wallet')
 ok('the book is set up', await does([admin], say.initialize({ admin: admin.at, treasury: treasury.at })))
 assert.ok(await does([admin], say.initialize({ admin: admin.at, treasury: treasury.at })), 'twice')
 ok('three plots in one transaction', await does([admin], ...ids.slice(0, 3).map(id => say.make({ admin: admin.at, at: at[id], id, sale: 2e8, rent: 4e6 }))))
@@ -30,6 +31,8 @@ no('a stranger makes a plot', await does([ann], say.make({ admin: ann.at, at: at
 const book = readBook((await ask('getAccountInfo', BOOK, { encoding: 'base64', commitment: 'confirmed' })).value)
 assert.deepEqual(book, { paused: false, admin: admin.at, offeredTo: null, treasury: treasury.at })
 
+// The registry begins with what is settled for good, and that takes some seconds.
+for (let i = 0; i < 90; i++) { const { value } = await ask('getMultipleAccounts', [BOOK, ...ids.slice(0, 3).map(id => at[id])], { encoding: 'base64', commitment: 'finalized' }); if (value.every(Boolean)) break; await new Promise(r => setTimeout(r, 1000)) }
 const land = async id => { const p = await registry.fresh(); assert.ok(p, registry.why); return p.plots[id] }
 // What a player does: paper, signature, and the referee looks at it before it goes out.
 const paper = async (who, a) => { const p = await registry.paper(who.at, a); assert.equal(typeof p, 'object', `${a.do}: ${p} ${registry.why}`); return p }
