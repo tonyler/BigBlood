@@ -26,7 +26,7 @@
     "landmarkMetres": 25,
     "waterMetres": 20,
     "betweenPlotsMetres": 4,
-    "price": "In tokens: what the game asks for a plot while it still belongs to it, and what a day of rent costs. Set by hand; docs/zoning/build.mjs does not change it."
+    "price": "In thousandths of a test SOL: what the game asks for a plot while it still belongs to it, and what a day of rent costs. Set by hand; docs/zoning/build.mjs does not change it."
   },
   "zones": {
     "residential": {
