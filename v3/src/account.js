@@ -106,7 +106,7 @@ export class Account {
     const one = (text, act, className, k) => { const b = button(text, act, className, k); b.disabled = !!this.busy; return b }
     root.replaceChildren()
     if (!address) {
-      root.append(el('p', '', 'Playing is free and needs no wallet, a name is enough.'), el('p', '', 'With a wallet your land, your looks and the place where you stopped are there again on every device. Connecting costs nothing and moves nothing.'))
+      root.append(el('p', 'free', 'Playing is free and needs no wallet, a name is enough.'), el('p', '', 'With a wallet your land, your looks and the place where you stopped are there again on every device. Connecting costs nothing and moves nothing.'))
       this.picks(one)
     } else {
       const title = el('h3', '', short(address)); title.title = address; root.append(title)
