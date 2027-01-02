@@ -30,7 +30,7 @@ export class Round {
     w.x += x; w.z += z
     // The feet did not run that far, see `borne`; and between two ticks it is shown on the way from one to the next.
     w.borne[0] += x; w.borne[1] += z
-    for (const p of [w.was, w.true, w.shown, w.dive?.at, watch.mid, ride?.goal, ride?.reach]) if (p) { p[0] += x; p[2] += z }
+    for (const p of [w.was, w.true, w.shown, w.dive?.at, ride?.goal, ride?.reach]) if (p) { p[0] += x; p[2] += z }
     for (let j = 0; j < 6; j++) { w.tracks[j * 4] += x; w.tracks[j * 4 + 1] += z }
     if (watch.was) { watch.was.x += x; watch.was.z += z }
     if (ride?.car) move(ride.car, x, z)

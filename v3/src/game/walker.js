@@ -124,7 +124,7 @@ export class Walker {
       PLACE.forEach((p, i) => { real[i] = this[p]; this[p] = was[i] + (real[i] - was[i]) * k })
       this.shown = PLACE.map(p => this[p])
     }
-    this.eye = this.foot + (this.ride ? 0.82 - (this.ride.car?.cab ? 0.07 : 0.17) * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
+    this.eye = this.foot + (this.ride ? 0.82 - (this.ride.car?.cab ? 0.07 : this.ride.car?.wings || this.ride.car?.mail ? 0.03 : 0.17) * (this.ride.sat ?? 1) : 0.82) - 0.27 * Math.max(this.low * (1 - this.swim), this.slide) - this.jerk
   }
 
   // One whole tick. The referee on a server does the very same, see server/judge.js.

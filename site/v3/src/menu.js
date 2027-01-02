@@ -24,7 +24,7 @@ const DEEDS = [
   ['On foot', [['move', 'Walk, swim'], ['look', 'Look around'], ['sprint', 'Run', '', 'or tap W twice'], ['jump', 'Jump'], ['jump', 'In the air: dive, or open the parachute'], ['crouch', 'Crouch, slide on snow'], ['auto', 'Keep walking']]],
   ['Things', [['interact', 'Pick up, sit, talk, get in or out'], ['use', 'Use what you hold'], ['throw', 'Throw, harder when held'], ['drop', 'Put it down'], ['slots', 'Choose from the backpack'], ['unpack', 'Take off backpack or parachute']]],
   ['At the wheel', [['turn', 'Steer'], ['gas', 'Drive, brake, reverse'], ['horn', 'Horn, in a car or a boat'], ['boost', 'Faster, in a plane or a Fetch Cup buggy']]],
-  ['You and others', [['view', 'See yourself, or through your own eyes'], ['dance', 'Dance'], ['voice', 'Voice chat'], ['paw', 'Raise a paw in the Town Howl'], ['sound', 'Game sound'], ['menu', 'This menu']]]
+  ['You and others', [['dance', 'Dance'], ['voice', 'Voice chat'], ['paw', 'Raise a paw in the Town Howl'], ['sound', 'Game sound'], ['menu', 'This menu']]]
 ]
 const THUMBS = [
   ['On foot', [['ring', 'Left thumb walks. Further out is faster; up to the lock keeps running'], ['look', 'Right thumb looks around, also while it holds a button'], ['jump', 'Jump. In the air: dive, or open the parachute'], ['low', 'Crouch, or slide on snow. Tap to stay low'], ['use', 'Whatever is near: pick up, sit, talk, get in']]],
@@ -41,8 +41,8 @@ const SHEETS = { wallet: 'Your wallet', people: 'Players and voice', options: 'O
 export class Menu {
   // `ways`: what else can be done right now, as [words, deed]; `people` the list of who is here, `voice` the microphone; `exit` leads back to the title;
   // `account`: the wallet and its sheet, see account.js.
-  constructor(root, { close, change, view, behind, sound, silent, exit, people, voice, ways = () => [], account }) {
-    Object.assign(this, { root, close, change, view, behind, sound, silent, exit, people, voice, ways, account })
+  constructor(root, { close, change, sound, silent, exit, people, voice, ways = () => [], account }) {
+    Object.assign(this, { root, close, change, sound, silent, exit, people, voice, ways, account })
     this.set = sane(read()); this.tab = device.by; this.open = false; this.sheet = ''
     const head = el('header'), back = this.back = el('button', '', 'Back'), tabs = this.tabs = el('div', 'tabs')
     this.title = el('h2')
@@ -152,7 +152,6 @@ export class Menu {
     check('Invert up and down', set.flip, v => this.save('flip', v))
     if (tab === 'pad') check('Vibration', set.shake, v => this.save('shake', v))
     own.append(el('h3', '', 'Picture and sound'))
-    check('See yourself from behind', this.behind(), this.view)
     if (document.fullscreenEnabled) check('Full screen', !!document.fullscreenElement, on => { (on ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen())?.catch?.(() => {}) })
     check('Game sound', !this.silent(), this.sound)
     check('Voices of dogs nearby', set.near, v => this.save('near', v))

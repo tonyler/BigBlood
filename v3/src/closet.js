@@ -47,12 +47,11 @@ const PLAIN = [0.3, 0.58], FACE = [1, 0.84]
 export class Closet {
   // `wear` is called with every new look, `close` when the player is done, `turns(from)` when the dog shall be seen from
   // the front, 0, or from behind, 1.
-  constructor(panel, moves, { wear, close, behind, turns = () => {}, preview = () => {} }) {
+  constructor(panel, moves, { wear, close, turns = () => {}, preview = () => {} }) {
     this.panel = panel; this.row = moves; this.wear = wear; this.turns = turns; this.preview = preview
     // `wish` is what the player chose and what is kept; `look` is that without special pieces the wallet does not have, or not yet.
     this.wish = tidy(read('sunvale.look')); this.look = without(this.wish); this.owns = {}; this.tab = TABS[0]; this.move = 'stand'
     this.at = Object.fromEntries(TABS.map(name => [name, placesOf(name)[0]])); this.before = null
-    this.behind = !!read('sunvale.behind')
     const tabs = this.tabs = el('div', 'tabs'), places = this.places = el('div', 'places'), body = this.body = el('div', 'body'), strip = this.strip = el('div', 'strip'), foot = el('div', 'foot')
     tabs.setAttribute('role', 'tablist')
     for (const name of TABS) {
@@ -67,7 +66,6 @@ export class Closet {
     button('Random look', () => this.swap(surprise()))
     // A whole outfit is not lost by one wrong tap.
     this.undo = button('', () => { const { before } = this; if (before) { this.set(before); this.before = null; this.draw() } else this.swap(LOGO) })
-    this.view = button('', () => { this.behind = !this.behind; write('sunvale.behind', this.behind); behind(this.behind); this.draw() })
     button('Done', close, 'done lead')
     panel.append(tabs, places, body, strip, foot)
     for (const [name, [text]] of Object.entries(MOVES)) {
@@ -117,7 +115,6 @@ export class Closet {
     const { look, body, places, strip, place } = this, choice = CHOICES[place]
     for (const b of this.tabs.children) b.setAttribute('aria-selected', b.textContent === this.tab)
     for (const b of this.row.children) b.setAttribute('aria-pressed', b.dataset.move === this.move)
-    this.view.textContent = this.behind ? 'View: from behind' : 'View: own eyes'
     this.undo.textContent = this.before ? 'Undo' : 'Original look'
     const kept = document.activeElement?.dataset?.pick
     const pick = (box, key, word, name, className) => {
