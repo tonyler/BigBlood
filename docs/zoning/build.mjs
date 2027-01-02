@@ -37,7 +37,7 @@ export function text(registry) {
 // What the game itself needs of it, as a file of the game: src/world/plots.js.
 export function forGame(registry) {
   const rows = registry.plots.filter(p => p.status !== 'retired').map(p => `  ${JSON.stringify({ id: p.id, name: p.name, zone: p.zone, at: rect(p), gate: p.access.route.at(-1), floor: p.heightDatumY, high: p.maxBuildingHeight, buy: p.price.buy, day: p.price.day }).replace(/"(\w+)":/g, '$1: ').replace(/,(?=\w+: )/g, ', ').replaceAll('"', "'").replace(/^\{|\}$/g, b => b === '{' ? '{ ' : ' }')}`)
-  return `// Written by docs/zoning/build.mjs from docs/zoning/sunvale.json; change it there. Every plot of land that can\n// have an owner: where it lies (x0, z0, x1, z1), its gate, how high one may build above its floor, and what the\n// game asks for it, to keep or for a day, in tokens. All other land belongs to everybody and is never for sale.\nexport const PLOTS = [\n${rows.join(',\n')}\n]\n`
+  return `// Written by docs/zoning/build.mjs from docs/zoning/sunvale.json; change it there. Every plot of land that can\n// have an owner: where it lies (x0, z0, x1, z1), its gate, how high one may build above its floor, and what the\n// game asks for it, to keep or for a day, in thousandths of a SOL. All other land belongs to everybody and is never for sale.\nexport const PLOTS = [\n${rows.join(',\n')}\n]\n`
 }
 
 // ---- The map ---------------------------------------------------------------------------

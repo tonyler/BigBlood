@@ -77,8 +77,8 @@ and the longest of each; Old Finn in the cabin knows something about all of them
 in the valley. Nothing is sold and nothing is hurt: after a moment in the paw every fish goes back.
 
 **Land.** 26 [plots](zoning/README.md) belong to whoever buys them. One book, kept by the referee, knows of each whether it is public,
-offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, with 1000 play
-tokens for everybody. Next, a contract on Solana's Devnet keeps who owns what, and the game only reads it (owner). In the [Studio](studio.md) owners
+offered by the game, offered by a player, owned or rented. The land office in the village buys, rents and offers, for test SOL. A
+contract on Solana's Devnet keeps who owns what, and the game only reads it (owner). In the [Studio](studio.md) owners
 build whatever they like by telling Claude, with their own key: free shapes, not a fixed kit of walls and roofs (owner).
 
 ## What comes next
@@ -87,7 +87,7 @@ Each one is shipped alone.
 
 1. **Prizes for Cup Nights** (owner): the night itself is there. Next its host can put a prize into a contract on the test network, and the contract pays the winners.
 2. **Still more players.** 40 fit in a valley and about 50 on each core of the server: see [what limits them](multiplayer-limits.md).
-3. **Limits per player** for land, and what tokens can be earned with. Both are open.
+3. **Limits per player** for land. Open.
 
 Ideas for later, none of them assigned: a car for two where one steers and one works the pedals, standing on each
 other's shoulders, a flashlight, a stage and karaoke, text chat, red-rock canyons, an enchanted wood, venues run by players.

@@ -6,11 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as chain from '../src/game/chain.js'
 import { letter } from '../src/game/letter.js'
-import { Book, START } from '../src/game/land.js'
+import { Book, HOUSE } from '../src/game/land.js'
 import { PLOTS } from '../src/world/plots.js'
 import { topAt } from '../src/world/blocks.js'
 import { Numbers, signed } from '../server/chain.js'
-import { Office } from '../server/land.js'
+import { Office, who } from '../server/land.js'
 import { Saves } from '../server/saves.js'
 import { footing } from '../server/places.js'
 import { penned } from '../server/pen.js'
@@ -20,6 +20,9 @@ import { PAGE, wallet } from './wallets.js'
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
 const T = 1.8e9, [one, two] = PLOTS, KEY = n => n.toString(16).padStart(32, '0'), ANN = wallet(1), BEN = wallet(2)
 const desk = (more = {}) => { const o = new Office({ clock: () => o.now, ...more }); o.now = T; return Object.assign(o, { asks: (n, m, name = 'P' + n) => o.hears({ key: KEY(n), ...m }, name), signs: (n, w) => o.asks(n, { do: 'sign', ...w(o.asks(n, { do: 'once' }).once, o.now) }) }) }
+
+// Land somebody had before there was a contract: the only land a book without Solana knows.
+const has = (o, n, id, more = {}) => { o.book.knows(who(KEY(n)), 'P' + n); o.book.plots[id] = { owner: who(KEY(n)), guest: null, until: 0, ...more } }
 
 test('an address is a key of 32 bytes, written as Solana writes it', () => {
   assert.equal(chain.base58(new Uint8Array(32)), '1'.repeat(32)); assert.equal(chain.base58(Buffer.from('Hello World!')), '2NEpo7TZRRrLZSi2U')
@@ -75,34 +78,24 @@ test('asking for numbers without end fills no memory and keeps nobody else out',
 })
 test('land goes along to the wallet, and is there in the next browser', () => {
   const o = desk()
-  o.asks(1, { do: 'buy', plot: one.id, price: one.buy }); assert.equal(o.asks(1, {}).book.wallet, null)
+  has(o, 1, one.id); assert.equal(o.asks(1, {}).book.wallet, null)
   const a = o.signs(1, ANN)
-  assert.equal(a.done, 'sign'); assert.equal(a.book.wallet, ANN.at); assert.equal(a.book.plots[one.id].mine, 1); assert.equal(a.book.tokens, START - one.buy)
-  // A second browser had spent something too. The tokens of the beginning are given only once.
-  o.asks(2, { do: 'rent', plot: two.id, days: 5, price: two.day })
-  const b = o.signs(2, ANN)
-  assert.equal(b.book.tokens, START - one.buy - 5 * two.day); assert.equal(b.book.plots[one.id].mine, 1); assert.equal(b.book.plots[two.id].here, 1)
-  assert.equal(o.asks(1, {}).book.tokens, b.book.tokens)
-  // Whoever signs out has nothing, and nothing is lost. No new beginning either: the wallet has those tokens.
+  assert.equal(a.done, 'sign'); assert.equal(a.book.wallet, ANN.at); assert.equal(a.book.plots[one.id].mine, 1)
+  // A second browser rents something; for the wallet that is one more.
+  has(o, 2, two.id, { owner: HOUSE, guest: who(KEY(2)), until: T + 5 * 86400 })
+  const b = o.signs(2, ANN); assert.equal(b.book.plots[one.id].mine, 1); assert.equal(b.book.plots[two.id].here, 1); assert.equal(o.asks(1, {}).book.plots[two.id].here, 1)
+  // Whoever signs out has nothing, and nothing is lost.
   const c = o.asks(2, { do: 'leave' })
-  assert.equal(c.book.wallet, null); assert.ok(!c.book.plots[one.id].mine); assert.equal(c.book.tokens, 0); assert.equal(o.asks(1, {}).book.plots[one.id].mine, 1)
+  assert.equal(c.book.wallet, null); assert.ok(!c.book.plots[one.id].mine); assert.equal(o.asks(1, {}).book.plots[one.id].mine, 1)
   assert.equal(o.asks(3, { do: 'sign', ...ANN('somebody', T) }).no, 'old letter')
-  // It all lasts, also for a book from the time when land was paid for on another network.
-  const again = Book.from({ ...JSON.parse(o.text()), orders: {} }); assert.deepEqual(again.links, o.book.links); assert.equal(again.at(one.id, T).owner, ANN.at)
+  const again = Book.from(JSON.parse(o.text())); assert.deepEqual(again.links, o.book.links); assert.equal(again.at(one.id, T).owner, ANN.at)
   assert.equal(Book.from({ ...JSON.parse(o.text()), links: { x: 'nobody' } }), null)
 })
-test('signing in and out makes no tokens, and nothing bought is for nothing', () => {
-  const o = desk(), all = () => Object.values(o.book.owners).reduce((n, p) => n + p.tokens, 0)
-  o.signs(1, ANN)
-  for (let n = 0; n < 5; n++) { o.asks(1, { do: 'leave' }); assert.equal(o.asks(1, { do: 'buy', plot: two.id, price: two.buy }).no, 'poor'); assert.equal(o.signs(1, ANN).book.tokens, START) }
-  assert.equal(all(), START)
-  // With another wallet it begins as any other does.
-  o.asks(1, { do: 'leave' }); assert.equal(o.signs(1, BEN).book.tokens, START)
-  // Two browsers that have both spent more than half do not fit into one wallet.
-  o.asks(1, { do: 'leave' }); o.book.owners[BEN.at].tokens = 100
-  assert.equal(o.asks(4, { do: 'buy', plot: one.id, price: one.buy }).done, 'buy')
-  const no = o.signs(4, BEN); assert.equal(no.no, 'spent'); assert.equal(no.book.wallet, null); assert.equal(no.book.plots[one.id].mine, 1); assert.equal(no.book.tokens, START - one.buy)
-  assert.ok(Book.from(JSON.parse(o.text())))
+test('nobody has or gets any play money, whatever an old book says', () => {
+  const o = desk(); o.signs(1, ANN); const old = JSON.parse(o.text())
+  old.owners[ANN.at].tokens = 700; old.plots[one.id] = { owner: ANN.at, sale: 400, rent: 5, guest: null, until: 0 }
+  o.book = Book.from(old); assert.ok(!/tokens|sale|"rent"/.test(o.text())); const { book } = o.asks(1, {}); assert.equal(book.tokens, undefined); assert.equal(book.plots[one.id].mine, 1)
+  for (const ask of [{ do: 'buy', plot: two.id, price: two.buy }, { do: 'rent', plot: two.id, days: 1, price: two.day }]) { const a = o.asks(1, ask); assert.equal(a.done, undefined); assert.equal(a.book.plots[two.id], undefined) }
 })
 test('what is kept with a wallet lasts, belongs to it alone, and does not grow without end', () => {
   const folder = mkdtempSync(join(tmpdir(), 'saves-'))
@@ -141,9 +134,9 @@ test('a page cannot say itself what is kept', () => {
   assert.equal(heard(net, a, { do: 'keep', at: [0, 0, 0, 0], look: {} }), null); assert.equal(net.at(a).strikes, 1); assert.equal(o.saves.of(ANN.at)?.at[0] === 0, false)
 })
 test('one goes to one’s own land from anywhere, and to nobody else’s', () => {
-  const [net] = setup(), a = net.page('Rex'); net.run(1); const p = net.at(a)
+  const [net, o] = setup(), a = net.page('Rex'); net.run(1); const p = net.at(a)
   assert.equal(heard(net, a, { do: 'go', plot: one.id }).no, 'not yours'); for (const plot of [null, 'x', 7]) assert.equal(heard(net, a, { do: 'go', plot }).no, 'not yours')
-  heard(net, a, { do: 'buy', plot: one.id, price: one.buy }); assert.equal(heard(net, a, { do: 'go', plot: one.id }).done, 'go'); net.run(1)
+  has(o, 1, one.id); assert.equal(heard(net, a, { do: 'go', plot: one.id }).done, 'go'); net.run(1)
   assert.ok(off(p.w, ...one.gate) < 3); assert.ok(off(a.walker, ...one.gate) < 3, 'its page knows')
   p.game = { home: [0, 0, 0, 0] }; assert.equal(heard(net, a, { do: 'go', plot: one.id }).no, 'not now'); p.game = null
 })

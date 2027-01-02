@@ -4,8 +4,8 @@ import { base64, bytes } from '../src/game/chain.js'
 import { letter } from '../src/game/letter.js'
 import { PLOTS } from '../src/world/plots.js'
 import { Deeds } from '../server/deeds.js'
-import { press } from '../src/game/works.js'
-import { Office } from '../server/land.js'
+import { builds, press, weigh } from '../src/game/works.js'
+import { Office, who } from '../server/land.js'
 import { Registry } from '../server/registry.js'
 import { Solana } from '../server/solana.js'
 import { devnet, purse } from './devnet.js'
@@ -43,4 +43,11 @@ export async function village({ folder = null, seed = null, net, time = 1.8e9, j
   await v.deeds.looks()
   if (joined) for (const who of ['ANN', 'BEN', 'CLEO', 'POOR']) assert.ok(!(await v.joins(who)).no)
   return v
+}
+// For tests that only need something standing there, without any Solana: the plot is the player's as land was before there
+// was a contract, and the building is paid for already.
+export async function raises(o, key, plot, parts, size, name = 'Ada') {
+  const id = who(key), now = o.clock(), made = weigh(parts, size); o.book.knows(id, name); o.book.plots[plot] ??= { owner: id, guest: null, until: 0 }
+  const plan = o.book.plan(id, { plot, at: [0, 0], turn: 0, size, title: 'Hut', price: builds(made.parts) }, { ...made, data: await press(parts) }, null, now); assert.ok(plan.work, plan)
+  o.book.orders.paid = { ...plan.work, sum: plan.sum, time: now, once: 'x' }; const work = o.book.paid('paid', now); o.tidies(true); return work
 }

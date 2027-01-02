@@ -10,6 +10,7 @@ import { MOST, beds, builds, fits, lay, lot, press, raise, stands, triangles, un
 import { Kit, Plan } from '../src/world/kit.js'
 import { Blocks, topAt } from '../src/world/blocks.js'
 import { PLOTS } from '../src/world/plots.js'
+import { devnet } from './devnet.js'
 import { ANN, BEN, village } from './village.js'
 
 const P = PLOTS[0]
@@ -157,13 +158,13 @@ test('one person builds only so much, and a plot holds only so much', async () =
 test('what was paid for stands, whatever happens on the way', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'works-'))
   try {
-    let v = await village({ folder }); const ask = { title: 'Hut', size: SIZE, price: cost, parts: HUT }
+    let v; const net = await devnet({ clock: () => v?.time ?? 1.8e9, rich: [ANN.at, BEN.at] }); v = await village({ folder, net }); const ask = { title: 'Hut', size: SIZE, price: cost, parts: HUT }
     await v.trades('ANN', { do: 'buy', plot: HOME, price: P.buy * 1e6 })
     // Written down before it is sent, so a new start finds what the old one was waiting for.
     v.net.holds = true; let a = await v.orders('ANN', ask); assert.equal(a.paper.sum, cost); assert.match(a.once, /^[0-9a-f]{32}$/); assert.equal((await v.signs('ANN', a.paper)).no, undefined); while (!v.net.queue.length) await new Promise(r => setImmediate(r))
     assert.equal(Object.keys(JSON.parse(readFileSync(join(folder, 'land.json'))).orders).length, 1)
     assert.equal((await v.orders('ANN', ask)).no, 'writing', 'one after the other')
-    v.net.time = v.time; const { net } = v; v = await village({ folder, net, joined: false }); net.holds = false; net.runs()
+    net.time = v.time; v = await village({ folder, net, joined: false }); net.holds = false; net.runs()
     await v.later(20); await v.office.settles(); assert.equal(v.office.book.on(HOME).length, 1); assert.deepEqual(v.office.book.orders, {}); assert.equal((await works(v, 'ANN'))[0].title, 'Hut')
     // The land is sold in the meantime: it waits in the store.
     await v.later(70); net.holds = true; a = await v.orders('ANN', { ...ask, at: [1, 0] }); await v.signs('ANN', a.paper);

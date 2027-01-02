@@ -184,8 +184,8 @@ stayed one to four seconds **behind for good**; what is more than a second too l
    one of them only listens. Muting is done on one's own side.
    Whoever does not want that switches off "Voices of dogs nearby" in the menu: the referee then sends nobody to them, and
    the Town Howl, which goes through the server, still works.
-9. **New tokens for a new browser.** The land office gives them to ten new owners from one address in a day. With many
-   addresses one person still gets more; that ends only when a wallet is what counts.
+9. **Many wallets.** The land office takes ten new ones from one address in a day, so that nobody fills its book. Nothing is given
+   away for a new one: everything is paid for on Solana.
 10. **Nobody from outside has tried to break it yet.** Before money hangs on a result: accounts, recordings,
    a server of its own and a paid attack by strangers.
 

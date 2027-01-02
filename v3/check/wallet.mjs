@@ -61,7 +61,7 @@ try {
   // Somebody plays, owns land, and connects in the menu.
   await again(true); await plays('Rex')
   const plot = PLOTS.find(q => q.name === 'East Gate 3'), other = PLOTS.find(q => q.name === 'East Gate 4')
-  await p.run(`s.land.show('${plot.id}')`); await p.until('return !!s.land.book', 30, 'the book'); await p.run(`const b=s.land;await b.wants({do:'buy',plot:'${plot.id}',price:b.state(b.plot).sale});b.hide()`)
+  await p.run(`s.land.show('${plot.id}')`); await p.until('return !!s.land.book', 30, 'the book'); office.book.plots[plot.id] = { owner: await p.run('return s.land.book.you'), guest: null, until: 0 }; await p.run('await s.land.wants({});s.land.hide()')
   await p.run('sheet()'); await wait(300); await shot('3-menu'); await p.run('window.__no=true;press("Connect Phantom")'); await says('You said no')
   await p.run('window.__no=false;const l=s.land,send=l.send;l.send=m=>{if(m.do==="sign")window.__signed={...m};send(m)};press("Connect Phantom")'); await says('Connected'); await shot('4-connected')
   must(await p.run('return __letter').then(t => t.includes(ME) && !/transaction|approve/i.test(t)), 'it signed a letter, no payment'); must(office.book.at(plot.id, office.clock()).owner === ME, 'the land is the wallet’s')

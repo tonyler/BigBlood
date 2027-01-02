@@ -179,7 +179,7 @@ test('many who ask at once are one question, and fresh means asked after that', 
 test('a paper to sign is made from a fresh look and says just what was shown', async () => {
   const c = chain(), buy = { plot: HOME, do: 'buy', price: 25e7, turn: 0 }; await c.reg.look()
   const p = await c.reg.paper(BEN, buy); assert.deepEqual({ ...p, tx: 0 }, { tx: 0, sum: 25e7, to: TREASURY, turn: 0, until: 9 })
-  assert.deepEqual(readDeed(bytes(p.tx)), { do: 'buy', who: BEN, at: AT[HOME], turn: 0, seller: TREASURY, most: 25e7, blockhash: HASH })
+  assert.deepEqual(readDeed(bytes(p.tx)), { do: 'buy', who: BEN, at: AT[HOME], turn: 0, seller: TREASURY, purse: TREASURY, most: 25e7, blockhash: HASH })
   assert.equal(readDeed(bytes((await c.reg.paper(ANN, { plot: SHOP, do: 'give', to: BEN, turn: 4 })).tx)).to, BEN); assert.equal((await c.reg.paper(BEN, { plot: SHOP, do: 'rent', days: 2, price: 5e6, turn: 4 })).sum, 1e7)
   const no = async (who, ask, why) => assert.equal(await c.reg.paper(who, ask), why)
   await no(CLEO, buy, 'poor'); c.lies[CLEO] = purse(25e7 + 999999); await no(CLEO, buy, 'poor'); const give = { plot: SHOP, do: 'give', to: CLEO, turn: 4 }

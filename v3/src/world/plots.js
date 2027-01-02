@@ -1,6 +1,6 @@
 // Written by docs/zoning/build.mjs from docs/zoning/sunvale.json; change it there. Every plot of land that can
 // have an owner: where it lies (x0, z0, x1, z1), its gate, how high one may build above its floor, and what the
-// game asks for it, to keep or for a day, in tokens. All other land belongs to everybody and is never for sale.
+// game asks for it, to keep or for a day, in thousandths of a SOL. All other land belongs to everybody and is never for sale.
 export const PLOTS = [
   { id: 'sunvale-r-003', name: 'Village 3', zone: 'residential', at: [-70,130,-54,146], gate: [-62,130], floor: 1.13, high: 6, buy: 380, day: 8 },
   { id: 'sunvale-r-004', name: 'East Gate 1', zone: 'residential', at: [312,50,328,66], gate: [328,58], floor: 4.64, high: 8, buy: 200, day: 4 },
