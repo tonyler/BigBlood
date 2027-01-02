@@ -18,7 +18,7 @@ const SAYS = {
   'no devnet': 'This wallet cannot use Devnet. In Phantom, switch on Testnet mode: Settings, Developer.', 'no pay': 'This wallet cannot sign for land. Try another one.'
 }
 const LOOKS = `#land .test{color:var(--soft);font-size:15px}#land .deal a{color:inherit;font-weight:700}
-#land .price{display:flex;align-items:center;gap:8px;font-weight:700}#land .price span:first-child{flex:0 0 68px}#land .price input{flex:1;width:0;min-width:76px}#land .price span:last-child{flex:0 1 62px}
+#land .price{display:flex;align-items:center;gap:8px;font-weight:700}#land .price span:first-child{flex:0 0 88px}#land .price input{flex:1;width:0;min-width:0}
 #land .deal input{box-sizing:border-box;min-height:42px;padding:0 10px;border:1.5px solid var(--ink);border-radius:8px;background:#fffdf6;color:var(--ink);font:600 16px/1.2 var(--text)}#land .deal input[aria-invalid=true]{border-color:#a33a24}
 #land .whole{padding:9px 11px;border-radius:8px;background:#fffaf0;border:1.5px solid var(--line);font:600 15px/1.45 ui-monospace,monospace;overflow-wrap:anywhere}`
 

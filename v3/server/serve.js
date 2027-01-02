@@ -7,7 +7,9 @@ import { SPEAKS } from '../src/game/steps.js'
 import { STAMP } from '../src/game/stamp.js'
 import { RULES } from './judge.js'
 import { CLOSES, HOME, LIMITS, rooms } from './rooms.js'
-import { Office } from './land.js'
+import { Office, who } from './land.js'
+import { opens as prizesOf } from './prizes.js'
+import { Solana } from './solana.js'
 
 // Written beside it by update.sh, which asks for it afterwards: is it the new one that answers?
 const VERSION = (() => { try { return readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim() } catch { return null } })()
@@ -15,9 +17,11 @@ const VERSION = (() => { try { return readFileSync(new URL('../VERSION', import.
 // The referee on a wire: node server/serve.js. It listens on this computer only, unless HOST says otherwise.
 export { CLOSES, LIMITS }
 const { max, min } = Math
+// What a valley asks at the door: about land, or about the prizes of its Cup Night (cup.js), if there are any here (prizes.js).
+const asks = (office, prizes) => ({ hears: (m, name, home) => m.t !== 'prize' ? office.hears(m, name, home) : prizes ? prizes.hears(m, name, home) : { no: 'off' }, news: sent => office.news(sent) })
 // The one door to all valleys: who may come in, and into which. `crews`: processes with valleys, this one or others (crews.js).
 // `pages`: the addresses a game may come from. None given: only from this computer.
-export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES.most, hand = null, crews, office }) {
+export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES.most, hand = null, crews, office, prizes = null }) {
   const homes = new Map(), knocks = new Map(), numbers = crews.flatMap(c => c.numbers).sort((a, b) => a - b), crewOf = n => crews.find(c => c.numbers.includes(n))
   const http = createServer((q, a) => {
     // The whole book, for this computer only: update.sh carries it over. A web server in front says for whom it asks.
@@ -29,7 +33,7 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
       a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(away ? '{"away":true}\n' : office.text()); return
     }
     if (q.url !== '/health') { if (hand) hand(q, a); else a.writeHead(404).end(); return }
-    a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: crews.every(c => c.up !== false), version: VERSION, players: numbers.map(n => crewOf(n).size(n)), most, busy: Math.round(max(...crews.map(c => c.busy())) * 100), cores: crews.length, ...office && { land: office.counts() } }))
+    a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: crews.every(c => c.up !== false), version: VERSION, players: numbers.map(n => crewOf(n).size(n)), most, busy: Math.round(max(...crews.map(c => c.busy())) * 100), cores: crews.length, ...office && { land: office.counts() }, prizes: prizes?.counts() ?? { on: false } }))
   })
   const local = origin => { try { return ['localhost', '127.0.0.1'].includes(new URL(origin).hostname) } catch { return false } }
   // Behind a web server on this computer everybody seems to come from here; that server says who it is.
@@ -92,11 +96,11 @@ export function door({ host = '127.0.0.1', port = 8090, pages = [], most = RULES
   return new Promise((yes, no) => { http.once('error', no); http.listen(port, host, () => yes({ port: http.address().port, close: () => { clearInterval(forgets); return new Promise(r => http.close(r)) } })) })
 }
 // Both in one process.
-export async function serve({ slow, valley, log, most, folder, office = new Office({ log }), ...more } = {}) {
-  const crew = rooms({ slow, valley, log, most, folder, office: (m, name, home, answers) => { Promise.resolve(office.hears(m, name, home)).then(answers, e => log?.('trouble', 'land: ' + e.message)) } }), at = await door({ most, office, ...more, crews: [crew] }).catch(e => { crew.close(); throw e }), sent = {}
+export async function serve({ slow, valley, log, most, folder, office = new Office({ log }), prizes = null, ...more } = {}) {
+  const desk = asks(office, prizes), crew = rooms({ slow, valley, log, most, folder, office: (m, name, home, answers) => { Promise.resolve(desk.hears(m, name, home)).then(answers, e => log?.('trouble', `${m.t ?? 'land'}: ${e.message}`)) } }), at = await door({ most, office, prizes, ...more, crews: [crew] }).catch(e => { crew.close(); throw e }), sent = {}
   office.stands = () => crew.stands(office.news(sent))
   await office.stands()
-  return { port: at.port, office, saves: crew.saves, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }
+  return { port: at.port, office, prizes, saves: crew.saves, judges: crew.judges, owns: crew.owns, close: () => { crew.close(); return at.close() } }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // As many processes as the server gives it cores; with one, all is done here.
@@ -106,9 +110,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (!['tokens', 'watch', 'chain'].includes(LAND)) throw Error('LAND is tokens, watch or chain')
   const folder = process.env.STATE_DIRECTORY || null, watches = LAND === 'tokens' ? null : (await import('./deeds.js')).deeds({ rpc: RPC, folder, log })
   const pages = PAGES?.split(',') ?? [], office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds: LAND === 'chain' ? watches : null, watches })
-  const all = cores > 1 && await (await import('./crews.js')).crews(cores, { most, log, office })
+  // One line to Solana for all the desks. Without both prize settings no prizes are offered.
+  const { PRIZES, PRIZES_KEY } = process.env, chain = () => watches?.chain ?? new Solana({ rpc: RPC })
+  const prizes = prizesOf({ program: PRIZES, file: PRIZES_KEY, log, folder, wallet: key => office.book.links[who(key)], chain })
+  const all = cores > 1 && await (await import('./crews.js')).crews(cores, { most, log, office: asks(office, prizes) })
   if (all) office.stands = () => { for (const c of all) c.stands() }
-  const how = { office, host, port: PORT ? +PORT : undefined, most, pages }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log, folder })
-  for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); office.saves.writes(); s.saves?.(); process.exit(0) })
+  const how = { office, prizes, host, port: PORT ? +PORT : undefined, most, pages }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log, folder })
+  for (const end of ['SIGTERM', 'SIGINT']) process.once(end, () => { office.writes(); office.saves.writes(); prizes?.stops(); s.saves?.(); process.exit(0) })
+  prizes?.begins()
   console.log(`The referee listens on port ${s.port}, on ${cores} ${cores > 1 ? 'cores' : 'core'}`)
 }
