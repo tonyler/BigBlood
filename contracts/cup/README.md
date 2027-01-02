@@ -1,0 +1,107 @@
+# The prizes of a Cup Night
+
+A small program for Solana's **Devnet**, with test SOL only. A host locks the whole pot before the evening begins. The game server says who plays and who came where. The program works out the prizes, keeps them until the winners have them, and gives the rest back to the host.
+
+Program: `43GVZJtgcS2i7h8SWggbjQbnYDJSvdyUkoPFqYspYovG` · settings: `D6xikZKeKAqDw9sEci3b9sCyhpt4fxqTnYsR4ZiE4XPU`
+
+It has not been looked at by anybody outside the project. It is not meant for real money.
+
+## An evening
+
+1. **Create.** The host's wallet locks the pot: one to eight prizes, 5 SOL at most together, 0.01 SOL at least each.
+2. **List.** The server adds the players, 40 at most. A player is either a wallet or a *ticket*: a key the browser made for this evening, for people without a wallet.
+3. **Start.** Now the list stands, and the host can no longer take the night back.
+4. **Result.** The server sends places, never sums. With equal places the prizes of the places they cover are shared (1, 1, 3); what cannot be divided stays with the host.
+5. **Wait.** For a few minutes the host can stop a wrong result. That gives the host no money: the server sends a corrected one, or the pot goes back when the night runs out. After three stops the next result stands.
+6. **Pay.** A winning wallet can be paid by anybody, but only to itself. A ticket signs where its prize goes.
+7. **Close.** When everybody has been paid, or the time for it is over, anybody can close the night. The host gets what is left and the deposit of the account.
+
+Whatever goes wrong, no pot needs the server or the admin to get out again: without a result anybody can send it back to the host after its last day, and with one anybody can pay the wallets and close it.
+
+## Who can do what
+
+| Who | Can | Cannot |
+| --- | --- | --- |
+| Host | create, cancel before the start, stop a result three times | change prizes, name winners, get the pot back once a result stands |
+| Server | list players, start, hand in a result, call the evening off | send money to anybody who is not on the list, change prizes |
+| Winner | take the own prize, once, to any ordinary account | take another one |
+| Anybody | pay winning wallets, send back what ran out, close what is done | choose where anything goes |
+| Admin | change the server's key and the limits, stop new nights | touch a pot, stop prizes or ways back |
+| Whoever may upgrade | replace the program, and with it every rule here | |
+
+The limits stand in `program/src/state.rs`; the settings can only be stricter. So whoever holds the upgrade key has to be trusted, which is one more reason for Devnet only.
+
+## Build
+
+Versions: Rust 1.97.1, Agave 4.5.2 (`solana`, `solana-test-validator`), cargo-build-sbf 4.6.0, Anchor 1.2.2 (only for the IDL).
+
+    cd contracts/cup
+    cargo-build-sbf --manifest-path program/Cargo.toml     # target/deploy/sunvale_cup.so
+    anchor idl build -p sunvale_cup                        # if you want the IDL; the game does not need it
+
+The build also writes a key to `target/deploy/sunvale_cup-keypair.json`. **It is not the key of this program**; the real one is kept outside the repository. Nothing that a build writes and no key belongs into the repository.
+
+## Test
+
+Everything runs on your own computer, in a small Solana inside the test. Build first.
+
+    cargo test -p trials
+    EVENINGS=12000 SEED=7 cargo test -p trials --test evenings -- --nocapture
+    cargo clippy --all-targets -- -D warnings
+
+| File in `trials/tests` | What it tries |
+| --- | --- |
+| `rules.rs` | every rule, and the seconds around every time |
+| `who.rs` | every step in every state, signed by everybody else, with every account swapped |
+| `hostile.rs` | people who mean harm |
+| `evenings.rs` | evenings by chance beside a plain model of the rules, to the lamport; from every state a way out |
+| `cost.rs` | size, deposits and computing units |
+| `papers.rs` | writes down the samples for `v3/tests/pot.test.js` (`-- --ignored --nocapture`) |
+
+`trials/evening.mjs` plays one evening against a real validator **on this computer**, through `v3/src/game/pot.js`. It refuses any other address:
+
+    solana-test-validator --bind-address 127.0.0.1 --reset --mint <address of a throwaway key>
+    # deploy as below with http://127.0.0.1:8899, then
+    node trials/evening.mjs http://127.0.0.1:8899 <throwaway key file>
+
+## Deploy
+
+You need the key file of the program (`PROGRAM_KEY`), a wallet file with test SOL (`ADMIN_KEY`), the address of the game server's key (`SERVER`, an address, not a file, and never the admin's own), and the address of a Devnet RPC (`RPC`). Deploying and setting up takes about 1.95 SOL at 6,960 lamports a byte; ask `solana rent 278629 -u $RPC` for today's price. An upgrade needs about the same again for a moment and gives it back.
+
+    solana -u $RPC genesis-hash        # Devnet: EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG
+    solana -u $RPC -k $ADMIN_KEY balance
+    solana-keygen pubkey $PROGRAM_KEY  # must be the program's address from above
+    sha256sum target/deploy/sunvale_cup.so
+
+Then these two **in the same minute**. Only the key that may upgrade the program can set it up, so nobody can come first; but without settings nothing works.
+
+    solana -u $RPC -k $ADMIN_KEY program deploy --use-rpc --program-id $PROGRAM_KEY target/deploy/sunvale_cup.so
+    node admin.mjs $RPC init $SERVER 5 300 7 $ADMIN_KEY        # 5 SOL at most, 300 s to stop, 7 days to take a prize
+
+Look at it:
+
+    solana -u $RPC -k $ADMIN_KEY program show 43GVZJtgcS2i7h8SWggbjQbnYDJSvdyUkoPFqYspYovG
+    node admin.mjs $RPC show
+
+If the deploy breaks off, its money is in a *buffer*: go on with the words it printed, or get it back with `solana -u $RPC -k $ADMIN_KEY program close --buffers`. Those words are a key; do not put them anywhere.
+
+**Later, an admin key of its own.** The new key takes the offer itself, so a typing error locks nobody out. The right to upgrade is handed over separately:
+
+    node admin.mjs $RPC offer <new address> $ADMIN_KEY
+    node admin.mjs $RPC accept $NEW_ADMIN_KEY
+    solana -u $RPC -k $ADMIN_KEY program set-upgrade-authority 43GVZJtgcS2i7h8SWggbjQbnYDJSvdyUkoPFqYspYovG --new-upgrade-authority $NEW_ADMIN_KEY
+
+**If the server's key is lost:** `node admin.mjs $RPC server <new address> $ADMIN_KEY`. The old one is worth nothing from that moment, also for nights that are on. `pause` stops new nights and nothing else. A result can only be stopped by its host, in the time to stop it.
+
+## From JavaScript
+
+Page and server use `v3/src/game/pot.js`, which needs no library; the head of the file says what there is. `chain.mjs` shows how the server signs and sends, `trials/evening.mjs` a whole evening. What to watch:
+
+- **Read the night before you sign for it.** Every step of the server carries `born`, the second in which the night was made, and a result also `stops`. Take both from `readNight`. Then nothing that was signed for one night or one result fits another.
+- **Before the start**, look whether the prizes, `plan` and `until` are what was agreed, and whether `until` leaves time for the evening. Begin to play when the start is confirmed, not when it is sent.
+- **25 players** fit into one transaction. For more, send several.
+- **At most ten winners.** When more are level at the end of the prizes, the server has to decide between them first; the contract refuses such a result.
+- **Taking back and calling off** work from the second after the night was made.
+- **A page signs a claim only through `claimToSign`**, which gives the bytes only if the transaction does this one claim to this one place. A claim must not carry a step for a priority fee: it would be refused too.
+- **If a payment fails though everything looks right**, Solana may have raised the least sum of an account since the night was made. Anybody can send the night the difference; the host gets it back at the end.
+- Do not send SOL to the address of a closed night or of the settings: nobody gets that back.
