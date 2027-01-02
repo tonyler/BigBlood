@@ -110,7 +110,6 @@ pub mod sunvale_building {
         require!(a.stale.is_some() == (record.edition != record.whole), BuildingError::NotOpen);
         if let Some(stale) = &a.stale {
             require!(stale.asset == record.asset && stale.edition == record.edition, BuildingError::NotOpen);
-            returns(stale, a.stale_back.as_ref(), &a.by)?;
         }
         record.edition = record.edition.checked_add(1).ok_or(BuildingError::Sums)?;
         record.paid = record.paid.checked_add(sum).ok_or(BuildingError::Sums)?;
@@ -119,6 +118,8 @@ pub mod sunvale_building {
         a.design.set_inner(Design { version: VERSION, bump: ctx.bumps.design, asset: record.asset, edition: record.edition, payer: by, plan });
         pays(&a.by, &a.purse, &a.office, &a.design, &a.system_program, sum)?;
         shows(&a.config, &a.record, &a.asset, &a.collection, &a.by, &a.system_program, &a.core)?;
+        // Last of all: while other programs are called, what came out of an account they do not see would count as missing.
+        if let Some(stale) = &a.stale { returns(stale, a.stale_back.as_ref(), &a.by)?; }
         told(&a.record, Why::Rebuilt, by, sum);
         Ok(())
     }
