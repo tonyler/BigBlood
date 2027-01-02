@@ -172,12 +172,13 @@ impl<'info> Deal<'info> {
         Ok(())
     }
 
-    /// Nothing when the game itself sells. And nothing when its purse cannot take it, because it is empty and this would not
-    /// open it, or is no wallet any more: what is wrong there never stands between two players.
+    /// The game's part of a deal. When the game itself sells, both parts go to the same purse. It is nothing when that
+    /// purse cannot take it, because it is empty and this would not open it, or is no wallet any more: what is wrong
+    /// there never stands between two players.
     fn fee(&self, sum: u64) -> Result<u64> {
         let fee = sum.checked_mul(FEE).ok_or(LandError::Sums)? / 10_000;
         let takes = self.purse.owner != &crate::ID && !self.purse.executable && self.purse.lamports().saturating_add(fee) >= Rent::get()?.minimum_balance(0);
-        Ok(if takes && self.seller.key() != self.purse.key() { fee } else { 0 })
+        Ok(if takes { fee } else { 0 })
     }
 }
 
