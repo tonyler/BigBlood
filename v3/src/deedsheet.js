@@ -117,9 +117,9 @@ export class Deeds extends Land {
   // The price stands there for everybody; who can do nothing about it at the moment has no button.
   get able() { return this.wallet && this.chain.known }
   shown(go, text) { go.append(el('p', 'held', text)) }
-  // The second word goes to the wallet, and what it says counts.
+  // The second word goes to the wallet, and what it says counts. It holds for what was read: at another price one is asked anew.
   asked(key, word, again, ask, lead) {
-    const on = this.sure === key, b = button(on ? again : word, () => { if (on) this.signs(ask()); else { this.sure = key; this.words = null; this.draw() } }, on || lead ? 'lead' : '', key)
+    const on = this.sure === key + again, b = button(on ? again : word, () => { if (on) this.signs(ask()); else { this.sure = key + again; this.words = null; this.draw() } }, on || lead ? 'lead' : '', key)
     b.disabled = this.busy
     return b
   }

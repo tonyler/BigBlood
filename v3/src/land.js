@@ -195,10 +195,11 @@ export class Land {
     row.append(side('−', ' less', -1), text, side('+', ' more', 1))
     return row
   }
-  // Tokens leave the purse only at the second word.
+  // Tokens leave the purse only at the second word, and it holds for the price that was read.
   deal(key, word, again, what, lead) {
-    const b = button('', () => { if (this.waits) return; if (this.sure !== key) { this.sure = key; this.words = null; this.draw() } else this.asks(what()) }, this.sure === key || lead ? 'lead' : '', key)
-    b.append(...(this.sure === key ? again : word))
+    const yes = key + again.map(w => w.textContent ?? w).join(''), on = this.sure === yes
+    const b = button('', () => { if (this.waits) return; if (!on) { this.sure = yes; this.words = null; this.draw() } else this.asks(what()) }, on || lead ? 'lead' : '', key)
+    b.append(...(on ? again : word))
     b.disabled = !!this.waits
     return b
   }
