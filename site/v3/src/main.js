@@ -77,6 +77,7 @@ import { Book, card } from './book.js'
 import { FISH } from './game/fishes.js'
 import { long } from './game/fishing.js'
 import { Neighbours } from './neighbours.js'
+import { Plans } from './plans.js'
 import { event as kicked } from './graphics/karts.js'
 import { burst } from './graphics/splats.js'
 import { Fighting } from './fighting.js'
@@ -198,12 +199,13 @@ company.came = async () => { land.asks({}); const no = await account.returns(); 
 // What players have built, see neighbours.js.
 const neighbours = new Neighbours({ blocks: walls.blocks, spots, asks: id => land.wants({ do: 'works', plot: id }, 20), works: () => view.works, haze: QUALITY[grade].haze })
 company.built = of => neighbours.hears(of)
+const planned = new Plans({ land, neighbours, works: () => view.works, tells: text => tell('Your plan', text, performance.now()) })
 // The studio (studio.js), which only comes with the first who builds.
 let studio = null
 async function builds(id) {
   try {
     const { Studio } = await import('./studio.js')
-    studio ??= window.sunvale.studio = new Studio($('#studio'), { land, neighbours, works: () => view.works, camera: () => view.camera, page, blink, ...over })
+    studio ??= window.sunvale.studio = new Studio($('#studio'), { land, neighbours, works: () => view.works, camera: () => view.camera, page, blink, tells: text => { tell('The studio', text, performance.now()); play('beep', { gain: 1.4, rate: 1.3 }) }, ...over })
     land.hide(true); studio.show(id, watch)
   } catch { land.words = ['The studio is closed at the moment. Try again in a minute.', false]; land.draw() }
 }
@@ -1124,7 +1126,7 @@ function frame(t) {
     watch.jolt(walker, paws, dt, calm.matches)
   })
   studio?.update(watch, dt, calm.matches); title.update(watch, dt, calm.matches)
-  neighbours.update(watch, t / 1000)
+  neighbours.update(watch, t / 1000); planned.update(watch, t / 1000, !!studio?.open)
   company.mic.hear(); hall.update()
   // In the hall a mouth moves only when the others hear it.
   if (hall.inside && !hall.speaks) company.mic.loud = 0

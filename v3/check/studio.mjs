@@ -27,19 +27,25 @@ const plot = PLOTS.find(p => p.name === 'East Gate 3'), [x0, z0, x1, z1] = plot.
 let first, other
 try {
   const place = await serve({ port: 0, most: 4, slow: true, hand: (q, a) => q.url.startsWith('/claude/') ? claude(q, a) : hand(q, a), office })
-  const comes = async (name, wide, high) => {
-    const p = await page('low', '', `http://127.0.0.1:${place.port}/`)
+  const enters = async (p, name, wide, high) => {
     await p.until('return!!window.sunvale', 330, 'the page'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true }); await p.ask('Emulation.setDeviceMetricsOverride', { width: wide, height: high, deviceScaleFactor: 1, mobile: false })
     await p.run(`window.s=sunvale;await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='${name}';f.requestSubmit();await __step(3);blind(true);let t=performance.now();setInterval(()=>{const n=performance.now();if(window.stays||n-t<40)return;__now(Math.min(100,n-t));t=n},8)
       window.press=(k,at='#studio')=>{const b=[...document.querySelectorAll(at+' [data-key]')].find(b=>b.dataset.key===k);if(!b||b.disabled)throw Error('no button '+k);b.click()};window.said=()=>document.querySelector('#studio .said')?.textContent??''
       window.writes=(q,v)=>{const i=document.querySelector('#studio '+q);i.value=v;i.oninput?.();i.onchange?.()}`)
     await p.until('return s.company.net.up', 120, 'the referee'); say(name, 'is in')
+  }
+  const comes = async (name, wide, high) => {
+    const p = await page('low', '', `http://127.0.0.1:${place.port}/`); await enters(p, name, wide, high)
     p.shot = async what => { if (!process.env.PICTURES) return; await p.run('window.stays=true;blind(false);s.view.valley.sunAt=null;await __step(1)'); const { data } = await p.ask('Page.captureScreenshot', { format: 'png' }); await p.run('blind(true);window.stays=false'); writeFileSync(`${process.env.PICTURES}/${name}-${what}.png`, Buffer.from(data, 'base64')) }
     return p
   }
   const a = await comes('Rex', 1100, 640), b = await (first = a, a.run('window.stays=true'), comes('Bo', 640, 360)); other = b; await a.run('window.stays=false')
-  await a.run(wallet(REX)); await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.chained&&!!s.land.book', 120, 'the book'); await a.run("press('connect','#land')"); await a.until("return [...document.querySelectorAll('#land button')].some(b=>/Sun Purse/.test(b.textContent))", 20, 'the wallet')
-  await a.run("[...document.querySelectorAll('#land button')].find(b=>/Sun Purse/.test(b.textContent)).click()"); await a.until('return !!s.land.book.wallet', 60, 'the wallet is known'); await a.run(`s.land.hide();s.land.show('${plot.id}')`); await a.until("return !!document.querySelector('#land [data-key=buy]')", 60, 'the offer'); await a.run("press('buy','#land')"); await a.run("press('buy','#land')")
+  const links = async () => {
+    await a.run(wallet(REX)); await a.run(`s.land.show('${plot.id}')`); await a.until('return !!s.land.chained&&!!s.land.book', 120, 'the book'); if (await a.run('return !!s.land.book.wallet')) return
+    await a.run("press('connect','#land')"); await a.until("return [...document.querySelectorAll('#land button')].some(b=>/Sun Purse/.test(b.textContent))", 20, 'the wallet')
+    await a.run("[...document.querySelectorAll('#land button')].find(b=>/Sun Purse/.test(b.textContent)).click()"); await a.until('return !!s.land.book.wallet', 60, 'the wallet is known');
+  }
+  await links(); await a.run(`s.land.hide();s.land.show('${plot.id}')`); await a.until("return !!document.querySelector('#land [data-key=buy]')", 60, 'the offer'); await a.run("press('buy','#land')"); await a.run("press('buy','#land')")
   await a.until("return !!document.querySelector('#land [data-key=build]')", 90, 'the button').catch(async e => { throw Error(e.message + ' It says: ' + await a.run("return document.querySelector('#land').innerText")) }); must(true, 'the plot is bought'); await a.run("press('build','#land')")
   await a.until('return s.studio?.open&&!!s.studio.standing&&s.studio.k===1', 120, 'the studio'); await wait(1500); await a.shot('1-home')
   await a.run(`s.studio.base=location.origin+'/claude';press('new');press('by claude');s.studio.draft.size=[8.4,5.8,8.4];s.studio.changed();press('ask')`); must(/Say first/.test(await a.run('return said()')), 'it asks what it shall be')
@@ -55,6 +61,14 @@ try {
   const centre = await a.run('return [(innerWidth-s.studio.panel.offsetWidth)/2,innerHeight*0.55]'), sees = () => a.run('return [...s.studio.draft.at,s.studio.view.turn]')
   const was = await sees(); await drags(centre, [centre[0] + 90, centre[1] - 30]); const moved = await sees(); must(Math.hypot(moved[0] - was[0], moved[1] - was[1]) > 1 && moved[2] === was[2], `dragged from ${was.slice(0, 2)} to ${moved.slice(0, 2)}`); if (moved[0] === was[0]) say(await a.run('return JSON.stringify([hand,!!s.studio.job,s.studio.busy,s.studio.hands.size,s.studio.k])'))
   await drags([40, 600], [160, 600]); const turned = await sees(); must(turned[2] !== moved[2] && turned[0] === moved[0], 'the view turns, the house stays'); await a.shot('3-moved')
+  // Out of the studio the plan stays on the land, for Rex alone; also after the game was left and entered again.
+  const stands = async what => { await a.until(`return !s.studio?.open&&s.neighbours.drafts.has('${plot.id}')&&s.view.works.all.has('${plot.id}')`, 60, what); must(await a.run(`return !s.neighbours.estate.plots.has('${plot.id}')`), what) }
+  await a.run("press('close')"); await stands('the plan stays on the land, without walls'); must((await b.run('return Object.keys(s.neighbours.of).length')) === 0, 'and nobody else sees it')
+  await a.run('location.reload()').catch(() => {}); await wait(1500); await enters(a, 'Rex', 1100, 640); await links(); await a.run('s.land.hide()')
+  await stands('it is there again after leaving the game')
+  await a.run(`window.holds=setInterval(()=>s.stand(${middle[0]},${plot.at[3] + 6}),20)`); await a.until("return /only a plan/.test(document.querySelector('#chat').textContent)", 30, 'the word about the plan').then(async () => must(true, 'it says: ' + await a.run("return document.querySelector('#chat').textContent"))); await wait(1500); await a.shot('3b-plan'); await a.run('clearInterval(window.holds)')
+  await a.run(`s.land.show('${plot.id}');press('build','#land')`); await a.until('return s.studio?.open&&!!s.studio.standing&&s.studio.k===1', 120, 'the studio again'); await a.run("press('on')"); await a.until('return s.studio.draft?.price>0', 30, 'the plan again'); await a.run('s.studio.base=location.origin+"/claude";s.studio.secret="sk-test"')
+  must((await sees()).slice(0, 2).join() === moved.slice(0, 2).join() && (await a.run('return s.studio.draft.list.length')) === SAMPLES[0].list.length, 'and the studio carries on with it')
   await a.run("press('build')"); must(/^Yes, for/.test(await a.run("return document.querySelector('#studio [data-key=build]').textContent")), 'it asks once more')
   const before = has(); let t = Date.now(); await a.run("press('build')"); await a.until("return/stands/.test(said())", 120, 'built'); const price = (before - has() - 602550) / 1e9
   must(price === 0.113, `it cost ${price} SOL`); must(Object.keys(net.works).length === 1, 'and there is a receipt for it'); must(office.counts().works === 1, 'the office has it')
@@ -69,6 +83,15 @@ try {
   await a.run(`press('change ${work}')`); await a.until('return !!s.studio.draft?.old', 120, 'the change'); await a.run("writes('textarea','Put a little flag on it');press('ask')"); await a.until("return/There it is/.test(said())", 120, 'the change by Claude'); must(asked.at(-1).text.includes('flag'), 'Claude changes what is there')
   const less = await a.run('return s.studio.draft.price'); must(less > 0 && less < 4e7, `the change costs ${less / 1e9} SOL`); await a.run("press('build')"); await a.run("press('build')"); await a.until("return/^Done/.test(said())", 120, 'changed')
   await b.until(`return s.neighbours.estate.of('${plot.id}')===${JSON.stringify(office.book.built()[plot.id])}`, 120, 'the change arrives'); must(true, 'the other one has the change too'); await a.shot('5-changed')
+  // Claude goes on while the player walks about, and the bell rings: in the game, and outside of it for whoever looks elsewhere.
+  await a.ask('Browser.grantPermissions', { permissions: ['notifications'] }).catch(e => say('no permissions here:', e.message))
+  const wishes = async () => { await a.run(`press('change ${work}')`); await a.until('return !!s.studio.draft?.old', 120, 'the change'); await a.run("writes('textarea','One more flag');press('ask');await __step(1)"); must(/Only keep the game open/.test(await a.run("return document.querySelector('#studio').innerText")), 'it says that the game has to stay open'); await a.shot('5b-waits'); await a.run("press('close')") }
+  await wishes(); await a.until("return !s.studio.job&&!document.querySelector('#chat').hidden&&/is ready/.test(document.querySelector('#chat').textContent)", 60, 'the bell'); must(true, 'it rings: ' + await a.run("return document.querySelector('#chat').textContent")); await a.shot('5c-rings')
+  await a.run(`s.land.show('${plot.id}');press('build','#land')`); await a.until('return s.studio.open&&s.studio.k===1&&!!s.studio.standing', 120, 'in again'); await wishes()
+  await a.run("window.was=document.title;window.away=true;Object.defineProperty(document,'hidden',{configurable:true,get:()=>away})"); await a.until("return !s.studio.job&&/is ready/.test(document.title)", 60, 'the tab')
+  const outside = await a.run("for(let i=0;i<50;i++){const r=(await navigator.serviceWorker.getRegistrations())[0],n=await r?.getNotifications();if(n?.length)return n[0].title+': '+n[0].body;await new Promise(r=>setTimeout(r,100))}return Notification.permission"); must(/is ready/.test(outside), 'outside the game: ' + outside)
+  await a.run("window.away=false;document.dispatchEvent(new Event('visibilitychange'))"); must(await a.run("return document.title===was&&/is ready/.test(document.querySelector('#chat').textContent)"), 'and back in the game it is said again'); await a.run('delete document.hidden')
+  await a.run(`s.land.show('${plot.id}');press('build','#land')`); await a.until('return s.studio.open&&s.studio.k===1&&!!s.studio.standing', 120, 'in again')
   // Out of the studio, and in at the door.
   await a.run("press('close')"); await a.until('return !s.studio.open&&s.studio.k===0&&s.watch.over===0', 20, 'out'); must(await a.run("return !document.body.classList.contains('paused')&&s.watch.over===0"), 'back in the valley ' + await a.run("return document.body.className+' '+s.watch.over"))
   await a.run(`s.land.show('${plot.id}');press('build','#land')`); await a.until('return s.studio.open&&s.studio.k===1&&!!s.studio.standing', 120, 'in again'); await a.run(`press('pack ${work}')`); await a.until("return/packed away/.test(said())", 120, 'packed')
