@@ -14,7 +14,7 @@ let bad = 0; const must = (ok, w) => { say(ok ? 'fine:  ' : 'BROKEN:', w); if (!
 const sol = async w => { for (let i = 0; i < 6; i++) { try { const r = await (await fetch('https://api.devnet.solana.com', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [w.at, { commitment: 'confirmed' }] }) })).json(); if (r.result) return r.result.value / 1e9 } catch { /* again */ } await wait(2000) } return NaN }
 const word = randomBytes(5).toString('hex')
 async function enters(name, w) {
-  const p = await page('low', word, 'about:blank#'); p.name = name
+  const p = await page('low', word, 'about:blank#', true); p.name = name
   await p.ask('Page.addScriptToEvaluateOnNewDocument', { source: wallet(w) }); await p.ask('Page.navigate', { url: `${HOME}?quality=low&valley=check${word}` }); await wait(1500)
   await p.until('return!!window.sunvale', 300, name + ' loads'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true }); await p.ask('Emulation.setDeviceMetricsOverride', { width: 1100, height: 620, deviceScaleFactor: 1, mobile: false })
   await p.run(`window.s=sunvale;window.w=s.walker;blind(true);await __step(3);const f=document.querySelector('#name');f.querySelector('input').value='${name}';f.requestSubmit();await __step(3)

@@ -55,8 +55,9 @@ G.deleteBuffer=function(b){if(b){window.__chip-=sizes.get(b)??0;sizes.delete(b)}
 const own={},names=['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','clear','blitFramebuffer']
 window.blind=on=>{const gl=sunvale.view.renderer.getContext();for(const n of names){own[n]??=gl[n];gl[n]=on?()=>{}:own[n]}
 const many=gl.getExtension('WEBGL_multi_draw');if(many){const n='multiDrawElementsWEBGL';own[n]??=many[n].bind(many);many[n]=on?()=>{}:own[n]}}}`
-export async function page(quality, more = '', from = home) {
-  const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+// `alone`: with a drawer of its own, like the browser of somebody else. Otherwise all pages are one player's.
+export async function page(quality, more = '', from = home, alone = false) {
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank', ...alone && await send('Target.createBrowserContext', {}) }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
   const ask = (method, params) => send(method, params, sessionId), errors = []
   heard.push(m => {
     if (m.sessionId !== sessionId) return
