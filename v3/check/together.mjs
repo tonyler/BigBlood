@@ -93,6 +93,26 @@ try {
     // Its maker was up on the stage and stands already.
     await wait(1000); for (const p of [a, b]) { if (await p.run('return!!w.ride')) await taps(p, 'KeyE'); must(await until(() => p.run('return!w.ride'), 9000) !== null && await until(() => !p.dog().seat, 9000) !== null, `${p.name} stands again`) }
   })
+  await part('night', async () => {
+    const { night } = judge, on = (p, what) => p.run(`const q=s.company.night;return ${what}`), hallway = async () => { puts(a, -36.9, 103.4, 1.05); puts(b, -36.9, 105.4, 1.05); await wait(1500) }, button = (p, text) => p.run(`const b=[...document.querySelectorAll('#talk .foot button')].find(b=>b.textContent==='${text}');b?.click();return!!b`), sum = p => night.all.get(p.dog().id)?.all ?? 0
+    const games = ['parkour', 'dodge'].map(k => [k, null]); for (const g of games) g[1] = await a.run(`return s.arcade.games.${g[0]}.maps[0].key`)
+    await hallway(); await on(a, `q.opens(${JSON.stringify({ title: 'Friday Cup', games, points: 'all', double: true, soon: 0 })}),1`)
+    must(await until(() => on(b, 'q.invites&&q.calls')) !== null && await on(a, 'q.leads&&!q.step'), 'one opens a night, the other page is invited; alone it does not begin')
+    must(await b.run("return document.querySelector('#talk').textContent.includes('Friday Cup')&&!s.company.hall.free"), 'the panel in the hall shows it, and the stage is for its host')
+    await wait(1600); await taps(b, 'KeyT'); must(await until(() => night.all.size === 2) !== null, 'one key, and it is in'); await wait(1600); await taps(a, 'KeyT'); must(await until(() => night.phase === 'call') !== null, 'the same key of its host begins')
+    must(await until(() => a.dog().game?.night && b.dog().game?.night, 20000) !== null && await until(() => a.run('return s.arcade.night&&s.arcade.kind==="parkour"')) !== null && await until(() => b.run('return s.arcade.night')) !== null, 'both are taken into the first game')
+    await until(() => a.dog().game.phase === 'play', 9000); await taps(a, 'KeyR'); await wait(700); must(a.dog().game?.night && !a.dog().game.over, 'nobody begins again in it')
+    await a.run('key("KeyW")'); await wait(2500); await a.run('key("KeyW",false)'); await wait(600)
+    must(await apart(a) < 0.5, `on the way: ${(await apart(a)).toFixed(3)} m apart`); await on(b, "q.says({do:'settle'}),1"); await wait(800); must(night.phase === 'play', 'who does not host it ends nothing')
+    await on(a, "q.wants('settle'),1"); must(await until(() => night.phase === 'table') !== null && await until(() => a.run('return!s.arcade.kind&&s.company.hall.inside')) !== null && await until(() => b.run('return!s.arcade.kind&&s.company.hall.inside')) !== null, 'afterwards both stand in the hall')
+    must(sum(a) === 10 && sum(b) === 0, `who walked has the points: ${sum(a)} and ${sum(b)}`); must(await until(() => on(b, "document.querySelector('#talk .best')?.textContent.includes('Rex')")) !== null, 'and the other page sees the table')
+    await wait(1500); must(await button(a, 'Wait'), 'its host can stop the clock'); must(await until(() => night.held) !== null, 'it is stopped'); await wait(1600); must(await button(a, 'Next game'), 'and goes on')
+    must(await until(() => a.dog().game?.night && a.dog().game.kind === 'dodge' && b.dog().game?.night, 25000) !== null, 'the second game'); await until(() => a.dog().game.phase === 'play', 9000)
+    await b.run('s.arcade.leave()'); must(await until(() => !b.dog().game && night.all.has(b.dog().id)) !== null, 'who leaves a game is still in the night'); await wait(5500)
+    await on(a, "q.wants('settle'),1"); must(await until(() => night.phase === 'table') !== null, 'the last table'); await wait(1500); await taps(a, 'KeyT'); must(await until(() => night.phase === 'end') !== null, 'the winners are called')
+    must(await until(() => a.run('return w.foot>1.5&&Math.abs(w.yaw-Math.PI/2)<0.2')) !== null, 'the winner stands on the stage and looks at the others'); must(await apart(a) < 0.3, 'page and referee agree about it')
+    await wait(1600); await button(a, 'Close'); must(await until(() => on(b, '!q.on')) !== null && await until(() => a.dog().w.foot < 1.3) !== null, 'over, and down from the stage again')
+  })
   await part('pie', async () => {
     const { JOBS, PIE } = await import('../src/game/bakery.js'), { floor } = await import('../src/game/hideaway.js'), { pie } = judge, { folk } = judge.world.town, on = (p, what) => p.run(`const q=s.company.pie;return ${what}`), at = (p, x, z) => puts(p, x, z, floor(judge.world.walls.blocks, x, z) ?? undefined)
     const r = folk.find(f => f.name === 'Rusk'), c = judge.join('Cleo'), says = o => judge.hear(c.id, JSON.stringify({ t: 'pie', ...o }))
