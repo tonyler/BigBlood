@@ -40,5 +40,17 @@ Only after outside reviewers have said yes. You need the key file of the program
 
 Then `say.initialize` and `say.make` from `deeds.js`, signed by the same wallet, with another wallet as the purse. Only whoever holds the upgrade key can do the first.
 
+## Land from the time of the play tokens
+`early.mjs` is for the admin, by hand; the game never runs it. Without a key it only writes its list: every plot, and what would happen to it.
+
+    node early.mjs land.json --key $ADMIN_KEY              # 1. before the switch: makes all plots, none on offer
+    # LAND=chain, a fresh copy of land.json (curl http://127.0.0.1:8090/land on the server)
+    node early.mjs land.json --switched                    # 2. look at the list
+    node early.mjs land.json --switched --key $ADMIN_KEY   #    the game's plots go on offer, owners with a wallet get theirs
+    # 3. again with a fresh copy now and then, until nothing waits
+    node early.mjs land.json --switched --over --key $ADMIN_KEY   # the last day is over: who never showed a wallet loses the plot
+
+It can be run as often as one likes. A plot that somebody still rents with tokens waits until that is over, so nothing of theirs is packed away. Who gets land needs a wallet that exists on Devnet, with a little test SOL in it. After `--over` was said once, say it each time, or those plots are taken off the market again. And never put a plot that had an owner in the old book back to no price by hand: then the old book would count for it again.
+
 ## What it costs
 Every deed takes 6,000 to 21,000 compute units. Devnet asked 2,575 lamports a byte in January 2027: 0.00064 SOL for a plot, about 0.61 SOL for the program of 235 kB. At the older price of 6,960, which a validator of your own still asks, it is 0.0017 and 1.64 SOL. An upgrade needs as much again for a moment and gives it back.
