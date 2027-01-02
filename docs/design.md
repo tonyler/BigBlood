@@ -85,7 +85,7 @@ build whatever they like by telling Claude, with their own key: free shapes, not
 
 Each one is shipped alone.
 
-1. **Prizes for Cup Nights** (owner): the night itself is there. Next its host can put a prize into a contract on the test network, and the contract pays the winners.
+1. **Cup Nights** (owner): an evening of several games with one table, planned and led by a host, with the prizes on the stage of the Town Howl.
 2. **Still more players.** 40 fit in a valley and about 50 on each core of the server: see [what limits them](multiplayer-limits.md).
 3. **Limits per player** for land, and what tokens can be earned with. Both are open.
 

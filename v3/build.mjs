@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { guarded } from './scripts/guard.mjs'
 import { renew } from './scripts/stamp.mjs'
+import { TILES } from './src/tiles.js'
 await renew()
 const here = new URL('./', import.meta.url), out = new URL('../site/v3/', here), three = new URL('./node_modules/three/', here)
 await rm(out, { recursive: true, force: true })
@@ -48,7 +49,7 @@ const ahead = [...all].map(file => `<link rel="modulepreload" href="./v3/${file.
 // One address plays the game. The one it had before leads there.
 const page = await readFile(new URL('index.html', here), 'utf8')
 await writeFile(new URL('../index.html', out), guarded(page.replace(/"\.\/(src|vendor|fonts)\//g, '"./v3/$1/').replace('</title>', () => `</title>\n${ahead}`)))
-await cp(new URL('title.webp', here), new URL('../title.webp', out))
+for (const file of ['title.webp', ...TILES.length ? ['wear.webp'] : []]) await cp(new URL(file, here), new URL('../' + file, out))
 // What there is to know about the game, a page of its own beside it.
 await writeFile(new URL('../faq.html', out), (await readFile(new URL('faq.html', here), 'utf8')).replaceAll('"./fonts/', '"./v3/fonts/'))
 await writeFile(new URL('index.html', out), `<!doctype html>

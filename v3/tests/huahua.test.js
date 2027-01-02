@@ -1,13 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CHOICES, LOGO, POTS, TABS, colours, surprise, tidy } from '../src/character/looks.js'
-import { dress, shapeless } from '../src/character/wardrobe.js'
+import { FLOWERY, NORDIC, dress, shapeless } from '../src/character/wardrobe.js'
 import { Discs, Dog, short } from '../src/graphics/dogs.js'
 import { BONES } from '../src/character/huahua.js'
 import { Body, Doing, MOVES } from '../src/character/moves.js'
 import { Scene, Vector3 } from 'three'
 import { Watch, room } from '../src/game/watch.js'
 import { ground } from '../src/world/terrain.js'
+import { village } from '../src/world/village.js'
+import { Blocks } from '../src/world/blocks.js'
+import { Walker } from '../src/game/walker.js'
 
 const fine = list => list.every(Number.isFinite)
 const wear = change => dress(tidy({ ...LOGO, ...change }))
@@ -39,7 +42,9 @@ test('every hair, face, hat and piece of clothing can be drawn and moves with th
     const corners = d.position.length / 3
     assert.ok(d.index.every(i => i < corners) && d.bones.every(b => b < BONES.length), what)
     assert.ok(corners < 60000, what + ' is too heavy')
-    if (['hair', 'brows', 'beard', 'hat', 'glasses', 'neck', 'top', 'bottom', 'shoes'].includes(key) && word !== 'none') assert.ok(d.position.length > bare, what + ' adds nothing')
+    // No corner is somewhere in the valley.
+    assert.ok(d.position.every(v => Math.abs(v) < 1.45), what + ' sticks out')
+    if (['hair', 'brows', 'beard', 'hat', 'glasses', 'neck', 'top', 'bottom', 'shoes', 'back'].includes(key) && word !== 'none') assert.ok(d.position.length > bare, what + ' adds nothing')
   }
 })
 
@@ -134,7 +139,7 @@ test('no pattern of the coat is worked out only at some places, that draws a dot
 })
 test('no piece of clothing is torn off its dog when its numbers are made short, not even where a skirt opens', () => {
   let least = 0
-  for (const part of ['top', 'bottom', 'neck', 'hat', 'hair', 'beard', 'shoes']) for (const name of Object.keys(CHOICES[part].options)) {
+  for (const part of ['top', 'bottom', 'neck', 'hat', 'hair', 'beard', 'shoes', 'glasses', 'back']) for (const name of Object.keys(CHOICES[part].options)) {
     const d = dress({ ...LOGO, [part]: name }, 0.045), { share: [share] } = short(d)
     let off = 0
     for (let i = 0; i < share.length; i++) { off = Math.max(off, Math.abs(share[i] / 32767 - d.share[i])); least = Math.min(least, d.share[i]) }
@@ -145,7 +150,7 @@ test('no piece of clothing is torn off its dog when its numbers are made short, 
 test('BUDGET: the short numbers of a body say the same as the long ones, in two thirds of the room', () => {
   const d = dress(LOGO, 0.018), s = short(d), n = d.position.length / 3
   let off = 0, bent = 0
-  for (let i = 0; i < n * 4; i++) off = Math.max(off, Math.abs(s.info[0][i] / 2048 - d.info[i]), Math.abs(s.share[0][i] / 32767 - d.share[i]) * 8)
+  for (let i = 0; i < n * 4; i++) off = Math.max(off, Math.abs(s.info[0][i] / (i % 4 < 2 ? 1024 : 2048) - d.info[i]), Math.abs(s.share[0][i] / 32767 - d.share[i]) * 8)
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) bent = Math.max(bent, Math.abs(s.normal[0][i * 4 + k] / 32767 - d.normal[i * 3 + k]))
   assert.ok(off < 0.0004 && bent < 0.0001, `${off}, ${bent}`)
   for (let i = 0; i < n; i++) assert.equal(s.share[0].slice(i * 4, i * 4 + 4).reduce((a, b) => a + b), 32767, 'a dog far from the middle of the valley would tremble')
@@ -180,4 +185,73 @@ test('The soft shadows under all Huahuas of a scene are one drawing, of those wh
   discs.fill(); assert.equal(mesh.visible, false)
   for (const d of dogs) d.hide(false)
   discs.fill(); assert.equal(geometry.instanceCount, 39)
+})
+
+test('the numbers of a body are short, but there is room in them for every pot and every paint', () => {
+  assert.ok(POTS.length <= 32 && Math.max(FLOWERY, NORDIC) < 32)
+  const n = POTS.length, d = { ...dress(LOGO, 0.045) }; d.info = d.info.slice()
+  for (let i = 0; i < n; i++) { d.info[i * 4] = 31; d.info[i * 4 + 1] = i }
+  const { info: [info] } = short(d)
+  for (let i = 0; i < n; i++) { assert.equal(info[i * 4] / 1024, 31); assert.equal(info[i * 4 + 1] / 1024, i, POTS[i]) }
+})
+test('a look from before there were capes is the same look now, and new pieces are off', () => {
+  const old = { coat: 'mint', marks: 'spots', hair: 'bun', hat: 'straw', hatColour: 'leaf', top: 'hoodie', shoes: 'boots', weight: 0.4 }, now = tidy(old)
+  for (const [key, word] of Object.entries(old)) assert.equal(now[key], word)
+  assert.equal(now.back, 'none'); assert.equal(LOGO.back, 'none')
+  // And a page that does not know a piece yet leaves it out, and nothing else.
+  assert.deepEqual(tidy({ ...old, hat: 'a hat of next year', tail: 'ribbon' }), { ...now, hat: 'none' })
+})
+test('what is on the back makes room for a pack that is carried, and never lies in the ground', () => {
+  const n = look => dress({ ...tidy(look), ...look }, 0.045).position.length, bare = n({})
+  for (const back of ['cape', 'satchel', 'wings']) {
+    assert.ok(n({ back }) > bare, back); assert.equal(n({ back, pack: 'pack' }), n({ pack: 'pack' }), back + ' and a pack at once')
+    // Over thick clothes, too.
+    for (const top of ['none', 'hoodie']) for (const weight of [-1, 1]) {
+      const d = wear({ back, top, weight }), skin = d.deep.length, p = new Vector3(), sum = new Vector3()
+      for (const doing of [{}, { low: 1 }, { sit: 1, spot: true }, { pace: 4.5, spot: true }, { aloft: true, rise: 4, high: 1, hop: 0.5 }]) {
+        const body = new Body(0.3); body.bears = back; body.fit(weight, [0, 0])
+        for (let i = 0; i < 70; i++) body.update(1 / 60, doing)
+        for (let j = skin; j < d.rest.length / 3; j += 5) {
+          sum.set(0, 0, 0); for (let k = 0; k < 4; k++) if (d.share[j * 4 + k]) sum.addScaledVector(p.fromArray(d.position, j * 3).applyMatrix4(body.matrices[d.bones[j * 4 + k]]), d.share[j * 4 + k])
+          assert.ok(sum.y > -0.02 && sum.length() < 2, `${back} is at ${sum.toArray().map(v => v.toFixed(2))} at ${JSON.stringify(doing)}, weight ${weight}`)
+        }
+      }
+    }
+  }
+})
+test('a chain of daisies lies on the hair, not in it', () => {
+  const wide = hair => { const a = wear({ hat: 'daisies', hair }), b = wear({ hair }), list = a.position; let most = 0; for (let i = b.deep.length * 3; i < list.length; i += 3) if (list[i + 1] > 0.9) most = Math.max(most, Math.hypot(list[i], list[i + 2])); return most }
+  const bare = wide('none')
+  assert.ok(wide('long') > bare && wide('curls') > wide('long') - 0.01)
+})
+test('BUDGET: a dressed Huahua is no heavier than one could be before there were new pieces', () => {
+  // In thousands of triangles, near, in the middle and far. Nothing that one piece adds is more than the skirt always was.
+  const cells = [0.018, 0.045], count = (look, cell) => dress(tidy(look), cell).index.length / 3, bare = cells.map(c => count({}, c)), skirt = cells.map((c, i) => count({ bottom: 'skirt' }, c) - bare[i])
+  for (const [part, words] of Object.entries({ hat: ['beret', 'daisies', 'wizard'], glasses: ['hearts'], neck: ['bow'], top: ['jumper', 'flowery'], shoes: ['sneakers', 'slippers'], back: ['cape', 'satchel', 'wings'] })) for (const word of words) cells.forEach((c, i) => { const more = count({ [part]: word }, c) - bare[i]; assert.ok(more <= skirt[i], `${word} adds ${more}, a skirt ${skirt[i]}`) })
+})
+test('before the mirror the dog turns round, and the eye goes near to what is chosen', () => {
+  const walker = { x: 0, z: 0, foot: ground(0, 0), eye: ground(0, 0) + 0.82, yaw: 0, pitch: 0, low: 0 }, watch = new Watch(new Float32Array())
+  watch.open(walker)
+  const film = sight => { for (let i = 0; i < 90; i++) { watch.sees(sight, 1 / 60); watch.update(walker, 1 / 60) } return { x: watch.x, z: watch.z, eye: watch.eye, far: Math.hypot(watch.x - walker.x, watch.z - walker.z), to: Math.cos(watch.swivel - watch.facing) } }
+  const front = film([0.3, 0.58]); watch.turns(1); const back = film([0.3, 0.58])
+  assert.ok(front.to > 0.99 && back.to < -0.8, 'its back is seen'); assert.ok(Math.hypot(front.x - back.x, front.z - back.z) < 0.01, 'the eye stays in its place')
+  watch.turns(0); const hat = film([0.9, 0.88]); assert.ok(hat.to > 0.99 && hat.far < front.far - 0.3 && hat.eye > front.eye + 0.2)
+  // Whoever has turned it three times round does not wait for it to turn back three times.
+  watch.turn = 6 * Math.PI + 1; watch.turns(0); assert.ok(Math.abs(watch.goal - watch.turn) <= Math.PI)
+})
+test('wherever one stands before the mirror of Fur & Thread, no curtain and no wall comes between the eye and the dog', () => {
+  const town = village(), walls = new Float32Array(0), at = town.uses.find(u => u.does === 'closet').at; walls.blocks = new Blocks(town.solids)
+  // The curtain of the cabin: nobody bumps into it, but nobody sees through it.
+  walls.blocks.add([at[0] + 0.68, at[2] + 1.72, at[0] + 0.84, at[2] + 2.11, at[1] - 0.12, at[1] + 1.63, 0, 0])
+  for (let i = 0; i < 16; i++) for (const far of [0.3, 0.9]) for (const aspect of [1.6, 2.2]) {
+    const w = new Walker(walls); w.x = at[0] + far * Math.sin(i * Math.PI / 8); w.z = at[2] + far * Math.cos(i * Math.PI / 8); w.foot = at[1]; w.eye = w.foot + 0.82
+    const watch = new Watch(walls); watch.aspect = aspect; watch.open(w)
+    for (const [near, aim] of [[0.3, 0.58], [1, 0.84], [0.9, 0.3]]) {
+      for (let n = 0; n < 90; n++) { watch.sees([near, aim], 1 / 30); watch.update(w, 1 / 30) }
+      const d = [w.x - watch.x, w.foot + aim - watch.eye, w.z - watch.z], l = Math.hypot(...d), where = `${i}, ${far} from the middle, near ${near}`
+      assert.ok(l > (2.15 - 0.95 * near) * 0.75, `only ${l.toFixed(2)} away: ${where}`)
+      assert.ok(room(walls, watch.x, watch.eye, watch.z, ...d.map(v => v / l), l) > l - 0.01, `something in between: ${where}`)
+      const to = Math.atan2(d[0], d[2]); for (let k = -3; k <= 3; k++) assert.ok(room(walls, watch.x, watch.eye, watch.z, Math.sin(to + k * 0.35), 0, Math.cos(to + k * 0.35), 0.31) > 0.3, `something right before the eye, ${k}: ${where}, ${aspect}`)
+    }
+  }
 })

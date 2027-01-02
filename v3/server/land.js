@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Book, HOUSE } from '../src/game/land.js'
-import { Numbers, signed } from './chain.js'
+import { signed } from './chain.js'
 import { Saves } from './saves.js'
 import { plain } from '../src/game/friends.js'
 import { plot } from '../src/game/land.js'
@@ -29,7 +29,7 @@ export class Office {
   // Of the two, the one in which more was done is the newer.
   // `pages`: where the game runs (chain.js). `stands` is told when something else stands on the land.
   constructor({ folder = null, seed = null, pages = [], log = () => {}, clock = () => Date.now() / 1000, stands = () => {} } = {}) {
-    Object.assign(this, { file: folder && join(folder, 'land.json'), pages, log, clock, due: null, saves: new Saves({ folder, log }), parts: new Map(), purses: new Map(), numbers: new Numbers(), stands })
+    Object.assign(this, { file: folder && join(folder, 'land.json'), pages, log, clock, due: null, saves: new Saves({ folder, log }), parts: new Map(), purses: new Map(), stands })
     const books = [this.file, seed].filter(Boolean).map(f => this.reads(f)).filter(Boolean)
     this.book = books.sort((a, b) => b.n - a.n)[0] ?? new Book()
     // When a rent ends nobody asks for anything, so the office looks by itself.
@@ -49,12 +49,8 @@ export class Office {
   hears(m, name, home = null) {
     const you = who(m.key), now = this.clock(), { owners, links } = this.book
     if (!you) return { no: 'nonsense' }
-    // Before a wallet signs, the page asks for the number of the letter and for the time. All valleys come to this one desk, and
-    // it does one thing after the other: of two letters with the same number only the first finds it still there.
-    if (m.do === 'once') return { once: this.numbers.gives(you, home, now), now }
-    if (m.do === 'sign' && !this.numbers.takes(you, m.once, now)) return this.says(you, 'sign', 'old letter')
     // A wallet nobody has seen yet is a beginning too, unless the tokens of this browser's own go along to it.
-    const wallet = m.do === 'sign' ? signed(m, now, this.pages) : null, purse = owners[wallet ? you : links[you] ?? you], began = purse && !purse.been || wallet && owners[wallet]
+    const wallet = m.do === 'sign' ? signed(m, you, now, this.pages) : null, purse = owners[wallet ? you : links[you] ?? you], began = purse && !purse.been || wallet && owners[wallet]
     if (began || !home || !BEGINS.has(m.do)) return this.answers(you, m, name, now, wallet)
     const day = this.purses.get(home) ?? { n: 0, at: now }
     if (day.n >= PURSES) return this.says(you, m.do, 'purses')
@@ -88,7 +84,6 @@ export class Office {
   // Land that has changed hands, or whose rent is over, is cleared for whoever comes next.
   tidies(changed = false) {
     for (const [home, { at }] of this.purses) if (this.clock() - at > DAY) this.purses.delete(home)
-    this.numbers.tidies(this.clock())
     const seen = this.book.tidies(this.clock()), held = this.held().join()
     if (seen.size) this.keeps()
     if (changed || seen.size || held !== this.told) { this.told = held; this.stands() }

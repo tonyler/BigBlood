@@ -13,7 +13,6 @@ import { Howl } from './howl.js'
 import { Sniff } from './hide.js'
 import { Whodunit } from './pie.js'
 import { Fishing } from './fishing.js'
-import { Night } from './night.js'
 
 // Playing together: hands what the net brings to the game, and tells the net what this player does.
 const { abs, floor, hypot, min } = Math
@@ -31,12 +30,12 @@ export class Company {
       status, come: id => this.come(id), gone: id => this.gone(id), sound: (id, stream) => { const f = this.get(id); if (f) { f.stream = stream; f.voice?.stop(); f.voice = null } },
       hello: (id, { name, look }) => Object.assign(this.get(id) ?? {}, { name, look }), heard: (kind, id, data) => this.heard(kind, id, data)
     }
-    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), lost: () => this.alone(), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), land: m => this.land?.(m), built: m => this.built?.(m.of), ride: m => this.keeper?.(m), hide: m => this.sniff.hears(m), props: m => this.sniff.props(m), sniffed: m => this.sniff.sniffed(m), sneeze: m => this.sniff.sneezes(m), pie: m => this.pie.hears(m), crumb: m => this.pie.crumb(m), fish: m => this.fishing.hears(m), stage: m => this.hall.hears(m), quiz: m => this.hall.quiz.hears(m), night: m => this.night.hears(m), speaks: (id, bytes) => this.hall.packet(id, bytes), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
+    this.net = referee ? new Wire({ ...on, begins: m => this.begins(m), fix: m => this.caller.fix(m), truth: m => this.truth(m.things), lost: () => this.alone(), rope: m => this.ropes.hears(m), door: m => this.door?.(m.left), tight: () => this.tight?.(), land: m => this.land?.(m), built: m => this.built?.(m.of), ride: m => this.keeper?.(m), hide: m => this.sniff.hears(m), props: m => this.sniff.props(m), sniffed: m => this.sniff.sniffed(m), sneeze: m => this.sniff.sneezes(m), pie: m => this.pie.hears(m), crumb: m => this.pie.crumb(m), fish: m => this.fishing.hears(m), stage: m => this.hall.hears(m), quiz: m => this.hall.quiz.hears(m), speaks: (id, bytes) => this.hall.packet(id, bytes), over: m => this.arcade?.over(m), fight: m => this.arcade?.fight(m) }, referee, Line) : new Net(on, room)
     this.boss = this.fleet.sure = !!referee
     this.caller = referee ? new Caller(walker, data => this.net.raw(data), { sits: () => this.sits(), release: () => this.release(), grips: (w, now) => this.ropes.grips(w, now), game: () => this.arcade?.judged ?? null, plays: kept => this.arcade?.plays(kept) }) : null
     this.ropes = referee ? new Ropes(walker, hand, data => this.net.raw(data), () => this.net.id, id => this.get(id)) : null
     this.drive = referee ? new Driving(rides, walker, this.caller, course) : null
-    this.hall = new Howl(this); this.sniff = new Sniff(this); this.pie = new Whodunit(this); this.fishing = new Fishing(this); this.night = new Night(this)
+    this.hall = new Howl(this); this.sniff = new Sniff(this); this.pie = new Whodunit(this); this.fishing = new Fishing(this)
     this.next = 0; this.clock = 0; this.me = { x: 0, z: 0, foot: 0, talk: 0 }
     this.bumped = null
     spots.taken = ({ at }) => this.friends.some(f => f.here && f.ride && hypot(f.x - at[0], f.z - at[2]) < 0.45 && abs(f.foot - at[1]) < 0.7)
@@ -56,7 +55,7 @@ export class Company {
   }
   begins({ state, yaw, era, things, door, ropes, g = null, built = {} }) {
     const { walker, shared, arcade } = this
-    this.self(); this.built?.(built); this.hall.begins(); this.sniff.begins(); this.pie.begins(); this.fishing.begins(); this.night.begins()
+    this.self(); this.built?.(built); this.hall.begins(); this.sniff.begins(); this.pie.begins(); this.fishing.begins()
     // In a mini game it goes on where the referee has it.
     arcade?.plays(g)
     this.release(); put(walker, state)
@@ -73,7 +72,7 @@ export class Company {
     arcade?.parts?.(); this.came?.()
   }
   // The line is gone: what only the referee knows about is over here, and the keys do what they always do.
-  alone() { this.sniff.begins(); this.pie.begins(); this.fishing.begins(); this.hall.quiz.begins(); this.night.begins() }
+  alone() { this.sniff.begins(); this.pie.begins(); this.fishing.begins(); this.hall.quiz.begins() }
   // Out of wherever it got stuck. The referee puts it there; without one it goes by itself.
   rescue(start) {
     if (this.boss && this.net.up) { this.net.raw('{"t":"home"}'); return }
