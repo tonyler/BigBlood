@@ -47,7 +47,22 @@ export async function devnet({ clock = () => Date.now() / 1000, rich = [], price
       }
       p.turn++; net.base++
     },
-    runs() { for (const [name, tx] of net.queue.splice(0)) { let err = null; try { net.does(readDeed(tx)) } catch (e) { if (e instanceof Error) throw e; err = e } net.ends.set(name, { slot: net.slot, err, confirmationStatus: 'confirmed' }) } },
+    // What the admin does: several steps in one, and all of them or none.
+    rules(tx) {
+      const { payer, steps } = readTransaction(tx), was = structuredClone([net.plots, net.has]), num = (d, i) => Number(new DataView(d.buffer, d.byteOffset).getBigUint64(i, true))
+      try {
+        for (const { data: d, keys } of steps) {
+          const kind = Buffer.from(d.subarray(0, 8)).toString('hex'), a = keys.map(k => k.address), on = a[kind === 'dc487248442174cc' ? 0 : 1], id = Object.keys(at).find(id => at[id] === on)
+          if (kind === '66063d1201daebea') net.does({ do: 'buy', who: a[2], at: on, seller: a[3], turn: num(d, 8), most: num(d, 16) })
+          else if (kind === 'dc487248442174cc') net.does({ do: 'give', who: a[1], at: on, to: a[2], turn: num(d, 8) })
+          else if (payer !== ADMIN) no(6000)
+          else if (kind === '8c61cbe3c9890c22') { if (net.plots[id]) no(0); net.plots[id] = { turn: 0, owner: null, sale: num(d, 24), rent: num(d, 32), guest: null, until: 0 } }
+          else if (kind === '1013b608955348b5') { const p = net.plots[id]; if (p.turn !== num(d, 8)) no(6004); if (p.owner) no(6005); Object.assign(p, { sale: num(d, 16), rent: num(d, 24), turn: p.turn + 1 }) }
+          else throw Error('no such step')
+        }
+      } catch (e) { [net.plots, net.has] = was; throw e }
+    },
+    runs() { for (const [name, tx] of net.queue.splice(0)) { let err = null; try { const d = readDeed(tx); if (d) net.does(d); else net.rules(tx) } catch (e) { if (e instanceof Error) throw e; err = e } net.ends.set(name, { slot: net.slot, err, confirmationStatus: 'confirmed' }) } },
   }
   const answers = {
     getGenesisHash: () => 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG', getEpochInfo: () => ({ absoluteSlot: net.slot, blockHeight: net.slot }),
