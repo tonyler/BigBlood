@@ -131,7 +131,7 @@ test('looks change before the mirror only, and the menu leads to the questions a
   assert.equal(binds('dress'), undefined)
   assert.ok(village().uses.some(u => u.does === 'closet'))
   const page = read('../site/faq.html')
-  assert.ok(read('src/menu.js').includes("'./faq.html'") && page.includes('"./v3/fonts/') && !page.includes('"./fonts/') && !/<script|https?:/.test(page))
+  assert.ok(read('src/menu.js').includes("'./faq.html'") && page.includes('"./v3/fonts/') && !page.includes('"./fonts/') && !/<script/.test(page) && page.match(/https?:[^"]*/g).join() === 'https://faucet.solana.com')
 })
 
 test('a phone shows the controls and the menu button, and the menu has the players and the voice', () => {

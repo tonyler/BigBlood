@@ -1,11 +1,10 @@
 import { PLOTS } from './world/plots.js'
-import { NO, button, costs, days, el } from './land.js'
+import { NO, button, days, el, short } from './land.js'
 
 // The player's wallet: connect it, see what it holds, go there, sign out. One sheet for the menu, the title and the
 // land office. Who has a wallet finds its looks, its place and its land again in every browser; the referee keeps them
 // (server/saves.js), and playing needs none of it.
 const MARK = 'sunvale.wallet', OUT = 'none'       // the address this browser is known by, or that it signed out on the title
-const short = a => `${a.slice(0, 4)}…${a.slice(-4)}`
 const purse = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h14V8H6.5M20 11.5h-4.5a2 2 0 0 0 0 4H20"/></svg>'
 const read = () => { try { return localStorage.getItem(MARK) } catch { return null } }
 
@@ -97,7 +96,7 @@ export class Account {
       sees(await w.wallets(async () => sees(await w.wallets())))
     }, () => { this.there ??= []; this.words = [NO.quiet, false]; this.draws() })
   }
-  sees() { const { land } = this; return JSON.stringify([this.up, this.address, land.tokens, PLOTS.map(p => { const s = land.state(p); return s.mine ? 1 : s.here ? land.left(s) : 0 })]) }
+  sees() { const { land } = this; return JSON.stringify([this.up, this.address, PLOTS.map(p => { const s = land.state(p); return s.mine ? 1 : s.here ? land.left(s) : 0 })]) }
   // The book was read again: drawn only when it says something else, so that no button goes away under a finger.
   learns() { if (this.root.isConnected && this.seen !== this.sees()) this.draws() }
   draws() {
@@ -117,7 +116,6 @@ export class Account {
         root.append(el('h3', '', 'Your land'), own)
         for (const p of mine) { const s = land.state(p), b = one('', () => this.goes(p), '', p.id), go = el('b', '', 'Teleport'); b.append(el('span', '', p.name), ...s.here ? [el('small', '', s.until ? 'for ' + days(land.left(s)) : 'rented')] : [], go); own.append(b) }
         if (!mine.length) own.append(el('p', 'fine', 'No land yet. Home Turf, the land office in the village, has some.'))
-        const has = el('p', 'fine'); has.append(costs(land.tokens, ' play tokens')); own.append(has)
       }
       root.append(one('Disconnect wallet', () => this.leaves(), '', 'leave'))
     }

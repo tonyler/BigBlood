@@ -53,7 +53,7 @@ fn wallets_that_went_wrong_block_only_themselves() {
     s.rents(BEN, HOME, 1).unwrap();
     s.to(T0 + DAY);
     s.buys(BEN, HOME).unwrap();
-    assert_eq!((s.sol(who(ANN)), s.stand(HOME).owner, s.sol(plot_at(HOME))), (FULL - SALE + RENT + SOL, who(BEN), has));
+    assert_eq!((s.sol(who(ANN)), s.stand(HOME).owner, s.sol(plot_at(HOME))), (FULL - SALE + rest(RENT) + rest(SOL), who(BEN), has));
     // Somebody whose wallet belongs to a program cannot pay, and so cannot buy.
     assert!(s.buys(ANN, SHOP).is_err());
     // A wallet that becomes a program: whether it can be paid is up to the chain. It is paid in full or keeps its land, nothing
@@ -65,7 +65,7 @@ fn wallets_that_went_wrong_block_only_themselves() {
     s.svm.set_account(who(BEN), a).unwrap();
     let (before, ben, cleo) = (s.stand(HOME), s.sol(who(BEN)), s.sol(who(CLEO)));
     match s.buys(CLEO, HOME) {
-        Ok(_) => assert_eq!((s.stand(HOME).owner, s.sol(who(BEN)), s.sol(who(CLEO))), (who(CLEO), ben + SOL, cleo - SOL)),
+        Ok(_) => assert_eq!((s.stand(HOME).owner, s.sol(who(BEN)), s.sol(who(CLEO))), (who(CLEO), ben + rest(SOL), cleo - SOL)),
         Err(_) => assert_eq!((s.stand(HOME), s.sol(who(BEN)), s.sol(who(CLEO))), (before, ben, cleo)),
     }
     s.buys(CLEO, SHOP).unwrap();
@@ -93,6 +93,14 @@ fn an_account_owned_by_this_program_can_sell_nothing() {
     assert_eq!(s.buys(CLEO, SHOP), Err(land(LandError::BadWallet)));
     assert_eq!(s.rents(CLEO, SHOP, 1), Err(land(LandError::BadWallet)));
     assert!(s.buys(CLEO, "later").is_err() && s.rents(CLEO, "later", 1).is_err());
+    // Nothing can be built either. But players deal with each other as before, and the seller gets all of it.
+    assert_eq!(s.builds(CLEO, HOME, [1; 32], SOL), Err(land(LandError::BadWallet)));
+    s.offers(CLEO, HOME, SOL, RENT).unwrap();
+    let (has, ben) = (s.sol(later), s.sol(who(BEN)));
+    s.rents(BEN, HOME, 1).unwrap();
+    s.to(T0 + DAY);
+    s.buys(BEN, HOME).unwrap();
+    assert_eq!((s.sol(later), s.sol(who(BEN))), (has, ben - RENT - SOL));
     s.go(&[set_treasury(who(ADMIN), who(TREASURY))]).unwrap();
     s.buys(CLEO, "later").unwrap();
 }
@@ -143,9 +151,19 @@ impl Model {
     fn let_to(&self, i: usize) -> Option<Address> {
         (self.plots[i].guest != NOBODY && self.now < self.plots[i].until).then_some(self.plots[i].guest)
     }
-    fn can_pay(&mut self, a: Address, sum: u64) -> bool {
-        let (has, least) = (*self.purse(a), self.least);
-        has == sum || has >= sum + least
+    fn can_pay(&mut self, a: Address, to: Address, sum: u64) -> bool {
+        let (has, back, least) = (*self.purse(a), if a == who(self.treasury) { self.fee(to, sum) } else { 0 }, self.least);
+        has >= sum && (has - sum + back == 0 || has - sum + back >= least)
+    }
+    fn fee(&mut self, seller: Address, sum: u64) -> u64 {
+        let (game, least) = (who(self.treasury), self.least);
+        if seller == game || *self.purse(game) + part(sum) < least { 0 } else { part(sum) }
+    }
+    /// What is paid for land: the seller gets it, and the game its part.
+    fn deals(&mut self, from: Address, seller: Address, sum: u64) {
+        let (fee, game) = (self.fee(seller, sum), who(self.treasury));
+        self.pays(from, seller, sum - fee);
+        self.pays(from, game, fee);
     }
     fn pays(&mut self, from: Address, to: Address, sum: u64) {
         *self.purse(from) -= sum;
@@ -164,7 +182,7 @@ fn price_ok(p: u64, most: u64) -> bool {
     p == 0 || (SOL / 1000..=most).contains(&p)
 }
 
-fn run(seed: u64, steps: usize, tally: &mut [[u64; 2]; 9]) {
+fn run(seed: u64, steps: usize, tally: &mut [[u64; 2]; 10]) {
     let mut g = SmallRng::seed_from_u64(seed);
     let mut s = Stage::bare();
     s.go(&[initialize(who(ADMIN), who(TREASURY))]).unwrap();
@@ -178,8 +196,10 @@ fn run(seed: u64, steps: usize, tally: &mut [[u64; 2]; 9]) {
         money: PEOPLE.iter().map(|n| (who(*n), s.sol(who(*n)))).collect(),
         least: s.least(0),
     };
-    let all: u64 = m.money.iter().map(|x| x.1).sum();
+    let mut all: u64 = m.money.iter().map(|x| x.1).sum();
     let land_has: Vec<u64> = NAMES.iter().map(|n| s.sol(plot_at(n))).collect();
+    // The receipts are for ever, and so are their deposits.
+    let (receipt, mut built) = (s.least(106), vec![]);
     for step in 0..steps {
         // Time goes on: often not at all, sometimes just to the edge of a rent.
         let i = g.random_range(0..NAMES.len());
@@ -202,18 +222,18 @@ fn run(seed: u64, steps: usize, tally: &mut [[u64; 2]; 9]) {
         let price = |g: &mut SmallRng, top: u64| match g.random_range(0..10) { 0 => 0, 1 => top, 2 => top + 1, 3 => SOL / 1000, 4 => SOL / 1000 - 1, 5 => g.random(), _ => g.random_range(SOL / 1000..=top / 10) };
         let (sale, day) = (price(&mut g, 5 * SOL), price(&mut g, SOL * 15 / 100));
         let name = NAMES[i];
-        let kind = [0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 4, 4, 5, 6, 7, 8][g.random_range(0..18)];
-        let (me, right) = (who(n), seller == m.seller(i));
+        let kind = [0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 9][g.random_range(0..20)];
+        let (me, right, game) = (who(n), seller == m.seller(i), who(m.treasury));
         // First the model says whether it may be, and does it. Then the contract is asked.
         let (ix, may) = match kind {
             0 => {
                 let most = if g.random_bool(0.9) { p.sale } else { g.random_range(0..=p.sale) };
-                let may = !m.paused && fresh && right && seller != me && m.let_to(i).is_none() && p.sale > 0 && p.sale <= most && m.can_pay(me, p.sale);
+                let may = !m.paused && fresh && right && seller != me && m.let_to(i).is_none() && p.sale > 0 && p.sale <= most && m.can_pay(me, seller, p.sale);
                 if may {
-                    m.pays(me, seller, p.sale);
+                    m.deals(me, seller, p.sale);
                     m.plots[i] = Stand { turn: p.turn + 1, owner: me, sale: 0, rent: 0, guest: NOBODY, until: 0 };
                 }
-                (buy(me, name, seller, turn, most), may)
+                (with_purse(buy(me, name, seller, turn, most), game), may)
             }
             1 => {
                 let days = [1, 1, 2, 7, 29, 30, 31, 0][g.random_range(0..8)];
@@ -222,12 +242,12 @@ fn run(seed: u64, steps: usize, tally: &mut [[u64; 2]; 9]) {
                 let sum = p.rent * days as u64;
                 let most = if g.random_bool(0.9) { sum } else { g.random_range(0..=sum) };
                 let end = if guest.is_some() { p.until } else { m.now } + days as i64 * DAY;
-                let may = !m.paused && fresh && right && seller != me && guest.is_none_or(|x| x == me) && p.rent > 0 && (1..=30).contains(&days) && end <= m.now + 30 * DAY && sum <= most && m.can_pay(me, sum);
+                let may = !m.paused && fresh && right && seller != me && guest.is_none_or(|x| x == me) && p.rent > 0 && (1..=30).contains(&days) && end <= m.now + 30 * DAY && sum <= most && m.can_pay(me, seller, sum);
                 if may {
-                    m.pays(me, seller, sum);
+                    m.deals(me, seller, sum);
                     m.plots[i] = Stand { turn: p.turn + 1, guest: me, until: end, ..p };
                 }
-                (rent(me, name, seller, turn, days, most), may)
+                (with_purse(rent(me, name, seller, turn, days, most), game), may)
             }
             2 => {
                 let may = fresh && who(by) == p.owner && price_ok(sale, 5 * SOL) && price_ok(day, SOL * 15 / 100);
@@ -257,6 +277,21 @@ fn run(seed: u64, steps: usize, tally: &mut [[u64; 2]; 9]) {
                 (set_treasury(who(ADMIN), who(to)), true)
             }
             7 => (make(who(ADMIN), name, SALE, RENT), false),
+            9 => {
+                // Something is built: by whoever has the land, or somebody else, and sometimes the same once more.
+                let holds = m.let_to(i).unwrap_or(p.owner);
+                let me = if holds != NOBODY && g.random_bool(0.75) { holds } else { me };
+                let print = [g.random_range(0..3); 32];
+                let (new, left) = (!built.contains(&(me, print)), m.purse(me).checked_sub(receipt).and_then(|x| x.checked_sub(sale)));
+                let may = !m.paused && me == holds && me != game && price_ok(sale, 5 * SOL) && sale > 0 && new && left.is_some_and(|x| x == 0 || x >= m.least);
+                if may {
+                    m.pays(me, game, sale);
+                    *m.purse(me) -= receipt;
+                    all -= receipt;
+                    built.push((me, print));
+                }
+                (build(me, name, game, print, sale), may)
+            }
             _ => {
                 // Ordinary money between people, which the contract has nothing to do with.
                 let to = PEOPLE[g.random_range(0..PEOPLE.len())];
@@ -292,13 +327,13 @@ fn chance_against_a_simple_book() {
     let (runs, steps, seed) = (read("RUNS", 200), read("STEPS", 200) as usize, read("SEED", 1));
     let tallies: Vec<_> = std::thread::scope(|scope| {
         let hands: Vec<_> = (0..8).map(|k| scope.spawn(move || {
-            let mut tally = [[0; 2]; 9];
+            let mut tally = [[0; 2]; 10];
             for r in (k..runs).step_by(8) { run(seed + r, steps, &mut tally) }
             tally
         })).collect();
         hands.into_iter().map(|h| h.join().unwrap()).collect()
     });
-    for (k, what) in ["buy", "rent", "offer", "give", "price", "pause", "treasury", "make again", "send"].iter().enumerate() {
+    for (k, what) in ["buy", "rent", "offer", "give", "price", "pause", "treasury", "make again", "send", "build"].iter().enumerate() {
         let (no, yes) = tallies.iter().fold((0, 0), |a, t| (a.0 + t[k][0], a.1 + t[k][1]));
         println!("{what}: {yes} done, {no} refused");
         assert!((*what == "make again" || yes > 0) && (*what == "treasury" || no > 0), "{what} was not tried both ways");

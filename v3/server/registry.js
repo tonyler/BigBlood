@@ -1,6 +1,6 @@
 import { base64, bytes } from '../src/game/chain.js'
 import { SYSTEM, transaction } from '../src/game/pot.js'
-import { BOOK, LEAST, deal, plotAt, readBook, readPlot } from '../src/game/deeds.js'
+import { BOOK, LEAST, deal, plotAt, readBook, readPlot, readWork, workAt } from '../src/game/deeds.js'
 import { Patience, Solana } from './solana.js'
 
 // What Solana says about the land, for the referee. It only reads and has no key. Whoever answers for the chain is somebody
@@ -20,6 +20,8 @@ import { Patience, Solana } from './solana.js'
 //   await registry.settles() renews `sure`; now and then is enough
 //   await registry.paper(who, ask)    a transaction for `who` to sign, { tx, sum, to, turn, until }, or in one word why not (`deal` in deeds.js);
 //                            'not known' is the word for a chain that does not answer
+//   await registry.receipts([{ by, print }])    the receipts of paid buildings, each as `readWork` has it, or null where there is none.
+//                            Throws when nobody knows just now
 // A plot that was never made on the chain is in no picture.
 
 const KEEP = 15, STUCK = 60                                   // seconds
@@ -111,17 +113,22 @@ export class Registry {
     if (!seen || seen.odd.includes(id)) return 'not known'
     const plot = seen.plots[id]
     if (!plot) return 'gone'
-    const d = deal(ask, who, plot, seen.book, this.#at[this.ids.indexOf(id)], seen.now)
+    const builds = ask.do === 'build', d = deal(builds ? { ...ask, work: await workAt(who, ask.print) } : ask, who, plot, seen.book, this.#at[this.ids.indexOf(id)], seen.now)
     if (typeof d === 'string') return d
     try {
-      // Who pays has enough, also for the fee and for what has to stay in a wallet; and whoever gets land is there: an address has
+      // Who pays has enough, also for the fee, for what has to stay in a wallet, and for the room a receipt takes; and whoever gets land is there: an address has
       // no check digits, and a slip of the finger is another one.
       const gives = ask.do === 'give', { all: [purse, to] } = await this.chain.accounts(gives ? [who, ask.to] : [who])
-      if (!purse || purse.lamports < d.sum + LEAST) return 'poor'
+      if (!purse || purse.lamports < d.sum + (builds ? 2 : 1) * LEAST) return 'poor'
       if (!ours(purse) || gives && (!to || to.owner !== SYSTEM || to.executable || to.lamports < OPENS)) return 'no wallet'
       // Any block of the last minute will do, so nobody has to be as far as the picture.
       const { blockhash, until } = await this.chain.newest()
       return { tx: base64(transaction({ payer: who, steps: [d.step], blockhash })), sum: d.sum, to: d.to, turn: plot.turn, until }
     } catch { return 'not known' }
+  }
+  // Asked of somebody who knows at least as much as the newest picture, so that no receipt is missed that was there before it.
+  async receipts(list) {
+    const seen = await this.fresh(); if (!seen) throw Error('not known')
+    return (await this.chain.accounts(await Promise.all(list.map(({ by, print }) => workAt(by, print))), { from: seen.slot })).all.map(readWork)
   }
 }

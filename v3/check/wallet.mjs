@@ -61,7 +61,7 @@ try {
   // Somebody plays, owns land, and connects in the menu.
   await again(true); await plays('Rex')
   const plot = PLOTS.find(q => q.name === 'East Gate 3'), other = PLOTS.find(q => q.name === 'East Gate 4')
-  await p.run(`s.land.show('${plot.id}')`); await p.until('return !!s.land.book', 30, 'the book'); await p.run(`const b=s.land;await b.wants({do:'buy',plot:'${plot.id}',price:b.state(b.plot).sale});b.hide()`)
+  await p.run(`s.land.show('${plot.id}')`); await p.until('return !!s.land.book', 30, 'the book'); office.book.plots[plot.id] = { owner: await p.run('return s.land.book.you'), guest: null, until: 0 }; await p.run('await s.land.wants({});s.land.hide()')
   await p.run('sheet()'); await wait(300); await shot('3-menu'); await p.run('window.__no=true;press("Connect Phantom")'); await says('You said no')
   await p.run('window.__no=false;const l=s.land,send=l.send;l.send=m=>{if(m.do==="sign")window.__signed={...m};send(m)};press("Connect Phantom")'); await says('Connected'); await shot('4-connected')
   must(await p.run('return __letter').then(t => t.includes(ME) && !/transaction|approve/i.test(t)), 'it signed a letter, no payment'); must(office.book.at(plot.id, office.clock()).owner === ME, 'the land is the wallet’s')
@@ -71,7 +71,7 @@ try {
   await p.run(`s.closet.set({...s.closet.look,hat:'band',hatColour:'sun'})`); await wait(1500); const was = await p.run('return [w.x,w.z]'); must(Math.hypot(dog().w.x - was[0], dog().w.z - was[1]) < 1, 'the referee has it there too')
 
   // Another browser, where nobody knows it: connected on the title, before the game.
-  await holds(standard([NO, GOOD])); await again(true); must(office.saves.of(ME)?.name === 'Rex', 'name, looks and place are kept'); await p.run(`$('#name [data-sheet=wallet]').click()`); await wait(300); await p.run(`press('${GOOD.name}')`); await says('Press Play'); await shot('7-title')
+  await holds(standard([NO, GOOD])); await again(true); must(office.saves.of(ME)?.name === 'Rex', 'name, looks and place are kept'); await p.run(`$('#name [data-sheet=wallet]').click()`); await p.until(`return !!$('.account .wallets button')`, 10, 'the wallets'); await p.run(`press('${GOOD.name}')`); await says('Press Play'); await shot('7-title')
   await p.run(`$('#menu header button').click()`); must(await p.run(`return $('#name [data-sheet=wallet]').textContent`).then(t => t.startsWith('Wallet ' + ME.slice(0, 4))), 'the title names the wallet'); await shot('8-title'); await plays('')
   await p.until(`return Math.hypot(w.x-${was[0]},w.z-${was[1]})<3`, 20, 'the old place').then(() => must(true, 'it goes on where it was'), e => must(false, e.message)); must(await p.run('return s.lobby.name') === 'Rex' && await p.run('return s.closet.look.hat') === 'band', 'with its name and its hat'); await wait(1200); await shot('9-back')
 

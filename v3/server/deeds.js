@@ -9,9 +9,10 @@ import { agreed } from './chain.js'
 import { Registry } from './registry.js'
 import { Solana } from './solana.js'
 
-// When land is kept on Solana and not in the office's own book (LAND=chain, see serve.js), this is the desk in between. The
+// Land is kept on Solana, and everything is paid there; this is the desk between it and the office. The
 // contract says whose a plot is and what it costs; here that is put into the words of the book, papers are handed out to be
-// signed, and what comes back is sent on. It has no key and no money. What is built stays the office's own affair.
+// signed, and what comes back is sent on. It has no key and no money. What a building looks like stays the office's own affair;
+// Solana only keeps a receipt for it, with its fingerprint.
 //
 // Solana may be silent for a while. Then no land changes hands, and nothing that was built is packed away: a rent may have
 // been made longer without anybody here hearing of it. The last picture is written down, so that a new start knows it too.
@@ -25,10 +26,18 @@ const thing = v => v !== null && typeof v === 'object' && !Array.isArray(v)
 // The book of the office with the land as it is on Solana. All else in it stays as it was, and so does what is written down.
 class Kept extends Book {
   constructor(old, deeds) { super(old); this.chained = deeds }
-  // What stands on a plot that cannot be read now stays there.
+  // What stands on a plot that cannot be read now stays there. And as soon as it is settled for good that Solana has an owner for
+  // land of somebody who was here before, the old entry goes: nothing in this book ever speaks against the chain again.
   tidies(now) {
+    const gone = new Set()
+    for (const [id, old] of Object.entries(this.plots)) {
+      const owner = this.chained.registry.sure?.plots[id]?.owner; if (!owner) continue
+      const stays = old.guest && old.until > now && old.guest !== owner
+      if (!stays) delete this.plots[id]; else if (old.owner !== HOUSE) this.plots[id] = { ...old, owner: HOUSE }; else continue
+      gone.add(id); this.n++
+    }
     const all = this.works, odd = this.chained.last?.odd ?? []; this.works = Object.fromEntries(Object.entries(all).filter(([, w]) => !odd.includes(w.plot)))
-    try { return super.tidies(now) } finally { this.works = all }
+    try { return new Set([...gone, ...super.tidies(now)]) } finally { this.works = all }
   }
   // The file is made from fields by name (Office.text), so `chained` is never in it.
   at(id, now) { return this.chained.at(id, super.at(id, now), now) }
@@ -41,9 +50,10 @@ class Kept extends Book {
 }
 
 export class Deeds {
-  // `registry` reads, `chain` sends (solana.js). `changed` is told after every new picture.
+  // `registry` reads, `chain` sends (solana.js). `changed` is told after every new picture. `paid(print, over)` is asked whether a
+  // building stands now that its deed has ended; `over`: Solana has refused it or never seen it.
   constructor({ registry, chain = registry.chain, folder = null, clock = () => Date.now() / 1000, log = () => {} }) {
-    Object.assign(this, { registry, chain, file: folder && join(folder, 'deeds.json'), clock, log, written: null, papers: new Map(), going: new Map(), asked: [], changed: () => {} })
+    Object.assign(this, { registry, chain, file: folder && join(folder, 'deeds.json'), clock, log, written: null, papers: new Map(), going: new Map(), asked: [], changed: () => {}, paid: async () => false })
     try { const k = JSON.parse(readFileSync(this.file, 'utf8')); if ([k.at, k.now, k.slot].every(Number.isFinite) && thing(k.plots) && Object.values(k.plots).every(thing) && Array.isArray(k.odd)) this.written = registry.sure = k } catch { /* none yet */ }
   }
   starts() { this.looks(); this.timer = setInterval(() => this.looks(), LOOKS * 1000); this.timer.unref(); return this }
@@ -67,7 +77,7 @@ export class Deeds {
   // How it stands with a plot, in the words of the book. Here, and only here, the two are translated: the game is null there and
   // HOUSE here, "not on offer" 0 there and null here, and prices are lamports. `old`: what the book itself says. Land of somebody
   // who was here before is the game's on the chain, with no price, until it is handed over: so long the book counts.
-  // A rent on the chain ends by the clock of the chain, and one with tokens runs to its end whoever gets the land.
+  // A rent on the chain ends by the clock of the chain, and one from before it runs to its end whoever gets the land.
   at(id, old, now) {
     const { last } = this, c = last?.plots[id], early = old.owner !== HOUSE || old.guest
     if (!c || !c.owner && !c.guest && !c.sale && !c.rent) return { ...old, sale: null, rent: null, turn: c?.turn ?? 0, ...early && { early: 1 } }
@@ -96,7 +106,8 @@ export class Deeds {
     return { paper: { tx: p.tx, sum: p.sum } }
   }
   // The same paper, signed. It counts once, whatever becomes of it. Answers in one word why it is not sent, or null: then it is on its way.
-  send(who, text) {
+  // `pays`: told the deed of a building before it is sent, and sends nothing if that says no.
+  send(who, text, pays = () => false) {
     const p = this.papers.get(who); this.papers.delete(who)
     if (!p) return 'late'
     let tx = null
@@ -105,7 +116,8 @@ export class Deeds {
     // A wallet may add how much work it can be and a small tip, and nothing else.
     if (!deed || JSON.stringify(deed) !== p.says) return 'wallet changed'
     if (!agreed(who, toSign(tx), readTransaction(tx).signatures[0])) return 'not signed'
-    const one = { do: p.does, plot: p.plot, how: 'writing', at: this.clock() }
+    if (deed.do === 'build' && !pays(deed)) return 'late'
+    const one = { do: p.does, plot: p.plot, how: 'writing', at: this.clock(), ...deed.print && { print: deed.print } }
     this.going.set(who, one)
     this.carries(one, tx, p.until).catch(e => { one.how = 'not sure'; this.log('trouble', 'a deed: ' + e.message) })
     return null
@@ -113,12 +125,17 @@ export class Deeds {
   async carries(one, tx, until) {
     const end = await this.chain.send(tx, until)
     // First it is seen on the land itself, and then it is said that it is done.
-    for (let i = 0; i < 8 && end.how !== 'old' && !(this.registry.last?.slot >= (end.slot ?? 0) && this.registry.last.at > one.at); i++) if (!await this.looks()) await this.chain.sleep(2)
+    if (!one.print) for (let i = 0; i < 8 && end.how !== 'old' && !(this.registry.last?.slot >= (end.slot ?? 0) && this.registry.last.at > one.at); i++) if (!await this.looks()) await this.chain.sleep(2)
     const word = end.how === 'refused' ? trouble(end.err) ?? (/Fund|AccountNotFound/.test(JSON.stringify(end.err)) ? 'poor' : '') : ''
+    // Nobody is told that a building is paid before it stands.
+    const stands = !!one.print && await this.paid(one.print, end.how === 'refused' || end.how === 'old')
     one.at = this.clock()
-    one.how = end.how === 'done' ? 'done' : end.how === 'old' ? 'late' : end.how === 'not known' ? 'not sure' : word === 'no wallet' && one.do === 'give' ? 'nobody' : SAYS.has(word) ? word : 'said no'
+    one.how = stands ? 'done' : end.how === 'done' ? one.print ? 'not sure' : 'done' : end.how === 'old' ? 'late' : end.how === 'not known' ? 'not sure' : word === 'no wallet' && one.do === 'give' ? 'nobody' : SAYS.has(word) ? word : 'said no'
     this.log('land', `${one.do} on the chain: ${one.how}`)
   }
+
+  // Of many machines that answer, one may be some blocks behind; the next one knows.
+  async receipts(list) { for (let i = 0; ; i++) try { return await this.registry.receipts(list) } catch (e) { if (i > 3) throw e; await this.chain.sleep(1) } }
 
   // ---- Written down ----
   // Only what is settled for good: a new start believes nothing that is older.

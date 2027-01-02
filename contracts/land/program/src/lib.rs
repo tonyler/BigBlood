@@ -1,5 +1,7 @@
 //! Whose the land of Sunvale is. Every plot has one account here, which says who owns it, who rents it until when, and
-//! what it is offered for. Money is native SOL only, and it never stays here: it goes from the buyer straight to the seller.
+//! what it is offered for. Money is native SOL only, and it never stays here: it goes from the buyer straight to the seller,
+//! and when players deal with each other a small part of the price (`FEE`) to the purse of the game. What is built on land
+//! is paid here too, and leaves a receipt.
 //!
 //! Three rules stand above all others:
 //! 1. A plot that has an owner changes hands only by its owner's own offer or signature. The admin cannot touch it.
@@ -50,7 +52,7 @@ pub mod sunvale_land {
         Ok(())
     }
 
-    /// Stops buying and renting and nothing else: whoever has land keeps it, takes offers back and gives it away as before.
+    /// Stops everything that is paid and nothing else: whoever has land keeps it, takes offers back and gives it away as before.
     pub fn set_paused(ctx: Context<Admin>, paused: bool) -> Result<()> {
         ctx.accounts.config.paused = paused;
         emit!(ConfigChanged::of(&ctx.accounts.config));
@@ -136,17 +138,47 @@ pub mod sunvale_land {
         plot.told(Why::Given, owner, 0);
         Ok(())
     }
+
+    /// What somebody builds, paid to the game by whoever has the land at this moment. The game knows the pieces by their
+    /// fingerprint and what they cost; here is written down for ever who paid how much for which. Once for each work.
+    pub fn build(ctx: Context<Build>, print: [u8; 32], sum: u64) -> Result<()> {
+        let (now, builder, plot) = (now()?, ctx.accounts.builder.key(), &ctx.accounts.plot);
+        require_keys_eq!(plot.held_by(now), builder, LandError::NotAllowed);
+        require!((LEAST..=MOST_SALE).contains(&sum), LandError::BadPrice);
+        let id = plot.id;
+        ctx.accounts.work.set_inner(Work { version: VERSION, bump: ctx.bumps.work, print, builder, id, paid: sum, time: now });
+        moves(&ctx.accounts.system_program, &ctx.accounts.builder, &ctx.accounts.purse, sum)?;
+        emit!(Built { id, print, builder, paid: sum });
+        Ok(())
+    }
 }
 
 fn now() -> Result<i64> {
     Ok(Clock::get()?.unix_timestamp)
 }
 
+/// The one place where money moves: from whoever signs to an account that was checked below.
+fn moves<'info>(system: &Program<'info, System>, from: &Signer<'info>, to: &UncheckedAccount<'info>, sum: u64) -> Result<()> {
+    transfer(CpiContext::new(system.key(), Transfer { from: from.to_account_info(), to: to.to_account_info() }), sum)
+}
+
 impl<'info> Deal<'info> {
-    /// The one place where money moves: from whoever signs to the seller. Who that is was checked below.
+    /// The buyer pays the price and nothing on top: the seller gets it, without the part of the game.
     fn pays(&self, sum: u64, most: u64) -> Result<()> {
         require!(sum <= most, LandError::TooDear);
-        transfer(CpiContext::new(self.system_program.key(), Transfer { from: self.buyer.to_account_info(), to: self.seller.to_account_info() }), sum)
+        let fee = self.fee(sum)?;
+        moves(&self.system_program, &self.buyer, &self.seller, sum - fee)?;
+        if fee > 0 { moves(&self.system_program, &self.buyer, &self.purse, fee)?; }
+        Ok(())
+    }
+
+    /// The game's part of a deal. When the game itself sells, both parts go to the same purse. It is nothing when that
+    /// purse cannot take it, because it is empty and this would not open it, or is no wallet any more: what is wrong
+    /// there never stands between two players.
+    fn fee(&self, sum: u64) -> Result<u64> {
+        let fee = sum.checked_mul(FEE).ok_or(LandError::Sums)? / 10_000;
+        let takes = self.purse.owner != &crate::ID && !self.purse.executable && self.purse.lamports().saturating_add(fee) >= Rent::get()?.minimum_balance(0);
+        Ok(if takes { fee } else { 0 })
     }
 }
 
@@ -236,6 +268,9 @@ pub struct Deal<'info> {
     /// money would lie for ever.
     #[account(mut, constraint = seller.key() == seller_of(&plot, &config) @ LandError::WrongSeller, constraint = seller.owner != &crate::ID @ LandError::BadWallet)]
     pub seller: UncheckedAccount<'info>,
+    /// CHECK: the purse of the game, which only receives. For land of the game it is the seller once more.
+    #[account(mut, constraint = purse.key() == config.treasury @ LandError::WrongPurse)]
+    pub purse: UncheckedAccount<'info>,
     pub system_program: Program<'info, System>,
 }
 
@@ -253,4 +288,23 @@ pub struct Give<'info> {
     pub owner: Signer<'info>,
     #[account(constraint = !to.executable @ LandError::BadWallet)]
     pub to: SystemAccount<'info>,
+}
+
+#[derive(Accounts)]
+#[instruction(print: [u8; 32])]
+pub struct Build<'info> {
+    #[account(seeds = [b"config"], bump = config.bump, constraint = !config.paused @ LandError::Paused)]
+    pub config: Account<'info, Config>,
+    #[account(seeds = [b"plot", plot.id.as_ref()], bump = plot.bump)]
+    pub plot: Account<'info, Plot>,
+    /// The purse of the game would pay itself, and so get everything for nothing.
+    #[account(mut, constraint = builder.key() != purse.key() @ LandError::Yours)]
+    pub builder: Signer<'info>,
+    /// CHECK: it only receives, it is the purse of the game, and money does not lie in it for ever.
+    #[account(mut, constraint = purse.key() == config.treasury @ LandError::WrongPurse, constraint = purse.owner != &crate::ID && purse.key() != work.key() @ LandError::BadWallet)]
+    pub purse: UncheckedAccount<'info>,
+    /// It must not be there yet: nobody pays twice for the same.
+    #[account(init, payer = builder, space = 8 + Work::INIT_SPACE, seeds = [b"work", builder.key().as_ref(), print.as_ref()], bump)]
+    pub work: Account<'info, Work>,
+    pub system_program: Program<'info, System>,
 }

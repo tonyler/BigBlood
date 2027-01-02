@@ -1,22 +1,21 @@
-import { Land, NO, button, days, el } from './land.js'
+import { Land, NO, button, days, el, money, short } from './land.js'
 import { LONGEST, plot } from './game/land.js'
 import { base64, bytes, isAddress } from './game/chain.js'
-import { LEAST, MOST, deedSigned, deedToSign, lamports, plotAt, sol } from './game/deeds.js'
+import { FEE, LEAST, MOST, deedSigned, deedToSign, lamports, plotAt, printOf, sol, workAt } from './game/deeds.js'
 
-// The land office when land is kept on Solana (server/deeds.js). Only then it is fetched, and what stands in land.js already is
-// used again: the same sheet, with other money and another way to pay. The office makes a paper, here it is read and shown to the
-// player's wallet, which signs it, and the office sends it on. Nobody here ever sees a key, and no page talks to Solana itself.
+// All that is done with land on Solana, and every payment for it (server/deeds.js). It is fetched with the first answer of the
+// office and goes on where land.js ends. The office makes a paper, here it is read and shown to the player's wallet, which signs
+// it, and the office sends it on. Nobody here ever sees a key, and no page talks to Solana itself.
 const { max, min } = Math, LOOK = 2000
-const money = (n, after = '') => `${sol(n)} test SOL${after}`
-const short = a => `${a.slice(0, 4)}…${a.slice(-4)}`
 // What the office, the wallet and Solana may say here; for all else the words of land.js do.
 const SAYS = {
-  'not known': 'Solana does not answer at the moment. Your land is safe there. Try again in a while.', paused: 'Buying and renting rest at the moment.',
+  'not known': 'Solana does not answer at the moment. Your land is safe there. Try again in a while.', paused: 'Buying, renting and building rest at the moment.',
   poor: 'There is not enough test SOL in your wallet.', nobody: 'Nobody uses that address yet. Look at it once more.', writing: 'Solana is still writing down your last deed. Wait for that first.', slowly: 'That was a lot at once. Wait a minute, then go on.',
-  late: 'That took too long, so nothing happened. Try it once more.', 'other paper': 'That paper was not what you asked for, so your wallet never saw it. Nothing happened.', 'wallet changed': 'Your wallet changed the paper, or added too high a priority fee. So it was not sent, and nothing happened.', 'not signed': 'Your wallet did not sign it, so it was not sent. Nothing happened.',
-  'not sure': 'Nobody can say yet whether it went through. Look at the plot again in some minutes, before you try once more.', 'said no': 'Solana said no. No land and no price has changed hands.', gone: 'It is not on offer any more.', changed: 'Somebody was faster, or the price has just changed. Have another look.',
+  stopped: 'You stopped waiting. Nothing has been paid.', been: 'That has been paid already.', late: 'That took too long, so nothing happened. Try it once more.', 'other paper': 'That paper was not what you asked for, so your wallet never saw it. Nothing happened.', 'wallet changed': 'Your wallet changed the paper, or added too high a priority fee. So it was not sent, and nothing happened.', 'not signed': 'Your wallet did not sign it, so it was not sent. Nothing happened.',
+  'not sure': 'Nobody can say yet whether it went through. Look at the plot again in some minutes, before you try once more.', 'said no': 'Solana said no. Nothing has changed hands.', gone: 'It is not on offer any more.', changed: 'Somebody was faster, or the price has just changed. Have another look.',
   'no devnet': 'This wallet cannot use Devnet. In Phantom, switch on Testnet mode: Settings, Developer.', 'no pay': 'This wallet cannot sign for land. Try another one.'
 }
+const says = why => SAYS[why] ?? NO[why] ?? NO.nonsense
 const LOOKS = `#land .test{color:var(--soft);font-size:15px}#land .deal a{color:inherit;font-weight:700}
 #land .price{display:flex;align-items:center;gap:8px;font-weight:700}#land .price span:first-child{flex:0 0 68px}#land .price input{flex:1;width:0;min-width:76px}#land .price span:last-child{flex:0 1 62px}
 #land .deal input{box-sizing:border-box;min-height:42px;padding:0 10px;border:1.5px solid var(--ink);border-radius:8px;background:#fffdf6;color:var(--ink);font:600 16px/1.2 var(--text)}#land .deal input[aria-invalid=true]{border-color:#a33a24}
@@ -26,10 +25,10 @@ const LOOKS = `#land .test{color:var(--soft);font-size:15px}#land .deal a{color:
 export function turns(land) {
   if (land.chained) return
   const looks = el('style', '', LOOKS); document.head.append(looks)
-  // The studio speaks of it too, when nobody knows whose the land is.
-  NO['not known'] = SAYS['not known']
+  // The studio pays too, and says it with the same words.
+  for (const why in SAYS) NO[why] ??= SAYS[why]
   Object.setPrototypeOf(land, Deeds.prototype)
-  Object.assign(land, { trade: null, turn: 0, deed: null, gives: null, fields: new Map(), where: {}, chained: true })
+  Object.assign(land, { trade: null, turn: 0, deed: null, gives: null, fields: new Map(), where: {}, over: null, chained: true })
 }
 
 export class Deeds extends Land {
@@ -38,28 +37,44 @@ export class Deeds extends Land {
   get busy() { return !!this.trade || !!this.deed }
 
   // ---- A deed ----
-  // `ask`: as the contract wants it (deal in game/deeds.js). One after the other; whoever stops waiting gets nothing any more.
-  async signs(ask) {
-    if (this.busy) return
-    const turn = ++this.turn, still = () => turn === this.turn, step = word => { this.trade = { word, stops: word !== 'One moment…' }; this.draw() }
-    ask = { plot: this.plot.id, turn: this.state(this.plot).turn, ...ask }; this.words = null; this.sure = ''; step('One moment…')
+  // The way of a paper from the office to the wallet and back. `ask`: as the contract wants it (deal in game/deeds.js), or a building
+  // whose pieces the office has already, with its `data`. `tells`: what happens just now. One after the other; whoever stops
+  // waiting gets nothing any more. Answers how it ended, much later, as a promise in a list: first it is only on its way.
+  async carries(ask, tells) {
+    if (this.busy) throw Error('writing')
+    const halt = new Promise((_, no) => { this.halt = () => no(Error('stopped')) }); halt.catch(() => {})
+    const turn = ++this.turn, step = word => { if (turn !== this.turn) throw Error('stopped'); this.trade = { word, stops: word !== 'One moment…' }; tells(word); this.draw() }, { data, ...m } = ask
     try {
-      const who = this.wallet, wallet = import('./wallet.js'), { paper } = await this.wants({ do: 'paper', ask }, 30), tx = bytes(paper.tx)
-      // The office is believed no more than anybody: only what was asked for is shown to the wallet, to the last digit.
-      const wanted = { ...ask, who, at: await plotAt(ask.plot), most: ask.price && ask.price * (ask.days ?? 1) }, is = deedToSign(tx, wanted)
+      step('One moment…')
+      const who = this.wallet, wallet = import('./wallet.js'), { paper, once } = await this.wants({ do: 'paper', ask: m }, 30), tx = bytes(paper.tx)
+      // The office is believed no more than anybody: only what was asked for is shown to the wallet, to the last digit. What is paid
+      // for a building is for just these pieces, as its fingerprint says.
+      const print = data && await printOf({ once, plot: ask.plot, size: ask.size, data })
+      const wanted = { ...ask, who, at: await plotAt(ask.plot), ...data ? { print, work: await workAt(who, print), sum: ask.price } : { most: ask.price && ask.price * (ask.days ?? 1) } }, is = deedToSign(tx, wanted)
       if (!is) throw Error('other paper')
-      if (!still()) return
       step('Your wallet asks you now…')
-      const signed = await (await wallet).agrees(tx, who)
-      if (!still()) return
-      if (JSON.stringify(deedSigned(signed, wanted)) !== JSON.stringify(is)) throw Error('wallet changed')
+      const signed = await Promise.race([(await wallet).agrees(tx, who), halt])
+      if (turn === this.turn && JSON.stringify(deedSigned(signed, wanted)) !== JSON.stringify(is)) throw Error('wallet changed')
       step('One moment…'); this.sends = { do: ask.do, plot: ask.plot, to: ask.to, how: 'writing' }
+      const ends = new Promise(yes => { this.over = yes })
       // When the line breaks here it may be on its way already: then the book says so as soon as it is heard again.
       try { await this.wants({ do: 'send', tx: base64(signed) }, 20) } catch (e) { if (e.message !== 'quiet') { this.deed = null; throw e } this.deed ??= this.sends }
       this.trade = null; this.draw()
-    } catch (e) { if (still()) { this.trade = null; this.tells(SAYS[e.message] ?? NO[e.message] ?? NO.nonsense, false, e.message) } }
+      return [ends]
+    } catch (e) { if (turn !== this.turn) throw Error('stopped'); this.trade = null; throw e }
   }
-  stops() { this.turn++; this.trade = null; this.draw() }
+  async signs(ask) {
+    if (this.busy) return
+    this.words = null; this.sure = ''
+    try { await this.carries({ plot: this.plot.id, turn: this.state(this.plot).turn, ...ask }, () => {}) } catch ({ message }) { if (message !== 'stopped') this.tells(says(message), false, message) }
+  }
+  // For the studio: pays for a building and comes back when it stands. Throws the word why it does not.
+  async pays(ask, tells) {
+    const [ends] = await this.carries({ do: 'build', ...ask }, tells); tells('Solana is writing it down…')
+    const how = await ends
+    if (how !== 'done') throw Error(how)
+  }
+  stops() { this.turn++; this.halt?.(); this.trade = null; this.draw() }
   tells(text, good, why = '') { this.words = [text, good]; this.why = why; this.draw() }
   // Every answer of the office says what became of the last deed, also after the page was loaded anew.
   hears(m) {
@@ -70,29 +85,25 @@ export class Deeds extends Land {
       this.deed = null; const how = now?.how ?? 'not sure'
       if (how === 'done') { this.fresh(); this.gives = null; this.fields.clear(); this.heard(deed.do) }
       this.tells(how === 'done' ? this.ends(deed) : SAYS[how] ?? NO[how] ?? SAYS['said no'], how === 'done', how)
+      this.over?.(how); this.over = null
     }
   }
   ends(d) {
     const { name } = plot(d.plot), s = this.state(plot(d.plot))
-    return d.do === 'give' ? `${name} is in other hands now.` : d.do === 'buy' ? `${name} is yours. Welcome home!` : d.do === 'rent' ? `${name} is yours for ${days(s.until ? this.left(s) : 1)}.` : s.sale === null && s.rent === null ? `${name} is off the market.` : `${name} is on offer.`
+    return d.do === 'build' ? `It stands on ${name} now.` : d.do === 'give' ? `${name} is in other hands now.` : d.do === 'buy' ? `${name} is yours. Welcome home!` : d.do === 'rent' ? `${name} is yours for ${days(s.until ? this.left(s) : 1)}.` : s.sale === null && s.rent === null ? `${name} is off the market.` : `${name} is on offer.`
   }
   // While something is being written down the office is asked more often.
-  update() { super.update(); if (this.open && this.deed && performance.now() - this.last > LOOK) this.asks({}) }
+  update() { super.update(); if (this.deed && performance.now() - this.last > LOOK) this.asks({}) }
   sees() { const { known, paused } = this.chain; return super.sees() + known + paused }
   fresh() { super.fresh(); this.gives = null; this.fields?.clear() }
 
   // ---- What one sees ----
   // A field stays the same one while all around it is drawn anew, and who writes in it writes on.
   draw() {
+    if (!this.open) return
     const at = document.activeElement, mine = at?.matches?.('#land input') && [at.selectionStart, at.selectionEnd]
     super.draw()
-    this.root.querySelector('.name span').textContent = 'Land to buy and to rent, for test money'
     if (mine && at.isConnected) { at.focus({ preventScroll: true }); at.setSelectionRange(...mine) }
-  }
-  card(p) {
-    const s = this.state(p), card = super.card(p), foot = card.querySelector('.foot'), n = s.kind === 'D' ? s.here ? s.rent : null : s.sale ?? s.rent
-    if (n !== null) foot.lastChild.replaceWith(el('span', 'costs', `${sol(n)} SOL${n === s.sale && !s.here ? '' : ' a day'}`))
-    return card
   }
   said() {
     const box = el('div', 'deal'), wait = this.trade?.word ?? (this.deed && 'Solana is writing it down…'), said = el('p', 'said' + (wait || this.words?.[1] ? ' good' : ''), wait || this.words?.[0] || '')
@@ -101,13 +112,16 @@ export class Deeds extends Land {
     if (!wait && this.words && this.why === 'poor') { const a = el('a', '', 'Get some for nothing at Solana’s faucet'); Object.assign(a, { href: 'https://faucet.solana.com', target: '_blank', rel: 'noopener' }); box.append(a) }
     return box
   }
+  trades(go, s) {
+    if (s.mine) { this.offers(go, s); return }
+    if (s.rent !== null && (s.kind !== 'D' || s.here)) this.rents(go, s)
+    if (s.sale !== null && s.kind !== 'D') this.buys(go, s)
+  }
   detail() {
     const s = this.state(this.plot), box = super.detail(), go = box.lastChild, old = s.early && (s.mine || s.here), said = go.lastChild
-    for (const e of go.querySelectorAll('.short')) if (e.textContent.startsWith('Kept in')) e.remove()
     const says = (text, className = 'test') => go.insertBefore(el('p', className, text), said)
-    if (s.owner === null && s.guest === undefined && s.sale === null && s.rent === null) box.querySelector('.held').textContent = 'The village has not put it on offer yet.'
     if (!this.up()) return box
-    if (old) says(s.here && !s.mine ? 'You rented it with play tokens, and it stays yours for that time.' : this.wallet ? 'You have it from the time of the play tokens. The village hands it over to your wallet soon.' : 'You have it from the time of the play tokens. Connect a wallet to keep it.')
+    if (old) says(s.here && !s.mine ? 'You have rented it since before land was kept on Solana, and it stays yours for that time.' : this.wallet ? 'You have had it since before land was kept on Solana. The village hands it over to your wallet soon.' : 'You have had it since before land was kept on Solana. Connect a wallet to keep it.')
     if (!this.wallet) go.insertBefore(button(old && s.mine ? 'Connect a wallet to keep it' : 'Connect a wallet to own land', () => { this.purse = true; this.words = null; this.account.opens(); this.draw() }, 'lead', 'connect'), said)
     else if (!this.chain.known) says(SAYS['not known'])
     else if (this.chain.paused && !s.mine) says(s.here ? 'Renting rests at the moment, so nobody can stay longer just now. What you have paid for stays yours to its end.' : SAYS.paused)
@@ -154,7 +168,7 @@ export class Deeds extends Land {
     const learns = () => {
       const o = read(), wrong = ['sale', 'rent'].find(k => o[k] === null), same = o.sale === (s.sale ?? 0) && o.rent === (s.rent ?? 0), none = !o.sale && !o.rent
       for (const k of ['sale', 'rent']) fields[k].setAttribute('aria-invalid', o[k] === null)
-      odd.textContent = wrong ? `${wrong === 'sale' ? 'A price' : 'A day'} is ${sol(LEAST)} to ${sol(MOST[wrong])}, or empty.` : 'Empty is not on offer.'
+      odd.textContent = wrong ? `${wrong === 'sale' ? 'A price' : 'A day'} is ${sol(LEAST)} to ${sol(MOST[wrong])}, or empty.` : `Empty is not on offer. ${FEE / 100}% of what you get goes to the village.`
       put.textContent = same ? none ? 'Not on offer' : 'On offer' : none ? 'Take it off the market' : 'Put it on offer'; put.disabled = !!wrong || same || this.busy
     }
     for (const [key, word, after] of [['sale', 'Sell it for', 'SOL'], ['rent', 'Let it for', 'SOL a day']]) {

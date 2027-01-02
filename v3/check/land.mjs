@@ -4,7 +4,7 @@
 // may upgrade the program> (contracts/land/README.md; fresh, with the program on it). PICTURES=folder (it has to be there) for pictures.
 import { randomBytes } from 'node:crypto'; import { writeFileSync } from 'node:fs'; import { connect, createServer } from 'node:net'
 const { hand } = await import('../server/copy.js'), { serve } = await import('../server/serve.js'), { Office } = await import('../server/land.js'), { Deeds } = await import('../server/deeds.js'), { Registry } = await import('../server/registry.js'), { Solana } = await import('../server/solana.js')
-const { PLOTS } = await import('../src/world/plots.js'), { plotAt, say } = await import('../src/game/deeds.js'), { devnet, purse } = await import('../tests/devnet.js'), { page, end, within } = await import('./chrome.mjs')
+const { PLOTS } = await import('../src/world/plots.js'), { plotAt, say } = await import('../src/game/deeds.js'), { devnet, purse } = await import('../tests/devnet.js'), { page, end, within } = await import('./chrome.mjs'), { wallet } = await import('./purse.mjs')
 within(15)
 const begun = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0
 const must = (ok, what) => { console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(4)}s`, ok ? 'fine:  ' : 'BROKEN:', what); if (!ok) bad++ }
@@ -24,14 +24,6 @@ if (process.env.VALIDATOR) {
 const asks = (url, o) => { if (line.silent || line.holds && JSON.parse(o.body).method === 'sendTransaction') throw TypeError('fetch failed'); return chain.fetch(url, o) }
 const deeds = new Deeds({ registry: new Registry({ ids: PLOTS.map(p => p.id), chain: new Solana({ rpc: chain.rpc, fetch: async (...a) => asks(...a) }) }), log: (...a) => console.log('       ', ...a) }).starts()
 for (let i = 0; i < 60 && !deeds.known; i++) { await wait(1000); await deeds.looks() }
-
-// A wallet that does as it is told: `__how` is yes, no, mute (it never answers) or other (it signs something else).
-const wallet = ({ der, at }) => `window.__how='yes';window.__asked=0;{const key=crypto.subtle.importKey('pkcs8',Uint8Array.from(${JSON.stringify([...der])}),'Ed25519',false,['sign']),chains=['solana:mainnet','solana:devnet'],account={address:'${at}',publicKey:new Uint8Array(32),chains,features:['solana:signMessage','solana:signTransaction']}
-const signs=async m=>new Uint8Array(await crypto.subtle.sign('Ed25519',await key,m)),asks=async()=>{window.__asked++;if(__how==='no')throw Error('User rejected the request.');if(__how==='mute')await new Promise(()=>{})}
-const w={version:'1.0.0',name:'Sun Purse',icon:'data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#e2703a"/></svg>').toString('base64')}',chains,accounts:[],features:{'standard:connect':{version:'1.0.0',async connect(){return{accounts:[account]}}},
-'solana:signMessage':{version:'1.1.0',async signMessage({message}){return[{signedMessage:message,signature:await signs(message)}]}},
-'solana:signTransaction':{version:'1.0.0',supportedTransactionVersions:['legacy',0],async signTransaction({transaction,chain}){await asks();if(chain!=='solana:devnet')throw Error('the wrong chain');const t=Uint8Array.from(transaction);if(__how==='other')t[t.length-1]^=1;t.set(await signs(t.slice(65)),1);return[{signedTransaction:t}]}}}}
-const e=()=>new CustomEvent('wallet-standard:register-wallet',{detail:({register})=>register(w)});addEventListener('wallet-standard:app-ready',({detail})=>detail.register(w));dispatchEvent(e())}`
 
 // ---- A player in a page of their own ----
 async function player(name, who, from) {
@@ -75,11 +67,6 @@ try {
   const pipe = createServer(a => { const b = connect(place.port, '127.0.0.1'); for (const [x, y] of [[a, b], [b, a]]) { x.pipe(y); x.on('error', () => y.destroy()) } }); await new Promise(r => pipe.listen(0, '127.0.0.1', r))
   must(deeds.known, 'the chain answers')
 
-  // With the switch on tokens: the sheet as it always was, and nothing of the other one is even fetched.
-  const old = await serve({ port: 0, most: 2, slow: true, hand }), t = await page('low', '', `http://127.0.0.1:${old.port}/`); await t.until('return!!window.sunvale', 200, 'the page'); await t.run(`window.s=sunvale;await __step(3);blind(true);setInterval(()=>__now(33),33);document.querySelector('#name input').value='Tom';document.querySelector('#name').requestSubmit()`)
-  await t.until('return s.company.net.up', 40, 'the referee'); await t.run(`s.land.show('${ONE.id}')`); await t.until('return !!s.land.book', 30, 'the book'); await wait(500)
-  must(await t.run(`return !s.land.chained&&!/SOL/.test(document.querySelector('#land').textContent)&&!performance.getEntriesByType('resource').some(r=>/deedsheet|deeds\\.js/.test(r.name))`), 'with tokens nobody notices anything'); must(!t.errors.length, 'no errors there: ' + t.errors.slice(0, 2)); await t.close(); await old.close()
-
   const ann = await player('Ann', ANN, at), ben = await player('Ben', BEN, `http://127.0.0.1:${pipe.address().port}/`)
   await ann.looks(ONE); await ann.sees('It is worth nothing'); must(await ann.p.run(`return !finds('Buy it')&&!finds('Rent for')`), 'without a wallet one can only look'); await ann.all('1-nobody')
   await ann.joins(); await ann.looks(ONE); await ben.looks(ONE); await ben.joins(); await ben.looks(ONE); await ann.sees(`Buy it for 0.${ONE.buy / 10} test SOL`); await ann.all('2-offer')
@@ -106,7 +93,7 @@ try {
   await owner.does('Give it away', 'Yes, give it to'); await owner.says('is in other hands now'); await other.sees('Yours, and not on offer')
 
   // A pause: what is paid for stays.
-  await chain.pauses(true); await deeds.looks(); await ann.looks(THREE); await ann.sees('Buying and renting rest'); must(await ann.p.run(`return !finds('Buy it')`), 'and there is no button'); await ann.shot('10-pause'); await ben.looks(ONE); await ben.sees('nobody can stay longer just now'); await ben.all('10-pause-guest'); await chain.pauses(false); await deeds.looks(); await ann.sees('Buy it for')
+  await chain.pauses(true); await deeds.looks(); await ann.looks(THREE); await ann.sees('Buying, renting and building rest'); must(await ann.p.run(`return !finds('Buy it')`), 'and there is no button'); await ann.shot('10-pause'); await ben.looks(ONE); await ben.sees('nobody can stay longer just now'); await ben.all('10-pause-guest'); await chain.pauses(false); await deeds.looks(); await ann.sees('Buy it for')
 
   // Nobody answers for a minute and more.
   line.silent = true; await ann.sees('Solana does not answer', 100); must(await ann.p.run(`return !finds('Buy it')&&s.company.net.up`), 'no deals, but the game goes on'); await ann.all('11-silent'); await ben.sees('Build on it'); line.silent = false; await ann.sees('Buy it for', 100)

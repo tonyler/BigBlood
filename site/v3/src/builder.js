@@ -78,7 +78,7 @@ function asks({ wish, size: [w, h, d], room, walls, ground, zone, near, list }) 
 The building site: x from ${span(w)}, z from ${span(d)}, y from -${MOST.below} to ${m(h)}. No piece may reach out of it, also not a corner of a roof. Use the site well: what is wished for should fill most of it.
 How far the ground lies below y = 0, from the back left to the front right: ${ground.map(r => r.map(m).join(', ')).join(' / ')}.
 It stands on ${zone}${near}.
-There is room for ${room} triangles, ${walls} invisible walls and ${MOST.pieces} pieces. Something small needs far less, and every piece costs the player play money.${list?.length ? `\nThis stands there already. Change it as wished, and leave alone what the wish does not touch:\n${numbered(list)}` : ''}`
+There is room for ${room} triangles, ${walls} invisible walls and ${MOST.pieces} pieces. Something small needs far less, and the player pays for every piece.${list?.length ? `\nThis stands there already. Change it as wished, and leave alone what the wish does not touch:\n${numbered(list)}` : ''}`
 }
 // What did not fit, for another round.
 function complains(bad, made, list, room, walls) {

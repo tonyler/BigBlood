@@ -4,7 +4,7 @@
 // It goes nowhere else: any other address is refused, and the keys of the players are made up and forgotten again.
 import assert from 'node:assert/strict'
 import { bytes } from '../../../v3/src/game/chain.js'
-import { BOOK, DAY, LEAST, PROGRAM, handOver, holds, plotAt, readBook, readDeed, say, trouble } from '../../../v3/src/game/deeds.js'
+import { BOOK, DAY, LEAST, PROGRAM, handOver, holds, plotAt, readBook, printOf, readDeed, readWork, say, trouble, workAt } from '../../../v3/src/game/deeds.js'
 import { Registry } from '../../../v3/server/registry.js'
 import { Solana } from '../../../v3/server/solana.js'
 import { keyOf, near, stranger } from './near.mjs'
@@ -58,15 +58,25 @@ const stale = await paper(other, { do: 'rent', plot: one, days: 2, price: 5e6, t
 ok('and thinks again about the price', (await plays(owner, { do: 'offer', plot: one, sale: 3e8, rent: 6e6, turn: p.turn })).err)
 no('a paper from before', await sends(signed(bytes(stale.tx), other)), 'changed')
 p = await land(one)
-const had = await purse(owner)
+const had = await purse(owner), till = await purse(treasury)
 ok('a rent of two days', (await plays(other, { do: 'rent', plot: one, days: 2, price: 6e6, turn: p.turn })).err)
-assert.equal(await purse(owner) - had, 12e6)
+assert.equal(await purse(owner) - had, 117e5); assert.equal(await purse(treasury) - till, 3e5); console.log('ok    the owner gets all but 2.5 %')
 p = await land(one)
 assert.equal(p.guest, other.at); assert.ok(Math.abs(p.until - Date.now() / 1000 - 2 * DAY) < 120, 'the clock of the chain: ' + p.until); assert.ok(holds(p, other.at, Date.now() / 1000) && !holds(p, owner.at, Date.now() / 1000))
 assert.equal(await registry.paper(cat.at, { do: 'buy', plot: one, price: 3e8, turn: p.turn }), 'let')
-no('buying what is let', await does([cat], say.buy({ buyer: cat.at, at: at[one], seller: owner.at, turn: p.turn, most: 3e8 })), 'let')
+no('buying what is let', await does([cat], say.buy({ buyer: cat.at, at: at[one], seller: owner.at, purse: treasury.at, turn: p.turn, most: 3e8 })), 'let')
 no('giving away what is let', await does([owner], say.give({ owner: owner.at, at: at[one], turn: p.turn, to: cat.at })), 'let')
 no('the admin prices land with an owner', await does([admin], say.setPrice({ admin: admin.at, at: at[one], turn: p.turn, sale: LEAST, rent: 0 })), 'owned')
+
+// A building: whoever rents may build, the owner not; its receipt is there once.
+const print = await printOf({ once: '0'.repeat(32), plot: one, size: [6, 4, 6], data: 'a hut' }), slip = await workAt(other.at, print), house = { do: 'build', plot: one, print, sum: 6e7 }, till2 = await purse(treasury)
+assert.equal(await registry.paper(owner.at, house), 'not yours')
+const hut = await paper(other, house), signedHut = signed(bytes(hut.tx), other); assert.deepEqual([readDeed(signedHut).do, readDeed(signedHut).work, hut.sum], ['build', slip, 6e7])
+ok('a building is paid for', await sends(signedHut)); assert.equal(await purse(treasury) - till2, 6e7)
+const kept = readWork((await ask('getAccountInfo', slip, { encoding: 'base64', commitment: 'confirmed' })).value); assert.deepEqual({ ...kept, time: 0 }, { print, builder: other.at, id: one, paid: 6e7, time: 0 }); assert.ok(Math.abs(kept.time - Date.now() / 1000) < 120)
+no('the same one again', await does([other], say.build({ builder: other.at, at: at[one], purse: treasury.at, work: slip, print, sum: 6e7 })), 'been')
+no('who owns it but has let it builds', await does([owner], say.build({ builder: owner.at, at: at[one], purse: treasury.at, work: await workAt(owner.at, print), print, sum: 6e7 })), 'not allowed')
+no('the price goes to a friend', await does([other], say.build({ builder: other.at, at: at[one], purse: cat.at, work: await workAt(other.at, '1'.repeat(64)), print: '1'.repeat(64), sum: 6e7 })), 'changed')
 
 // Land for somebody who was here early: three deeds in one transaction.
 const rich = await purse(treasury)
@@ -78,7 +88,7 @@ assert.equal(await registry.paper(ann.at, { do: 'give', plot: two, to: stranger(
 
 ok('a pause', await does([admin], say.setPaused({ admin: admin.at, paused: true })))
 assert.equal(await registry.paper(bob.at, { do: 'buy', plot: three, price: 2e8, turn: 0 }), 'paused')
-no('buying in a pause', await does([bob], say.buy({ buyer: bob.at, at: at[three], seller: treasury.at, turn: 0, most: 2e8 })), 'paused')
+no('buying in a pause', await does([bob], say.buy({ buyer: bob.at, at: at[three], seller: treasury.at, purse: treasury.at, turn: 0, most: 2e8 })), 'paused')
 ok('an owner gives all the same', (await plays(ann, { do: 'give', plot: two, to: cat.at, turn: 4 })).err)
 ok('a new admin is named', await does([admin], say.offerAdmin({ admin: admin.at, to: bob.at })))
 ok('and says yes', await does([bob], say.acceptAdmin({ admin: bob.at })))

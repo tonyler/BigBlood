@@ -5,8 +5,8 @@ import { Lines, valley } from './lines.js'
 import { RULES } from '../server/judge.js'
 import { LIMITS } from '../server/rooms.js'
 import { Office } from '../server/land.js'
-import { MOST, builds, press, weigh } from '../src/game/works.js'
-import { START } from '../src/game/land.js'
+import { MOST, weigh } from '../src/game/works.js'
+import { village } from './village.js'
 import { PLOTS } from '../src/world/plots.js'
 import { KINDS } from '../src/game/kinds.js'
 import { slot } from '../src/game/items.js'
@@ -117,25 +117,19 @@ test('a short list that asks for millions is put down at once', () => {
   assert.match(weigh(Array(MOST.pieces + 1).fill({}), [40, 30, 40]).wrong[0][1], /more than \d+ pieces/)
 })
 test('only whoever may build on a plot gets a list read', async () => {
-  const hut = [{ do: 'box', at: [0, 0, 0], size: [2, 2, 2], paint: 'planks 9a6a42' }], price = builds(weigh(hut, [3, 3, 3]).parts), o = new Office(), data = await press(hut), asks = (n, m) => o.hears({ key: KEY(n), ...m }, 'Ann')
-  const build = async n => { asks(n, { do: 'part', i: 0, of: 1, text: data }); return asks(n, { do: 'build', pieces: true, plot: one.id, at: [0, 0], turn: 0, size: [3, 3, 3], title: 'Hut', price }) }
-  asks(1, { do: 'buy', plot: one.id, price: one.buy }); assert.equal((await build(2)).no, 'not yours'); assert.equal((await build(1)).done, 'build')
+  // A list nobody can read: whoever may not build there hears that first, for reading is work.
+  const v = await village(), home = PLOTS[0]; assert.equal(await v.trades('ANN', { do: 'buy', plot: home.id, price: home.buy * 1e6 }), 'done')
+  const ask = { title: 'Hut', size: [3, 3, 3], price: 1e7, data: 'nothing anybody could read' }
+  assert.equal((await v.orders('BEN', ask)).no, 'not yours'); assert.equal((await v.orders('ANN', ask)).no, 'faulty'); assert.equal((await v.orders('NONE', ask)).no, 'no wallet')
 })
-test('one address begins only so often with new tokens, and whoever has begun goes on', () => {
-  let now = 1.8e9; const o = new Office({ clock: () => now }), cheap = [...PLOTS].sort((a, b) => a.day - b.day), rents = (n, k, home) => o.hears({ key: KEY(n), do: 'rent', days: 1, plot: cheap[k].id, price: cheap[k].day }, 'P', home)
-  for (let n = 1; n <= 10; n++) assert.equal(rents(n, n, 'here').done, 'rent')
-  assert.equal(rents(11, 11, 'here').no, 'purses'); assert.equal(rents(1, 12, 'here').done, 'rent'); assert.equal(rents(12, 13, 'there').done, 'rent')
-  assert.equal(o.hears({ key: KEY(11), do: 'look' }, 'P', 'here').book.tokens, START)
-  now += 86401; o.tidies(); assert.equal(rents(11, 14, 'here').done, 'rent'); assert.ok(!o.text().includes('here'))
-})
-test('a new wallet is a beginning like any other, and whoever has begun changes wallets as it likes', () => {
-  const o = new Office({ clock: () => 1.8e9 }), signs = (n, w, home = 'here') => o.hears({ key: KEY(n), do: 'sign', ...w(o.hears({ key: KEY(n), do: 'once' }, 'P', home).once, 1.8e9) }, 'P', home), all = Array.from({ length: 13 }, (_, n) => wallet(n + 1))
-  const sum = () => Object.values(o.book.owners).reduce((s, { tokens }) => s + tokens, 0)
+test('from one address come only so many new wallets a day, and whoever is known changes as it likes', () => {
+  let now = 1.8e9; const o = new Office({ clock: () => now }), signs = (n, w, home = 'here') => o.hears({ key: KEY(n), do: 'sign', ...w(o.hears({ key: KEY(n), do: 'once' }, 'P', home).once, now) }, 'P', home), all = Array.from({ length: 13 }, (_, n) => wallet(n + 1))
   for (let n = 0; n < 10; n++) assert.equal(signs(1, all[n]).done, 'sign')
-  assert.equal(signs(1, all[10]).no, 'purses'); assert.equal(signs(2, all[10]).no, 'purses'); assert.equal(sum(), 10 * START)
+  assert.equal(signs(1, all[10]).no, 'crowd'); assert.equal(signs(2, all[10]).no, 'crowd')
   // Those that are known, signed in again or from another browser, are none.
   for (let k = 0; k < 12; k++) assert.equal(signs(1 + k % 3, all[k % 10]).done, 'sign')
-  assert.equal(signs(4, all[11], 'there').done, 'sign'); assert.equal(sum(), 11 * START)
+  assert.equal(signs(4, all[11], 'there').done, 'sign')
+  now += 86401; o.tidies(); assert.equal(signs(5, all[10]).done, 'sign'); assert.ok(!o.text().includes('here'))
 })
 test('one line has one key to the land', () => {
   const [net, a, p] = alone(); let asked = 0; net.judge.office = () => { asked++ }

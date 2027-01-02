@@ -5,7 +5,7 @@ large and where, and Claude builds it before their eyes, with **their own key**.
 same way, packed away, put up again or thrown away. Everybody in the world sees it a moment later, without a new page.
 
 The panel goes step by step: **Examples** or **Ask Claude**, then **Place it** (drag it, or the arrows) and **Change it**, and
-only then the tokens. Until then nobody else sees it. Every work is shown with a picture, which `v3/src/sketch.js` works out on the processor,
+only then the wallet. Until then nobody else sees it. Every work is shown with a picture, which `v3/src/sketch.js` works out on the processor,
 one after another, so that the valley behind it does not lose the graphics chip. The key has a page of its own, which opens when Claude needs one.
 
 ## How it is made safe
@@ -23,16 +23,19 @@ one after another, so that the valley behind it does not lose the graphics chip.
   stop somebody who sends a list by hand, so the referee can be told to put a work away:
   `curl -X POST http://127.0.0.1:8090/land/away/w12`, on the server only.
 
-## What it costs, in play tokens
+## What it costs, in test SOL
 
 | | |
 | --- | --- |
-| Something new | 10, and what its pieces cost: more for what is bigger and more detailed |
-| A change | 5, the new pieces, and a quarter of what is taken away |
-| Building over something | like on empty land |
-| Packing away | nothing |
-| Putting it up again | 5 and a quarter of what it is worth |
-| Throwing it away | 5 and a quarter of what it is worth |
+| Something new | 0.01, and what its pieces cost: more for what is bigger and more detailed |
+| A change | 0.005, the new pieces, and a quarter of what is taken away; never more than building it anew |
+| Moving, packing away, putting up again, throwing away | nothing, and no signature |
+
+It is paid like land: the office reads the list, says the price and makes a paper, and the wallet signs it. The money goes straight to
+the purse of the game, and the [contract](../contracts/land/README.md) writes a **receipt** with the fingerprint of the building, who paid
+it, for which plot and how much. When the referee sees that receipt the building stands. An order is written down before it is sent, so
+what was paid for also stands after a restart; if the land is gone by then, it waits in the store. Solana keeps about 0.0006 SOL as the
+deposit of a receipt.
 
 When a rent ends, the building is packed away for whoever built it. The next one starts on empty land.
 

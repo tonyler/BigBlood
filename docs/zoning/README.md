@@ -4,7 +4,7 @@
 
 26 plots: 15 for homes, 7 for businesses and entertainment, 4 for community headquarters of teams, validators or DAOs. Together 16,700 m², 0.17 % of the planet. **Everything else stays public, and nobody may build there.**
 
-The game sells and lets these plots for play tokens, in the land office Home Turf in the village and at the plots themselves. There is no real money in it, and nobody can build on a plot yet: that comes with the Studio.
+The game sells and lets these plots for test SOL of Solana's Devnet, in the land office Home Turf in the village and at the plots themselves. There is no real money in it. What stands on them is built in the [Studio](../studio.md).
 
 | Where | Homes | Businesses | Community | What it is like |
 | --- | --- | --- | --- | --- |
@@ -23,17 +23,15 @@ Every piece of land is one of these, and the referee can say at any moment which
 | C | offered by a player, to buy, to rent or both | kind `C` |
 | D | owned or rented by a player and not offered | kind `D` |
 
-- **`sunvale.json` is the ground:** where a plot lies, how high one may build, its price from the game. `v3/src/world/plots.js` is made from it, for the page and the referee.
-- **The book** (`Book` in `v3/src/game/land.js`) is what happens on it: who owns, who rents until when, who offers for how much, everybody's tokens, and the last 500 deals. Rules and book are one file without any drawing or network in it, so the same rules run in tests, on the page and in the referee.
+- **`sunvale.json` is the ground:** where a plot lies, how high one may build, its price from the game, in thousandths of a SOL. `v3/src/world/plots.js` is made from it, for the page and the referee.
+- **The book** (`Book` in `v3/src/game/land.js`) is what happens on it: who owns, who rents until when and who offers for how much, as Solana says, what is built there, and the last 500 deeds. Rules and book are one file without any drawing or network in it, so the same rules run in tests, on the page and in the referee.
 - **Only the referee writes** (`v3/server/land.js`). A page asks, the answer is the book as that player may see it. `/health` counts the plots of each kind.
 
-Rules: everybody starts with 1000 tokens. A plot costs what its zone and size say, or that much for a day. One rents for 1 to 30 days; the owner cannot sell it over the head of whoever rents it. What a player sells or lets, the player is paid for. When the days are over the plot goes back by itself.
-
-**A trial, and what that means:** whoever has no wallet yet is known by a secret their browser keeps, so another browser is another person with another 1000 tokens. The referee keeps the book in memory and carries it over when it is updated; until it is given a folder to write in, a crash or a restart of the computer forgets the deals since the last update.
+Rules: a plot costs what its zone and size say, or that much for a day. One rents for 1 to 30 days; the owner cannot sell it over the head of whoever rents it. What a player sells or lets, the player is paid for, less 2.5 % that go to the game; the buyer pays nothing on top. When the days are over the plot goes back by itself.
 
 ## With a wallet
 
-Nobody needs a wallet to play, nor to buy land with play tokens. Whoever connects a Solana wallet has their land, name, looks and last place on every device.
+Nobody needs a wallet to play, only to own something. Whoever connects a Solana wallet has their land, name, looks and last place on every device.
 
 1. **Connecting** (`src/wallet.js`, `src/account.js`): every common Solana wallet works. They introduce themselves through the [Wallet Standard](https://github.com/wallet-standard/wallet-standard), two events that `src/wallet.js` speaks by itself; Phantom is also found the old way. With several the player chooses, and the one used last comes first. Who has none is told where to get one, or on a phone how to open the game in the wallet's own browser. Name and picture come from the wallet, so they are only ever shown as text and as a picture.
 2. **The letter** follows "Sign in with Solana", for wallets warn of any other form. It names the page, the time, and a number the referee has drawn for this one browser and this one letter (`Numbers` in `server/chain.js`). The number lives ten minutes and is used up by the first letter that brings it, good or bad, in whichever valley. The referee checks the signature itself and takes letters only for its own pages. On the title, where there is no line to a valley yet, the page asks for the number over a short line of its own (`/valley/letter`, `server/serve.js`). What the browser had so far goes along to the wallet, once. No payment can come of it.
@@ -42,15 +40,9 @@ Nobody needs a wallet to play, nor to buy land with play tokens. Whoever connect
 
 `node check/wallet.mjs` goes through all of it with stand-ins for wallets that sign for real.
 
-## Land on Solana, behind a switch
+## Land on Solana
 
-`LAND` tells the referee where land is kept. Without it everything is as above.
-
-| `LAND` | |
-| --- | --- |
-| `tokens` | in the book, for play tokens; the page does not even fetch what the others need |
-| `watch` | the same, and `/health` also tells how well Solana answers |
-| `chain` | in the [contract](../../contracts/land/README.md) on Solana's Devnet, for test SOL: 1 token of the list is 0.001 SOL. What is built, and what building costs, stays in the book |
+Land is kept in the [contract](../../contracts/land/README.md) on Solana's Devnet, for test SOL. What is built stays in the book, and each building has its receipt in the contract. `LAND=off` asks nobody, for a server without a network.
 
 `RPC` is the address of whoever answers for Devnet, if not its own public server.
 
@@ -59,7 +51,7 @@ Nobody needs a wallet to play, nor to buy land with play tokens. Whoever connect
 3. **Whose land it is** the referee reads every 15 seconds (`server/registry.js`), all plots in one question. Rents end by the clock of the chain. Only what is settled for good is written down (`deeds.json`).
 4. **When Solana is silent** everybody plays on. After a minute no land changes hands, after ten nothing new is built, and nothing that stands is packed away.
 5. **A pause** of the contract stops buying and renting, staying longer too; the sheet says so.
-6. **Land from the time of the tokens** is handed over by the admin with `contracts/land/early.mjs`, by hand. So long the book counts, and whoever rents with tokens stays to the last day.
+6. **Land from before the contract** stays with who had it, in the book, until the admin hands it over on Solana (`handOver` in `v3/src/game/deeds.js`) or its rent is over.
 
 `node check/land.mjs` goes through all of it with two pages, on a made-up Devnet or a validator on this computer.
 

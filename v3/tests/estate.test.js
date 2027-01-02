@@ -10,6 +10,7 @@ import { plot } from '../src/game/land.js'
 import { Estate, plans } from '../src/game/estate.js'
 import { beds, press, triangles, weigh } from '../src/game/works.js'
 import { Lines } from './lines.js'
+import { raises } from './village.js'
 import { Neighbours } from '../src/neighbours.js'
 import { Blocks } from '../src/world/blocks.js'
 import { lays, whole } from '../src/world/masonry.js'
@@ -21,18 +22,11 @@ const until = async (is, what) => { for (let n = 0; n < 1200; n++) { if (is()) r
 const asks = (url, method = 'GET', headers = {}) => new Promise((yes, no) => request(url, { method, headers }, r => { r.resume(); yes(r.statusCode) }).on('error', no).end())
 const A = 'a'.repeat(32), HOME = 'sunvale-r-006', SIZE = [6, 4, 6]
 const HUT = [{ do: 'box', at: [0, -1, 0], size: [6, 1.1, 6], paint: 'blocks b8a98a' }, { do: 'box', at: [0, 0.1, -2.8], size: [6, 3, 0.3], paint: 'plaster fff6e0' }, { do: 'box', at: [0, 0.1, 1], size: [1.6, 0.4, 0.5], paint: 'planks 9a6a42' }, { do: 'seat', at: [0, 0.5, 1] }]
-const built = async (o, list = HUT, more = {}) => {
-  const ask = m => o.hears({ key: A, ...m }, 'Ada'), data = await press(list), of = Math.ceil(data.length / 3500)
-  if (!o.book.plots[HOME]) await ask({ do: 'buy', plot: HOME, price: plot(HOME).buy })
-  for (let i = 0; i < of; i++) await ask({ do: 'part', i, of, text: data.slice(i * 3500, i * 3500 + 3500) })
-  const a = await ask({ do: 'build', pieces: true, plot: HOME, at: [0, 0], turn: 0, size: SIZE, title: 'Hut', ...more })
-  return a
-}
-const { builds } = await import('../src/game/works.js'), price = builds(weigh(HUT, SIZE).parts)
+const built = o => raises(o, A, HOME, HUT, SIZE)
 
 test('walls that go leave the valley as it was', async () => {
   const { walls: { blocks } } = world(), seen = () => JSON.stringify([...blocks.cells].filter(([, l]) => l.length).map(([k, l]) => [k, l.length]).sort((a, b) => a[0] - b[0])), was = seen(), e = new Estate(blocks), o = new Office()
-  clearInterval(o.looks); assert.equal((await built(o, HUT, { price })).no, undefined)
+  clearInterval(o.looks); await built(o)
   const k = await plans(HOME, o.book.standing(HOME)); e.puts(HOME, 'x', k); assert.notEqual(seen(), was); assert.equal(e.seats.size, 1)
   e.puts(HOME, 'y', k); e.clears(HOME); assert.equal(seen(), was); assert.equal(e.seats.size, 0); assert.equal(e.of(HOME), undefined)
 })
@@ -41,7 +35,7 @@ test('what is built stands for everybody at once, one may sit on it, and it can 
   const l = new WebSocket(`ws://127.0.0.1:${s.port}/valley/any?name=X`); l.on('message', (m, binary) => { if (!binary) heard.push(JSON.parse(m)) })
   try {
     await until(() => heard.some(m => m.t === 'you'), 'in'); assert.deepEqual(heard.find(m => m.t === 'you').built, {})
-    assert.equal((await built(office, HUT, { price })).no, undefined)
+    await built(office)
     await until(() => heard.some(m => m.t === 'built'), 'told'); const { of } = heard.findLast(m => m.t === 'built'); assert.deepEqual(of, office.book.built())
     const [[key, seat]] = [...valley.estate.seats], [work] = Object.keys(office.book.works); assert.equal(key, work + ':0')
     const near = valley.walls.blocks.near(seat.at[0], seat.at[2]); assert.ok(near.some(b => Math.abs(topAt(b, seat.at[0], seat.at[2]) - seat.at[1]) < 0.02), 'the bench stands there')
@@ -57,13 +51,13 @@ test('with several processes it stands in every valley, also after one has broke
   const comes = async () => { const l = new WebSocket(`ws://127.0.0.1:${s.port}/valley/any?name=X`); all.push(l); l.heard = []; l.on('error', () => {}); l.on('message', (m, binary) => { if (!binary) l.heard.push(JSON.parse(m)) }); await until(() => l.heard.some(m => m.t === 'you'), 'in'); return l }
   const knows = l => JSON.stringify(l.heard.findLast(m => m.t === 'built')?.of ?? l.heard.find(m => m.t === 'you').built) === JSON.stringify(office.book.built())
   try {
-    const p = [await comes(), await comes(), await comes()]; assert.equal((await built(office, HUT, { price })).no, undefined)
+    const p = [await comes(), await comes(), await comes()]; await built(office)
     for (const l of p) await until(() => knows(l), 'told')
     two[1].process.kill('SIGKILL'); await until(() => !two[1].up, 'broken'); await until(() => two[1].up, 'back'); const l = await comes(); await until(() => knows(l), 'told after the break')
   } finally { all.forEach(l => l.terminate()); two.forEach(c => c.close()); await s.close(); clearInterval(office.looks) }
 })
 test('page and referee sit on the same seat', async () => {
-  const net = new Lines(), a = net.page('Rex'), o = new Office(); clearInterval(o.looks); await built(o, HUT, { price }); net.run(1)
+  const net = new Lines(), a = net.page('Rex'), o = new Office(); clearInterval(o.looks); await built(o); net.run(1)
   const k = await plans(HOME, o.book.standing(HOME)), of = o.book.built()[HOME]
   net.judge.world.estate = new Estate(net.judge.world.walls.blocks); net.judge.world.estate.puts(HOME, of, k); for (const s of k.seats) a.spots.more.set(s.key, s)
   const [s] = k.seats; net.put([a, s.at[0] + 0.7 * Math.sin(s.yaw), s.at[2] + 0.7 * Math.cos(s.yaw), s.at[1] - 0.4]); assert.equal(a.interact(), 'chair'); net.run(1)
@@ -72,7 +66,7 @@ test('page and referee sit on the same seat', async () => {
 })
 test('nobody is walled in, and who sat on what is gone stands up', async () => {
   const net = new Lines(), a = net.page('Rex'), b = net.page('Bo'), o = new Office(), { at: [x0, z0, x1, z1] } = plot(HOME); clearInterval(o.looks)
-  await built(o, HUT, { price }); net.run(1)
+  await built(o); net.run(1)
   const works = o.book.standing(HOME), k = await plans(HOME, works), of = o.book.built()[HOME], { judge } = net, estate = judge.world.estate = new Estate(judge.world.walls.blocks), [s] = k.seats
   net.put([a, (x0 + x1) / 2, (z0 + z1) / 2], [b, x0 - 3, z0 - 3]); net.run(1); const was = [b.walker.x, b.walker.z]
   estate.puts(HOME, of, k); judge.site(HOME, works); net.run(1)
@@ -84,7 +78,7 @@ test('nobody is walled in, and who sat on what is gone stands up', async () => {
   estate.clears(HOME); judge.site(HOME, []); net.run(1); assert.equal(judged.seat ?? null, null); assert.equal(a.walker.ride ?? null, null)
 })
 test('a page keeps up with what stands round it, and shows a plan only as a plan', async () => {
-  const o = new Office(), blocks = new Blocks(), spots = {}, drawn = [], asked = []; clearInterval(o.looks); await built(o, HUT, { price })
+  const o = new Office(), blocks = new Blocks(), spots = {}, drawn = [], asked = []; clearInterval(o.looks); await built(o)
   const n = new Neighbours({ blocks, spots, asks: async id => { asked.push(id); return { standing: o.book.standing(id) } }, works: () => ({ puts: (id, at, made, brief) => drawn.push([id, made.lists.index.length / 3, !!brief]), clears: id => drawn.push([id, 0]) }) })
   const { gate: [x, z] } = plot(HOME), eye = { x, z }; let t = 0; const looks = async (more = 1) => { for (let i = 0; i < more; i++) { n.update(eye, t += 1); await until(() => !n.busy, 'laid') } }
   n.hears({}); await looks(); assert.equal(asked.length, 0)

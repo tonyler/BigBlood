@@ -21,7 +21,7 @@ async function gate(t, versions) {
   mkdirSync(join(dir, 'server')); cpSync(GATE, join(dir, 'server/serve.js')); writeFileSync(join(dir, 'package.json'), '{"type":"module"}')
   for (const [v, how] of Object.entries(versions)) { mkdirSync(join(dir, 'v', v, 'server'), { recursive: true }); writeFileSync(join(dir, 'v', v, 'VERSION'), v); writeFileSync(join(dir, 'v', v, 'package.json'), '{"type":"module"}'); writeFileSync(join(dir, 'v', v, 'server/serve.js'), understudy(how)) }
   says('NOW', Object.keys(versions)[0])
-  let out = ''; const p = spawn(process.execPath, [join(dir, 'server/serve.js')], { env: { ...process.env, PORT: port, HOST: '127.0.0.1', STATE: join(dir, 'state') } }); p.stdout.on('data', d => { out += d }); p.stderr.on('data', d => { out += d })
+  let out = ''; const p = spawn(process.execPath, [join(dir, 'server/serve.js')], { env: { ...process.env, PORT: port, HOST: '127.0.0.1', STATE: join(dir, 'state'), LAND: 'off' } }); p.stdout.on('data', d => { out += d }); p.stderr.on('data', d => { out += d })
   const ended = new Promise(yes => p.once('exit', code => yes(code)))
   t.after(async () => { p.kill('SIGKILL'); await ended; await sleep(100); rmSync(dir, { recursive: true, force: true }) })
   const ask = (path = '/health') => new Promise(yes => get({ port, path, agent: new Agent(), timeout: 20000 }, r => { let s = ''; r.on('data', d => { s += d }).on('end', () => { try { yes(JSON.parse(s)) } catch { yes(s) } }) }).on('error', () => yes(null)).on('timeout', function () { this.destroy() }))

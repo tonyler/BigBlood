@@ -1,10 +1,10 @@
 import { Vector3 } from '../vendor/three.core.js'
 import { plot } from './game/land.js'
-import { CHANGE, MOST, beds, builds, changes, clears, fits, lot, press, puts, skyline, stands, triangles, unfold, weigh } from './game/works.js'
+import { MOST, beds, builds, changes, fits, lot, press, skyline, stands, triangles, unfold, weigh } from './game/works.js'
 import { SAMPLES } from './world/samples.js'
 import { ground } from './world/terrain.js'
 import { sketch } from './sketch.js'
-import { NO, button, costs, cross, el } from './land.js'
+import { NO, button, cross, el, money, short } from './land.js'
 import { where } from './landmap.js'
 import { stepTo } from './menu.js'
 
@@ -100,7 +100,7 @@ export class Studio {
     if (had) {
       try {
         const data = had.data ?? (await this.land.wants({ do: 'work', work: had.work })).data, list = await unfold(data), all = weigh(list, [1e3, 1e3, 1e3])
-        d.old = { list, parts: all.parts, size: [...had.size], at: had.plot === null ? null : [...had.at], turn: had.turn, title: had.title, worth: had.worth, packed: had.plot === null }
+        d.old = { list, parts: all.parts, size: [...had.size], at: had.plot === null ? null : [...had.at], turn: had.turn, title: had.title, packed: had.plot === null }
         if (!kept) d.list = list
       } catch (e) { this.words = [NO[e.message] ?? NO.nonsense, false]; this.draw(); return }
     }
@@ -123,7 +123,7 @@ export class Studio {
     if (!d.list.length) return
     const made = d.made = weigh(d.list, d.size, room), kept = d.kept = !!old && same(d.list, old.list) && same(d.size, old.size), moved = !old || old.packed || !same(d.at, old.at) || d.turn !== old.turn || d.title !== old.title
     d.much = max(made.triangles / room, made.solids / walls, made.pieces.length / MOST.pieces)
-    d.price = !old ? builds(made.parts) : old.packed ? kept ? puts(old.worth) : builds(made.parts) : kept ? moved ? CHANGE : 0 : changes(old.parts, made.parts)
+    d.price = !old ? builds(made.parts) : kept ? 0 : changes(old.parts, made.parts); d.same = kept && !moved
     if (!d.why && made.triangles > room) d.why = `It is too much for this plot, by ${ceil((made.triangles / room - 1) * 100)} %. Ask for something simpler.`
     else if (!d.why && made.solids > walls) d.why = 'It has too many walls and corners. Ask for something simpler.'
     else if (!d.why && made.wrong.length) d.why = made.wrong.some(([, why]) => why.startsWith('it reaches')) ? 'Some of it reaches out of these measures. Make them larger under Change it.' : 'It is too much in one piece. Ask for something simpler.'
@@ -194,20 +194,21 @@ export class Studio {
     if (this.busy) return
     this.busy = true; this.words = null; this.sure = ''; this.tells()
     try { this.words = [await does(), true]; this.land.heard('buy') } catch (e) { this.words = [e.message === 'busy' ? 'The land office has a lot to do. Try again in a moment.' : NO[e.message] ?? NO.nonsense, false] }
-    this.busy = false
+    this.busy = false; this.says = ''
     if (this.open) this.draw()
   }
   raises() {
     const { draft: d, id } = this, { old, price } = d, was = this.neighbours.of[id]
     return this.deed(async () => {
-      const ask = { do: 'build', plot: id, ...d.work && { work: d.work }, title: d.title, at: d.at, turn: d.turn, size: d.size, price }
+      const ask = { plot: id, ...d.work && { work: d.work }, title: d.title, at: d.at, turn: d.turn, size: d.size, price }
       if (!d.kept) {
         const text = await press(d.made.pieces), of = ceil(text.length / SIGNS)
         if (of > PARTS) throw Error('too much')
         for (let i = 0; i < of; i++) await this.land.wants({ do: 'part', i, of, text: text.slice(i * SIGNS, (i + 1) * SIGNS) })
-        ask.pieces = true
+        ask.data = text
       }
-      await this.land.wants(ask, 15)
+      // What has new pieces is paid for with the wallet; to move something costs nothing.
+      if (ask.data) await this.land.pays(ask, word => { this.says = word; this.tells() }); else await this.land.wants({ do: 'build', ...ask }, 15)
       // The plan stays in the picture until the real thing is there.
       for (let i = 0; i < 150 && this.neighbours.of[id] === was; i++) await new Promise(r => setTimeout(r, 100))
       this.forgets(); this.draft = null; this.neighbours.plans(id, null); await this.loads()
@@ -215,7 +216,7 @@ export class Studio {
     })
   }
   packs(w) { return this.deed(async () => { await this.land.wants({ do: 'pack', work: w.work }); return `${w.title} is packed away. It waits for you, on any plot of yours.` }) }
-  wrecks(w) { return this.deed(async () => { await this.land.wants({ do: 'clear', work: w.work, price: clears(w.worth) }); return `${w.title} is gone.` }) }
+  wrecks(w) { return this.deed(async () => { await this.land.wants({ do: 'clear', work: w.work }); return `${w.title} is gone.` }) }
 
   // ---- The view ----
   // Every picture: a look round the plot from above, over the shoulder of whoever plans.
@@ -243,7 +244,9 @@ export class Studio {
     if (t > (this.again ?? 0) && (!this.standing || (this.neighbours.of[this.id] ?? '') !== this.of)) this.loads()
     if (this.seen !== this.sees()) { this.seen = this.sees(); this.draft ? this.tells() : this.draw() }
   }
-  sees() { const { job } = this; return JSON.stringify([this.land.up(), this.land.tokens, this.land.book?.works, job && [job.thinking, job.n, floor((performance.now() - job.since) / 1000)]]) }
+  // Can something be paid for at the moment?
+  get able() { return !!this.land.able && !this.land.chain.paused && !this.state.early }
+  sees() { const { job } = this; return JSON.stringify([this.land.up(), this.land.book?.wallet, this.able, this.land.busy, this.land.book?.works, job && [job.thinking, job.n, floor((performance.now() - job.since) / 1000)]]) }
   // The way from the eye through a finger, in metres of the land: where it begins, and how it goes.
   way(a) {
     const [px, py] = this.page.at(a), camera = this.camera(), { x: ox, y: oy, z: oz } = camera.position, to = new Vector3(px / this.page.wide * 2 - 1, 1 - py / this.page.high * 2, 0.5).unproject(camera).sub(camera.position).normalize()
@@ -291,7 +294,7 @@ export class Studio {
     if (d) head.append(this.sign('back', 'back', now === 'key' ? 'Back' : 'Back to your land', () => this.backs(), 'close'))
     if (d?.list.length && this.job?.draft !== d && now !== 'key') name.append(this.names())
     else name.append(el('strong', '', !d ? 'The Studio' : now === 'key' ? 'Your Claude' : 'Something new'), el('span', '', this.plot.name))
-    this.lives.push(() => purse.replaceChildren(costs(this.land.tokens))); purse.title = 'Your tokens'
+    this.lives.push(() => { const { wallet } = this.land.book ?? {}; purse.textContent = wallet ? short(wallet) : 'No wallet' }); purse.title = 'The wallet that pays'
     shut.innerHTML = cross; shut.title = 'Back to the valley'; shut.setAttribute('aria-label', 'Close')
     head.append(name, purse, shut)
     this.body = el('div', 'body'); this.foot = el('div', 'foot'); this.panel.dataset.at = now
@@ -311,7 +314,7 @@ export class Studio {
     const { job, draft: d } = this
     if (!this.land.up()) return ['There is no connection to the land office at the moment.', false]
     if (job) { const s = floor((performance.now() - job.since) / 1000), of = job.draft === d ? '' : `, for ${plot(job.plot).name}`; return [job.thinking ? `Claude is thinking${of}, ${s} s…` : `Claude is building${of}: ${job.n} pieces so far…`, null] }
-    if (this.busy) return ['One moment…', null]
+    if (this.busy) return [this.says || 'One moment…', null]
     return this.words ?? (d?.why ? [d.why, false] : ['', null])
   }
   turnsTo(at) { this.at = at; this.words = null; this.sure = ''; this.draw(); if (!document.body.classList.contains('by-touch')) this.panel.querySelector({ claude: 'textarea', change: 'textarea', key: 'input[type=password]' }[at] ?? '[aria-selected=true]')?.focus({ preventScroll: true }) }
@@ -319,7 +322,7 @@ export class Studio {
   backs() { const { draft: d } = this; if (!d || this.job) this.hide(); else if (this.at === 'key') this.turnsTo(d.list.length ? 'change' : 'claude'); else this.leaves() }
   // A button that is a sign; what it does stands in its title.
   sign(key, what, word, act, className = '') { const b = button('', act, className, key); b.innerHTML = ICONS[what]; b.title = word; b.setAttribute('aria-label', word); return b }
-  // Something that costs is only done at the second word.
+  // Something that costs, or that nobody can undo, is only done at the second word.
   twice(key, word, again, act, className = '') {
     const b = button('', () => { if (this.sure !== key) { this.sure = key; this.words = null; this.tells() } else act() }, className, key)
     this.lives.push(() => { const sure = this.sure === key; b.replaceChildren(...sure ? again() : word()); b.classList.toggle('sure', sure) })
@@ -343,15 +346,14 @@ export class Studio {
   // What one has here, and in the store.
   home() {
     const { body, foot } = this, { mine, packed } = this, kept = read(DRAFTS)?.[this.id], theirs = (this.standing?.length ?? 0) - mine.length
-    const poor = n => this.land.tokens < n
     if (!this.standing) { body.append(el('p', 'soft', 'Looking at your land…')); return }
     const card = (title, says, print, acts, className = '') => { const row = el('div', 'work' + className), text = el('div', 'text'), does = el('div', 'acts'); does.append(...acts); text.append(el('strong', '', title), el('span', 'soft', says)); row.append(print, text, does); body.append(row) }
     const group = (title, list, does) => {
       if (!list.length) return
       body.append(el('h3', '', title))
       for (const w of list) {
-        const gone = clears(w.worth), bin = el('span', 'pic'), away = this.twice('clear ' + w.work, () => [bin], () => ['Throw away for ', costs(gone)], () => this.wrecks(w), 'tool')
-        bin.innerHTML = ICONS.clear; away.title = 'Throw away'; away.setAttribute('aria-label', `Throw ${w.title} away`); away.disabled = poor(gone)
+        const bin = el('span', 'pic'), away = this.twice('clear ' + w.work, () => [bin], () => ['Throw away'], () => this.wrecks(w), 'tool')
+        bin.innerHTML = ICONS.clear; away.title = 'Throw away'; away.setAttribute('aria-label', `Throw ${w.title} away`)
         card(w.title, area(w.size), this.print(this.known(w), async () => unfold(w.data ?? (await this.land.wants({ do: 'work', work: w.work })).data), w.size), [...does(w), away])
       }
     }
@@ -364,7 +366,7 @@ export class Studio {
     group('On this plot', mine, w => [button('Move', () => this.begins({ ...w, plot: this.id }, null, 'place'), '', 'move ' + w.work), button('Change', () => this.begins({ ...w, plot: this.id }, null, 'change'), '', 'change ' + w.work), this.sign('pack ' + w.work, 'pack', 'Pack away', () => this.packs(w), 'tool')])
     group('Packed away', packed, w => [button('Put it up here', () => this.begins(w), '', 'up ' + w.work)])
     if (!mine.length && !packed.length && !kept) {
-      const box = el('div', 'none'), steps = el('ol'); for (const t of ['Take an example, or tell Claude what you wish for.', 'Put it where you like it. Nobody else sees it yet.', 'Build it with your tokens, and it stands there for everybody.']) steps.append(el('li', '', t))
+      const box = el('div', 'none'), steps = el('ol'); for (const t of ['Take an example, or tell Claude what you wish for.', 'Put it where you like it. Nobody else sees it yet.', 'Pay for it with your wallet, in test SOL, and it stands there for everybody.']) steps.append(el('li', '', t))
       box.append(el('h2', '', 'Your land is still empty'), steps); body.append(box)
     }
     if (theirs) body.append(el('p', 'soft', theirs === 1 ? 'One more thing here is somebody else’s. It stays.' : `${theirs} more things here are somebody else’s. They stay.`))
@@ -418,7 +420,7 @@ export class Studio {
     const { draft: d } = this, row = el('div', 'samples')
     for (const s of this.ready()) {
       const b = button('', () => { Object.assign(d, { title: s.title, list: s.list, size: [...s.size] }); if (!this.stays()) d.turn = (d.turn + 1) % 4; this.at = 'place'; this.changed(); this.draw() }, 'sample', s.title), line = el('span', 'line')
-      s.price ??= builds(weigh(s.list, s.size).parts); line.append(el('strong', '', s.title), costs(s.price)); b.append(this.print(s, s.list, s.size), line); b.title = s.says; row.append(b)
+      s.price ??= builds(weigh(s.list, s.size).parts); line.append(el('strong', '', s.title), el('span', 'costs', money(s.price))); b.append(this.print(s, s.list, s.size), line); b.title = s.says; row.append(b)
     }
     all.append(row)
   }
@@ -476,7 +478,7 @@ export class Studio {
   }
   // What it comes to.
   pays(foot) {
-    const { draft: d } = this, { old } = d, build = this.twice('build', () => d.price === 0 ? ['Nothing changed yet'] : [old && !old.packed ? 'Do it for ' : 'Build for ', costs(d.price ?? 0)], () => ['Yes, for ', costs(d.price ?? 0)], () => this.raises(), 'lead'), poor = el('p', 'soft'), two = el('div', 'two')
+    const { draft: d } = this, { old } = d, build = this.twice('build', () => [d.same ? 'Nothing changed yet' : d.price === 0 ? old.packed ? 'Put it up' : 'Move it' : `${old ? 'Change it' : 'Build'} for ${money(d.price ?? 0)}`], () => [d.price ? `Yes, for ${money(d.price)}` : 'Yes, do it'], () => this.raises(), 'lead'), poor = el('p', 'soft'), two = el('div', 'two'), stop = button('Stop waiting', () => this.land.stops(), '', 'stop')
     const again = this.twice('again', () => [old ? 'Undo' : 'Start again'], () => [old ? 'Yes, undo it all' : 'Yes, away with it'], () => {
       this.sure = ''; Object.assign(d, old ? { list: old.list, size: [...old.size], title: old.title, ...old.at && { at: [...old.at], turn: old.turn } } : { list: [], title: '' })
       if (!old) this.at = this.ready().length ? 'examples' : 'claude'
@@ -485,11 +487,12 @@ export class Studio {
     const asks = this.at === 'change' ? this.asker() : null
     this.lives.push(() => {
       build.classList.toggle('lead', !asks || !d.wish.trim())
-      build.disabled = !!this.busy || !!this.job || !!d.why || !d.price || this.land.tokens < d.price; again.disabled = !!this.busy
-      poor.hidden = !(d.price > this.land.tokens); poor.textContent = `You need ${(d.price - this.land.tokens).toLocaleString('en-GB')} tokens more for it.`
+      build.disabled = !!this.busy || !!this.job || !!d.why || d.price === null || d.same || d.price > 0 && !this.able; stop.hidden = !this.land.trade?.stops; again.disabled = !!this.busy
+      const why = d.price ? this.state.early ? 'This land is from before it was kept on Solana. New things can be built as soon as the village has handed it over to your wallet.' : !this.land.book?.wallet ? 'To pay for it, connect a wallet: it is in the menu and in the land office.' : !this.able ? NO['not known'] ?? NO.quiet : '' : ''
+      poor.hidden = !why; poor.textContent = why
     })
     // How much room it takes is only worth a word when it begins to matter.
-    two.append(asks ?? again, build); foot.append(this.bar('Room it takes', () => d.much > 0.5 ? d.much : null), poor, two)
+    two.append(asks ?? again, build); foot.append(this.bar('Room it takes', () => d.much > 0.5 ? d.much : null), poor, stop, two)
   }
   // Is there room for these measures at all, turned like that?
   stays() { const { draft: d, lot: l } = this, [w, , b] = d.size, [u, v] = d.turn % 2 ? [b, w] : [w, b]; return !d.list.length || u <= l.wide - 2 * SAFE && v <= l.deep - 2 * SAFE }
