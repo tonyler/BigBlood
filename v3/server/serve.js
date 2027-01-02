@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { availableParallelism } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
+import { STYLE } from '../src/game/shelf.js'
 import { SPEAKS } from '../src/game/steps.js'
 import { STAMP } from '../src/game/stamp.js'
 import { RULES } from './judge.js'
@@ -105,7 +106,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   // as with tokens, and the health page tells how well Solana answers. `RPC`: who answers for it, if not its own public server.
   if (!['tokens', 'watch', 'chain'].includes(LAND)) throw Error('LAND is tokens, watch or chain')
   const folder = process.env.STATE_DIRECTORY || null, watches = LAND === 'tokens' ? null : (await import('./deeds.js')).deeds({ rpc: RPC, folder, log })
-  const pages = PAGES?.split(',') ?? [], office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds: LAND === 'chain' ? watches : null, watches })
+  // The special clothes, when their contract is there (src/game/shelf.js). Everything that asks Solana shares one line.
+  const tailor = STYLE ? new (await import('./tailor.js')).Tailor({ chain: watches?.chain ?? new (await import('./solana.js')).Solana({ rpc: RPC }), log }) : null
+  const pages = PAGES?.split(',') ?? [], office = new Office({ folder, seed: process.env.SEED || 'land.json', pages, log, deeds: LAND === 'chain' ? watches : null, watches, tailor })
   const all = cores > 1 && await (await import('./crews.js')).crews(cores, { most, log, office })
   if (all) office.stands = () => { for (const c of all) c.stands() }
   const how = { office, host, port: PORT ? +PORT : undefined, most, pages }, s = cores > 1 ? await door({ ...how, crews: all }) : await serve({ ...how, log, folder })

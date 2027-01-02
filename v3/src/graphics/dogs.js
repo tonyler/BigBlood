@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDra
 import { BONE, BONES, EAR, EYE, chin } from '../character/huahua.js'
 import { Body } from '../character/moves.js'
 import { CHOICES, LOGO, POT, POTS, colours, tidy } from '../character/looks.js'
-import { FLOWERY, NORDIC, STRANDS, dressing } from '../character/wardrobe.js'
+import { FLOWERY, NORDIC, STRANDS, bears, dressing } from '../character/wardrobe.js'
 import { FLAME, partOf } from '../character/paws.js'
 import { AWAY } from '../game/items.js'
 import { KINDS } from '../game/kinds.js'
@@ -346,7 +346,7 @@ export class Dog {
     for (const f of ['blaze', 'belly', 'socks', 'spots']) u[f].value = !!flags[f]
     u.patched.value = !!flags.patch
     for (const k of ['eyes', 'mouth', 'cheeks']) u[k].value = CHOICES[k].options[look[k]][1]
-    this.body.bears = pack ? '' : look.back === 'none' ? '' : look.back
+    this.body.bears = pack ? '' : bears(look)
     this.body.fit(look.weight, CHOICES.ears.options[look.ears][1])
     const shape = Object.entries(CHOICES).filter(([, c]) => !c.colours).map(([k]) => look[k]).join() + pack
     if (shape === this.shape) return

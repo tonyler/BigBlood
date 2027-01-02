@@ -5,6 +5,8 @@
 // A look is a plain object of short words, such as { coat: 'yellow', hat: 'cap' }, so it can
 // be saved, or one day sent to other players. `tidy` turns anything at all into a good look.
 
+import { STYLE } from '../game/shelf.js'
+
 const rgb = hex => [16, 8, 0].map(s => (parseInt(hex, 16) >> s & 255) / 255)
 
 // Colours for hair and clothes.
@@ -69,6 +71,17 @@ export const LOGO = {
   hat: 'none', hatColour: 'coral', glasses: 'none', neck: 'none', neckColour: 'coral', top: 'none', topColour: 'sky', bottom: 'none', bottomColour: 'navy', shoes: 'none', shoesColour: 'coral', back: 'none', backColour: 'coral', weight: 0
 }
 
+// The special pieces of Fur & Thread: where each is worn and what it is called. They are for show and help nobody in any
+// game. Who owns one is written on Solana, see contracts/style, and the referee asks there before anybody else sees it. The
+// word is the name of the piece in the contract, so one may be added, and none may ever get another word.
+export const SPECIAL = { astronaut: ['hat', 'Space helmet'], pilot: ['hat', 'Pilot cap'], medal: ['neck', 'Gold medal'], parade: ['top', 'Parade coat'], royal: ['back', 'Royal cloak'], dragon: ['back', 'Dragon wings'] }
+// While they are not for sale no look knows their words. This puts them among the others, or takes them out.
+export function opens(on = true) { for (const [word, [key, name]] of Object.entries(SPECIAL)) if (on) CHOICES[key].options[word] = [name]; else delete CHOICES[key].options[word] }
+if (STYLE) opens()
+// The special pieces in a look, and the same look without those that `owns` says no to.
+export const special = look => Object.keys(SPECIAL).filter(word => look?.[SPECIAL[word][0]] === word)
+export const without = (look, owns = () => false) => { const off = special(look).filter(word => !owns(word)); return off.length ? { ...look, ...Object.fromEntries(off.map(word => [SPECIAL[word][0], 'none'])) } : look }
+
 // Any object in, a complete look out: unknown words fall back to the logo's.
 export function tidy(wish) {
   const look = {}
@@ -79,9 +92,10 @@ export function tidy(wish) {
   }
   return look
 }
+// It never picks what has to be bought.
 export function surprise(random = Math.random) {
   const pick = list => list[Math.floor(random() * list.length)]
-  const look = Object.fromEntries(Object.entries(CHOICES).map(([key, c]) => [key, c.range ? random() * 2 - 1 : pick(Object.keys(c.colours ?? c.options))]))
+  const look = Object.fromEntries(Object.entries(CHOICES).map(([key, c]) => [key, c.range ? random() * 2 - 1 : pick(Object.keys(c.colours ?? c.options).filter(word => !SPECIAL[word]))]))
   // Half of everything stays off, so the dog can still be seen under it.
   for (const key of ['hair', 'brows', 'beard', 'hat', 'glasses', 'neck', 'bottom', 'shoes', 'back']) if (random() < 0.5) look[key] = 'none'
   return tidy(look)

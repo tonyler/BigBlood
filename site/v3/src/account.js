@@ -1,5 +1,5 @@
 import { PLOTS } from './world/plots.js'
-import { NO, button, costs, days, el } from './land.js'
+import { NO, button, costs, el } from './land.js'
 
 // The player's wallet: connect it, see what it holds, go there, sign out. One sheet for the menu, the title and the
 // land office. Who has a wallet finds its looks, its place and its land again in every browser; the referee keeps them
@@ -114,7 +114,7 @@ export class Account {
       if (this.up) {
         const mine = PLOTS.filter(p => { const s = land.state(p); return s.mine || s.here })
         root.append(el('h3', '', 'Your land'), own)
-        for (const p of mine) { const s = land.state(p), b = one('', () => this.goes(p), '', p.id), go = el('b', '', 'Teleport'); b.append(el('span', '', p.name), ...s.here ? [el('small', '', s.until ? 'for ' + days(land.left(s)) : 'rented')] : [], go); own.append(b) }
+        for (const p of mine) { const s = land.state(p), b = one('', () => this.goes(p), '', p.id), go = el('b', '', 'Teleport'); b.append(el('span', '', p.name), ...s.here ? [el('small', '', s.until ? `for ${land.left(s) === 1 ? '1 day' : land.left(s) + ' days'}` : 'rented')] : [], go); own.append(b) }
         if (!mine.length) own.append(el('p', 'fine', 'No land yet. Home Turf, the land office in the village, has some.'))
         const has = el('p', 'fine'); has.append(costs(land.tokens, ' play tokens')); own.append(has)
       }

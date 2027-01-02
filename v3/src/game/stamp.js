@@ -1,2 +1,2 @@
 // Written by scripts/stamp.mjs, never by hand: the game that page and referee both play by.
-export const STAMP = 'c212ce1463a1'
+export const STAMP = '70181c411d14'
