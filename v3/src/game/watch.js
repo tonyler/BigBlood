@@ -47,7 +47,7 @@ export class Watch {
     this.back = 2.2           // how far behind there is room
     this.tight = 0            // 1 where there is none
     this.facing = 0           // which way the dog looks while it is dressed
-    this.turn = 0; this.near = 0
+    this.turn = 0; this.near = 0; this.aim = 0.6; this.goal = null; this.share = 0.47
     this.bank = 0
     this.wide = 0; this.mid = [0, 0, 0]   // a tumbling dog is followed loosely, and from farther off
     this.x = this.eye = this.z = this.yaw = this.pitch = this.roll = 0
@@ -57,13 +57,21 @@ export class Watch {
   }
   // Pick a side with the sun on the face and nothing in between.
   open(walker) {
-    this.dressing = true; this.turn = 0; this.near = 0
+    this.dressing = true; this.turn = 0; this.near = 0; this.aim = 0.6; this.goal = null
     let best = -9
     for (let k = 0; k < 16; k++) {
       const yaw = SUNNY + k * PI / 8, clear = room(this.walls, walker.x, walker.foot + 0.7, walker.z, sin(yaw), 0.06, -cos(yaw), 2.2)
       const score = clear * 1.5 + cos(yaw - SUNNY)
       if (score > best) { best = score; this.facing = yaw }
     }
+  }
+  // Before the mirror: the dog turns round to show its back, 1, or its face, 0, the short way; and the eye goes to what is
+  // chosen there, so near and so high, see `sight` in closet.js.
+  turns(back) { const to = back * (PI - 0.5); this.goal = to + 2 * PI * Math.round((this.turn - to) / (2 * PI)) }
+  sees([near, aim], dt) {
+    const k = min(1, dt * 6)
+    this.near += (near * this.dressing - this.near) * k; this.aim += (aim - this.aim) * k
+    if (this.goal !== null) { this.turn += (this.goal - this.turn) * k; if (abs(this.goal - this.turn) < 0.01) this.goal = null }
   }
   // Seen from outside at all, so the dog is drawn instead of its paws. With its back to a wall
   // there is no room behind it, and one looks out of its own eyes.
@@ -116,7 +124,7 @@ export class Watch {
       pitch += (tilt - pitch) * o
     }
     if (f > 0) {
-      const face = this.facing + PI + this.turn, [dx, dy, dz] = look(face, -0.07 + 0.03 * this.near), far = 2.15 - 0.95 * this.near, high = walker.foot + 0.60 + 0.24 * this.near, side = (0.17 * far + 0.02) * clamp(this.aspect ?? 1.8, 1, 2.2)
+      const face = this.facing + PI + this.turn, [dx, dy, dz] = look(face, -0.07 + 0.03 * this.near), far = 2.15 - 0.95 * this.near, high = walker.foot + this.aim, side = (0.17 * far + 0.02) * clamp(this.aspect ?? 1.8, 1, 2.6) * this.share / 0.47
       const clear = room(this.walls, walker.x, high, walker.z, -dx, -dy, -dz, far)
       const [sx, sy, sz] = this.toward([walker.x - dx * clear, high - dy * clear, walker.z - dz * clear], [walker.x - dx * clear + side * cos(face), high - dy * clear, walker.z - dz * clear + side * sin(face)])
       let turn = (face - yaw) % (2 * PI)
