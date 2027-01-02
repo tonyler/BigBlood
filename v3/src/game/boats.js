@@ -164,7 +164,6 @@ export class Jet extends Boat {
     this.roof = 0.6; this.tall = 1; this.coat = coat; this.astride = true
     this.entries = [[-0.75, 0.2], [0.75, 0.2], [0, 1.5]]
     this.sill = [0.32, 0.62]
-    this.view = { far: 5, high: 1.6 }
   }
 }
 // Four seats, a wheel, and an engine that hangs over the stern.
@@ -175,6 +174,5 @@ export class Launch extends Boat {
     this.word = 'Drive'; this.roof = 1; this.tall = 1.5; this.coat = coat
     this.entries = [[-1.25, 0], [1.25, 0], [-1.25, 1.1], [1.25, 1.1], [0, 2.9]]
     this.sill = [0.84, 1.1]
-    this.view = { far: 6.4, high: 2.1 }
   }
 }

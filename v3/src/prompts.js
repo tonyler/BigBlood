@@ -23,7 +23,7 @@ const mouse = part => `<svg class="mouse" viewBox="0 0 20 26" aria-hidden="true"
 const BIND = {
   move: ['KeyW KeyA KeyS KeyD', '@L'], look: ['~move', '@R'], sprint: ['Shift', 'ls'], jump: ['Space', 'a'], crouch: ['KeyC', 'b'],
   interact: ['KeyE', 'x'], use: ['KeyF', 'lt'], throw: ['~left', 'rt'], drop: ['KeyQ', 'down'], slots: ['1 – 5 ~wheel', 'lb rb'],
-  unpack: ['KeyB', 'left'], dance: ['KeyG', 'y'], paw: ['KeyT', 'y'], answer: ['1 – 4', 'up right down left'], view: ['KeyV', 'view'], voice: ['KeyN', 'up'],
+  unpack: ['KeyB', 'left'], dance: ['KeyG', 'y'], paw: ['KeyT', 'y'], answer: ['1 – 4', 'up right down left'], voice: ['KeyN', 'up'],
   shoot: ['~left', 'rt'], burst: ['Shift ~left', 'rb'], load: ['KeyR', 'x'],
   auto: ['KeyR', ''], sound: ['KeyM', ''], menu: ['Esc', 'menu'], gas: ['KeyW KeyS', 'rt lt'], turn: ['KeyA KeyD', '@L'], horn: ['KeyF', 'y'], boost: ['Shift', 'rb'], take: ['~left', '']
 }

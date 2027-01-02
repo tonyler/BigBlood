@@ -10,7 +10,7 @@ const KEPT = ['x', 'y', 'z', 'yaw', 'vx', 'vz', 'spin', 'pitch', 'roll', 'wheel'
 const clamp = (v, lo, hi) => min(hi, max(lo, v))
 
 export class Buggy extends Kart {
-  constructor(name, coat) { super(name, coat); this.view = { far: 6.4, high: 2.5 } }
+  constructor(name, coat) { super(name, coat) }
   reset() {
     Object.assign(this, { vx: 0, vy: 0, vz: 0, spin: 0, pitch: 0, roll: 0, calm: 0, wheel: 0, wish: 0, gas: 0, whirl: 0, drift: 0, slip: 0, s: 0, u: 0, up: 0, ground: true, slide: 0, charge: 0, push: 0, dizzy: 0, twirl: 0, stun: 0,
       hop: 0, trick: 0, level: 0, falls: 0, fork: null, rub: 0, warm: 0, held: false, pace: 1, sink: 0, scrape: 0, tank: 1, puffs: false })

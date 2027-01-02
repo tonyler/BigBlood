@@ -88,7 +88,7 @@ test('clothes stay over the skin and off the ground in every move', () => {
   }
 })
 
-test('the camera behind the dog stays out of walls and the ground', () => {
+test('the eyes stay those of the dog until it stands before the mirror', () => {
   const x = -4, z = 2, y = ground(x, z) + 0.9
   assert.equal(room(new Float32Array(), x, y, z, 0, 1, 0, 2), 2)
   assert.ok(room(new Float32Array(), x, y, z, 0, -1, 0, 2) < 0.9)
@@ -96,27 +96,20 @@ test('the camera behind the dog stays out of walls and the ground', () => {
   const walker = { x, z, foot: ground(x, z), eye: ground(x, z) + 0.82, yaw: 0.4, pitch: 0.1, low: 0 }, watch = new Watch(new Float32Array())
   watch.update(walker, 0.1)
   assert.ok(!watch.shown && watch.x === x && watch.eye === walker.eye && watch.yaw === 0.4)
-  watch.outside = true
-  for (let i = 0; i < 20; i++) watch.update(walker, 0.1)
-  assert.ok(watch.shown && Math.hypot(watch.x - x, watch.z - z) > 1 && watch.eye > ground(watch.x, watch.z) + 0.1)
-  // Binoculars are for one's own eyes.
-  for (let i = 0; i < 20; i++) watch.update(walker, 0.1, true)
-  assert.ok(!watch.shown)
   watch.open(walker)
   for (let i = 0; i < 20; i++) watch.update(walker, 0.1)
   assert.ok(watch.shown)
 })
 
 test('the eyes ride on a body: they shake in a run, dip on landing and rest otherwise', () => {
-  const film = (ticks, { pace = 0, run = 0, calm = false, outside = false, zoom = 1, fall = 0 } = {}) => {
+  const film = (ticks, { pace = 0, run = 0, calm = false, zoom = 1, fall = 0 } = {}) => {
     const watch = new Watch(new Float32Array()), out = []
     const walker = { x: 0, z: 0, foot: ground(0, 0), eye: ground(0, 0) + 0.82, yaw: 0, pitch: 0, low: 0, rise: 0, grounded: true, immersion: 0, climb: null, go: [0, -pace / 60] }
     const paws = { stride: 0, run, sly: 0, zoom }
-    watch.outside = outside
     for (let i = 0; i < ticks; i++) {
       paws.stride += pace / 60 / (run ? 1.16 : 0.8)
       walker.grounded = !fall || i > 60; walker.rise = walker.grounded ? 0 : -fall
-      watch.update(walker, 1 / 60, zoom > 1); const [eye, x] = [watch.eye, watch.x]
+      watch.update(walker, 1 / 60); const [eye, x] = [watch.eye, watch.x]
       watch.jolt(walker, paws, 1 / 60, calm)
       if (i > 40) out.push([watch.eye - eye, watch.x - x, watch.roll])
     }
@@ -128,7 +121,6 @@ test('the eyes ride on a body: they shake in a run, dip on landing and rest othe
   assert.ok(sprint[1] > 0.02 && sprint[2] > 0.015 && sprint[2] < 0.05)
   assert.ok(landing[0] > 0.04 && landing[0] < 0.13, `dips ${landing[0]}`)
   assert.equal(Math.max(...film(300, { pace: 4.5, run: 1, calm: true })), 0)
-  assert.equal(Math.max(...film(300, { pace: 4.5, run: 1, outside: true })), 0)
   assert.ok(film(300, { pace: 2.5, zoom: 6 })[2] < 0.001)
 })
 test('no pattern of the coat is worked out only at some places, that draws a dotted line there', async () => {

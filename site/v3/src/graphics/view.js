@@ -361,6 +361,8 @@ export class View {
     p.flame.value = lamp.strength
     this.shine(walker, others, away)
     this.traces.dog('me', walker, dt); if (wild) { this.machines?.hides(this.traces); this.rally.update(game, camera, clock, dt, this.traces) } else if (!away) this.machines?.update(dt, this.traces, clock); this.traces.update(dt)
+    // Who has become a chair has no paws in the picture.
+    if (this.sniff?.hides) paws.things = paws.things.filter(t => !t.held)
     this.small.update(camera, watch, paws, this.width, this.height, watch.shown ? me : null, others)
     if (away) {
       me.show(seen)

@@ -218,7 +218,6 @@ export class Truck extends Car {
     super('truck', name, walls, home, [[-0.39, 0.53, 0.15], [0.39, 0.53, 0.15], [-0.42, 0.72, 1.45], [0.42, 0.72, 1.45]])
     this.word = 'Drive'; this.half = 0.95; this.long = 2.25; this.tall = 1.6; this.roof = 1.3; this.coat = coat
     this.entries = [[-1.25, 0.1], [1.25, 0.1], [-1.25, 1.5], [1.25, 1.5], [0, 2.6]]
-    this.view = { far: 6, high: 1.9 }
     this.cab = 2                          // so many seats, from the first on, are under a low roof
   }
 }
@@ -233,7 +232,6 @@ export class Buggy extends Car {
     super('buggy', name, walls, home, [[-0.31, 0.46, 0.22], [0.31, 0.46, 0.22]], PIPES)
     this.word = 'Drive'; this.half = 0.98; this.long = 1.75; this.tall = 1.65; this.roof = 1.6; this.coat = coat; this.board = board
     this.entries = [[-1.25, 0.2], [1.25, 0.2], [0, 2.1]]
-    this.view = { far: 5.4, high: 1.75 }
     this.sill = [0.68, 0.72]              // the edge one climbs over: how far out, how high
   }
 }

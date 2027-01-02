@@ -16,7 +16,7 @@ const beat = Walker.prototype.beat, { board, leave } = Rides.prototype
 const FIXED = new Set(['kind', 'name', 'home', 'who', 'since', 'by', 'spare', 'hurries', 'waits', 'sight', 'coat', 'family', 'word', 'half', 'long', 'tall', 'roof', 'cab', 'sill', 'astride', 'theirs', 'fated', 'judged', 'coasts', 'pilot'])
 const FEW = 8, plainly = v => typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string' || v === null
 const small = v => Array.isArray(v) ? v.length <= FEW && v.every(plainly) : v && Object.getPrototypeOf(v) === Object.prototype && Object.values(v).every(plainly)
-const LISTS = new Set(['board', 'ajar', 'at', 'way', 'view', 'make', 'events', 'seats', 'entries', 'wings', 'beside', 'others'])
+const LISTS = new Set(['board', 'ajar', 'at', 'way', 'make', 'events', 'seats', 'entries', 'wings', 'beside', 'others'])
 
 export function whole(r) {
   const s = { turn: r.turn.toArray() }
