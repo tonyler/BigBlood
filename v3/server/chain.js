@@ -1,5 +1,6 @@
 import { createPublicKey, randomBytes, verify } from 'node:crypto'
-import { bytes, isAddress, letter, unbase58 } from '../src/game/chain.js'
+import { bytes, isAddress, unbase58 } from '../src/game/chain.js'
+import { letter } from '../src/game/letter.js'
 
 // Whether a wallet really signed. The referee has no key of any wallet and pays nothing.
 const HEAD = Buffer.from('302a300506032b6570032100', 'hex')       // what an Ed25519 key is wrapped in for Node

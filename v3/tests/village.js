@@ -1,6 +1,7 @@
 // A village whose land is kept on the made-up Devnet (devnet.js), for the tests of the office and of its sheet.
 import assert from 'node:assert/strict'
-import { base64, bytes, letter } from '../src/game/chain.js'
+import { base64, bytes } from '../src/game/chain.js'
+import { letter } from '../src/game/letter.js'
 import { PLOTS } from '../src/world/plots.js'
 import { Deeds } from '../server/deeds.js'
 import { Office } from '../server/land.js'
