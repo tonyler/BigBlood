@@ -168,7 +168,7 @@ export class Caller {
     if (this.seat !== null && !force) { this.stood = { ...s, slip: null, climb: null }; this.says(); return }
     const seen = drive?.sees()
     this.seat = this.stood = null; this.release()
-    const faces = !soft || g ? this.plays(g) : undefined
+    if (!soft || g) this.plays(g)
     // What the player just took hold of or let go of comes with the next tick.
     const { climb } = w, fresh = climb !== this.hung
     put(w, s)
@@ -180,7 +180,7 @@ export class Caller {
     for (const n of again) if (soft) does(w, n, this.grips, game); else if (!w.tumble && (n.paws ? game : w.ride || !(n.does & (ASK.rides | ASK.leave)))) this.does(n)
     if (game) { game.replays = false; game.settles?.(); game.events.length = min(heard, game.events.length); w.hits.length = min(hits, w.hits.length) }
     this.hung = w.climb; if (fresh && !w.ride) w.climb = climb
-    Object.assign(w, { yaw: turned ?? faces ?? yaw, pitch: (turned ?? faces) === undefined ? pitch : 0, jump, sprint, crouch, up, chute, held, now, was: [w.x, w.foot, w.z], true: [w.x, w.foot, w.z], shown: null })
+    Object.assign(w, { yaw: turned ?? yaw, pitch: turned === undefined ? pitch : 0, jump, sprint, crouch, up, chute, held, now, was: [w.x, w.foot, w.z], true: [w.x, w.foot, w.z], shown: null })
     drive?.shows(seen)
   }
   // A new line: all begins at nought.
