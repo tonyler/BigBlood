@@ -7,6 +7,7 @@ import { base58, base64, bytes, unbase58 } from '../src/game/chain.js'
 import { SYSTEM } from '../src/game/pot.js'
 import { BOOK, PROGRAM, plotAt, readDeed } from '../src/game/deeds.js'
 import { Registry } from '../server/registry.js'
+import { Solana } from '../server/solana.js'
 
 const A = n => base58(createPublicKey(createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.alloc(32, n)]), format: 'der', type: 'pkcs8' })).export({ format: 'der', type: 'spki' }).subarray(12))
 const [ADMIN, TREASURY, ANN, BEN, CLEO, HASH] = [1, 2, 3, 4, 5, 50].map(A), HOME = 'sunvale-r-003', SHOP = 'sunvale-c-001', BARE = 'sunvale-h-001', T0 = 1.8e9, DAY = 86400, GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG'
@@ -30,7 +31,7 @@ function chain() {
     return got instanceof Response ? got : new Response(typeof got === 'string' ? got : JSON.stringify(got))
   }
   c.goes = (s, slots = Math.round(s * 2.5)) => { c.time += s; c.slot += slots }
-  c.reg = new Registry({ ids: [HOME, SHOP, BARE], fetch: c.fetch, clock: () => c.time, wait: .05, says: x => c.said.push(x) })
+  c.reg = new Registry({ ids: [HOME, SHOP, BARE], chain: new Solana({ fetch: c.fetch, clock: () => c.time, wait: .05, sleep: async s => { c.time += s } }), clock: () => c.time, says: x => c.said.push(x) })
   c.many = m => c.asked.filter(q => q.method === m).length
   return c
 }
@@ -73,8 +74,8 @@ test('a slow server is not waited for, and a busy one is left alone for as long 
 test('only Devnet is listened to, and only behind https', async () => {
   const c = chain(); c.turns.getGenesisHash = a => ({ ...a, result: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d' })
   assert.equal((await c.reg.look()).known, false); assert.equal(c.reg.why, 'wrong chain'); assert.equal(c.many('getMultipleAccounts'), 0); c.goes(59); await c.reg.look(); assert.equal(c.asked.length, 1)
-  for (const rpc of ['http://api.devnet.solana.com', 'ftp://x', 'x']) assert.throws(() => new Registry({ rpc, ids: [HOME] }))
-  new Registry({ rpc: 'http://127.0.0.1:8899', ids: [HOME] }); assert.throws(() => new Registry({ ids: [] })); assert.throws(() => new Registry({ ids: Array(100).fill(HOME) }))
+  for (const rpc of ['http://api.devnet.solana.com', 'ftp://x', 'x']) assert.throws(() => new Solana({ rpc }))
+  new Solana({ rpc: 'http://127.0.0.1:8899' }); assert.throws(() => new Registry({ ids: [] })); assert.throws(() => new Registry({ ids: Array(100).fill(HOME) }))
 })
 
 test('odd answers are no answers', async () => {
@@ -120,7 +121,7 @@ test('many who ask at once are one question, and fresh means asked after that', 
 
 test('a paper to sign is made from a fresh look and says just what was shown', async () => {
   const c = chain(), buy = { plot: HOME, do: 'buy', price: 25e7, turn: 0 }; await c.reg.look()
-  const p = await c.reg.paper(BEN, buy); assert.deepEqual({ ...p, tx: 0 }, { tx: 0, sum: 25e7, to: TREASURY, turn: 0 })
+  const p = await c.reg.paper(BEN, buy); assert.deepEqual({ ...p, tx: 0 }, { tx: 0, sum: 25e7, to: TREASURY, turn: 0, until: 9 })
   assert.deepEqual(readDeed(bytes(p.tx)), { do: 'buy', who: BEN, at: AT[HOME], turn: 0, seller: TREASURY, most: 25e7, blockhash: HASH })
   assert.equal(readDeed(bytes((await c.reg.paper(ANN, { plot: SHOP, do: 'give', to: BEN, turn: 4 })).tx)).to, BEN); assert.equal((await c.reg.paper(BEN, { plot: SHOP, do: 'rent', days: 2, price: 5e6, turn: 4 })).sum, 1e7)
   const no = async (who, ask, why) => assert.equal(await c.reg.paper(who, ask), why)

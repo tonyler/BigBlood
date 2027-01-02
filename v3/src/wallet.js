@@ -1,9 +1,9 @@
-import { base58, base64, isAddress, letter, unbase58 } from './game/chain.js'
+import { base64, isAddress, letter } from './game/chain.js'
 import { SPEAKS } from './game/steps.js'
 import { STAMP } from './game/stamp.js'
 import { referee } from './referee.js'
 
-// The player's wallet: who is there, one letter signed, one payment asked for. Fetched only when somebody asks for a wallet.
+// The player's wallet: who is there, one letter signed, one transaction signed. Fetched only when somebody asks for a wallet.
 // The wallet asks its owner every time, and no key ever comes here. What goes wrong is thrown as one word of land.js.
 
 // ---- Who is there ----
@@ -108,32 +108,24 @@ export async function signs(name, { once, now }) {
 }
 export const leaves = async () => { try { await wallets(); await finds().wallet.features['standard:disconnect']?.disconnect() } catch { /* then it stays known there */ } }
 
-// ---- What it pays ----
-// Nothing uses this yet. `bytes`: a transaction, ready but for the signature; `from`: the address that is connected. The wallet
-// used last shows it to its owner, signs and sends it; the answer is the signature, as base58, by which anybody can look it up.
-// Only on Devnet, where the money is for playing: that is written here and asked nowhere, so no mistake elsewhere can change it.
-// A wallet that only signs needs `sends(bytes)`, which sends it off and answers with the signature.
-const CHAIN = 'solana:devnet', LONGEST = 1232
-export async function pays(bytes, { from = null, chain = CHAIN, sends = null } = {}) {
-  if (chain !== CHAIN) throw Error('real money')
-  if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > LONGEST) throw Error('nonsense')
+// ---- What it agrees to ----
+// `bytes`: a transaction, ready but for the signature; `from`: the address that is connected. The wallet used last shows it to
+// its owner and signs it, and back it comes: the referee sends it. Wallets can send by themselves too, but then it is the wallet
+// that chooses the chain. Only for Devnet, where the money is for playing: that is written here and asked nowhere, so no
+// mistake elsewhere can change it. A wallet may put in what it likes, so whoever gets this reads it once more.
+const CHAIN = 'solana:devnet', LONGEST = 1232, SIGNS = 'solana:signTransaction'
+const fits = bytes => bytes instanceof Uint8Array && bytes.length > 0 && bytes.length <= LONGEST
+export async function agrees(bytes, from) {
+  if (!fits(bytes)) throw Error('nonsense')
   const knows = on => Array.from(on.chains ?? []).includes(CHAIN)
   await wallets()
-  const w = finds(), does = w.wallet.features, direct = does['solana:signAndSendTransaction'], signs = does['solana:signTransaction']
-  if (!direct && !(signs && sends)) throw Error('no pay')
+  const w = finds(), does = w.wallet.features[SIGNS]
+  if (!does) throw Error('no pay')
   if (!knows(w.wallet)) throw Error('no devnet')
-  const account = await opens(w, direct ? 'solana:signAndSendTransaction' : 'solana:signTransaction')
-  if (from && account.address !== from) throw Error('other wallet')
+  const account = await opens(w, SIGNS)
+  if (account.address !== from) throw Error('other wallet')
   if (!knows(account)) throw Error('no devnet')
-  const ask = { account, transaction: bytes, chain: CHAIN }
-  let signature
-  if (direct) ({ signature } = await first(() => direct.signAndSendTransaction(ask)))
-  else {
-    const { signedTransaction } = await first(() => signs.signTransaction(ask))
-    if (!(signedTransaction instanceof Uint8Array)) throw Error('wallet')
-    signature = await sends(signedTransaction)
-    if (typeof signature === 'string') signature = unbase58(signature)
-  }
-  if (signature?.length !== 64) throw Error('wallet')
-  return base58(signature)
+  const { signedTransaction } = await first(() => does.signTransaction({ account, transaction: bytes, chain: CHAIN }))
+  if (!fits(signedTransaction)) throw Error('wallet')
+  return signedTransaction
 }
