@@ -141,7 +141,7 @@ const speed = ask.has('speed') && new Speed(view, grade)
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing(), round = new Round({ walker, rides, watch, traces: () => view.traces })
 let inside = false, named = false  // whether the player is in, and gave a name of its own
-const closet = new Closet($('#closet'), $('#moves'), { wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look }) }, close: () => dressing(false), behind: on => { watch.outside = on } })
+const closet = new Closet($('#closet'), $('#moves'), { wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look }) }, close: () => dressing(false), behind: on => { watch.outside = on }, turns: back => watch.turns(back) })
 // Seen from behind when the player likes that, and in a kart. Who aims looks through its own eyes
 // always, and who jumps from platform to platform does until V turns the view.
 const eyes = () => arcade.game?.inside || arcade.game === parkour
@@ -523,7 +523,7 @@ canvas.onpointermove = a => {
   const p = pointers.get(a.pointerId), [px, py] = page.at(a)
   if (watch.dressing) {
     // Drag turns the dog; its eyes follow the pointer.
-    if (p) { watch.turn -= (px - p.x) * 0.009; p.x = px }
+    if (p) { watch.goal = null; watch.turn -= (px - p.x) * 0.009; p.x = px }
     gaze = [Math.max(-1, Math.min(1, px / page.wide * 3.2 - 1)), Math.max(-1, Math.min(1, 1 - py / page.high * 2.2))]
     return
   }
@@ -993,7 +993,7 @@ function controller(dt, t) {
     if (k && !(menu.open && menu.tabs.hidden)) { const at = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true'); const next = tabs[(at + k + tabs.length) % tabs.length]; next.click(); next.focus() }
     if (pad.step) stepTo(menu.open ? [$('#menu')] : [$('#closet'), $('#moves')], pad.step)
     if (hit.has('a')) pressed()
-    if (watch.dressing) watch.turn += pad.aside * dt * 2.6
+    if (watch.dressing && pad.aside) { watch.goal = null; watch.turn += pad.aside * dt * 2.6 }
     if (hit.has('b') && !menu.steps()) menu.open ? pause(false) : dressing(false)
     return
   }
@@ -1041,7 +1041,7 @@ function frame(t) {
   last = t
   const aspect = page.wide / page.high
   watch.aspect = aspect
-  watch.near += ((['Face', 'Hair'].includes(closet.tab) && watch.dressing ? 1 : 0) - watch.near) * Math.min(1, dt * 6)
+  watch.share = Closet.share(page.wide); watch.sees(closet.sight, dt)
   const own = walker.ride?.car
   controller(dt, t)
   if (document.pointerLockElement || !playing()) calmly = t + 1500
