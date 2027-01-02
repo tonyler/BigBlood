@@ -34,12 +34,13 @@ const MADE = {
   close: 'd20ec2ed3e67a8c24c37e9ec9fd67fc8',
 }, MANY = '8e4b33a91196089bd8d10dd53eb0d3b9'
 const CLAIM = 'AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgEBBoqHX/8es4RRV3rNWv7kBUVlaN18ieCQhjoFV7x69J8XEqQVksi3wX1AWeeym2Ho/5bHQV8vgDNI8vAX4Fueodqz0yZYr+xWevnP4shSZTsIrO1Z2apHfp2E+JrxEfjVt6TEkqq1GsZR65GfqVQTMuK+sBFb56aV9IZkzFRBy2tjl//Ig8gL7nI375XZubcD1K1j5goh5gWGdoK3W4s/QwMtJ71a3FS0lqO3Vd/HM9kgz3ArBroPea2H+oAVFaY2UV4hLAmA5LOfwJchE0qgIQk3Tt/SYMDT0Dy1AcjWVFepAQUEAgMBBAk+xtbB1Z9s0gI='
-// Accounts as the contract left them, without the zeros at the end.
+// Accounts as the contract left them, without the zeros at the end. Since the second version of a night, which has the key behind a
+// result in it, these are the first ones with that put in by hand; papers.rs has to write them anew when the program is built next.
 const LIES = {
-  open: '6B/U62NGV8kB7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9EBAAAAAAAAAAD8AwMAAMqaOwAAAAAAZc0dAAAAAIGy5g4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIHhTmgAAAAAPJFGAAAAAAAA0klrAAAAAIAjS2sAAAAAAAAAAAAAAAAAAAAAAAAAAAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcH',
-  stopped: '6B/U62NGV8kB7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9EBAAAAAAAAAAH8AwMBAMqaOwAAAAAAZc0dAAAAAIGy5g4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIHhTmgAAAAAPJFGAAAAAAAA0klrAAAAAIAjS2sAAAAAAAAAAAAAAAAAAAAAAAAAAAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQAAACvCgAszFuAJIJ/9dX2rGczwroS8eukGVOHoFxLScPZTAdYvAWoe/R5P33k+tCzYRHHhup8M8E0Sh7XMcfYWKHy4ADS02QQxVsttzwvrCilJt1WclA0ry22+jFOpswJ446dGARKkFZLIt8F9QFnnspth6P+Wx0FfL4AzSPLwF+BbnqHaAFSw2B0Pp9AOSn1gDfq6bysiA1si/jNeF+31+apbsFB0AVSw2B0Pp9AOSn1gDfq6bysiA1si/jNeF+31+apbsFB0AQ==',
-  paying: '6B/U62NGV8kB7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9EBAAAAAAAAAAL8AwMBAMqaOwAAAAAAZc0dAAAAAIGy5g4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMHV9FEAAAAAPJFGAAAAAAAA0klrAAAAAIAjS2sAAAAAkNNJawAAAAAQDlNrAAAAAAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkDAAAABAEAypo7AAAAAAACAsALWhYAAAAAAAMCwAtaFgAAAAABBQAAACvCgAszFuAJIJ/9dX2rGczwroS8eukGVOHoFxLScPZTAdYvAWoe/R5P33k+tCzYRHHhup8M8E0Sh7XMcfYWKHy4ADS02QQxVsttzwvrCilJt1WclA0ry22+jFOpswJ446dGARKkFZLIt8F9QFnnspth6P+Wx0FfL4AzSPLwF+BbnqHaAFSw2B0Pp9AOSn1gDfq6bysiA1si/jNeF+31+apbsFB0AQ==',
-  settings: 'mwyq4B76zIIB/wCKiOPddAnxlf1S2y08ul1yymcJvx2UEhvzdIgBtA9vXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5QA8gUqAQAAACwBAAAAAAAAgDoJAAAAAADAC1oWAAAAAAE=',
+  open: '6B/U62NGV8kC7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9EBAAAAAAAAAAD8AwMAAMqaOwAAAAAAZc0dAAAAAIGy5g4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIHhTmgAAAAAHNNHAAAAAAAA0klrAAAAAIAjS2sAAAAAAAAAAAAAAAAAAAAAAAAAAAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcH',
+  stopped: '6B/U62NGV8kC7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9EBAAAAAAAAAAH8AwMBAMqaOwAAAAAAZc0dAAAAAIGy5g4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIHhTmgAAAAAHNNHAAAAAAAA0klrAAAAAIAjS2sAAAAAAAAAAAAAAAAAAAAAAAAAAAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFAAAAK8KACzMW4Akgn/11fasZzPCuhLx66QZU4egXEtJw9lMB1i8Bah79Hk/feT60LNhEceG6nwzwTRKHtcxx9hYofLgANLTZBDFWy23PC+sKKUm3VZyUDSvLbb6MU6mzAnjjp0YBEqQVksi3wX1AWeeym2Ho/5bHQV8vgDNI8vAX4FueodoAVLDYHQ+n0A5KfWAN+rpvKyIDWyL+M14X7fX5qluwUHQBVLDYHQ+n0A5KfWAN+rpvKyIDWyL+M14X7fX5qluwUHQB',
+  paying: '6B/U62NGV8kC7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9EBAAAAAAAAAAL8AwMBAMqaOwAAAAAAZc0dAAAAAIGy5g4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMHV9FEAAAAAHNNHAAAAAAAA0klrAAAAAIAjS2sAAAAAFNdJawAAAACUEVNrAAAAAAcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQmBOXcOqH0XX1ajVGbDTH7My42KkbTuN6Jd9g9bj8mzlAMAAAAEAQDKmjsAAAAAAAICwAtaFgAAAAAAAwLAC1oWAAAAAAEFAAAAK8KACzMW4Akgn/11fasZzPCuhLx66QZU4egXEtJw9lMB1i8Bah79Hk/feT60LNhEceG6nwzwTRKHtcxx9hYofLgANLTZBDFWy23PC+sKKUm3VZyUDSvLbb6MU6mzAnjjp0YBEqQVksi3wX1AWeeym2Ho/5bHQV8vgDNI8vAX4FueodoAVLDYHQ+n0A5KfWAN+rpvKyIDWyL+M14X7fX5qluwUHQB',
+  settings: 'mwyq4B76zIIC/wCKiOPddAnxlf1S2y08ul1yymcJvx2UEhvzdIgBtA9vXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5QA8gUqAQAAACwBAAAAAAAAgDoJAAAAAADAC1oWAAAAAAE=',
 }
 const night = NIGHT, server = SERVER, host = HOST, admin = ADMIN, born = T0
 const STEPS = {
@@ -73,7 +74,7 @@ test('what is written wrongly makes no step at all', () => {
   bad('add', { server, night, born, players: [] }); bad('add', { server, night, born, players: [{ key: player(1) }] }); bad('add', { server, night, born, players: [{ key: 'x', wallet: true }] }); bad('add', { server, night, players: [{ key: player(1), wallet: true }] })
   bad('claim', { winner: player(1), night, slot: 0 }); bad('claim', { winner: player(1), night, slot: -1, to: PAYER }); bad('result', { server, night, born, stops: 0, ranks: [{ who: 1 }], result: SCORES })
   assert.throws(() => wrap([])); assert.throws(() => pot.transaction({ payer: PAYER, steps: [STEPS.pay], blockhash: 'x' }))
-  assert.throws(() => wrap(pot.say.add({ server, night, born, players: Array.from({ length: 30 }, (_, i) => ({ key: player(i), wallet: true })) })), /too long/)
+  assert.throws(() => wrap(pot.say.add({ server, night, born, players: Array.from({ length: 26 }, (_, i) => ({ key: player(i), wallet: true })) })), /one to 25/)
   assert.ok(wrap(STEPS.add, PAYER).length <= 1232)
 })
 test('a transaction is opened, signed and read back', async () => {
@@ -95,7 +96,7 @@ const want = { night, winner: player(3), slot: 2, to: A(200) }
 test('the winner signs this one claim', () => {
   const tx = wrap(STEPS.claim)
   assert.deepEqual(pot.claimToSign(tx, want), pot.toSign(tx)); assert.deepEqual(pot.claimToSign(tx, { ...want, payer: PAYER }), pot.toSign(tx))
-  const { message, ...said } = pot.readClaim(tx); assert.deepEqual(said, { payer: PAYER, ...want, blockhash: HASH })
+  const { message, signatures, ...said } = pot.readClaim(tx); assert.deepEqual(signatures, pot.readTransaction(tx).signatures); assert.deepEqual(message, pot.toSign(tx)); assert.deepEqual(said, { payer: PAYER, ...want, blockhash: HASH })
   // With a signature in it, with the winner as payer, and with the payer's or the winner's own address as the place to go.
   assert.ok(pot.claimToSign(pot.sign(tx, PAYER, new Uint8Array(64).fill(7)), want))
   for (const [payer, to] of [[player(3), A(200)], [player(3), player(3)], [PAYER, PAYER], [PAYER, player(3)]]) assert.ok(pot.claimToSign(wrap(pot.say.claim({ ...want, to }), payer), { ...want, to, payer }))
@@ -118,31 +119,52 @@ test('and nothing else, however alike it looks', () => {
   assert.equal(same, (128 + 32 + 32) * 8, 'only signatures, payer and blockhash can differ')
 })
 
-const size = k => k === 'settings' ? 147 : 1668, lies = (k, change) => { const d = new Uint8Array(size(k)); d.set(bytes(LIES[k])); change?.(d); return { owner: pot.PROGRAM, data: d } }
-const rpc = a => ({ ...a, data: [base64(a.data), 'base64'], lamports: 1, executable: false })
+const size = k => k === 'settings' ? 147 : 1700, lies = (k, change) => { const d = new Uint8Array(size(k)); d.set(bytes(LIES[k])); const v = new DataView(d.buffer), lamports = k === 'settings' ? 1 : Number(v.getBigUint64(118, true) + v.getBigUint64(126, true)); change?.(d, v); return { owner: pot.PROGRAM, lamports, data: d } }
+const rpc = a => ({ ...a, data: [base64(a.data), 'base64'], executable: false })
 test('what the contract wrote down is read', () => {
-  assert.deepEqual(pot.readConfig(lies('settings')), { admin: ADMIN, offeredTo: null, server: SERVER, paused: false, pot: 5e9, wait: 300, claim: 7 * DAY, paid: 375e6, prizes: 1 })
+  assert.deepEqual(pot.readConfig(lies('settings')), { admin: ADMIN, offeredTo: null, server: SERVER, paused: false, pot: 5e9, wait: 300, claim: 7 * DAY, paid: 375000000n, prizes: 1n })
   const open = pot.readNight(rpc(lies('open')))
-  assert.deepEqual(open, { host, id: '1', state: 'open', least: 3, stops: 0, prizes: [1e9, 5e8, 25e7 + 1], pot: 175e7 + 1, left: 175e7 + 1, deposit: 4624700, born: T0, until: T0 + DAY, stopUntil: 0, takeUntil: 0, plan: PLAN, result: '00'.repeat(32), players: [], winners: [] })
-  const stopped = pot.readNight(lies('stopped')); assert.equal(stopped.stops, 1); assert.equal(stopped.players.length, 5); assert.deepEqual(stopped.players[1], { key: player(1), wallet: false })
+  assert.deepEqual(open, { host, id: '1', state: 'open', least: 3, stops: 0, prizes: [1e9, 5e8, 25e7 + 1], pot: 175e7 + 1, left: 175e7 + 1, deposit: 4707100, born: T0, until: T0 + DAY, stopUntil: 0, takeUntil: 0, plan: PLAN, result: '00'.repeat(32), resultBy: null, players: [], winners: [] })
+  const stopped = pot.readNight(lies('stopped')); assert.equal(stopped.stops, 1); assert.equal(stopped.resultBy, null); assert.equal(stopped.players.length, 5); assert.deepEqual(stopped.players[1], { key: player(1), wallet: false })
   const n = pot.readNight(lies('paying')), at = T0 + 100
   assert.deepEqual(n.winners, [{ slot: 0, who: 4, place: 1, sum: 1e9, paid: false, key: player(4), wallet: true }, { slot: 1, who: 2, place: 2, sum: 375e6, paid: false, key: player(2), wallet: true }, { slot: 2, who: 3, place: 2, sum: 375e6, paid: true, key: player(3), wallet: false }])
-  assert.equal(n.left, n.pot - 375e6); assert.equal(n.result, SCORES); assert.equal(n.stopUntil, at + 300); assert.equal(n.takeUntil, at + 300 + 7 * DAY)
+  assert.equal(n.left, n.pot - 375e6); assert.equal(n.result, SCORES); assert.equal(n.resultBy, SERVER); assert.equal(n.stopUntil, at + 1200, 'one was stopped, so this one waits four times as long'); assert.equal(n.takeUntil, at + 1200 + 7 * DAY)
   // To the second.
-  assert.deepEqual([at, at + 299, at + 300, n.takeUntil - 1, n.takeUntil].map(t => pot.phase(n, t)), ['wait', 'wait', 'pay', 'pay', 'over'])
-  assert.equal(pot.phase({ ...n, winners: n.winners.map(w => ({ ...w, paid: true })) }, at + 300), 'over')
+  assert.deepEqual([at, at + 1199, at + 1200, n.takeUntil - 1, n.takeUntil].map(t => pot.phase(n, t)), ['wait', 'wait', 'pay', 'pay', 'over'])
+  assert.equal(pot.phase({ ...n, winners: n.winners.map(w => ({ ...w, paid: true })) }, at + 1200), 'over')
   assert.deepEqual([T0, T0 + DAY - 1, T0 + DAY].map(t => pot.phase(open, t)), ['open', 'open', 'late']); assert.equal(pot.phase(stopped, at), 'on'); assert.equal(pot.phase(stopped, T0 + DAY), 'late')
 })
 test('and what is odd is not', () => {
   const none = (a, why) => { assert.equal(pot.readNight(a), null, why); assert.equal(pot.readConfig(a), null, why) }, good = lies('paying')
   for (const a of [null, undefined, {}, '', { ...good, owner: pot.SYSTEM }, { ...good, owner: undefined }, { ...good, data: good.data.slice(0, -1) }, { ...good, data: Uint8Array.from([...good.data, 0]) }, { ...good, data: null }, { ...good, data: ['!', 'base64'] }, { ...good, data: [base64(good.data), 'base58'] }, { ...good, data: [base64(good.data)] }, { ...good, data: base64(good.data) }]) none(a, JSON.stringify(a)?.slice(0, 60))
   assert.equal(pot.readNight(lies('settings')), null); assert.equal(pot.readConfig(good), null)
-  // Where things lie: version 8, host 9, id 41, state 49, places 51, least 52, stops 53, prizes 54, left 118, until 142, stopUntil 150, takeUntil 158, winners 230.
-  for (const [why, i, v] of [['kind', 0, 0], ['version', 8, 2], ['state', 49, 3], ['not yet a result', 49, 1], ['places', 51, 0], ['places', 51, 4], ['places', 51, 9], ['least', 52, 1], ['more than there are', 52, 6], ['stops', 53, 4], ['a prize', 54, 1], ['left', 118, 1], ['long over', 145, 0], ['stop until', 153, 0], ['take until', 161, 0], ['winners', 230, 11], ['winners', 230, 2], ['winners', 231, 1], ['who', 234, 5], ['place', 235, 2], ['sum', 236, 1], ['paid', 244, 2], ['paid', 244, 1]])
+  // Where things lie: version 8, host 9, id 41, state 49, places 51, least 52, stops 53, prizes 54, left 118, until 142, stopUntil 150, takeUntil 158, result 198, by 230, winners 262.
+  for (const [why, i, v] of [['kind', 0, 0], ['version', 8, 1], ['version', 8, 3], ['state', 49, 3], ['not yet a result', 49, 1], ['places', 51, 0], ['places', 51, 4], ['places', 51, 9], ['least', 52, 1], ['more than there are', 52, 6], ['stops', 53, 4], ['a prize', 54, 1], ['left', 118, 1], ['long over', 145, 0], ['stop until', 153, 0], ['take until', 161, 0], ['winners', 262, 11], ['winners', 262, 2], ['winners', 263, 1], ['who', 266, 5], ['place', 267, 2], ['sum', 268, 1], ['paid', 276, 2], ['paid', 276, 1]])
     assert.equal(pot.readNight(lies('paying', d => { assert.notEqual(d[i], v, why); d[i] = v })), null, why)
-  assert.equal(pot.readNight(lies('paying', d => { const at = 230 + 4 + 3 * 11 + 4; assert.equal(d[at - 4], 5); d.copyWithin(at + 33, at, at + 32) })), null, 'the same player twice')
+  assert.equal(pot.readNight(lies('paying', d => { const at = 262 + 4 + 3 * 11 + 4; assert.equal(d[at - 4], 5); d.copyWithin(at + 33, at, at + 32) })), null, 'the same player twice')
   assert.ok(pot.readNight(lies('open', d => d.fill(9, 1000))), 'behind the lists lies what was there before')
-  assert.equal(pot.readConfig(lies('settings', d => { d[10] = 2 })), null); assert.equal(pot.readConfig(lies('settings', d => { d[8] = 0 })), null); assert.equal(pot.readConfig(lies('settings', d => d.fill(255, 106, 114))), null)
+  assert.equal(pot.readConfig(lies('settings', d => { d[10] = 2 })), null); assert.equal(pot.readConfig(lies('settings', d => { d[8] = 1 })), null); assert.equal(pot.readConfig(lies('settings', d => d.fill(255, 106, 114))), null)
+})
+test('what the contract could not have written is not believed either', () => {
+  const put = (k, i, n) => lies(k, (_, v) => v.setBigUint64(i, BigInt(n), true)), night = (k, i, n, ok, why) => assert.equal(pot.readNight(put(k, i, n)) !== null, ok, `${why} ${n}`), set = (i, n, ok) => assert.equal(pot.readConfig(put('settings', i, n)) !== null, ok, `${i}: ${n}`)
+  // The settings: pot 107, wait 115, claim 123, and the two that only ever grow at 131 and 139.
+  for (const [i, low, high] of [[107, 1e7, 5e9], [115, 60, DAY], [123, DAY, 30 * DAY]]) { set(i, low - 1, false); set(i, low, true); set(i, high, true); set(i, high + 1, false) }
+  const all = 2n ** 64n - 1n; set(131, all, true); assert.equal(pot.readConfig(put('settings', 131, all)).paid, all); assert.equal(pot.readConfig(put('settings', 139, 2n ** 53n + 1n)).prizes, 2n ** 53n + 1n, 'to the last one')
+  for (const [from, to] of [[75, 11], [11, 75]]) assert.equal(pot.readConfig(lies('settings', d => d.copyWithin(to, from, from + 32))), null, 'server and admin are the same'); for (const i of [11, 75]) assert.equal(pot.readConfig(lies('settings', d => d.fill(0, i, i + 32))), null, 'nobody')
+  // The money is there, and it is no program.
+  for (const k of ['open', 'stopped', 'paying']) { const a = lies(k); assert.ok(pot.readNight(a)); assert.ok(pot.readNight({ ...a, lamports: a.lamports + 1 }), 'anybody can send some'); for (const more of [{ lamports: a.lamports - 1 }, { lamports: undefined }, { lamports: String(a.lamports) }, { executable: true }]) assert.equal(pot.readNight({ ...a, ...more }), null, JSON.stringify(more)) }
+  assert.equal(pot.readConfig({ ...lies('settings'), executable: true }), null); night('open', 126, 0, false, 'deposit')
+  // The times, to the second.
+  for (const [n, ok] of [[3599, false], [3600, true], [14 * DAY, true], [14 * DAY + 1, false]]) night('open', 142, T0 + n, ok, 'until')
+  const at = T0 + 1300, end = T0 + DAY
+  for (const [n, ok] of [[T0 + 239, false], [T0 + 240, true], [end + DAY - 1, true], [end + DAY, false]]) assert.equal(pot.readNight(lies('paying', (_, v) => { v.setBigUint64(150, BigInt(n), true); v.setBigUint64(158, BigInt(n + DAY), true) })) !== null, ok, 'stop until ' + (n - T0))
+  for (const [n, ok] of [[DAY - 1, false], [DAY, true], [30 * DAY, true], [30 * DAY + 1, false]]) night('paying', 158, at + n, ok, 'take until')
+  // Whose result it is: known if there is one, and only then.
+  assert.equal(pot.readNight(lies('paying', d => d.fill(0, 230, 262))), null); for (const k of ['open', 'stopped']) for (const i of [230, 198]) assert.equal(pot.readNight(lies(k, d => { d[i] = 1 })), null)
+  assert.equal(pot.readNight(lies('open', d => { d[53] = 1 })), null, 'stopped before it began'); assert.equal(pot.readNight(lies('stopped', d => d.fill(0, 270, 302))), null, 'nobody on the list')
+})
+test('a night is believed at one address only', async () => {
+  const n = pot.readNight(lies('paying')); assert.ok(await pot.liesAt(NIGHT, n)); assert.ok(!await pot.liesAt(pot.CONFIG, n)); assert.ok(!await pot.liesAt(NIGHT, { ...n, id: '2' })); assert.ok(!await pot.liesAt(NIGHT, { ...n, host: STRANGER })); assert.ok(!await pot.liesAt(NIGHT, null))
 })
 test('who shares a place shares the prizes', () => {
   const s = (prizes, ...places) => pot.share(prizes, places.map((place, who) => ({ who, place })))
