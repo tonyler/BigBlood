@@ -3,7 +3,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Book, HOUSE, plot } from '../src/game/land.js'
 import { isAddress } from '../src/game/chain.js'
-import { EDITORS } from '../src/game/buildings.js'
+import { EDITORS, called } from '../src/game/buildings.js'
 import { Numbers, signed } from './chain.js'
 import { Saves } from './saves.js'
 import { plain } from '../src/game/friends.js'
@@ -22,8 +22,6 @@ const PARTS = 8, SIGNS = 3500, WAITS = 60, HEAPS = 400
 const FIRST = 10, DAY = 86400
 // What is asked about a building.
 const WORKS = new Set(['build', 'move', 'editors', 'scrap']), hex = b => b.toString('hex')
-// What somebody calls a work: one short line, or nothing.
-const called = title => typeof title === 'string' ? title.normalize('NFKC').replace(/[^\p{L}\p{N}\p{P}\p{Zs}]/gu, '').replace(/\s+/g, ' ').trim().match(/^.{0,40}/u)[0].trim() : ''
 export const who = key => typeof key === 'string' && SECRET.test(key) ? createHash('sha256').update('sunvale land ' + key).digest('hex').slice(0, 20) : null
 
 export class Office {
@@ -72,7 +70,7 @@ export class Office {
     if (m.do === 'style') return this.tailor ? this.tailor.hears(this.book.links[you] ?? null, m, home) : { no: 'nonsense' }
     if (this.deeds && (m.do === 'paper' || m.do === 'send')) return this.trades(you, m, name, home)
     if (m.do === 'part') return this.takes(you, m, now)
-    if (m.do === 'works') return plot(m.plot) ? { standing: this.book.standing(m.plot, id), plot: m.plot } : { no: 'nonsense' }
+    if (m.do === 'works') return plot(m.plot) ? { standing: this.book.standing(m.plot, id, !!m.brief), plot: m.plot } : { no: 'nonsense' }
     // The pieces of one's own work, also when it is packed away, and of one that one may change.
     if (m.do === 'work') { const w = typeof m.work === 'string' && Object.hasOwn(this.book.works, m.work) ? this.book.works[m.work] : null; return w?.by === id || this.book.edits(id, w) ? { work: m.work, data: w.data, size: w.size } : { no: 'nonsense' } }
     if (m.do === 'sign') return this.says(you, 'sign', wallet ? this.book.joins(you, wallet, name) : 'not signed')

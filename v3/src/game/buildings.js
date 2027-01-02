@@ -12,6 +12,7 @@ import { plotAt } from './deeds.js'
 //   assetAt(id), recordAt(asset), designAt(asset, edition)    where things lie (await; your own SHA-256 as the last argument if you like)
 //   readConfig, readRecord, readDesign, ownerOf(account)    `account`: { owner, data } as the chain gives it in base64, or data as
 //                               bytes. Null if anything about it is odd, so null is never "no such building": that is no account
+//   called(title)               what somebody calls it: one short line, or nothing
 //   edits(record, owner, who)   may this wallet change it?
 //   say.build({ ... })          every step of the contract is in `say`, with what it needs beside it
 //   deedOf(ask)                 what a player signs, as that one step (await); page and referee both make it, each for itself
@@ -50,6 +51,7 @@ const print16 = id => { must(typeof id === 'string' && /^[0-9a-f]{32}$/.test(id)
 // ---- A work, for the chain and back ----
 const mm = m => Math.round(m * 1000) || 0
 export const planOf = async (data, [w, h, d]) => { const b = unbase64(data); return { print: hex(await web(b)), length: b.length, size: [mm(w), mm(h), mm(d)] } }
+export const called = title => typeof title === 'string' ? title.normalize('NFKC').replace(/[^\p{L}\p{N}\p{P}\p{Zs}]/gu, '').replace(/\s+/g, ' ').trim().match(/^.{0,40}/u)[0].trim() : ''
 export const placeOf = ({ plot, at: [x, z], turn, title }) => ({ plot: plot ?? null, at: plot ? [mm(x), mm(z)] : [0, 0], turn: plot ? turn : 0, title })
 export const standsAt = ({ plot, at, turn, title }) => ({ plot, at: at.map(v => v / 1000), turn, title })
 const proper = id => /^[a-z0-9-]{1,16}$/.test(id), fine = t => { const n = [...t].length; return n > 0 && n <= TITLE && !/\p{Cc}/u.test(t) && text.encode(t).length <= 160 }

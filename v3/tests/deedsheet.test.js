@@ -126,6 +126,7 @@ test('without the office speaking of Solana nothing of it is fetched, and nothin
   // Only the one place in land.js fetches it, and only when the office speaks of a chain.
   const src = new URL('../src/', import.meta.url), names = readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js')), whose = names.filter(f => /['/](deedsheet|deeds|pot)\.js'/.test(readFileSync(new URL(f, src), 'utf8')))
   // The prizes of a Cup Night read the same kind of paper; they come the same way, and only when a night has some.
-  assert.deepEqual(whose.sort(), ['boutique.js', 'deedsheet.js', 'game/deeds.js', 'game/wares.js', 'land.js', 'prizes.js']); assert.doesNotMatch(readFileSync(new URL('land.js', src), 'utf8'), /^import .*deed/m)
+  assert.deepEqual(whose.sort(), ['boutique.js', 'deedsheet.js', 'game/buildings.js', 'game/deeds.js', 'game/wares.js', 'land.js', 'prizes.js']); assert.doesNotMatch(readFileSync(new URL('land.js', src), 'utf8'), /^import .*deed/m)
+  assert.ok(names.every(f => !/^import .*game\/buildings\.js'/m.test(readFileSync(new URL(f, src), 'utf8')) || ['proof.js', 'studio.js'].includes(f)))
   assert.ok(names.every(f => !/^import .*['/]prizes\.js'/m.test(readFileSync(new URL(f, src), 'utf8'))))
 })

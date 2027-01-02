@@ -38,7 +38,7 @@ test('a building is a token of whoever pays for it, with all its pieces on the c
   assert.equal(await make(v, 'ANN', { price: 1 }), 'changed'); assert.equal(await make(v, 'ANN', { at: [40, 0] }), 'no room'); assert.equal(await make(v, 'ANN', {}, [{ do: 'box' }]), 'faulty')
   const had = v.net.has.get(ANN.at), purse = v.net.has.get(v.net.TREASURY), office = v.net.has.get(v.buildings.me), length = bytes(data).length; told.length = 0
   assert.equal(await make(v, 'ANN'), 'done'); assert.ok(told.length >= 1)
-  const [asset, record] = only(v), print = createHash('sha256').update(bytes(data)).digest('hex'), lies = rent(126 + length) + rent(643) + rent(600) + 1.5e6 + nft.carriage(length)
+  const [asset, record] = structuredClone(only(v)), print = createHash('sha256').update(bytes(data)).digest('hex'), lies = rent(126 + length) + rent(643) + rent(600) + 1.5e6 + nft.carriage(length)
   assert.equal(v.net.has.get(v.net.TREASURY) - purse, cost); assert.equal(had - v.net.has.get(ANN.at), cost + lies + 10000)
   const shown = (await v.asks('ANN', { do: 'look' })).book.chain.nft; assert.ok(shown.ready); assert.ok(Math.abs(nft.lays(length, shown.rate, true) - lies) < 1e5, 'the page can say so before')
   assert.equal(v.net.tokens[asset], ANN.at); assert.equal(record.plan.print, print); assert.deepEqual(record.plan.size, [6400, 5000, 5400]); assert.deepEqual(record.place, { plot: HOME, at: [0, 0], turn: 0, title: 'Hut' }); assert.equal(record.maker, ANN.at)
@@ -63,7 +63,7 @@ test('moved, renamed, packed away and taken down with one signature, and nobody 
   assert.equal(await make(v, 'ANN', { work, price: 0 }, more), 'changed'); await v.later(61)
   assert.equal(await make(v, 'ANN', { work, price: dear }, more), 'done'); assert.ok(await v.calm()); assert.deepEqual(await unfold(v.office.book.works[work].data), more); assert.equal(Object.keys(v.net.designs).length, 1, 'the old one makes way'); assert.equal(v.net.records[asset].edition, 2)
   assert.equal(await v.works('ANN', { do: 'move', work, plot: null }), 'done'); assert.equal(is().plot, null); assert.equal(v.office.book.on(HOME).length, 0); assert.equal((await works(v, 'ANN'))[0].plot, null); assert.equal(await v.works('ANN', { do: 'move', work, plot: null }), 'nonsense')
-  const was = v.net.has.get(ANN.at); assert.equal(await v.works('ANN', { do: 'scrap', work }), 'done'); assert.deepEqual([v.office.book.works, v.net.records, v.net.designs], [{}, {}, {}]); assert.ok(v.net.has.get(ANN.at) > was + 5e6, 'the deposits come back')
+  const was = v.net.has.get(ANN.at); const back = rent(643) + rent(126 + v.net.records[asset].plan.length); assert.equal(await v.works('ANN', { do: 'scrap', work }), 'done'); assert.deepEqual([v.office.book.works, v.net.records, v.net.designs], [{}, {}, {}]); assert.ok(v.net.has.get(ANN.at) >= was + back - 5000, `the deposits come back: ${v.net.has.get(ANN.at) - was} of ${back}`)
   assert.equal(v.net.broke, undefined)
 })
 test('whoever is on the list may change it where it stands, and nothing else; the list ends with the owner', async () => {

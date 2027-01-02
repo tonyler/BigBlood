@@ -107,20 +107,21 @@ export class Book {
   edits(who, w) { return !!w && w.by !== who && !!w.plot && !!w.editors?.includes(who) }
   // For the pages: which plots have something on them, and a word that changes when that does.
   built() { const all = {}; for (const [id, w] of Object.entries(this.works)) if (w.plot) all[w.plot] = (all[w.plot] ? all[w.plot] + ' ' : '') + id + '.' + w.v; return all }
-  // Everything that stands on a plot, with its pieces.
-  standing(id, who) { return this.on(id).map(([work, w]) => { const { at, turn, y, size, data, many, walls, v, by, title, asset } = w; return { work, at, turn, y, size, data, many, walls, v, ...by === who && { mine: 1 }, ...this.edits(who, w) && { may: 1 }, ...(asset || by === who || who && this.edits(who, w)) && { title }, ...asset && { asset } } }) }
+  // Everything that stands on a plot, with its pieces, or `brief` without.
+  standing(id, who, brief) { return this.on(id).map(([work, w]) => { const { at, turn, y, size, data, many, walls, v, by, title, asset } = w; return { work, at, turn, y, size, ...!brief && { data }, many, walls, v, ...by === who && { mine: 1 }, ...this.edits(who, w) && { may: 1 }, ...(asset || by === who || who && this.edits(who, w)) && { title }, ...asset && { asset } } }) }
 
   knows(who, name) { (this.owners[who] ??= { name }).name = name }
 
   // What one player may see: names, never who is behind them.
   shows(who, now) {
     const name = id => id === HOUSE ? null : this.owners[id]?.name ?? ''
+    const lent = new Set(Object.values(this.works).filter(w => this.edits(who, w)).map(w => w.plot))
     return {
       now, wallet: isAddress(who) ? who : null,
       works: this.owned(who).map(([work, { title, plot, at, turn, size, many, asset, edition, whole, editors, lies, away }]) => ({ work, title, plot, at, turn, size, many, ...asset && { asset, editors, ...whole !== edition && { writing: 1 }, ...lies && !plot && { lies }, ...away && { away } } })),
       plots: Object.fromEntries(Object.keys(this.plots).map(id => {
         const s = this.at(id, now)
-        return [id, { kind: this.kind(id, now), sale: s.sale, rent: s.rent, owner: name(s.owner), ...s.owner === who && { mine: 1 }, ...s.guest && { guest: name(s.guest), until: s.until, ...s.guest === who && { here: 1 } } }]
+        return [id, { kind: this.kind(id, now), sale: s.sale, rent: s.rent, owner: name(s.owner), ...s.owner === who && { mine: 1 }, ...s.guest && { guest: name(s.guest), until: s.until, ...s.guest === who && { here: 1 } }, ...lent.has(id) && { lent: 1 } }]
       }))
     }
   }
