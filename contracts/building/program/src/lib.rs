@@ -16,9 +16,9 @@ use anchor_lang::prelude::*;
 use anchor_lang::system_program::{transfer, Transfer};
 use sunvale_land::Plot;
 
-pub mod core;
+pub mod token;
 pub mod state;
-use crate::core::{is_burned, owner_of, Cast, CORE, PACKED};
+use crate::token::{is_burned, owner_of, Cast, CORE, PACKED};
 pub use state::*;
 
 declare_id!("BaZUtHWkUzc7JQFb7hVzAiNhttr5X5J9sgc19YAAHu7e");

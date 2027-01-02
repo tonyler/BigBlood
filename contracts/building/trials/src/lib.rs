@@ -15,7 +15,7 @@ use solana_transaction_error::TransactionError;
 use std::collections::HashMap;
 
 pub use solana_address::Address;
-pub use sunvale_building::{core::day, BuildingError as E, Config, Design, Place, Plan, Record, HEAD};
+pub use sunvale_building::{token::day, BuildingError as E, Config, Design, Place, Plan, Record, HEAD};
 pub use sunvale_land::Plot;
 use sunvale_building::instruction as say;
 
@@ -39,7 +39,7 @@ pub fn keypair(n: u8) -> Keypair { Keypair::new_from_array([n; 32]) }
 pub fn who(n: u8) -> Address { keypair(n).pubkey() }
 pub fn id() -> Address { Address::new_from_array(sunvale_building::ID.to_bytes()) }
 pub fn land() -> Address { Address::new_from_array(sunvale_land::ID.to_bytes()) }
-pub fn core() -> Address { Address::new_from_array(sunvale_building::core::CORE.to_bytes()) }
+pub fn core() -> Address { Address::new_from_array(sunvale_building::token::CORE.to_bytes()) }
 pub const NOBODY: Address = Address::new_from_array([0; 32]);
 pub const SYSTEM: Address = NOBODY;
 pub fn loader() -> Address { "BPFLoaderUpgradeab1e11111111111111111111111".parse().unwrap() }
