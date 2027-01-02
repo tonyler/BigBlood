@@ -397,7 +397,7 @@ body.dressing>nav,body.dressing>#stick,body.dressing>aside,body.dressing>#gear,b
 /* The title before the valley is ready: its own view, 2.4 times as wide as high and always as high as the page. */
 #still{position:fixed;inset:0;z-index:2;background:#91cfdc url(./title.webp) center/max(100%,calc(240*var(--h))) auto no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .9s,visibility .9s}
 .naming.making>#still{opacity:1;visibility:visible;transition:none}
-#name{position:fixed;inset:0;z-index:3;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:calc(4*var(--h));padding:calc(3*var(--h)) 0 calc(4*var(--h)) max(calc(7*var(--w)),calc(var(--sl) + 18px));overflow-y:auto;background:linear-gradient(90deg,#10201cb8,#10201c70 34%,#10201c00 62%)}
+#name{position:fixed;inset:0;z-index:3;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(4*var(--h));padding:calc(3.5*var(--h)) max(18px,var(--sl),var(--sr));overflow-y:auto;background:linear-gradient(90deg,#10201c00 16%,#10201c80 38%,#10201c80 62%,#10201c00 84%)}
 #name>*{flex:none;box-sizing:border-box;width:min(calc(44*var(--w)),calc(66*var(--h)),430px)}
 #name h1{position:relative}
 #name h1 svg{display:block;width:106%;margin-left:-3%;overflow:visible;filter:drop-shadow(0 6px 10px #10201c80)}
@@ -409,7 +409,7 @@ body.dressing>nav,body.dressing>#stick,body.dressing>aside,body.dressing>#gear,b
 #name .first>.play{min-height:70px;font:800 34px/1 var(--head)}
 #name :is(.first>*,.foot button):active{transform:translateY(4px);box-shadow:inset 0 -2px #2e1e1a24,0 0 #2e1e1a}
 @media(hover:hover){#name .first>:hover{background:#ffe48a}#name .first>.play:hover{background:#35753f}}
-#name .first>.as{grid-column:1/-1;justify-self:start;min-height:36px;gap:6px;padding:0 4px;border:0;background:none!important;box-shadow:none!important;color:#fffaf0;font-size:17px;font-weight:500;text-shadow:0 1px 3px #10201c,0 0 2px #10201c}
+#name .first>.as{grid-column:1/-1;justify-self:center;min-height:36px;gap:6px;padding:0 4px;border:0;background:none!important;box-shadow:none!important;color:#fffaf0;font-size:17px;font-weight:500;text-shadow:0 1px 3px #10201c,0 0 2px #10201c}
 #name .as span{margin-left:4px;color:#ffe04a;text-decoration:underline;text-underline-offset:3px}
 #name [aria-busy]{animation:busy .7s ease-in-out infinite alternate}
 @keyframes busy{to{background:#ffe48a}}
