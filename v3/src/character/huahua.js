@@ -91,7 +91,7 @@ export function skin(x, y, z) {
 // Name, parent and the joint it turns about. `L` is the side of +x; `R` mirrors it.
 // The last ones are small: the chin, on each side the wrist, two joints of the toes
 // and the ankle, then the end of the tail, a backpack on its straps, and what hangs: the four
-// sides of a skirt, the end of a scarf in front, a knot or a cape behind, and two wings.
+// sides of a skirt, the end of a scarf in front and a knot behind.
 export const BONES = [
   ['hips', -1, [0, 0.30, 0]], ['chest', 0, [0, 0.42, 0]], ['head', 1, [0, 0.62, 0.01]],
   ...[1, -1].flatMap((s, k) => {
@@ -109,8 +109,7 @@ export const BONES = [
   }),
   ['tailEnd', 16, TAIL[2]], ['pack', 1, [0, 0.66, -0.12]],
   ['hemF', 0, [0, 0.345, 0.12]], ['hemB', 0, [0, 0.345, -0.11]], ['hemL', 0, [0.12, 0.345, 0]], ['hemR', 0, [-0.12, 0.345, 0]],
-  ['bib', 1, [0.03, 0.57, 0.1]], ['knot', 1, [0, 0.585, -0.115]],
-  ['wingL', 1, [0.035, 0.53, -0.12]], ['wingR', 1, [-0.035, 0.53, -0.12]]
+  ['bib', 1, [0.03, 0.57, 0.1]], ['knot', 1, [0, 0.585, -0.115]]
 ]
 export const BONE = Object.fromEntries(BONES.map(([name], i) => [name, i]))
 
