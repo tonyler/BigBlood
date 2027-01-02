@@ -10,6 +10,7 @@ const say = (...a) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).pa
 const until = async (ok, ms = 15000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(100)) if (await ok()) return true; return false }
 const part = async (name, does) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return; say(`-- ${name}`); try { await does() } catch (e) { must(false, `${name}: ${e.message}`) } }
 const SIZES = [[740, 340], [568, 320], [844, 390], [932, 430], [390, 844], [1280, 720], [420, 760]], phone = ([w, h]) => w < 1000 && !(w === 420), called = ([w, h]) => `${w}x${h}`
+const PANEL = "const panel=t=>{const b=[...document.querySelectorAll('#talk button')].find(b=>b.textContent===t);if(!b||b.disabled)throw Error('no '+t+' in the panel');b.click()};"
 const save = (name, data) => { if (OUT) writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(data, 'base64')) }
 const enters = async (name, quality, touch) => {
   const p = await page(quality, '', `http://127.0.0.1:${place.port}/`); p.name = name; await p.until('return!!window.sunvale', 330, name + ' loads'); await p.ask('Emulation.setFocusEmulationEnabled', { enabled: true })
@@ -74,8 +75,11 @@ try {
     await opens(); await a.run("hit('10')"); must(await until(() => night.soon === 10), 'it begins in ten minutes'); await wait(700); await everywhere(a, 'live-1-open', ['.strip', '.tools', '.end .lead'], 420)
     await a.run("hit('Done');s.company.night.goes()"); must(await until(() => night.phase === 'call'), 'called'); await wait(1500); await b.shot('hall-call'); must(await until(() => night.phase === 'play', 30000), 'they play'); await until(() => a.run('return s.arcade.away'), 20000); await wait(1000)
     night.settles(judge.clock()); must(await until(() => night.phase === 'table') && await until(() => b.run('return s.company.hall.inside&&s.company.night.now.phase==="table"'), 20000), 'the table'); await wait(1200); await a.run("s.company.night.wants('wait')"); await until(() => night.held)
-    await opens(); await wait(600); must(await a.run("return $p('.strip .card').classList.contains('done')&&$p('.times button').disabled"), 'what was played is locked, and the points'); await everywhere(a, 'live-2-table', ['.strip', '.tools', '.end .lead'], 420)
-    await a.run("hit('more')"); await wait(600); await a.run("hit('mail')"); await wait(600); await a.run("$p('.cards .card').click()"); must(await until(() => night.games.length === 4 && night.games[3][0] === 'mail'), 'a game more, and the referee knows it'); await a.run("hit('Done')")
+    await a.run(`${PANEL}panel('More')`); await wait(400); await a.run(`${PANEL}panel('Plan')`); must(await until(() => a.run("return !!$p('.strip')")), 'the panel in the hall opens the plan as well'); await wait(600); must(await a.run("return $p('.strip .card').classList.contains('done')&&$p('.times button').disabled"), 'what was played is locked, and the points'); await everywhere(a, 'live-2-table', ['.strip', '.tools', '.end .lead'], 420)
+    await a.run("hit('more')"); await wait(600); await a.run("hit('mail')"); await wait(600); await a.run("$p('.cards .card').click()"); must(await until(() => night.games.length === 4 && night.games[3][0] === 'mail'), 'a game more, and the referee knows it')
+    for (let i = 0; i < 3; i++) await a.run("document.querySelectorAll('#plan .strip .card:not(.plus)')[1].click();hit('Remove')"); must(await until(() => night.games.length === 1), 'what is left of the night is taken out again'); await a.run("hit('Done')"); await wait(1600)
+    await a.run('s.company.night.goes()'); must(await until(() => night.phase === 'end') && await until(() => a.run("return s.company.night.now.phase==='end'")), 'so that was all'); await wait(1500); await b.shot('hall-winners')
+    await a.run(`${PANEL}panel('Another night')`); must(await until(() => a.run("return !!$p('.strip')&&!$p('.done')&&!$p('.times button').disabled")), 'another night: a plan where everything is open again'); await a.run("hit('close')")
     must(![...judge.players.values()].some(p => p.strikes), 'the referee has nothing to complain about'); for (const n of judge.notes.slice(-5)) say('noted', JSON.stringify(n)); night.stops()
   })
   for (const p of [a, b]) must(!p.errors.length, `${p.name}, errors: ${p.errors.slice(0, 4).join(' | ') || 'none'}`)
