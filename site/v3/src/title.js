@@ -3,7 +3,7 @@ import { START } from './world/plan.js'
 
 // The picture of the title: the player's own Huahua on the roof of the post office, by the clock, and the town below it.
 // What one can do there is the form #name, see first.js. title.webp is this view without the dog, for the time until it is ready.
-const ROOF = { x: 64.6, z: 72.4, yaw: 0.95, foot: 7 }, EYE = [68.5, 8.75, 68.5], AIM = [57, 9.5, 92]
+const ROOF = { x: 64.6, z: 72.4, yaw: 0.95, foot: 7 }, EYE = [68.5, 8.75, 68.5], AIM = [60.2, 9.5, 93.3]
 const { sin, cos, atan2, hypot } = Math
 
 export class Title {
@@ -14,7 +14,7 @@ export class Title {
   update(watch, dt, calm) {
     if (!this.on) return
     this.t += calm ? 0 : Math.min(dt, 0.1)
-    // The dog stands in the free part of the picture, right of the list; in a narrow one the view turns less.
+    // The list is in the middle and the dog stands right of it, near enough for a picture of 4:3 and far enough for a phone.
     const s = sin(this.t * 0.16), u = sin(this.t * 0.11), x = EYE[0] + s * 0.7, z = EYE[2] + s * 0.55, eye = EYE[1] + u * 0.12
     Object.assign(watch, { x, z, eye, over: 1, yaw: atan2(AIM[0] - x, z - AIM[2]) + s * 0.03, pitch: atan2(AIM[1] - eye, hypot(AIM[0] - x, AIM[2] - z)), roll: 0 })
   }
