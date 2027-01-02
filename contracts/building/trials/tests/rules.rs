@@ -83,12 +83,13 @@ fn one_that_was_never_finished_makes_way() {
 fn moved_named_and_packed_away_for_nothing() {
     let (mut s, a) = (Stage::built(), asset_at(1));
     let (purse, office) = (s.sol(who(TREASURY)), s.sol(who(OFFICE)));
+    let was = s.turn(a);
     let moved = Place { at: [-5_000, 20], turn: 3, ..place(HOME, "Élan 🏰") };
     println!("altering: {} units", s.alters(ANN, a, moved.clone()).unwrap());
     assert_eq!(s.record(a).unwrap().place, moved);
     // Every change is counted, so a deed signed for what was there before is void.
-    assert_eq!(s.turn(a), 2);
-    assert_eq!(s.go(&[alter(who(ANN), a, 1, place(HOME, "Back"))]), Err(no(E::Changed)));
+    assert_eq!(s.turn(a), was + 1);
+    assert_eq!(s.go(&[alter(who(ANN), a, was, place(HOME, "Back"))]), Err(no(E::Changed)));
     assert!(s.card(a).contains("Élan 🏰") && s.card(a).contains("-5.00 m") && s.card(a).contains("270 degrees"));
     s.alters(ANN, a, packed("In the store")).unwrap();
     assert!(s.card(a).contains("packed away"));
