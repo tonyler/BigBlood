@@ -122,7 +122,8 @@ pub struct Initialize<'info> {
     #[account(init, payer = admin, space = 8 + Config::INIT_SPACE, seeds = [b"config"], bump)]
     pub config: Account<'info, Config>,
     /// Before this step the settings are an empty account like any other, and money in them would be lost.
-    #[account(constraint = !treasury.executable && treasury.key() != config.key() @ StyleError::BadWallet)]
+    /// And the admin's own key is another one: what the admin buys for somebody has to cost something.
+    #[account(constraint = !treasury.executable && treasury.key() != config.key() && treasury.key() != admin.key() @ StyleError::BadWallet)]
     pub treasury: SystemAccount<'info>,
     #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ StyleError::NotAllowed)]
     pub program: Program<'info, program::SunvaleStyle>,
@@ -140,7 +141,7 @@ pub struct Admin<'info> {
 
 #[derive(Accounts)]
 pub struct AcceptAdmin<'info> {
-    #[account(mut, seeds = [b"config"], bump = config.bump, has_one = pending_admin @ StyleError::NotAllowed)]
+    #[account(mut, seeds = [b"config"], bump = config.bump, has_one = pending_admin @ StyleError::NotAllowed, constraint = config.treasury != pending_admin.key() @ StyleError::BadWallet)]
     pub config: Account<'info, Config>,
     pub pending_admin: Signer<'info>,
 }
@@ -150,7 +151,7 @@ pub struct SetTreasury<'info> {
     #[account(mut, seeds = [b"config"], bump = config.bump, has_one = admin @ StyleError::NotAllowed)]
     pub config: Account<'info, Config>,
     pub admin: Signer<'info>,
-    #[account(constraint = !treasury.executable @ StyleError::BadWallet)]
+    #[account(constraint = !treasury.executable && treasury.key() != admin.key() @ StyleError::BadWallet)]
     pub treasury: SystemAccount<'info>,
 }
 

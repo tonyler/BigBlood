@@ -11,12 +11,12 @@ fn no<T>(e: StyleError) -> Result<T, No> {
 fn only_who_may_replace_the_program_sets_it_up_and_only_once() {
     let mut s = Stage::bare();
     let good = initialize(who(ADMIN), who(TREASURY));
-    assert_eq!(s.go(&[initialize(who(CLEO), who(CLEO))]), no(StyleError::NotAllowed));
+    assert_eq!(s.go(&[initialize(who(CLEO), who(BEN))]), no(StyleError::NotAllowed));
     // With data of another program in the place of ours, where the stranger is the one who may replace it.
     let mut theirs = s.svm.get_account(&program_data()).unwrap();
     theirs.data[13..45].copy_from_slice(who(CLEO).as_ref());
     s.svm.set_account(who(99), theirs).unwrap();
-    let mut lie = initialize(who(CLEO), who(CLEO));
+    let mut lie = initialize(who(CLEO), who(BEN));
     lie.accounts[4].pubkey = who(99);
     assert_eq!(s.go(&[lie.clone()]), no(StyleError::NotAllowed));
     lie.accounts[3].pubkey = who(99);
@@ -65,6 +65,12 @@ fn only_an_ordinary_account_gets_the_money() {
     for (bad, why) in [(config_at(), shop(StyleError::BadWallet)), (id(), NOT_SYSTEM), (loader(), NOT_SYSTEM), (SYSTEM, NOT_SYSTEM)] {
         assert_eq!(Stage::bare().go(&[initialize(who(ADMIN), bad)]), Err(why), "{bad}");
     }
+    // The admin and the purse are two: else the admin could not buy a piece for somebody, and one lost key were both.
+    assert_eq!(Stage::bare().go(&[initialize(who(ADMIN), who(ADMIN))]), no(StyleError::BadWallet));
+    assert_eq!(s.go(&[set_treasury(who(ADMIN), who(ADMIN))]), no(StyleError::BadWallet));
+    s.go(&[propose(who(ADMIN), who(TREASURY))]).unwrap();
+    assert_eq!(s.go(&[accept(who(TREASURY))]), no(StyleError::BadWallet));
+    assert_eq!(s.config().admin, pk(who(ADMIN)));
     // An empty one is fine, and the first sale opens it, also the cheapest. From then on the old one gets nothing.
     assert!(sunvale_style::LEAST > 890_880 && sunvale_style::LEAST >= s.least(0));
     s.go(&[set_treasury(who(ADMIN), who(FRESH)), set_offer(who(ADMIN), CLOAK, sunvale_style::LEAST, true)]).unwrap();
