@@ -10,11 +10,11 @@ clip. Only clips marked CC0 were used. Downloaded 2027-01-02.
 
 | Used for | Recording | By | Source |
 |---|---|---|---|
-| steps in grass | footstepswetgrass.WAV | stomachache | https://freesound.org/s/48248/ |
+| steps in grass | Running in forest/grass.MP3 | SoundsForHim | https://freesound.org/s/395564/ |
 | steps on dirt | Footsteps_6_Dirt_shoe.wav | monte32 | https://freesound.org/s/353799/ |
-| steps on stone | Footsteps, Tile, Male Sneakers, Fast Pace.wav | SpliceSound | https://freesound.org/s/170505/ |
-| steps on wood | 01-29 Footsteps, Wood, Barefoot, Running 1.wav | SpliceSound | https://freesound.org/s/369639/ |
-| steps in snow | Foley Snow Footsteps .wav | jamesrodavidson | https://freesound.org/s/187381/ |
+| steps on stone | paving_01c_barefeet_run.wav | sturmankin | https://freesound.org/s/273102/ |
+| steps on wood | 01-34 Footsteps, Wood, Socks, Running 1.wav | SpliceSound | https://freesound.org/s/369835/ |
+| steps in snow | Footsteps_Snow_06.wav | MarcMatthewsMusic | https://freesound.org/s/420552/ |
 | wading | footsteps in a water puddle | hintringer | https://freesound.org/s/249911/ |
 | splash | jump-into-water.flac | yurkobb | https://freesound.org/s/280219/ |
 | splash | water splash | audiosmedia | https://freesound.org/s/243519/ |
@@ -24,7 +24,6 @@ clip. Only clips marked CC0 were used. Downloaded 2027-01-02.
 | landing | Body fall_02.wav | Adam_N | https://freesound.org/s/346694/ |
 | landing | Body fall_01.wav | Adam_N | https://freesound.org/s/346695/ |
 | going through corn | Walking through leaves | markbolden | https://freesound.org/s/421791/ |
-| going through corn | feet in the leaves | 13F_Panska_Petruzelova_Anna | https://freesound.org/s/379175/ |
 | pick up | Leather.wav | romulofs | https://freesound.org/s/127555/ |
 | put away | Leather.wav | romulofs | https://freesound.org/s/127555/ |
 | throw | Single Swish | deleted_user_6479820 | https://freesound.org/s/388281/ |
