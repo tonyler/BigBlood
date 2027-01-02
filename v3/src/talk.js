@@ -85,6 +85,11 @@ export class Talk {
       turns('Players', 'people')
       foot.append(this.twice(n ? 'End the night' : 'Call it off', n ? 'Really end it?' : 'Really?', () => { this.page = ''; night.wants('end') }))
     }
+    const pot = night.prizes?.panel(this)
+    if (this.page === 'prizes' && pot?.lines.length) {
+      foot.append(...pot.deeds); turns('Back', '', 'lead')
+      return [make('h2', 'Cup Night prizes'), ...pot.lines]
+    }
     if (page === 'people') {
       const ul = make('ul', '', 'people')
       ul.append(...now.all.map(([id, name, here]) => { const li = make('li'); li.append(make('span', named(id, name) + (here ? '' : ' (away)')), ...id === hall.id ? [make('small', 'host')] : [...here ? [this.button('Make host', () => { this.page = ''; night.wants('host', { id }) })] : [], this.button('Send off', () => night.wants('off', { id }))]); return li }))
@@ -116,8 +121,7 @@ export class Talk {
       all.push(ul)
       if (me && (phase === 'table' || !now.top.slice(0, touch ? 3 : 8).some(([id]) => id === hall.id))) all.push(note(`${phase === 'table' ? me[3] ? `+${me[3]} for that game. ` : 'No points for that game. ' : ''}You are ${place(me[4])} with ${points(me[2])}.`))
     }
-    const pot = night.prizes?.panel(this)
-    if (pot) all.push(...pot.lines)
+
     if (night.invites) press(phase === 'open' ? 'Join the night' : 'Join from the next game', () => night.wants('join'), 'lead')
     if (leads && phase === 'end') { press('Another night', () => this.plans(), 'lead'); press('Close', () => night.wants('end')) } else if (leads) {
       if (phase === 'open') { press(night.prizes?.starts ? 'Start without prizes' : 'Start the night', () => night.goes(), 'lead'); foot.lastChild.disabled = now.count < 2 || !!night.prizes?.holds }
@@ -125,7 +129,7 @@ export class Talk {
       else if (phase === 'table') press(next ? 'Next game' : 'Call the winners', () => night.goes(), 'lead')
       if (phase !== 'call') { if (touch) turns('More', 'host'); else leading() }
     } else if (me && phase !== 'end' && !touch) foot.append(this.twice('Leave the night', 'Really leave?', () => night.wants('quit')))
-    if (pot) foot.append(...pot.deeds)
+    if (pot?.lines.length) turns(now.pot?.my && !now.pot.my[2] ? 'Your prize' : 'Prizes', 'prizes')
     // Its host may speak from the stage.
     if (hall.now.host) { if (foot.firstChild) all.push(foot); const more = make('div', '', 'foot'), talk = this.stage(more, others); if (more.firstChild) talk.push(more); return [...all, ...talk] }
     return all

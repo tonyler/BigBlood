@@ -136,7 +136,7 @@ export class Prizes {
     if (!night.on || now.phase !== 'open' || !leads) { this.wish = null; if (this.busy) { this.turn++; this.busy = false } this.no = '' }
     // It is open and led by this player: now the prizes that were planned for it.
     else if (this.wish && !this.gave && !this.busy && !this.no && !pot?.live && !pot?.dropped) this.makes()
-    if (!pot) return
+    if (!pot) { if (!this.opens) this.gave = false; return }
     const lies = p => p?.known && ['open', 'start', 'on', 'ranks', 'wait', 'pay'].includes(p.is), ends = p => !p || p.dropped || ['off', 'back', 'gone'].includes(p.is)
     if (pot.live && now.me && !this.purse && !this.none && this.line !== night.id && now.phase !== 'end') this.gets(true)
     if (pot.live && lies(pot) && !(was && lies(was)) && now.phase === 'open') this.tells(leads ? `${sol(pot.sum)} is locked on Solana. Your night has prizes!` : `${sol(pot.sum)} can be won in ${now.title}, locked on Solana.${now.me ? '' : ' Everybody can join, it is free.'}`)
@@ -148,6 +148,7 @@ export class Prizes {
   // To somebody who has won.
   mine({ my: [place, n, paid, wallet], pays, take }) {
     const first = `You won ${sol(n)}`
+    if (!paid && take <= this.now) return first + '. The time to collect it has ended.'
     return paid ? `${first}. It is in your wallet.` : wallet ? `${first}! ${this.now < pays ? `It goes to your wallet in about ${span(pays - this.now)}.` : 'It is on its way to your wallet.'}` : `${first}! ${this.purse ? 'Take it' : 'Connect a wallet to take it'}, it waits until ${until(take)}.`
   }
 
@@ -169,16 +170,17 @@ export class Prizes {
   drops() { this.turn++; this.busy = false; this.gave = false; this.wish = null; this.no = ''; if (this.opens) this.asks('drop').catch(e => { this.no = told(e) }) }
   // While a paper is under way nothing begins: with a key pressed too early there would be no prizes.
   get opens() { return this.night.leads && this.night.now.phase === 'open' }
-  get holds() { const { pot } = this; return this.opens && (this.busy || this.gave && !pot || !!pot?.live && !['open', 'on'].includes(pot.is)) }
+  get waiting() { const { pot } = this; return this.opens && this.gave && (!pot || pot.is === 'draft' && !pot.why && !pot.dropped) }
+  get holds() { const { pot } = this; return this.opens && (this.busy || this.waiting || !!pot?.live && !['open', 'on'].includes(pot.is)) }
   // What the button to begin says instead, when there are to be prizes and there are none.
-  get starts() { return this.opens && !this.pot?.live && !this.pot?.dropped && (this.wish || this.pot?.is === 'draft') ? 'start without prizes' : '' }
+  get starts() { return this.opens && !this.waiting && !this.pot?.live && !this.pot?.dropped && (this.wish || this.pot?.is === 'draft') ? 'start without prizes' : '' }
 
   // ---- In the hall (talk.js) ----
   // All that is to be seen of it, so that it is drawn again when something of it changes.
   get stand() { const { pot } = this; return [this.busy, this.gave, this.no, this.line === this.night.id, this.none, !!this.purse, this.wish?.length, this.now > (pot?.take ?? 0), pot?.pays ? Math.ceil((pot.pays - this.now) / 60) : 0] }
   get says() {
     const { pot, night } = this, { now, leads } = night, { is, known, live } = pot ?? {}
-    if (this.gave && !pot) return 'The prizes are on their way to Solana.'
+    if (this.waiting) return 'The prizes are on their way to Solana.'
     if (this.busy) return 'Your wallet asks you now. When you agree, the prizes are locked for this night.'
     if (this.no) return this.no
     if (!pot && !this.wish) return ''
@@ -208,8 +210,8 @@ export class Prizes {
     if (text) box.append(el('p', 'note', text))
     const deeds = []
     if (this.opens && this.starts && !this.busy && this.purse) deeds.push(talk.button('Lock the prizes', () => this.makes(), 'lead'))
-    if (this.opens && (pot?.live || this.busy || this.gave)) deeds.push(talk.twice('Play without prizes', 'The pot goes back?', () => this.drops()))
-    if (pot?.my && !pot.my[2] && !pot.my[3] || this.opens && this.starts && !this.purse) deeds.push(talk.button(pot?.my ? 'Take your prize' : 'Connect wallet', () => this.night.sheet?.(), 'lead'))
+    if (this.opens && !pot?.dropped && (pot?.live || this.busy || this.gave)) deeds.push(talk.twice('Play without prizes', 'The pot goes back?', () => this.drops()))
+    if (pot?.my && !pot.my[2] && !pot.my[3] && this.now < pot.take || this.opens && this.starts && !this.purse) deeds.push(talk.button(pot?.my ? 'Take your prize' : 'Connect wallet', () => this.night.sheet?.(), 'lead'))
     return { lines: [box], deeds }
   }
   // Only said while the referee has just seen it.
@@ -238,7 +240,7 @@ export class Prizes {
     const { z } = evening, { bars } = this, end = el('div', 'end'), said = el('p', 'said'), done = button('Done', () => evening.plan.goes('night'), 'lead', 'done')
     if (bars) { end.append(said, this.may.wallet && this.purse || this.may.no ? done : button('Connect wallet', () => this.night.sheet?.(), 'lead', 'connect')); body.append(el('p', '', bars), end); return }
     const most = this.may.pot ?? MOST.pot, d = this.deals.get(z), list = el('ul', 'won'), pick = (name, all, is, does) => evening.choice(name, all, is, does)
-    const tells = () => { const { prizes, no } = this.deals.get(z) ? shares(this.deals.get(z), most) : { prizes: [] }; said.textContent = no || ''; list.replaceChildren(...no ? [] : prizes.map((p, i) => { const li = el('li'); li.append(el('b', '', nth(i + 1)), el('span', '', sum(p))); return li })) }
+    const tells = () => { const { prizes, no } = this.deals.get(z) ? shares(this.deals.get(z), most) : { prizes: [] }; said.textContent = no || ''; done.disabled = !!no; list.replaceChildren(...no ? [] : prizes.map((p, i) => { const li = el('li'); li.append(el('b', '', nth(i + 1)), el('span', '', sum(p))); return li })) }
     const change = more => this.deals.set(z, { split: 'all', pot: SOL, places: 3, own: ['0.5', '0.3', '0.2'], ...this.deals.get(z), ...more })
     const pots = d?.split === 'own' ? [[0, 'None'], ['own', sol(Math.max(0, shares(d, most).sum || 0))]] : [[0, 'None'], ...POTS.filter(p => p * SOL <= most).map(p => [p * SOL, String(p)])]
     body.append(pick('Test SOL', pots, !d ? 0 : d.split === 'own' ? 'own' : d.pot, v => { if (!v) this.deals.delete(z); else if (v !== 'own') change({ pot: v }) }))

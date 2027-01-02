@@ -111,7 +111,7 @@ export class Cup {
     if (!pot || pot.is === 'none' || pot.is === 'draft' && !leads) return undefined
     const o = night.all.get(p.id), r = o && this.of(o), { is, prizes, sum, why, pays, take } = pot, known = pot.known && this.judge.clock() - this.heard < CUP.known
     // By the number they have now: who came back with the same browser has another one than on the list.
-    const now = new Map(pot.won && [...night.all.values()].map(o => [this.of(o)?.who, o.id])), won = pot.won?.map(w => [this.list?.find(a => a.who === w.who)?.name ?? '', w.place, w.sum, w.paid ? 1 : 0, now.get(w.who) ?? w.who]), my = r && pot.won?.find(w => w.who === r.who)
+    const now = pot.won && new Map([...night.all.values()].map(o => [this.of(o)?.who, o.id])), won = pot.won?.map(w => [this.list?.find(a => a.who === w.who)?.name ?? '', w.place, w.sum, w.paid ? 1 : 0, now.get(w.who) ?? w.who]), my = r && pot.won?.find(w => w.who === r.who)
     return { is: this.starting && is === 'open' ? 'start' : is, known: known ? 1 : 0, prizes, sum, ...leads && (this.why || why) && { why: this.why || why }, n: this.listed?.length ?? 0, in: this.on(r) ? 1 : 0, ...this.live && { live: 1 }, ...this.dropped && { dropped: 1 }, ...won && { won, pays, take }, ...my && { my: [my.place, my.sum, my.paid ? 1 : 0, my.wallet ? 1 : 0] } }
   }
 }

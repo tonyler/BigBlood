@@ -15,7 +15,7 @@ export const PRIZES = {
   long: 86400, least: 2,               // seconds after which the chain gives a pot back by itself; players to begin with
   poor: 2e7, deposit: 1.36e7,          // with less than this the referee begins nothing new; what the host needs beside the pot, most of which comes back
   known: 60,                           // seconds for which it holds what the chain said last
-  silent: 90,                          // a valley that says nothing for so long is gone, and the pot goes back
+  silent: 90,                          // a silent valley ends at the last saved table, or returns the pot
   draft: 300,                          // so long something the host may have signed can still arrive
   sure: 15, kept: 180,                 // seconds until it is believed that a pot is gone; and for how long that is still told
   tries: 100,                          // transactions for one pot, for each of them costs the referee a little
@@ -319,7 +319,7 @@ export class Prizes {
     p.heard = now
     const { n, want, over, prizes, why, sending, players } = p, known = now - p.seen < PRIZES.known && !p.odd, back = want === 'off'
     const is = !n ? back ? over ? 'back' : 'off' : over ? 'none' : sending ? 'sent' : 'draft' : over ? n.state === 'result' ? 'over' : back ? 'back' : 'gone' : n.state === 'result' ? phase(n, time) === 'over' ? 'over' : phase(n, time) : back ? 'off' : want === 'result' ? 'ranks' : n.state === 'started' ? 'on' : want
-    return { pot: { is, known, why, prizes, sum: prizes.reduce((a, b) => a + b, 0), at: p.at, list: n && n.state !== 'open' ? players.filter(a => n.players.some(b => b.key === a.key)).map(a => a.who) : [], ...n?.state === 'result' && { pays: this.here(n.stopUntil), take: this.here(n.takeUntil), won: n.winners.map(w => ({ who: players.find(a => a.key === w.key)?.who ?? null, place: w.place, sum: w.sum, paid: w.paid || over > 0, wallet: w.wallet })) } } }
+    return { pot: { is, known, why, prizes, sum: prizes.reduce((a, b) => a + b, 0), at: p.at, list: n && n.state !== 'open' ? players.filter(a => n.players.some(b => b.key === a.key)).map(a => a.who) : [], ...n?.state === 'result' && { pays: this.here(n.stopUntil), take: this.here(n.takeUntil), won: n.winners.map(w => ({ who: players.find(a => a.key === w.key)?.who ?? null, place: w.place, sum: w.sum, paid: w.paid, wallet: w.wallet })) } } }
   }
   // What waits for this browser, perhaps for days.
   async mine({ key, ticket }) {

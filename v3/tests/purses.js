@@ -4,7 +4,7 @@ import { CONFIG, PROGRAM, SYSTEM, readTransaction, share, sign, toSign } from '.
 import { agreed as signs } from '../server/chain.js'
 
 // A little Solana in a drawer, for tests: it knows the contract of the prizes (contracts/cup) as far as the referee and the host need it, and
-// its clock is the test's. The true contract has its own trials, and check/prizes.mjs plays against a true validator.
+// its clock is the test's. The true contract has its own trials, and contracts/cup/trials/evening.mjs plays against a true validator.
 const KINDS = { '6c44aba881143a6f': 'create', '9e6a66478c122353': 'add', '7a76c93c09e6a553': 'start', f02a59b40aef09d6: 'result', '7b49567c111f6b07': 'stop', '3ec6d6c1d59f6cd2': 'claim', '7712d841c0757adc': 'pay', da1f97a9873c1a6b: 'cancel', '5cb0306beb34f651': 'off', '7699a4f42880f2fa': 'refund', '4c69fef6d41777ac': 'close' }
 const WORDS = ['not allowed', 'bad limits', 'bad key', 'paused', 'bad prizes', 'pot too big', 'bad players', 'bad expiry', 'bad player', 'wrong state', 'other night', 'old result', 'expired', 'bad ranks', 'too early', 'too late', 'no stops left', 'no such slot', 'not yours', 'not a wallet', 'already paid', 'bad destination', 'sums']
 const must = (ok, why) => { if (!ok) throw Error(why) }, TIME = 'SysvarC1ock11111111111111111111111111111111'
