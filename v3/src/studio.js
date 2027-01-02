@@ -9,7 +9,7 @@ import { where } from './landmap.js'
 import { stepTo } from './menu.js'
 import { Bell } from './bell.js'
 import { drafts, may } from './plans.js'
-import { MANY, brings } from './pictures.js'
+import { MANY, brings as reads } from './pictures.js'
 
 // The studio: where one builds on one's own land. One takes an example, or says what it shall be and how large, and Claude
 // builds it, asked with the player's own key (builder.js). Then one puts it where it belongs. It stands on the land at once, but
@@ -440,7 +440,7 @@ export class Studio {
     wish.setAttribute('aria-label', some ? 'What should be different?' : 'What shall it be?')
     const asks = el('div', 'part'), over = el('div', 'line'); over.append(el('h3', '', wish.getAttribute('aria-label'))); if (this.secret) over.append(button('Your key', () => this.turnsTo('key'), 'plain', 'key settings')); asks.append(over, wish); all.append(asks)
     wish.onpaste = a => { const files = [...a.clipboardData?.files ?? []]; if (files.length) { a.preventDefault(); this.brought(files, row) } }
-    const row = el('div', 'brought'); this.seen(row)
+    const row = el('div', 'brought'); this.brings(row)
     if (!some) {
       const row = el('div', 'chips'), from = this.idea ??= floor(Math.random() * IDEAS.length)
       for (const t of [0, 1, 2].map(i => IDEAS[(from + i) % IDEAS.length])) row.append(button(t, () => { d.wish = wish.value = t; this.words = null; this.tells(); wish.focus() }, '', t))
@@ -453,10 +453,10 @@ export class Studio {
     large.append(el('h3', 'metres', some ? 'Room for it, in metres' : 'How large, in metres'), sizes); all.append(large)
   }
   // Pictures to build after. They stay in this page until Claude gets them with the wish.
-  seen(row) {
+  brings(row) {
     const { draft: d } = this, has = d.pictures ??= [], file = el('input'); Object.assign(file, { type: 'file', accept: 'image/*', multiple: true, hidden: true }); file.onchange = () => this.brought([...file.files], row)
     row.replaceChildren(...has.map((p, i) => {
-      const b = button('', () => { has.splice(i, 1); this.seen(row) }, 'picture', 'picture ' + i), img = el('img'); img.src = p.view; img.alt = ''; b.append(img, el('span', '', '×')); b.title = 'Without this picture'; b.setAttribute('aria-label', b.title); return b
+      const b = button('', () => { has.splice(i, 1); this.brings(row) }, 'picture', 'picture ' + i), img = el('img'); img.src = p.view; img.alt = ''; b.append(img, el('span', '', '×')); b.title = 'Without this picture'; b.setAttribute('aria-label', b.title); return b
     }))
     if (has.length < MANY) row.append(file, button(has.length ? 'One more' : 'Add a picture', () => file.click(), '', 'add picture'))
     if (!has.length) row.append(el('span', 'soft', 'Or paste a link, or name something real: Claude looks it up.'))
@@ -466,9 +466,9 @@ export class Studio {
     this.words = null
     for (const f of files) {
       if (d.pictures.length >= MANY) { this.words = [`Up to ${MANY} pictures for one wish.`, false]; break }
-      try { const p = await brings(f); if (d.pictures.length < MANY) d.pictures.push(p) } catch { this.words = ['This file could not be read as a picture.', false] }
+      try { const p = await reads(f); if (d.pictures.length < MANY) d.pictures.push(p) } catch { this.words = ['This file could not be read as a picture.', false] }
     }
-    if (this.draft === d) { this.seen(row); this.tells() }
+    if (this.draft === d) { this.brings(row); this.tells() }
   }
   // What Claude looked at, for whoever wants to see it too.
   sources(looks) {
