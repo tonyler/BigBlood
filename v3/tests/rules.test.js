@@ -8,9 +8,10 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'ut
 
 test('Nothing goes live without the tests, the budget and the build that matches', () => {
   const plan = read('.github/workflows/pages.yml'), at = what => { const i = plan.indexOf(what); assert.ok(i > 0, `pages.yml lost: ${what}`); return i }
-  const order = ['run: npm ci', 'run: npm test', 'run: npm run build', 'git status --porcelain -- ../site', 'run: npm run check', 'actions/upload-pages-artifact', 'needs: check', 'actions/deploy-pages'].map(at)
+  const order = ['run: npm ci', 'run: npm test', 'run: npm run build', 'git status --porcelain -- ../site', 'actions/upload-pages-artifact', 'run: npm run check ${{ matrix.quality }}', 'needs: [check, budget]', 'actions/deploy-pages'].map(at)
   assert.deepEqual(order, [...order].sort((a, b) => a - b))
   assert.doesNotMatch(plan, /continue-on-error|SAY[=:]|npm test *\|\||check *\|\|/)
+  assert.deepEqual(plan.match(/quality: \[(.*)\]/)[1].split(', '), Object.keys(JSON.parse(read('v3/check/budget.json')).levels), 'every quality with a budget is played')
   assert.equal(JSON.parse(read('v3/package.json')).scripts.check, 'node check/browser.mjs')
 })
 test('Every place has a budget on every level for phones', () => {

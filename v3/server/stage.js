@@ -28,9 +28,10 @@ export class Stage {
 
   // Why this dog may not have that chair, or nothing. One goes up from anywhere in the hall.
   bars(p) {
-    const { quiz } = this.judge
+    const { quiz, night } = this.judge
     if (!this.inside(p)) return 'too far'
-    return quiz.phase ? quiz.by === p.id ? '' : 'a quiz is on' : !this.host || this.host === p.id || this.asked.has(p.id) ? '' : 'not asked up'
+    // On a Cup Night its host goes up first, and asks up whom it likes.
+    return quiz.phase ? quiz.by === p.id ? '' : 'a quiz is on' : !this.host && night.on && night.by !== p.id ? 'a cup night is on' : !this.host || this.host === p.id || this.asked.has(p.id) ? '' : 'not asked up'
   }
   // Somebody took a chair or got up from one, wherever it stands.
   moved(p, now) {
