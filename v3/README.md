@@ -30,7 +30,7 @@ Edit `v3/`, run the build, and commit both.
 | Legs that push off, brake and keep their way in a leap | new in v3; tests that compare with the original switch it off (`walker.momentum`) |
 | Head shake, sway, lean and landing dip in one's own eyes | new in v3, off on devices that ask for less motion |
 | Paw poses and movements | new in v3 |
-| The Huahua, its wardrobe and the view from behind | new in v3, drawn by code after the logo of HUAHUA, as the owner asked |
+| The Huahua, and its wardrobe | new in v3, drawn by code after the logo of HUAHUA, as the owner asked |
 | Binoculars, radio, lighter, rope | new in v3, drawn by code |
 | Leaves, needles, ferns, grass, bark, stone, earth and moss | new in v3, drawn by code when the page starts, no downloaded art |
 | Crowns, bushes, trunks, boulders, tufts, flowers | new shapes in the original places and sizes |
@@ -303,7 +303,7 @@ item needs none. Nothing falls when you open the menu. Whoever leaves the valley
 The mirror in Fur & Thread, the styling shop in the village, opens the wardrobe (E, X on a controller, or its button): colour, hair, face, clothes and weight. Drag to turn the dog.
 The tabs are on top, below them the places of the dog (hat, glasses, neck, top, bottoms, shoes, back), then one picture for
 each piece, then the colours of what is worn. The dog turns and the eye goes near to what is being chosen.
-V shows it from behind while you walk, and the pond mirrors it. The look is kept in the browser.
+The pond mirrors it; the game itself is always seen out of its own eyes. The look is kept in the browser.
 In your own eyes the paws wear the coat's colour.
 
 Every choice is one line in `CHOICES` in `src/character/looks.js`; buttons, saving and "Random look" follow from it.

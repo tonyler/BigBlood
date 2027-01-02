@@ -43,13 +43,13 @@ try {
     must(!p.errors.length, `no errors ${p.errors.slice(0, 2).join(' | ')}`); await p.close()
   }
   const computer = async () => {
-    const p = await opens(false); await p.run('key("KeyV");await __step(2);key("KeyV",false);await __step(30)')
+    const p = await opens(false); await p.run('await __step(30)')
     await plays(p, 'computer', on => p.run(`key('KeyF',${on})`))
     await p.run(`f.book=${JSON.stringify(some)};s.book.show();await __step(3)`); await p.shot('book-1280x720'); await fits(p, '1280x720'); await p.run('s.book.hide();await __step(2)')
     must(!p.errors.length, `no errors ${p.errors.slice(0, 2).join(' | ')}`)
     if (!only.includes('fish')) return
-    // All of them, one after the other, seen from their side.
-    await p.run('key("KeyV");await __step(2);key("KeyV",false);s.walker.pitch=0.1;$("#catch").style.opacity=0;await __step(20)'); await p.size(640, 400); for (let i = 0; i < FISH.length; i++) { await p.run(`f.caught.set(f.id,{n:${i},cm:85,since:f.time-${i%2?1.4:4.4}});await __step(1)`); await p.shot(`fish-${String(i).padStart(2, '0')}`, 1) }
+    // All of them, one after the other.
+    await p.run('s.walker.pitch=0.1;$("#catch").style.opacity=0;await __step(20)'); await p.size(640, 400); for (let i = 0; i < FISH.length; i++) { await p.run(`f.caught.set(f.id,{n:${i},cm:85,since:f.time-${i%2?1.4:4.4}});await __step(1)`); await p.shot(`fish-${String(i).padStart(2, '0')}`, 1) }
   }
   if (only.includes('phone')) await phone()
   if (only.includes('computer') || only.includes('fish')) await computer()

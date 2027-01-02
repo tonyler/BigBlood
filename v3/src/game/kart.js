@@ -22,7 +22,6 @@ export class Kart extends Ride {
     super('kart', name, [], [0, 0, 0], SEATS)
     this.family = 'kart'; this.word = 'Drive'; this.make = WHEEL; this.coat = coat
     this.half = 0.62; this.long = 0.95; this.tall = 0.9; this.roof = 0.9; this.entries = []; this.cab = 0; this.pivot = 0
-    this.view = { far: 5.2, high: 1.75 }
   }
   reset() {
     Object.assign(this, {

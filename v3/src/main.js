@@ -143,14 +143,9 @@ const speed = ask.has('speed') && new Speed(view, grade)
 // ---- The player's own Huahua ----------------------------------------------------
 const watch = new Watch(walls), acting = new Doing(), round = new Round({ walker, rides, watch, traces: () => view.traces })
 let inside = false, named = false  // whether the player is in, and gave a name of its own
-const closet = new Closet($('#closet'), $('#moves'), { preview: look => view.dress(look, hand.wears), wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look: closet.wish }) }, close: () => dressing(false), behind: on => { watch.outside = on }, turns: back => watch.turns(back) })
-// Seen from behind when the player likes that, and in a kart. Who aims looks through its own eyes
-// always, and who jumps from platform to platform does until V turns the view.
-const eyes = () => arcade.game?.inside || arcade.game === parkour
-const outside = () => !eyes() && (closet.behind || arcade.away || company.sniff.hides)
+const closet = new Closet($('#closet'), $('#moves'), { preview: look => view.dress(look, hand.wears), wear: look => { view.dress(look, hand.wears); if (inside) company.net.tell({ name: lobby.name, look: closet.wish }) }, close: () => dressing(false), turns: back => watch.turns(back) })
 view.dress(closet.look)
 for (const _ of warm()) await breath()
-watch.outside = closet.behind
 function dressing(on) {
   if (!inside || on === watch.dressing || on && (arcade.away || company.sniff.plays || company.pie.plays || sheet() || walker.ride || walker.tumble || walker.dive || walker.slip)) return
   if (on) menu.open && pause(false)
@@ -219,7 +214,7 @@ let ending = 0
 function playGames(t, dt) {
   arcade.update(dt)
   for (const [what, ...about] of arcade.events.splice(0)) {
-    if (what === 'enter' || what === 'leave') { blink(); document.body.classList.toggle('away', arcade.away); play('whoosh', { gain: 1.4 }); watch.outside = outside(); ending = 0; score.clear(); hand.near = null; stick.lock(false); dancing = false; if (what === 'leave') result = 0 }
+    if (what === 'enter' || what === 'leave') { blink(); document.body.classList.toggle('away', arcade.away); play('whoosh', { gain: 1.4 }); ending = 0; score.clear(); hand.near = null; stick.lock(false); dancing = false; if (what === 'leave') result = 0 }
     if (what === 'count') { score.tell(about[0]); play('beep', { gain: 2.2 }); ending = 0 }
     if (what === 'go') { score.tell('GO!', true); play('call', { gain: 0.6, rate: 1.5 }) }
     if (what === 'done') { ending = t + 2200; if (about[0].record) setTimeout(() => play('cheer', { gain: 1.4 }), 700) }
@@ -382,7 +377,7 @@ function catchMouse() {
 const evenings = () => { const { night } = company, way = (text, deed) => [[text, () => { pause(false); night.wants(deed) }]]; return night.in ? way('Leave the Cup Night', 'quit') : night.invites ? way('Join the Cup Night', 'join') : [] }
 // The menu lies over the valley, which goes on.
 const menu = new Menu($('#menu'), {
-  close: () => inside ? pause(false) : front(''), view: () => closet.view.click(), behind: () => closet.behind, sound: on => mute(!on), silent,
+  close: () => inside ? pause(false) : front(''), sound: on => mute(!on), silent,
   // To the title. The page says goodbye, see onpagehide, and begins anew: nothing of this visit is left over.
   exit: () => location.reload(),
   account, people: lobby.roll, voice: { on: () => company.mic.on, failed: () => !!lobby.failed, set: speak },
@@ -421,7 +416,6 @@ addEventListener('pointerdown', begun); addEventListener('keydown', begun)
 let strode = 0, freed = -1e9
 const typing = a => !inside || a.target?.matches?.(WRITES)
 
-const turnView = () => { if (arcade.game?.inside || company.sniff.hides) return; if (walker.ride?.car || arcade.game === parkour) watch.outside = !watch.outside; else closet.view.click() }
 const playing = () => inside && !menu.open && !sheet() && !watch.dressing
 onkeydown = a => {
   if (!inside) { if (!menu.open) first.key(a); else if (a.code === 'Escape') { if (!menu.steps()) front('') } else menu.key(a); return }
@@ -434,7 +428,6 @@ onkeydown = a => {
   if (!watch.dressing && a.target?.matches?.('button,summary')) { a.target.blur(); if (a.code === 'Space' || a.code === 'Enter') a.preventDefault() }
   if (!a.repeat && !a.ctrlKey && !a.metaKey) {
     if (a.code === 'Escape' && watch.dressing) { if (closet.shop?.id) closet.shop.back(); else dressing(false); return }
-    if (a.code === 'KeyV' && !watch.dressing) turnView()
     if (a.code === 'KeyN') speak(!company.mic.on)
   }
   if (watch.dressing) return
@@ -582,7 +575,7 @@ function meet(t) {
   if (walker.climb && !hand.held?.line?.out) { if (walker.climb.pace === 1.5) company.asks(); walker.climb = null; press.interact = false; return }
   if (walker.ride?.car && arcade.away) { press.interact = false; return }
   if (walker.ride?.car) { rides.leave(walker); stick.lock(false) } else if (walker.ride?.chair) spots.rise(walker)
-  else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) { watch.outside = true; stick.lock(false) } }
+  else if (spot?.ride) { if (rides.board(walker, spot.ride, spot.seat)) stick.lock(false) }
   else if (spot === LENT) { if (pair.take()) play('creak') }
   else if (spot === ENDS) { if (company.ropes.takes()) play('creak') }
   else if (spot === LETS) company.ropes.frees()
@@ -664,7 +657,6 @@ function sniffing(t) {
   for (const [what, a] of sniff.events.splice(0)) {
     if (what === 'joined') { says(sniff.phase === 'wait' ? 'Half of you turn into chairs, barrels and beans. The others sniff them out.' : 'You sniff along. Not every chair is a chair.'); play('yap', { gain: 1.1, rate: 1.2 }) }
     if (what === 'phase') {
-      watch.outside = outside()
       if (!sniff.in) { if (a === 'wait' && sniff.invites) { says(`${sniff.name(sniff.now.all[0]?.[0])} is gathering dogs for a round.`); play('beep', { gain: 1.2, rate: 1.3 }) } continue }
       if (a === 'hide') { letGo(); hand.near = null; dancing = false; blink(); play('whoosh', { gain: 1.4 }); score.clear() }
       if (a === 'hide' && sniff.hides) { score.tell(SHOUTS.hide, true); says(`You are ${sniff.now.me ? sniff.named : 'a thing'} now. Find a place where nobody looks twice.`) }
@@ -676,7 +668,7 @@ function sniffing(t) {
     if (what !== 'phase' && a?.mine) play('sniff', { gain: 1.2 })
     if (what === 'wrong' && a.mine) says(`Only ${a.kind}. Your nose needs a moment.`)
     if (what === 'found' && sniff.in) {
-      if (a.me) { watch.outside = outside(); blink(); play('yap', { gain: 1.4 }) }
+      if (a.me) { blink(); play('yap', { gain: 1.4 }) }
       says(a.me ? a.by ? `${a.by} found you. Now sniff along!` : 'You ran too far. Now sniff along!' : a.by ? `${a.by} sniffed out ${a.who}: ${a.kind}!` : `${a.who} ran too far.`)
     }
   }
@@ -848,10 +840,10 @@ const KEYS = {
   car: [['gas', 'drive'], ['look', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   wheel: [['gas', 'drive'], ['move', 'steer'], ['jump', 'brake'], ['horn', 'horn'], ['interact', 'jump out']],
   boat: [['gas', 'sail'], ['look', 'steer'], ['jump', 'slow down'], ['horn', 'horn'], ['interact', 'jump off']],
-  kart: [['gas', 'drive'], ['turn', 'steer'], ['jump', 'hold in a bend to drift, let go for a push'], ['view', 'view']],
+  kart: [['gas', 'drive'], ['turn', 'steer'], ['jump', 'hold in a bend to drift, let go for a push']],
   buggy: [['gas', 'drive'], ['turn', 'steer'], ['burst', 'boost'], ['jump', 'swing round']],
-  sled: [['gas', 'push off, then lie low'], ['turn', 'steer'], ['jump', 'hold in a bend to slide, let go for a push'], ['view', 'view']],
-  mail: [['move', 'fly'], ['jump', 'drop a parcel'], ['view', 'view']],
+  sled: [['gas', 'push off, then lie low'], ['turn', 'steer'], ['jump', 'hold in a bend to slide, let go for a push']],
+  mail: [['move', 'fly'], ['jump', 'drop a parcel']],
   plane: [['gas', 'power'], ['look', 'steer'], ['boost', 'boost'], ['interact', 'jump out']],
   sky: [['look', 'turn'], ['move', 'dive, slow down, drift']], pull: [['jump', 'open the parachute']], chute: [['look', 'turn'], ['move', 'faster, brake, drift']]
 }
@@ -1013,7 +1005,6 @@ function controller(dt, t) {
   if (hit.has('a')) walker.jump = true
   if (held.has('a')) does.add('up')
   if (hit.has('x')) press.interact = true
-  if (hit.has('view') || hit.has('rs')) turnView()
   // While a question is open the cross answers it, clockwise from above.
   const picked = CROSS.findIndex(b => hit.has(b))
   if (picked >= 0 && hall.quiz.picks(picked)) for (const b of CROSS) hit.delete(b)
@@ -1040,7 +1031,7 @@ function controller(dt, t) {
   if (hit.has('left')) press.unpack = true
   if (hit.has('rb') || hit.has('lb')) press.turn = hit.has('rb') ? 1 : -1
 }
-let last = 0, drawn = 0, tumbled = false, learned = notes, taught = 0, entered = 0
+let last = 0, drawn = 0, learned = notes, taught = 0, entered = 0
 function frame(t) {
   // The next one first: trouble in one frame must not stop the valley.
   requestAnimationFrame(frame)
@@ -1067,7 +1058,6 @@ function frame(t) {
   if (arcade.game?.inside && device.by !== 'keys' && arcade.phase === 'play' && playing()) { const [a, b] = arcade.game.nudge(dt, dx, dy); dx += a; dy += b }
   // Through binoculars the same turn of the hand moves the view less.
   dx /= paws.zoom; dy /= paws.zoom
-  const rode = !!walker.ride?.car
   stick.drives = !!own; stick.wheel = !!own && own.family !== 'plane' && !own.mail
   let { x, y } = stick.read(!!own)
   const tips = stick.held ? y : 0
@@ -1096,22 +1086,18 @@ function frame(t) {
   spots.update(walker, dt)
   rides.update(dt, walker, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), brake: walker.up && !own?.flying || gas && back ? 1 : 0, free: device.by !== 'keys', boost: walker.sprint || own?.tank !== undefined && playing() && down('fire') > 0 ? 1 : 0, turned: Math.abs(dx) + Math.abs(dy) > 0 })
   if (own) walker.jump = false
-  if (rode && !walker.ride) watch.outside = outside()
   if (!arcade.away) { heart.update(dt, walker, company.friends, rides.list); ages.update(dt, items, [walker, ...company.friends]) }
   course.update(company.now(), walker, dt)
   playGames(t, dt)
   if (arcade.frozen) walker.jump = false
   const flown = arcade.game === mailing ? mailing : racing
   walker.update(dt, arcade.frozen ? 0 : side, arcade.frozen ? 0 : ahead, dx, dy)
-  // Falling, down or over, is seen from outside.
-  if (walker.tumble || walker.dive) watch.outside = tumbled = true
-  else if (tumbled) { tumbled = false; watch.outside = outside() }
   company.settle(course.floats, dt, parkour.stage?.way.floats)
   if (round.update(company.friends)) view.valley.uniforms.roll.value.set(...round.roll)
   dx = dy = 0
   if (walker.ride?.seat === 0 && walker.ride.car && walker.ride.car.family !== 'plane') { if (press.use) walker.ride.car.happen('horn'); press.use = false } else press.using = down(...USE) > 0
   if (walker.tumble || walker.dive || walker.slip) press = { up: press.up, calm: press.calm }
-  else if (!watch.dressing) { company.fishing.aside = watch.outside ? 0.1 : -0.04; company.fishing.takes(press, down(...USE) > 0 || down('fire') > 0, dt); meet(t) }
+  else if (!watch.dressing) { company.fishing.takes(press, down(...USE) > 0 || down('fire') > 0, dt); meet(t) }
   // Things stay where they are while one plays.
   if (arcade.away || company.sniff.hides) press = { up: press.up, calm: press.calm }
   hand.update(walker, aspect, dt, press)
@@ -1123,7 +1109,7 @@ function frame(t) {
   paws.update(walker, grip, aspect, dt, { calm: calm.matches, edge: shown ? page.left(box) / page.wide * 2 - 1 : 1 })
   flown.lowly(walker, company.friends, () => {
     listen(dt)
-    watch.update(walker, dt, paws.zoom > 1.01)
+    watch.update(walker, dt)
     watch.jolt(walker, paws, dt, calm.matches)
   })
   studio?.update(watch, dt, calm.matches); title.update(watch, dt, calm.matches)

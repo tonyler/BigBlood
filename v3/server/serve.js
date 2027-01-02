@@ -133,6 +133,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const ends = async () => {
     if (ending) return
     ending = true
+    // Who came through the gate in the last moment still asks, and gets an answer.
+    if (gate) await new Promise(yes => setTimeout(yes, 100))
     if (s) { const stays = all ? (await Promise.all(all.map(c => c.ends()))).flat() : s.ends(); how.prizes?.stops(); how.office.writes(); how.office.saves.writes(); if (gate && process.connected) await new Promise(yes => process.send({ ended: stays }, yes)) }
     process.exit(0)
   }

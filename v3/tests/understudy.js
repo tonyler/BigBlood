@@ -15,7 +15,7 @@ else {
   process.on('message', (m, line) => {
     if (m.line) http.emit('connection', line); else if (m.next) next = m.next
     else if (m.go) { ${goes}; stays = m.go.stays; try { was = readFileSync(book, 'utf8') } catch {} process.send({ up: true }) }
-    else if (m.end) { if (book) writeFileSync(book, version); process.send({ ended: [{ n: 0, key: version }] }, () => process.exit(0)) }
+    else if (m.end) setTimeout(() => { if (book) writeFileSync(book, version); process.send({ ended: [{ n: 0, key: version }] }, () => process.exit(0)) }, 100)
   })
   process.send({ ready: true })
 }`

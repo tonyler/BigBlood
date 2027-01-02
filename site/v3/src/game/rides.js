@@ -39,7 +39,6 @@ export class Plane extends Ride {
     super('plane', name, walls, home, [[0, 0.84, 0.62], [0, 0.84, -0.42]])
     this.coat = coat; this.family = 'plane'; this.word = 'Fly'; this.half = 0.62; this.long = 2.6; this.tall = 2.1; this.roof = 1.35
     this.entries = [[-1, 0.7], [1, 0.7], [-1.1, -0.4], [1.1, -0.4]]
-    this.view = { far: 8.2, high: 1.9 }
     // What sticks out of it, for whoever walks into it: the middle of its top, half its length, how
     // round. Two lower wings, high enough to climb on, and the tail; the upper wing is overhead.
     this.wings = [[-1.6, 0.8, -0.35, 0.9, 0.42], [1.6, 0.8, -0.35, 0.9, 0.42], [0, 1.05, 2.32, 0.95, 0.2]]
