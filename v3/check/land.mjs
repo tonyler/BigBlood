@@ -93,7 +93,7 @@ try {
   await owner.does('Give it away', 'Yes, give it to'); await owner.says('is in other hands now'); await other.sees('Yours, and not on offer')
 
   // A pause: what is paid for stays.
-  await chain.pauses(true); await deeds.looks(); await ann.looks(THREE); await ann.sees('Buying and renting rest'); must(await ann.p.run(`return !finds('Buy it')`), 'and there is no button'); await ann.shot('10-pause'); await ben.looks(ONE); await ben.sees('nobody can stay longer just now'); await ben.all('10-pause-guest'); await chain.pauses(false); await deeds.looks(); await ann.sees('Buy it for')
+  await chain.pauses(true); await deeds.looks(); await ann.looks(THREE); await ann.sees('Buying, renting and building rest'); must(await ann.p.run(`return !finds('Buy it')`), 'and there is no button'); await ann.shot('10-pause'); await ben.looks(ONE); await ben.sees('nobody can stay longer just now'); await ben.all('10-pause-guest'); await chain.pauses(false); await deeds.looks(); await ann.sees('Buy it for')
 
   // Nobody answers for a minute and more.
   line.silent = true; await ann.sees('Solana does not answer', 100); must(await ann.p.run(`return !finds('Buy it')&&s.company.net.up`), 'no deals, but the game goes on'); await ann.all('11-silent'); await ben.sees('Build on it'); line.silent = false; await ann.sees('Buy it for', 100)

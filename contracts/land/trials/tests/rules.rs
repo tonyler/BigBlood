@@ -455,8 +455,9 @@ fn an_empty_purse_of_the_game_stops_nobody() {
     // And neither does one that has become a program.
     let mut s = Stage::owned();
     s.offers(ANN, HOME, SOL, 0).unwrap();
-    s.svm.set_account(who(TREASURY), Account { lamports: FULL, executable: true, ..Account::default() }).unwrap();
-    let ann = s.sol(who(ANN));
+    s.svm.add_program(who(TREASURY), &built()).unwrap();
+    assert!(s.svm.get_account(&who(TREASURY)).unwrap().executable);
+    let (ann, has) = (s.sol(who(ANN)), s.sol(who(TREASURY)));
     s.buys(BEN, HOME).unwrap();
-    assert_eq!((s.sol(who(ANN)), s.sol(who(TREASURY))), (ann + SOL, FULL));
+    assert_eq!((s.sol(who(ANN)), s.sol(who(TREASURY))), (ann + SOL, has));
 }

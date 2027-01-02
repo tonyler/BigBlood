@@ -113,6 +113,14 @@ pub struct Stand {
     pub until: i64,
 }
 
+/// The program as it was built.
+pub fn built() -> Vec<u8> {
+    let so = std::env::var("LAND_SO").unwrap_or_else(|_| {
+        let target = std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../target").into());
+        format!("{target}/deploy/sunvale_land.so")
+    });
+    std::fs::read(&so).unwrap_or_else(|_| panic!("{so}: build the program first"))
+}
 pub struct Stage {
     pub svm: LiteSVM,
     ring: HashMap<Address, Keypair>,
@@ -125,12 +133,8 @@ impl Default for Stage {
 impl Stage {
     /// The program is there, and may be replaced by ADMIN. Nothing is set up yet.
     pub fn bare() -> Self {
-        let so = std::env::var("LAND_SO").unwrap_or_else(|_| {
-            let target = std::env::var("CARGO_TARGET_DIR").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../target").into());
-            format!("{target}/deploy/sunvale_land.so")
-        });
         let mut svm = LiteSVM::new().with_transaction_history(0);
-        svm.add_program_with_loader(id(), &std::fs::read(&so).unwrap_or_else(|_| panic!("{so}: build the program first")), loader()).unwrap();
+        svm.add_program_with_loader(id(), &built(), loader()).unwrap();
         let mut s = Stage { svm, ring: (1..=255).map(|n| (who(n), keypair(n))).collect() };
         s.set_upgrader(Some(who(ADMIN)));
         for n in [ADMIN, TREASURY, ANN, BEN, CLEO, PAYER, ADMIN2, TREASURY2] {

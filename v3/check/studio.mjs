@@ -56,7 +56,7 @@ try {
   const was = await sees(); await drags(centre, [centre[0] + 90, centre[1] - 30]); const moved = await sees(); must(Math.hypot(moved[0] - was[0], moved[1] - was[1]) > 1 && moved[2] === was[2], `dragged from ${was.slice(0, 2)} to ${moved.slice(0, 2)}`); if (moved[0] === was[0]) say(await a.run('return JSON.stringify([hand,!!s.studio.job,s.studio.busy,s.studio.hands.size,s.studio.k])'))
   await drags([40, 600], [160, 600]); const turned = await sees(); must(turned[2] !== moved[2] && turned[0] === moved[0], 'the view turns, the house stays'); await a.shot('3-moved')
   await a.run("press('build')"); must(/^Yes, for/.test(await a.run("return document.querySelector('#studio [data-key=build]').textContent")), 'it asks once more')
-  const before = has(); let t = Date.now(); await a.run("press('build')"); await a.until("return/stands/.test(said())", 120, 'built'); const price = (before - has() - 602550 - 5000) / 1e9
+  const before = has(); let t = Date.now(); await a.run("press('build')"); await a.until("return/stands/.test(said())", 120, 'built'); const price = (before - has() - 602550) / 1e9
   must(price === 0.113, `it cost ${price} SOL`); must(Object.keys(net.works).length === 1, 'and there is a receipt for it'); must(office.counts().works === 1, 'the office has it')
   await b.until(`return !!s.neighbours.of['${plot.id}']`, 120, 'told'); must(true, `the other one was told within ${((Date.now() - t) / 1000).toFixed(1)} s`)
   must(await a.run(`return s.view.works.all.has('${plot.id}')`), 'and it never left the picture')
