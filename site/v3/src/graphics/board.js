@@ -3,10 +3,8 @@ import { face } from './letters.js'
 
 // The board over the stage of the Town Howl, in front of the moon. It hangs there only while a quiz is on: on the
 // left what is asked, on the right all the time who is ahead. Its picture is painted when something new is on it, and goes away with the quiz.
-// In a Cup Night the same board shows what tally.js paints.
-const WIDE = 7.39, HIGH = 1.72, AT = [0, 2.74, -14.86]
-export const W = 1024, LIST = 352, ALL = W + LIST, H = 320, NIGHT = '#1d2b4a', CREAM = '#fff3d0', GOLD = '#e0a83c'
-const GREEN = '#4f9a5c'
+const WIDE = 7.39, HIGH = 1.72, AT = [0, 2.74, -14.86], W = 1024, LIST = 352, ALL = W + LIST, H = 320
+const NIGHT = '#1d2b4a', CREAM = '#fff3d0', GOLD = '#e0a83c', GREEN = '#4f9a5c'
 // A long text in as many lines as it needs, as large as fits.
 function fits(g, text, font, w, h, most) {
   for (let size = most; ; size -= 2) {
@@ -16,12 +14,12 @@ function fits(g, text, font, w, h, most) {
     if (size <= 14 || lines.length * size * 1.16 <= h && lines.every(l => g.measureText(l).width <= w)) return { lines, size }
   }
 }
-export function text(g, words, x, y, w, h, most, { colour = CREAM, left = false, title = false } = {}) {
+function text(g, words, x, y, w, h, most, { colour = CREAM, left = false, title = false } = {}) {
   const font = size => title ? face('book', size) : `700 ${size}px "Alegreya Sans",system-ui,sans-serif`, { lines, size } = fits(g, words, font, w, h, most)
   g.font = font(size); g.fillStyle = colour; g.textAlign = left ? 'left' : 'center'; g.textBaseline = 'middle'
   lines.forEach((l, i) => g.fillText(l, left ? x : x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.16 + size * 0.04))
 }
-export const box = (g, x, y, w, h, colour, rim) => { g.beginPath(); g.roundRect(x, y, w, h, 12); g.fillStyle = colour; g.fill(); if (rim) { g.strokeStyle = rim; g.lineWidth = 3; g.stroke() } }
+const box = (g, x, y, w, h, colour, rim) => { g.beginPath(); g.roundRect(x, y, w, h, 12); g.fillStyle = colour; g.fill(); if (rim) { g.strokeStyle = rim; g.lineWidth = 3; g.stroke() } }
 
 const nth = (top, n) => 1 + top.filter(([, k]) => k > n).length, who = (name, id) => name(id) === 'You' ? 'you' : name(id)
 // Who is ahead. Before the first points: who is in.
@@ -69,7 +67,7 @@ export class Board {
   // The board itself is there from the start, unseen, so that its paint is ready when a quiz begins.
   constructor(valley, houses) {
     const { h } = houses.find(({ h }) => h.key === 'townhall'), [s, c] = [[0, 1], [1, 0], [0, -1], [-1, 0]][h.turn], [x, y, z] = AT
-    Object.assign(this, { sharp: valley.quality.sharp, blank: new DataTexture(new Uint8Array(4), 1, 1), map: null, shown: '', tally: null }); this.blank.needsUpdate = true
+    Object.assign(this, { sharp: valley.quality.sharp, blank: new DataTexture(new Uint8Array(4), 1, 1), map: null, shown: '' }); this.blank.needsUpdate = true
     const mesh = this.mesh = new Mesh(new PlaneGeometry(WIDE, HIGH), new ShaderMaterial({
       glslVersion: GLSL3, uniforms: { page: { value: this.blank }, left: { value: 0 } },
       vertexShader: 'out vec2 at;void main(){at=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -92,19 +90,10 @@ void main(){vec3 c=texture(page,at).rgb;if(left>=0.&&at.y>.035&&at.y<.065&&at.x>
   falls() {
     this.mesh.visible = false; this.mesh.material.uniforms.page.value = this.blank
     this.map.dispose(); this.map.image.width = this.map.image.height = 0
-    this.map = this.pen = null; this.shown = ''; if (this.tally) this.tally.shown = ''
+    this.map = this.pen = null; this.shown = ''
   }
-  // A Cup Night, for who is in the hall.
-  counts(night) {
-    if (!this.tally) { this.asks ??= import('./tally.js').then(m => { this.tally = new m.Tally() }, () => { setTimeout(() => { this.asks = null }, 9000) }); return }
-    if (!this.map) this.hangs()
-    if (this.tally.update(this.pen, night)) this.map.needsUpdate = true
-    this.mesh.material.uniforms.left.value = this.tally.left(night)
-  }
-  update(quiz, night) {
-    if (!quiz?.on && night?.on && quiz?.hall.inside) { this.counts(night); return }
+  update(quiz) {
     if (!quiz?.on) { if (this.map) this.falls(); return }
-    if (this.tally?.shown) this.tally.shown = this.shown = ''
     if (!this.map) this.hangs()
     const { now } = quiz, name = id => quiz.hall.name(id), key = JSON.stringify([now.phase, now.n, now.votes, now.title, now.top.map(([id, n]) => [name(id), n])])
     if (key !== this.shown) { this.shown = key; paint(this.pen, now, name); this.map.needsUpdate = true }
