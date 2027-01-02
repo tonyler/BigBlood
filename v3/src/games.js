@@ -32,6 +32,8 @@ const SORTS = { All: () => true, Easy: m => m.stars < 2, Medium: m => m.stars ==
 const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>`
 const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>'
 const coin = n => `<svg class="coin c${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 7h-4zM17 2h-4l-2 7h4z"/><circle cx="12" cy="15" r="7"/><path class="paw" d="M12 14.3q3 2 1.6 3.5-1.6.7-3.2 0-1.4-1.5 1.6-3.5zM8.8 13.5h.1M10.900 11.700h.1M13.100 11.700h.1M15.200 13.500h.1"/></svg>`
+// How hard a map is.
+export const stars = map => { const s = el('span', 'stars'); s.innerHTML = Array.from({ length: 5 }, (_, i) => star.replace('<svg', `<svg class="${i < map.stars ? 'on' : ''}"`)).join(''); s.setAttribute('aria-label', LEVEL[map.stars]); return s }
 const mix = (hex, k) => '#' + [0, 2, 4].map(i => Math.round(Math.max(0, Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')
 
 // ---- A picture of a map ---------------------------------------------------------------------
@@ -246,7 +248,7 @@ export class Games {
     this.seen = JSON.stringify([this.arcade.waiting().map(([f, k, m]) => [f.id, f.name, k, m.key]), this.mode === 'result' && this.arcade.ranks().map(r => [r.name, r.done, r.done && r.time]), Object.keys(this.arcade.tops).length])
     if (this.mode === 'shop') { this.shop(); this.stages.want(this.kind, this.map) } else this.result()
   }
-  stars(map) { const s = el('span', 'stars'); s.innerHTML = Array.from({ length: 5 }, (_, i) => star.replace('<svg', `<svg class="${i < map.stars ? 'on' : ''}"`)).join(''); s.setAttribute('aria-label', LEVEL[map.stars]); return s }
+  stars(map) { return stars(map) }
   medal(n) { const m = el('span', 'medal'); m.innerHTML = coin(n); m.title = PRIZE[n]; return m }
   // A map that was never seen before is drawn in a frame of its own, or a shop full of them would stop the game.
   image(map) {
