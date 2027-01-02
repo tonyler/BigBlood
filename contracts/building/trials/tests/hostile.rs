@@ -182,6 +182,10 @@ fn a_design_is_just_what_was_signed_for() {
     assert_eq!(s.go(&[write(a, 1, 0, &[1])]), Err(no(E::NotOpen)));
     assert_eq!(s.go(&[seal(a, 1, None, who(CLEO))]), Err(no(E::NotOpen)));
     assert_eq!(s.design(a, 1).unwrap(), bytes);
+    // A length that is not that of what was signed for.
+    s.builds(ANN, 2, HOME, Plan { length: 2001, ..plan }).unwrap();
+    s.brings(asset_at(2), 1, &bytes).unwrap();
+    assert_eq!(s.seals(asset_at(2)), Err(no(E::WrongPrint)));
 }
 
 #[test]
@@ -240,6 +244,26 @@ fn land_and_designs_of_others_do_not_count() {
     let mut d = scrap(who(ANN), a, turn, one, two);
     d.accounts[3].pubkey = design_at(c, 1);
     assert_eq!(s.go(&[d]), Err(no(E::NotOpen)));
+    // The same design for both, brought for one: the other is not whole by that.
+    let mut s = Stage::new();
+    let (bytes, same) = design(700, 7);
+    s.builds(ANN, 1, HOME, same).unwrap();
+    s.builds(ANN, 3, HOME, same).unwrap();
+    s.brings(c, 1, &bytes).unwrap();
+    let mut d = seal(c, 1, None, who(CLEO));
+    d.accounts[0].pubkey = record_at(a);
+    assert_eq!(s.go(&[d]), Err(WRONG_SEEDS));
+    s.seals(c).unwrap();
+    // The old design that makes way is its own, not that of the neighbour.
+    s.brings(a, 1, &bytes).unwrap();
+    s.seals(a).unwrap();
+    s.rebuilds(ANN, a, place(HOME, "x"), same).unwrap();
+    s.brings(a, 2, &bytes).unwrap();
+    let mut d = seal(a, 2, one, who(CLEO));
+    d.accounts[2].pubkey = design_at(c, 1);
+    assert_eq!(s.go(&[d]), Err(no(E::NotOpen)));
+    s.seals(a).unwrap();
+    assert!(s.design(c, 1).is_some() && s.design(a, 1).is_none());
     // One that is whole is not sealed again, which would throw it out as the old one.
     let mut s = Stage::built();
     assert_eq!(s.go(&[seal(a, 1, one, who(CLEO))]), Err(no(E::NotOpen)));
@@ -273,11 +297,20 @@ fn only_whoever_may_replace_the_program_opens_it_and_once() {
     assert_eq!(s.go(&[initialize(who(CLEO))]), Err(no(E::NotAllowed)));
     s.set_upgrader(None);
     assert_eq!(s.go(&[initialize(who(ADMIN))]), Err(no(E::NotAllowed)));
+    // Cleo has a program too, and may replace that one.
+    s.set_upgrader(Some(who(CLEO)));
+    let (hers, page) = (who(77), s.svm.get_account(&program_data()).unwrap());
+    s.svm.set_account(hers, page).unwrap();
     s.set_upgrader(Some(who(ADMIN)));
+    let mut d = initialize(who(CLEO));
+    d.accounts[6].pubkey = hers;
+    assert_eq!(s.go(&[d]), Err(no(E::NotAllowed)));
     s.go(&[initialize(who(ADMIN))]).unwrap();
     assert!(s.go(&[initialize(who(ADMIN))]).is_err());
     // Two steps to another admin.
     assert_eq!(s.go(&[accept(who(CLEO))]), Err(no(E::NotAllowed)));
+    s.go(&[propose(who(ADMIN), who(TREASURY))]).unwrap();
+    assert_eq!(s.go(&[accept(who(TREASURY))]), Err(no(E::BadWallet)));
     s.go(&[propose(who(ADMIN), who(ADMIN2))]).unwrap();
     assert_eq!(s.go(&[accept(who(CLEO))]), Err(no(E::NotAllowed)));
     s.go(&[accept(who(ADMIN2))]).unwrap();

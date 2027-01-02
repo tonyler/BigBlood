@@ -73,7 +73,7 @@ rules=(
   'lib.rs|, constraint = purse.key() == config.treasury @ BuildingError::WrongPurse|'
   'lib.rs|, address = record.asset @ BuildingError::WrongAsset|'
   'lib.rs|#[account(address = record.asset @ BuildingError::WrongAsset)]|'
-  'lib.rs|#[account(mut, seeds = [b"collection"], bump)]|#[account(mut)]'
+  'lib.rs|#[account(mut, seeds = [b"collection"], bump)]\n    pub collection: UncheckedAccount<'"'"'info>,\n    /// CHECK: looked|#[account(mut)]\n    pub collection: UncheckedAccount<'"'"'info>,\n    /// CHECK: looked'
   'lib.rs|seeds = [b"record", design.asset.as_ref()], bump = record.bump|constraint = true'
   'state.rs|require!(self.turn == seen, BuildingError::Changed);|'
   'state.rs|self.turn.checked_add(1).ok_or(BuildingError::Sums)?|self.turn'
