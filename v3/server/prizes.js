@@ -69,7 +69,7 @@ export class Prizes {
     try {
       for (const p of JSON.parse(text).pots) {
         if (!isAddress(p.at) || !isAddress(p.host) || !/^\d{1,20}$/.test(p.id) || !fine(p.prizes) || !Array.isArray(p.players) || !Number.isSafeInteger(p.until)) throw Error('odd')
-        this.adds({ ...p, want: p.want === 'result' || p.want === 'start' && p.ranks?.length ? 'result' : 'off', made: this.clock(), claims: new Map((p.claims ?? []).map(([slot, tx, until]) => [slot, { tx: bytes(tx), until }])) })
+        this.adds({ ...p, want: p.want === 'result' || p.want === 'start' && p.ranks?.length ? 'result' : 'off', made: this.clock(), claims: new Map((p.claims ?? []).map(([slot, tx, until]) => [slot, { tx: bytes(tx), until, to: readClaim(bytes(tx))?.to }])) })
       }
     } catch { this.log('trouble', `${this.file} holds no pots; it is kept beside`); try { renameSync(this.file, `${this.file}.broken-${Date.now()}`) } catch { /* it may not be ours */ } }
   }
@@ -232,7 +232,7 @@ export class Prizes {
     const no = await this.bars(), wallet = this.wallet(key)
     return { ...no && { no }, wallet: !!wallet, ...this.config && { pot: min(this.config.pot, MOST.pot), wait: this.config.wait, claim: this.config.claim } }
   }
-  of(token) { return token ? [...this.pots.values()].filter(p => p.token === token && !p.other).at(-1) : undefined }
+  of(token) { return token ? [...this.pots.values()].filter(p => p.token === token).at(-1) : undefined }
 
   // First part: the paper for the host's wallet. Nothing has happened then, it can be thrown away.
   async makes({ key, night: token, prizes, plan }, home) {
@@ -335,6 +335,8 @@ export class Prizes {
     if (now < p.n.stopUntil + CLOCK) return { no: 'too early' }
     if (now > p.n.takeUntil - EDGE || phase(p.n, now) !== 'pay') return { no: 'too late' }
     if (p.n.winners.some(x => x.key === to) || Object.entries(p.went).some(([s, a]) => +s !== slot && a === to && p.n.winners[s].paid)) return { no: 'one each' }
+    // Of two papers for one wallet the second waits until it is certain how the first ended.
+    if ([...p.claims].some(([s, c]) => s !== slot && c.to === to)) return { no: 'busy' }
     return { p, to }
   }
   async claims(m, home) {
@@ -350,7 +352,7 @@ export class Prizes {
     const asks = () => { const a = this.claimed({ key, night: c.night, slot: c.slot, ticket: c.winner }); return a.no || a.to === c.to ? a : { no: 'other wallet' } }, { no, p } = asks(); if (no) return { no }
     if (p.claims.has(c.slot) || (p.fails[c.slot] ?? 0) > 30) return { no: 'busy' }
     if (!this.spares(home)) return { no: 'busy' }
-    const claim = { busy: true, tx: null, until: 0 }; p.claims.set(c.slot, claim)
+    const claim = { busy: true, tx: null, until: 0, to: c.to }; p.claims.set(c.slot, claim)
     try {
       await this.looks([p])
       const { no } = p.odd || p.gone || p.over || p.slot < (p.from ?? 0) ? { no: 'quiet' } : asks(), { until } = no ? {} : await this.chain.newest(this.#from || undefined)
@@ -388,7 +390,7 @@ export function opens({ program, file, chain, log = () => {}, ...more }) {
   const no = why => { log('trouble', 'no prizes: ' + why); return null }
   if (program !== PROGRAM) return no(program ? 'this page speaks with another program' : 'no address of the program')
   if (!file) return no('no file with a key')
-  let text; try { if (statSync(file).mode & 0o007) return no('everybody can read the key'); text = readFileSync(file, 'utf8') } catch (e) { return no('the key: ' + (e.code ?? 'trouble')) }
+  let text; try { if (statSync(file).mode & 0o007 /* the group may: systemd hands it over like that */) return no('everybody can read the key'); text = readFileSync(file, 'utf8') } catch (e) { return no('the key: ' + (e.code ?? 'trouble')) }
   const key = keyOf(text)
   if (!key) return no('that is no key')
   if (!more.folder) return no('no folder to keep the pots in')

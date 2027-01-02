@@ -15,6 +15,7 @@ const KEEP = 15, WEARS = 60, AGAIN = 5                        // seconds: so old
 const IDS = Object.keys(SPECIAL), TOGETHER = Math.floor(96 / IDS.length), MOST = 20000 // pieces; wallets in one question; wallets remembered
 const LIFE = 300, EACH = 5, HOME = 10, ALL = 40               // how long a paper and the end of a purchase are remembered; papers in a minute for one wallet, from one address, and in all
 const PIECE = 43, SHELF = 128, DEAR = 6960                    // bytes of a piece and of every account beside that, and the most lamports of deposit for a byte
+const OPENS = 890880                                          // less than this no wallet can have on the chain and go on
 const SAYS = new Set(['gone', 'sold out', 'changed', 'yours', 'paused', 'poor', 'have'])
 // Nothing was ever made there; anybody can send money to any address, and that makes no piece of it.
 const none = a => a === null || a.owner === SYSTEM && a.data[0] === ''
@@ -133,7 +134,7 @@ export class Tailor {
       const deposit = Math.ceil(Math.min(DEAR, lies.lamports / (SHELF + PIECE)) * (SHELF + OWNED))
       if (!own || own.lamports < d.sum + deposit + LEAST) return { no: 'poor' }
       if (!purse(own)) return { no: 'no wallet' }
-      if (gives && (!purse(friend) || friend.lamports < LEAST)) return { no: 'nobody' }
+      if (gives && (!purse(friend) || friend.lamports < OPENS)) return { no: 'nobody' }
       const { blockhash, until } = await this.chain.newest(), tx = transaction({ payer: who, steps: [d.step], blockhash })
       this.papers.set(who, { do: ask.do, id, to, says: JSON.stringify(readWare(tx)), until, at: now })
       return { paper: { tx: base64(tx), sum: d.sum, deposit } }

@@ -111,6 +111,16 @@ test('for each prize of a ticket one paper is on its way, and the referee pays o
   const e = (await won()).d, [night] = e.chain.nights.keys(); e.wallets[key(4)] = two; await e.runs(320); const go = async () => e.p.hears({ do: 'took', key: key(4), tx: base64(puts(bytes((await e.p.hears({ do: 'take', key: key(4), ticket: ticket(2), night, slot: 0 }, '', 'b')).tx), secret(102))) }, '', 'b'), { send } = e.chain
   e.chain.send = async () => ({ how: 'old' }); assert.equal((await go()).no, 'slow'); e.chain.send = send; assert.deepEqual(await go(), { paid: true })
 })
+test('two prizes for one wallet at the same moment: one is paid, the other waits for another wallet', () => inFolder(async folder => {
+  const d = desk({ folder }), { paper } = await d.opens(), one = address(secret(4)), night = paper.night; await d.starts(THREE); await d.runs(6); await d.ends([['a', 1], ['b', 9], ['c', 5]]); await d.runs(6); d.wallets[key(4)] = d.wallets[key(5)] = one; await d.runs(320)
+  const take = (e, k, t, slot) => e.p.hears({ do: 'take', key: key(k), ticket: ticket(t), night, slot }, '', 'b' + k), took = (e, k, t, { tx }) => e.p.hears({ do: 'took', key: key(k), tx: base64(puts(bytes(tx), secret(100 + t))) }, '', 'b' + k)
+  const a = await take(d, 4, 2, 0), b = await take(d, 5, 3, 1), had = d.chain.sent.length, { send } = d.chain; assert.ok(a.tx && b.tx)
+  d.chain.send = async () => ({ how: 'not known' }); assert.deepEqual((await Promise.all([took(d, 4, 2, a), took(d, 5, 3, b)])).map(r => r.no), ['slow', 'busy']); assert.equal((await take(d, 5, 3, 1)).no, 'busy'); d.p.stops()
+  // Also after a restart.
+  const e = desk({ folder, old: { now: d.now + 5, chain: d.chain, wallets: d.wallets } }); await e.runs(2, null); assert.equal((await took(e, 5, 3, b)).no, 'busy'); d.chain.send = send; await e.runs(12, null)
+  assert.equal(d.chain.has(one), 5e8); assert.equal(d.chain.sent.length, had + 1); assert.equal((await take(e, 5, 3, 1)).no, 'one each')
+  const two = e.wallets[key(5)] = address(secret(5)); assert.deepEqual(await took(e, 5, 3, await take(e, 5, 3, 1)), { paid: true }); assert.equal(d.chain.has(two), 3e8)
+}))
 test('the night is read again before a claim is paid for', async () => {
   const { d, paper } = await won(); d.wallets[key(4)] = address(secret(4)); await d.runs(320); const { tx } = await d.p.hears({ do: 'take', key: key(4), ticket: ticket(2), night: paper.night, slot: 0 }), took = () => d.p.hears({ do: 'took', key: key(4), tx: base64(puts(bytes(tx), secret(102))) }), had = d.chain.sent.length
   const n = d.chain.nights.get(paper.night); n.won[0].paid = true; n.left -= 5e8; assert.equal((await took()).no, 'already paid'); n.won[0].paid = false; n.left += 5e8; await d.runs(10); d.chain.silent = true; assert.equal((await took()).no, 'quiet'); assert.equal(d.chain.sent.length, had); d.chain.silent = false; await d.runs(70); assert.deepEqual(await took(), { paid: true })
