@@ -42,7 +42,7 @@ export class Quiz {
     } else if (deed === 'open') {
       const title = tidy(m.title, QUIZZES.title)
       if (!(title && Number.isInteger(m.of) && m.of > 0 && m.of <= QUIZZES.many && QUIZZES.times.includes(m.time))) return judge.strikes(p, 'nonsense')
-      if (stage.host || judge.night.on || this.phase && !(this.phase === 'end' && leads) || !stage.inside(p)) { judge.note(p, 'quiz: not now'); return true }
+      if (stage.host || this.phase && !(this.phase === 'end' && leads) || !stage.inside(p)) { judge.note(p, 'quiz: not now'); return true }
       this.clear(); Object.assign(this, { title, time: m.time, of: m.of, by: p.id, maker: p.id })
       this.turns('open', now)
     } else if (!this.phase || !leads) { judge.note(p, 'quiz: not the host'); return true }
