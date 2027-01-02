@@ -3,11 +3,18 @@ import { SORTS, mapOf } from './game/nights.js'
 // A Cup Night from this player's side: what is played, who is ahead, and what comes next. The referee (server/night.js)
 // counts the points and calls everybody in and out; a page only says that it wants to be in it, and its host what shall happen.
 const OVER = { phase: '', title: '', by: null, host: '', games: [], points: 'all', double: false, soon: 0, n: 0, held: false, count: 0, top: [], me: null, all: [], left: 0, in: false, up: false, due: null }
+const TICKET = 'sunvale-ticket'            // the mark of a browser that has played for prizes
 const WAIT = 1500, FRESH = 25000        // milliseconds until a wish may be said again, and for which a key everywhere says yes to an invitation
 
 export class Night {
   constructor(company) { Object.assign(this, { company, now: OVER, due: 0, whole: 1, until: 0, events: [], wished: '', again: 0 }) }
-  begins() { this.now = OVER; this.events.length = 0; this.wished = '' }
+  begins() {
+    this.now = OVER; this.events.length = 0; this.wished = ''
+    let ticket = null; try { ticket = localStorage.getItem(TICKET) } catch { /* then it has none */ }
+    if (ticket || this.prizes) this.purses().then(() => this.prizes?.begins())
+  }
+  // The page's side of the prizes comes when there are some (prizes.js), or when somebody plans a night.
+  purses() { return this.coming ??= import('./prizes.js').then(({ Prizes }) => { this.prizes = new Prizes(this) }).catch(() => { this.coming = null }) }
   hears({ due = null, ...m }) {
     const was = this.now, now = this.now = { ...OVER, ...m }, t = Date.now()
     const left = due === null ? 0 : due * 1000
@@ -18,6 +25,7 @@ export class Night {
     else if (!was.me && now.me) this.events.push(['joined', now, was])
     if (now.up && !was.up) this.events.push(['up', now, was])
     if (now.by === this.id && was.by && was.by !== now.by) this.events.push(['leads', now, was])
+    if (now.pot || this.prizes) this.purses().then(() => this.prizes?.sees())
   }
   get id() { return this.company.net.id }
   get open() { return this.company.boss && this.company.net.up }
@@ -37,12 +45,12 @@ export class Night {
   get step() {
     const { phase, count } = this.now
     if (!this.leads) return ''
-    return phase === 'open' && count > 1 ? 'start the night' : phase === 'table' ? this.last ? 'call the winners' : 'start the next game' : ''
+    return phase === 'open' && count > 1 ? this.prizes?.holds ? '' : this.prizes?.starts || 'start the night' : phase === 'table' ? this.last ? 'call the winners' : 'start the next game' : ''
   }
   get does() { return [['paw', this.invites ? 'join the Cup Night' : this.step]] }
   get word() { return this.invites ? 'Join' : this.now.phase === 'open' ? 'Start' : this.last ? 'Winners' : 'Next' }
   key() { if (this.invites) this.wants('join'); else if (this.step) this.goes() }
-  goes() { this.wants('next', { n: this.now.n }) }
+  goes() { if (!this.prizes?.holds) this.wants('next', { n: this.now.n }) }
   line() {
     if (!this.in) return ''
     const { phase } = this.now, next = this.next
