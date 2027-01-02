@@ -126,7 +126,7 @@ test('without both settings there are no prizes, and the log never says what is 
   try {
     assert.equal(opens({}), null); assert.equal(opens({ log: says }), null); assert.equal(log.length, 0, 'switched off is no trouble')
     writeFileSync(file, JSON.stringify(all), { mode: 0o600 }); for (const o of [{ program: PROGRAM }, { file }, { program: H, file }, { program: PROGRAM, file: file + 'x' }]) assert.equal(opens({ ...o, log: says }), null)
-    const p = opens({ program: PROGRAM, file, log: says, chain: {} }); assert.equal(p.me, address(SERVER)); assert.ok(!JSON.stringify(Object.values(p).filter(v => typeof v !== 'function')).includes(all.slice(0, 32).join()))
+    const p = opens({ program: PROGRAM, file, log: says, folder, chain: () => ({}) }); assert.equal(p.me, address(SERVER)); assert.ok(!JSON.stringify(Object.values(p).filter(v => typeof v !== 'function')).includes(all.slice(0, 32).join()))
     chmodSync(file, 0o644); assert.equal(opens({ program: PROGRAM, file, log: says }), null); chmodSync(file, 0o600); writeFileSync(file, JSON.stringify([...all.slice(0, 63), 1])); assert.equal(opens({ program: PROGRAM, file, log: says }), null)
     assert.equal(log.length, 6); assert.ok(!log.join().includes(all.slice(0, 32).join(','))); for (const bad of ['', '[]', 'null', '{"a":1}', JSON.stringify(Array(64).fill(300))]) assert.equal(keyOf(bad), null)
   } finally { rmSync(folder, { recursive: true }) }

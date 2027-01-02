@@ -51,6 +51,7 @@ export class Prizes {
   // `chain`: the line to Solana (solana.js); `wallet(key)`: the address a browser has shown, or nothing (land.js).
   constructor({ key, chain, wallet = () => null, folder = null, log = () => {}, clock = () => Date.now() / 1000 }) {
     Object.assign(this, { chain, wallet, log, clock, me: addressOf(key), file: folder && join(folder, 'pots.json'), pots: new Map(), made: [], asked: new Map(), config: null, purse: 0, at: -Infinity }); this.#key = key
+    if (!folder) log('trouble', 'the pots are not written down: there is no folder that lasts')
     this.reads()
   }
   // What was under way when this stopped: a pot with its result goes on, any other goes back, for the evening it belonged to is gone.
@@ -334,12 +335,14 @@ export class Prizes {
 
 // Prizes need two settings, the address of the program and a file with the key of the referee. Without both there are none; if something is wrong
 // with them there are none either, and the log says what, but never what is in the file.
-export function opens({ program, file, log = () => {}, ...more }) {
+// `chain`: makes the line to Solana; nobody needs one without prizes.
+export function opens({ program, file, chain, log = () => {}, ...more }) {
   if (!program && !file) return null
   const no = why => { log('trouble', 'no prizes: ' + why); return null }
   if (program !== PROGRAM) return no(program ? 'this page speaks with another program' : 'no address of the program')
   if (!file) return no('no file with a key')
   let text; try { if (statSync(file).mode & 0o007) return no('everybody can read the key'); text = readFileSync(file, 'utf8') } catch (e) { return no('the key: ' + (e.code ?? 'trouble')) }
   const key = keyOf(text)
-  return key ? new Prizes({ key, log, ...more }) : no('that is no key')
+  if (!key) return no('that is no key')
+  try { return new Prizes({ key, log, chain: chain(), ...more }) } catch (e) { return no(e.message) }
 }
