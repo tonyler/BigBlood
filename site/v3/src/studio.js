@@ -8,6 +8,7 @@ import { NO, button, cross, el, money, short } from './land.js'
 import { where } from './landmap.js'
 import { stepTo } from './menu.js'
 import { Bell } from './bell.js'
+import { drafts, may } from './plans.js'
 
 // The studio: where one builds on one's own land. One takes an example, or says what it shall be and how large, and Claude
 // builds it, asked with the player's own key (builder.js). Then one puts it where it belongs. It stands on the land at once, but
@@ -15,7 +16,7 @@ import { Bell } from './bell.js'
 // is worked out by works.js, here and once more by the land office, which is the one that counts.
 const { ceil, cos, floor, hypot, max, min, round, sin, PI } = Math
 const PARTS = 8, SIGNS = 3500                                   // as server/land.js takes them
-const KEY = 'sunvale-claude', DRAFTS = 'sunvale-drafts', KEPT = 6
+const KEY = 'sunvale-claude', KEPT = 6
 const GRID = 0.25, MORE = 0.5                                   // metres: what a drag and what a button moves by
 const SAFE = 0.2                                                // free along the rope, see works.js
 const CUT = {
@@ -55,9 +56,6 @@ export class Studio {
     // Out of a field first, then out of the studio.
     root.addEventListener('keydown', a => { if (a.code === 'Escape' && a.target.matches?.('input,textarea')) { a.stopPropagation(); a.preventDefault(); a.target.blur() } })
   }
-  // Is it this player's to build on?
-  static may(s) { return s.mine ? s.guest === undefined : !!s.here }
-
   async show(id, from) {
     this.plot = plot(id); this.lot = lot(this.plot); this.open = true; this.root.hidden = false; this.standing = null; this.of = null; this.words = null; this.sure = ''
     this.draft = this.job?.plot === id ? this.job.draft : null; this.at = this.draft?.list.length ? 'change' : 'claude'
@@ -153,11 +151,11 @@ export class Studio {
   // What one has planned, and perhaps paid Claude for, is not lost when the page closes.
   stores(d = this.draft, id = this.plot.id) {
     if (!d) return
-    const { work, title, wish, at, turn, size, list, dollars, old } = d, all = Object.entries(read(DRAFTS) ?? {}).filter(([k]) => k !== id)
+    const { work, title, wish, at, turn, size, list, dollars, old } = d, all = Object.entries(drafts.read()).filter(([k]) => k !== id)
     if (list.length && !(old && same(list, old.list)) || wish.trim()) all.push([id, { work, title, wish, at, turn, size, list, dollars }])
-    write(DRAFTS, Object.fromEntries(all.slice(-KEPT)))
+    drafts.write(Object.fromEntries(all.slice(-KEPT)))
   }
-  forgets() { const all = read(DRAFTS) ?? {}; delete all[this.id]; write(DRAFTS, all) }
+  forgets() { const all = drafts.read(); delete all[this.id]; drafts.write(all) }
 
   // ---- With Claude ----
   async claude() {
@@ -250,7 +248,7 @@ export class Studio {
   minds() {
     const t = performance.now()
     if (t > (this.asked ?? 0) + 5000) { this.asked = t; this.land.asks({}) }
-    if (this.land.book && !Studio.may(this.state) && !this.job) { this.hide(); return }
+    if (this.land.book && !may(this.state) && !this.job) { this.hide(); return }
     if (t > (this.again ?? 0) && (!this.standing || (this.neighbours.of[this.id] ?? '') !== this.of)) this.loads()
     if (this.seen !== this.sees()) { this.seen = this.sees(); this.draft ? this.tells() : this.draw() }
   }
@@ -355,7 +353,7 @@ export class Studio {
 
   // What one has here, and in the store.
   home() {
-    const { body, foot } = this, { mine, packed } = this, kept = read(DRAFTS)?.[this.id], theirs = (this.standing?.length ?? 0) - mine.length
+    const { body, foot } = this, { mine, packed } = this, kept = drafts.read()[this.id], theirs = (this.standing?.length ?? 0) - mine.length
     if (!this.standing) { body.append(el('p', 'soft', 'Looking at your land…')); return }
     const card = (title, says, print, acts, className = '') => { const row = el('div', 'work' + className), text = el('div', 'text'), does = el('div', 'acts'); does.append(...acts); text.append(el('strong', '', title), el('span', 'soft', says)); row.append(print, text, does); body.append(row) }
     const group = (title, list, does) => {
@@ -376,7 +374,7 @@ export class Studio {
     group('On this plot', mine, w => [button('Move', () => this.begins({ ...w, plot: this.id }, null, 'place'), '', 'move ' + w.work), button('Change', () => this.begins({ ...w, plot: this.id }, null, 'change'), '', 'change ' + w.work), this.sign('pack ' + w.work, 'pack', 'Pack away', () => this.packs(w), 'tool')])
     group('Packed away', packed, w => [button('Put it up here', () => this.begins(w), '', 'up ' + w.work)])
     if (!mine.length && !packed.length && !kept) {
-      const box = el('div', 'none'), steps = el('ol'); for (const t of ['Take an example, or tell Claude what you wish for.', 'Put it where you like it. Nobody else sees it yet.', 'Pay for it with your wallet, in test SOL, and it stands there for everybody.']) steps.append(el('li', '', t))
+      const box = el('div', 'none'), steps = el('ol'); for (const t of ['Take an example, or tell Claude what you wish for.', 'Put it where you like it. Nobody else sees it yet, and it is kept on this device.', 'Pay for it with your wallet, in test SOL, and it stands there for everybody.']) steps.append(el('li', '', t))
       box.append(el('h2', '', 'Your land is still empty'), steps); body.append(box)
     }
     if (theirs) body.append(el('p', 'soft', theirs === 1 ? 'One more thing here is somebody else’s. It stays.' : `${theirs} more things here are somebody else’s. They stay.`))
@@ -458,7 +456,7 @@ export class Studio {
   }
   // While Claude builds.
   waits(all) {
-    all.append(el('h3', '', 'You wished for'), el('p', 'wish', `“${this.draft.wish.trim()}”`), el('p', 'soft', 'It grows on your land while you watch. That takes a minute or two. You may close the studio and walk around meanwhile: you hear when it is ready. Only keep the game open, Claude works through this page.'))
+    all.append(el('h3', '', 'You wished for'), el('p', 'wish', `“${this.draft.wish.trim()}”`), el('p', 'soft', 'It grows on your land while you watch. That takes a minute or two, for something big a few more. You may close the studio and walk around meanwhile: you hear when it is ready. Only keep the game open, Claude works through this page.'))
     if (this.bell.asks) { const b = button('Tell me outside the game too', async () => { b.disabled = true; await this.bell.ask(); this.draw() }, 'plain', 'bell'); all.append(b) }
   }
   // The player's own way to Claude. Only asked for when it is needed.

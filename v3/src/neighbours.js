@@ -43,15 +43,15 @@ export class Neighbours {
   draws(id, made, brief) { if (made.lists.position.length) this.works()?.puts(id, plot(id).at, made, brief); else this.works()?.clears(id) }
   // For whoever plans something a plot looks as it would then, piece by piece, while the walls stay as they are for all.
   // `works` as `standing` in land.js has them, the new one with its pieces in `list`; null: as it is again.
-  async plans(id, works) {
+  // `brief`: it soon looks different again.
+  async plans(id, works, brief = true) {
     if (!works) { if (this.drafts.delete(id)) { this.stale.add(id); this.next = 0; if (!this.of[id]) this.works()?.clears(id) } return }
-    const first = !this.drafts.has(id)
-    this.drafts.set(id, works)
-    if (!first) return
-    for (let last = null; ;) {
-      const now = this.drafts.get(id)
-      if (!now) return
-      if (now !== last) try { last = now; const made = await mason(id, now); if (this.drafts.has(id)) this.draws(id, made, true) } catch { /* the next one may do */ }
+    const had = this.drafts.get(id)
+    if (had) { Object.assign(had, { works, brief }); return }
+    const it = { works, brief }; this.drafts.set(id, it)
+    for (let last = null; this.drafts.get(id) === it;) {
+      const now = it.works
+      if (now !== last) try { last = now; const made = await mason(id, now); if (this.drafts.get(id) === it) this.draws(id, made, it.brief) } catch { /* the next one may do */ }
       await new Promise(r => setTimeout(r, PAUSE))
     }
   }

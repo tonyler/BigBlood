@@ -5,7 +5,8 @@ large and where, and Claude builds it before their eyes, with **their own key**.
 same way, packed away, put up again or thrown away. Everybody in the world sees it a moment later, without a new page.
 
 The panel goes step by step: **Examples** or **Ask Claude**, then **Place it** (drag it, or the arrows) and **Change it**, and
-only then the wallet. Until then nobody else sees it. Every work is shown with a picture, which `v3/src/sketch.js` works out on the processor,
+only then the wallet. Until then nobody else sees it. The plan is kept on the device (`v3/src/plans.js`) and
+stays on the land for whoever planned it, in a yellow frame and without walls, also after the game was left and entered again. Every work is shown with a picture, which `v3/src/sketch.js` works out on the processor,
 one after another, so that the valley behind it does not lose the graphics chip. The key has a page of its own, which opens when Claude needs one.
 
 Claude builds through the player's own page, so the page has to stay open meanwhile; the studio need not. `v3/src/bell.js` rings when
