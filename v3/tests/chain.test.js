@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as chain from '../src/game/chain.js'
+import { letter } from '../src/game/letter.js'
 import { Book, START } from '../src/game/land.js'
 import { PLOTS } from '../src/world/plots.js'
 import { topAt } from '../src/world/blocks.js'
@@ -39,7 +40,7 @@ test('only a wallet that signed this very letter for this page, just now, is bel
   assert.equal(fine({ address: chain.base58(none), signature: chain.base64(all) }), null)
 })
 test('the letter is one wallets know, and names the page, its own number and the time', () => {
-  const text = chain.letter({ page: PAGE, address: ANN.at, once: 'abc', at: T })
+  const text = letter({ page: PAGE, address: ANN.at, once: 'abc', at: T })
   assert.ok(text.startsWith(`${new URL(PAGE).host} wants you to sign in with your Solana account:\n${ANN.at}\n\n`)); assert.match(text, /\n\nURI: http:\/\/localhost:8080\nVersion: 1\nNonce: abc\nIssued At: 2027-01-15T08:00:00.000Z$/)
 })
 test('a letter counts once, in the browser it was written for, and not for long', () => {

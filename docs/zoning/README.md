@@ -42,9 +42,28 @@ Nobody needs a wallet to play, nor to buy land with play tokens. Whoever connect
 
 `node check/wallet.mjs` goes through all of it with stand-ins for wallets that sign for real.
 
-**Ready, and used by nothing yet:** `pays(bytes)` in `src/wallet.js` hands a finished transaction to the connected wallet, which shows it, signs it and sends it, on Devnet and nowhere else. A wallet that only signs needs somebody who sends; for that, and to ask the chain anything, the page rules (`connect-src` in `scripts/guard.mjs`) will need the address of a Devnet RPC server.
+## Land on Solana, behind a switch
 
-**No real money.** Owning and paying move to a contract on Solana's Devnet next, with test SOL. Another network needs the word of the owner first.
+`LAND` tells the referee where land is kept. Without it everything is as above.
+
+| `LAND` | |
+| --- | --- |
+| `tokens` | in the book, for play tokens; the page does not even fetch what the others need |
+| `watch` | the same, and `/health` also tells how well Solana answers |
+| `chain` | in the [contract](../../contracts/land/README.md) on Solana's Devnet, for test SOL: 1 token of the list is 0.001 SOL. What is built, and what building costs, stays in the book |
+
+`RPC` is the address of whoever answers for Devnet, if not its own public server.
+
+1. **The page asks for a paper**, `server/deeds.js` makes it, and `src/deedsheet.js` compares it with what was clicked, to the last digit, before the wallet ever sees it. `agrees()` in `src/wallet.js` has it signed, for Devnet and nothing else. What comes back is compared once more, here and by the referee: a wallet may add how much work it can be and a tip of at most 0.0001 SOL (`tip` in `src/game/chain.js`), and nothing else.
+2. **The referee sends it**, with `server/solana.js`: its one line to Solana, without a key, which says for certain whether something happened. So no page talks to Solana itself. Every deed shows the sheet "Solana is writing it down", also after the page was loaded anew.
+3. **Whose land it is** the referee reads every 15 seconds (`server/registry.js`), all plots in one question. Rents end by the clock of the chain. Only what is settled for good is written down (`deeds.json`).
+4. **When Solana is silent** everybody plays on. After a minute no land changes hands, after ten nothing new is built, and nothing that stands is packed away.
+5. **A pause** of the contract stops buying and renting, staying longer too; the sheet says so.
+6. **Land from the time of the tokens** is handed over by the admin with `contracts/land/early.mjs`, by hand. So long the book counts, and whoever rents with tokens stays to the last day.
+
+`node check/land.mjs` goes through all of it with two pages, on a made-up Devnet or a validator on this computer.
+
+**No real money.** Another network needs the word of the owner first.
 
 ## How the land was chosen
 
